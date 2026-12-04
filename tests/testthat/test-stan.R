@@ -246,7 +246,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
   for (case in names(toy_cases())) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
-    up <- chronodist:::.cd_upward(
+    up <- .cd_upward(
       dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr
     )
     sd <- dates

@@ -135,7 +135,7 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
     return(unname(x[events]))
   }
   checkmate::assert_numeric(x, len = length(events), .var.name = arg)
-  x
+  return(x)
 }
 
 #' Draw continuous delays from a mean and standard deviation

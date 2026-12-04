@@ -66,7 +66,7 @@ test_that("per-event missingness matches brute-force enumeration", {
   for (case in names(toy_cases())) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
-    up <- chronodist:::.cd_upward(
+    up <- .cd_upward(
       dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr
     )
     for (s in 1:2) {
@@ -87,14 +87,14 @@ test_that("shared missingness equals equal per-event missingness", {
   x <- toy_cases()$hosp_missing
   ev <- c("onset", "report", "hosp", "death")
   dates <- x$dates[match(toy$st$events, ev)]
-  up <- chronodist:::.cd_upward(
+  up <- .cd_upward(
     dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L
   )
   pars$pmiss <- matrix(pars$pmiss, 2, 4)
-  up2 <- chronodist:::.cd_upward(
+  up2 <- .cd_upward(
     dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L
   )
-  expect_equal(up2$loglik, up$loglik)
+  expect_equal(up2$loglik, up$loglik, tolerance = 1e-12)
 })
 
 test_that("the likelihood recovers per-event missingness", {
@@ -112,10 +112,10 @@ test_that("the likelihood recovers per-event missingness", {
   st <- attr(d, "structure")
   D <- 12L
   true_pmf <- list(
-    chronodist:::.cd_pmf(
+    .cd_pmf(
       "lognormal", list(log(3) - log(1 + 0.25) / 2, sqrt(log(1 + 0.25))), D
     ),
-    chronodist:::.cd_pmf(
+    .cd_pmf(
       "lognormal", list(log(4) - log(1 + 0.25) / 2, sqrt(log(1 + 0.25))), D
     )
   )
@@ -125,14 +125,14 @@ test_that("the likelihood recovers per-event missingness", {
       pmf = true_pmf, perror = 0.02,
       pmiss = matrix(c(onset_miss, 0.05, 0.2), 1)
     )
-    sum(vapply(seq_len(nrow(d)), function(i) {
+    return(sum(vapply(seq_len(nrow(d)), function(i) {
       dates <- unlist(d[i, cols], use.names = FALSE)
       dates[dates == -100000L] <- NA
-      chronodist:::.cd_upward(
+      return(.cd_upward(
         dates, d$cd_pathway[i], d$cd_tobs[i], 0L, 1L, pars, st, D,
         attr(d, "n_err_days")
-      )$loglik
-    }, numeric(1)))
+      )$loglik)
+    }, numeric(1))))
   }
   grid <- c(0.1, 0.25, 0.4, 0.55, 0.7)
   ll <- vapply(grid, total_ll, numeric(1))

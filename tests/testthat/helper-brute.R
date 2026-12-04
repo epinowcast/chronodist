@@ -97,8 +97,8 @@ toy_cases <- function() {
 # Per-event missingness: draws by events, in onset, report, hosp, death
 # order.
 toy_pmiss_event <- function(n = 2) {
-  cbind(
+  return(cbind(
     seq(0.05, 0.1, length.out = n), seq(0.4, 0.5, length.out = n),
     seq(0.2, 0.3, length.out = n), seq(0.6, 0.7, length.out = n)
-  )
+  ))
 }
