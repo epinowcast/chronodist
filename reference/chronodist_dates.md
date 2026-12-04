@@ -42,7 +42,10 @@ A data frame with one row per individual and event in their group,
 giving the recorded date, the posterior probability it is wrong
 (`p_error`), the probability the event has happened by the observation
 time (`p_happened`), the posterior mode and 95% interval of the true
-date, and a `status`.
+date, and a `status`. In a real-time fit the true date of an unrecorded
+event is summarised over the draws in which it has happened by the
+observation time, so an imputed date is never after it. It is `NA` if
+the event has not happened in any draw.
 
 ## See also
 

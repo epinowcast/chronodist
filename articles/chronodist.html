@@ -209,12 +209,12 @@ We use the <code>cmdstanr</code> backend.</p>
 <span>  chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, refresh <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 59.5 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 62.7 seconds.</span></span>
+<span><span class="co">#&gt; Chain 2 finished in 48.4 seconds.</span></span>
+<span><span class="co">#&gt; Chain 1 finished in 50.3 seconds.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 61.1 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 63.0 seconds.</span></span></code></pre></div>
+<span><span class="co">#&gt; Mean chain execution time: 49.3 seconds.</span></span>
+<span><span class="co">#&gt; Total execution time: 50.5 seconds.</span></span></code></pre></div>
 </details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  Family: chronodist </span></span>
@@ -335,14 +335,14 @@ It returns the probability each recorded date is wrong, the probability each eve
 <span><span class="co">#&gt; 3    1  1 hospital report       &lt;NA&gt;      NA       1.00 2025-02-15 2025-02-15</span></span>
 <span><span class="co">#&gt; 4    1  1 hospital  death 2025-02-26    0.01       1.00 2025-02-26 2025-02-26</span></span>
 <span><span class="co">#&gt; 5    2  2 hospital  onset 2025-02-28    0.00       1.00 2025-02-28 2025-02-28</span></span>
-<span><span class="co">#&gt; 6    2  2 hospital   hosp       &lt;NA&gt;      NA       0.01 2025-03-03 2025-03-02</span></span>
+<span><span class="co">#&gt; 6    2  2 hospital   hosp       &lt;NA&gt;      NA       0.01 2025-03-01 2025-03-01</span></span>
 <span><span class="co">#&gt;        upper           status</span></span>
 <span><span class="co">#&gt; 1 2025-02-14          Correct</span></span>
 <span><span class="co">#&gt; 2 2025-02-17          Correct</span></span>
 <span><span class="co">#&gt; 3 2025-02-24  Imputed missing</span></span>
 <span><span class="co">#&gt; 4 2025-02-26          Correct</span></span>
 <span><span class="co">#&gt; 5 2025-02-28          Correct</span></span>
-<span><span class="co">#&gt; 6 2025-03-10 Not yet happened</span></span>
+<span><span class="co">#&gt; 6 2025-03-01 Not yet happened</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">dates</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;             Correct Highly likely error     Imputed missing        Likely error </span></span>

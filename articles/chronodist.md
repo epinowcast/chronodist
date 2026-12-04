@@ -159,12 +159,12 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, iter = 1000, refresh = 0
 )
 #> Running MCMC with 2 parallel chains...
-#> Chain 2 finished in 59.5 seconds.
-#> Chain 1 finished in 62.7 seconds.
+#> Chain 2 finished in 48.4 seconds.
+#> Chain 1 finished in 50.3 seconds.
 #> 
 #> Both chains finished successfully.
-#> Mean chain execution time: 61.1 seconds.
-#> Total execution time: 63.0 seconds.
+#> Mean chain execution time: 49.3 seconds.
+#> Total execution time: 50.5 seconds.
 ```
 
 Code
@@ -325,14 +325,14 @@ head(dates)
 #> 3    1  1 hospital report       <NA>      NA       1.00 2025-02-15 2025-02-15
 #> 4    1  1 hospital  death 2025-02-26    0.01       1.00 2025-02-26 2025-02-26
 #> 5    2  2 hospital  onset 2025-02-28    0.00       1.00 2025-02-28 2025-02-28
-#> 6    2  2 hospital   hosp       <NA>      NA       0.01 2025-03-03 2025-03-02
+#> 6    2  2 hospital   hosp       <NA>      NA       0.01 2025-03-01 2025-03-01
 #>        upper           status
 #> 1 2025-02-14          Correct
 #> 2 2025-02-17          Correct
 #> 3 2025-02-24  Imputed missing
 #> 4 2025-02-26          Correct
 #> 5 2025-02-28          Correct
-#> 6 2025-03-10 Not yet happened
+#> 6 2025-03-01 Not yet happened
 table(dates$status)
 #> 
 #>             Correct Highly likely error     Imputed missing        Likely error 
