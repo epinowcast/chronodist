@@ -166,3 +166,65 @@ test_that("log_lik sums to the Stan lpmf of the data", {
   )
   expect_equal(sum(ll), lp, tolerance = 1e-6)
 })
+
+test_that("the Stan likelihood matches R on deep trees and wide grids", {
+  # A chain of inner nodes and dates far apart, so most of each grid is
+  # away from any recorded date and only the message baselines apply there.
+  delays <- chronodist_delays(
+    from = c("onset", "onset", "hosp", "icu"),
+    to = c("report", "hosp", "icu", "death"),
+    family = c("lognormal", "gamma", "weibull", "lognormal"),
+    name = c("a", "oh", "hi", "id")
+  )
+  st <- .delay_structure(delays)
+  D <- 12L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), icu = as.Date(NA), death = as.Date(NA)
+  )
+  fns <- stan_fns(as_epidist_chronodist_model(ll, delays, max_delay = D))
+  pmf <- list(
+    .cd_pmf("lognormal", list(0.8, 0.5), D),
+    .cd_pmf("gamma", list(2, 1), D),
+    .cd_pmf("weibull", list(1.5, 4), D),
+    .cd_pmf("lognormal", list(1.2, 0.6), D)
+  )
+  ev <- c("onset", "report", "hosp", "icu", "death")
+  cases <- list(
+    all = c(0L, 3L, 4L, 8L, 15L),
+    icu_inner_only = c(0L, 40L, NA, 10L, 18L),
+    no_inner = c(0L, 2L, NA, NA, 30L),
+    death_only = c(NA, NA, NA, NA, 0L),
+    hosp_only = c(NA, 1L, 0L, NA, NA),
+    far_error = c(0L, 60L, 2L, NA, NA)
+  )
+  nerr <- 90L
+  # Real time with the observation time within the grid only. Elsewhere the
+  # Stan and R likelihoods disagree (#26).
+  for (growth in c(FALSE, TRUE)) {
+    pars <- list(
+      pmf = pmf, perror = 0.1, pmiss = 0.2,
+      pgrowth = if (growth) 0.05 else NULL
+    )
+    for (case in names(cases)) {
+      dates <- cases[[case]][match(st$events, ev)]
+      tobs <- max(dates, na.rm = TRUE) + 3L
+      win <- if (growth) 80L else 1L
+      tref <- if (growth) tobs else 0L
+      up <- .cd_upward(dates, 1L, tobs, tref, win, pars, st, D, nerr)
+      sd <- dates
+      sd[is.na(sd)] <- -100000L
+      ll_stan <- fns$chronodist_ll(
+        sd, 1L, tobs, tref, win, lapply(pmf, function(m) m[1, ]),
+        pars$perror, pars$pmiss, if (growth) pars$pgrowth else 0,
+        as.integer(growth),
+        rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
+        st$depth, D, log(nerr)
+      )
+      expect_equal(ll_stan, up$loglik,
+        tolerance = 1e-6,
+        label = paste(case, growth)
+      )
+    }
+  }
+})
