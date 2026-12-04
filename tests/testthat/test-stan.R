@@ -327,3 +327,160 @@ test_that("the Stan likelihood matches R with an entry event", {
     }
   }
 })
+
+# The Ebola structure: four gamma delays shared across four pathways.
+ebola_delays <- function() {
+  hosp <- c("hospitalised-alive", "hospitalised-dead")
+  return(chronodist_delays(
+    from = c("onset", "onset", "hospitalisation", "onset"),
+    to = c(
+      "case_report", "hospitalisation", "outcome_report", "outcome_report"
+    ),
+    pathway = list(
+      c("community-alive", "community-dead", hosp), hosp, hosp,
+      "community-dead"
+    ),
+    family = "gamma",
+    name = c("report", "hosp", "outcome", "death")
+  ))
+}
+
+# Gamma (mean, shape) pairs drawn as initial values that put rounding error
+# into the upper tail of the primarycensored log CDF at D = 60.
+tail_pars <- list(
+  c(1.34, 5.92), c(0.391, 0.303), c(0.48, 1.08), c(2.11, 2.94),
+  c(0.36, 0.201), c(7, 2)
+)
+
+ebola_fns <- function() {
+  if (is.null(stan_cache$ebola)) {
+    ll <- data.frame(
+      stringsAsFactors = FALSE,
+      pathway = "community-alive", onset = as.Date("2025-01-01"),
+      case_report = as.Date("2025-01-03"), hospitalisation = as.Date(NA),
+      outcome_report = as.Date(NA)
+    )
+    one <- as_epidist_chronodist_model(
+      ll, ebola_delays(),
+      pathway = "pathway", max_delay = 60
+    )
+    code <- paste(
+      "functions {",
+      primarycensored::pcd_load_stan_functions(),
+      .cd_stan_functions(),
+      .cd_stan_lpmf(one),
+      "}",
+      sep = "\n"
+    )
+    mod <- cmdstanr::cmdstan_model(
+      cmdstanr::write_stan_file(code),
+      compile_standalone = TRUE
+    )
+    stan_cache$ebola <- mod$functions
+  }
+  return(stan_cache$ebola)
+}
+
+test_that("Stan delay pmfs are finite and match R in the upper tail", {
+  fns <- ebola_fns()
+  D <- 60L
+  id <- primarycensored::pcd_stan_dist_id("gamma")
+  for (p in tail_pars) {
+    pmf <- fns$chronodist_delay_pmf(
+      D, id, c(p[2], p[2] / p[1]), 1L, numeric(0)
+    )
+    expect_true(all(is.finite(pmf)), label = toString(p))
+    expect_equal(pmf, .cd_pmf("gamma", list(p[1], p[2]), D)[1, ],
+      tolerance = 1e-8, label = toString(p)
+    )
+  }
+})
+
+test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
+  # One community case, onset then report, at the first initial values that
+  # gave a NaN log density for the Ebola model.
+  fns <- ebola_fns()
+  delays <- ebola_delays()
+  st <- .delay_structure(delays)
+  D <- 60L
+  nerr <- 100L
+  dates <- c(
+    case_report = 3L, hospitalisation = NA, onset = 0L,
+    outcome_report = NA
+  )[st$events]
+  g <- match("community-alive", st$pathways)
+  tobs <- 10L
+  mu <- c(1.34, 1.68, 2.11, 2.39)
+  shape <- c(5.92, 0.308, 2.94, 7.15)
+  pars <- list(
+    pmf = lapply(1:4, function(k) {
+      return(.cd_pmf("gamma", list(mu[k], shape[k]), D))
+    }),
+    perror = 0.382, pmiss = 0.752
+  )
+  up <- .cd_upward(dates, g, tobs, 0L, 1L, pars, st, D, nerr)
+  sd <- dates
+  sd[is.na(sd)] <- -100000L
+  lp <- fns$chronodist_lpmf(
+    2L, mu[1], shape[1], mu[2], shape[2], mu[3], shape[3], mu[4], shape[4],
+    pars$perror, pars$pmiss, g, tobs, 0L, 1L, sd[1], sd[2], sd[3], sd[4],
+    1L, 1, rows(st$active), rows(st$parent), rows(st$pdelay),
+    rows(st$order), st$depth, 1L, D, log(nerr), 0L, numeric(0)
+  )
+  expect_true(is.finite(lp))
+  expect_equal(lp, up$loglik, tolerance = 1e-6)
+})
+
+test_that("every row of an Ebola-like line list has a finite likelihood", {
+  fns <- ebola_fns()
+  delays <- ebola_delays()
+  d <- function(x) {
+    return(as.Date("2014-08-01") + x)
+  }
+  ll <- data.frame(
+    stringsAsFactors = FALSE,
+    pathway = rep(
+      c(
+        "community-alive", "community-dead", "hospitalised-alive",
+        "hospitalised-dead"
+      ),
+      each = 4
+    ),
+    onset = d(c(0, NA, 5, 40, 0, 2, NA, 10, 0, 3, NA, 1, 0, 6, NA, 44)),
+    case_report = d(c(4, 3, 2, NA, NA, 5, 8, 10, 3, NA, 0, 2, 2, 9, NA, NA)),
+    hospitalisation = d(c(
+      NA, NA, NA, NA, NA, NA, NA, NA, 4, 5, NA, 30, 3, NA, 1, 45
+    )),
+    outcome_report = d(c(
+      NA, NA, NA, NA, 9, NA, 70, 12, 20, NA, 6, NA, 11, 40, 2, NA
+    ))
+  )
+  ll$outcome_report[ll$pathway == "community-alive"] <- as.Date(NA)
+  D <- 60L
+  id <- primarycensored::pcd_stan_dist_id("gamma")
+  for (rt in c(TRUE, FALSE)) {
+    cd_data <- as_epidist_chronodist_model(
+      ll, delays,
+      pathway = "pathway", obs_time = d(75), max_delay = D, real_time = rt
+    )
+    st <- attr(cd_data, "structure")
+    dcols <- paste0("cd_d", seq_along(st$events))
+    for (p in tail_pars) {
+      pmf <- lapply(1:4, function(k) {
+        return(fns$chronodist_delay_pmf(
+          D, id, c(p[2], p[2] / p[1]), 1L, numeric(0)
+        ))
+      })
+      ll_stan <- vapply(seq_len(nrow(cd_data)), function(i) {
+        return(fns$chronodist_ll(
+          as.integer(unlist(cd_data[i, dcols])), cd_data$cd_pathway[i],
+          cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1,
+          rep(if (rt) 0.2 else -1, length(st$events)), 0, 0L,
+          rows(st$active), rows(st$parent), rows(st$pdelay),
+          rows(st$order), st$depth, D, log(attr(cd_data, "n_err_days")), 0L
+        ))
+      }, numeric(1))
+      expect_true(all(is.finite(ll_stan)), label = paste(toString(p), rt))
+    }
+  }
+})
