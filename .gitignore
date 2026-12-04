@@ -15,7 +15,7 @@ _targets
 *.zip
 test_*.rda
 test_*.png
-docs
+/docs/
 /doc/
 /Meta/
 vignettes/**_cache/
