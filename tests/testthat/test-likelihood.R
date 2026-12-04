@@ -162,10 +162,12 @@ test_that("entry normalisation matches brute-force enumeration", {
         )
         for (s in 1:2) {
           bf <- brute_loglik(
-            dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr, s = s,
+            dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
+            s = s,
             entry = entry
           )
-          expect_equal(up$loglik[s], bf, tolerance = 1e-8,
+          expect_equal(up$loglik[s], bf,
+            tolerance = 1e-8,
             label = paste(case, entry, growth, s)
           )
         }
@@ -185,7 +187,8 @@ test_that("an entry event at the root changes nothing", {
     dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L
   )
   up_root <- .cd_upward(
-    dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L, entry = root
+    dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L,
+    entry = root
   )
   expect_equal(up_root$loglik, up$loglik, tolerance = 1e-12)
 })
@@ -196,13 +199,15 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
   start <- as.Date("2025-01-01")
   obs_time <- as.Date("2025-02-15")
   sim <- simulate_chronodist(
-    3000, delays, mean = 6, sd = 3, start = start,
+    3000, delays,
+    mean = 6, sd = 3, start = start,
     end = obs_time, growth = 0.1, prop_missing = 0, prob_error = 0,
     obs_time = obs_time, entry = "hosp"
   )
   obs <- sim$observed[sample.int(nrow(sim$observed), 150), ]
   d <- as_epidist_chronodist_model(
-    obs, delays, obs_time = obs_time, date_min = start, max_delay = 20,
+    obs, delays,
+    obs_time = obs_time, date_min = start, max_delay = 20,
     primary = "expgrowth", entry = "hosp"
   )
   st <- attr(d, "structure")
@@ -217,7 +222,8 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
     return(sum(vapply(seq_len(nrow(d)), function(i) {
       return(.cd_upward(
         c(d$cd_d1[i], d$cd_d2[i]), 1L, d$cd_tobs[i], d$cd_tref[i],
-        d$cd_win[i], pars, st, D, attr(d, "n_err_days"), entry = entry
+        d$cd_win[i], pars, st, D, attr(d, "n_err_days"),
+        entry = entry
       )$loglik)
     }, numeric(1))))
   }

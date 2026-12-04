@@ -98,7 +98,8 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   # with hospital admission as the entry event
   entry <- match("hosp", toy$st$events)
   up <- .cd_upward(
-    dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D, 30, entry = entry
+    dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D, 30,
+    entry = entry
   )
   lp <- fns$chronodist_lpmf(
     c(4L, 4L), rep(0.8, 2), rep(0.5, 2), rep(2, 2), rep(2, 2), rep(2.5, 2),
@@ -154,32 +155,34 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
 test_that("log_lik sums to the Stan lpmf of the data", {
   toy <- toy_structure()
   D <- 6L
-  data <- as_epidist_chronodist_model(
-    toy_linelist(), toy$delays,
-    max_delay = D,
-    obs_time = as.Date("2025-01-10")
-  )
-  data$n <- c(1, 3, 2)
-  fns <- stan_fns(data)
-  dp <- toy_dpars(n = 1)
-  prep <- mock_prep(data, dp)
-  ll <- vapply(
-    seq_len(nrow(data)), prep$family$log_lik, numeric(1),
-    prep = prep
-  )
-  N <- nrow(data)
-  d <- function(e) data[[paste0("cd_d", e)]]
-  lp <- fns$chronodist_lpmf(
-    data$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
-    rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
-    rep(dp$perror, N), rep(dp$pmiss, N),
-    data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
-    d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
-    rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D,
-    log(attr(data, "n_err_days")), numeric(0)
-  )
-  expect_equal(sum(ll), lp, tolerance = 1e-6)
+  for (entry in list(NULL, "hosp")) {
+    data <- as_epidist_chronodist_model(
+      toy_linelist(), toy$delays,
+      max_delay = D, entry = entry,
+      obs_time = as.Date("2025-01-10")
+    )
+    data$n <- c(1, 3, 2)
+    fns <- stan_fns(data)
+    dp <- toy_dpars(n = 1)
+    prep <- mock_prep(data, dp)
+    ll <- vapply(
+      seq_len(nrow(data)), prep$family$log_lik, numeric(1),
+      prep = prep
+    )
+    N <- nrow(data)
+    d <- function(e) data[[paste0("cd_d", e)]]
+    lp <- fns$chronodist_lpmf(
+      data$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
+      rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
+      rep(dp$perror, N), rep(dp$pmiss, N),
+      data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
+      d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
+      rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+      rows(toy$st$order), toy$st$depth, 1L, D,
+      log(attr(data, "n_err_days")), .cd_entry_index(data), numeric(0)
+    )
+    expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(entry))
+  }
 })
 
 test_that("the Stan likelihood matches R on deep trees and wide grids", {
@@ -235,7 +238,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
         if (growth) pars$pgrowth else 0,
         as.integer(growth),
         rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
-        st$depth, D, log(nerr)
+        st$depth, D, log(nerr), 0L
       )
       expect_equal(ll_stan, up$loglik,
         tolerance = 1e-6,
@@ -316,7 +319,8 @@ test_that("the Stan likelihood matches R with an entry event", {
           rows(toy$st$order),
           toy$st$depth, D, log(nerr), entry
         )
-        expect_equal(ll_stan - lnorm, up$loglik, tolerance = 1e-6,
+        expect_equal(ll_stan - lnorm, up$loglik,
+          tolerance = 1e-6,
           label = paste(case, entry, growth)
         )
       }

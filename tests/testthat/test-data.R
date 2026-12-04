@@ -127,13 +127,15 @@ test_that("an entry event sets the root window and is checked", {
     death = as.Date(NA)
   )
   d <- as_epidist_chronodist_model(
-    ll, delays, obs_time = as.Date("2025-01-10"),
+    ll, delays,
+    obs_time = as.Date("2025-01-10"),
     date_min = as.Date("2025-01-01"), entry = "hosp"
   )
   expect_identical(attr(d, "entry"), "hosp")
   expect_identical(d$cd_win, c(10L, 10L))
   plain <- as_epidist_chronodist_model(
-    ll, delays, obs_time = as.Date("2025-01-10")
+    ll, delays,
+    obs_time = as.Date("2025-01-10")
   )
   expect_null(attr(plain, "entry"))
   expect_identical(plain$cd_win, c(1L, 1L))
@@ -143,7 +145,8 @@ test_that("an entry event sets the root window and is checked", {
   )
   expect_error(
     as_epidist_chronodist_model(
-      ll, delays, entry = "hosp", real_time = FALSE
+      ll, delays,
+      entry = "hosp", real_time = FALSE
     ),
     "real_time"
   )

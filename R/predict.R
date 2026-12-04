@@ -38,7 +38,8 @@ NULL
   rw <- .cd_prep_row(i, prep)
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    rw$info$structure, rw$info$max_delay, rw$info$n_err_days
+    rw$info$structure, rw$info$max_delay, rw$info$n_err_days,
+    entry = rw$entry
   )
   return(rw$n * up$loglik)
 }
@@ -52,7 +53,8 @@ NULL
   }
   rep_dates <- .cd_replicate(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    info$structure, info$max_delay, info$n_err_days
+    info$structure, info$max_delay, info$n_err_days,
+    entry = rw$entry
   )
   return(as.integer(rowSums(!is.na(rep_dates))))
 }
@@ -63,9 +65,13 @@ NULL
 #' dates forward from the delays and records each event that has happened
 #' by the observation time with probability `1 - pmiss`. A recorded date is
 #' wrong with probability `perror`, in which case it is uniform over the
-#' `nerr` days ending at `err_end`.
+#' `nerr` days ending at `err_end`. With an `entry` event, draws whose entry
+#' event is after the observation time are redrawn, up to `max_tries`
+#' times, so that every replicate is in the line list.
 #'
 #' @inheritParams .cd_upward
+#' @param max_tries Maximum number of times a draw is redrawn so that its
+#'   entry event is by the observation time. Draws still after it are kept.
 #' @param err_end Last day, relative to the anchor, an erroneous date can
 #'   take. Defaults to `tobs`, which is only right when `tobs` is not
 #'   capped (see [as_epidist_chronodist_model()]).
@@ -73,30 +79,41 @@ NULL
 #'   the anchor, `NA` where unrecorded.
 #' @keywords internal
 .cd_replicate <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
-                          err_end = tobs) {
-  up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr)
+                          err_end = tobs, entry = 0L, max_tries = 100L) {
+  up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr, entry)
   n_s <- length(pars$perror)
   n_e <- length(dates)
   days <- up$grid
   r <- up$order[1]
-  true <- matrix(NA_integer_, n_s, n_e)
-  true[, r] <- vapply(seq_len(n_s), function(s) {
-    w <- up$bel[[r]][s, ]
-    w[!is.finite(w)] <- 0
-    return(days[sample.int(length(w), 1, prob = w)])
-  }, integer(1))
-  for (e in up$order[-1]) {
-    pmf <- pars$pmf[[st$pdelay[g, e]]]
-    lags <- vapply(seq_len(n_s), function(s) {
-      return(sample.int(D, 1, prob = pmf[s, ]) - 1L)
+  draw_true <- function(ss) {
+    true <- matrix(NA_integer_, length(ss), n_e)
+    true[, r] <- vapply(ss, function(s) {
+      w <- up$bel[[r]][s, ]
+      w[!is.finite(w)] <- 0
+      return(days[sample.int(length(w), 1, prob = w)])
     }, integer(1))
-    true[, e] <- true[, st$parent[g, e]] + lags
+    for (e in up$order[-1]) {
+      pmf <- pars$pmf[[st$pdelay[g, e]]]
+      lags <- vapply(ss, function(s) {
+        return(sample.int(D, 1, prob = pmf[s, ]) - 1L)
+      }, integer(1))
+      true[, e] <- true[, st$parent[g, e]] + lags
+    }
+    return(true)
   }
+  true <- draw_true(seq_len(n_s))
   # The prepared observation time is capped where it no longer affects the
   # likelihood. Past the cap every event has happened.
   obs <- !is.na(dates)
   cap <- max(dates[obs]) + (st$depth[g] + 1L) * D
   tlim <- if (tobs >= cap) Inf else tobs
+  if (entry > 0L && is.finite(tlim)) {
+    for (attempt in seq_len(max_tries)) {
+      late <- which(true[, entry] > tlim)
+      if (length(late) == 0) break
+      true[late, ] <- draw_true(late)
+    }
+  }
   happened <- !is.na(true) & true <= tlim
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
   if (is.null(pmiss)) pmiss <- 0
@@ -116,6 +133,7 @@ NULL
 #' @inheritParams chronodist-predict
 #' @return A list with the recorded `dates` (relative to the anchor, `NA`
 #'   where unrecorded), `g`, `tobs`, `tref`, `win`, the count `n`, the
+#'   `entry` event index (`0` for the root), the
 #'   parameters `pars` as used by [.cd_upward()] and the model `info`.
 #' @keywords internal
 .cd_prep_row <- function(i, prep) {
@@ -130,9 +148,14 @@ NULL
   )
   dates <- vint[4 + seq_len(n_e)]
   dates[dates == .missing_date] <- NA
+  entry <- if (is.null(info$entry)) {
+    0L
+  } else {
+    match(info$entry, info$structure$events)
+  }
   return(list(
     dates = dates, g = vint[1], tobs = vint[2], tref = vint[3],
-    win = vint[4], n = prep$data$vreal1[i],
+    win = vint[4], n = prep$data$vreal1[i], entry = entry,
     pars = .cd_row_pars(prep, i, info, .cd_cache), info = info
   ))
 }
