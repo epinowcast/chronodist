@@ -1,4 +1,4 @@
-url: https://seabbs.github.io/chronodist/
+url: https://samabbott.co.uk/chronodist/
 template:
   package: enwtheme
   math-rendering: mathjax
@@ -17,7 +17,7 @@ navbar:
       - text: R reference
         href: reference/index.html
       - text: Stan reference
-        href: https://seabbs.github.io/chronodist/stan/
+        href: https://samabbott.co.uk/chronodist/stan/
 
 reference:
 - title: Delays

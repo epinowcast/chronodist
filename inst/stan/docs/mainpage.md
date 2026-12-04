@@ -10,4 +10,4 @@ The R package generates the vectorised lpmf that calls them, after building each
 Each function page gives its purpose, parameters, return value and call graph.
 The sources the functions draw on are listed on the group page.
 
-Click [here](https://seabbs.github.io/chronodist/) to return to the main website.
+Click [here](https://samabbott.co.uk/chronodist/) to return to the main website.

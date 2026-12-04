@@ -108,7 +108,7 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   data <- as_epidist_chronodist_model(ll, delays, max_delay = D)
   code <- paste(
     "functions {",
-    primarycensored::pcd_load_stan_functions(cpp = FALSE),
+    primarycensored::pcd_load_stan_functions(),
     .cd_stan_functions(),
     .cd_stan_lpmf(data),
     "}",
