@@ -14,8 +14,8 @@
 #' @param mean,sd Mean and standard deviation of each delay.
 #' @param start,end First and last possible dates of the root event.
 #' @param growth Daily exponential growth rate of root events.
-#' @param group_probs Probabilities of each group in `delays`. Defaults to
-#'   equal.
+#' @param pathway_probs Probabilities of each pathway in `delays`.
+#'   Defaults to equal.
 #' @param prop_missing,prob_error Probability a date is missing, and that a
 #'   recorded date is wrong.
 #' @param obs_time The date the line list is extracted. Defaults to the
@@ -23,7 +23,7 @@
 #' @param date_min Earliest date an erroneous date can take. Defaults to
 #'   `start`.
 #' @return A list of data frames `observed`, `true` and `error`, one row per
-#'   individual in the line list, with columns `id`, `group` and one per
+#'   individual in the line list, with columns `id`, `pathway` and one per
 #'   event.
 #' @family simulate
 #' @export
@@ -36,7 +36,7 @@
 #' )
 #' head(sim$observed)
 simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
-                                group_probs = NULL, prop_missing = 0.2,
+                                pathway_probs = NULL, prop_missing = 0.2,
                                 prob_error = 0.05, obs_time = NULL,
                                 date_min = start) {
   checkmate::assert_count(n, positive = TRUE)
@@ -46,19 +46,20 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   checkmate::assert_number(prop_missing, lower = 0, upper = 1)
   checkmate::assert_number(prob_error, lower = 0, upper = 1)
   st <- .delay_structure(delays)
-  fams <- .delay_families()
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))
   days <- start:end
   w <- exp(growth * (days - start))
   root_day <- days[sample.int(length(days), n, replace = TRUE, prob = w)]
-  if (is.null(group_probs)) {
-    group_probs <- rep(1, length(st$groups))
+  if (is.null(pathway_probs)) {
+    pathway_probs <- rep(1, length(st$pathways))
   }
-  g <- sample.int(length(st$groups), n, replace = TRUE, prob = group_probs)
+  g <- sample.int(
+    length(st$pathways), n, replace = TRUE, prob = pathway_probs
+  )
   n_e <- length(st$events)
   true <- matrix(NA_real_, n, n_e, dimnames = list(NULL, st$events))
-  for (gi in seq_along(st$groups)) {
+  for (gi in seq_along(st$pathways)) {
     rows <- which(g == gi)
     if (length(rows) == 0) next
     ord <- st$order[gi, st$order[gi, ] > 0]
@@ -66,7 +67,7 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
     for (e in ord[-1]) {
       k <- st$pdelay[gi, e]
       true[rows, e] <- true[rows, st$parent[gi, e]] +
-        .rdelay(length(rows), delays$family[k], mean[k], sd[k], fams)
+        .rdelay(length(rows), delays$dist[k], mean[k], sd[k])
     }
   }
   true_day <- floor(true)
@@ -91,7 +92,7 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   error[!recorded] <- NA
   keep <- root_day <= obs_time & rowSums(recorded) > 0
   to_df <- function(m, as_date = TRUE) {
-    df <- data.frame(id = seq_len(sum(keep)), group = st$groups[g[keep]])
+    df <- data.frame(id = seq_len(sum(keep)), pathway = st$pathways[g[keep]])
     for (e in st$events) {
       df[[e]] <- if (as_date) {
         as.Date(m[keep, e])
@@ -112,16 +113,16 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
 #' @param n Number of draws.
 #' @param family Delay family.
 #' @param mean,sd Mean and standard deviation.
-#' @param fams Output of [.delay_families()].
 #' @return A numeric vector.
 #' @keywords internal
-.rdelay <- function(n, family, mean, sd, fams = .delay_families()) {
+.rdelay <- function(n, family, mean, sd) {
   switch(family,
     lognormal = {
       s <- sqrt(log(1 + (sd / mean)^2))
       stats::rlnorm(n, log(mean) - s^2 / 2, s)
     },
     gamma = stats::rgamma(n, (mean / sd)^2, mean / sd^2),
+    exponential = stats::rexp(n, 1 / mean),
     weibull = {
       cv <- sd / mean
       shape <- stats::uniroot(function(k) {

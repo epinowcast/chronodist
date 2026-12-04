@@ -28,8 +28,8 @@ NULL
 #' @export
 epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   delays <- attr(data, "delays")
-  first <- delays$family[1]
-  if (!identical(family$family, first)) {
+  first <- delays$dist[1]
+  if (!identical(.cd_family_name(family), first)) {
     cli::cli_abort(c(
       "{.arg family} must match the family of the first delay.",
       i = "Use {.code family = {first}()} in {.fn epidist}."
@@ -69,9 +69,11 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' @keywords internal
 .cd_dpar_spec <- function(data) {
   delays <- attr(data, "delays")
-  fams <- .delay_families()
   delay_dpars <- .delay_dpars(delays)
-  links <- unlist(lapply(delays$family, function(f) fams[[f]]$links))
+  links <- unlist(lapply(delays$family, function(f) c(f$link, f$other_links)))
+  delay_lb <- unlist(lapply(delays$family, function(f) {
+    c(NA_real_, as.numeric(lapply(f$other_bounds, `[[`, "lb")))
+  }))
   dpars <- c(unlist(delay_dpars), "perror")
   links <- c(links, "logit")
   if (isTRUE(attr(data, "real_time"))) {
@@ -82,13 +84,11 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     dpars <- c(dpars, "pgrowth")
     links <- c(links, "identity")
   }
-  lb <- rep(NA_real_, length(dpars))
+  lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
   ub <- rep(NA_real_, length(dpars))
   prob <- dpars %in% c("perror", "pmiss")
   lb[prob] <- 0
   ub[prob] <- 1
-  positive <- dpars %in% unlist(lapply(delay_dpars, `[`, 2))
-  lb[positive] <- 0
   list(dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars)
 }
 
@@ -133,26 +133,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' @export
 epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   spec <- .cd_dpar_spec(data)
-  delays <- attr(data, "delays")
-  prior <- list()
-  for (k in seq_len(nrow(delays))) {
-    nm <- spec$delay[[k]]
-    loc <- if (delays$family[k] == "lognormal") {
-      "normal(1.5, 1)"
-    } else {
-      "normal(2, 1)"
-    }
-    scl <- if (delays$family[k] == "lognormal") {
-      "normal(-0.7, 0.4)"
-    } else {
-      "normal(1, 0.7)"
-    }
-    loc_dpar <- if (k == 1) "" else nm[1]
-    prior <- c(prior, list(
-      brms::prior_string(loc, class = "Intercept", dpar = loc_dpar),
-      brms::prior_string(scl, class = "Intercept", dpar = nm[2])
-    ))
-  }
+  prior <- list(.delay_priors(attr(data, "delays")))
   prior <- c(prior, list(
     brms::prior_string("normal(-3, 1.5)", class = "Intercept", dpar = "perror")
   ))
@@ -236,14 +217,13 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 .cd_stan_lpmf <- function(data) {
   spec <- .cd_dpar_spec(data)
   delays <- attr(data, "delays")
-  fams <- .delay_families()
   n_e <- length(attr(data, "structure")$events)
   n_k <- nrow(delays)
   growth <- identical(attr(data, "primary"), "expgrowth")
   primary <- if (growth) "2, {pgrowth}" else "1, primary_params"
   pmf <- vapply(seq_len(n_k), function(k) {
-    fam <- fams[[delays$family[k]]]
-    native <- fam$stan
+    fam <- delays$family[[k]]
+    native <- fam$param
     for (i in seq_along(fam$dpars)) {
       native <- gsub(
         paste0("\\b", fam$dpars[i], "\\b"), spec$delay[[k]][i], native
@@ -251,7 +231,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     }
     sprintf(
       "  pmf[%d] = primarycensored_sone_pmf_vectorized(D - 1, 0, D, %d, {%s}, 1, %s);",
-      k, fam$id, native, primary
+      k, fam$pcd_id, native, primary
     )
   }, character(1))
   dates <- paste0("d", seq_len(n_e))

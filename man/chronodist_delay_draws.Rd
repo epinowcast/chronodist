@@ -17,7 +17,7 @@ row of the fitted data, which is enough for an intercept-only model.}
 }
 \value{
 A data frame with columns \code{.draw}, \code{.row}, \code{delay}, \code{from}, \code{to},
-\code{group}, \code{family}, \code{mean} and \code{sd}.
+\code{pathway}, \code{family}, \code{mean} and \code{sd}.
 }
 \description{
 Evaluates every delay's distributional parameters for the rows of

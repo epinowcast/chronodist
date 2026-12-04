@@ -12,7 +12,7 @@ simulate_chronodist(
   start,
   end,
   growth = 0,
-  group_probs = NULL,
+  pathway_probs = NULL,
   prop_missing = 0.2,
   prob_error = 0.05,
   obs_time = NULL,
@@ -30,8 +30,8 @@ simulate_chronodist(
 
 \item{growth}{Daily exponential growth rate of root events.}
 
-\item{group_probs}{Probabilities of each group in \code{delays}. Defaults to
-equal.}
+\item{pathway_probs}{Probabilities of each pathway in \code{delays}.
+Defaults to equal.}
 
 \item{prop_missing, prob_error}{Probability a date is missing, and that a
 recorded date is wrong.}
@@ -44,7 +44,7 @@ latest true date, giving a retrospective line list.}
 }
 \value{
 A list of data frames \code{observed}, \code{true} and \code{error}, one row per
-individual in the line list, with columns \code{id}, \code{group} and one per
+individual in the line list, with columns \code{id}, \code{pathway} and one per
 event.
 }
 \description{

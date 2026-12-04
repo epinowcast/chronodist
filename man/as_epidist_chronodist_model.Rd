@@ -7,7 +7,7 @@
 as_epidist_chronodist_model(
   data,
   delays,
-  group = NULL,
+  pathway = NULL,
   obs_time = NULL,
   date_min = NULL,
   max_delay = 30,
@@ -21,10 +21,11 @@ as_epidist_chronodist_model(
 
 \item{delays}{A \code{\link[=chronodist_delays]{chronodist_delays()}} object.}
 
-\item{group}{Optional name of a column giving each individual's group. Its
-values must match the groups in \code{delays}. The group is assumed known.
-In real time this means a group must not encode an outcome that has not
-happened yet.}
+\item{pathway}{Optional name of a column giving each individual's
+pathway. Its values must match the pathways in \code{delays}. The pathway is
+assumed known. In real time this means a pathway must not encode an
+outcome that has not happened yet. The column is kept, so it can also be
+used in formulas.}
 
 \item{obs_time}{The date the line list was extracted. Defaults to the
 latest recorded date.}

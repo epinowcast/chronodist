@@ -65,9 +65,9 @@ toy_structure <- function() {
 toy_pars <- function(D, real_time = TRUE, growth = FALSE, n = 2) {
   pars <- list(
     pmf = list(
-      chronodist:::.cd_pmf("lognormal", rep(0.8, n), rep(0.5, n), D),
-      chronodist:::.cd_pmf("gamma", rep(2, n), rep(2, n), D),
-      chronodist:::.cd_pmf("weibull", rep(2.5, n), rep(1.5, n), D)
+      chronodist:::.cd_pmf("lognormal", list(rep(0.8, n), rep(0.5, n)), D),
+      chronodist:::.cd_pmf("gamma", list(rep(2, n), rep(2, n)), D),
+      chronodist:::.cd_pmf("weibull", list(rep(2.5, n), rep(1.5, n)), D)
     ),
     perror = seq(0.05, 0.2, length.out = n),
     pmiss = if (real_time) seq(0.1, 0.3, length.out = n) else NULL,

@@ -4,12 +4,12 @@
 \alias{.cd_pmf}
 \title{Daily delay pmfs for a set of draws}
 \usage{
-.cd_pmf(family, mu, s, D, pgrowth = NULL)
+.cd_pmf(family, dpars, D, pgrowth = NULL)
 }
 \arguments{
 \item{family}{Delay family name.}
 
-\item{mu, s}{Vectors of the delay's location and second parameter.}
+\item{dpars}{A list of vectors of the delay's parameters, in family order.}
 
 \item{D}{Maximum delay. The pmf covers \code{0} to \code{D - 1} days.}
 

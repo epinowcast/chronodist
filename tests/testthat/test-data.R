@@ -44,16 +44,16 @@ test_that("as_epidist_chronodist_model() checks its inputs", {
   )
   grouped <- chronodist_delays(
     c("onset", "onset"), c("report", "death"),
-    group = list(c("a", "b"), "b")
+    pathway = list(c("a", "b"), "b")
   )
   ll2 <- data.frame(
     onset = as.Date("2025-01-05"), report = as.Date("2025-01-08"),
     death = as.Date("2025-01-09"), grp = "a"
   )
-  expect_error(as_epidist_chronodist_model(ll2, grouped), "group")
+  expect_error(as_epidist_chronodist_model(ll2, grouped), "pathway")
   expect_error(
-    as_epidist_chronodist_model(ll2, grouped, group = "grp"),
-    "not in their group"
+    as_epidist_chronodist_model(ll2, grouped, pathway = "grp"),
+    "not in their pathway"
   )
 })
 

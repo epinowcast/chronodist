@@ -23,13 +23,13 @@ test_that("chronodist_delays() rejects structures that are not trees", {
   )
 })
 
-test_that("groups get their own structure", {
+test_that("pathways get their own structure", {
   d <- chronodist_delays(
     c("onset", "onset", "hosp"), c("report", "hosp", "death"),
-    group = list(c("comm", "hosp"), "hosp", "hosp")
+    pathway = list(c("comm", "hosp"), "hosp", "hosp")
   )
   st <- chronodist:::.delay_structure(d)
-  expect_identical(st$groups, c("comm", "hosp"))
+  expect_identical(st$pathways, c("comm", "hosp"))
   expect_identical(st$active[1, ], c(1L, 0L, 1L, 0L))
   expect_identical(st$depth, c(1L, 2L))
 })
@@ -52,4 +52,33 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
   spec2 <- chronodist:::.cd_dpar_spec(d2)
   expect_false("pmiss" %in% spec2$dpars)
   expect_true("pgrowth" %in% spec2$dpars)
+})
+
+test_that("delay families come from epidist", {
+  d <- chronodist_delays(
+    c("onset", "onset"), c("report", "hosp"),
+    family = list(brms::exponential(), epidist::gengamma())
+  )
+  expect_identical(d$dist, c("exponential", "gengamma"))
+  expect_identical(
+    unlist(chronodist:::.delay_dpars(d)),
+    c("mu", "muonsethosp", "sigmaonsethosp", "Qonsethosp")
+  )
+  pr <- chronodist:::.delay_priors(d)
+  expect_true(all(c("", "muonsethosp", "sigmaonsethosp", "Qonsethosp") %in%
+    pr$dpar))
+  expect_error(chronodist_delays("a", "b", family = "nope"), "Unknown")
+})
+
+test_that("as_chronodist_delays() shares delays across chronofix groups", {
+  delay_map <- data.frame(
+    from = c("onset", "onset", "onset", "hosp"),
+    to = c("report", "report", "hosp", "death"),
+    group = c("community", "hospital", "hospital", "hospital"),
+    distribution = c("gamma", "gamma", "log-normal", "gamma")
+  )
+  d <- as_chronodist_delays(delay_map)
+  expect_identical(nrow(d), 3L)
+  expect_identical(d$pathway[[1]], c("community", "hospital"))
+  expect_identical(d$dist, c("gamma", "lognormal", "gamma"))
 })

@@ -4,17 +4,26 @@
 \alias{chronodist_delays}
 \title{Specify the delays between events in a line list}
 \usage{
-chronodist_delays(from, to, group = NULL, family = "lognormal", name = NULL)
+chronodist_delays(
+  from,
+  to,
+  pathway = NULL,
+  family = brms::lognormal(),
+  name = NULL
+)
 }
 \arguments{
 \item{from, to}{Character vectors of event names. They must match columns
 of the line list.}
 
-\item{group}{Optional list (or vector) giving, for each delay, the groups
-it applies to. \code{NULL} means a single group containing every delay.}
+\item{pathway}{Optional list (or vector) giving, for each delay, the
+pathways it applies to. \code{NULL} means a single pathway with every delay.}
 
-\item{family}{Character vector of delay families, recycled. One of
-\code{"lognormal"}, \code{"gamma"} or \code{"weibull"}.}
+\item{family}{A delay family, or a list with one per delay. Any family
+\code{\link[epidist:epidist]{epidist::epidist()}} supports and \code{primarycensored} implements:
+\code{\link[brms:lognormal]{brms::lognormal()}} (the default), \code{Gamma(link = "log")},
+\code{\link[brms:weibull]{brms::weibull()}}, \code{\link[brms:exponential]{brms::exponential()}} or \code{\link[epidist:gengamma]{epidist::gengamma()}}.
+Character names (\code{"lognormal"}, \code{"gamma"}, ...) are also accepted.}
 
 \item{name}{Optional names used to suffix each delay's distributional
 parameters. Lower case letters only. The first delay's name is ignored.
@@ -24,23 +33,35 @@ Defaults to the letters of \code{paste0(from, to)}.}
 A data frame of class \code{chronodist_delays}.
 }
 \description{
-Describes which events follow which, and in which groups. Each row is a
-delay from the event \code{from} to the event \code{to}. Within a group the delays
-must form a tree with a single root event (for example onset), so that
-every other event has exactly one preceding event. This matches the delay
-maps used by \code{chronofix}.
+Describes which events follow which. Each row is a delay from the event
+\code{from} to the event \code{to}, with its own distribution family and parameters.
+Within a pathway the delays must form a tree with a single root event (for
+example onset), so that every other event has exactly one preceding event.
 }
 \details{
+Pathways only say which events can happen to an individual. Individuals
+who are never hospitalised, for example, have no hospitalisation event and
+their outcome follows onset directly. A delay that applies to several
+pathways has one set of parameters. Differences between pathways, or any
+other covariate, go in the \code{brms} formula of the delay's parameters, e.g.
+\code{muhd ~ pathway}. This replaces the separate per-group delays of
+\code{chronofix}.
+
 Each delay gets its own distributional parameters, named after the delay.
 The first delay uses the plain names (\code{mu}, \code{sigma} for a lognormal), so
-that it is the delay \code{\link[epidist:epidist]{epidist::epidist()}} treats as the main one. Later
-delays append their \code{name}, so a lognormal delay named \code{hd} has \code{muhd} and
-\code{sigmahd}. Each of these takes a \code{brms} formula.
+it is the delay \code{\link[epidist:epidist]{epidist::epidist()}} treats as the main one. Later delays
+append their \code{name}, so a lognormal delay named \code{hd} has \code{muhd} and
+\code{sigmahd}.
 }
 \examples{
 chronodist_delays(
   from = c("onset", "onset", "hosp"),
-  to = c("report", "hosp", "death")
+  to = c("report", "hosp", "death"),
+  family = list(brms::lognormal(), brms::lognormal(), brms::weibull())
 )
+}
+\seealso{
+Other delays:
+\code{\link[=as_chronodist_delays]{as_chronodist_delays()}}
 }
 \concept{delays}

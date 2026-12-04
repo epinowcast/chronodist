@@ -7,7 +7,7 @@
 summarise_draws_by(
   draws,
   vars = c("mean", "sd"),
-  by = c(".row", "delay", "group"),
+  by = c(".row", "delay", "pathway"),
   probs = c(0.025, 0.5, 0.975)
 )
 }

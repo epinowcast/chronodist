@@ -1,21 +1,21 @@
 #' Daily delay pmfs for a set of draws
 #'
 #' @param family Delay family name.
-#' @param mu,s Vectors of the delay's location and second parameter.
+#' @param dpars A list of vectors of the delay's parameters, in family order.
 #' @param D Maximum delay. The pmf covers `0` to `D - 1` days.
 #' @param pgrowth Optional vector of growth rates for an exponential growth
 #'   primary event distribution.
 #' @return A matrix with one row per draw and `D` columns.
 #' @keywords internal
-.cd_pmf <- function(family, mu, s, D, pgrowth = NULL) {
-  fam <- .delay_families()[[family]]
-  t(vapply(seq_along(mu), function(i) {
+.cd_pmf <- function(family, dpars, D, pgrowth = NULL) {
+  fam <- .cd_r_family(family)
+  t(vapply(seq_along(dpars[[1]]), function(i) {
     args <- c(
       list(
         x = 0:(D - 1), pdist = fam$pdist, pwindow = 1, swindow = 1,
         L = 0, D = D
       ),
-      fam$native(mu[i], s[i])
+      do.call(fam$native, lapply(dpars, `[`, i))
     )
     if (!is.null(pgrowth)) {
       args$dprimary <- primarycensored::dexpgrowth

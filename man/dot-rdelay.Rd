@@ -4,7 +4,7 @@
 \alias{.rdelay}
 \title{Draw continuous delays from a mean and standard deviation}
 \usage{
-.rdelay(n, family, mean, sd, fams = .delay_families())
+.rdelay(n, family, mean, sd)
 }
 \arguments{
 \item{n}{Number of draws.}
@@ -12,8 +12,6 @@
 \item{family}{Delay family.}
 
 \item{mean, sd}{Mean and standard deviation.}
-
-\item{fams}{Output of \code{\link[=.delay_families]{.delay_families()}}.}
 }
 \value{
 A numeric vector.

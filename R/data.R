@@ -19,10 +19,11 @@
 #'
 #' @param data A data frame with one row per individual.
 #' @param delays A [chronodist_delays()] object.
-#' @param group Optional name of a column giving each individual's group. Its
-#'   values must match the groups in `delays`. The group is assumed known.
-#'   In real time this means a group must not encode an outcome that has not
-#'   happened yet.
+#' @param pathway Optional name of a column giving each individual's
+#'   pathway. Its values must match the pathways in `delays`. The pathway is
+#'   assumed known. In real time this means a pathway must not encode an
+#'   outcome that has not happened yet. The column is kept, so it can also be
+#'   used in formulas.
 #' @param obs_time The date the line list was extracted. Defaults to the
 #'   latest recorded date.
 #' @param date_min The earliest date an erroneous date can take. Defaults to
@@ -48,7 +49,7 @@
 #'   hosp = as.Date(c(NA, "2025-01-05"))
 #' )
 #' as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
-as_epidist_chronodist_model <- function(data, delays, group = NULL,
+as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
                                         obs_time = NULL, date_min = NULL,
                                         max_delay = 30, real_time = TRUE,
                                         primary = c("uniform", "expgrowth"),
@@ -65,27 +66,28 @@ as_epidist_chronodist_model <- function(data, delays, group = NULL,
   date_mat <- vapply(dates, as.integer, integer(nrow(data)))
   date_mat <- matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events))
 
-  if (is.null(group)) {
-    if (length(st$groups) != 1) {
-      cli::cli_abort(
-        "{.arg delays} has several groups, so {.arg group} must be supplied."
-      )
+  if (is.null(pathway)) {
+    if (length(st$pathways) != 1) {
+      cli::cli_abort(paste(
+        "{.arg delays} has several pathways, so {.arg pathway} must be",
+        "supplied."
+      ))
     }
-    grp <- rep(st$groups, nrow(data))
+    grp <- rep(st$pathways, nrow(data))
   } else {
-    checkmate::assert_names(names(data), must.include = group)
-    grp <- as.character(data[[group]])
+    checkmate::assert_names(names(data), must.include = pathway)
+    grp <- as.character(data[[pathway]])
   }
-  g <- match(grp, st$groups)
+  g <- match(grp, st$pathways)
   if (anyNA(g)) {
     cli::cli_abort(
-      "Groups {.val {unique(grp[is.na(g)])}} are not in {.arg delays}."
+      "Pathways {.val {unique(grp[is.na(g)])}} are not in {.arg delays}."
     )
   }
   inactive <- !is.na(date_mat) & st$active[g, , drop = FALSE] == 0L
   if (any(inactive)) {
     cli::cli_abort(c(
-      "Some individuals have dates for events not in their group.",
+      "Some individuals have dates for events not in their pathway.",
       x = "{sum(rowSums(inactive) > 0)} row{?s} affected."
     ))
   }
@@ -122,7 +124,7 @@ as_epidist_chronodist_model <- function(data, delays, group = NULL,
   no_trunc <- max_rel + (depth + 1L) * max_delay
   tobs <- obs_time - anchor
   out$.anchor <- as.Date(anchor)
-  out$cd_group <- g
+  out$cd_pathway <- g
   out$cd_tobs <- as.integer(if (real_time) pmin(tobs, no_trunc) else no_trunc)
   growth <- primary == "expgrowth"
   out$cd_tref <- if (growth) as.integer(tobs) else 0L
@@ -155,7 +157,7 @@ as_epidist_chronodist_model <- function(data, delays, group = NULL,
 #' @keywords internal
 .cd_vint_cols <- function(data) {
   n_e <- length(attr(data, "structure")$events)
-  c("cd_group", "cd_tobs", "cd_tref", "cd_win", paste0("cd_d", seq_len(n_e)))
+  c("cd_pathway", "cd_tobs", "cd_tref", "cd_win", paste0("cd_d", seq_len(n_e)))
 }
 
 #' @method assert_epidist epidist_chronodist_model

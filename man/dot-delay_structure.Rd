@@ -2,7 +2,7 @@
 % Please edit documentation in R/delays.R
 \name{.delay_structure}
 \alias{.delay_structure}
-\title{Tree structure of each group}
+\title{Tree structure of each pathway}
 \usage{
 .delay_structure(delays)
 }
@@ -10,12 +10,12 @@
 \item{delays}{A \code{chronodist_delays} object.}
 }
 \value{
-A list with \code{events}, \code{groups} and integer matrices \code{active},
-\code{parent}, \code{pdelay} and \code{order} (groups by events), and \code{depth}.
+A list with \code{events}, \code{pathways} and integer matrices \code{active},
+\code{parent}, \code{pdelay} and \code{order} (pathways by events), and \code{depth}.
 }
 \description{
-Checks every group's delays form a tree with one root and returns, per
-group, the parent event and the delay into each event, the events in
+Checks every pathway's delays form a tree with one root and returns, per
+pathway, the parent event and the delay into each event, the events in
 topological order (root first) and the depth of the tree.
 }
 \keyword{internal}

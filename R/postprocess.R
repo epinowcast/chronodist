@@ -10,7 +10,7 @@
 #'   row of the fitted data, which is enough for an intercept-only model.
 #' @param ndraws Number of posterior draws. `NULL` uses all of them.
 #' @return A data frame with columns `.draw`, `.row`, `delay`, `from`, `to`,
-#'   `group`, `family`, `mean` and `sd`.
+#'   `pathway`, `family`, `mean` and `sd`.
 #' @family postprocess
 #' @export
 chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL) {
@@ -19,20 +19,17 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL) {
   prep <- brms::prepare_predictions(fit, newdata = newdata, ndraws = ndraws)
   delays <- attr(data, "delays")
   spec <- .cd_dpar_spec(data)
-  fams <- .delay_families()
   out <- list()
   for (i in seq_len(nrow(newdata))) {
     for (k in seq_len(nrow(delays))) {
-      nm <- spec$delay[[k]]
-      mu <- .cd_get_dpar(prep, nm[1], i)
-      s <- .cd_get_dpar(prep, nm[2], i)
-      fam <- fams[[delays$family[k]]]
+      dp <- lapply(spec$delay[[k]], function(x) .cd_get_dpar(prep, x, i))
+      fam <- .cd_r_family(delays$dist[k])
       out[[length(out) + 1]] <- data.frame(
-        .draw = seq_along(mu), .row = i,
+        .draw = seq_along(dp[[1]]), .row = i,
         delay = paste(delays$from[k], "to", delays$to[k]),
         from = delays$from[k], to = delays$to[k],
-        group = toString(delays$group[[k]]), family = delays$family[k],
-        mean = fam$mean(mu, s), sd = fam$sd(mu, s)
+        pathway = toString(delays$pathway[[k]]), family = delays$dist[k],
+        mean = do.call(fam$mean, dp), sd = do.call(fam$sd, dp)
       )
     }
   }
@@ -50,7 +47,7 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #' @family postprocess
 #' @export
 summarise_draws_by <- function(draws, vars = c("mean", "sd"),
-                               by = c(".row", "delay", "group"),
+                               by = c(".row", "delay", "pathway"),
                                probs = c(0.025, 0.5, 0.975)) {
   by <- intersect(by, names(draws))
   groups <- split(draws, draws[by], drop = TRUE)
@@ -129,11 +126,10 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   for (i in seq_len(nrow(data))) {
     pg <- if (growth) .cd_get_dpar(prep, "pgrowth", i) else NULL
     pmf <- lapply(seq_len(nrow(delays)), function(k) {
-      mu <- .cd_get_dpar(prep, spec$delay[[k]][1], i)
-      s <- .cd_get_dpar(prep, spec$delay[[k]][2], i)
-      key <- paste(k, digest_vec(c(mu, s, pg)))
+      dp <- lapply(spec$delay[[k]], function(x) .cd_get_dpar(prep, x, i))
+      key <- paste(k, digest_vec(c(unlist(dp), pg)))
       if (is.null(cache[[key]])) {
-        cache[[key]] <- .cd_pmf(delays$family[k], mu, s, D, pg)
+        cache[[key]] <- .cd_pmf(delays$dist[k], dp, D, pg)
       }
       cache[[key]]
     })
@@ -149,7 +145,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
                                                  drop = FALSE])
     dates <- unlist(data[i, date_cols], use.names = FALSE)
     dates[dates == .missing_date] <- NA
-    g <- data$cd_group[i]
+    g <- data$cd_pathway[i]
     up <- .cd_upward(
       dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
       st, D, nerr
@@ -161,7 +157,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
     out[[i]] <- data.frame(
       .row = i,
       id = if (".id" %in% names(data)) data$.id[i] else i,
-      group = st$groups[g],
+      pathway = st$pathways[g],
       event = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
       p_error = colMeans(smp$error[, ev, drop = FALSE]),
@@ -218,7 +214,7 @@ chronodist_linelist <- function(dates) {
   replace <- dates$status %in% c("Highly likely error", "Imputed missing")
   dates$corrected <- dates$recorded
   dates$corrected[replace] <- dates$estimate[replace]
-  ids <- unique(dates[c(".row", "id", "group")])
+  ids <- unique(dates[c(".row", "id", "pathway")])
   out <- ids
   for (e in unique(dates$event)) {
     d <- dates[dates$event == e, ]

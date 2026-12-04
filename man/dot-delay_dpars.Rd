@@ -10,7 +10,7 @@
 \item{delays}{A \code{chronodist_delays} object.}
 }
 \value{
-A list with, per delay, the location and second parameter names.
+A list with, per delay, its parameter names in family order.
 }
 \description{
 Distributional parameter names of each delay
