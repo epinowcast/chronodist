@@ -135,3 +135,32 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   )
   expect_equal(lp, up$loglik, tolerance = 1e-6)
 })
+
+test_that("log_lik sums to the Stan lpmf of the data", {
+  toy <- toy_structure()
+  D <- 6L
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy$delays, max_delay = D,
+    obs_time = as.Date("2025-01-10")
+  )
+  data$n <- c(1, 3, 2)
+  fns <- stan_fns(data)
+  dp <- toy_dpars(n = 1)
+  prep <- mock_prep(data, dp)
+  ll <- vapply(
+    seq_len(nrow(data)), function(i) prep$family$log_lik(i, prep), numeric(1)
+  )
+  N <- nrow(data)
+  d <- function(e) data[[paste0("cd_d", e)]]
+  lp <- fns$chronodist_lpmf(
+    data$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
+    rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
+    rep(dp$perror, N), rep(dp$pmiss, N),
+    data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
+    d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
+    rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+    rows(toy$st$order), toy$st$depth, 1L, D,
+    log(attr(data, "n_err_days")), numeric(0)
+  )
+  expect_equal(sum(ll), lp, tolerance = 1e-6)
+})

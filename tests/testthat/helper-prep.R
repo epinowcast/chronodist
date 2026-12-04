@@ -1,0 +1,43 @@
+# A minimal `brmsprep` for a `chronodist` data set, so the family's
+# `log_lik` and `posterior_predict` can be called without a fit. `dpars` is a
+# named list of parameter values, each a vector over draws shared by every
+# row.
+mock_prep <- function(data, dpars) {
+  fam <- chronodist:::epidist_family_model.epidist_chronodist_model(
+    data, brms::lognormal()
+  )
+  ndraws <- length(dpars[[1]])
+  n_row <- nrow(data)
+  cols <- chronodist:::.cd_vint_cols(data)
+  pdata <- list(Y = data$y, vreal1 = data$n)
+  for (j in seq_along(cols)) {
+    pdata[[paste0("vint", j)]] <- data[[cols[j]]]
+  }
+  structure(
+    list(
+      dpars = lapply(dpars, function(x) matrix(x, ndraws, n_row)),
+      ndraws = ndraws, nobs = n_row, data = pdata, family = fam
+    ),
+    class = "brmsprep"
+  )
+}
+
+toy_linelist <- function() {
+  data.frame(
+    onset = as.Date(c("2025-01-01", NA, "2025-01-03")),
+    report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-04")),
+    hosp = as.Date(c("2025-01-04", "2025-01-02", NA)),
+    death = as.Date(c("2025-01-07", "2025-01-06", NA))
+  )
+}
+
+toy_dpars <- function(n = 2, real_time = TRUE) {
+  out <- list(
+    mu = rep(0.8, n), sigma = rep(0.5, n),
+    muoh = rep(2, n), shapeoh = rep(2, n),
+    muhd = rep(2.5, n), shapehd = rep(1.5, n),
+    perror = seq(0.05, 0.2, length.out = n)
+  )
+  if (real_time) out$pmiss <- seq(0.1, 0.3, length.out = n)
+  out
+}
