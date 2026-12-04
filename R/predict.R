@@ -98,7 +98,7 @@ NULL
   cap <- max(dates[obs]) + (st$depth[g] + 1L) * D
   tlim <- if (tobs >= cap) Inf else tobs
   happened <- !is.na(true) & true <= tlim
-  pmiss <- pars$pmiss
+  pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
   if (is.null(pmiss)) pmiss <- 0
   recorded <- happened & matrix(stats::runif(n_s * n_e) >= pmiss, n_s, n_e)
   error <- recorded &
@@ -148,13 +148,11 @@ NULL
 #' @param info The model attributes, as stored in the family.
 #' @param cache An environment of delay pmfs, keyed by their parameters.
 #' @return A list with `pmf`, `perror`, `pmiss` and `pgrowth` as used by
-#'   [.cd_upward()].
+#'   [.cd_upward()]. `pmiss` is a draw by event matrix with
+#'   `pmiss_by_event = TRUE`.
 #' @keywords internal
 .cd_row_pars <- function(prep, i, info, cache = new.env()) {
-  spec <- .cd_dpar_spec(structure(list(),
-    delays = info$delays,
-    real_time = info$real_time, primary = info$primary
-  ))
+  spec <- .cd_dpar_spec(do.call(structure, c(list(list()), info)))
   delays <- info$delays
   max_delay <- info$max_delay
   pg <- if ("pgrowth" %in% spec$dpars) {
@@ -188,7 +186,16 @@ NULL
       return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
     }),
     perror = perror,
-    pmiss = if ("pmiss" %in% spec$dpars) .cd_get_dpar(prep, "pmiss", i),
+    pmiss = if (length(spec$pmiss) == 1) {
+      .cd_get_dpar(prep, spec$pmiss, i)
+    } else if (length(spec$pmiss) > 1) {
+      matrix(
+        vapply(spec$pmiss, function(dp) {
+          return(.cd_get_dpar(prep, dp, i))
+        }, numeric(n_s)),
+        nrow = n_s
+      )
+    },
     pgrowth = pg
   ))
 }

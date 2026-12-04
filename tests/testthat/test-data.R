@@ -85,3 +85,36 @@ test_that("transforming the data aggregates identical patterns", {
   expect_identical(sum(agg$n), 3)
   expect_s3_class(agg, "epidist_chronodist_model")
 })
+
+test_that("pmiss_by_event gives each event its own missingness dpar", {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp_date"))
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
+    hosp_date = as.Date(NA)
+  )
+  d <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-10"), pmiss_by_event = TRUE
+  )
+  spec <- .cd_dpar_spec(d)
+  expect_true(all(
+    c("pmissonset", "pmissreport", "pmisshospdate") %in% spec$dpars
+  ))
+  expect_false("pmiss" %in% spec$dpars)
+  expect_identical(spec$lb[spec$dpars == "pmisshospdate"], 0)
+  expect_identical(spec$links[spec$dpars == "pmisshospdate"], "logit")
+  shared <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-10")
+  )
+  expect_true("pmiss" %in% .cd_dpar_spec(shared)$dpars)
+  expect_error(
+    as_epidist_chronodist_model(
+      ll, delays,
+      real_time = FALSE, pmiss_by_event = TRUE
+    ),
+    "real_time"
+  )
+  prior <- epidist::epidist_model_prior(d, NULL)
+  expect_true("pmisshospdate" %in% prior$dpar)
+})

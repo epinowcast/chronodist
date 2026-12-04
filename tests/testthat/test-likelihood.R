@@ -55,3 +55,90 @@ test_that("an implausible date is flagged as an error", {
   lag <- smp$true[, 3] - smp$true[, 1]
   expect_true(all(lag >= 0 & lag < D))
 })
+
+test_that("per-event missingness matches brute-force enumeration", {
+  toy <- toy_structure()
+  D <- 5L
+  nerr <- 20L
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D)
+  pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
+  for (case in names(toy_cases())) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(toy$st$events, ev)]
+    up <- .cd_upward(
+      dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr
+    )
+    for (s in 1:2) {
+      bf <- brute_loglik(
+        dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr,
+        s = s
+      )
+      expect_equal(up$loglik[s], bf,
+        tolerance = 1e-8,
+        label = paste(case, s)
+      )
+    }
+  }
+})
+
+test_that("shared missingness equals equal per-event missingness", {
+  toy <- toy_structure()
+  D <- 5L
+  pars <- toy_pars(D)
+  x <- toy_cases()$hosp_missing
+  ev <- c("onset", "report", "hosp", "death")
+  dates <- x$dates[match(toy$st$events, ev)]
+  up <- .cd_upward(
+    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L
+  )
+  pars$pmiss <- matrix(pars$pmiss, 2, 4)
+  up2 <- .cd_upward(
+    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L
+  )
+  expect_equal(up2$loglik, up$loglik, tolerance = 1e-12)
+})
+
+test_that("the likelihood recovers per-event missingness", {
+  set.seed(3)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_chronodist(
+    300, delays,
+    mean = c(3, 4), sd = c(1.5, 2),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-15"),
+    prop_missing = c(onset = 0.4, report = 0.05, hosp = 0.2),
+    prob_error = 0.02, obs_time = as.Date("2025-02-10")
+  )
+  d <- as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_time = as.Date("2025-02-10"), max_delay = 12
+  )
+  st <- attr(d, "structure")
+  D <- 12L
+  true_pmf <- list(
+    .cd_pmf(
+      "lognormal", list(log(3) - log(1 + 0.25) / 2, sqrt(log(1 + 0.25))), D
+    ),
+    .cd_pmf(
+      "lognormal", list(log(4) - log(1 + 0.25) / 2, sqrt(log(1 + 0.25))), D
+    )
+  )
+  cols <- paste0("cd_d", seq_along(st$events))
+  total_ll <- function(onset_miss) {
+    pars <- list(
+      pmf = true_pmf, perror = 0.02,
+      pmiss = matrix(c(onset_miss, 0.05, 0.2), 1)
+    )
+    return(sum(vapply(seq_len(nrow(d)), function(i) {
+      dates <- unlist(d[i, cols], use.names = FALSE)
+      dates[dates == -100000L] <- NA
+      return(.cd_upward(
+        dates, d$cd_pathway[i], d$cd_tobs[i], 0L, 1L, pars, st, D,
+        attr(d, "n_err_days")
+      )$loglik)
+    }, numeric(1))))
+  }
+  grid <- c(0.1, 0.25, 0.4, 0.55, 0.7)
+  ll <- vapply(grid, total_ll, numeric(1))
+  expect_identical(grid[which.max(ll)], 0.4)
+})

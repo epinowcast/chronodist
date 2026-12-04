@@ -34,7 +34,8 @@ simulate_chronodist(
 Defaults to equal.}
 
 \item{prop_missing, prob_error}{Probability a date is missing, and that a
-recorded date is wrong.}
+recorded date is wrong. \code{prop_missing} may also give one probability
+per event, named by event or in the event order of \code{delays}.}
 
 \item{obs_time}{The date the line list is extracted. Defaults to the
 latest true date, giving a retrospective line list.}

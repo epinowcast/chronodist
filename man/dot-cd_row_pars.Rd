@@ -17,7 +17,8 @@
 }
 \value{
 A list with \code{pmf}, \code{perror}, \code{pmiss} and \code{pgrowth} as used by
-\code{\link[=.cd_upward]{.cd_upward()}}.
+\code{\link[=.cd_upward]{.cd_upward()}}. \code{pmiss} is a draw by event matrix with
+\code{pmiss_by_event = TRUE}.
 }
 \description{
 The \code{chronodist} parameters of one row

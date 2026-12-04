@@ -57,7 +57,7 @@ test_that("the Stan likelihood matches the R likelihood", {
       ll_stan <- fns$chronodist_ll(
         sd, 1L, x$tobs, 0L, 1L,
         lapply(pars$pmf, function(m) m[1, ]),
-        pars$perror, if (rt) pars$pmiss else -1, 0, 0L,
+        pars$perror, rep(if (rt) pars$pmiss else -1, 4), 0, 0L,
         rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
         rows(toy$st$order),
         toy$st$depth, D, log(nerr)
@@ -216,7 +216,8 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
       sd[is.na(sd)] <- -100000L
       ll_stan <- fns$chronodist_ll(
         sd, 1L, tobs, tref, win, lapply(pmf, function(m) m[1, ]),
-        pars$perror, pars$pmiss, if (growth) pars$pgrowth else 0,
+        pars$perror, rep(pars$pmiss, length(st$events)),
+        if (growth) pars$pgrowth else 0,
         as.integer(growth),
         rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
         st$depth, D, log(nerr)
@@ -226,5 +227,38 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
         label = paste(case, growth)
       )
     }
+  }
+})
+
+test_that("the Stan likelihood matches R with per-event missingness", {
+  toy <- toy_structure()
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  fns <- stan_fns(data)
+  nerr <- 30L
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D, n = 1)
+  pars$pmiss <- toy_pmiss_event(1)[, match(toy$st$events, ev), drop = FALSE]
+  for (case in names(toy_cases())) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(toy$st$events, ev)]
+    up <- .cd_upward(
+      dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr
+    )
+    sd <- dates
+    sd[is.na(sd)] <- -100000L
+    ll_stan <- fns$chronodist_ll(
+      sd, 1L, x$tobs, 0L, 1L,
+      lapply(pars$pmf, function(m) m[1, ]),
+      pars$perror, pars$pmiss[1, ], 0, 0L,
+      rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+      rows(toy$st$order),
+      toy$st$depth, D, log(nerr)
+    )
+    expect_equal(ll_stan, up$loglik, tolerance = 1e-6, label = case)
   }
 })

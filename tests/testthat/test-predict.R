@@ -83,3 +83,40 @@ test_that("a retrospective fit replicates the recorded pattern", {
     expect_true(all(prep$family$posterior_predict(i, prep) == data$y[i]))
   }
 })
+
+test_that("log_lik and posterior_predict use per-event missingness", {
+  toy <- toy_structure()
+  D <- 5L
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy$delays,
+    max_delay = D, pmiss_by_event = TRUE,
+    obs_time = as.Date("2025-01-10")
+  )
+  st <- attr(data, "structure")
+  ndraws <- 2000
+  dp <- toy_dpars(n = ndraws)
+  dp$pmiss <- NULL
+  dp$perror <- rep(1e-6, ndraws)
+  pm <- c(0.1, 0.5, 0.2, 0.7)
+  names(pm) <- .cd_pmiss_dpars(st$events)
+  for (nm in names(pm)) dp[[nm]] <- rep(pm[[nm]], ndraws)
+  prep <- mock_prep(data, dp)
+  pars <- .cd_row_pars(prep, 1, prep$family$chronodist)
+  expect_identical(dim(pars$pmiss), c(as.integer(ndraws), length(st$events)))
+  expect_identical(unname(pars$pmiss[1, ]), unname(pm))
+  dates <- unlist(data[1, paste0("cd_d", 1:4)], use.names = FALSE)
+  dates[dates == .missing_date] <- NA
+  up <- .cd_upward(
+    dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
+    data$cd_win[1], pars, st, D, attr(data, "n_err_days")
+  )
+  expect_equal(
+    prep$family$log_lik(1, prep), data$n[1] * up$loglik,
+    tolerance = 1e-10
+  )
+  # every event of the first individual has happened, so each is recorded
+  # with probability one minus its own missingness probability
+  set.seed(5)
+  yrep <- prep$family$posterior_predict(1, prep)
+  expect_equal(mean(yrep), sum(1 - pm), tolerance = 0.05)
+})

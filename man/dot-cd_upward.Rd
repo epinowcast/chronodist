@@ -16,7 +16,8 @@
 window, as in the prepared data.}
 
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
-delay), \code{perror}, \code{pmiss} (\code{NULL} when not in real time) and \code{pgrowth}
+delay), \code{perror}, \code{pmiss} (\code{NULL} when not in real time; a vector of
+draws, or a draw by event matrix for per-event missingness) and \code{pgrowth}
 (\code{NULL} without a growth prior).}
 
 \item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}

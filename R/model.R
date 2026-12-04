@@ -10,7 +10,8 @@
 #'
 #' The distributional parameters are, for each delay, its location and second
 #' parameter (see [chronodist_delays()]), `perror` (logit link), `pmiss`
-#' (logit link, real-time fits only) and `pgrowth` (identity link, with
+#' (logit link, real-time fits only, or one `pmiss<event>` per event with
+#' `pmiss_by_event = TRUE`) and `pgrowth` (identity link, with
 #' `primary = "expgrowth"`). Each takes a `brms` formula, for example
 #' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
 #'
@@ -61,7 +62,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 .cd_attrs <- function() {
   return(c(
     "delays", "structure", "obs_time", "date_min", "n_err_days",
-    "max_delay", "real_time", "primary"
+    "max_delay", "real_time", "primary", "pmiss_by_event"
   ))
 }
 
@@ -81,22 +82,52 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   }))
   dpars <- c(unlist(delay_dpars), "perror")
   links <- c(links, "logit")
-  if (isTRUE(attr(data, "real_time"))) {
-    dpars <- c(dpars, "pmiss")
-    links <- c(links, "logit")
-  }
+  pmiss <- .cd_pmiss_names(data)
+  dpars <- c(dpars, pmiss)
+  links <- c(links, rep("logit", length(pmiss)))
   if (identical(attr(data, "primary"), "expgrowth")) {
     dpars <- c(dpars, "pgrowth")
     links <- c(links, "identity")
   }
   lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
   ub <- rep(NA_real_, length(dpars))
-  prob <- dpars %in% c("perror", "pmiss")
+  prob <- dpars %in% c("perror", pmiss)
   lb[prob] <- 0
   ub[prob] <- 1
   return(list(
-    dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars
+    dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars,
+    pmiss = pmiss
   ))
+}
+
+#' Missingness dpar names of a `chronodist` model
+#' @param data An `epidist_chronodist_model`.
+#' @return `character(0)` outside real time, `"pmiss"` when shared, or one
+#'   name per event, in event order.
+#' @keywords internal
+.cd_pmiss_names <- function(data) {
+  if (!isTRUE(attr(data, "real_time"))) {
+    return(character(0))
+  }
+  if (isTRUE(attr(data, "pmiss_by_event"))) {
+    return(.cd_pmiss_dpars(attr(data, "structure")$events))
+  }
+  return("pmiss")
+}
+
+#' Per-event missingness dpar names
+#' @param events Event names.
+#' @return `pmiss` followed by the lower case letters of each event name.
+#' @keywords internal
+.cd_pmiss_dpars <- function(events) {
+  key <- gsub("[^a-z]", "", tolower(events))
+  if (!all(nzchar(key)) || anyDuplicated(key)) {
+    cli::cli_abort(c(
+      "Event names must give unique missingness parameter names.",
+      i = "They use only the lower case letters of each event name."
+    ))
+  }
+  return(paste0("pmiss", key))
 }
 
 #' @method epidist_formula_model epidist_chronodist_model
@@ -159,10 +190,10 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   prior <- c(prior, list(
     brms::prior_string("normal(-3, 1.5)", class = "Intercept", dpar = "perror")
   ))
-  if ("pmiss" %in% spec$dpars) {
+  for (dp in spec$pmiss) {
     prior <- c(prior, list(brms::prior_string(
       "normal(-2, 1.5)",
-      class = "Intercept", dpar = "pmiss"
+      class = "Intercept", dpar = dp
     )))
   }
   if ("pgrowth" %in% spec$dpars) {
@@ -316,7 +347,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       ),
       sprintf(
         "      pmf[stratum[i]], perror[i], %s, %s, %d,",
-        if ("pmiss" %in% spec$dpars) "pmiss[i]" else "-1",
+        .cd_stan_pmiss(spec$pmiss, n_e),
         if (growth) "pgrowth[i]" else "0",
         as.integer(growth)
       ),
@@ -327,4 +358,20 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     ),
     collapse = "\n"
   ))
+}
+
+#' Stan expression for the missingness vector of row `i`
+#' @param pmiss Missingness dpar names, as in [.cd_pmiss_names()].
+#' @param n_e Number of events.
+#' @return Stan code giving a vector with one probability per event, or `-1`
+#'   for every event outside real time.
+#' @keywords internal
+.cd_stan_pmiss <- function(pmiss, n_e) {
+  if (length(pmiss) == 0) {
+    return(sprintf("rep_vector(-1, %d)", n_e))
+  }
+  if (length(pmiss) == 1) {
+    return(sprintf("rep_vector(%s[i], %d)", pmiss, n_e))
+  }
+  return(sprintf("[%s]'", toString(paste0(pmiss, "[i]"))))
 }

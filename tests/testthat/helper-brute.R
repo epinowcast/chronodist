@@ -15,7 +15,12 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1) {
   names(combos) <- nodes
   combos <- combos[combos[[as.character(r)]] <= tc, , drop = FALSE]
   pe <- pars$perror[s]
-  pm <- if (real_time) pars$pmiss[s] else NA
+  # one missingness probability per event, shared or not
+  pm_e <- if (is.matrix(pars$pmiss)) {
+    pars$pmiss[s, ]
+  } else if (real_time) {
+    rep(pars$pmiss[s], length(dates))
+  }
   lik <- rep(1, nrow(combos))
   t_r <- combos[[as.character(r)]]
   if (is.null(pars$pgrowth)) {
@@ -33,6 +38,7 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1) {
   }
   for (e in nodes) {
     te <- combos[[as.character(e)]]
+    pm <- if (real_time) pm_e[e] else NA
     if (obs[e]) {
       # sum over the error indicator
       p_obs <- 0
@@ -85,5 +91,14 @@ toy_cases <- function() {
     death_truncated = list(dates = c(0L, 1L, 2L, NA), tobs = 4L),
     only_report = list(dates = c(NA, 0L, NA, NA), tobs = 2L),
     implausible = list(dates = c(0L, 9L, 1L, 2L), tobs = 12L)
+  ))
+}
+
+# Per-event missingness: draws by events, in onset, report, hosp, death
+# order.
+toy_pmiss_event <- function(n = 2) {
+  return(cbind(
+    seq(0.05, 0.1, length.out = n), seq(0.4, 0.5, length.out = n),
+    seq(0.2, 0.3, length.out = n), seq(0.6, 0.7, length.out = n)
   ))
 }
