@@ -53,10 +53,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><h6 class="dropdown-header" data-toc-skip>──── First steps ────</h6></li>
-    <li><a class="dropdown-item" href="articles/chronodist.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Methodology ────</h6></li>
-    <li><a class="dropdown-item" href="articles/model.html">The chronodist model</a></li>
+<li><a class="dropdown-item" href="articles/model.html">The chronodist model</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="articles/ebola.html">Ebola line list compared with chronofix</a></li>
   </ul>
@@ -107,43 +104,71 @@
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
 <p>We simulate 300 people on two pathways with errors, missing dates and an observation date part way through the outbreak. We then fit the model and flag the recorded dates that are likely to be wrong.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://samabbott.co.uk/chronodist/">chronodist</a></span><span class="op">)</span></span>
-<span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
-<span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span>,</span>
-<span>  to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span>,</span>
-<span>  pathway <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"community"</span>, <span class="st">"hospital"</span><span class="op">)</span>, <span class="st">"hospital"</span>, <span class="st">"hospital"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/simulate_chronodist.html">simulate_chronodist</a></span><span class="op">(</span></span>
-<span>  <span class="fl">300</span>, <span class="va">delays</span>,</span>
-<span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">8</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span>,</span>
-<span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>,</span>
-<span>  growth <span class="op">=</span> <span class="fl">0.02</span>, prop_missing <span class="op">=</span> <span class="fl">0.2</span>, prob_error <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
-<span>  <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span>
-<span>  pathway <span class="op">=</span> <span class="st">"pathway"</span>, max_delay <span class="op">=</span> <span class="fl">25</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
-<span>  <span class="va">data</span>,</span>
-<span>  formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>, backend <span class="op">=</span> <span class="st">"cmdstanr"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/summarise_draws_by.html">summarise_draws_by</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="reference/chronodist_prob_draws.html">chronodist_prob_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>,</span>
-<span>  vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"perror"</span>, <span class="st">"pmiss"</span><span class="op">)</span>, by <span class="op">=</span> <span class="st">".row"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/chronodist_dates.html">chronodist_dates</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">data</span><span class="op">)</span></span></code></pre></div>
-<p>The fit recovers the error and missingness probabilities used to simulate the data, 0.05 and 0.2.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>  .row variable   estimate       q2<span class="fl">.5</span>        q50      q97<span class="fl">.5</span></span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="dv">1</span>    <span class="dv">1</span>   perror <span class="fl">0.05023517</span> <span class="fl">0.03195262</span> <span class="fl">0.04964097</span> <span class="fl">0.07242907</span></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="dv">2</span>    <span class="dv">1</span>    pmiss <span class="fl">0.18913470</span> <span class="fl">0.15728437</span> <span class="fl">0.18933262</span> <span class="fl">0.21956892</span></span></code></pre></div>
-<p>Of the 30 recorded dates we made wrong, 21 have a posterior error probability above 0.5, against 5 of the 607 correct dates.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode R"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>         flagged</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>simulated <span class="cn">FALSE</span> <span class="cn">TRUE</span></span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>    <span class="cn">FALSE</span>   <span class="dv">602</span>    <span class="dv">5</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>    <span class="cn">TRUE</span>      <span class="dv">9</span>   <span class="dv">21</span></span></code></pre></div>
-<p>These values come from the <a href="https://samabbott.co.uk/chronodist/articles/chronodist.html">getting started vignette</a>, which builds them step by step.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(chronodist)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>delays <span class="ot">&lt;-</span> <span class="fu">chronodist_delays</span>(</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">from =</span> <span class="fu">c</span>(<span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hosp"</span>),</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>  <span class="at">to =</span> <span class="fu">c</span>(<span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span>),</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  <span class="at">pathway =</span> <span class="fu">list</span>(<span class="fu">c</span>(<span class="st">"community"</span>, <span class="st">"hospital"</span>), <span class="st">"hospital"</span>, <span class="st">"hospital"</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>)</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="fu">simulate_chronodist</span>(</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  <span class="dv">300</span>, delays,</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">mean =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">8</span>), <span class="at">sd =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">4</span>),</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">start =</span> <span class="fu">as.Date</span>(<span class="st">"2025-01-01"</span>), <span class="at">end =</span> <span class="fu">as.Date</span>(<span class="st">"2025-03-01"</span>),</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">growth =</span> <span class="fl">0.02</span>, <span class="at">prop_missing =</span> <span class="fl">0.2</span>, <span class="at">prob_error =</span> <span class="fl">0.05</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">obs_time =</span> <span class="fu">as.Date</span>(<span class="st">"2025-03-01"</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>)</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>data <span class="ot">&lt;-</span> <span class="fu">as_epidist_chronodist_model</span>(</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  sim<span class="sc">$</span>observed, delays,</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>  <span class="at">pathway =</span> <span class="st">"pathway"</span>, <span class="at">max_delay =</span> <span class="dv">25</span>, <span class="at">id =</span> <span class="st">"id"</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>)</span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>fit <span class="ot">&lt;-</span> epidist<span class="sc">::</span><span class="fu">epidist</span>(</span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>  data,</span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>  <span class="at">formula =</span> mu <span class="sc">~</span> <span class="dv">1</span>, <span class="at">family =</span> brms<span class="sc">::</span><span class="fu">lognormal</span>(),</span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>  <span class="at">backend =</span> <span class="st">"cmdstanr"</span>, <span class="at">chains =</span> <span class="dv">2</span>, <span class="at">cores =</span> <span class="dv">2</span>, <span class="at">refresh =</span> <span class="dv">0</span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>)</span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a>Running MCMC with <span class="dv">2</span> parallel chains...</span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a>Chain <span class="dv">2</span> finished <span class="cf">in</span> <span class="fl">216.0</span> seconds.</span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a>Chain <span class="dv">1</span> finished <span class="cf">in</span> <span class="fl">217.4</span> seconds.</span>
+<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a></span>
+<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a>Both chains finished successfully.</span>
+<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a>Mean chain execution time<span class="sc">:</span> <span class="fl">216.7</span> seconds.</span>
+<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a>Total execution time<span class="sc">:</span> <span class="fl">217.7</span> seconds.</span></code></pre></div>
+<p>The fit recovers the delays and the error and missingness probabilities used to simulate the data.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">summarise_draws_by</span>(<span class="fu">chronodist_delay_draws</span>(fit), <span class="at">by =</span> <span class="st">"delay"</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>            delay variable estimate     q2<span class="fl">.5</span>      q50     q97<span class="fl">.5</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="dv">1</span>   hosp to death     mean <span class="fl">9.051989</span> <span class="fl">7.814779</span> <span class="fl">8.977343</span> <span class="fl">10.753349</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="dv">2</span>   hosp to death       sd <span class="fl">4.994296</span> <span class="fl">3.583397</span> <span class="fl">4.841255</span>  <span class="fl">7.175779</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="dv">3</span>   onset to hosp     mean <span class="fl">4.530666</span> <span class="fl">3.987097</span> <span class="fl">4.514758</span>  <span class="fl">5.172683</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="dv">4</span>   onset to hosp       sd <span class="fl">2.660977</span> <span class="fl">2.006950</span> <span class="fl">2.621923</span>  <span class="fl">3.592302</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="dv">5</span> onset to report     mean <span class="fl">3.190656</span> <span class="fl">2.796380</span> <span class="fl">3.173961</span>  <span class="fl">3.661010</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="dv">6</span> onset to report       sd <span class="fl">2.511976</span> <span class="fl">1.919532</span> <span class="fl">2.466698</span>  <span class="fl">3.362609</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="fu">summarise_draws_by</span>(</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  <span class="fu">chronodist_prob_draws</span>(fit),</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>  <span class="at">vars =</span> <span class="fu">c</span>(<span class="st">"perror"</span>, <span class="st">"pmiss"</span>), <span class="at">by =</span> <span class="st">".row"</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>)[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, ]</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>  .row variable   estimate       q2<span class="fl">.5</span>        q50     q97<span class="fl">.5</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="dv">1</span>    <span class="dv">1</span>   perror <span class="fl">0.07500258</span> <span class="fl">0.05235807</span> <span class="fl">0.07459506</span> <span class="fl">0.1009464</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="dv">2</span>    <span class="dv">1</span>    pmiss <span class="fl">0.17868329</span> <span class="fl">0.15108993</span> <span class="fl">0.17824868</span> <span class="fl">0.2070981</span></span></code></pre></div>
+<p><code><a href="reference/chronodist_dates.html">chronodist_dates()</a></code> gives each recorded date’s probability of being wrong, and <code><a href="reference/chronodist_linelist.html">chronodist_linelist()</a></code> turns this into a corrected line list.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>dates <span class="ot">&lt;-</span> <span class="fu">chronodist_dates</span>(fit, data)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">chronodist_linelist</span>(dates))</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>   id   pathway      onset onset_status     report   report_status       hosp</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="dv">1</span>   <span class="dv">1</span> community <span class="dv">2025-02-19</span>      Correct <span class="dv">2025-02-22</span>         Correct       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="dv">3</span>   <span class="dv">2</span>  hospital <span class="dv">2025-02-14</span>      Correct <span class="dv">2025-02-16</span>         Correct <span class="dv">2025-02-16</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="dv">7</span>   <span class="dv">3</span>  hospital <span class="dv">2025-02-04</span>      Correct <span class="dv">2025-02-06</span>         Correct <span class="dv">2025-02-06</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="dv">11</span>  <span class="dv">4</span>  hospital <span class="dv">2025-01-10</span>      Correct <span class="dv">2025-01-14</span>         Correct <span class="dv">2025-01-12</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="dv">15</span>  <span class="dv">5</span> community <span class="dv">2025-01-11</span>      Correct <span class="dv">2025-01-13</span>         Correct       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="dv">17</span>  <span class="dv">6</span>  hospital <span class="dv">2025-01-07</span>      Correct <span class="dv">2025-01-09</span> Imputed missing <span class="dv">2025-01-09</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>   hosp_status      death    death_status</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="dv">1</span>         <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>            <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="dv">3</span>      Correct <span class="dv">2025-03-02</span> Imputed missing</span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="dv">7</span>      Correct <span class="dv">2025-02-10</span>         Correct</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="dv">11</span>     Correct <span class="dv">2025-01-21</span>         Correct</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="dv">15</span>        <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>            <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="dv">17</span>     Correct <span class="dv">2025-01-19</span>         Correct</span></code></pre></div>
+<p>The <a href="https://samabbott.co.uk/chronodist/articles/chronodist.html">getting started vignette</a> builds this step by step and checks the flagged dates against the simulated errors.</p>
 </div>
 <div class="section level2">
 <h2 id="where-to-start">Where to start<a class="anchor" aria-label="anchor" href="#where-to-start"></a>
@@ -217,6 +242,16 @@ Community forum
 </div>
 </div>
 <div class="section level2">
+<h2 id="sources">Sources<a class="anchor" aria-label="anchor" href="#sources"></a>
+</h2>
+<ul>
+<li>The model of true dates, wrong dates and missing dates is that of <a href="https://github.com/epic-ic/chronofix" class="external-link"><code>chronofix</code></a> by Ed Knock and Rebecca Nash. <code>chronodist</code> sums out the latent dates that <code>chronofix</code> samples, and adds real-time truncation, formulas and more delay families.</li>
+<li>The daily delay distributions come from <a href="https://primarycensored.epinowcast.org/" class="external-link"><code>primarycensored</code></a>, and the model is fitted as an <a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> model through <a href="https://paulbuerkner.com/brms/" class="external-link"><code>brms</code></a>.</li>
+<li>The convolution in the Stan likelihood follows the dot-product convolution of <a href="https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan" class="external-link"><code>EpiNow2</code></a>.</li>
+<li>The Ebola comparison uses the data and settings of <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>, from the line list compiled by the WHO Ebola Response Team (Garske <em>et al.</em>, 2017).</li>
+</ul>
+</div>
+<div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
 <p>If you use <code>chronodist</code> in your work, please consider citing it using <code>citation("chronodist")</code>.</p>
@@ -230,6 +265,17 @@ Community forum
 <a href="https://doi.org/10.1371/journal.pcbi.1012520" class="external-link">Best practices for estimating and reporting epidemiological delay distributions of infectious diseases</a> by Charniga <em>et al.</em> (2024).</li>
 <li>The <a href="https://primarycensored.epinowcast.org/" class="external-link"><code>primarycensored</code></a> and <a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> packages, using <code>citation("primarycensored")</code> and <code>citation("epidist")</code>.</li>
 </ul>
+</div>
+<div class="section level2">
+<h2 id="contributors">Contributors<a class="anchor" aria-label="anchor" href="#contributors"></a>
+</h2>
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<p>All contributions to this project are gratefully acknowledged using the <a href="https://github.com/ropensci/allcontributors" class="external-link"><code>allcontributors</code> package</a> following the <a href="https://allcontributors.org" class="external-link">allcontributors</a> specification. Contributions of any kind are welcome!</p>
+<!-- markdownlint-enable -->
+<!-- prettier-ignore-end -->
+<!-- ALL-CONTRIBUTORS-LIST:END -->
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

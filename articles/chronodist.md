@@ -58,7 +58,7 @@ delays <- chronodist_delays(
 )
 delays[c("from", "to", "dist", "name")]
 #>    from     to      dist      name
-#> 1 onset report lognormal
+#> 1 onset report lognormal          
 #> 2 onset   hosp lognormal onsethosp
 #> 3  hosp  death lognormal hospdeath
 ```
@@ -83,7 +83,8 @@ Code
 truth <- data.frame(
   delay = c("onset to report", "onset to hosp", "hosp to death"),
   mean = c(3, 4, 8),
-  sd = c(2, 2, 4)
+  sd = c(2, 2, 4),
+  stringsAsFactors = FALSE
 )
 sim <- simulate_chronodist(
   300, delays,
@@ -111,7 +112,7 @@ Code
 ``` r
 
 colSums(sim$error[c("onset", "report", "hosp", "death")], na.rm = TRUE)
-#>  onset report   hosp  death
+#>  onset report   hosp  death 
 #>     10     10      7      3
 ```
 
@@ -158,13 +159,12 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, iter = 1000, refresh = 0
 )
 #> Running MCMC with 2 parallel chains...
-#>
-#> Chain 1 finished in 34.0 seconds.
-#> Chain 2 finished in 34.4 seconds.
-#>
+#> Chain 2 finished in 59.5 seconds.
+#> Chain 1 finished in 62.7 seconds.
+#> 
 #> Both chains finished successfully.
-#> Mean chain execution time: 34.2 seconds.
-#> Total execution time: 34.6 seconds.
+#> Mean chain execution time: 61.1 seconds.
+#> Total execution time: 63.0 seconds.
 ```
 
 Code
@@ -172,9 +172,9 @@ Code
 ``` r
 
 summary(fit)
-#>  Family: chronodist
-#>   Links: mu = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit
-#> Formula: y | vreal(n) + vint(cd_pathway, cd_tobs, cd_tref, cd_win, cd_d1, cd_d2, cd_d3, cd_d4, cd_stratum) ~ 1
+#>  Family: chronodist 
+#>   Links: mu = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit 
+#> Formula: y | vreal(n) + vint(cd_pathway, cd_tobs, cd_tref, cd_win, cd_d1, cd_d2, cd_d3, cd_d4, cd_stratum) ~ 1 
 #>          sigma ~ 1
 #>          muonsethosp ~ 1
 #>          sigmaonsethosp ~ 1
@@ -182,30 +182,30 @@ summary(fit)
 #>          sigmahospdeath ~ 1
 #>          perror ~ 1
 #>          pmiss ~ 1
-#>    Data: transformed_data (Number of observations: 256)
+#>    Data: transformed_data (Number of observations: 256) 
 #>   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;
 #>          total post-warmup draws = 1000
-#>
+#> 
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.80      0.05     0.70     0.90 1.00     1304
-#> sigma_Intercept             -0.54      0.08    -0.68    -0.39 1.00     1705
-#> muonsethosp_Intercept        1.27      0.05     1.17     1.36 1.00     1164
-#> sigmaonsethosp_Intercept    -0.88      0.10    -1.07    -0.69 1.00     1514
-#> muhospdeath_Intercept        2.10      0.07     1.97     2.24 1.00     1204
-#> sigmahospdeath_Intercept    -0.66      0.11    -0.85    -0.43 1.00     1359
-#> perror_Intercept            -2.96      0.22    -3.41    -2.55 1.00     1657
-#> pmiss_Intercept             -1.46      0.10    -1.68    -1.27 1.00     1390
+#> Intercept                    0.80      0.05     0.69     0.90 1.00     1429
+#> sigma_Intercept             -0.54      0.08    -0.68    -0.39 1.00     1679
+#> muonsethosp_Intercept        1.27      0.05     1.18     1.37 1.01     1533
+#> sigmaonsethosp_Intercept    -0.88      0.09    -1.06    -0.69 1.00     2273
+#> muhospdeath_Intercept        2.10      0.08     1.96     2.26 1.00     1465
+#> sigmahospdeath_Intercept    -0.65      0.11    -0.86    -0.44 1.01     1432
+#> perror_Intercept            -2.96      0.22    -3.42    -2.56 1.00     1337
+#> pmiss_Intercept             -1.46      0.10    -1.66    -1.27 1.00     1106
 #>                          Tail_ESS
-#> Intercept                     750
-#> sigma_Intercept               828
-#> muonsethosp_Intercept         503
-#> sigmaonsethosp_Intercept      799
-#> muhospdeath_Intercept         676
-#> sigmahospdeath_Intercept      817
-#> perror_Intercept              718
-#> pmiss_Intercept               879
-#>
+#> Intercept                     791
+#> sigma_Intercept               744
+#> muonsethosp_Intercept         793
+#> sigmaonsethosp_Intercept      771
+#> muhospdeath_Intercept         731
+#> sigmahospdeath_Intercept      762
+#> perror_Intercept              670
+#> pmiss_Intercept               571
+#> 
 #> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
 #> scale reduction factor on split chains (at convergence, Rhat = 1).
@@ -228,12 +228,12 @@ Code
 draws <- chronodist_delay_draws(fit)
 summarise_draws_by(draws, by = "delay")
 #>             delay variable estimate     q2.5      q50     q97.5
-#> 1   hosp to death     mean 9.409797 8.060030 9.311084 11.233691
-#> 2   hosp to death       sd 5.321393 3.807986 5.148080  8.033860
-#> 3   onset to hosp     mean 3.883940 3.532075 3.868198  4.298789
-#> 4   onset to hosp       sd 1.693870 1.338977 1.675504  2.162247
-#> 5 onset to report     mean 2.638941 2.351096 2.633441  2.964675
-#> 6 onset to report       sd 1.688486 1.334837 1.669640  2.169626
+#> 1   hosp to death     mean 9.416592 8.024953 9.315084 11.368935
+#> 2   hosp to death       sd 5.341941 3.759986 5.144714  8.061692
+#> 3   onset to hosp     mean 3.905575 3.539200 3.905089  4.308735
+#> 4   onset to hosp       sd 1.712947 1.346526 1.690369  2.189665
+#> 5 onset to report     mean 2.641463 2.350117 2.634019  2.975454
+#> 6 onset to report       sd 1.695518 1.319549 1.678774  2.203669
 ```
 
 These are the means and standard deviations of the continuous delays,
@@ -255,7 +255,8 @@ ggplot(draws) +
 ```
 
 ![Posterior of the mean of each delay. The dashed lines show the values
-used to simulate the data.](figures/chronodist-delay-plot-1.png)
+used to simulate the
+data.](chronodist_files/figure-html/delay-plot-1.png)
 
 Figure 5.1: Posterior of the mean of each delay. The dashed lines show
 the values used to simulate the data.
@@ -264,20 +265,46 @@ Two of the three posteriors cover the simulated mean, while the onset to
 report mean is a little low in this simulation.
 
 [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
-gives the error and missingness probabilities.
+gives draws of the error and missingness probabilities. Figure
+[5.2](#fig:prob-plot) compares them with the values used to simulate the
+data.
 
 Code
 
 ``` r
 
 probs <- chronodist_prob_draws(fit)
-summarise_draws_by(probs, vars = c("perror", "pmiss"), by = ".row")
-#>   .row variable   estimate       q2.5        q50      q97.5
-#> 1    1   perror 0.05023517 0.03195262 0.04964097 0.07242907
-#> 2    1    pmiss 0.18913470 0.15728437 0.18933262 0.21956892
+probs <- unique(probs[c(".draw", "perror", "pmiss")])
+probs_long <- data.frame(
+  parameter = rep(
+    c("Error probability", "Missingness probability"),
+    each = nrow(probs)
+  ),
+  value = c(probs$perror, probs$pmiss),
+  stringsAsFactors = FALSE
+)
+prob_truth <- data.frame(
+  parameter = c("Error probability", "Missingness probability"),
+  value = c(0.05, 0.2),
+  stringsAsFactors = FALSE
+)
+ggplot(probs_long) +
+  geom_density(aes(x = value), fill = "grey80") +
+  geom_vline(data = prob_truth, aes(xintercept = value), linetype = "dashed") +
+  facet_wrap(vars(parameter), scales = "free") +
+  labs(x = "Probability", y = "Density") +
+  theme_bw()
 ```
 
-Both are close to the values used in the simulation, 0.05 and 0.2.
+![Posterior of the probability that a recorded date is wrong and that a
+date is missing. The dashed lines show the values used to simulate the
+data.](chronodist_files/figure-html/prob-plot-1.png)
+
+Figure 5.2: Posterior of the probability that a recorded date is wrong
+and that a date is missing. The dashed lines show the values used to
+simulate the data.
+
+Both posteriors cover the simulated values.
 
 ## 6 Correct the dates
 
@@ -295,23 +322,23 @@ head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.01       1.00 2025-02-14 2025-02-14
 #> 2    1  1 hospital   hosp 2025-02-17    0.00       1.00 2025-02-17 2025-02-17
-#> 3    1  1 hospital report       <NA>      NA       0.99 2025-02-16 2025-02-15
-#> 4    1  1 hospital  death 2025-02-26    0.02       1.00 2025-02-26 2025-02-26
+#> 3    1  1 hospital report       <NA>      NA       1.00 2025-02-15 2025-02-15
+#> 4    1  1 hospital  death 2025-02-26    0.01       1.00 2025-02-26 2025-02-26
 #> 5    2  2 hospital  onset 2025-02-28    0.00       1.00 2025-02-28 2025-02-28
 #> 6    2  2 hospital   hosp       <NA>      NA       0.01 2025-03-03 2025-03-02
 #>        upper           status
 #> 1 2025-02-14          Correct
 #> 2 2025-02-17          Correct
-#> 3 2025-02-22  Imputed missing
+#> 3 2025-02-24  Imputed missing
 #> 4 2025-02-26          Correct
 #> 5 2025-02-28          Correct
-#> 6 2025-03-08 Not yet happened
+#> 6 2025-03-10 Not yet happened
 table(dates$status)
-#>
-#>             Correct Highly likely error     Imputed missing        Likely error
-#>                 550                  11                 146                  15
-#>    Not yet happened      Possible error
-#>                  79                  61
+#> 
+#>             Correct Highly likely error     Imputed missing        Likely error 
+#>                 550                  11                 147                  15 
+#>    Not yet happened      Possible error 
+#>                  78                  61
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -348,13 +375,20 @@ returns a corrected line list with one row per person. Recorded dates
 that are highly likely errors are replaced by the most likely true date.
 Missing dates are imputed when the event has probably happened.
 
+**The corrected line list is a single best guess.** It drops the
+uncertainty in each corrected and imputed date. Analyses run on it as if
+it were observed data will be overconfident. For downstream inference,
+use the probabilities and intervals from
+[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
+or repeat the analysis over many posterior draws of the true dates.
+
 Code
 
 ``` r
 
 head(chronodist_linelist(dates))
 #>    id   pathway      onset onset_status       hosp      hosp_status     report
-#> 1   1  hospital 2025-02-14      Correct 2025-02-17          Correct 2025-02-16
+#> 1   1  hospital 2025-02-14      Correct 2025-02-17          Correct 2025-02-15
 #> 5   2  hospital 2025-02-28      Correct       <NA> Not yet happened 2025-03-01
 #> 9   3 community 2025-01-26      Correct       <NA>             <NA> 2025-01-27
 #> 11  4  hospital 2025-01-30      Correct 2025-02-06          Correct 2025-01-31

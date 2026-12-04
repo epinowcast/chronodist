@@ -7,7 +7,7 @@
 
   Simulate a line list, fit the model and correct the dates
 
-### Methodology
+### Explanation
 
 - [The chronodist
   model](https://samabbott.co.uk/chronodist/articles/model.md):

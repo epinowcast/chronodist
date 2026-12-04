@@ -2,10 +2,10 @@ pandoc: 3.8.3
 pkgdown: 2.2.1.9000
 pkgdown_sha: f69b62a7e74b58b42170284b6f3f56c674e7a3f8
 articles:
-  chronodist: chronodist.html
+  articles/chronodist: chronodist.html
   articles/ebola: ebola.html
   model: model.html
-last_built: 2026-12-04T20:16Z
+last_built: 2026-12-04T20:26Z
 urls:
   reference: https://samabbott.co.uk/chronodist/reference
   article: https://samabbott.co.uk/chronodist/articles

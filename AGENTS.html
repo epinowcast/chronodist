@@ -29,10 +29,7 @@
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><h6 class="dropdown-header" data-toc-skip>──── First steps ────</h6></li>
-    <li><a class="dropdown-item" href="articles/chronodist.html">Getting started</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>──── Methodology ────</h6></li>
-    <li><a class="dropdown-item" href="articles/model.html">The chronodist model</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="articles/model.html">The chronodist model</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="articles/ebola.html">Ebola line list compared with chronofix</a></li>
   </ul></li>
@@ -84,7 +81,7 @@
 <td><code>README.Rmd</code></td>
 </tr><tr><td>Tutorials</td>
 <td>Getting started, then worked examples</td>
-<td><code>vignettes/</code></td>
+<td><code>vignettes/articles/</code></td>
 </tr><tr><td>How-to guides</td>
 <td>Task pages and the FAQ</td>
 <td><code>vignettes/articles/</code></td>
@@ -126,7 +123,7 @@
 </ol></div>
 <div class="section level2">
 <h2 id="compute">Compute<a class="anchor" aria-label="anchor" href="#compute"></a></h2>
-<p>Model fits and Stan compiles are heavy, and this package is often worked on by several agents on one machine. Check load with <code>uptime</code> before a fit or benchmark, and wait if it exceeds the core count. Use one chain on one core for checks, and keep vignette fits small or precomputed.</p>
+<p>Model fits and Stan compiles are heavy, and this package is often worked on by several agents on one machine. Check load with <code>uptime</code> before a fit or benchmark, and wait if it exceeds the core count. Use one chain on one core for checks. Pages that fit models live in <code>vignettes/articles/</code>, so pkgdown runs them live and <code>R CMD check</code> does not. Keep their fits small, and precompute one only if it is too slow to run in the pkgdown workflow.</p>
 </div>
 </div>
 
