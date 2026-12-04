@@ -19,16 +19,16 @@ events that have not happened yet.
 
 ## Why chronodist?
 
-  - Line list dates are often wrong, and a few wrong dates can pull a
-    delay estimate a long way.
-  - Missing dates throw away the other dates recorded for the same
-    person unless the model can impute them.
-  - During an outbreak the long delays have not finished yet, so naive
-    estimates are too short.
-  - Each person’s dates depend on one another through several delays, so
-    they are best corrected together.
-  - Delays, errors and missingness often vary by place, time or age,
-    which `brms` formulas can express.
+- Line list dates are often wrong, and a few wrong dates can pull a
+  delay estimate a long way.
+- Missing dates throw away the other dates recorded for the same person
+  unless the model can impute them.
+- During an outbreak the long delays have not finished yet, so naive
+  estimates are too short.
+- Each person’s dates depend on one another through several delays, so
+  they are best corrected together.
+- Delays, errors and missingness often vary by place, time or age, which
+  `brms` formulas can express.
 
 ## Example
 
@@ -62,12 +62,12 @@ fit <- epidist::epidist(
 )
 Running MCMC with 2 parallel chains...
 
-Chain 2 finished in 216.0 seconds.
-Chain 1 finished in 217.4 seconds.
+Chain 1 finished in 84.4 seconds.
+Chain 2 finished in 85.4 seconds.
 
 Both chains finished successfully.
-Mean chain execution time: 216.7 seconds.
-Total execution time: 217.7 seconds.
+Mean chain execution time: 84.9 seconds.
+Total execution time: 85.5 seconds.
 ```
 
 The fit recovers the delays and the error and missingness probabilities
@@ -76,19 +76,19 @@ used to simulate the data.
 ``` r
 summarise_draws_by(chronodist_delay_draws(fit), by = "delay")
             delay variable estimate     q2.5      q50     q97.5
-1   hosp to death     mean 9.051989 7.814779 8.977343 10.753349
-2   hosp to death       sd 4.994296 3.583397 4.841255  7.175779
-3   onset to hosp     mean 4.530666 3.987097 4.514758  5.172683
-4   onset to hosp       sd 2.660977 2.006950 2.621923  3.592302
-5 onset to report     mean 3.190656 2.796380 3.173961  3.661010
-6 onset to report       sd 2.511976 1.919532 2.466698  3.362609
+1   hosp to death     mean 9.056833 7.857818 8.979538 10.684985
+2   hosp to death       sd 5.000170 3.581207 4.845386  7.297415
+3   onset to hosp     mean 4.514672 4.000829 4.495930  5.174124
+4   onset to hosp       sd 2.637040 1.990392 2.587524  3.559395
+5 onset to report     mean 3.191112 2.761353 3.169477  3.747416
+6 onset to report       sd 2.522620 1.857892 2.476389  3.424840
 summarise_draws_by(
   chronodist_prob_draws(fit),
   vars = c("perror", "pmiss"), by = ".row"
 )[1:2, ]
-  .row variable   estimate       q2.5        q50     q97.5
-1    1   perror 0.07500258 0.05235807 0.07459506 0.1009464
-2    1    pmiss 0.17868329 0.15108993 0.17824868 0.2070981
+  .row variable   estimate       q2.5        q50      q97.5
+1    1   perror 0.07493248 0.05191024 0.07457419 0.09959354
+2    1    pmiss 0.17811026 0.15181770 0.17787189 0.20572067
 ```
 
 `chronodist_dates()` gives each recorded date’s probability of being
@@ -104,10 +104,10 @@ head(chronodist_linelist(dates))
 7   3  hospital 2025-02-04      Correct 2025-02-06         Correct 2025-02-06
 11  4  hospital 2025-01-10      Correct 2025-01-14         Correct 2025-01-12
 15  5 community 2025-01-11      Correct 2025-01-13         Correct       <NA>
-17  6  hospital 2025-01-07      Correct 2025-01-09 Imputed missing 2025-01-09
+17  6  hospital 2025-01-07      Correct 2025-01-08 Imputed missing 2025-01-09
    hosp_status      death    death_status
 1         <NA>       <NA>            <NA>
-3      Correct 2025-03-02 Imputed missing
+3      Correct 2025-02-22 Imputed missing
 7      Correct 2025-02-10         Correct
 11     Correct 2025-01-21         Correct
 15        <NA>       <NA>            <NA>
@@ -121,17 +121,20 @@ simulated errors.
 
 ## Where to start
 
-  - To fit your first model, read [Getting
-    started](https://samabbott.co.uk/chronodist/articles/chronodist.html).
-  - To understand the likelihood and how it compares with `chronofix`,
-    read [The chronodist
-    model](https://samabbott.co.uk/chronodist/articles/model.html).
+- To fit your first model, read [Getting
+  started](https://samabbott.co.uk/chronodist/articles/chronodist.html).
+- To understand the likelihood and how it compares with `chronofix`,
+  read [The chronodist
+  model](https://samabbott.co.uk/chronodist/articles/model.html).
 
 ## Installation
 
 <details>
 
-<summary>Installing the package</summary>
+<summary>
+
+Installing the package
+</summary>
 
 Install the development version from GitHub with the [`pak`
 package](https://pak.r-lib.org/).
@@ -146,7 +149,10 @@ This also installs `epidist`, `brms` and `primarycensored`.
 
 <details>
 
-<summary>Installing CmdStan</summary>
+<summary>
+
+Installing CmdStan
+</summary>
 
 `chronodist` fits its models with `brms` through `epidist`. We recommend
 the `cmdstanr` backend, which needs
@@ -169,25 +175,28 @@ CmdStan only needs installing once per machine.
 
 ## Related packages
 
-  - [`epidist`](https://epidist.epinowcast.org/) fits single delay
-    distributions with `brms`, and `chronodist` is an `epidist` model
-    type.
-  - [`primarycensored`](https://primarycensored.epinowcast.org/)
-    provides the double censored delay distributions `chronodist` uses
-    for daily dates.
-  - [`chronofix`](https://github.com/epic-ic/chronofix) is the model
-    `chronodist` follows, fitted by data augmentation rather than
-    through `brms`.
-  - [`EpiNow2`](https://epiforecasts.io/EpiNow2/) estimates reproduction
-    numbers and can take the delays `chronodist` estimates as inputs.
-  - [`cfrnow`](https://github.com/epiforecasts/cfrnow) estimates the
-    case fatality ratio in real time from a line list.
+- [`epidist`](https://epidist.epinowcast.org/) fits single delay
+  distributions with `brms`, and `chronodist` is an `epidist` model
+  type.
+- [`primarycensored`](https://primarycensored.epinowcast.org/) provides
+  the double censored delay distributions `chronodist` uses for daily
+  dates.
+- [`chronofix`](https://github.com/epic-ic/chronofix) is the model
+  `chronodist` follows, fitted by data augmentation rather than through
+  `brms`.
+- [`EpiNow2`](https://epiforecasts.io/EpiNow2/) estimates reproduction
+  numbers and can take the delays `chronodist` estimates as inputs.
+- [`cfrnow`](https://github.com/epiforecasts/cfrnow) estimates the case
+  fatality ratio in real time from a line list.
 
 ## Resources
 
 <details>
 
-<summary>Organisation website</summary>
+<summary>
+
+Organisation website
+</summary>
 
 The [epinowcast website](https://www.epinowcast.org/) links to related
 packages, [blog posts](https://www.epinowcast.org/blog.html) and
@@ -197,7 +206,10 @@ packages, [blog posts](https://www.epinowcast.org/blog.html) and
 
 <details>
 
-<summary>Community forum</summary>
+<summary>
+
+Community forum
+</summary>
 
 The [epinowcast community forum](https://community.epinowcast.org/) has
 areas for [questions and
@@ -230,23 +242,22 @@ By contributing to this project, you agree to abide by its terms.
 
 ## Sources
 
-  - The model of true dates, wrong dates and missing dates is that of
-    [`chronofix`](https://github.com/epic-ic/chronofix) by Ed Knock and
-    Rebecca Nash. `chronodist` sums out the latent dates that
-    `chronofix` samples, and adds real-time truncation, formulas and
-    more delay families.
-  - The daily delay distributions come from
-    [`primarycensored`](https://primarycensored.epinowcast.org/), and
-    the model is fitted as an
-    [`epidist`](https://epidist.epinowcast.org/) model through
-    [`brms`](https://paulbuerkner.com/brms/).
-  - The convolution in the Stan likelihood follows the dot-product
-    convolution of
-    [`EpiNow2`](https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan).
-  - The Ebola comparison uses the data and settings of
-    [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis),
-    from the line list compiled by the WHO Ebola Response Team (Garske
-    *et al.*, 2017).
+- The model of true dates, wrong dates and missing dates is that of
+  [`chronofix`](https://github.com/epic-ic/chronofix) by Ed Knock and
+  Rebecca Nash. `chronodist` sums out the latent dates that `chronofix`
+  samples, and adds real-time truncation, formulas and more delay
+  families.
+- The daily delay distributions come from
+  [`primarycensored`](https://primarycensored.epinowcast.org/), and the
+  model is fitted as an [`epidist`](https://epidist.epinowcast.org/)
+  model through [`brms`](https://paulbuerkner.com/brms/).
+- The convolution in the Stan likelihood follows the dot-product
+  convolution of
+  [`EpiNow2`](https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan).
+- The Ebola comparison uses the data and settings of
+  [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis),
+  from the line list compiled by the WHO Ebola Response Team (Garske *et
+  al.*, 2017).
 
 ## Citation
 
@@ -256,18 +267,18 @@ If you use `chronodist` in your work, please consider citing it using
 If using our methodology, or the methodology on which ours is based,
 please cite the relevant work. This may include:
 
-  - [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and
-    Nash, whose model `chronodist` follows.
-  - [Estimating epidemiological delay distributions for infectious
-    diseases](https://doi.org/10.1101/2024.01.12.24301247) by Park *et
-    al.* (2024).
-  - [Best practices for estimating and reporting epidemiological delay
-    distributions of infectious
-    diseases](https://doi.org/10.1371/journal.pcbi.1012520) by Charniga
-    *et al.* (2024).
-  - The [`primarycensored`](https://primarycensored.epinowcast.org/) and
-    [`epidist`](https://epidist.epinowcast.org/) packages, using
-    `citation("primarycensored")` and `citation("epidist")`.
+- [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash,
+  whose model `chronodist` follows.
+- [Estimating epidemiological delay distributions for infectious
+  diseases](https://doi.org/10.1101/2024.01.12.24301247) by Park *et
+  al.* (2024).
+- [Best practices for estimating and reporting epidemiological delay
+  distributions of infectious
+  diseases](https://doi.org/10.1371/journal.pcbi.1012520) by Charniga
+  *et al.* (2024).
+- The [`primarycensored`](https://primarycensored.epinowcast.org/) and
+  [`epidist`](https://epidist.epinowcast.org/) packages, using
+  `citation("primarycensored")` and `citation("epidist")`.
 
 ## Contributors
 
@@ -280,7 +291,9 @@ please cite the relevant work. This may include:
 All contributions to this project are gratefully acknowledged using the
 [`allcontributors` package](https://github.com/ropensci/allcontributors)
 following the [allcontributors](https://allcontributors.org)
-specification. Contributions of any kind are welcome\!
+specification. Contributions of any kind are welcome!
+
+<a href="https://github.com/seabbs/chronodist/commits?author=seabbs">seabbs</a>
 
 <!-- markdownlint-enable -->
 
