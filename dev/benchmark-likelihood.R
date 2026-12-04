@@ -31,11 +31,13 @@ ll <- sim$observed[seq_len(400), ]
 data <- as_epidist_chronodist_model(ll, delays, max_delay = 40)
 
 code <- epidist::epidist(
-  data, formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+  data,
+  formula = brms::bf(mu ~ 1), family = brms::lognormal(),
   fn = brms::make_stancode
 )
 sdata <- epidist::epidist(
-  data, formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+  data,
+  formula = brms::bf(mu ~ 1), family = brms::lognormal(),
   fn = brms::make_standata
 )
 mod <- cmdstanr::cmdstan_model(
@@ -69,7 +71,8 @@ res <- data.frame(
 print(res)
 if (!is.null(out_csv)) {
   utils::write.table(
-    res, out_csv, sep = ",", row.names = FALSE,
+    res, out_csv,
+    sep = ",", row.names = FALSE,
     append = file.exists(out_csv), col.names = !file.exists(out_csv)
   )
 }
