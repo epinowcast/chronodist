@@ -263,6 +263,82 @@ vector chronodist_leaf_msg(int n, int lo, int date, int obs, vector pmf,
 }
 
 /**
+  * Log message from an unrecorded leaf that is the entry event
+  *
+  * An individual is only in the line list if their entry event has
+  * happened by the observation time, so an unrecorded entry event is
+  * missing rather than not yet happened.
+  *
+  * @param n Grid length.
+  * @param lo First grid day.
+  * @param cdf Cumulative delay pmf.
+  * @param D Maximum delay.
+  * @param tlim Observation time.
+  * @param pmiss Missingness probability of the entry event.
+  * @return Log message for each parent grid day.
+  * @ingroup chronodist
+  */
+vector chronodist_entry_leaf_msg(int n, int lo, vector cdf, int D, int tlim,
+                                 real pmiss) {
+  vector[n] msg = rep_vector(log(pmiss), n);
+  for (j in max(1, tlim - D + 3 - lo):n) {
+    real fc = chronodist_dcdf(cdf, tlim - lo - j + 1, D);
+    msg[j] = log(pmiss * fc + 1e-300);
+  }
+  return msg;
+}
+
+/**
+  * Log probability the entry event happens by the observation time
+  *
+  * Averages, over the root prior, the probability that the delays on the
+  * path from the root to the entry event sum to no more than the days from
+  * the root to the observation time. The same for every individual sharing
+  * delays and a pathway.
+  *
+  * @param pmf Daily pmf of each delay over 0 to D - 1 days.
+  * @param parent,pdelay The pathway's parent event and delay into each event.
+  * @param entry Entry event, 0 for the root.
+  * @param depth Depth of the pathway's tree.
+  * @param win Number of days the root event can fall on, ending at the
+  *   observation time.
+  * @param pgrowth,growth Growth rate of the root prior, and whether to use
+  *   it rather than a flat prior.
+  * @param D Maximum delay.
+  * @return The log probability, 0 when the entry event is the root.
+  * @ingroup chronodist
+  */
+real chronodist_entry_lnorm(array[] vector pmf, array[] int parent,
+                            array[] int pdelay, int entry, int depth,
+                            int win, real pgrowth, int growth, int D) {
+  if (entry == 0 || parent[entry] == 0) {
+    return 0;
+  }
+  int L = depth * (D - 1) + 1;
+  vector[L] path = rep_vector(0, L);
+  path[1] = 1;
+  int len = 1;
+  int e = entry;
+  while (parent[e] > 0) {
+    vector[L] conv = rep_vector(0, L);
+    for (a in 1:len) {
+      conv[a:(a + D - 1)] += path[a] * pmf[pdelay[e]];
+    }
+    path = conv;
+    len += D - 1;
+    e = parent[e];
+  }
+  vector[L] cdf = cumulative_sum(path);
+  real lnorm = growth ? chronodist_root_lnorm(pgrowth, win) : log(win);
+  real p_late = 0;
+  for (u in 0:(min(win, len) - 1)) {
+    real lw = growth ? -pgrowth * u - lnorm : -lnorm;
+    p_late += exp(lw) * (1 - cdf[u + 1]);
+  }
+  return log1m(p_late);
+}
+
+/**
   * Convolve a belief over a child's date into its parent's date
   *
   * One dot product per day. This follows convolve_with_rev_pmf() in
@@ -359,6 +435,10 @@ vector chronodist_root_prior(int n, int lo, int tref, int win, real pgrowth,
   * @param active,parent,pdelay,order,depth Pathway tree structure.
   * @param D Maximum delay.
   * @param log_nerr Log number of days an erroneous date can take.
+  * @param entry Event that puts an individual in the line list, 0 for the
+  *   root. An unrecorded entry event must have happened by `tobs`. The
+  *   normalisation by the probability of entry is in
+  *   chronodist_entry_lnorm().
   * @return The log-likelihood.
   * @ingroup chronodist
   */
@@ -367,7 +447,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
                    real pgrowth, int growth,
                    array[,] int active, array[,] int parent,
                    array[,] int pdelay, array[,] int order,
-                   array[] int depth, int D, real log_nerr) {
+                   array[] int depth, int D, real log_nerr, int entry) {
   int E = size(dates);
   int real_time = pmiss[1] >= 0;
   int tlim = real_time ? tobs : 1000000000;
@@ -378,6 +458,15 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   int lo = bounds[1];
   int n = bounds[2] - lo + 1;
   array[2, E] int sub = chronodist_subtrees(obs, parent[g], order[g]);
+  // The entry event and the events above it must have happened by tobs, so
+  // they get no mass beyond the grid.
+  if (entry > 0) {
+    int a = entry;
+    while (a > 0) {
+      sub[2, a] = 1;
+      a = parent[g, a];
+    }
+  }
   real log_err = log(perror) - log_nerr;
   real log_ok = log_sum_exp(log1m(perror), log_err);
   vector[E] log_kept = rep_vector(0, E);
@@ -403,6 +492,10 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
       );
       incoming[parent[g, e]] += chronodist_inner_msg(
         bel, pmf[k], cdf, D, sub[2, e]
+      );
+    } else if (e == entry && !obs[e]) {
+      incoming[parent[g, e]] += chronodist_entry_leaf_msg(
+        n, lo, cdf, D, tlim, pmiss[e]
       );
     } else {
       incoming[parent[g, e]] += chronodist_leaf_msg(

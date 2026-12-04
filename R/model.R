@@ -46,13 +46,14 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     vars = c(
       paste0("vint", seq_len(5 + n_e)), "vreal1",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
-      "cd_srow", "cd_D", "cd_log_nerr", "primary_params"
+      "cd_srow", "cd_D", "cd_log_nerr", "cd_entry", "primary_params"
     ),
     loop = FALSE,
     log_lik = .cd_log_lik,
     posterior_predict = .cd_posterior_predict
   )
-  fam$chronodist <- attributes(data)[.cd_attrs()]
+  attrs <- attributes(data)
+  fam$chronodist <- attrs[intersect(.cd_attrs(), names(attrs))]
   return(fam)
 }
 
@@ -62,7 +63,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 .cd_attrs <- function() {
   return(c(
     "delays", "structure", "obs_time", "date_min", "n_err_days",
-    "max_delay", "real_time", "primary", "pmiss_by_event"
+    "max_delay", "real_time", "primary", "pmiss_by_event",
+    "entry"
   ))
 }
 
@@ -254,6 +256,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       scode = "real cd_log_nerr;"
     ) +
     brms::stanvar(
+      x = .cd_entry_index(data), name = "cd_entry", scode = "int cd_entry;"
+    ) +
+    brms::stanvar(
       block = "parameters", scode = "array[0] real primary_params;"
     )
   return(sv)
@@ -332,17 +337,34 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    array[] int stratum, data array[] real w,",
       "    array[,] int active, array[,] int parent, array[,] int pdelay,",
       "    array[,] int order, array[] int depth, array[] int srow,",
-      "    data int D, data real log_nerr, array[] real primary_params) {",
+      "    data int D, data real log_nerr, data int entry,",
+      "    array[] real primary_params) {",
       "  int S = size(srow);",
       sprintf("  array[S, %d] vector[D] pmf;", n_k),
       "  for (s in 1:S) {",
       "    int i = srow[s];",
       pmf,
       "  }",
+      "  int G = size(depth);",
+      "  array[S, G] real lnorm = rep_array(0, S, G);",
+      "  if (entry > 0) {",
+      "    for (s in 1:S) {",
+      "      int i = srow[s];",
+      "      for (h in 1:G) {",
+      sprintf(
+        paste(
+          "        lnorm[s, h] = chronodist_entry_lnorm(pmf[s], parent[h],",
+          "pdelay[h], entry, depth[h], win[i], %s, %d, D);"
+        ),
+        if (growth) "pgrowth[i]" else "0", as.integer(growth)
+      ),
+      "      }",
+      "    }",
+      "  }",
       "  real tgt = 0;",
       "  for (i in 1:size(y)) {",
       sprintf(
-        "    tgt += w[i] * chronodist_ll({%s}, g[i], tobs[i], tref[i], win[i],",
+        "    tgt += w[i] * (chronodist_ll({%s}, g[i], tobs[i], tref[i], win[i],",
         toString(paste0(dates, "[i]"))
       ),
       sprintf(
@@ -351,7 +373,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         if (growth) "pgrowth[i]" else "0",
         as.integer(growth)
       ),
-      "      active, parent, pdelay, order, depth, D, log_nerr);",
+      "      active, parent, pdelay, order, depth, D, log_nerr, entry)",
+      "      - lnorm[stratum[i], g[i]]);",
       "  }",
       "  return tgt;",
       "}"

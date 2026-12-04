@@ -60,7 +60,7 @@ test_that("the Stan likelihood matches the R likelihood", {
         pars$perror, rep(if (rt) pars$pmiss else -1, 4), 0, 0L,
         rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
         rows(toy$st$order),
-        toy$st$depth, D, log(nerr)
+        toy$st$depth, D, log(nerr), 0L
       )
       expect_equal(ll_stan, up$loglik,
         tolerance = 1e-6,
@@ -90,11 +90,26 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), numeric(0)
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), 0L, numeric(0)
   )
   # two rows with weights 1 and 2 give three times one individual
   up$loglik <- 3 * up$loglik
   expect_equal(lp, up$loglik, tolerance = 1e-6)
+  # with hospital admission as the entry event
+  entry <- match("hosp", toy$st$events)
+  up <- chronodist:::.cd_upward(
+    dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D, 30, entry = entry
+  )
+  lp <- fns$chronodist_lpmf(
+    c(4L, 4L), rep(0.8, 2), rep(0.5, 2), rep(2, 2), rep(2, 2), rep(2.5, 2),
+    rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),
+    c(1L, 1L), rep(x$tobs, 2), c(0L, 0L), c(10L, 10L),
+    rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
+    c(1L, 1L), c(1, 2),
+    rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), entry, numeric(0)
+  )
+  expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })
 
 test_that("the generated lpmf passes gengamma parameters as R does", {
@@ -257,7 +272,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
       pars$perror, pars$pmiss[1, ], 0, 0L,
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order),
-      toy$st$depth, D, log(nerr)
+      toy$st$depth, D, log(nerr), 0L
     )
     expect_equal(ll_stan, up$loglik, tolerance = 1e-6, label = case)
   }
