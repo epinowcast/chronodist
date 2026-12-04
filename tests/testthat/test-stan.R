@@ -97,7 +97,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   expect_equal(lp, up$loglik, tolerance = 1e-6)
   # with hospital admission as the entry event
   entry <- match("hosp", toy$st$events)
-  up <- chronodist:::.cd_upward(
+  up <- .cd_upward(
     dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D, 30, entry = entry
   )
   lp <- fns$chronodist_lpmf(
@@ -146,7 +146,7 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
     1L, mu, sigma, Q, pars$perror, pars$pmiss,
     1L, 10L, 0L, 1L, dates[1], dates[2], 1L, 1,
     rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
-    st$depth, 1L, D, log(30), numeric(0)
+    st$depth, 1L, D, log(30), 0L, numeric(0)
   )
   expect_equal(lp, up$loglik, tolerance = 1e-6)
 })
@@ -302,7 +302,7 @@ test_that("the Stan likelihood matches R with an entry event", {
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
-        up <- chronodist:::.cd_upward(
+        up <- .cd_upward(
           dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
           entry = entry
         )

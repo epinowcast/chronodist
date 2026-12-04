@@ -154,8 +154,8 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   out$cd_tobs <- as.integer(if (real_time) pmin(tobs, no_trunc) else no_trunc)
   growth <- primary == "expgrowth"
   out$cd_tref <- if (growth) as.integer(tobs) else 0L
-  window <- growth || !is.null(entry)
-  out$cd_win <- if (window) as.integer(obs_time - date_min + 1L) else 1L
+  has_window <- growth || !is.null(entry)
+  out$cd_win <- if (has_window) as.integer(obs_time - date_min + 1L) else 1L
   rel[is.na(rel)] <- .missing_date
   for (e in seq_along(events)) {
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
@@ -210,7 +210,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   if (!real_time) {
     cli::cli_abort("{.arg entry} needs {.code real_time = TRUE}.")
   }
-  entry
+  return(entry)
 }
 
 #' Index of the entry event
@@ -223,7 +223,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   if (is.null(entry)) {
     return(0L)
   }
-  match(entry, attr(data, "structure")$events)
+  return(match(entry, attr(data, "structure")$events))
 }
 
 #' Columns the `chronodist` model passes to Stan

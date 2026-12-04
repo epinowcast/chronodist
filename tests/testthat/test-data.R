@@ -153,7 +153,7 @@ test_that("an entry event sets the root window and is checked", {
   )
   ll2 <- data.frame(
     onset = as.Date("2025-01-05"), report = as.Date("2025-01-08"),
-    hosp = as.Date(NA), grp = "b"
+    hosp = as.Date(NA), grp = "b", stringsAsFactors = FALSE
   )
   expect_error(
     as_epidist_chronodist_model(ll2, grouped, pathway = "grp", entry = "hosp"),

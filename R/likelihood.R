@@ -136,7 +136,7 @@
     return(rep(0, n_s))
   }
   u <- seq_len(win) - 1
-  vapply(seq_len(n_s), function(s) {
+  return(vapply(seq_len(n_s), function(s) {
     path <- 1
     for (k in ks) {
       path <- stats::convolve(path, rev(pars$pmf[[k]][s, ]), type = "open")
@@ -150,8 +150,8 @@
       lw <- -pars$pgrowth[s] * u
       exp(lw - log(sum(exp(lw))))
     }
-    log(sum(w * f))
-  }, numeric(1))
+    return(log(sum(w * f)))
+  }, numeric(1)))
 }
 
 #' Delays on the path from the root to the entry event
@@ -165,7 +165,7 @@
     ks <- c(ks, st$pdelay[g, e])
     e <- st$parent[g, e]
   }
-  ks
+  return(ks)
 }
 
 #' Missingness probabilities as a draw by event matrix
