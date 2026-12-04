@@ -1,9 +1,9 @@
 toy_data <- function(real_time = TRUE, D = 6L) {
   toy <- toy_structure()
-  as_epidist_chronodist_model(
+  return(as_epidist_chronodist_model(
     toy_linelist(), toy$delays, max_delay = D, real_time = real_time,
     obs_time = as.Date("2025-01-10")
-  )
+  ))
 }
 
 test_that("log_lik is the R likelihood of each row times its count", {
@@ -22,15 +22,15 @@ test_that("log_lik is the R likelihood of each row times its count", {
       dp <- toy_dpars(real_time = rt)
       pars <- list(
         pmf = list(
-          chronodist:::.cd_pmf("lognormal", list(dp$mu, dp$sigma), D),
-          chronodist:::.cd_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
-          chronodist:::.cd_pmf("weibull", list(dp$muhd, dp$shapehd), D)
+          .cd_pmf("lognormal", list(dp$mu, dp$sigma), D),
+          .cd_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
+          .cd_pmf("weibull", list(dp$muhd, dp$shapehd), D)
         ),
         perror = dp$perror, pmiss = dp$pmiss
       )
       dates <- unlist(data[i, paste0("cd_d", 1:4)], use.names = FALSE)
-      dates[dates == chronodist:::.missing_date] <- NA
-      up <- chronodist:::.cd_upward(
+      dates[dates == .missing_date] <- NA
+      up <- .cd_upward(
         dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
         data$cd_win[i], pars, st, D, nerr
       )

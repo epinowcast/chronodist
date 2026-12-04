@@ -35,26 +35,26 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_log_lik <- function(i, prep, ...) {
-  row <- .cd_prep_row(i, prep)
+  rw <- .cd_prep_row(i, prep)
   up <- .cd_upward(
-    row$dates, row$g, row$tobs, row$tref, row$win, row$pars,
-    row$info$structure, row$info$max_delay, row$info$n_err_days
+    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+    rw$info$structure, rw$info$max_delay, rw$info$n_err_days
   )
-  row$n * up$loglik
+  return(rw$n * up$loglik)
 }
 
 #' @rdname chronodist-predict
 .cd_posterior_predict <- function(i, prep, ...) {
-  row <- .cd_prep_row(i, prep)
-  info <- row$info
+  rw <- .cd_prep_row(i, prep)
+  info <- rw$info
   if (!isTRUE(info$real_time)) {
-    return(rep(sum(!is.na(row$dates)), prep$ndraws))
+    return(rep(sum(!is.na(rw$dates)), prep$ndraws))
   }
   rep_dates <- .cd_replicate(
-    row$dates, row$g, row$tobs, row$tref, row$win, row$pars,
+    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
     info$structure, info$max_delay, info$n_err_days
   )
-  as.integer(rowSums(!is.na(rep_dates)))
+  return(as.integer(rowSums(!is.na(rep_dates))))
 }
 
 #' Replicate the recorded dates of one individual
@@ -77,20 +77,20 @@ NULL
   up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr)
   n_s <- length(pars$perror)
   n_e <- length(dates)
-  grid <- up$grid
+  days <- up$grid
   r <- up$order[1]
   true <- matrix(NA_integer_, n_s, n_e)
   true[, r] <- vapply(seq_len(n_s), function(s) {
     w <- up$bel[[r]][s, ]
     w[!is.finite(w)] <- 0
-    grid[sample.int(length(w), 1, prob = w)]
+    return(days[sample.int(length(w), 1, prob = w)])
   }, integer(1))
   for (e in up$order[-1]) {
     pmf <- pars$pmf[[st$pdelay[g, e]]]
-    lag <- vapply(seq_len(n_s), function(s) {
-      sample.int(D, 1, prob = pmf[s, ]) - 1L
+    lags <- vapply(seq_len(n_s), function(s) {
+      return(sample.int(D, 1, prob = pmf[s, ]) - 1L)
     }, integer(1))
-    true[, e] <- true[, st$parent[g, e]] + lag
+    true[, e] <- true[, st$parent[g, e]] + lags
   }
   # The prepared observation time is capped where it no longer affects the
   # likelihood. Past the cap every event has happened.
@@ -108,7 +108,7 @@ NULL
   if (n_err > 0) {
     out[error] <- err_end - sample.int(nerr, n_err, replace = TRUE) + 1L
   }
-  out
+  return(out)
 }
 
 #' The inputs of one row of a `brmsprep` for the `chronodist` likelihood
@@ -130,11 +130,11 @@ NULL
   )
   dates <- vint[4 + seq_len(n_e)]
   dates[dates == .missing_date] <- NA
-  list(
+  return(list(
     dates = dates, g = vint[1], tobs = vint[2], tref = vint[3],
     win = vint[4], n = prep$data$vreal1[i],
     pars = .cd_row_pars(prep, i, info, .cd_cache), info = info
-  )
+  ))
 }
 
 # Delay pmfs are the same for every row of a stratum, so they are cached
@@ -155,7 +155,7 @@ NULL
     real_time = info$real_time, primary = info$primary
   ))
   delays <- info$delays
-  D <- info$max_delay
+  max_delay <- info$max_delay
   pg <- if ("pgrowth" %in% spec$dpars) {
     .cd_get_dpar(prep, "pgrowth", i)
   }
@@ -166,24 +166,28 @@ NULL
     cache$pmfs <- list()
   }
   pmf <- lapply(seq_len(nrow(delays)), function(k) {
-    dp <- lapply(spec$delay[[k]], function(x) .cd_get_dpar(prep, x, i))
-    key <- paste(delays$dist[k], D, digest_vec(c(unlist(dp), pg)))
+    dp <- lapply(spec$delay[[k]], function(x) {
+      return(.cd_get_dpar(prep, x, i))
+    })
+    key <- paste(delays$dist[k], max_delay, digest_vec(c(unlist(dp), pg)))
     at <- match(key, cache$keys)
     if (is.na(at)) {
       cache$keys <- c(cache$keys, key)
-      cache$pmfs <- c(cache$pmfs, list(.cd_pmf(delays$dist[k], dp, D, pg)))
+      cache$pmfs <- c(
+        cache$pmfs, list(.cd_pmf(delays$dist[k], dp, max_delay, pg))
+      )
       at <- length(cache$keys)
     }
-    cache$pmfs[[at]]
+    return(cache$pmfs[[at]])
   })
   perror <- .cd_get_dpar(prep, "perror", i)
   n_s <- length(perror)
-  list(
+  return(list(
     pmf = lapply(pmf, function(m) {
-      m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE]
+      return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
     }),
     perror = perror,
     pmiss = if ("pmiss" %in% spec$dpars) .cd_get_dpar(prep, "pmiss", i),
     pgrowth = pg
-  )
+  ))
 }

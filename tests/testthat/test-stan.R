@@ -148,7 +148,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
   dp <- toy_dpars(n = 1)
   prep <- mock_prep(data, dp)
   ll <- vapply(
-    seq_len(nrow(data)), function(i) prep$family$log_lik(i, prep), numeric(1)
+    seq_len(nrow(data)), prep$family$log_lik, numeric(1), prep = prep
   )
   N <- nrow(data)
   d <- function(e) data[[paste0("cd_d", e)]]
