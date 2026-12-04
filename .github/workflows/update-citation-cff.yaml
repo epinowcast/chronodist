@@ -26,6 +26,9 @@ name: Update CITATION.cff
 jobs:
   update-citation-cff:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:

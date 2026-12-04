@@ -20,6 +20,9 @@ name: render-vignettes
 jobs:
   render-vignettes:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
