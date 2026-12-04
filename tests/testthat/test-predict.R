@@ -1,0 +1,85 @@
+toy_data <- function(real_time = TRUE, D = 6L) {
+  toy <- toy_structure()
+  return(as_epidist_chronodist_model(
+    toy_linelist(), toy$delays,
+    max_delay = D, real_time = real_time,
+    obs_time = as.Date("2025-01-10")
+  ))
+}
+
+test_that("log_lik is the R likelihood of each row times its count", {
+  for (rt in c(TRUE, FALSE)) {
+    data <- toy_data(real_time = rt)
+    data$n <- c(1, 3, 2)
+    prep <- mock_prep(data, toy_dpars(real_time = rt))
+    fam <- prep$family
+    st <- attr(data, "structure")
+    D <- attr(data, "max_delay")
+    nerr <- attr(data, "n_err_days")
+    for (i in seq_len(nrow(data))) {
+      ll <- fam$log_lik(i, prep)
+      expect_length(ll, prep$ndraws)
+      expect_true(all(is.finite(ll)))
+      dp <- toy_dpars(real_time = rt)
+      pars <- list(
+        pmf = list(
+          .cd_pmf("lognormal", list(dp$mu, dp$sigma), D),
+          .cd_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
+          .cd_pmf("weibull", list(dp$muhd, dp$shapehd), D)
+        ),
+        perror = dp$perror, pmiss = dp$pmiss
+      )
+      dates <- unlist(data[i, paste0("cd_d", 1:4)], use.names = FALSE)
+      dates[dates == .missing_date] <- NA
+      up <- .cd_upward(
+        dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
+        data$cd_win[i], pars, st, D, nerr
+      )
+      expect_equal(ll, data$n[i] * up$loglik, tolerance = 1e-10)
+    }
+  }
+})
+
+test_that("posterior_predict replicates the number of recorded dates", {
+  data <- toy_data()
+  ndraws <- 400
+  dp <- toy_dpars(n = ndraws)
+  set.seed(2)
+  prep <- mock_prep(data, dp)
+  fam <- prep$family
+  for (i in seq_len(nrow(data))) {
+    yrep <- fam$posterior_predict(i, prep)
+    expect_length(yrep, ndraws)
+    expect_true(all(yrep %in% 0:4))
+  }
+})
+
+test_that("posterior_predict reflects missingness and truncation", {
+  data <- toy_data(D = 5L)
+  ndraws <- 2000
+  dp <- toy_dpars(n = ndraws)
+  # no errors, a fixed missingness probability
+  dp$perror <- rep(1e-6, ndraws)
+  dp$pmiss <- rep(0.3, ndraws)
+  # the first individual is far from the observation time, so every event
+  # has happened and each is recorded with probability 0.7
+  set.seed(3)
+  prep <- mock_prep(data, dp)
+  yrep <- prep$family$posterior_predict(1, prep)
+  expect_equal(mean(yrep), 4 * 0.7, tolerance = 0.05)
+  # with the observation time on the first date, later events have not
+  # happened, so fewer dates are recorded
+  data$cd_tobs[1] <- 0L
+  prep <- mock_prep(data, dp)
+  yrep_trunc <- prep$family$posterior_predict(1, prep)
+  expect_lt(mean(yrep_trunc), mean(yrep) - 1)
+})
+
+test_that("a retrospective fit replicates the recorded pattern", {
+  data <- toy_data(real_time = FALSE)
+  set.seed(4)
+  prep <- mock_prep(data, toy_dpars(n = 50, real_time = FALSE))
+  for (i in seq_len(nrow(data))) {
+    expect_true(all(prep$family$posterior_predict(i, prep) == data$y[i]))
+  }
+})

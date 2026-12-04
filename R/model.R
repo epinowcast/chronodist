@@ -48,12 +48,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "cd_srow", "cd_D", "cd_log_nerr", "primary_params"
     ),
     loop = FALSE,
-    log_lik = function(i, prep, ...) {
-      return(rep(NA_real_, prep$ndraws))
-    },
-    posterior_predict = function(i, prep, ...) {
-      return(rep(NA_real_, prep$ndraws))
-    }
+    log_lik = .cd_log_lik,
+    posterior_predict = .cd_posterior_predict
   )
   fam$chronodist <- attributes(data)[.cd_attrs()]
   return(fam)

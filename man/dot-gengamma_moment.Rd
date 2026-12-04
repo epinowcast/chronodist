@@ -7,7 +7,7 @@
 .gengamma_moment(p, r)
 }
 \arguments{
-\item{p}{Stacy parameters from \code{\link[epidist:.gengamma_stacy]{.gengamma_stacy()}}.}
+\item{p}{Stacy parameters from \code{\link[=.gengamma_stacy]{.gengamma_stacy()}}.}
 
 \item{r}{Order of the moment.}
 }

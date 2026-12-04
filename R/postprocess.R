@@ -124,36 +124,13 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   max_delay <- attr(data, "max_delay")
   nerr <- attr(data, "n_err_days")
   obs_time <- as.integer(attr(data, "obs_time"))
-  delays <- attr(data, "delays")
-  spec <- .cd_dpar_spec(data)
-  growth <- "pgrowth" %in% spec$dpars
+  info <- attributes(data)[.cd_attrs()]
   prep <- brms::prepare_predictions(fit, newdata = data, ndraws = ndraws)
   date_cols <- paste0("cd_d", seq_along(st$events))
   cache <- new.env()
   out <- vector("list", nrow(data))
   for (i in seq_len(nrow(data))) {
-    pg <- if (growth) .cd_get_dpar(prep, "pgrowth", i) else NULL
-    pmf <- lapply(seq_len(nrow(delays)), function(k) {
-      dp <- lapply(spec$delay[[k]], function(x) {
-        return(.cd_get_dpar(prep, x, i))
-      })
-      key <- paste(k, digest_vec(c(unlist(dp), pg)))
-      if (is.null(cache[[key]])) {
-        cache[[key]] <- .cd_pmf(delays$dist[k], dp, max_delay, pg)
-      }
-      return(cache[[key]])
-    })
-    pars <- list(
-      pmf = pmf, perror = .cd_get_dpar(prep, "perror", i),
-      pmiss = if ("pmiss" %in% spec$dpars) {
-        .cd_get_dpar(prep, "pmiss", i)
-      },
-      pgrowth = pg
-    )
-    n_s <- length(pars$perror)
-    pars$pmf <- lapply(pars$pmf, function(m) {
-      return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
-    })
+    pars <- .cd_row_pars(prep, i, info, cache)
     dates <- unlist(data[i, date_cols], use.names = FALSE)
     dates[dates == .missing_date] <- NA
     g <- data$cd_pathway[i]
