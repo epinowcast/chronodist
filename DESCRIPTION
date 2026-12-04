@@ -27,7 +27,7 @@ Imports:
     checkmate,
     cli,
     epidist (>= 1.0.0),
-    primarycensored (>= 1.5.0),
+    primarycensored (>= 1.6.0),
     stats
 Suggests:
     chronofix,

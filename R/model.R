@@ -170,7 +170,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   st <- attr(data, "structure")
   sv <- brms::stanvar(
     block = "functions",
-    scode = primarycensored::pcd_load_stan_functions(cpp = FALSE)
+    scode = primarycensored::pcd_load_stan_functions()
   ) +
     brms::stanvar(block = "functions", scode = .cd_stan_functions()) +
     brms::stanvar(block = "functions", scode = .cd_stan_lpmf(data)) +

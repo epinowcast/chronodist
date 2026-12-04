@@ -10,7 +10,7 @@ stan_fns <- local({
     if (is.null(fns)) {
       code <- paste(
         "functions {",
-        primarycensored::pcd_load_stan_functions(cpp = FALSE),
+        primarycensored::pcd_load_stan_functions(),
         chronodist:::.cd_stan_functions(),
         chronodist:::.cd_stan_lpmf(data),
         "}",
