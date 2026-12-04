@@ -364,7 +364,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  real tgt = 0;",
       "  for (i in 1:size(y)) {",
       sprintf(
-        "    tgt += w[i] * (chronodist_ll({%s}, g[i], tobs[i], tref[i], win[i],",
+        paste(
+          "    tgt += w[i] * (chronodist_ll({%s}, g[i], tobs[i], tref[i],",
+          "win[i],"
+        ),
         toString(paste0(dates, "[i]"))
       ),
       sprintf(

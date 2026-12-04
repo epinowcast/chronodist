@@ -156,7 +156,7 @@ test_that("entry normalisation matches brute-force enumeration", {
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
-        up <- chronodist:::.cd_upward(
+        up <- .cd_upward(
           dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
           entry = entry
         )
@@ -181,13 +181,13 @@ test_that("an entry event at the root changes nothing", {
   x <- toy_cases()$hosp_missing
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
   root <- toy$st$order[1, 1]
-  up <- chronodist:::.cd_upward(
+  up <- .cd_upward(
     dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L
   )
-  up_root <- chronodist:::.cd_upward(
+  up_root <- .cd_upward(
     dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L, entry = root
   )
-  expect_equal(up_root$loglik, up$loglik)
+  expect_equal(up_root$loglik, up$loglik, tolerance = 1e-12)
 })
 
 test_that("entry normalisation recovers a delay from a hospital line list", {
@@ -209,17 +209,17 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
   D <- 20L
   cv2 <- (3 / 6)^2
   total_ll <- function(mean, entry) {
-    pmf <- chronodist:::.cd_pmf(
+    pmf <- .cd_pmf(
       "lognormal", list(log(mean) - log(1 + cv2) / 2, sqrt(log(1 + cv2))), D,
       pgrowth = 0.1
     )
     pars <- list(pmf = list(pmf), perror = 1e-6, pmiss = 1e-6, pgrowth = 0.1)
-    sum(vapply(seq_len(nrow(d)), function(i) {
-      chronodist:::.cd_upward(
+    return(sum(vapply(seq_len(nrow(d)), function(i) {
+      return(.cd_upward(
         c(d$cd_d1[i], d$cd_d2[i]), 1L, d$cd_tobs[i], d$cd_tref[i],
         d$cd_win[i], pars, st, D, attr(d, "n_err_days"), entry = entry
-      )$loglik
-    }, numeric(1)))
+      )$loglik)
+    }, numeric(1))))
   }
   grid <- c(4, 5, 6, 7, 8)
   with_entry <- vapply(grid, total_ll, numeric(1), entry = 2L)
