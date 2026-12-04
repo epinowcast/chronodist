@@ -44,5 +44,8 @@ Remotes:
 Additional_repositories:
     https://stan-dev.r-universe.dev,
     https://mrc-ide.r-universe.dev
+Config/Needs/website:
+    r-lib/pkgdown,
+    epinowcast/enwtheme
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0
