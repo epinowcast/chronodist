@@ -95,11 +95,10 @@ which builds them step by step.
 Installing the package
 </summary>
 
-Install the development version from GitHub.
+Install the development version from GitHub with the [`pak` package](https://pak.r-lib.org/).
 
 ``` r
-# install.packages("remotes")
-remotes::install_github("seabbs/chronodist", dependencies = TRUE)
+pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
 ```
 
 This also installs `epidist`, `brms` and `primarycensored`.
