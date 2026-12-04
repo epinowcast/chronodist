@@ -225,3 +225,24 @@ please cite the relevant work. This may include:
 - The [`primarycensored`](https://primarycensored.epinowcast.org/) and
   [`epidist`](https://epidist.epinowcast.org/) packages, using
   `citation("primarycensored")` and `citation("epidist")`.
+
+## Contributors
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+
+<!-- prettier-ignore-start -->
+
+<!-- markdownlint-disable -->
+
+All contributions to this project are gratefully acknowledged using the
+[`allcontributors` package](https://github.com/ropensci/allcontributors)
+following the [allcontributors](https://allcontributors.org)
+specification. Contributions of any kind are welcome!
+
+<a href="https://github.com/seabbs/chronodist/commits?author=seabbs">seabbs</a>
+
+<!-- markdownlint-enable -->
+
+<!-- prettier-ignore-end -->
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
