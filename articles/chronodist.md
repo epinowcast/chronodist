@@ -159,12 +159,13 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, iter = 1000, refresh = 0
 )
 #> Running MCMC with 2 parallel chains...
-#> Chain 2 finished in 66.7 seconds.
-#> Chain 1 finished in 66.8 seconds.
+#> 
+#> Chain 2 finished in 64.9 seconds.
+#> Chain 1 finished in 65.8 seconds.
 #> 
 #> Both chains finished successfully.
-#> Mean chain execution time: 66.7 seconds.
-#> Total execution time: 67.0 seconds.
+#> Mean chain execution time: 65.3 seconds.
+#> Total execution time: 66.0 seconds.
 ```
 
 Code
@@ -188,23 +189,23 @@ summary(fit)
 #> 
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.80      0.05     0.71     0.90 1.00     1414
-#> sigma_Intercept             -0.54      0.07    -0.68    -0.39 1.00     1666
-#> muonsethosp_Intercept        1.27      0.05     1.18     1.36 1.00     1784
-#> sigmaonsethosp_Intercept    -0.88      0.09    -1.05    -0.69 1.00     1613
-#> muhospdeath_Intercept        2.10      0.07     1.96     2.25 1.00     1578
-#> sigmahospdeath_Intercept    -0.65      0.11    -0.87    -0.43 1.01     1268
-#> perror_Intercept            -2.96      0.22    -3.38    -2.55 1.00     1737
-#> pmiss_Intercept             -1.45      0.09    -1.63    -1.27 1.00     1469
+#> Intercept                    0.80      0.05     0.70     0.90 1.00     1962
+#> sigma_Intercept             -0.54      0.07    -0.68    -0.39 1.00     2070
+#> muonsethosp_Intercept        1.27      0.05     1.18     1.36 1.00     1328
+#> sigmaonsethosp_Intercept    -0.88      0.09    -1.05    -0.69 1.00     1504
+#> muhospdeath_Intercept        2.10      0.07     1.96     2.25 1.00     1525
+#> sigmahospdeath_Intercept    -0.65      0.11    -0.86    -0.42 1.00     1592
+#> perror_Intercept            -2.96      0.22    -3.39    -2.55 1.00     1679
+#> pmiss_Intercept             -1.46      0.09    -1.63    -1.29 1.00     1288
 #>                          Tail_ESS
-#> Intercept                     536
-#> sigma_Intercept               744
-#> muonsethosp_Intercept         669
-#> sigmaonsethosp_Intercept      757
-#> muhospdeath_Intercept         748
-#> sigmahospdeath_Intercept      766
-#> perror_Intercept              627
-#> pmiss_Intercept               887
+#> Intercept                     692
+#> sigma_Intercept               587
+#> muonsethosp_Intercept         769
+#> sigmaonsethosp_Intercept      856
+#> muhospdeath_Intercept         775
+#> sigmahospdeath_Intercept      568
+#> perror_Intercept              641
+#> pmiss_Intercept               702
 #> 
 #> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -228,12 +229,12 @@ Code
 draws <- chronodist_delay_draws(fit)
 summarise_draws_by(draws, by = "delay")
 #>             delay variable estimate     q2.5      q50     q97.5
-#> 1   hosp to death     mean 9.403017 7.999786 9.304309 11.435990
-#> 2   hosp to death       sd 5.339513 3.691849 5.174923  8.027303
-#> 3   onset to hosp     mean 3.894781 3.548617 3.878454  4.328602
-#> 4   onset to hosp       sd 1.707824 1.338793 1.683996  2.216521
-#> 5 onset to report     mean 2.645501 2.388412 2.636850  2.947489
-#> 6 onset to report       sd 1.697094 1.342341 1.676421  2.166757
+#> 1   hosp to death     mean 9.433627 8.038375 9.307620 11.565389
+#> 2   hosp to death       sd 5.386466 3.720487 5.198930  8.136541
+#> 3   onset to hosp     mean 3.893237 3.537386 3.883896  4.302256
+#> 4   onset to hosp       sd 1.704175 1.339202 1.678810  2.204049
+#> 5 onset to report     mean 2.635593 2.370006 2.629597  2.946807
+#> 6 onset to report       sd 1.682488 1.331038 1.671610  2.153294
 ```
 
 These are the means and standard deviations of the continuous delays,
@@ -320,25 +321,25 @@ Code
 dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
-#> 1    1  1 hospital  onset 2025-02-14    0.01          1 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp 2025-02-17    0.00          1 2025-02-17 2025-02-17
-#> 3    1  1 hospital report       <NA>      NA          1 2025-02-16 2025-02-15
-#> 4    1  1 hospital  death 2025-02-26    0.00          1 2025-02-26 2025-02-26
-#> 5    2  2 hospital  onset 2025-02-28    0.00          1 2025-02-28 2025-02-28
-#> 6    2  2 hospital   hosp       <NA>      NA          0       <NA>       <NA>
+#> 1    1  1 hospital  onset 2025-02-14    0.01       1.00 2025-02-14 2025-02-14
+#> 2    1  1 hospital   hosp 2025-02-17    0.00       1.00 2025-02-17 2025-02-17
+#> 3    1  1 hospital report       <NA>      NA       0.99 2025-02-15 2025-02-15
+#> 4    1  1 hospital  death 2025-02-26    0.02       1.00 2025-02-26 2025-02-26
+#> 5    2  2 hospital  onset 2025-02-28    0.00       1.00 2025-02-28 2025-02-28
+#> 6    2  2 hospital   hosp       <NA>      NA       0.01 2025-03-01 2025-03-01
 #>        upper           status
 #> 1 2025-02-14          Correct
 #> 2 2025-02-17          Correct
-#> 3 2025-02-24  Imputed missing
+#> 3 2025-02-25  Imputed missing
 #> 4 2025-02-26          Correct
 #> 5 2025-02-28          Correct
-#> 6       <NA> Not yet happened
+#> 6 2025-03-01 Not yet happened
 table(dates$status)
 #> 
 #>             Correct Highly likely error     Imputed missing        Likely error 
-#>                 555                  11                 146                  14 
+#>                 551                  11                 145                  15 
 #>    Not yet happened      Possible error 
-#>                  79                  57
+#>                  80                  60
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -362,7 +363,7 @@ check <- check[!is.na(check$recorded), ]
 table(simulated = check$error, flagged = check$p_error >= 0.5)
 #>          flagged
 #> simulated FALSE TRUE
-#>     FALSE   602    5
+#>     FALSE   601    6
 #>     TRUE     10   20
 ```
 
@@ -388,7 +389,7 @@ Code
 
 head(chronodist_linelist(dates))
 #>    id   pathway      onset onset_status       hosp      hosp_status     report
-#> 1   1  hospital 2025-02-14      Correct 2025-02-17          Correct 2025-02-16
+#> 1   1  hospital 2025-02-14      Correct 2025-02-17          Correct 2025-02-15
 #> 5   2  hospital 2025-02-28      Correct       <NA> Not yet happened 2025-03-01
 #> 9   3 community 2025-01-26      Correct       <NA>             <NA> 2025-01-27
 #> 11  4  hospital 2025-01-30      Correct 2025-02-06          Correct 2025-01-31
