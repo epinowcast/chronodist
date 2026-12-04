@@ -16,7 +16,8 @@ simulate_chronodist(
   prop_missing = 0.2,
   prob_error = 0.05,
   obs_time = NULL,
-  date_min = start
+  date_min = start,
+  entry = NULL
 )
 }
 \arguments{
@@ -42,6 +43,10 @@ latest true date, giving a retrospective line list.}
 
 \item{date_min}{Earliest date an erroneous date can take. Defaults to
 \code{start}.}
+
+\item{entry}{Optional name of the event that puts an individual in the
+line list, such as hospital admission. It must be in every pathway.
+\code{NULL} uses the root event.}
 }
 \value{
 A list of data frames \code{observed}, \code{true} and \code{error}, one row per
@@ -56,7 +61,8 @@ probability \code{prob_error}, in which case it is replaced by a uniformly
 drawn date between \code{date_min} and \code{obs_time}. Events after \code{obs_time}
 have not happened yet and are not recorded. Individuals whose root event
 is after \code{obs_time}, or who have no recorded date, are not in the line
-list.
+list. With an \code{entry} event, only individuals whose entry event is on or
+before \code{obs_time} are in the line list.
 }
 \examples{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))

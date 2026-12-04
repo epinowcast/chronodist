@@ -120,3 +120,27 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   yrep <- prep$family$posterior_predict(1, prep)
   expect_equal(mean(yrep), sum(1 - pm), tolerance = 0.05)
 })
+
+test_that("replicates have entered the line list by the observation time", {
+  toy <- toy_structure()
+  st <- toy$st
+  D <- 6L
+  ndraws <- 1000
+  pars <- toy_pars(D, n = ndraws)
+  pars$perror <- rep(1e-6, ndraws)
+  pars$pmiss <- rep(1e-6, ndraws)
+  ev <- c("onset", "report", "hosp", "death")
+  dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
+  hosp <- match("hosp", st$events)
+  set.seed(6)
+  free <- .cd_replicate(dates, 1L, 1L, 0L, 1L, pars, st, D, 30L)
+  entered <- .cd_replicate(
+    dates, 1L, 1L, 0L, 1L, pars, st, D, 30L,
+    entry = hosp
+  )
+  # without the entry condition admission is often after the observation
+  # time, and with it every replicate has been admitted and recorded
+  expect_lt(mean(!is.na(free[, hosp])), 0.9)
+  expect_false(anyNA(entered[, hosp]))
+  expect_true(all(entered[, hosp] <= 1L))
+})

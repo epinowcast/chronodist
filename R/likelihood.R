@@ -44,9 +44,14 @@
 #' @param st The tree structure from [.delay_structure()].
 #' @param D Maximum delay.
 #' @param nerr Number of days an erroneous date can take.
+#' @param entry Index of the event that puts an individual in the line list,
+#'   or `0` for the root. An unrecorded entry event must have happened by
+#'   `tobs`, and the likelihood is divided by the probability that it has
+#'   (see [.cd_entry_lnorm()]).
 #' @return A list with the log-likelihood per draw, the grid and the beliefs.
 #' @keywords internal
-.cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, nerr) {
+.cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
+                       entry = 0L) {
   n_s <- length(pars$perror)
   real_time <- !is.null(pars$pmiss)
   obs <- st$active[g, ] == 1L & !is.na(dates)
@@ -67,7 +72,7 @@
       ev[, at] <- ev[, at] + kept * (1 - pe)
     } else if (real_time) {
       ev <- outer(pmiss[, e], as.numeric(days <= tlim)) +
-        matrix(as.numeric(days > tlim), n_s, n, byrow = TRUE)
+        matrix(as.numeric(days > tlim & e != entry), n_s, n, byrow = TRUE)
     } else {
       ev <- matrix(1, n_s, n)
     }
@@ -103,9 +108,64 @@
   root_prior[, days > tc] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
   return(list(
-    loglik = log(rowSums(bel[[r]])), grid = days, bel = bel, order = ord,
+    loglik = log(rowSums(bel[[r]])) -
+      .cd_entry_lnorm(pars, g, entry, st, D, win),
+    grid = days, bel = bel, order = ord,
     obs = obs
   ))
+}
+
+#' Log probability that the entry event has happened by the observation time
+#'
+#' An individual is in a line list defined by a later event, such as
+#' hospital admission, only if that event happened by the observation time.
+#' This is the probability of that, averaged over the root prior: the root
+#' falls `u` days before the observation time with the prior's weight, and
+#' the entry event follows by the sum of the delays on the path from the root
+#' to it. It depends on the delays and the growth rate only, so it is the
+#' same for every individual in a stratum and pathway.
+#'
+#' @inheritParams .cd_upward
+#' @return The log probability for each draw, `0` when `entry` is `0` or the
+#'   root.
+#' @keywords internal
+.cd_entry_lnorm <- function(pars, g, entry, st, D, win) {
+  n_s <- length(pars$perror)
+  ks <- .cd_entry_path(g, entry, st)
+  if (length(ks) == 0) {
+    return(rep(0, n_s))
+  }
+  u <- seq_len(win) - 1
+  return(vapply(seq_len(n_s), function(s) {
+    path <- 1
+    for (k in ks) {
+      path <- stats::convolve(path, rev(pars$pmf[[k]][s, ]), type = "open")
+    }
+    cdf <- cumsum(path)
+    f <- cdf[pmin(u + 1, length(cdf))]
+    f[u + 1 > length(cdf)] <- 1
+    w <- if (is.null(pars$pgrowth)) {
+      rep(1 / win, win)
+    } else {
+      lw <- -pars$pgrowth[s] * u
+      exp(lw - log(sum(exp(lw))))
+    }
+    return(log(sum(w * f)))
+  }, numeric(1)))
+}
+
+#' Delays on the path from the root to the entry event
+#' @inheritParams .cd_upward
+#' @return Delay indices, from the entry event up to the root.
+#' @keywords internal
+.cd_entry_path <- function(g, entry, st) {
+  ks <- integer(0)
+  e <- entry
+  while (e > 0L && st$parent[g, e] > 0L) {
+    ks <- c(ks, st$pdelay[g, e])
+    e <- st$parent[g, e]
+  }
+  return(ks)
 }
 
 #' Missingness probabilities as a draw by event matrix
