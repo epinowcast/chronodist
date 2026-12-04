@@ -29,3 +29,4 @@ design/
 *.o
 *.so
 inst/doc
+inst/stan/docs/html/

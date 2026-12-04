@@ -10,6 +10,14 @@ navbar:
   structure:
     left: [intro, reference, articles, news]
     right: [search, github, lightswitch]
+  components:
+    reference:
+      text: Reference
+      menu:
+      - text: R reference
+        href: reference/index.html
+      - text: Stan reference
+        href: https://seabbs.github.io/chronodist/stan/
 
 reference:
 - title: Delays

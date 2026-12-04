@@ -30,3 +30,4 @@
 ^codemeta\.json$
 ^worktrees$
 ^Taskfile\.yml$
+^inst/stan/docs$
