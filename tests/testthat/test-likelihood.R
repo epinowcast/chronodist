@@ -71,9 +71,11 @@ test_that("per-event missingness matches brute-force enumeration", {
     )
     for (s in 1:2) {
       bf <- brute_loglik(
-        dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr, s = s
+        dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr,
+        s = s
       )
-      expect_equal(up$loglik[s], bf, tolerance = 1e-8,
+      expect_equal(up$loglik[s], bf,
+        tolerance = 1e-8,
         label = paste(case, s)
       )
     }
@@ -101,13 +103,15 @@ test_that("the likelihood recovers per-event missingness", {
   set.seed(3)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
-    300, delays, mean = c(3, 4), sd = c(1.5, 2),
+    300, delays,
+    mean = c(3, 4), sd = c(1.5, 2),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-15"),
     prop_missing = c(onset = 0.4, report = 0.05, hosp = 0.2),
     prob_error = 0.02, obs_time = as.Date("2025-02-10")
   )
   d <- as_epidist_chronodist_model(
-    sim$observed, delays, obs_time = as.Date("2025-02-10"), max_delay = 12
+    sim$observed, delays,
+    obs_time = as.Date("2025-02-10"), max_delay = 12
   )
   st <- attr(d, "structure")
   D <- 12L

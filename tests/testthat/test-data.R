@@ -93,7 +93,8 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
     hosp_date = as.Date(NA)
   )
   d <- as_epidist_chronodist_model(
-    ll, delays, obs_time = as.Date("2025-01-10"), pmiss_by_event = TRUE
+    ll, delays,
+    obs_time = as.Date("2025-01-10"), pmiss_by_event = TRUE
   )
   spec <- .cd_dpar_spec(d)
   expect_true(all(
@@ -103,12 +104,14 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
   expect_identical(spec$lb[spec$dpars == "pmisshospdate"], 0)
   expect_identical(spec$links[spec$dpars == "pmisshospdate"], "logit")
   shared <- as_epidist_chronodist_model(
-    ll, delays, obs_time = as.Date("2025-01-10")
+    ll, delays,
+    obs_time = as.Date("2025-01-10")
   )
   expect_true("pmiss" %in% .cd_dpar_spec(shared)$dpars)
   expect_error(
     as_epidist_chronodist_model(
-      ll, delays, real_time = FALSE, pmiss_by_event = TRUE
+      ll, delays,
+      real_time = FALSE, pmiss_by_event = TRUE
     ),
     "real_time"
   )

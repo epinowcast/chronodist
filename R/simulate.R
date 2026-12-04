@@ -46,7 +46,8 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
   checkmate::assert_numeric(sd, lower = 0, len = nrow(delays))
   checkmate::assert_numeric(
-    prop_missing, lower = 0, upper = 1, any.missing = FALSE, min.len = 1
+    prop_missing,
+    lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
   checkmate::assert_number(prob_error, lower = 0, upper = 1)
   st <- .delay_structure(delays)

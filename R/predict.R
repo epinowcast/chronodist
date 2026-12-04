@@ -152,11 +152,7 @@ NULL
 #'   `pmiss_by_event = TRUE`.
 #' @keywords internal
 .cd_row_pars <- function(prep, i, info, cache = new.env()) {
-  spec <- .cd_dpar_spec(structure(list(),
-    delays = info$delays, structure = info$structure,
-    real_time = info$real_time, primary = info$primary,
-    pmiss_by_event = info$pmiss_by_event
-  ))
+  spec <- .cd_dpar_spec(do.call(structure, c(list(list()), info)))
   delays <- info$delays
   max_delay <- info$max_delay
   pg <- if ("pgrowth" %in% spec$dpars) {
