@@ -276,5 +276,5 @@ digest_vec <- function(x) {
   if (length(x) == 0) {
     return(NA)
   }
-  stats::quantile(x, p, type = 1, names = FALSE)
+  return(stats::quantile(x, p, type = 1, names = FALSE))
 }

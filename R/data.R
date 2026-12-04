@@ -265,7 +265,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
       i = "The pathways are {.val {st$pathways}}."
     ))
   }
-  branches
+  return(branches)
 }
 
 #' Resolve each individual's pathway and outcome branch
@@ -297,9 +297,9 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   if (length(unk) > 0) {
     rec <- !is.na(date_mat[unk, , drop = FALSE])
     fits <- vapply(bg, function(b) {
-      rowSums(rec & matrix(
+      return(rowSums(rec & matrix(
         st$active[b, ] == 0L, nrow(rec), ncol(rec), byrow = TRUE
-      )) == 0
+      )) == 0)
     }, logical(length(unk)))
     fits <- matrix(fits, ncol = 2)
     if (any(rowSums(fits) == 0)) {
@@ -311,7 +311,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
     branch[unk] <- 2L - fits[, 1] + 2L * (fits[, 1] & fits[, 2])
     g[unk] <- bg[ifelse(branch[unk] == 2L, 2L, 1L)]
   }
-  list(g = g, branch = branch)
+  return(list(g = g, branch = branch))
 }
 
 #' Pathway indices of the outcome branches
@@ -323,7 +323,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   if (is.null(branches)) {
     return(c(1L, 1L))
   }
-  match(branches, attr(data, "structure")$pathways)
+  return(match(branches, attr(data, "structure")$pathways))
 }
 
 #' Columns the `chronodist` model passes to Stan

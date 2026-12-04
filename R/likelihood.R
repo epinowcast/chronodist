@@ -286,11 +286,11 @@
   }
   p <- colMeans(p_branch)
   best <- which.max(p)
-  list(
+  return(list(
     true = true, error = error,
     events = which(colSums(st$active[bg, , drop = FALSE]) > 0),
     pathway = bg[best], p_pathway = p[[best]]
-  )
+  ))
 }
 
 #' Missingness probabilities as a draw by event matrix

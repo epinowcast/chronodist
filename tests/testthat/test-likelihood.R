@@ -253,7 +253,7 @@ test_that("latent outcome pathways match brute-force enumeration", {
       death_known <- !is.na(dates[st$events == "death"])
       branches <- if (death_known) 1L else 1:3
       for (branch in branches) {
-        ll <- chronodist:::.cd_loglik(
+        ll <- .cd_loglik(
           dates, bg[1], branch, bg, x$tobs, x$tobs, win, pars, st, D, nerr,
           entry = entry
         )
@@ -272,13 +272,13 @@ test_that("latent outcome pathways match brute-force enumeration", {
   # a known pathway outside the branches has no branch term
   x <- cases$hosp_missing
   dates <- x$dates[match(st$events, ev)]
-  ll <- chronodist:::.cd_loglik(
+  ll <- .cd_loglik(
     dates, bg[1], 0L, bg, x$tobs, x$tobs, win, pars, st, D, nerr
   )
-  up <- chronodist:::.cd_upward(
+  up <- .cd_upward(
     dates, bg[1], x$tobs, x$tobs, win, pars, st, D, nerr
   )
-  expect_equal(ll, up$loglik)
+  expect_equal(ll, up$loglik, tolerance = 1e-12)
 })
 
 test_that("the likelihood recovers the branch probability", {
@@ -304,22 +304,22 @@ test_that("the likelihood recovers the branch probability", {
   D <- 25L
   pmf_of <- function(mean, sd) {
     cv2 <- (sd / mean)^2
-    chronodist:::.cd_pmf(
+    return(.cd_pmf(
       "lognormal", list(log(mean) - log(1 + cv2) / 2, sqrt(log(1 + cv2))), D
-    )
+    ))
   }
   pmf <- list(pmf_of(3, 1.5), pmf_of(6, 3))
   cols <- paste0("cd_d", seq_along(st$events))
   total_ll <- function(prob) {
     pars <- list(pmf = pmf, perror = 0.01, pmiss = 0.1, prob = prob)
-    sum(vapply(seq_len(nrow(d)), function(i) {
+    return(sum(vapply(seq_len(nrow(d)), function(i) {
       dates <- unlist(d[i, cols], use.names = FALSE)
       dates[dates == -100000L] <- NA
-      chronodist:::.cd_loglik(
+      return(.cd_loglik(
         dates, d$cd_pathway[i], d$cd_branch[i], bg, d$cd_tobs[i], 0L, 1L,
         pars, st, D, attr(d, "n_err_days")
-      )
-    }, numeric(1)))
+      ))
+    }, numeric(1))))
   }
   grid <- seq(0.1, 0.5, by = 0.05)
   ll <- vapply(grid, total_ll, numeric(1))
@@ -338,18 +338,23 @@ test_that("sampling a latent branch gives its posterior probability", {
   pars <- toy_pars(D, n = 1)
   pars$prob <- 0.4
   pars <- lapply(pars, function(p) {
-    if (is.list(p)) lapply(p, function(m) m[rep(1, 2000), ]) else rep(p, 2000)
+    if (is.list(p)) {
+      return(lapply(p, function(m) {
+        return(m[rep(1, 2000), ])
+      }))
+    }
+    return(rep(p, 2000))
   })
   ev <- c("onset", "report", "hosp", "death")
   x <- toy_cases()$only_report
   dates <- x$dates[match(st$events, ev)]
-  smp <- chronodist:::.cd_sample_row(
+  smp <- .cd_sample_row(
     dates, bg[1], 3L, bg, x$tobs, 0L, 1L, pars, st, D, 20L
   )
-  br <- chronodist:::.cd_branch_upward(
+  br <- .cd_branch_upward(
     dates, 3L, bg, x$tobs, 0L, 1L, pars, st, D, 20L, 0L
   )
-  p_dead <- chronodist:::.cd_branch_weights(br, pars$prob)$p_branch[1, 1]
+  p_dead <- .cd_branch_weights(br, pars$prob)$p_branch[1, 1]
   dead_draws <- !is.na(smp$true[, st$events == "death"])
   expect_equal(mean(dead_draws), p_dead, tolerance = 0.05)
   expect_setequal(st$events[smp$events], ev)

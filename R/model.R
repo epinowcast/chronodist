@@ -337,7 +337,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   }, character(1))
   dates <- paste0("d", seq_len(n_e))
   ll_call <- function(path) {
-    sprintf(
+    return(sprintf(
       paste(
         "chronodist_ll({%s}, %s, tobs[i], tref[i], win[i],",
         "pmf[stratum[i]], perror[i], %s, %s, %d, active, parent, pdelay,",
@@ -346,7 +346,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       toString(paste0(dates, "[i]")), path,
       .cd_stan_pmiss(spec$pmiss, n_e), if (growth) "pgrowth[i]" else "0",
       as.integer(growth)
-    )
+    ))
   }
   return(paste(
     c(

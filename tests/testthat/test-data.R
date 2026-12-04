@@ -175,7 +175,7 @@ test_that("branches resolve outcome pathways from recorded dates", {
     hosp = as.Date(c("2025-01-03", "2025-01-04", NA, "2025-01-05")),
     report = as.Date(NA),
     death = as.Date(c("2025-01-08", NA, NA, NA)),
-    grp = c(NA, NA, "comm", "alive")
+    grp = c(NA, NA, "comm", "alive"), stringsAsFactors = FALSE
   )
   d <- as_epidist_chronodist_model(
     ll, delays, pathway = "grp", obs_time = as.Date("2025-01-10"),
@@ -189,7 +189,7 @@ test_that("branches resolve outcome pathways from recorded dates", {
     st$pathways[d$cd_pathway], c("dead", "dead", "comm", "alive")
   )
   expect_identical(attr(d, "branches"), c("dead", "alive"))
-  spec <- chronodist:::.cd_dpar_spec(d)
+  spec <- .cd_dpar_spec(d)
   expect_true("prob" %in% spec$dpars)
   expect_identical(spec$links[spec$dpars == "prob"], "logit")
   expect_identical(spec$ub[spec$dpars == "prob"], 1)
@@ -199,7 +199,7 @@ test_that("branches resolve outcome pathways from recorded dates", {
     ll[3, ], delays, pathway = "grp", obs_time = as.Date("2025-01-10")
   )
   expect_identical(plain$cd_branch, 0L)
-  expect_false("prob" %in% chronodist:::.cd_dpar_spec(plain)$dpars)
+  expect_false("prob" %in% .cd_dpar_spec(plain)$dpars)
   expect_error(
     as_epidist_chronodist_model(
       ll, delays, pathway = "grp", branches = c("dead", "gone")

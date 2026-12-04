@@ -90,7 +90,8 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(0L, 0L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), 0L, c(1L, 1L), numeric(0)
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), 0L, c(1L, 1L),
+    numeric(0)
   )
   # two rows with weights 1 and 2 give three times one individual
   up$loglik <- 3 * up$loglik
@@ -108,7 +109,8 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(0L, 0L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), entry, c(1L, 1L), numeric(0)
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), entry, c(1L, 1L),
+    numeric(0)
   )
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })
@@ -145,9 +147,9 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   up <- .cd_upward(dates, 1L, 10L, 0L, 1L, pars, st, D, 30)
   lp <- mod$functions$chronodist_lpmf(
     1L, mu, sigma, Q, pars$perror, pars$pmiss,
-    1L, 10L, 0L, 1L, dates[1], dates[2], 1L, 1,
+    1L, 10L, 0L, 1L, dates[1], dates[2], 1L, 0L, 1,
     rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
-    st$depth, 1L, D, log(30), 0L, numeric(0)
+    st$depth, 1L, D, log(30), 0L, c(1L, 1L), numeric(0)
   )
   expect_equal(lp, up$loglik, tolerance = 1e-6)
 })
@@ -342,9 +344,9 @@ test_that("the generated lpmf matches R with latent outcome pathways", {
   )
   code <- paste(
     "functions {",
-    primarycensored::pcd_load_stan_functions(cpp = FALSE),
-    chronodist:::.cd_stan_functions(),
-    chronodist:::.cd_stan_lpmf(data),
+    primarycensored::pcd_load_stan_functions(),
+    .cd_stan_functions(),
+    .cd_stan_lpmf(data),
     "}",
     sep = "\n"
   )
@@ -362,18 +364,21 @@ test_that("the generated lpmf matches R with latent outcome pathways", {
   branch <- c(1L, 3L, 2L)
   dates <- lapply(x, function(r) r$dates[match(st$events, ev)])
   stan_dates <- lapply(seq_along(st$events), function(e) {
-    vapply(dates, function(d) {
-      if (is.na(d[e])) -100000L else d[e]
-    }, integer(1))
+    return(vapply(dates, function(d) {
+      if (is.na(d[e])) {
+        return(-100000L)
+      }
+      return(d[e])
+    }, integer(1)))
   })
   tobs <- vapply(x, `[[`, integer(1), "tobs")
   win <- 10L
   for (entry in c(0L, match("hosp", st$events))) {
     expected <- sum(vapply(seq_along(x), function(i) {
-      chronodist:::.cd_loglik(
+      return(.cd_loglik(
         dates[[i]], bg[1], branch[i], bg, tobs[i], 0L, win, pars, st, D,
         30L, entry = entry
-      )
+      ))
     }, numeric(1)))
     args <- c(
       list(rep(1L, 3)),
