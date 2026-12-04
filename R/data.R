@@ -14,7 +14,14 @@
 #' `obs_time`. Recorded dates, correct or not, must be on or before
 #' `obs_time`. This corrects the right truncation of every delay. The line
 #' list is assumed to include individuals whose root event (for example
-#' onset) has happened. With `real_time = FALSE` every unrecorded date is
+#' onset) has happened. A line list defined by a later event, such as a
+#' hospital line list entered at admission, is also truncated on that
+#' event. Give it as `entry` and each individual's likelihood is divided by
+#' the probability that their entry event happened by `obs_time`. That
+#' probability averages over a root event prior spanning `date_min` to
+#' `obs_time` (flat, or growing with `primary = "expgrowth"`), so set
+#' `date_min` to the start of the outbreak or of reporting. With
+#' `real_time = FALSE` every unrecorded date is
 #' treated as missing at random, as in `chronofix`, and `pmiss` is dropped.
 #'
 #' By default one `pmiss` applies to every event. With `pmiss_by_event = TRUE`
@@ -38,6 +45,9 @@
 #'   truncated to `0` to `max_delay - 1` days.
 #' @param real_time Logical. Whether to model unrecorded events as possibly
 #'   not yet happened. See Details.
+#' @param entry Optional name of the event that puts an individual in the line
+#'   list. It must be in every pathway. `NULL` (the default) or the root
+#'   event means the line list is defined by the root event. Real time only.
 #' @param pmiss_by_event Logical. Whether each event has its own missingness
 #'   probability rather than one shared by every event. Real time only.
 #' @param primary The distribution of each primary event within its day, and
@@ -59,7 +69,7 @@
 as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
                                         obs_time = NULL, date_min = NULL,
                                         max_delay = 30, real_time = TRUE,
-                                        pmiss_by_event = FALSE,
+                                        pmiss_by_event = FALSE, entry = NULL,
                                         primary = c("uniform", "expgrowth"),
                                         id = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1)
@@ -75,6 +85,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   primary <- match.arg(primary)
   st <- .delay_structure(delays)
   if (pmiss_by_event) .cd_pmiss_dpars(st$events)
+  entry <- .cd_check_entry(entry, st, real_time)
   events <- st$events
   checkmate::assert_names(names(data), must.include = events)
   dates <- lapply(data[events], as.Date)
@@ -143,7 +154,8 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   out$cd_tobs <- as.integer(if (real_time) pmin(tobs, no_trunc) else no_trunc)
   growth <- primary == "expgrowth"
   out$cd_tref <- if (growth) as.integer(tobs) else 0L
-  out$cd_win <- if (growth) as.integer(obs_time - date_min + 1L) else 1L
+  window <- growth || !is.null(entry)
+  out$cd_win <- if (window) as.integer(obs_time - date_min + 1L) else 1L
   rel[is.na(rel)] <- .missing_date
   for (e in seq_along(events)) {
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
@@ -162,10 +174,56 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   attr(out, "max_delay") <- as.integer(max_delay)
   attr(out, "real_time") <- real_time
   attr(out, "pmiss_by_event") <- pmiss_by_event
+  attr(out, "entry") <- entry
   attr(out, "primary") <- primary
   class(out) <- c("epidist_chronodist_model", "data.frame")
   epidist::assert_epidist(out)
   return(out)
+}
+
+#' Check the entry event of a line list
+#' @param entry `NULL` or an event name.
+#' @param st The tree structure from [.delay_structure()].
+#' @param real_time Whether the fit is in real time.
+#' @return `NULL` when the line list is defined by the root event of every
+#'   pathway, otherwise `entry`.
+#' @keywords internal
+.cd_check_entry <- function(entry, st, real_time) {
+  if (is.null(entry)) {
+    return(NULL)
+  }
+  checkmate::assert_string(entry)
+  e <- match(entry, st$events)
+  if (is.na(e)) {
+    cli::cli_abort(
+      "{.arg entry} must be one of the events: {.val {st$events}}."
+    )
+  }
+  if (any(st$active[, e] == 0L)) {
+    cli::cli_abort(
+      "{.arg entry} must be an event in every pathway."
+    )
+  }
+  if (all(st$order[, 1] == e)) {
+    return(NULL)
+  }
+  if (!real_time) {
+    cli::cli_abort("{.arg entry} needs {.code real_time = TRUE}.")
+  }
+  entry
+}
+
+#' Index of the entry event
+#' @param data An `epidist_chronodist_model`.
+#' @return The entry event's index, or `0` when the line list is defined by
+#'   the root event.
+#' @keywords internal
+.cd_entry_index <- function(data) {
+  entry <- attr(data, "entry")
+  if (is.null(entry)) {
+    return(0L)
+  }
+  match(entry, attr(data, "structure")$events)
 }
 
 #' Columns the `chronodist` model passes to Stan

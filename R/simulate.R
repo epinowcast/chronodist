@@ -7,7 +7,8 @@
 #' drawn date between `date_min` and `obs_time`. Events after `obs_time`
 #' have not happened yet and are not recorded. Individuals whose root event
 #' is after `obs_time`, or who have no recorded date, are not in the line
-#' list.
+#' list. With an `entry` event, only individuals whose entry event is on or
+#' before `obs_time` are in the line list.
 #'
 #' @param n Number of individuals before truncation.
 #' @param delays A [chronodist_delays()] object.
@@ -23,6 +24,9 @@
 #'   latest true date, giving a retrospective line list.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
 #'   `start`.
+#' @param entry Optional name of the event that puts an individual in the
+#'   line list, such as hospital admission. It must be in every pathway.
+#'   `NULL` uses the root event.
 #' @return A list of data frames `observed`, `true` and `error`, one row per
 #'   individual in the line list, with columns `id`, `pathway` and one per
 #'   event.
@@ -40,7 +44,7 @@
 simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
                                 pathway_probs = NULL, prop_missing = 0.2,
                                 prob_error = 0.05, obs_time = NULL,
-                                date_min = start) {
+                                date_min = start, entry = NULL) {
   checkmate::assert_count(n, positive = TRUE)
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
@@ -99,7 +103,9 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
     observed[i] <- d
   }
   error[!recorded] <- NA
-  keep <- root_day <= obs_time & rowSums(recorded) > 0
+  entry <- .cd_check_entry(entry, st, TRUE)
+  entry_day <- if (is.null(entry)) root_day else true_day[, entry]
+  keep <- entry_day <= obs_time & rowSums(recorded) > 0
   to_df <- function(m, as_date = TRUE) {
     out <- data.frame(
       id = seq_len(sum(keep)), pathway = st$pathways[g[keep]],

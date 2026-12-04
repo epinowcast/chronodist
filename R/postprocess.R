@@ -139,7 +139,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
     g <- data$cd_pathway[i]
     up <- .cd_upward(
       dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
-      st, max_delay, nerr
+      st, max_delay, nerr, entry = .cd_entry_index(data)
     )
     smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
     anchor <- as.integer(data$.anchor[i])

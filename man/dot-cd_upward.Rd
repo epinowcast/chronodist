@@ -4,7 +4,7 @@
 \alias{.cd_upward}
 \title{Upward pass of the \code{chronodist} likelihood for one individual}
 \usage{
-.cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr)
+.cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr, entry = 0L)
 }
 \arguments{
 \item{dates}{Integer vector of recorded dates relative to the anchor,
@@ -25,6 +25,11 @@ draws, or a draw by event matrix for per-event missingness) and \code{pgrowth}
 \item{D}{Maximum delay.}
 
 \item{nerr}{Number of days an erroneous date can take.}
+
+\item{entry}{Index of the event that puts an individual in the line list,
+or \code{0} for the root. An unrecorded entry event must have happened by
+\code{tobs}, and the likelihood is divided by the probability that it has
+(see \code{\link[=.cd_entry_lnorm]{.cd_entry_lnorm()}}).}
 }
 \value{
 A list with the log-likelihood per draw, the grid and the beliefs.
