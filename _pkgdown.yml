@@ -14,12 +14,6 @@ navbar:
     articles:
       text: Articles
       menu:
-      - text: "──── First steps ────"
-        href: null
-      - text: Getting started
-        href: articles/chronodist.html
-      - text: "──── Methodology ────"
-        href: null
       - text: The chronodist model
         href: articles/model.html
       - text: "──── Case studies ────"
@@ -42,15 +36,15 @@ articles:
 - title: Getting started
   navbar: ~
   contents:
-  - chronodist
-- title: Methodology
+  - articles/chronodist
+- title: Explanation
   navbar: ~
   contents:
   - model
 - title: Case studies
   navbar: ~
   contents:
-  - starts_with("articles/")
+  - articles/ebola
 
 reference:
 - title: Delays
