@@ -13,6 +13,9 @@ on:
 jobs:
   render-readme:
     runs-on: macos-latest
+    permissions:
+      contents: write
+      pull-requests: write
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -31,7 +34,7 @@ jobs:
       - name: Install dependencies
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rmarkdown, local::., any::allcontributors
+          extra-packages: any::rmarkdown, local::., any::allcontributors, any::spelling
 
       - name: Update contributors
         if: github.ref == 'refs/heads/main'
