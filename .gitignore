@@ -30,3 +30,4 @@ design/
 *.so
 inst/doc
 inst/stan/docs/html/
+data-raw/cache
