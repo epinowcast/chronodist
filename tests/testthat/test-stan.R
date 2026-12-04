@@ -262,3 +262,49 @@ test_that("the Stan likelihood matches R with per-event missingness", {
     expect_equal(ll_stan, up$loglik, tolerance = 1e-6, label = case)
   }
 })
+
+test_that("the Stan likelihood matches R with an entry event", {
+  toy <- toy_structure()
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  fns <- stan_fns(data)
+  nerr <- 30L
+  win <- 15L
+  ev <- c("onset", "report", "hosp", "death")
+  for (growth in c(FALSE, TRUE)) {
+    pars <- toy_pars(D, n = 1, growth = growth)
+    pg <- if (growth) pars$pgrowth else 0
+    for (entry in match(c("hosp", "report", "death"), toy$st$events)) {
+      lnorm <- fns$chronodist_entry_lnorm(
+        lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
+        toy$st$pdelay[1, ], entry, toy$st$depth[1], win, pg,
+        as.integer(growth), D
+      )
+      for (case in names(toy_cases())) {
+        x <- toy_cases()[[case]]
+        dates <- x$dates[match(toy$st$events, ev)]
+        up <- chronodist:::.cd_upward(
+          dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
+          entry = entry
+        )
+        sd <- dates
+        sd[is.na(sd)] <- -100000L
+        ll_stan <- fns$chronodist_ll(
+          sd, 1L, x$tobs, x$tobs, win,
+          lapply(pars$pmf, function(m) m[1, ]),
+          pars$perror, rep(pars$pmiss, 4), pg, as.integer(growth),
+          rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+          rows(toy$st$order),
+          toy$st$depth, D, log(nerr), entry
+        )
+        expect_equal(ll_stan - lnorm, up$loglik, tolerance = 1e-6,
+          label = paste(case, entry, growth)
+        )
+      }
+    }
+  }
+})

@@ -20,3 +20,29 @@ test_that("simulate_chronodist() accepts per-event missingness", {
     )
   )
 })
+
+test_that("simulate_chronodist() keeps only those entered by obs_time", {
+  set.seed(5)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  obs_time <- as.Date("2025-02-01")
+  sim <- simulate_chronodist(
+    500, delays, mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    prop_missing = 0.2, prob_error = 0, obs_time = obs_time, entry = "hosp"
+  )
+  expect_true(all(sim$true$hosp <= obs_time))
+  all_sim <- simulate_chronodist(
+    500, delays, mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    prop_missing = 0.2, prob_error = 0, obs_time = obs_time
+  )
+  expect_true(any(all_sim$true$hosp > obs_time))
+  expect_error(
+    simulate_chronodist(
+      10, delays, mean = c(3, 5), sd = c(2, 3),
+      start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+      entry = "death"
+    ),
+    "entry"
+  )
+})

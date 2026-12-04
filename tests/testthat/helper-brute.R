@@ -1,6 +1,10 @@
 # Brute-force likelihood: enumerate every true date and every error
-# indicator. Slow, so only for tiny grids.
-brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1) {
+# indicator. Slow, so only for tiny grids. With an `entry` event the
+# individual is in the line list only if that event happened by `tobs`, so
+# an unrecorded entry event must have happened, and the likelihood is
+# divided by the probability of entry by `tobs`.
+brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1,
+                         entry = 0L) {
   real_time <- !is.null(pars$pmiss)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   depth <- st$depth[g]
@@ -52,10 +56,41 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1) {
       kept <- if (real_time) 1 - pm else 1
       lik <- lik * kept * p_obs * (te <= tlim)
     } else if (real_time) {
-      lik <- lik * ifelse(te <= tlim, pm, 1)
+      lik <- lik * ifelse(te <= tlim, pm, as.numeric(e != entry))
     }
   }
-  return(log(sum(lik)))
+  ll <- log(sum(lik))
+  if (entry > 0L) {
+    ll <- ll - brute_entry_lnorm(g, entry, pars, st, D, win, s)
+  }
+  return(ll)
+}
+
+# Probability the entry event happens within the root window, by
+# enumerating every delay on the path from the root to the entry event.
+brute_entry_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
+  ks <- integer(0)
+  e <- entry
+  while (st$parent[g, e] > 0L) {
+    ks <- c(ks, st$pdelay[g, e])
+    e <- st$parent[g, e]
+  }
+  if (length(ks) == 0) {
+    return(0)
+  }
+  lags <- expand.grid(rep(list(0:(D - 1)), length(ks)))
+  p <- rep(1, nrow(lags))
+  for (j in seq_along(ks)) {
+    p <- p * pars$pmf[[ks[j]]][s, lags[[j]] + 1]
+  }
+  total <- rowSums(lags)
+  u <- 0:(win - 1)
+  w <- if (is.null(pars$pgrowth)) {
+    rep(1 / win, win)
+  } else {
+    exp(-pars$pgrowth[s] * u) / sum(exp(-pars$pgrowth[s] * u))
+  }
+  return(log(sum(w * vapply(u, function(x) sum(p[total <= x]), numeric(1)))))
 }
 
 toy_structure <- function() {

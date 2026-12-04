@@ -142,3 +142,88 @@ test_that("the likelihood recovers per-event missingness", {
   ll <- vapply(grid, total_ll, numeric(1))
   expect_identical(grid[which.max(ll)], 0.4)
 })
+
+test_that("entry normalisation matches brute-force enumeration", {
+  toy <- toy_structure()
+  D <- 4L
+  nerr <- 20L
+  ev <- c("onset", "report", "hosp", "death")
+  # hosp is an inner node, report a leaf
+  for (entry in match(c("hosp", "report"), toy$st$events)) {
+    for (growth in c(FALSE, TRUE)) {
+      pars <- toy_pars(D, growth = growth)
+      win <- 9L
+      for (case in names(toy_cases())) {
+        x <- toy_cases()[[case]]
+        dates <- x$dates[match(toy$st$events, ev)]
+        up <- chronodist:::.cd_upward(
+          dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
+          entry = entry
+        )
+        for (s in 1:2) {
+          bf <- brute_loglik(
+            dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr, s = s,
+            entry = entry
+          )
+          expect_equal(up$loglik[s], bf, tolerance = 1e-8,
+            label = paste(case, entry, growth, s)
+          )
+        }
+      }
+    }
+  }
+})
+
+test_that("an entry event at the root changes nothing", {
+  toy <- toy_structure()
+  D <- 5L
+  pars <- toy_pars(D, growth = TRUE)
+  x <- toy_cases()$hosp_missing
+  dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
+  root <- toy$st$order[1, 1]
+  up <- chronodist:::.cd_upward(
+    dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L
+  )
+  up_root <- chronodist:::.cd_upward(
+    dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L, entry = root
+  )
+  expect_equal(up_root$loglik, up$loglik)
+})
+
+test_that("entry normalisation recovers a delay from a hospital line list", {
+  set.seed(4)
+  delays <- chronodist_delays("onset", "hosp")
+  start <- as.Date("2025-01-01")
+  obs_time <- as.Date("2025-02-15")
+  sim <- simulate_chronodist(
+    3000, delays, mean = 6, sd = 3, start = start,
+    end = obs_time, growth = 0.1, prop_missing = 0, prob_error = 0,
+    obs_time = obs_time, entry = "hosp"
+  )
+  obs <- sim$observed[sample.int(nrow(sim$observed), 150), ]
+  d <- as_epidist_chronodist_model(
+    obs, delays, obs_time = obs_time, date_min = start, max_delay = 20,
+    primary = "expgrowth", entry = "hosp"
+  )
+  st <- attr(d, "structure")
+  D <- 20L
+  cv2 <- (3 / 6)^2
+  total_ll <- function(mean, entry) {
+    pmf <- chronodist:::.cd_pmf(
+      "lognormal", list(log(mean) - log(1 + cv2) / 2, sqrt(log(1 + cv2))), D,
+      pgrowth = 0.1
+    )
+    pars <- list(pmf = list(pmf), perror = 1e-6, pmiss = 1e-6, pgrowth = 0.1)
+    sum(vapply(seq_len(nrow(d)), function(i) {
+      chronodist:::.cd_upward(
+        c(d$cd_d1[i], d$cd_d2[i]), 1L, d$cd_tobs[i], d$cd_tref[i],
+        d$cd_win[i], pars, st, D, attr(d, "n_err_days"), entry = entry
+      )$loglik
+    }, numeric(1)))
+  }
+  grid <- c(4, 5, 6, 7, 8)
+  with_entry <- vapply(grid, total_ll, numeric(1), entry = 2L)
+  without <- vapply(grid, total_ll, numeric(1), entry = 0L)
+  expect_identical(grid[which.max(with_entry)], 6)
+  expect_lt(grid[which.max(without)], 6)
+})
