@@ -144,3 +144,41 @@ test_that("replicates have entered the line list by the observation time", {
   expect_false(anyNA(entered[, hosp]))
   expect_true(all(entered[, hosp] <= 1L))
 })
+
+test_that("posterior_predict samples a latent outcome branch", {
+  toy <- toy_branch_structure()
+  st <- toy$st
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-01", "2025-01-01")),
+    report = as.Date(NA), hosp = as.Date(NA),
+    death = as.Date(c("2025-01-05", NA, NA)),
+    grp = c(NA, NA, "alive"), stringsAsFactors = FALSE
+  )
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    pathway = "grp", max_delay = D, obs_time = as.Date("2025-02-10"),
+    branches = c("dead", "alive"), pmiss_by_event = TRUE
+  )
+  ndraws <- 4000
+  dp <- toy_dpars(n = ndraws)
+  dp$pmiss <- NULL
+  dp$perror <- rep(1e-6, ndraws)
+  pm <- c(onset = 1e-6, report = 1e-6, hosp = 1e-6, death = 0.5)
+  for (e in st$events) {
+    dp[[.cd_pmiss_dpars(e)]] <- rep(pm[[e]], ndraws)
+  }
+  dp$prob <- rep(0.3, ndraws)
+  prep <- mock_prep(data, dp)
+  # long after onset every event has happened. Only a death can be missing,
+  # with probability 0.5, so the alive branch always gives three dates and
+  # the dead branch three or four
+  set.seed(7)
+  expect_true(all(prep$family$posterior_predict(1, prep) %in% 3:4))
+  expect_true(all(prep$family$posterior_predict(3, prep) == 3L))
+  # an unrecorded death leaves the dead branch with posterior probability
+  # 0.3 * 0.5 / (0.3 * 0.5 + 0.7), and half of its replicates record it
+  latent <- prep$family$posterior_predict(2, prep)
+  p_dead <- 0.15 / 0.85
+  expect_lt(abs(mean(latent == 4L) - p_dead / 2), 0.02)
+})

@@ -10,8 +10,8 @@
 #' times `n`, so the row log-likelihoods sum to the log-likelihood the model
 #' is fitted to. `loo` then leaves out one pattern at a time, which is the
 #' same as leaving out one individual only when every `n` is one. The
-#' log-likelihood of one individual uses [.cd_upward()], the R version of the
-#' Stan likelihood.
+#' log-likelihood of one individual uses [.cd_loglik()], the R version of the
+#' Stan likelihood, which sums over latent outcome branches.
 #'
 #' The response of the model is the number of dates recorded for an
 #' individual, so `posterior_predict` replicates it for one individual of
@@ -23,7 +23,9 @@
 #' retrospective fit does not model missingness, so the recorded pattern is
 #' kept and the replicated response equals the observed one. Replicates can
 #' be zero, although an individual with no recorded date is not in a line
-#' list.
+#' list. With latent outcome `branches`, each draw of an individual whose
+#' branch is not known first samples the branch from its posterior
+#' probability and then replicates the dates on that branch.
 #'
 #' @param i Row of the fitted data.
 #' @param prep A `brmsprep` object.
@@ -36,12 +38,12 @@ NULL
 #' @rdname chronodist-predict
 .cd_log_lik <- function(i, prep, ...) {
   rw <- .cd_prep_row(i, prep)
-  up <- .cd_upward(
-    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+  ll <- .cd_loglik(
+    rw$dates, rw$g, rw$branch, rw$bg, rw$tobs, rw$tref, rw$win, rw$pars,
     rw$info$structure, rw$info$max_delay, rw$info$n_err_days,
     entry = rw$entry
   )
-  return(rw$n * up$loglik)
+  return(rw$n * ll)
 }
 
 #' @rdname chronodist-predict
@@ -51,12 +53,28 @@ NULL
   if (!isTRUE(info$real_time)) {
     return(rep(sum(!is.na(rw$dates)), prep$ndraws))
   }
-  rep_dates <- .cd_replicate(
-    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    info$structure, info$max_delay, info$n_err_days,
-    entry = rw$entry
+  rep_row <- function(g) {
+    return(.cd_replicate(
+      rw$dates, g, rw$tobs, rw$tref, rw$win, rw$pars,
+      info$structure, info$max_delay, info$n_err_days,
+      entry = rw$entry
+    ))
+  }
+  if (rw$branch == 0L) {
+    return(as.integer(rowSums(!is.na(rep_row(rw$g)))))
+  }
+  br <- .cd_branch_upward(
+    rw$dates, rw$branch, rw$bg, rw$tobs, rw$tref, rw$win, rw$pars,
+    info$structure, info$max_delay, info$n_err_days, rw$entry
   )
-  return(as.integer(rowSums(!is.na(rep_dates))))
+  p_first <- .cd_branch_weights(br, rw$pars$prob)$p_branch[, 1]
+  pick <- ifelse(stats::runif(length(p_first)) < p_first, 1L, 2L)
+  out <- integer(length(pick))
+  for (b in unique(pick)) {
+    n_rec <- rowSums(!is.na(rep_row(rw$bg[b])))
+    out[pick == b] <- as.integer(n_rec[pick == b])
+  }
+  return(out)
 }
 
 #' Replicate the recorded dates of one individual
@@ -133,8 +151,9 @@ NULL
 #' @inheritParams chronodist-predict
 #' @return A list with the recorded `dates` (relative to the anchor, `NA`
 #'   where unrecorded), `g`, `tobs`, `tref`, `win`, the count `n`, the
-#'   `entry` event index (`0` for the root), the
-#'   parameters `pars` as used by [.cd_upward()] and the model `info`.
+#'   `entry` event index (`0` for the root), the outcome `branch` code and
+#'   branch pathways `bg` (see [.cd_loglik()]), the parameters `pars` as
+#'   used by [.cd_upward()] and the model `info`.
 #' @keywords internal
 .cd_prep_row <- function(i, prep) {
   info <- prep$family$chronodist
@@ -143,7 +162,7 @@ NULL
   }
   n_e <- length(info$structure$events)
   vint <- vapply(
-    seq_len(5 + n_e), function(j) prep$data[[paste0("vint", j)]][i],
+    seq_len(6 + n_e), function(j) prep$data[[paste0("vint", j)]][i],
     numeric(1)
   )
   dates <- vint[4 + seq_len(n_e)]
@@ -153,9 +172,15 @@ NULL
   } else {
     match(info$entry, info$structure$events)
   }
+  bg <- if (is.null(info$branches)) {
+    c(1L, 1L)
+  } else {
+    match(info$branches, info$structure$pathways)
+  }
   return(list(
     dates = dates, g = vint[1], tobs = vint[2], tref = vint[3],
     win = vint[4], n = prep$data$vreal1[i], entry = entry,
+    branch = vint[6 + n_e], bg = bg,
     pars = .cd_row_pars(prep, i, info, .cd_cache), info = info
   ))
 }
@@ -171,8 +196,8 @@ NULL
 #' @param info The model attributes, as stored in the family.
 #' @param cache An environment of delay pmfs, keyed by their parameters.
 #' @return A list with `pmf`, `perror`, `pmiss`, `pgrowth` and `prob` as
-#'   used by [.cd_upward()] and [.cd_loglik()]. `pmiss` is a draw by event matrix with
-#'   `pmiss_by_event = TRUE`.
+#'   used by [.cd_upward()] and [.cd_loglik()]. `pmiss` is a draw by event
+#'   matrix with `pmiss_by_event = TRUE`.
 #' @keywords internal
 .cd_row_pars <- function(prep, i, info, cache = new.env()) {
   spec <- .cd_dpar_spec(do.call(structure, c(list(list()), info)))

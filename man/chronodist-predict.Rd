@@ -32,8 +32,8 @@ As in \code{epidist}, the log-likelihood of a row is that of one individual
 times \code{n}, so the row log-likelihoods sum to the log-likelihood the model
 is fitted to. \code{loo} then leaves out one pattern at a time, which is the
 same as leaving out one individual only when every \code{n} is one. The
-log-likelihood of one individual uses \code{\link[=.cd_upward]{.cd_upward()}}, the R version of the
-Stan likelihood.
+log-likelihood of one individual uses \code{\link[=.cd_loglik]{.cd_loglik()}}, the R version of the
+Stan likelihood, which sums over latent outcome branches.
 
 The response of the model is the number of dates recorded for an
 individual, so \code{posterior_predict} replicates it for one individual of
@@ -45,6 +45,8 @@ time and is not missing, which has probability \code{1 - pmiss}. A
 retrospective fit does not model missingness, so the recorded pattern is
 kept and the replicated response equals the observed one. Replicates can
 be zero, although an individual with no recorded date is not in a line
-list.
+list. With latent outcome \code{branches}, each draw of an individual whose
+branch is not known first samples the branch from its posterior
+probability and then replicates the dates on that branch.
 }
 \keyword{internal}

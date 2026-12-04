@@ -111,7 +111,8 @@ brute_branch_loglik <- function(dates, branch, bg, tobs, tref, win, pars, st,
       return(-Inf)
     }
     return(brute_loglik(
-      dates, bg[b], tobs, tref, win, pars, st, D, nerr, s = s, entry = entry
+      dates, bg[b], tobs, tref, win, pars, st, D, nerr,
+      s = s, entry = entry
     ) + lnorm[b])
   }, numeric(1))
   p <- pars$prob[s]

@@ -57,7 +57,8 @@ test_that("simulate_chronodist() hides outcome branches", {
     pathway = list(c("alive", "dead"), "dead")
   )
   sim <- simulate_chronodist(
-    200, delays, mean = c(3, 6), sd = c(1.5, 3),
+    200, delays,
+    mean = c(3, 6), sd = c(1.5, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
     branches = c("dead", "alive")
   )

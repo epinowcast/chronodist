@@ -206,7 +206,8 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   }
   if ("prob" %in% spec$dpars) {
     prior <- c(prior, list(brms::prior_string(
-      "normal(0, 1.5)", class = "Intercept", dpar = "prob"
+      "normal(0, 1.5)",
+      class = "Intercept", dpar = "prob"
     )))
   }
   if ("pgrowth" %in% spec$dpars) {

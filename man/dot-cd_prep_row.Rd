@@ -14,8 +14,9 @@
 \value{
 A list with the recorded \code{dates} (relative to the anchor, \code{NA}
 where unrecorded), \code{g}, \code{tobs}, \code{tref}, \code{win}, the count \code{n}, the
-\code{entry} event index (\code{0} for the root), the
-parameters \code{pars} as used by \code{\link[=.cd_upward]{.cd_upward()}} and the model \code{info}.
+\code{entry} event index (\code{0} for the root), the outcome \code{branch} code and
+branch pathways \code{bg} (see \code{\link[=.cd_loglik]{.cd_loglik()}}), the parameters \code{pars} as
+used by \code{\link[=.cd_upward]{.cd_upward()}} and the model \code{info}.
 }
 \description{
 The inputs of one row of a \code{brmsprep} for the \code{chronodist} likelihood

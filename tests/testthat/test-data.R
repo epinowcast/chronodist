@@ -167,8 +167,10 @@ test_that("an entry event sets the root window and is checked", {
 test_that("branches resolve outcome pathways from recorded dates", {
   delays <- chronodist_delays(
     c("onset", "onset", "hosp"), c("hosp", "report", "death"),
-    pathway = list(c("alive", "dead", "comm"), c("alive", "dead", "comm"),
-                   "dead")
+    pathway = list(
+      c("alive", "dead", "comm"), c("alive", "dead", "comm"),
+      "dead"
+    )
   )
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03", NA)),
@@ -178,7 +180,8 @@ test_that("branches resolve outcome pathways from recorded dates", {
     grp = c(NA, NA, "comm", "alive"), stringsAsFactors = FALSE
   )
   d <- as_epidist_chronodist_model(
-    ll, delays, pathway = "grp", obs_time = as.Date("2025-01-10"),
+    ll, delays,
+    pathway = "grp", obs_time = as.Date("2025-01-10"),
     branches = c("dead", "alive")
   )
   st <- attr(d, "structure")
@@ -196,13 +199,15 @@ test_that("branches resolve outcome pathways from recorded dates", {
   prior <- epidist::epidist_model_prior(d, NULL)
   expect_true("prob" %in% prior$dpar)
   plain <- as_epidist_chronodist_model(
-    ll[3, ], delays, pathway = "grp", obs_time = as.Date("2025-01-10")
+    ll[3, ], delays,
+    pathway = "grp", obs_time = as.Date("2025-01-10")
   )
   expect_identical(plain$cd_branch, 0L)
   expect_false("prob" %in% .cd_dpar_spec(plain)$dpars)
   expect_error(
     as_epidist_chronodist_model(
-      ll, delays, pathway = "grp", branches = c("dead", "gone")
+      ll, delays,
+      pathway = "grp", branches = c("dead", "gone")
     ),
     "branches"
   )

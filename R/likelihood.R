@@ -134,7 +134,8 @@
                        nerr, entry = 0L) {
   if (branch == 0L) {
     return(.cd_upward(
-      dates, g, tobs, tref, win, pars, st, D, nerr, entry = entry
+      dates, g, tobs, tref, win, pars, st, D, nerr,
+      entry = entry
     )$loglik)
   }
   br <- .cd_branch_upward(
@@ -156,7 +157,8 @@
       return(NULL)
     }
     return(.cd_upward(
-      dates, bg[b], tobs, tref, win, pars, st, D, nerr, entry = entry
+      dates, bg[b], tobs, tref, win, pars, st, D, nerr,
+      entry = entry
     ))
   })
   lnorm <- vapply(bg, function(g) {
@@ -262,7 +264,8 @@
                            D, nerr, entry = 0L) {
   if (branch == 0L) {
     up <- .cd_upward(
-      dates, g, tobs, tref, win, pars, st, D, nerr, entry = entry
+      dates, g, tobs, tref, win, pars, st, D, nerr,
+      entry = entry
     )
     smp <- .cd_sample(dates, g, pars, st, D, nerr, up)
     smp$events <- which(st$active[g, ] == 1L)

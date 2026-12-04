@@ -6,9 +6,12 @@ skip_if(
 
 stan_cache <- new.env()
 
-# Compile the Stan functions once and reuse them across tests.
-stan_fns <- function(data) {
-  if (is.null(stan_cache$fns)) {
+# Compile the Stan functions once and reuse them across tests. The lpmf
+# depends on the dpars of `data`, so models with other dpars use their own
+# `key`. Compiling the same code twice in a session does not expose the
+# functions again.
+stan_fns <- function(data, key = "fns") {
+  if (is.null(stan_cache[[key]])) {
     code <- paste(
       "functions {",
       primarycensored::pcd_load_stan_functions(),
@@ -22,9 +25,9 @@ stan_fns <- function(data) {
       force_recompile = FALSE,
       compile_standalone = TRUE
     )
-    stan_cache$fns <- mod$functions
+    stan_cache[[key]] <- mod$functions
   }
-  return(stan_cache$fns)
+  return(stan_cache[[key]])
 }
 
 rows <- function(m) {
@@ -178,12 +181,61 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
       rep(dp$perror, N), rep(dp$pmiss, N),
       data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
-      d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
+      d(1), d(2), d(3), d(4), data$cd_stratum, data$cd_branch, data$n,
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order), toy$st$depth, 1L, D,
-      log(attr(data, "n_err_days")), .cd_entry_index(data), numeric(0)
+      log(attr(data, "n_err_days")), .cd_entry_index(data),
+      .cd_branch_index(data), numeric(0)
     )
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(entry))
+  }
+})
+
+test_that("log_lik sums to the Stan lpmf with latent outcome pathways", {
+  toy <- toy_branch_structure()
+  st <- toy$st
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03")),
+    report = as.Date(c("2025-01-03", "2025-01-04", NA)),
+    hosp = as.Date(c("2025-01-04", NA, "2025-01-05")),
+    death = as.Date(c("2025-01-07", NA, NA)),
+    grp = c(NA, NA, "alive"), stringsAsFactors = FALSE
+  )
+  for (entry in list(NULL, "hosp")) {
+    data <- as_epidist_chronodist_model(
+      ll, toy$delays,
+      pathway = "grp", max_delay = D, entry = entry,
+      obs_time = as.Date("2025-01-10"), branches = c("dead", "alive")
+    )
+    data$n <- c(1, 3, 2)
+    expect_identical(data$cd_branch, c(1L, 3L, 2L))
+    fns <- stan_fns(data, "branch")
+    dp <- toy_dpars(n = 1)
+    dp$prob <- 0.3
+    prep <- mock_prep(data, dp)
+    lls <- vapply(
+      seq_len(nrow(data)), prep$family$log_lik, numeric(1),
+      prep = prep
+    )
+    N <- nrow(data)
+    spec <- .cd_dpar_spec(data)
+    args <- c(
+      list(data$y),
+      lapply(spec$dpars, function(x) {
+        return(rep(dp[[x]], N))
+      }),
+      lapply(.cd_vint_cols(data), function(x) {
+        return(data[[x]])
+      }),
+      list(
+        data$n, rows(st$active), rows(st$parent), rows(st$pdelay),
+        rows(st$order), st$depth, 1L, D, log(attr(data, "n_err_days")),
+        .cd_entry_index(data), .cd_branch_index(data), numeric(0)
+      )
+    )
+    lp <- do.call(fns$chronodist_lpmf, args)
+    expect_equal(sum(lls), lp, tolerance = 1e-6, label = toString(entry))
   }
 })
 
@@ -339,20 +391,11 @@ test_that("the generated lpmf matches R with latent outcome pathways", {
     hosp = as.Date(NA), death = as.Date(NA), grp = NA
   )
   data <- as_epidist_chronodist_model(
-    ll, toy$delays, pathway = "grp", max_delay = D,
+    ll, toy$delays,
+    pathway = "grp", max_delay = D,
     branches = c("dead", "alive")
   )
-  code <- paste(
-    "functions {",
-    primarycensored::pcd_load_stan_functions(),
-    .cd_stan_functions(),
-    .cd_stan_lpmf(data),
-    "}",
-    sep = "\n"
-  )
-  fns <- cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(code), compile_standalone = TRUE
-  )$functions
+  fns <- stan_fns(data, "branch")
   bg <- match(c("dead", "alive"), st$pathways)
   pars <- toy_pars(D, n = 1)
   pars$prob <- 0.3
@@ -377,7 +420,8 @@ test_that("the generated lpmf matches R with latent outcome pathways", {
     expected <- sum(vapply(seq_along(x), function(i) {
       return(.cd_loglik(
         dates[[i]], bg[1], branch[i], bg, tobs[i], 0L, win, pars, st, D,
-        30L, entry = entry
+        30L,
+        entry = entry
       ))
     }, numeric(1)))
     args <- c(

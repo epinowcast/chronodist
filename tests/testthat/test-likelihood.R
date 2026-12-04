@@ -262,7 +262,8 @@ test_that("latent outcome pathways match brute-force enumeration", {
             dates, branch, bg, x$tobs, x$tobs, win, pars, st, D, nerr,
             s = s, entry = entry
           )
-          expect_equal(ll[s], bf, tolerance = 1e-8,
+          expect_equal(ll[s], bf,
+            tolerance = 1e-8,
             label = paste(case, branch, entry, s)
           )
         }
@@ -289,13 +290,15 @@ test_that("the likelihood recovers the branch probability", {
   )
   obs_time <- as.Date("2025-02-10")
   sim <- simulate_chronodist(
-    300, delays, mean = c(3, 6), sd = c(1.5, 3),
+    300, delays,
+    mean = c(3, 6), sd = c(1.5, 3),
     start = as.Date("2025-01-01"), end = obs_time,
     pathway_probs = c(alive = 0.7, dead = 0.3), prop_missing = 0.1,
     prob_error = 0.01, obs_time = obs_time, branches = c("dead", "alive")
   )
   d <- as_epidist_chronodist_model(
-    sim$observed, delays, pathway = "pathway", obs_time = obs_time,
+    sim$observed, delays,
+    pathway = "pathway", obs_time = obs_time,
     max_delay = 25, branches = c("dead", "alive")
   )
   expect_true(any(d$cd_branch == 3L))

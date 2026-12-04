@@ -16,9 +16,9 @@
 \item{cache}{An environment of delay pmfs, keyed by their parameters.}
 }
 \value{
-A list with \code{pmf}, \code{perror}, \code{pmiss} and \code{pgrowth} as used by
-\code{\link[=.cd_upward]{.cd_upward()}}. \code{pmiss} is a draw by event matrix with
-\code{pmiss_by_event = TRUE}.
+A list with \code{pmf}, \code{perror}, \code{pmiss}, \code{pgrowth} and \code{prob} as
+used by \code{\link[=.cd_upward]{.cd_upward()}} and \code{\link[=.cd_loglik]{.cd_loglik()}}. \code{pmiss} is a draw by event
+matrix with \code{pmiss_by_event = TRUE}.
 }
 \description{
 The \code{chronodist} parameters of one row

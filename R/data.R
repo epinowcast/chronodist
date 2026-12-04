@@ -298,7 +298,8 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
     rec <- !is.na(date_mat[unk, , drop = FALSE])
     fits <- vapply(bg, function(b) {
       return(rowSums(rec & matrix(
-        st$active[b, ] == 0L, nrow(rec), ncol(rec), byrow = TRUE
+        st$active[b, ] == 0L, nrow(rec), ncol(rec),
+        byrow = TRUE
       )) == 0)
     }, logical(length(unk)))
     fits <- matrix(fits, ncol = 2)
