@@ -30,7 +30,8 @@
 #' @examples
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
-#'   50, delays, mean = c(3, 5), sd = c(2, 3),
+#'   50, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
 #'   obs_time = as.Date("2025-02-20")
 #' )
@@ -55,7 +56,8 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
     pathway_probs <- rep(1, length(st$pathways))
   }
   g <- sample.int(
-    length(st$pathways), n, replace = TRUE, prob = pathway_probs
+    length(st$pathways), n,
+    replace = TRUE, prob = pathway_probs
   )
   n_e <- length(st$events)
   true <- matrix(NA_real_, n, n_e, dimnames = list(NULL, st$events))
@@ -92,21 +94,24 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   error[!recorded] <- NA
   keep <- root_day <= obs_time & rowSums(recorded) > 0
   to_df <- function(m, as_date = TRUE) {
-    df <- data.frame(id = seq_len(sum(keep)), pathway = st$pathways[g[keep]])
+    out <- data.frame(
+      id = seq_len(sum(keep)), pathway = st$pathways[g[keep]],
+      stringsAsFactors = FALSE
+    )
     for (e in st$events) {
-      df[[e]] <- if (as_date) {
+      out[[e]] <- if (as_date) {
         as.Date(m[keep, e])
       } else {
         m[keep, e]
       }
     }
-    df
+    return(out)
   }
-  list(
+  return(list(
     observed = to_df(observed),
     true = to_df(true_day),
     error = to_df(error, as_date = FALSE)
-  )
+  ))
 }
 
 #' Draw continuous delays from a mean and standard deviation
@@ -116,19 +121,19 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
 #' @return A numeric vector.
 #' @keywords internal
 .rdelay <- function(n, family, mean, sd) {
-  switch(family,
+  return(switch(family,
     lognormal = {
       s <- sqrt(log(1 + (sd / mean)^2))
-      stats::rlnorm(n, log(mean) - s^2 / 2, s)
+      return(stats::rlnorm(n, log(mean) - s^2 / 2, s))
     },
     gamma = stats::rgamma(n, (mean / sd)^2, mean / sd^2),
     exponential = stats::rexp(n, 1 / mean),
     weibull = {
       cv <- sd / mean
       shape <- stats::uniroot(function(k) {
-        sqrt(gamma(1 + 2 / k) / gamma(1 + 1 / k)^2 - 1) - cv
+        return(sqrt(gamma(1 + 2 / k) / gamma(1 + 1 / k)^2 - 1) - cv)
       }, c(0.1, 50))$root
-      stats::rweibull(n, shape, mean / gamma(1 + 1 / shape))
+      return(stats::rweibull(n, shape, mean / gamma(1 + 1 / shape)))
     }
-  )
+  ))
 }

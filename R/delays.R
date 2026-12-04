@@ -55,7 +55,7 @@ chronodist_delays <- function(from, to, pathway = NULL,
     name <- gsub("[^a-z]", "", tolower(paste0(from, to)))
   }
   checkmate::assert_character(name, len = length(from), any.missing = FALSE)
-  if (any(!grepl("^[a-z]+$", name[-1]))) {
+  if (!all(grepl("^[a-z]+$", name[-1]))) {
     cli::cli_abort("Delay {.arg name}s must be lower case letters only.")
   }
   name[1] <- ""
@@ -78,7 +78,7 @@ chronodist_delays <- function(from, to, pathway = NULL,
   delays$family <- family
   class(delays) <- c("chronodist_delays", "data.frame")
   .delay_structure(delays)
-  delays
+  return(delays)
 }
 
 #' Convert a `chronofix` delay map to `chronodist` delays
@@ -104,9 +104,10 @@ chronodist_delays <- function(from, to, pathway = NULL,
 as_chronodist_delays <- function(delay_map) {
   checkmate::assert_data_frame(delay_map)
   checkmate::assert_names(
-    names(delay_map), must.include = c("from", "to", "distribution")
+    names(delay_map),
+    must.include = c("from", "to", "distribution")
   )
-  dist <- ifelse(delay_map$distribution == "log-normal", "lognormal",
+  dist_name <- ifelse(delay_map$distribution == "log-normal", "lognormal",
     delay_map$distribution
   )
   group <- if ("group" %in% names(delay_map)) {
@@ -114,14 +115,16 @@ as_chronodist_delays <- function(delay_map) {
   } else {
     rep(list("all"), nrow(delay_map))
   }
-  key <- paste(delay_map$from, delay_map$to, dist)
+  key <- paste(delay_map$from, delay_map$to, dist_name)
   keys <- unique(key)
   idx <- match(keys, key)
-  chronodist_delays(
+  return(chronodist_delays(
     from = delay_map$from[idx], to = delay_map$to[idx],
-    pathway = lapply(keys, function(k) unique(unlist(group[key == k]))),
-    family = as.list(dist[idx])
-  )
+    pathway = lapply(keys, function(k) {
+      return(unique(unlist(group[key == k])))
+    }),
+    family = as.list(dist_name[idx])
+  ))
 }
 
 #' Resolve a delay family through `epidist`
@@ -150,7 +153,9 @@ as_chronodist_delays <- function(delay_map) {
   name <- .cd_family_name(fam)
   id <- tryCatch(
     primarycensored::pcd_stan_dist_id(name),
-    error = function(e) NA
+    error = function(e) {
+      return(NA)
+    }
   )
   if (is.na(id)) {
     cli::cli_abort(
@@ -158,17 +163,24 @@ as_chronodist_delays <- function(delay_map) {
     )
   }
   fam$pcd_id <- id
-  fam
+  return(fam)
 }
 
 #' @method assert_epidist chronodist_family_stub
 #' @export
 assert_epidist.chronodist_family_stub <- function(data, ...) {
-  invisible(NULL)
+  return(invisible(NULL))
 }
 
+#' Name of a delay family
+#' @param family A family object.
+#' @return The family name, or the custom family's name.
+#' @keywords internal
 .cd_family_name <- function(family) {
-  if (identical(family$family, "custom")) family$name else family$family
+  if (identical(family$family, "custom")) {
+    return(family$name)
+  }
+  return(family$family)
 }
 
 #' Distributional parameter names of each delay
@@ -176,9 +188,9 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
 #' @return A list with, per delay, its parameter names in family order.
 #' @keywords internal
 .delay_dpars <- function(delays) {
-  lapply(seq_len(nrow(delays)), function(k) {
-    paste0(delays$family[[k]]$dpars, delays$name[k])
-  })
+  return(lapply(seq_len(nrow(delays)), function(k) {
+    return(paste0(delays$family[[k]]$dpars, delays$name[k]))
+  }))
 }
 
 #' Default priors of each delay, from `epidist`
@@ -196,20 +208,24 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
     fam <- delays$family[[k]]
     p <- epidist::epidist_family_prior(fam, brms::bf(mu ~ 1))
     base <- fam$dpars
-    have <- if (is.null(p)) character(0) else ifelse(p$dpar == "", "mu", p$dpar)
+    have <- if (is.null(p)) {
+      character(0)
+    } else {
+      ifelse(nzchar(p$dpar), p$dpar, "mu")
+    }
     extra <- lapply(setdiff(base, have), function(dp) {
-      brms::prior_string(
+      return(brms::prior_string(
         if (dp == "mu") "normal(1.5, 1)" else "normal(0, 1)",
         class = "Intercept", dpar = if (dp == "mu") "" else dp
-      )
+      ))
     })
     p <- Reduce(`+`, c(if (!is.null(p)) list(p), extra))
-    dp <- ifelse(p$dpar == "", "mu", p$dpar)
-    new <- dpars[[k]][match(dp, base)]
-    p$dpar <- ifelse(new == "mu", "", new)
+    dp <- ifelse(nzchar(p$dpar), p$dpar, "mu")
+    renamed <- dpars[[k]][match(dp, base)]
+    p$dpar <- ifelse(renamed == "mu", "", renamed)
     out[[k]] <- p
   }
-  Reduce(`+`, out)
+  return(Reduce(`+`, out))
 }
 
 #' R functions for a delay family
@@ -221,43 +237,61 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
 #'   family order), `mean` and `sd`.
 #' @keywords internal
 .cd_r_family <- function(name) {
-  switch(name,
+  return(switch(name,
     lognormal = list(
       pdist = stats::plnorm,
-      native = function(mu, sigma) list(meanlog = mu, sdlog = sigma),
-      mean = function(mu, sigma) exp(mu + sigma^2 / 2),
+      native = function(mu, sigma) {
+        return(list(meanlog = mu, sdlog = sigma))
+      },
+      mean = function(mu, sigma) {
+        return(exp(mu + sigma^2 / 2))
+      },
       sd = function(mu, sigma) {
-        sqrt((exp(sigma^2) - 1) * exp(2 * mu + sigma^2))
+        return(sqrt((exp(sigma^2) - 1) * exp(2 * mu + sigma^2)))
       }
     ),
     gamma = list(
       pdist = stats::pgamma,
-      native = function(mu, shape) list(shape = shape, rate = shape / mu),
-      mean = function(mu, shape) mu,
-      sd = function(mu, shape) mu / sqrt(shape)
+      native = function(mu, shape) {
+        return(list(shape = shape, rate = shape / mu))
+      },
+      mean = function(mu, shape) {
+        return(mu)
+      },
+      sd = function(mu, shape) {
+        return(mu / sqrt(shape))
+      }
     ),
     weibull = list(
       pdist = stats::pweibull,
       native = function(mu, shape) {
-        list(shape = shape, scale = mu / gamma(1 + 1 / shape))
+        return(list(shape = shape, scale = mu / gamma(1 + 1 / shape)))
       },
-      mean = function(mu, shape) mu,
+      mean = function(mu, shape) {
+        return(mu)
+      },
       sd = function(mu, shape) {
-        mu / gamma(1 + 1 / shape) *
-          sqrt(gamma(1 + 2 / shape) - gamma(1 + 1 / shape)^2)
+        return(mu / gamma(1 + 1 / shape) *
+          sqrt(gamma(1 + 2 / shape) - gamma(1 + 1 / shape)^2))
       }
     ),
     exponential = list(
       pdist = stats::pexp,
-      native = function(mu) list(rate = 1 / mu),
-      mean = function(mu) mu,
-      sd = function(mu) mu
+      native = function(mu) {
+        return(list(rate = 1 / mu))
+      },
+      mean = function(mu) {
+        return(mu)
+      },
+      sd = function(mu) {
+        return(mu)
+      }
     ),
     cli::cli_abort(c(
       "Post-processing is not yet available for {.val {name}} delays.",
       i = "Fitting works; summarise the posterior draws directly."
     ))
-  )
+  ))
 }
 
 #' Tree structure of each pathway
@@ -274,10 +308,14 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
   pathways <- sort(unique(unlist(delays$pathway)))
   n_e <- length(events)
   n_g <- length(pathways)
-  active <- parent <- pdelay <- order <- matrix(0L, n_g, n_e)
+  active <- parent <- pdelay <- topo <- matrix(0L, n_g, n_e)
   depth <- integer(n_g)
   for (g in seq_len(n_g)) {
-    in_g <- vapply(delays$pathway, function(x) pathways[g] %in% x, logical(1))
+    in_g <- vapply(
+      delays$pathway, function(x) {
+        return(pathways[g] %in% x)
+      }, logical(1)
+    )
     d <- delays[in_g, , drop = FALSE]
     from <- match(d$from, events)
     to <- match(d$to, events)
@@ -308,11 +346,11 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
     if (length(ord) != length(nodes)) {
       cli::cli_abort("Delays in pathway {.val {pathways[g]}} contain a cycle.")
     }
-    order[g, seq_along(ord)] <- as.integer(ord)
+    topo[g, seq_along(ord)] <- as.integer(ord)
     depth[g] <- max(level, 1L)
   }
-  list(
+  return(list(
     events = events, pathways = pathways, active = active, parent = parent,
-    pdelay = pdelay, order = order, depth = depth
-  )
+    pdelay = pdelay, order = topo, depth = depth
+  ))
 }

@@ -48,18 +48,25 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "cd_srow", "cd_D", "cd_log_nerr", "primary_params"
     ),
     loop = FALSE,
-    log_lik = function(i, prep, ...) rep(NA_real_, prep$ndraws),
-    posterior_predict = function(i, prep, ...) rep(NA_real_, prep$ndraws)
+    log_lik = function(i, prep, ...) {
+      return(rep(NA_real_, prep$ndraws))
+    },
+    posterior_predict = function(i, prep, ...) {
+      return(rep(NA_real_, prep$ndraws))
+    }
   )
   fam$chronodist <- attributes(data)[.cd_attrs()]
-  fam
+  return(fam)
 }
 
+#' Attributes of an `epidist_chronodist_model` kept with a fit
+#' @return Character vector of attribute names.
+#' @keywords internal
 .cd_attrs <- function() {
-  c(
+  return(c(
     "delays", "structure", "obs_time", "date_min", "n_err_days",
     "max_delay", "real_time", "primary"
-  )
+  ))
 }
 
 #' Distributional parameters of a `chronodist` model
@@ -70,9 +77,11 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 .cd_dpar_spec <- function(data) {
   delays <- attr(data, "delays")
   delay_dpars <- .delay_dpars(delays)
-  links <- unlist(lapply(delays$family, function(f) c(f$link, f$other_links)))
+  links <- unlist(lapply(delays$family, function(f) {
+    return(c(f$link, f$other_links))
+  }))
   delay_lb <- unlist(lapply(delays$family, function(f) {
-    c(NA_real_, as.numeric(lapply(f$other_bounds, `[[`, "lb")))
+    return(c(NA_real_, as.numeric(lapply(f$other_bounds, `[[`, "lb"))))
   }))
   dpars <- c(unlist(delay_dpars), "perror")
   links <- c(links, "logit")
@@ -89,35 +98,40 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   prob <- dpars %in% c("perror", "pmiss")
   lb[prob] <- 0
   ub[prob] <- 1
-  list(dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars)
+  return(list(
+    dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars
+  ))
 }
 
 #' @method epidist_formula_model epidist_chronodist_model
 #' @importFrom epidist epidist_formula_model
 #' @export
 epidist_formula_model.epidist_chronodist_model <- function(data, formula,
-                                                          ...) {
-  vint <- paste(.cd_vint_cols(data), collapse = ", ")
+                                                           ...) {
+  vint <- toString(.cd_vint_cols(data))
   lhs <- stats::as.formula(
     paste0("y | vreal(n) + vint(", vint, ") ~ .")
   )
-  stats::update(formula, lhs)
+  return(stats::update(formula, lhs))
 }
 
 #' @method epidist_transform_data_model epidist_chronodist_model
 #' @importFrom epidist epidist_transform_data_model
 #' @export
 epidist_transform_data_model.epidist_chronodist_model <- function(data,
-                                                                 family,
-                                                                 formula,
-                                                                 ...) {
+                                                                  family,
+                                                                  formula,
+                                                                  ...) {
   vars <- setdiff(all.vars(formula$allvars), c("y", "n", .cd_vint_cols(data)))
   covs <- intersect(vars, names(data))
-  by <- unique(c("y", setdiff(.cd_vint_cols(data), "cd_stratum"), covs))
-  agg <- stats::aggregate(
-    data["n"], by = data[by], FUN = sum, drop = TRUE
+  by_cols <- unique(
+    c("y", setdiff(.cd_vint_cols(data), "cd_stratum"), covs)
   )
-  agg <- agg[c(by, "n")]
+  agg <- stats::aggregate(
+    data["n"],
+    by = data[by_cols], FUN = sum, drop = TRUE
+  )
+  agg <- agg[c(by_cols, "n")]
   # Rows sharing covariates share every distributional parameter, so the
   # delay distributions are computed once per stratum.
   key <- if (length(covs) == 0) {
@@ -137,7 +151,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
       "Aggregated {nrow(data)} individuals to {nrow(agg)} unique patterns."
     )
   }
-  agg
+  return(agg)
 }
 
 #' @method epidist_model_prior epidist_chronodist_model
@@ -151,22 +165,24 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   ))
   if ("pmiss" %in% spec$dpars) {
     prior <- c(prior, list(brms::prior_string(
-      "normal(-2, 1.5)", class = "Intercept", dpar = "pmiss"
+      "normal(-2, 1.5)",
+      class = "Intercept", dpar = "pmiss"
     )))
   }
   if ("pgrowth" %in% spec$dpars) {
     prior <- c(prior, list(brms::prior_string(
-      "normal(0, 0.1)", class = "Intercept", dpar = "pgrowth"
+      "normal(0, 0.1)",
+      class = "Intercept", dpar = "pgrowth"
     )))
   }
-  Reduce(`+`, prior)
+  return(Reduce(`+`, prior))
 }
 
 #' @method epidist_stancode epidist_chronodist_model
 #' @importFrom epidist epidist_stancode
 #' @export
 epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
-                                                     ...) {
+                                                      ...) {
   st <- attr(data, "structure")
   sv <- brms::stanvar(
     block = "functions",
@@ -213,7 +229,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     brms::stanvar(
       block = "parameters", scode = "array[0] real primary_params;"
     )
-  sv
+  return(sv)
 }
 
 #' The generic `chronodist` Stan functions
@@ -223,7 +239,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   path <- system.file("stan", "chronodist_functions.stan",
     package = "chronodist"
   )
-  paste(readLines(path), collapse = "\n")
+  return(paste(readLines(path), collapse = "\n"))
 }
 
 #' Stratum representative rows
@@ -233,7 +249,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 .cd_srow <- function(data) {
   srow <- attr(data, "cd_srow")
   if (is.null(srow)) srow <- 1L
-  as.integer(srow)
+  return(as.integer(srow))
 }
 
 #' The `chronodist` lpmf for a given data set
@@ -261,20 +277,26 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         paste0(spec$delay[[k]][i], "[i]"), native
       )
     }
-    sprintf(
-      "    pmf[s, %d] = primarycensored_sone_pmf_vectorized(D - 1, 0, D, %d, {%s}, 1, %s);",
+    return(sprintf(
+      paste0(
+        "    pmf[s, %d] = primarycensored_sone_pmf_vectorized(",
+        "D - 1, 0, D, %d, {%s}, 1, %s);"
+      ),
       k, fam$pcd_id, native, primary
-    )
+    ))
   }, character(1))
   dates <- paste0("d", seq_len(n_e))
-  paste(
+  return(paste(
     c(
       sprintf(
         "real chronodist_lpmf(array[] int y, %s,",
         toString(paste("vector", spec$dpars))
       ),
       sprintf(
-        "    array[] int g, array[] int tobs, array[] int tref, array[] int win, %s,",
+        paste0(
+          "    array[] int g, array[] int tobs, array[] int tref, ",
+          "array[] int win, %s,"
+        ),
         toString(paste("array[] int", dates))
       ),
       "    array[] int stratum, data array[] real w,",
@@ -305,5 +327,5 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "}"
     ),
     collapse = "\n"
-  )
+  ))
 }

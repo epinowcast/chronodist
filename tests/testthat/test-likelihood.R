@@ -8,15 +8,19 @@ test_that("the R likelihood matches brute-force enumeration", {
       win <- if (growth) 15L else 1L
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
-        dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-        up <- chronodist:::.cd_upward(
+        dates <- x$dates[
+          match(toy$st$events, c("onset", "report", "hosp", "death"))
+        ]
+        up <- .cd_upward(
           dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr
         )
         for (s in 1:2) {
           bf <- brute_loglik(
-            dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr, s = s
+            dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
+            s = s
           )
-          expect_equal(up$loglik[s], bf, tolerance = 1e-8,
+          expect_equal(up$loglik[s], bf,
+            tolerance = 1e-8,
             label = paste(case, rt, growth, s)
           )
         }
@@ -32,12 +36,17 @@ test_that("an implausible date is flagged as an error", {
   pars$perror <- 0.05
   set.seed(1)
   pars <- lapply(pars, function(p) {
-    if (is.list(p)) lapply(p, function(m) m[rep(1, 400), ]) else rep(p, 400)
+    if (is.list(p)) {
+      return(lapply(p, function(m) {
+        return(m[rep(1, 400), ])
+      }))
+    }
+    return(rep(p, 400))
   })
   x <- toy_cases()$implausible
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  up <- chronodist:::.cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L)
-  smp <- chronodist:::.cd_sample(dates, 1L, pars, toy$st, D, 20L, up)
+  up <- .cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L)
+  smp <- .cd_sample(dates, 1L, pars, toy$st, D, 20L, up)
   p_err <- colMeans(smp$error)
   names(p_err) <- toy$st$events
   expect_gt(p_err[["report"]], 0.9)

@@ -149,7 +149,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   attr(out, "primary") <- primary
   class(out) <- c("epidist_chronodist_model", "data.frame")
   epidist::assert_epidist(out)
-  out
+  return(out)
 }
 
 #' Columns the `chronodist` model passes to Stan
@@ -158,10 +158,10 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
 #' @keywords internal
 .cd_vint_cols <- function(data) {
   n_e <- length(attr(data, "structure")$events)
-  c(
+  return(c(
     "cd_pathway", "cd_tobs", "cd_tref", "cd_win",
     paste0("cd_d", seq_len(n_e)), "cd_stratum"
-  )
+  ))
 }
 
 #' @method assert_epidist epidist_chronodist_model
@@ -176,7 +176,7 @@ assert_epidist.epidist_chronodist_model <- function(data, ...) {
     checkmate::assert_integerish(data[[col]], any.missing = FALSE)
   }
   checkmate::assert_numeric(data$n, lower = 0)
-  invisible(NULL)
+  return(invisible(NULL))
 }
 
 #' Check if an object is an `epidist_chronodist_model`
@@ -185,5 +185,5 @@ assert_epidist.epidist_chronodist_model <- function(data, ...) {
 #' @family data
 #' @export
 is_epidist_chronodist_model <- function(data) {
-  inherits(data, "epidist_chronodist_model")
+  return(inherits(data, "epidist_chronodist_model"))
 }

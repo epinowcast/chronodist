@@ -4,29 +4,34 @@ skip_if(
   "CmdStan not installed"
 )
 
-stan_fns <- local({
-  fns <- NULL
-  function(data) {
-    if (is.null(fns)) {
-      code <- paste(
-        "functions {",
-        primarycensored::pcd_load_stan_functions(),
-        chronodist:::.cd_stan_functions(),
-        chronodist:::.cd_stan_lpmf(data),
-        "}",
-        sep = "\n"
-      )
-      f <- cmdstanr::write_stan_file(code)
-      mod <- cmdstanr::cmdstan_model(f, force_recompile = FALSE,
-        compile_standalone = TRUE
-      )
-      fns <<- mod$functions
-    }
-    fns
-  }
-})
+stan_cache <- new.env()
 
-rows <- function(m) lapply(seq_len(nrow(m)), function(i) m[i, ])
+# Compile the Stan functions once and reuse them across tests.
+stan_fns <- function(data) {
+  if (is.null(stan_cache$fns)) {
+    code <- paste(
+      "functions {",
+      primarycensored::pcd_load_stan_functions(),
+      .cd_stan_functions(),
+      .cd_stan_lpmf(data),
+      "}",
+      sep = "\n"
+    )
+    f <- cmdstanr::write_stan_file(code)
+    mod <- cmdstanr::cmdstan_model(f,
+      force_recompile = FALSE,
+      compile_standalone = TRUE
+    )
+    stan_cache$fns <- mod$functions
+  }
+  return(stan_cache$fns)
+}
+
+rows <- function(m) {
+  return(lapply(seq_len(nrow(m)), function(i) {
+    return(m[i, ])
+  }))
+}
 
 test_that("the Stan likelihood matches the R likelihood", {
   toy <- toy_structure()
@@ -44,7 +49,7 @@ test_that("the Stan likelihood matches the R likelihood", {
     for (case in names(toy_cases())) {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
-      up <- chronodist:::.cd_upward(
+      up <- .cd_upward(
         dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr
       )
       sd <- dates
@@ -57,7 +62,8 @@ test_that("the Stan likelihood matches the R likelihood", {
         rows(toy$st$order),
         toy$st$depth, D, log(nerr)
       )
-      expect_equal(ll_stan, up$loglik, tolerance = 1e-6,
+      expect_equal(ll_stan, up$loglik,
+        tolerance = 1e-6,
         label = paste(case, rt)
       )
     }
@@ -76,7 +82,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   pars <- toy_pars(D, n = 1)
   x <- toy_cases()$all_observed
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  up <- chronodist:::.cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 30)
+  up <- .cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 30)
   lp <- fns$chronodist_lpmf(
     c(4L, 4L), rep(0.8, 2), rep(0.5, 2), rep(2, 2), rep(2, 2), rep(2.5, 2),
     rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),

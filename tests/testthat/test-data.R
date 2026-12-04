@@ -7,11 +7,16 @@ test_that("as_epidist_chronodist_model() stores relative dates", {
     age = c(10, 20, 30)
   )
   expect_message(
-    d <- as_epidist_chronodist_model(
-      ll, delays, obs_time = as.Date("2025-01-10"), max_delay = 5
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = as.Date("2025-01-10"), max_delay = 5
     ),
     "no recorded dates"
   )
+  d <- suppressMessages(as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-10"), max_delay = 5
+  ))
   expect_s3_class(d, "epidist_chronodist_model")
   expect_identical(nrow(d), 2L)
   expect_identical(d$cd_d1, c(0L, -100000L))
@@ -28,7 +33,8 @@ test_that("as_epidist_chronodist_model() caps distant observation times", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02")
   )
   d <- as_epidist_chronodist_model(
-    ll, delays, obs_time = as.Date("2025-06-01"), max_delay = 5
+    ll, delays,
+    obs_time = as.Date("2025-06-01"), max_delay = 5
   )
   expect_identical(d$cd_tobs, 1L + 2L * 5L)
 })
@@ -48,7 +54,7 @@ test_that("as_epidist_chronodist_model() checks its inputs", {
   )
   ll2 <- data.frame(
     onset = as.Date("2025-01-05"), report = as.Date("2025-01-08"),
-    death = as.Date("2025-01-09"), grp = "a"
+    death = as.Date("2025-01-09"), grp = "a", stringsAsFactors = FALSE
   )
   expect_error(as_epidist_chronodist_model(ll2, grouped), "pathway")
   expect_error(
@@ -64,13 +70,17 @@ test_that("transforming the data aggregates identical patterns", {
     report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-02"))
   )
   d <- as_epidist_chronodist_model(
-    ll, delays, obs_time = as.Date("2025-03-01"), max_delay = 5
+    ll, delays,
+    obs_time = as.Date("2025-03-01"), max_delay = 5
   )
   fam <- epidist::epidist_family(d, epidist::lognormal())
   form <- epidist::epidist_formula(d, fam, mu ~ 1)
   expect_message(
-    agg <- epidist::epidist_transform_data_model(d, fam, form),
+    epidist::epidist_transform_data_model(d, fam, form),
     "3 individuals to 2"
+  )
+  agg <- suppressMessages(
+    epidist::epidist_transform_data_model(d, fam, form)
   )
   expect_identical(sum(agg$n), 3)
   expect_s3_class(agg, "epidist_chronodist_model")

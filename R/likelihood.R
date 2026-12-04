@@ -9,8 +9,8 @@
 #' @keywords internal
 .cd_pmf <- function(family, dpars, D, pgrowth = NULL) {
   fam <- .cd_r_family(family)
-  t(vapply(seq_along(dpars[[1]]), function(i) {
-    args <- c(
+  return(t(vapply(seq_along(dpars[[1]]), function(i) {
+    pcens_args <- c(
       list(
         x = 0:(D - 1), pdist = fam$pdist, pwindow = 1, swindow = 1,
         L = 0, D = D
@@ -18,11 +18,11 @@
       do.call(fam$native, lapply(dpars, `[`, i))
     )
     if (!is.null(pgrowth)) {
-      args$dprimary <- primarycensored::dexpgrowth
-      args$dprimary_args <- list(r = pgrowth[i])
+      pcens_args$dprimary <- primarycensored::dexpgrowth
+      pcens_args$dprimary_args <- list(r = pgrowth[i])
     }
-    do.call(primarycensored::dpcens, args)
-  }, numeric(D)))
+    return(do.call(primarycensored::dpcens, pcens_args))
+  }, numeric(D))))
 }
 
 #' Upward pass of the `chronodist` likelihood for one individual
@@ -53,27 +53,29 @@
   lo <- min(dates[obs]) - depth * D
   hi <- max(dates[obs]) + depth * D
   tc <- if (real_time) min(tobs, hi) else hi
-  grid <- lo:(tc + depth * D)
-  n <- length(grid)
+  days <- lo:(tc + depth * D)
+  n <- length(days)
   tlim <- if (real_time) tobs else Inf
   pe <- pars$perror
   kept <- if (real_time) 1 - pars$pmiss else rep(1, n_s)
   evidence <- function(e) {
     if (obs[e]) {
-      ev <- outer(kept * pe / nerr, as.numeric(grid <= tlim))
-      at <- which(grid == dates[e])
+      ev <- outer(kept * pe / nerr, as.numeric(days <= tlim))
+      at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe)
     } else if (real_time) {
-      ev <- outer(pars$pmiss, as.numeric(grid <= tlim)) +
-        matrix(as.numeric(grid > tlim), n_s, n, byrow = TRUE)
+      ev <- outer(pars$pmiss, as.numeric(days <= tlim)) +
+        matrix(as.numeric(days > tlim), n_s, n, byrow = TRUE)
     } else {
       ev <- matrix(1, n_s, n)
     }
-    ev
+    return(ev)
   }
   ord <- st$order[g, st$order[g, ] > 0]
   bel <- vector("list", length(dates))
-  incoming <- lapply(seq_along(dates), function(e) matrix(1, n_s, n))
+  incoming <- lapply(seq_along(dates), function(e) {
+    return(matrix(1, n_s, n))
+  })
   for (e in rev(ord[-1])) {
     bel[[e]] <- evidence(e) * incoming[[e]]
     pmf <- pars$pmf[[st$pdelay[g, e]]]
@@ -92,16 +94,16 @@
   } else {
     rho <- pars$pgrowth
     lnorm <- vapply(rho, function(x) {
-      log(sum(exp(-x * seq(0, win - 1))))
+      return(log(sum(exp(-x * seq(0, win - 1)))))
     }, numeric(1))
-    exp(outer(rho, grid - tref) - lnorm)
+    exp(outer(rho, days - tref) - lnorm)
   }
-  root_prior[, grid > tc] <- 0
+  root_prior[, days > tc] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
-  list(
-    loglik = log(rowSums(bel[[r]])), grid = grid, bel = bel, order = ord,
+  return(list(
+    loglik = log(rowSums(bel[[r]])), grid = days, bel = bel, order = ord,
     obs = obs
-  )
+  ))
 }
 
 #' Sample true dates and error indicators for one individual
@@ -117,21 +119,23 @@
 .cd_sample <- function(dates, g, pars, st, D, nerr, up) {
   n_s <- length(pars$perror)
   n_e <- length(dates)
-  grid <- up$grid
+  days <- up$grid
   true <- matrix(NA_integer_, n_s, n_e)
   error <- matrix(NA, n_s, n_e)
   r <- up$order[1]
   pick <- function(w) {
     w[!is.finite(w)] <- 0
-    if (sum(w) <= 0) return(NA_integer_)
-    sample.int(length(w), 1, prob = w)
+    if (sum(w) <= 0) {
+      return(NA_integer_)
+    }
+    return(sample.int(length(w), 1, prob = w))
   }
   for (s in seq_len(n_s)) {
-    true[s, r] <- grid[pick(up$bel[[r]][s, ])]
+    true[s, r] <- days[pick(up$bel[[r]][s, ])]
     for (e in up$order[-1]) {
       tp <- true[s, st$parent[g, e]]
       pmf <- pars$pmf[[st$pdelay[g, e]]][s, ]
-      idx <- match(tp + 0:(D - 1), grid)
+      idx <- match(tp + 0:(D - 1), days)
       ok <- !is.na(idx)
       w <- numeric(D)
       w[ok] <- pmf[ok] * up$bel[[e]][s, idx[ok]]
@@ -144,5 +148,5 @@
     error[, e] <- true[, e] != dates[e] |
       stats::runif(n_s) < p_err_at_obs
   }
-  list(true = true, error = error)
+  return(list(true = true, error = error))
 }

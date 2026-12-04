@@ -2,7 +2,7 @@ test_that("chronodist_delays() names the delays and builds a tree", {
   d <- chronodist_delays(c("onset", "onset", "hosp"), c("rep", "hosp", "death"))
   expect_s3_class(d, "chronodist_delays")
   expect_identical(d$name, c("", "onsethosp", "hospdeath"))
-  st <- chronodist:::.delay_structure(d)
+  st <- .delay_structure(d)
   expect_identical(st$events, c("onset", "hosp", "rep", "death"))
   expect_identical(st$order[1, 1], 1L)
   expect_identical(st$depth, 2L)
@@ -28,7 +28,7 @@ test_that("pathways get their own structure", {
     c("onset", "onset", "hosp"), c("report", "hosp", "death"),
     pathway = list(c("comm", "hosp"), "hosp", "hosp")
   )
-  st <- chronodist:::.delay_structure(d)
+  st <- .delay_structure(d)
   expect_identical(st$pathways, c("comm", "hosp"))
   expect_identical(st$active[1, ], c(1L, 0L, 1L, 0L))
   expect_identical(st$depth, c(1L, 2L))
@@ -41,15 +41,16 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
     hosp = as.Date(NA), death = as.Date(NA)
   )
   d <- as_epidist_chronodist_model(ll, toy$delays, max_delay = 10)
-  spec <- chronodist:::.cd_dpar_spec(d)
+  spec <- .cd_dpar_spec(d)
   expect_identical(
     spec$dpars,
     c("mu", "sigma", "muoh", "shapeoh", "muhd", "shapehd", "perror", "pmiss")
   )
   d2 <- as_epidist_chronodist_model(
-    ll, toy$delays, max_delay = 10, real_time = FALSE, primary = "expgrowth"
+    ll, toy$delays,
+    max_delay = 10, real_time = FALSE, primary = "expgrowth"
   )
-  spec2 <- chronodist:::.cd_dpar_spec(d2)
+  spec2 <- .cd_dpar_spec(d2)
   expect_false("pmiss" %in% spec2$dpars)
   expect_true("pgrowth" %in% spec2$dpars)
 })
@@ -62,10 +63,10 @@ test_that("delay families come from epidist", {
   )
   expect_identical(d$dist, c("exponential", "gengamma"))
   expect_identical(
-    unlist(chronodist:::.delay_dpars(d)),
+    unlist(.delay_dpars(d)),
     c("mu", "muonsethosp", "sigmaonsethosp", "Qonsethosp")
   )
-  pr <- chronodist:::.delay_priors(d)
+  pr <- .delay_priors(d)
   expect_true(all(c("", "muonsethosp", "sigmaonsethosp", "Qonsethosp") %in%
     pr$dpar))
   expect_error(chronodist_delays("a", "b", family = "nope"), "Unknown")
@@ -76,7 +77,8 @@ test_that("as_chronodist_delays() shares delays across chronofix groups", {
     from = c("onset", "onset", "onset", "hosp"),
     to = c("report", "report", "hosp", "death"),
     group = c("community", "hospital", "hospital", "hospital"),
-    distribution = c("gamma", "gamma", "log-normal", "gamma")
+    distribution = c("gamma", "gamma", "log-normal", "gamma"),
+    stringsAsFactors = FALSE
   )
   d <- as_chronodist_delays(delay_map)
   expect_identical(nrow(d), 3L)

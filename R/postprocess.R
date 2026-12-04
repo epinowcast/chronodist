@@ -14,26 +14,29 @@
 #' @family postprocess
 #' @export
 chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL) {
-  data <- .cd_fit_data(fit)
+  fit_data <- .cd_fit_data(fit)
   if (is.null(newdata)) newdata <- fit$data[1, , drop = FALSE]
   prep <- brms::prepare_predictions(fit, newdata = newdata, ndraws = ndraws)
-  delays <- attr(data, "delays")
-  spec <- .cd_dpar_spec(data)
+  delays <- attr(fit_data, "delays")
+  spec <- .cd_dpar_spec(fit_data)
   out <- list()
   for (i in seq_len(nrow(newdata))) {
     for (k in seq_len(nrow(delays))) {
-      dp <- lapply(spec$delay[[k]], function(x) .cd_get_dpar(prep, x, i))
+      dp <- lapply(spec$delay[[k]], function(x) {
+        return(.cd_get_dpar(prep, x, i))
+      })
       fam <- .cd_r_family(delays$dist[k])
       out[[length(out) + 1]] <- data.frame(
         .draw = seq_along(dp[[1]]), .row = i,
         delay = paste(delays$from[k], "to", delays$to[k]),
         from = delays$from[k], to = delays$to[k],
         pathway = toString(delays$pathway[[k]]), family = delays$dist[k],
-        mean = do.call(fam$mean, dp), sd = do.call(fam$sd, dp)
+        mean = do.call(fam$mean, dp), sd = do.call(fam$sd, dp),
+        stringsAsFactors = FALSE
       )
     }
   }
-  do.call(rbind, out)
+  return(do.call(rbind, out))
 }
 
 #' Summarise draws of delays or other quantities
@@ -49,20 +52,25 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 summarise_draws_by <- function(draws, vars = c("mean", "sd"),
                                by = c(".row", "delay", "pathway"),
                                probs = c(0.025, 0.5, 0.975)) {
-  by <- intersect(by, names(draws))
-  groups <- split(draws, draws[by], drop = TRUE)
+  by_cols <- intersect(by, names(draws))
+  groups <- split(draws, draws[by_cols], drop = TRUE)
   out <- lapply(groups, function(d) {
     rows <- lapply(vars, function(v) {
-      q <- stats::quantile(d[[v]], probs, names = FALSE)
-      res <- data.frame(variable = v, estimate = mean(d[[v]]))
-      res[paste0("q", probs * 100)] <- as.list(q)
-      res
+      qs <- stats::quantile(d[[v]], probs, names = FALSE)
+      res <- data.frame(
+        variable = v, estimate = mean(d[[v]]), stringsAsFactors = FALSE
+      )
+      res[paste0("q", probs * 100)] <- as.list(qs)
+      return(res)
     })
-    cbind(d[1, by, drop = FALSE], do.call(rbind, rows), row.names = NULL)
+    return(cbind(
+      d[1, by_cols, drop = FALSE], do.call(rbind, rows),
+      row.names = NULL
+    ))
   })
   out <- do.call(rbind, out)
   rownames(out) <- NULL
-  out
+  return(out)
 }
 
 #' Posterior draws of the error and missingness probabilities
@@ -73,17 +81,17 @@ summarise_draws_by <- function(draws, vars = c("mean", "sd"),
 #' @family postprocess
 #' @export
 chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
-  data <- .cd_fit_data(fit)
+  fit_data <- .cd_fit_data(fit)
   if (is.null(newdata)) newdata <- fit$data[1, , drop = FALSE]
   prep <- brms::prepare_predictions(fit, newdata = newdata, ndraws = ndraws)
-  spec <- .cd_dpar_spec(data)
+  spec <- .cd_dpar_spec(fit_data)
   out <- lapply(seq_len(nrow(newdata)), function(i) {
     pe <- .cd_get_dpar(prep, "perror", i)
     res <- data.frame(.draw = seq_along(pe), .row = i, perror = pe)
     if ("pmiss" %in% spec$dpars) res$pmiss <- .cd_get_dpar(prep, "pmiss", i)
-    res
+    return(res)
   })
-  do.call(rbind, out)
+  return(do.call(rbind, out))
 }
 
 #' Reconstruct the true dates of each individual
@@ -113,7 +121,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   st <- attr(data, "structure")
-  D <- attr(data, "max_delay")
+  max_delay <- attr(data, "max_delay")
   nerr <- attr(data, "n_err_days")
   obs_time <- as.integer(attr(data, "obs_time"))
   delays <- attr(data, "delays")
@@ -126,12 +134,14 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   for (i in seq_len(nrow(data))) {
     pg <- if (growth) .cd_get_dpar(prep, "pgrowth", i) else NULL
     pmf <- lapply(seq_len(nrow(delays)), function(k) {
-      dp <- lapply(spec$delay[[k]], function(x) .cd_get_dpar(prep, x, i))
+      dp <- lapply(spec$delay[[k]], function(x) {
+        return(.cd_get_dpar(prep, x, i))
+      })
       key <- paste(k, digest_vec(c(unlist(dp), pg)))
       if (is.null(cache[[key]])) {
-        cache[[key]] <- .cd_pmf(delays$dist[k], dp, D, pg)
+        cache[[key]] <- .cd_pmf(delays$dist[k], dp, max_delay, pg)
       }
-      cache[[key]]
+      return(cache[[key]])
     })
     pars <- list(
       pmf = pmf, perror = .cd_get_dpar(prep, "perror", i),
@@ -141,19 +151,21 @@ chronodist_dates <- function(fit, data, ndraws = 100,
       pgrowth = pg
     )
     n_s <- length(pars$perror)
-    pars$pmf <- lapply(pars$pmf, function(m) m[rep_len(seq_len(nrow(m)), n_s), ,
-                                                 drop = FALSE])
+    pars$pmf <- lapply(pars$pmf, function(m) {
+      return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
+    })
     dates <- unlist(data[i, date_cols], use.names = FALSE)
     dates[dates == .missing_date] <- NA
     g <- data$cd_pathway[i]
     up <- .cd_upward(
       dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
-      st, D, nerr
+      st, max_delay, nerr
     )
-    smp <- .cd_sample(dates, g, pars, st, D, nerr, up)
+    smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
     anchor <- as.integer(data$.anchor[i])
     tobs_abs <- obs_time - anchor
     ev <- which(st$active[g, ] == 1L)
+    true_ev <- smp$true[, ev, drop = FALSE]
     out[[i]] <- data.frame(
       .row = i,
       id = if (".id" %in% names(data)) data$.id[i] else i,
@@ -161,20 +173,23 @@ chronodist_dates <- function(fit, data, ndraws = 100,
       event = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
       p_error = colMeans(smp$error[, ev, drop = FALSE]),
-      p_happened = colMeans(smp$true[, ev, drop = FALSE] <= tobs_abs),
-      estimate = as.Date(anchor + apply(smp$true[, ev, drop = FALSE], 2, .mode)),
-      lower = as.Date(anchor + apply(smp$true[, ev, drop = FALSE], 2,
-        stats::quantile, 0.025, type = 1
+      p_happened = colMeans(true_ev <= tobs_abs),
+      estimate = as.Date(anchor + apply(true_ev, 2, .mode)),
+      lower = as.Date(anchor + apply(true_ev, 2,
+        stats::quantile, 0.025,
+        type = 1
       )),
-      upper = as.Date(anchor + apply(smp$true[, ev, drop = FALSE], 2,
-        stats::quantile, 0.975, type = 1
-      ))
+      upper = as.Date(anchor + apply(true_ev, 2,
+        stats::quantile, 0.975,
+        type = 1
+      )),
+      stringsAsFactors = FALSE
     )
   }
   out <- do.call(rbind, out)
   rownames(out) <- NULL
   out$status <- .cd_status(out, thresholds, isTRUE(attr(data, "real_time")))
-  out
+  return(out)
 }
 
 #' Status of each date, following `chronofix_linelist()`
@@ -185,16 +200,16 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' @keywords internal
 .cd_status <- function(x, thresholds, real_time) {
   status <- rep("Correct", nrow(x))
-  missing <- is.na(x$recorded)
-  status[missing] <- "Imputed missing"
+  unrecorded <- is.na(x$recorded)
+  status[unrecorded] <- "Imputed missing"
   if (real_time) {
-    status[missing & x$p_happened < 0.5] <- "Not yet happened"
+    status[unrecorded & x$p_happened < 0.5] <- "Not yet happened"
   }
   pe <- x$p_error
-  status[!missing & pe >= thresholds[1]] <- "Possible error"
-  status[!missing & pe >= thresholds[2]] <- "Likely error"
-  status[!missing & pe >= thresholds[3]] <- "Highly likely error"
-  status
+  status[!unrecorded & pe >= thresholds[1]] <- "Possible error"
+  status[!unrecorded & pe >= thresholds[2]] <- "Likely error"
+  status[!unrecorded & pe >= thresholds[3]] <- "Highly likely error"
+  return(status)
 }
 
 #' A corrected line list
@@ -211,9 +226,9 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' @family postprocess
 #' @export
 chronodist_linelist <- function(dates) {
-  replace <- dates$status %in% c("Highly likely error", "Imputed missing")
+  to_fix <- dates$status %in% c("Highly likely error", "Imputed missing")
   dates$corrected <- dates$recorded
-  dates$corrected[replace] <- dates$estimate[replace]
+  dates$corrected[to_fix] <- dates$estimate[to_fix]
   ids <- unique(dates[c(".row", "id", "pathway")])
   out <- ids
   for (e in unique(dates$event)) {
@@ -223,16 +238,24 @@ chronodist_linelist <- function(dates) {
     out[[paste0(e, "_status")]] <- d$status[m]
   }
   out$.row <- NULL
-  out
+  return(out)
 }
 
+#' Most common value
+#' @param x A vector.
+#' @return The most frequent value of `x`, the first on ties.
+#' @keywords internal
 .mode <- function(x) {
   u <- unique(x)
-  u[which.max(tabulate(match(x, u)))]
+  return(u[which.max(tabulate(match(x, u)))])
 }
 
+#' Key for a vector of numbers, used to cache delay pmfs
+#' @param x A numeric vector.
+#' @return A string.
+#' @keywords internal
 digest_vec <- function(x) {
-  paste(signif(x, 10), collapse = ",")
+  return(paste(signif(x, 10), collapse = ","))
 }
 
 #' Get a distributional parameter as a vector of draws
@@ -244,7 +267,7 @@ digest_vec <- function(x) {
 .cd_get_dpar <- function(prep, dpar, i) {
   x <- brms::get_dpar(prep, dpar, i = i)
   if (length(x) == 1) x <- rep(x, prep$ndraws)
-  as.numeric(x)
+  return(as.numeric(x))
 }
 
 #' The `epidist_chronodist_model` behind a fit
@@ -258,7 +281,7 @@ digest_vec <- function(x) {
       "{.arg fit} was not fitted with an {.cls epidist_chronodist_model}."
     )
   }
-  data <- fit$data
-  for (a in names(info)) attr(data, a) <- info[[a]]
-  data
+  out <- fit$data
+  for (a in names(info)) attr(out, a) <- info[[a]]
+  return(out)
 }

@@ -60,7 +60,8 @@ list.
 \examples{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
-  50, delays, mean = c(3, 5), sd = c(2, 3),
+  50, delays,
+  mean = c(3, 5), sd = c(2, 3),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   obs_time = as.Date("2025-02-20")
 )
