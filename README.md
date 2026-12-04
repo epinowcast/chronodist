@@ -5,9 +5,11 @@
 
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![R-CMD-check](https://github.com/seabbs/chronodist/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/seabbs/chronodist/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/seabbs/chronodist/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/seabbs/chronodist/actions/workflows/R-CMD-check.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/seabbs/chronodist/branch/main/graph/badge.svg)](https://app.codecov.io/gh/seabbs/chronodist)
 [![MIT
-license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/HEAD/LICENSE)
+license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE)
 <!-- badges: end -->
 
 `chronodist` estimates the delays between events in an outbreak line
@@ -42,19 +44,23 @@ delays <- chronodist_delays(
   pathway = list(c("community", "hospital"), "hospital", "hospital")
 )
 sim <- simulate_chronodist(
-  300, delays, mean = c(3, 4, 8), sd = c(2, 2, 4),
+  300, delays,
+  mean = c(3, 4, 8), sd = c(2, 2, 4),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   growth = 0.02, prop_missing = 0.2, prob_error = 0.05,
   obs_time = as.Date("2025-03-01")
 )
 data <- as_epidist_chronodist_model(
-  sim$observed, delays, pathway = "pathway", max_delay = 25
+  sim$observed, delays,
+  pathway = "pathway", max_delay = 25
 )
 fit <- epidist::epidist(
-  data, formula = mu ~ 1, family = brms::lognormal(), backend = "cmdstanr"
+  data,
+  formula = mu ~ 1, family = brms::lognormal(), backend = "cmdstanr"
 )
 summarise_draws_by(
-  chronodist_prob_draws(fit), vars = c("perror", "pmiss"), by = ".row"
+  chronodist_prob_draws(fit),
+  vars = c("perror", "pmiss"), by = ".row"
 )
 dates <- chronodist_dates(fit, data)
 ```
@@ -95,7 +101,8 @@ which builds them step by step.
 Installing the package
 </summary>
 
-Install the development version from GitHub with the [`pak` package](https://pak.r-lib.org/).
+Install the development version from GitHub with the [`pak`
+package](https://pak.r-lib.org/).
 
 ``` r
 pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
