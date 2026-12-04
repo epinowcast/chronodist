@@ -13,12 +13,6 @@
   * the leaves of the tree to its root. Dates are relative to the earliest
   * recorded date and -100000 marks a missing one.
   *
-  * Each message equals a baseline except on days near a recorded date, the
-  * observation time or the grid end. The likelihood tracks each event's
-  * baseline and the days its incoming message varies. Inner events then
-  * convolve only on days within a delay of those, and use the baseline
-  * times the total delay mass elsewhere.
-  *
   * Sources:
   * - The observation model (true dates on a tree of delays, a recorded date
   *   that is correct or uniformly wrong, missing dates) is that of
@@ -269,66 +263,6 @@ vector chronodist_leaf_msg(int n, int lo, int date, int obs, vector pmf,
 }
 
 /**
-  * Flag the days on which a leaf's message may differ from its baseline
-  *
-  * These are the days chronodist_leaf_msg() computes. Elsewhere the message
-  * equals the leaf's evidence away from its recorded date (see
-  * chronodist_ll()).
-  *
-  * @param vary Flags of the parent's incoming message so far.
-  * @param lo First grid day.
-  * @param date Recorded date of the leaf.
-  * @param obs Whether the leaf is recorded.
-  * @param D Maximum delay.
-  * @param tlim Observation time (a large number outside real time).
-  * @param real_time Whether unrecorded events may not have happened.
-  * @return `vary` with the leaf's varying days set to 1.
-  * @ingroup chronodist
-  */
-array[] int chronodist_leaf_vary(array[] int vary, int lo, int date, int obs,
-                                 int D, int tlim, int real_time) {
-  int n = size(vary);
-  array[n] int out = vary;
-  if (obs) {
-    for (j in max(1, date - D + 2 - lo):min(n, date - lo + 1)) {
-      out[j] = 1;
-    }
-  }
-  if (real_time) {
-    for (j in max(1, tlim - D + 3 - lo):n) {
-      out[j] = 1;
-    }
-  }
-  return out;
-}
-
-/**
-  * Days on which an inner event's message may differ from its baseline
-  *
-  * Away from these days the event's belief equals its baseline on every
-  * day a delay can reach, and the grid end is more than a delay away.
-  *
-  * @param vary Days on which the event's belief varies.
-  * @param D Maximum delay.
-  * @return 1 for each parent day within D - 1 days before a varying day or
-  *   of the grid end, 0 otherwise.
-  * @ingroup chronodist
-  */
-array[] int chronodist_inner_vary(array[] int vary, int D) {
-  int n = size(vary);
-  array[n] int at;
-  int next_vary = n + D;
-  for (i in 1:n) {
-    int j = n - i + 1;
-    if (vary[j]) {
-      next_vary = j;
-    }
-    at[j] = next_vary - j <= D - 1 || j >= n - D + 2;
-  }
-  return at;
-}
-
-/**
   * Convolve a belief over a child's date into its parent's date
   *
   * One dot product per day. This follows convolve_with_rev_pmf() in
@@ -343,41 +277,18 @@ array[] int chronodist_inner_vary(array[] int vary, int D) {
   *
   * @param b Belief over the child's date (natural scale).
   * @param pmf Delay pmf over 0 to D - 1 days.
-  * @param at Parent days to compute, 1 to compute and 0 to skip.
-  * @return For each parent day p in `at`, sum_d pmf[d] * b[p + d], and 0
-  *   on the other days.
+  * @return For each parent day p, sum_d pmf[d] * b[p + d].
   * @ingroup chronodist
   */
-vector chronodist_convolve(vector b, vector pmf, array[] int at) {
+vector chronodist_convolve(vector b, vector pmf) {
   int n = num_elements(b);
   int D = num_elements(pmf);
-  vector[n] conv = rep_vector(0, n);
+  vector[n] conv;
   for (j in 1:n) {
-    if (at[j]) {
-      int len = min(D, n - j + 1);
-      conv[j] = dot_product(b[j:(j + len - 1)], pmf[1:len]);
-    }
+    int len = min(D, n - j + 1);
+    conv[j] = dot_product(b[j:(j + len - 1)], pmf[1:len]);
   }
   return conv;
-}
-
-/**
-  * Log message from an inner event to its parent away from where it varies
-  *
-  * Away from the days flagged by chronodist_inner_vary() the event's belief
-  * equals `bel_base` on every day a delay can reach, so the message there
-  * is that baseline times the total delay mass. It uses the same scaling
-  * and floor as chronodist_inner_msg().
-  *
-  * @param bel Log belief over the event's date.
-  * @param bel_base Value of `bel` away from the days it varies.
-  * @param mass Total delay mass, the last element of the cumulative pmf.
-  * @return Log message on the parent days that are not flagged.
-  * @ingroup chronodist
-  */
-real chronodist_inner_base(vector bel, real bel_base, real mass) {
-  real m = max(bel);
-  return log(exp(bel_base - m) * mass + 1e-300) + m;
 }
 
 /**
@@ -387,35 +298,25 @@ real chronodist_inner_base(vector bel, real bel_base, real mass) {
   * grid, where it and its subtree are unrecorded with probability one; that
   * mass is added in closed form.
   *
-  * The message is only convolved on the days in `at`. Elsewhere it is
-  * `msg_base` (see chronodist_inner_base()).
-  *
   * @param bel Log belief over the event's date: its evidence plus the
   *   messages from its children.
-  * @param msg_base Output of chronodist_inner_base().
-  * @param at Output of chronodist_inner_vary().
   * @param pmf,cdf Delay pmf and its cumulative sum.
   * @param D Maximum delay.
   * @param sub_obs Whether anything at or below the event is recorded.
   * @return Log message for each parent grid day.
   * @ingroup chronodist
   */
-vector chronodist_inner_msg(vector bel, real msg_base, array[] int at,
-                            vector pmf, vector cdf, int D, int sub_obs) {
+vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D,
+                            int sub_obs) {
   int n = num_elements(bel);
   real m = max(bel);
-  vector[n] conv = chronodist_convolve(exp(bel - m), pmf, at);
-  vector[n] msg = rep_vector(msg_base, n);
-  for (j in 1:n) {
-    if (at[j]) {
-      real c = conv[j];
-      if (!sub_obs) {
-        c += exp(-m) * (1 - chronodist_dcdf(cdf, n - j, D));
-      }
-      msg[j] = log(c + 1e-300) + m;
+  vector[n] conv = chronodist_convolve(exp(bel - m), pmf);
+  if (!sub_obs) {
+    for (j in 1:n) {
+      conv[j] += exp(-m) * (1 - chronodist_dcdf(cdf, n - j, D));
     }
   }
-  return msg;
+  return log(conv + 1e-300) + m;
 }
 
 /**
@@ -481,11 +382,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   real log_ok = log_sum_exp(log1m(perror), log_err);
   real log_kept = real_time ? log1m(pmiss) : 0;
   real log_miss = real_time ? log(pmiss) : 0;
-  // Each event's incoming message equals base[e] except on the days
-  // flagged in vary[e].
   array[E] vector[n] incoming;
-  array[E] real base = rep_array(0.0, E);
-  array[E, n] int vary = rep_array(0, E, n);
   for (e in 1:E) {
     incoming[e] = rep_vector(0, n);
   }
@@ -494,37 +391,19 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
     if (e == 0 || parent[g, e] == 0) {
       continue;
     }
-    int pe = parent[g, e];
     int k = pdelay[g, e];
     vector[D] cdf = cumulative_sum(pmf[k]);
-    // The evidence away from the recorded date. A leaf's message equals
-    // this on the days it does not vary.
-    real ev_base = obs[e] ? log_kept + log_err : log_miss;
     if (sub[1, e]) {
       vector[n] bel = incoming[e] + chronodist_evidence(
         n, lo, dates[e], obs[e], log_kept, log_err, log_ok, log_miss
       );
-      array[n] int bel_vary = vary[e];
-      if (obs[e] && dates[e] - lo + 1 <= n) {
-        bel_vary[dates[e] - lo + 1] = 1;
-      }
-      array[n] int at = chronodist_inner_vary(bel_vary, D);
-      real msg_base = chronodist_inner_base(bel, base[e] + ev_base, cdf[D]);
-      incoming[pe] += chronodist_inner_msg(
-        bel, msg_base, at, pmf[k], cdf, D, sub[2, e]
+      incoming[parent[g, e]] += chronodist_inner_msg(
+        bel, pmf[k], cdf, D, sub[2, e]
       );
-      base[pe] += msg_base;
-      for (j in 1:n) {
-        vary[pe, j] = vary[pe, j] || at[j];
-      }
     } else {
-      incoming[pe] += chronodist_leaf_msg(
+      incoming[parent[g, e]] += chronodist_leaf_msg(
         n, lo, dates[e], obs[e], pmf[k], cdf, D, tlim, perror, pmiss,
         real_time, log_kept, log_err
-      );
-      base[pe] += ev_base;
-      vary[pe] = chronodist_leaf_vary(
-        vary[pe], lo, dates[e], obs[e], D, tlim, real_time
       );
     }
   }
