@@ -6,13 +6,16 @@
 \alias{chronodist-package}
 \title{chronodist: Line List Date Correction and Delay Estimation with 'epidist'}
 \description{
+\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+
 Estimates delay distributions between several events in an epidemiological line list while allowing for recorded dates that are wrong and dates that are missing. It follows the model of 'chronofix' (Knock and Nash) but marginalises the latent true dates and error indicators so the model is fitted through 'epidist' and 'brms', giving every delay, the error probability and the missingness probability a 'brms' formula. Unlike 'chronofix' it accounts for real-time right truncation across every delay, separating events that are missing from events that have not happened yet, and uses the censored delay distributions of 'primarycensored'.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/seabbs-bot/chronodist}
-  \item Report bugs at \url{https://github.com/seabbs-bot/chronodist/issues}
+  \item \url{https://seabbs.github.io/chronodist/}
+  \item \url{https://github.com/seabbs/chronodist}
+  \item Report bugs at \url{https://github.com/seabbs/chronodist/issues}
 }
 
 }
