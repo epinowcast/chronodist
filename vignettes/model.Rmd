@@ -26,7 +26,7 @@ knitr::opts_chunk$set(
 ```
 
 This page sets out the model `chronodist` fits, for readers who want to know what the likelihood assumes and how it compares with `chronofix`.
-To fit a model first, read `vignette("chronodist")`.
+To fit a model first, read the [getting started article](https://samabbott.co.uk/chronodist/articles/chronodist.html).
 
 The model follows `chronofix` [@chronofix].
 `chronofix` treats the true dates and error indicators as latent variables and samples them with the parameters.
