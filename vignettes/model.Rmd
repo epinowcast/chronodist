@@ -26,7 +26,7 @@ knitr::opts_chunk$set(
 ```
 
 This page sets out the model `chronodist` fits, for readers who want to know what the likelihood assumes and how it compares with `chronofix`.
-To fit a model first, read `vignette("chronodist")`.
+To fit a model first, read the [getting started article](https://samabbott.co.uk/chronodist/articles/chronodist.html).
 
 The model follows `chronofix` [@chronofix].
 `chronofix` treats the true dates and error indicators as latent variables and samples them with the parameters.
@@ -34,6 +34,22 @@ This extends the latent variable approach of @ward2022transmission, which `epidi
 The main change here is that the true dates and error indicators are summed out of the likelihood rather than sampled.
 This lets the model be fitted with Hamiltonian Monte Carlo through `epidist` [@epidist] and `brms` [@brms].
 Section \@ref(chronofix) lists where the two models are the same and where they differ.
+
+# Overview {#overview}
+
+```{r schematic, echo = FALSE, fig.cap = "The model for one person. A: events are linked by delays on a tree with one root. B: each event has a true date, which is never observed directly. A recorded date can be correct or wrong, an event can be missing, and in real time an event can be unrecorded because it has not happened by the observation time.", out.width = "100%"}
+knitr::include_graphics(file.path("figures", "model-schematic.svg"))
+```
+
+Figure \@ref(fig:schematic) shows the pieces of the model.
+
+- **Events and delays.** The events that can happen to a person, such as onset, report, hospital admission and death, are linked by delays. The delays form a tree. One *root* event starts it, and every other event follows exactly one earlier event, its *parent*.
+- **True dates.** Each event has a true date. The true dates are linked by the delays: a child's true date is its parent's true date plus a delay drawn from that delay's distribution.
+- **Recorded dates.** The line list holds what was written down. A recorded date is either correct or wrong. A wrong date can fall on any day in the line list's date range.
+- **Unrecorded events.** An event with no recorded date is either missing or, in real time, has not happened yet.
+
+The model asks which true dates, delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
+It adds up the probability of the recorded dates over every possible set of true dates, so the true dates never have to be sampled.
 
 The model is defined in three places in the package.
 The Stan likelihood is in `inst/stan/chronodist_functions.stan`.
@@ -76,9 +92,21 @@ This is the double censored probability mass function of `primarycensored`, with
 The parent time within its day is uniform or, with `primary = "expgrowth"`, follows exponential growth at rate $\rho$ (`pgrowth`).
 The pmf is truncated at the maximum delay $D$ (`max_delay`) and normalised over $0, \dots, D - 1$.
 
-Chaining daily pmfs through an event whose date is never recorded ignores the time within that day.
-This is an approximation.
-It matters little when delays are long compared with a day.
+## Several delays {#several-delays}
+
+A pathway with several delays chains them along the tree.
+In Figure \@ref(fig:schematic) the onset to death time is the onset to hospital admission delay followed by the hospital admission to death delay.
+Each delay has its own distribution and parameters.
+The model never needs the distribution of the total time directly.
+It sums over the true date of every event in between, so a missing or wrong hospital admission date is handled by trying every day it could have been.
+Branches are independent given their parent's date.
+For example, the report date and the hospital admission date both depend on the onset date but not on each other.
+
+When an event in the middle of a chain has no recorded date, its true day is summed over, but its time within that day is not tracked.
+Each delay is applied from the start of the day.
+For example, two delays that are each half a day long can only add up to zero or one day, never to a fraction of a day.
+This slightly blurs the total delay through that event.
+The effect is small when delays are several days long, and grows as delays approach a day.
 
 # The observation model {#observation}
 
@@ -175,7 +203,10 @@ These messages are constant except within $D$ days of $y_e$ or of $T$.
 Only those days are computed.
 
 Inner events use the full convolution in Equation \@ref(eq:msg).
-This is one dot product per day, as in `EpiNow2`, after scaling the belief by its maximum to avoid underflow.
+Each day is one dot product of the delay pmf with the child's belief, after scaling the belief by its maximum to avoid underflow.
+This follows the dot-product convolution `convolve_with_rev_pmf()` in [`EpiNow2`](https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan) [@epinow2].
+`EpiNow2` convolves forward in time with a reversed pmf.
+Here the message runs back from a child's date to its parent's, so the forward pmf is used and no reversal is needed.
 
 # Computation {#computation}
 
@@ -220,6 +251,24 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
 
 # Comparison with chronofix {#chronofix}
 
+## How chronofix works
+
+`chronofix` [@chronofix] fits the same picture as Figure \@ref(fig:schematic) by data augmentation.
+Each recorded date gets a latent true time and a latent indicator of whether the recorded date is wrong.
+Each missing date gets a latent true time.
+A Metropolis-Hastings sampler (`monty`) updates these latent values and the delay parameters in turn.
+Given the latent true times, each delay's likelihood is a simple density of the gaps between parent and child.
+The cost of each step grows with the number of recorded and missing dates, and the sampler has to move every latent value as well as the parameters.
+Every event in a person's group is assumed to have happened, and unrecorded dates are treated as missing at random.
+
+## What chronodist changes, and why
+
+- **Latent dates are summed out.** The sum over true dates and error indicators is done exactly on a daily grid. This leaves only the model parameters to sample, so Hamiltonian Monte Carlo can be used through `brms`. The true dates are recovered after fitting (Section \@ref(postprocess)).
+- **Real-time truncation.** During an outbreak an unrecorded event may not have happened yet. Treating it as missing at random makes every delay look too short. `chronodist` adds a missingness probability so it can tell the two apart.
+- **Formulas in place of groups.** `chronofix` gives each group its own copy of every delay. Here a delay is shared, and differences between pathways, or any other covariate, go in a `brms` formula. This allows partial pooling and covariates on the error and missingness probabilities too.
+- **More delay families and censoring.** Delays can use any family that `epidist` and `primarycensored` support, discretised with double censoring.
+- **A prior on the root date.** An unrecorded root date is informed by a flat or exponential growth prior rather than only the date range.
+
 ## Same as chronofix
 
 - Events are linked by a tree of delays within each group or pathway, with one parent per event.
@@ -251,7 +300,5 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
   A line list defined by a later event, such as hospital admission, is not corrected for truncation on that event.
 - One missingness probability applies to every event of an individual, though it can vary between individuals through its formula.
 - The likelihood does not condition on an individual having at least one recorded date, although individuals with none are dropped.
-- The model has no `log_lik` or `posterior_predict` methods, so `loo` and posterior predictive checks are not available.
-- Corrected dates and delay summaries are not available for generalised gamma delays.
 
 # References {-}

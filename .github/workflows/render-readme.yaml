@@ -36,6 +36,12 @@ jobs:
         with:
           extra-packages: any::rmarkdown, local::., any::allcontributors, any::spelling
 
+      - name: Install cmdstan
+        uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+
       - name: Update contributors
         if: github.ref == 'refs/heads/main'
         run: allcontributors::add_contributors(format = "text")
