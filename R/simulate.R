@@ -1,0 +1,133 @@
+#' Simulate a multi-event line list with errors, missingness and truncation
+#'
+#' Simulates true event dates on the delay trees of `delays`, then records
+#' them as `chronofix` does: each date that has happened by `obs_time` is
+#' missing with probability `prop_missing` and otherwise wrong with
+#' probability `prob_error`, in which case it is replaced by a uniformly
+#' drawn date between `date_min` and `obs_time`. Events after `obs_time`
+#' have not happened yet and are not recorded. Individuals whose root event
+#' is after `obs_time`, or who have no recorded date, are not in the line
+#' list.
+#'
+#' @param n Number of individuals before truncation.
+#' @param delays A [chronodist_delays()] object.
+#' @param mean,sd Mean and standard deviation of each delay.
+#' @param start,end First and last possible dates of the root event.
+#' @param growth Daily exponential growth rate of root events.
+#' @param group_probs Probabilities of each group in `delays`. Defaults to
+#'   equal.
+#' @param prop_missing,prob_error Probability a date is missing, and that a
+#'   recorded date is wrong.
+#' @param obs_time The date the line list is extracted. Defaults to the
+#'   latest true date, giving a retrospective line list.
+#' @param date_min Earliest date an erroneous date can take. Defaults to
+#'   `start`.
+#' @return A list of data frames `observed`, `true` and `error`, one row per
+#'   individual in the line list, with columns `id`, `group` and one per
+#'   event.
+#' @family simulate
+#' @export
+#' @examples
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   50, delays, mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+#'   obs_time = as.Date("2025-02-20")
+#' )
+#' head(sim$observed)
+simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
+                                group_probs = NULL, prop_missing = 0.2,
+                                prob_error = 0.05, obs_time = NULL,
+                                date_min = start) {
+  checkmate::assert_count(n, positive = TRUE)
+  checkmate::assert_class(delays, "chronodist_delays")
+  checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
+  checkmate::assert_numeric(sd, lower = 0, len = nrow(delays))
+  checkmate::assert_number(prop_missing, lower = 0, upper = 1)
+  checkmate::assert_number(prob_error, lower = 0, upper = 1)
+  st <- .delay_structure(delays)
+  fams <- .delay_families()
+  start <- as.integer(as.Date(start))
+  end <- as.integer(as.Date(end))
+  days <- start:end
+  w <- exp(growth * (days - start))
+  root_day <- days[sample.int(length(days), n, replace = TRUE, prob = w)]
+  if (is.null(group_probs)) {
+    group_probs <- rep(1, length(st$groups))
+  }
+  g <- sample.int(length(st$groups), n, replace = TRUE, prob = group_probs)
+  n_e <- length(st$events)
+  true <- matrix(NA_real_, n, n_e, dimnames = list(NULL, st$events))
+  for (gi in seq_along(st$groups)) {
+    rows <- which(g == gi)
+    if (length(rows) == 0) next
+    ord <- st$order[gi, st$order[gi, ] > 0]
+    true[rows, ord[1]] <- root_day[rows] + stats::runif(length(rows))
+    for (e in ord[-1]) {
+      k <- st$pdelay[gi, e]
+      true[rows, e] <- true[rows, st$parent[gi, e]] +
+        .rdelay(length(rows), delays$family[k], mean[k], sd[k], fams)
+    }
+  }
+  true_day <- floor(true)
+  obs_time <- if (is.null(obs_time)) {
+    max(true_day, na.rm = TRUE)
+  } else {
+    as.integer(as.Date(obs_time))
+  }
+  date_min <- as.integer(as.Date(date_min))
+  happened <- !is.na(true_day) & true_day <= obs_time
+  recorded <- happened &
+    matrix(stats::runif(n * n_e) >= prop_missing, n, n_e)
+  error <- recorded & matrix(stats::runif(n * n_e) < prob_error, n, n_e)
+  observed <- ifelse(recorded, true_day, NA_real_)
+  for (i in which(error)) {
+    repeat {
+      d <- sample(date_min:obs_time, 1)
+      if (d != true_day[i]) break
+    }
+    observed[i] <- d
+  }
+  error[!recorded] <- NA
+  keep <- root_day <= obs_time & rowSums(recorded) > 0
+  to_df <- function(m, as_date = TRUE) {
+    df <- data.frame(id = seq_len(sum(keep)), group = st$groups[g[keep]])
+    for (e in st$events) {
+      df[[e]] <- if (as_date) {
+        as.Date(m[keep, e])
+      } else {
+        m[keep, e]
+      }
+    }
+    df
+  }
+  list(
+    observed = to_df(observed),
+    true = to_df(true_day),
+    error = to_df(error, as_date = FALSE)
+  )
+}
+
+#' Draw continuous delays from a mean and standard deviation
+#' @param n Number of draws.
+#' @param family Delay family.
+#' @param mean,sd Mean and standard deviation.
+#' @param fams Output of [.delay_families()].
+#' @return A numeric vector.
+#' @keywords internal
+.rdelay <- function(n, family, mean, sd, fams = .delay_families()) {
+  switch(family,
+    lognormal = {
+      s <- sqrt(log(1 + (sd / mean)^2))
+      stats::rlnorm(n, log(mean) - s^2 / 2, s)
+    },
+    gamma = stats::rgamma(n, (mean / sd)^2, mean / sd^2),
+    weibull = {
+      cv <- sd / mean
+      shape <- stats::uniroot(function(k) {
+        sqrt(gamma(1 + 2 / k) / gamma(1 + 1 / k)^2 - 1) - cv
+      }, c(0.1, 50))$root
+      stats::rweibull(n, shape, mean / gamma(1 + 1 / shape))
+    }
+  )
+}

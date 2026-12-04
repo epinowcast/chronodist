@@ -51,7 +51,15 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     log_lik = function(i, prep, ...) rep(NA_real_, prep$ndraws),
     posterior_predict = function(i, prep, ...) rep(NA_real_, prep$ndraws)
   )
+  fam$chronodist <- attributes(data)[.cd_attrs()]
   fam
+}
+
+.cd_attrs <- function() {
+  c(
+    "delays", "structure", "obs_time", "date_min", "n_err_days",
+    "max_delay", "real_time", "primary"
+  )
 }
 
 #' Distributional parameters of a `chronodist` model

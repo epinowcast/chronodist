@@ -7,8 +7,14 @@ S3method(epidist_model_prior,epidist_chronodist_model)
 S3method(epidist_stancode,epidist_chronodist_model)
 S3method(epidist_transform_data_model,epidist_chronodist_model)
 export(as_epidist_chronodist_model)
+export(chronodist_dates)
+export(chronodist_delay_draws)
 export(chronodist_delays)
+export(chronodist_linelist)
+export(chronodist_prob_draws)
 export(is_epidist_chronodist_model)
+export(simulate_chronodist)
+export(summarise_draws_by)
 importFrom(epidist,
   assert_epidist,
   epidist_family_model,
