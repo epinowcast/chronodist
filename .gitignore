@@ -4,3 +4,6 @@ docs
 inst/doc
 *.o
 *.so
+/doc/
+/Meta/
+vignettes/*.html

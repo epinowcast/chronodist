@@ -1,0 +1,70 @@
+url: https://seabbs.github.io/chronodist/
+template:
+  package: enwtheme
+  math-rendering: mathjax
+
+development:
+  mode: auto
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github, lightswitch]
+  components:
+    articles:
+      text: Articles
+      menu:
+      - text: "──── First steps ────"
+        href: null
+      - text: Getting started
+        href: articles/chronodist.html
+      - text: "──── Methodology ────"
+        href: null
+      - text: The chronodist model
+        href: articles/model.html
+      - text: "──── Case studies ────"
+        href: null
+      - text: Ebola line list compared with chronofix
+        href: articles/ebola.html
+
+authors:
+  Sam Abbott:
+    href: "https://www.samabbott.co.uk/"
+
+articles:
+- title: Getting started
+  navbar: ~
+  contents:
+  - chronodist
+- title: Methodology
+  navbar: ~
+  contents:
+  - model
+- title: Case studies
+  navbar: ~
+  contents:
+  - starts_with("articles/")
+
+reference:
+- title: Delays
+  desc: Specify the delays between events and the pathways they apply to
+  contents:
+  - has_concept("delays")
+- title: Data
+  desc: Prepare a multi-event line list for the model
+  contents:
+  - has_concept("data")
+- title: Post-processing
+  desc: >
+    Summarise delays, error and missingness probabilities, and reconstruct
+    the true dates of each individual
+  contents:
+  - has_concept("postprocess")
+- title: Simulation
+  desc: Simulate line lists with errors, missingness and truncation
+  contents:
+  - has_concept("simulate")
+- title: Model internals
+  desc: The `epidist` methods and helpers behind the model
+  contents:
+  - chronodist-model
