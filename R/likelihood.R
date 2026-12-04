@@ -1,0 +1,148 @@
+#' Daily delay pmfs for a set of draws
+#'
+#' @param family Delay family name.
+#' @param mu,s Vectors of the delay's location and second parameter.
+#' @param D Maximum delay. The pmf covers `0` to `D - 1` days.
+#' @param pgrowth Optional vector of growth rates for an exponential growth
+#'   primary event distribution.
+#' @return A matrix with one row per draw and `D` columns.
+#' @keywords internal
+.cd_pmf <- function(family, mu, s, D, pgrowth = NULL) {
+  fam <- .delay_families()[[family]]
+  t(vapply(seq_along(mu), function(i) {
+    args <- c(
+      list(
+        x = 0:(D - 1), pdist = fam$pdist, pwindow = 1, swindow = 1,
+        L = 0, D = D
+      ),
+      fam$native(mu[i], s[i])
+    )
+    if (!is.null(pgrowth)) {
+      args$dprimary <- primarycensored::dexpgrowth
+      args$dprimary_args <- list(r = pgrowth[i])
+    }
+    do.call(primarycensored::dpcens, args)
+  }, numeric(D)))
+}
+
+#' Upward pass of the `chronodist` likelihood for one individual
+#'
+#' An R version of the Stan likelihood on an extended daily grid, vectorised
+#' over draws. Every node, leaves included, is convolved on the grid, which
+#' makes it an independent check of the closed forms used in Stan. The
+#' beliefs it returns are used to sample the true dates.
+#'
+#' @param dates Integer vector of recorded dates relative to the anchor,
+#'   `NA` where unrecorded.
+#' @param g Group index.
+#' @param tobs,tref,win Observation time, growth reference time and root
+#'   window, as in the prepared data.
+#' @param pars A list with `pmf` (a list of draw by day matrices, one per
+#'   delay), `perror`, `pmiss` (`NULL` when not in real time) and `pgrowth`
+#'   (`NULL` without a growth prior).
+#' @param st The tree structure from [.delay_structure()].
+#' @param D Maximum delay.
+#' @param nerr Number of days an erroneous date can take.
+#' @return A list with the log-likelihood per draw, the grid and the beliefs.
+#' @keywords internal
+.cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, nerr) {
+  n_s <- length(pars$perror)
+  real_time <- !is.null(pars$pmiss)
+  obs <- st$active[g, ] == 1L & !is.na(dates)
+  depth <- st$depth[g]
+  lo <- min(dates[obs]) - depth * D
+  hi <- max(dates[obs]) + depth * D
+  tc <- if (real_time) min(tobs, hi) else hi
+  grid <- lo:(tc + depth * D)
+  n <- length(grid)
+  tlim <- if (real_time) tobs else Inf
+  pe <- pars$perror
+  kept <- if (real_time) 1 - pars$pmiss else rep(1, n_s)
+  evidence <- function(e) {
+    if (obs[e]) {
+      ev <- outer(kept * pe / nerr, as.numeric(grid <= tlim))
+      at <- which(grid == dates[e])
+      ev[, at] <- ev[, at] + kept * (1 - pe)
+    } else if (real_time) {
+      ev <- outer(pars$pmiss, as.numeric(grid <= tlim)) +
+        matrix(as.numeric(grid > tlim), n_s, n, byrow = TRUE)
+    } else {
+      ev <- matrix(1, n_s, n)
+    }
+    ev
+  }
+  ord <- st$order[g, st$order[g, ] > 0]
+  bel <- vector("list", length(dates))
+  incoming <- lapply(seq_along(dates), function(e) matrix(1, n_s, n))
+  for (e in rev(ord[-1])) {
+    bel[[e]] <- evidence(e) * incoming[[e]]
+    pmf <- pars$pmf[[st$pdelay[g, e]]]
+    msg <- matrix(0, n_s, n)
+    for (d in 0:(D - 1)) {
+      if (d >= n) break
+      idx <- seq_len(n - d)
+      msg[, idx] <- msg[, idx] + pmf[, d + 1] * bel[[e]][, idx + d]
+    }
+    p <- st$parent[g, e]
+    incoming[[p]] <- incoming[[p]] * msg
+  }
+  r <- ord[1]
+  root_prior <- if (is.null(pars$pgrowth)) {
+    matrix(1 / win, n_s, n)
+  } else {
+    rho <- pars$pgrowth
+    lnorm <- vapply(rho, function(x) {
+      log(sum(exp(-x * seq(0, win - 1))))
+    }, numeric(1))
+    exp(outer(rho, grid - tref) - lnorm)
+  }
+  root_prior[, grid > tc] <- 0
+  bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
+  list(
+    loglik = log(rowSums(bel[[r]])), grid = grid, bel = bel, order = ord,
+    obs = obs
+  )
+}
+
+#' Sample true dates and error indicators for one individual
+#'
+#' Forward filtering, backward sampling from the beliefs of [.cd_upward()].
+#'
+#' @inheritParams .cd_upward
+#' @param up Output of [.cd_upward()].
+#' @return A list of draw by event matrices: `true` (relative true dates,
+#'   `NA` for events outside the group) and `error` (logical, `NA` where no
+#'   date was recorded).
+#' @keywords internal
+.cd_sample <- function(dates, g, pars, st, D, nerr, up) {
+  n_s <- length(pars$perror)
+  n_e <- length(dates)
+  grid <- up$grid
+  true <- matrix(NA_integer_, n_s, n_e)
+  error <- matrix(NA, n_s, n_e)
+  r <- up$order[1]
+  pick <- function(w) {
+    w[!is.finite(w)] <- 0
+    if (sum(w) <= 0) return(NA_integer_)
+    sample.int(length(w), 1, prob = w)
+  }
+  for (s in seq_len(n_s)) {
+    true[s, r] <- grid[pick(up$bel[[r]][s, ])]
+    for (e in up$order[-1]) {
+      tp <- true[s, st$parent[g, e]]
+      pmf <- pars$pmf[[st$pdelay[g, e]]][s, ]
+      idx <- match(tp + 0:(D - 1), grid)
+      ok <- !is.na(idx)
+      w <- numeric(D)
+      w[ok] <- pmf[ok] * up$bel[[e]][s, idx[ok]]
+      true[s, e] <- tp + pick(w) - 1L
+    }
+  }
+  pe <- pars$perror
+  p_err_at_obs <- (pe / nerr) / ((1 - pe) + pe / nerr)
+  for (e in which(up$obs)) {
+    error[, e] <- true[, e] != dates[e] |
+      stats::runif(n_s) < p_err_at_obs
+  }
+  list(true = true, error = error)
+}

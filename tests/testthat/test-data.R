@@ -1,0 +1,77 @@
+test_that("as_epidist_chronodist_model() stores relative dates", {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", NA, NA)),
+    report = as.Date(c("2025-01-04", "2025-01-06", NA)),
+    hosp = as.Date(c(NA, "2025-01-05", NA)),
+    age = c(10, 20, 30)
+  )
+  expect_message(
+    d <- as_epidist_chronodist_model(
+      ll, delays, obs_time = as.Date("2025-01-10"), max_delay = 5
+    ),
+    "no recorded dates"
+  )
+  expect_s3_class(d, "epidist_chronodist_model")
+  expect_identical(nrow(d), 2L)
+  expect_identical(d$cd_d1, c(0L, -100000L))
+  expect_identical(d$cd_d2, c(3L, 1L))
+  expect_identical(d$cd_d3, c(-100000L, 0L))
+  expect_identical(d$cd_tobs, c(9L, 5L))
+  expect_identical(d$age, c(10, 20))
+  expect_identical(attr(d, "n_err_days"), 10L)
+})
+
+test_that("as_epidist_chronodist_model() caps distant observation times", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02")
+  )
+  d <- as_epidist_chronodist_model(
+    ll, delays, obs_time = as.Date("2025-06-01"), max_delay = 5
+  )
+  expect_identical(d$cd_tobs, 1L + 2L * 5L)
+})
+
+test_that("as_epidist_chronodist_model() checks its inputs", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date("2025-01-05"), report = as.Date("2025-01-08")
+  )
+  expect_error(
+    as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-06")),
+    "on or before"
+  )
+  grouped <- chronodist_delays(
+    c("onset", "onset"), c("report", "death"),
+    group = list(c("a", "b"), "b")
+  )
+  ll2 <- data.frame(
+    onset = as.Date("2025-01-05"), report = as.Date("2025-01-08"),
+    death = as.Date("2025-01-09"), grp = "a"
+  )
+  expect_error(as_epidist_chronodist_model(ll2, grouped), "group")
+  expect_error(
+    as_epidist_chronodist_model(ll2, grouped, group = "grp"),
+    "not in their group"
+  )
+})
+
+test_that("transforming the data aggregates identical patterns", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-01")),
+    report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-02"))
+  )
+  d <- as_epidist_chronodist_model(
+    ll, delays, obs_time = as.Date("2025-03-01"), max_delay = 5
+  )
+  fam <- epidist::epidist_family(d, epidist::lognormal())
+  form <- epidist::epidist_formula(d, fam, mu ~ 1)
+  expect_message(
+    agg <- epidist::epidist_transform_data_model(d, fam, form),
+    "3 individuals to 2"
+  )
+  expect_identical(sum(agg$n), 3)
+  expect_s3_class(agg, "epidist_chronodist_model")
+})
