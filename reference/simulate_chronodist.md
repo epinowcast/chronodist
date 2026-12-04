@@ -7,7 +7,8 @@ probability `prob_error`, in which case it is replaced by a uniformly
 drawn date between `date_min` and `obs_time`. Events after `obs_time`
 have not happened yet and are not recorded. Individuals whose root event
 is after `obs_time`, or who have no recorded date, are not in the line
-list.
+list. With an `entry` event, only individuals whose entry event is on or
+before `obs_time` are in the line list.
 
 ## Usage
 
@@ -24,7 +25,8 @@ simulate_chronodist(
   prop_missing = 0.2,
   prob_error = 0.05,
   obs_time = NULL,
-  date_min = start
+  date_min = start,
+  entry = NULL
 )
 ```
 
@@ -70,6 +72,12 @@ simulate_chronodist(
 - date_min:
 
   Earliest date an erroneous date can take. Defaults to `start`.
+
+- entry:
+
+  Optional name of the event that puts an individual in the line list,
+  such as hospital admission. It must be in every pathway. `NULL` uses
+  the root event.
 
 ## Value
 

@@ -159,12 +159,12 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, iter = 1000, refresh = 0
 )
 #> Running MCMC with 2 parallel chains...
-#> Chain 2 finished in 45.4 seconds.
-#> Chain 1 finished in 48.5 seconds.
+#> Chain 2 finished in 66.7 seconds.
+#> Chain 1 finished in 66.8 seconds.
 #> 
 #> Both chains finished successfully.
-#> Mean chain execution time: 46.9 seconds.
-#> Total execution time: 48.8 seconds.
+#> Mean chain execution time: 66.7 seconds.
+#> Total execution time: 67.0 seconds.
 ```
 
 Code

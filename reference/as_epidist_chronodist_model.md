@@ -16,6 +16,7 @@ as_epidist_chronodist_model(
   max_delay = 30,
   real_time = TRUE,
   pmiss_by_event = FALSE,
+  entry = NULL,
   primary = c("uniform", "expgrowth"),
   id = NULL
 )
@@ -66,6 +67,12 @@ as_epidist_chronodist_model(
   Logical. Whether each event has its own missingness probability rather
   than one shared by every event. Real time only.
 
+- entry:
+
+  Optional name of the event that puts an individual in the line list.
+  It must be in every pathway. `NULL` (the default) or the root event
+  means the line list is defined by the root event. Real time only.
+
 - primary:
 
   The distribution of each primary event within its day, and the prior
@@ -92,8 +99,15 @@ either missing, with probability `pmiss`, or has not happened yet by
 `obs_time`. Recorded dates, correct or not, must be on or before
 `obs_time`. This corrects the right truncation of every delay. The line
 list is assumed to include individuals whose root event (for example
-onset) has happened. With `real_time = FALSE` every unrecorded date is
-treated as missing at random, as in `chronofix`, and `pmiss` is dropped.
+onset) has happened. A line list defined by a later event, such as a
+hospital line list entered at admission, is also truncated on that
+event. Give it as `entry` and each individual's likelihood is divided by
+the probability that their entry event happened by `obs_time`. That
+probability averages over a root event prior spanning `date_min` to
+`obs_time` (flat, or growing with `primary = "expgrowth"`), so set
+`date_min` to the start of the outbreak or of reporting. With
+`real_time = FALSE` every unrecorded date is treated as missing at
+random, as in `chronofix`, and `pmiss` is dropped.
 
 By default one `pmiss` applies to every event. With
 `pmiss_by_event = TRUE` each event gets its own missingness probability,

@@ -70,7 +70,7 @@ beliefs it returns are used to sample the true dates.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_upward</span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">tref</span>, <span class="va">win</span>, <span class="va">pars</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">nerr</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_upward</span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">tref</span>, <span class="va">win</span>, <span class="va">pars</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">nerr</span>, entry <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -108,6 +108,13 @@ draws, or a draw by event matrix for per-event missingness) and <code>pgrowth</c
 
 <dt id="arg-nerr">nerr<a class="anchor" aria-label="anchor" href="#arg-nerr"></a></dt>
 <dd><p>Number of days an erroneous date can take.</p></dd>
+
+
+<dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
+<dd><p>Index of the event that puts an individual in the line list,
+or <code>0</code> for the root. An unrecorded entry event must have happened by
+<code>tobs</code>, and the likelihood is divided by the probability that it has
+(see <code><a href="dot-cd_entry_lnorm.html">.cd_entry_lnorm()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

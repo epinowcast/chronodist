@@ -12,14 +12,16 @@ probability prob_error, in which case it is replaced by a uniformly
 drawn date between date_min and obs_time. Events after obs_time
 have not happened yet and are not recorded. Individuals whose root event
 is after obs_time, or who have no recorded date, are not in the line
-list."><meta property="og:description" content="Simulates true event dates on the delay trees of delays, then records
+list. With an entry event, only individuals whose entry event is on or
+before obs_time are in the line list."><meta property="og:description" content="Simulates true event dates on the delay trees of delays, then records
 them as chronofix does: each date that has happened by obs_time is
 missing with probability prop_missing and otherwise wrong with
 probability prob_error, in which case it is replaced by a uniformly
 drawn date between date_min and obs_time. Events after obs_time
 have not happened yet and are not recorded. Individuals whose root event
 is after obs_time, or who have no recorded date, are not in the line
-list."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+list. With an entry event, only individuals whose entry event is on or
+before obs_time are in the line list."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -77,7 +79,8 @@ probability <code>prob_error</code>, in which case it is replaced by a uniformly
 drawn date between <code>date_min</code> and <code>obs_time</code>. Events after <code>obs_time</code>
 have not happened yet and are not recorded. Individuals whose root event
 is after <code>obs_time</code>, or who have no recorded date, are not in the line
-list.</p>
+list. With an <code>entry</code> event, only individuals whose entry event is on or
+before <code>obs_time</code> are in the line list.</p>
     </div>
 
     <div class="section level2">
@@ -94,7 +97,8 @@ list.</p>
 <span>  prop_missing <span class="op">=</span> <span class="fl">0.2</span>,</span>
 <span>  prob_error <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  obs_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  date_min <span class="op">=</span> <span class="va">start</span></span>
+<span>  date_min <span class="op">=</span> <span class="va">start</span>,</span>
+<span>  entry <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -141,6 +145,12 @@ latest true date, giving a retrospective line list.</p></dd>
 <dt id="arg-date-min">date_min<a class="anchor" aria-label="anchor" href="#arg-date-min"></a></dt>
 <dd><p>Earliest date an erroneous date can take. Defaults to
 <code>start</code>.</p></dd>
+
+
+<dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
+<dd><p>Optional name of the event that puts an individual in the
+line list, such as hospital admission. It must be in every pathway.
+<code>NULL</code> uses the root event.</p></dd>
 
 </dl></div>
     <div class="section level2">
