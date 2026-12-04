@@ -9,6 +9,8 @@
 # Environment variables:
 #   CD_N     Number of cases (default 500), sampled within pathway.
 #   CD_WHICH "both" (default), "chronodist" or "chronofix".
+#   CD_MAXDELAY Maximum delay of the chronodist fit (default 60).
+#   CD_CHAINS   Number of chains (default 4).
 #
 # Run from the package root after data-raw/ebola-data.R:
 #   Rscript data-raw/ebola-benchmark.R
@@ -19,7 +21,8 @@ source(file.path("data-raw", "ebola-model.R"))
 
 n <- env_int("CD_N", 500L)
 which <- Sys.getenv("CD_WHICH", "both")
-chains <- 4L
+chains <- env_int("CD_CHAINS", 4L)
+max_delay <- env_int("CD_MAXDELAY", 60L)
 draws <- 500L
 seed <- 20161208
 
@@ -29,10 +32,12 @@ saveRDS(ebola, file.path(cache, "bench-sample.rds"))
 if (which %in% c("both", "chronodist")) {
   data <- as_epidist_chronodist_model(
     ebola, cd_delays(),
-    pathway = "pathway", max_delay = 60, real_time = FALSE, id = "row_id"
+    pathway = "pathway", max_delay = max_delay, real_time = FALSE,
+    id = "row_id"
   )
   fit <- cd_fit_timed(data, chains, warmup = 1000, sampling = draws, seed)
-  saveRDS(fit, file.path(cache, "bench-chronodist.rds"))
+  suffix <- if (max_delay == 60L) "" else paste0("-D", max_delay)
+  saveRDS(fit, file.path(cache, paste0("bench-chronodist", suffix, ".rds")))
   message("chronodist: ", paste(names(attr(fit, "cd_time")),
     round(attr(fit, "cd_time")), collapse = ", "
   ), " seconds")

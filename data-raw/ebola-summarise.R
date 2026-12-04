@@ -9,10 +9,14 @@ source(file.path("data-raw", "ebola-model.R"))
 
 cd <- readRDS(file.path(cache, "bench-chronodist.rds"))
 cf <- readRDS(file.path(cache, "bench-chronofix.rds"))
-rt <- list(
-  "real time" = readRDS(file.path(cache, "realtime-TRUE.rds")),
-  retrospective = readRDS(file.path(cache, "realtime-FALSE.rds"))
+rt_files <- c(
+  "real time" = "realtime-TRUE.rds",
+  "real time, missingness by event" = "realtime-event.rds",
+  retrospective = "realtime-FALSE.rds",
+  "final data" = "realtime-final.rds"
 )
+rt_files <- rt_files[file.exists(file.path(cache, rt_files))]
+rt <- lapply(rt_files, function(f) readRDS(file.path(cache, f)))
 data <- attr(cd, "cd_data")
 
 cd_d <- cd_draws(cd)
@@ -26,6 +30,15 @@ ess <- rbind(
   cbind(model = "chronodist", ess_table(cd_d), seconds = cd_time[["sample"]]),
   cbind(model = "chronofix", ess_table(cf_d), seconds = cf_time)
 )
+d30_file <- file.path(cache, "bench-chronodist-D30.rds")
+d30 <- NULL
+if (file.exists(d30_file)) {
+  d30 <- readRDS(d30_file)
+  ess <- rbind(ess, cbind(
+    model = "chronodist, D = 30, one chain", ess_table(cd_draws(d30)),
+    seconds = attr(d30, "cd_time")[["sample"]]
+  ))
+}
 ess$bulk_per_s <- ess$ess_bulk / ess$seconds
 ess$tail_per_s <- ess$ess_tail / ess$seconds
 
@@ -41,6 +54,29 @@ timing <- data.frame(stringsAsFactors = FALSE,
   ),
   divergent = c(attr(cd, "cd_divergent"), NA)
 )
+
+# Sampler diagnostics of the chronodist fits.
+nuts <- function(fit) {
+  np <- brms::nuts_params(fit)
+  val <- function(p) np$Value[np$Parameter == p]
+  return(data.frame(
+    stringsAsFactors = FALSE,
+    leapfrog_mean = mean(val("n_leapfrog__")),
+    leapfrog_max = max(val("n_leapfrog__")),
+    treedepth_max = max(val("treedepth__")),
+    stepsize_mean = mean(unique(val("stepsize__")))
+  ))
+}
+sampler <- cbind(model = "chronodist", nuts(cd))
+if (!is.null(d30)) {
+  lf <- attr(d30, "cd_leapfrog")
+  sampler <- rbind(sampler, cbind(
+    model = "chronodist, D = 30, one chain", nuts(d30)
+  ))
+  sampler$ms_per_gradient <- c(
+    NA, 1000 * attr(d30, "cd_time")[["sample"]] / lf[["total"]]
+  )
+}
 
 # Thinned draws for the figures.
 set.seed(20161208)
@@ -72,6 +108,39 @@ flags <- data.frame(stringsAsFactors = FALSE,
   estimate_cd = dates$estimate, estimate_cf = as.Date(cf_mode[key])
 )
 
+# Ratio of the mean onset to hospitalisation delay in each period to that in
+# July to September 2014.
+cov_file <- file.path(cache, "covariate.rds")
+covariate <- NULL
+if (file.exists(cov_file)) {
+  cov_fit <- readRDS(cov_file)
+  covariate <- tidybayes::gather_draws(
+    cov_fit, `b_muhosp_period.*`,
+    regex = TRUE
+  )
+  covariate <- data.frame(
+    stringsAsFactors = FALSE,
+    .draw = covariate$.draw,
+    period = sub("b_muhosp_period", "", covariate$.variable, fixed = TRUE),
+    ratio = exp(covariate$.value)
+  )
+  covariate$period <- c(
+    BeforeJul2014 = "Before Jul 2014", OctMDec2014 = "Oct-Dec 2014",
+    `2015` = "2015"
+  )[covariate$period]
+}
+
+# Recorded delays in the benchmark cases, to show how many exceed the
+# maximum delay.
+bench <- readRDS(file.path(cache, "bench-sample.rds"))
+gap <- function(a, b) as.numeric(bench[[b]] - bench[[a]])
+recorded_delays <- c(
+  gap("onset", "case_report"), gap("onset", "hospitalisation"),
+  gap("hospitalisation", "outcome_report"),
+  gap("onset", "outcome_report")[bench$pathway == "community-dead"]
+)
+recorded_delays <- recorded_delays[!is.na(recorded_delays)]
+
 rt_data <- attr(rt[[1]], "cd_data")
 meta <- list(
   n_all = nrow(readRDS(file.path(cache, "ebola-linelist.rds"))),
@@ -84,6 +153,10 @@ meta <- list(
   chronodist_version = Sys.getenv(
     "CD_VERSION", as.character(utils::packageVersion("chronodist"))
   ),
+  rt_n_patterns = nrow(rt[[1]]$data),
+  n_delays = length(recorded_delays),
+  n_delays_30 = sum(recorded_delays >= 30),
+  n_delays_60 = sum(recorded_delays >= 60),
   chronofix_version = as.character(utils::packageVersion("chronofix"))
 )
 
@@ -91,7 +164,8 @@ out <- file.path("inst", "extdata", "ebola-results.rds")
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 saveRDS(
   list(
-    timing = timing, ess = ess, draws = draws, flags = flags, meta = meta
+    timing = timing, ess = ess, draws = draws, flags = flags,
+    covariate = covariate, sampler = sampler, meta = meta
   ),
   out
 )

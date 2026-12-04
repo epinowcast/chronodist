@@ -98,10 +98,11 @@ cd_prior <- function() {
   ))
 }
 
-cd_epidist <- function(data, formula = cd_formula(), ...) {
+cd_epidist <- function(data, formula = cd_formula(), prior = cd_prior(),
+                       ...) {
   return(epidist::epidist(
     data = data, formula = formula, family = Gamma(link = "log"),
-    prior = cd_prior(), backend = "cmdstanr", ...
+    prior = prior, backend = "cmdstanr", ...
   ))
 }
 
@@ -120,7 +121,7 @@ cd_fit_timed <- function(data, chains, warmup, sampling, seed,
   cfit <- model$sample(
     data = unclass(standata), chains = chains, parallel_chains = 1,
     iter_warmup = warmup, iter_sampling = sampling, seed = seed,
-    refresh = 100
+    refresh = 100, save_warmup = TRUE
   )
   sampling_s <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   fit <- cd_epidist(data, formula, empty = TRUE)
@@ -132,6 +133,19 @@ cd_fit_timed <- function(data, chains, warmup, sampling, seed,
     chains = sum(cfit$time()$chains$total)
   )
   attr(fit, "cd_divergent") <- sum(cfit$diagnostic_summary()$num_divergent)
+  # Leapfrog steps over warmup and sampling give the time per gradient.
+  sdiag <- posterior::as_draws_df(
+    cfit$sampler_diagnostics(inc_warmup = TRUE)
+  )
+  post <- sdiag$.iteration > warmup
+  attr(fit, "cd_leapfrog") <- c(
+    total = sum(sdiag$n_leapfrog__),
+    warmup_mean = mean(sdiag$n_leapfrog__[!post]),
+    sampling_mean = mean(sdiag$n_leapfrog__[post]),
+    max = max(sdiag$n_leapfrog__[post]),
+    treedepth_max = max(sdiag$treedepth__[post])
+  )
+  attr(fit, "cd_chain_time") <- cfit$time()$chains
   return(fit)
 }
 
