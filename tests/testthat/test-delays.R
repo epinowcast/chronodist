@@ -55,6 +55,7 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
 })
 
 test_that("delay families come from epidist", {
+  skip_if_not_installed("flexsurv")
   d <- chronodist_delays(
     c("onset", "onset"), c("report", "hosp"),
     family = list(brms::exponential(), epidist::gengamma())

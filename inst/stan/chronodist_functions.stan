@@ -102,17 +102,32 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
     int k = pdelay[g, e];
     vector[n] msg;
     if (!has_child[e]) {
-      for (j in 1:n) {
-        int t = lo + j - 1;
-        real fc = chronodist_dcdf(cdf[k], tlim - t, D);
-        if (obs[e]) {
+      // A leaf's message is constant except within a delay of its recorded
+      // date or of the observation time, so only those points are computed.
+      if (obs[e]) {
+        msg = rep_vector(log_kept + log_err, n);
+        for (j in max(1, dates[e] - D + 2 - lo):min(n, dates[e] - lo + 1)) {
+          int t = lo + j - 1;
+          real fc = chronodist_dcdf(cdf[k], tlim - t, D);
           real fo = chronodist_dpmf(pmf[k], dates[e] - t, D);
           msg[j] = log_kept + log((1 - perror) * fo + p_err * fc + 1e-300);
-        } else if (real_time) {
-          msg[j] = log(pmiss * fc + 1 - fc + 1e-300);
-        } else {
-          msg[j] = 0;
         }
+        if (real_time) {
+          for (j in max(1, tlim - D + 3 - lo):n) {
+            int t = lo + j - 1;
+            real fc = chronodist_dcdf(cdf[k], tlim - t, D);
+            real fo = chronodist_dpmf(pmf[k], dates[e] - t, D);
+            msg[j] = log_kept + log((1 - perror) * fo + p_err * fc + 1e-300);
+          }
+        }
+      } else if (real_time) {
+        msg = rep_vector(log_miss, n);
+        for (j in max(1, tlim - D + 3 - lo):n) {
+          real fc = chronodist_dcdf(cdf[k], tlim - lo - j + 1, D);
+          msg[j] = log(pmiss * fc + 1 - fc + 1e-300);
+        }
+      } else {
+        msg = rep_vector(0, n);
       }
     } else {
       vector[n] bel = incoming[e];
@@ -126,13 +141,12 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
       }
       real m = max(bel);
       vector[n] b = exp(bel - m);
-      vector[n] conv = rep_vector(0, n);
-      for (d in 0:(D - 1)) {
-        if (d >= n) {
-          break;
-        }
-        conv[1:(n - d)] += pmf[k][d + 1] * b[(1 + d):n];
+      // conv[p] = sum_d pmf[d] * b[p + d], as one matrix-vector product
+      matrix[n, D] hank = rep_matrix(0, n, D);
+      for (d in 1:min(D, n)) {
+        hank[1:(n - d + 1), d] = b[d:n];
       }
+      vector[n] conv = hank * pmf[k];
       if (!sub_obs[e]) {
         for (j in 1:n) {
           conv[j] += exp(-m)
