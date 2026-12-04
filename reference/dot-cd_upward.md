@@ -30,8 +30,9 @@ Stan. The beliefs it returns are used to sample the true dates.
 - pars:
 
   A list with `pmf` (a list of draw by day matrices, one per delay),
-  `perror`, `pmiss` (`NULL` when not in real time) and `pgrowth` (`NULL`
-  without a growth prior).
+  `perror`, `pmiss` (`NULL` when not in real time; a vector of draws, or
+  a draw by event matrix for per-event missingness) and `pgrowth`
+  (`NULL` without a growth prior).
 
 - st:
 

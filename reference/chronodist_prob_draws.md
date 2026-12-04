@@ -28,7 +28,7 @@ chronodist_prob_draws(fit, newdata = NULL, ndraws = NULL)
 ## Value
 
 A data frame with columns `.draw`, `.row`, `perror` and, for a real-time
-fit, `pmiss`.
+fit, `pmiss` or one `pmiss<event>` column per event.
 
 ## See also
 

@@ -15,6 +15,7 @@ as_epidist_chronodist_model(
   date_min = NULL,
   max_delay = 30,
   real_time = TRUE,
+  pmiss_by_event = FALSE,
   primary = c("uniform", "expgrowth"),
   id = NULL
 )
@@ -60,6 +61,11 @@ as_epidist_chronodist_model(
   Logical. Whether to model unrecorded events as possibly not yet
   happened. See Details.
 
+- pmiss_by_event:
+
+  Logical. Whether each event has its own missingness probability rather
+  than one shared by every event. Real time only.
+
 - primary:
 
   The distribution of each primary event within its day, and the prior
@@ -88,6 +94,12 @@ either missing, with probability `pmiss`, or has not happened yet by
 list is assumed to include individuals whose root event (for example
 onset) has happened. With `real_time = FALSE` every unrecorded date is
 treated as missing at random, as in `chronofix`, and `pmiss` is dropped.
+
+By default one `pmiss` applies to every event. With
+`pmiss_by_event = TRUE` each event gets its own missingness probability,
+named `pmiss` followed by the lower case letters of the event name (for
+example `pmissonset` and `pmissdeath`). Each takes its own formula, such
+as `pmissdeath ~ site`.
 
 ## See also
 

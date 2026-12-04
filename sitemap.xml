@@ -28,6 +28,9 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_fit_data.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_get_dpar.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pmf.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pmiss_dpars.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pmiss_matrix.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pmiss_names.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_prep_row.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_r_family.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_replicate.html</loc></url>
@@ -36,6 +39,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_srow.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_functions.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_lpmf.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_pmiss.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_status.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_true_summary.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_upward.html</loc></url>
@@ -47,6 +51,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-gengamma_stacy.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-mode.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-rdelay.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-sim_per_event.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/index.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/simulate_chronodist.html</loc></url>

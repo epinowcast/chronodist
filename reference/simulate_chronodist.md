@@ -59,6 +59,8 @@ simulate_chronodist(
 - prop_missing, prob_error:
 
   Probability a date is missing, and that a recorded date is wrong.
+  `prop_missing` may also give one probability per event, named by event
+  or in the event order of `delays`.
 
 - obs_time:
 
