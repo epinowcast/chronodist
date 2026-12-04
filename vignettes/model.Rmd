@@ -38,7 +38,7 @@ Section \@ref(chronofix) lists where the two models are the same and where they 
 # Overview {#overview}
 
 ```{r schematic, echo = FALSE, fig.cap = "The model for one person. A: events are linked by delays on a tree with one root. B: each event has a true date, which is never observed directly. A recorded date can be correct or wrong, an event can be missing, and in real time an event can be unrecorded because it has not happened by the observation time.", out.width = "100%"}
-knitr::include_graphics("figures/model-schematic.svg")
+knitr::include_graphics(file.path("figures", "model-schematic.svg"))
 ```
 
 Figure \@ref(fig:schematic) shows the pieces of the model.
