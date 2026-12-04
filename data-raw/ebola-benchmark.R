@@ -39,7 +39,8 @@ if (which %in% c("both", "chronodist")) {
   suffix <- if (max_delay == 60L) "" else paste0("-D", max_delay)
   saveRDS(fit, file.path(cache, paste0("bench-chronodist", suffix, ".rds")))
   message("chronodist: ", paste(names(attr(fit, "cd_time")),
-    round(attr(fit, "cd_time")), collapse = ", "
+    round(attr(fit, "cd_time")),
+    collapse = ", "
   ), " seconds")
 }
 

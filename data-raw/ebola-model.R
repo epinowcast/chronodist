@@ -114,7 +114,8 @@ cd_fit_timed <- function(data, chains, warmup, sampling, seed,
   standata <- cd_epidist(data, formula, fn = brms::make_standata)
   t0 <- Sys.time()
   model <- cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(code), force_recompile = TRUE
+    cmdstanr::write_stan_file(code),
+    force_recompile = TRUE
   )
   compile <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   t0 <- Sys.time()
@@ -151,7 +152,8 @@ cd_fit_timed <- function(data, chains, warmup, sampling, seed,
 
 # chronofix-analysis's group-specific copy of each delay.
 cf_delay_map <- function() {
-  return(data.frame(stringsAsFactors = FALSE,
+  return(data.frame(
+    stringsAsFactors = FALSE,
     from = c(
       "onset", "onset", "onset", "onset", "onset", "onset",
       "hospitalisation", "onset", "hospitalisation"
@@ -188,7 +190,8 @@ cf_fit_timed <- function(ebola, steps, burnin, thin, chains, seed) {
   set.seed(seed)
   t0 <- Sys.time()
   samples <- chronofix::chronofix_mcmc(
-    cf_data, cf_delay_map(), hyper, control = control
+    cf_data, cf_delay_map(), hyper,
+    control = control
   )
   attr(samples, "cf_time") <- as.numeric(
     difftime(Sys.time(), t0, units = "secs")
@@ -212,11 +215,13 @@ cd_draws <- function(fit) {
   per_chain <- brms::ndraws(fit) / n_chain
   pe <- tidybayes::spread_draws(fit, b_perror_Intercept)
   out <- rbind(
-    data.frame(stringsAsFactors = FALSE,
+    data.frame(
+      stringsAsFactors = FALSE,
       .draw = dd$.draw, delay = dd$delay, pathway = dd$pathway,
       mean = dd$mean, sd = dd$sd
     ),
-    data.frame(stringsAsFactors = FALSE,
+    data.frame(
+      stringsAsFactors = FALSE,
       .draw = pe$.draw, delay = "error probability", pathway = "all",
       mean = stats::plogis(pe$b_perror_Intercept), sd = NA_real_
     )
@@ -234,12 +239,14 @@ cf_draws <- function(samples) {
   out <- lapply(seq_len(nrow(dm)), function(i) {
     m <- pars[, paste0("delay", i, "_mean")]
     shape <- pars[, paste0("delay", i, "_shape")]
-    return(data.frame(stringsAsFactors = FALSE,
+    return(data.frame(
+      stringsAsFactors = FALSE,
       .draw = seq_len(nrow(pars)), delay = paste(dm$from[i], "to", dm$to[i]),
       pathway = dm$group[i], mean = m, sd = m / sqrt(shape)
     ))
   })
-  out <- rbind(do.call(rbind, out), data.frame(stringsAsFactors = FALSE,
+  out <- rbind(do.call(rbind, out), data.frame(
+    stringsAsFactors = FALSE,
     .draw = seq_len(nrow(pars)), delay = "error probability",
     pathway = "all", mean = pars[, "prob_error"], sd = NA_real_
   ))
@@ -256,7 +263,8 @@ ess_table <- function(draws) {
       d$mean[order(d$.chain, d$.iteration)],
       ncol = length(unique(d$.chain))
     )
-    return(data.frame(stringsAsFactors = FALSE,
+    return(data.frame(
+      stringsAsFactors = FALSE,
       delay = d$delay[1], pathway = d$pathway[1],
       ess_bulk = posterior::ess_bulk(m), ess_tail = posterior::ess_tail(m),
       rhat = posterior::rhat(m)

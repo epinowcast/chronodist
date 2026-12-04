@@ -16,8 +16,10 @@ first <- do.call(pmin, c(unname(as.list(ebola[events])), na.rm = TRUE))
 # The reference period is the third quarter of 2014.
 ebola$period <- cut(
   first,
-  as.Date(c("2013-01-01", "2014-07-01", "2014-10-01", "2015-01-01",
-    "2016-01-01")),
+  as.Date(c(
+    "2013-01-01", "2014-07-01", "2014-10-01", "2015-01-01",
+    "2016-01-01"
+  )),
   labels = c("Before Jul 2014", "Jul-Sep 2014", "Oct-Dec 2014", "2015"),
   right = FALSE
 )
@@ -41,7 +43,8 @@ formula <- bf(
 period_coefs <- c("periodBeforeJul2014", "periodOctMDec2014", "period2015")
 period_prior <- do.call(c, lapply(period_coefs, function(coef) {
   return(prior_string(
-    "normal(0, 0.5)", class = "b", dpar = "muhosp", coef = coef
+    "normal(0, 0.5)",
+    class = "b", dpar = "muhosp", coef = coef
   ))
 }))
 start <- Sys.time()
