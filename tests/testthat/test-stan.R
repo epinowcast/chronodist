@@ -228,3 +228,36 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
     }
   }
 })
+
+test_that("the Stan likelihood matches R with per-event missingness", {
+  toy <- toy_structure()
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  fns <- stan_fns(data)
+  nerr <- 30L
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D, n = 1)
+  pars$pmiss <- toy_pmiss_event(1)[, match(toy$st$events, ev), drop = FALSE]
+  for (case in names(toy_cases())) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(toy$st$events, ev)]
+    up <- chronodist:::.cd_upward(
+      dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr
+    )
+    sd <- dates
+    sd[is.na(sd)] <- -100000L
+    ll_stan <- fns$chronodist_ll(
+      sd, 1L, x$tobs, 0L, 1L,
+      lapply(pars$pmf, function(m) m[1, ]),
+      pars$perror, pars$pmiss[1, ], 0, 0L,
+      rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+      rows(toy$st$order),
+      toy$st$depth, D, log(nerr)
+    )
+    expect_equal(ll_stan, up$loglik, tolerance = 1e-6, label = case)
+  }
+})
