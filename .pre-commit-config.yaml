@@ -26,6 +26,7 @@ repos:
     hooks:
     -   id: check-added-large-files
         args: ['--maxkb=200']
+        exclude: '^vignettes/articles/ebola-results\.rds$'
     -   id: end-of-file-fixer
 -   repo: local
     hooks:
@@ -34,6 +35,8 @@ repos:
         entry: Cannot commit .Rhistory, .RData, .Rds or .rds.
         language: fail
         files: '\.Rhistory|\.RData|\.Rds|\.rds$'
+        # Precomputed results for the Ebola case study article.
+        exclude: '^vignettes/articles/ebola-results\.rds$'
 -   repo: meta
     hooks:
     -   id: check-hooks-apply
