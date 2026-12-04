@@ -233,3 +233,95 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
   expect_identical(grid[which.max(with_entry)], 6)
   expect_lt(grid[which.max(without)], 6)
 })
+
+test_that("latent outcome pathways match brute-force enumeration", {
+  toy <- toy_branch_structure()
+  st <- toy$st
+  # dead first, so prob is the probability of dying
+  bg <- match(c("dead", "alive"), st$pathways)
+  D <- 4L
+  nerr <- 20L
+  win <- 9L
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D)
+  pars$prob <- c(0.3, 0.6)
+  cases <- toy_cases()
+  for (entry in c(0L, match("hosp", st$events))) {
+    for (case in names(cases)) {
+      x <- cases[[case]]
+      dates <- x$dates[match(st$events, ev)]
+      death_known <- !is.na(dates[st$events == "death"])
+      branches <- if (death_known) 1L else 1:3
+      for (branch in branches) {
+        ll <- chronodist:::.cd_loglik(
+          dates, bg[1], branch, bg, x$tobs, x$tobs, win, pars, st, D, nerr,
+          entry = entry
+        )
+        for (s in 1:2) {
+          bf <- brute_branch_loglik(
+            dates, branch, bg, x$tobs, x$tobs, win, pars, st, D, nerr,
+            s = s, entry = entry
+          )
+          expect_equal(ll[s], bf, tolerance = 1e-8,
+            label = paste(case, branch, entry, s)
+          )
+        }
+      }
+    }
+  }
+  # a known pathway outside the branches has no branch term
+  x <- cases$hosp_missing
+  dates <- x$dates[match(st$events, ev)]
+  ll <- chronodist:::.cd_loglik(
+    dates, bg[1], 0L, bg, x$tobs, x$tobs, win, pars, st, D, nerr
+  )
+  up <- chronodist:::.cd_upward(
+    dates, bg[1], x$tobs, x$tobs, win, pars, st, D, nerr
+  )
+  expect_equal(ll, up$loglik)
+})
+
+test_that("the likelihood recovers the branch probability", {
+  set.seed(6)
+  delays <- chronodist_delays(
+    c("onset", "hosp"), c("hosp", "death"),
+    pathway = list(c("alive", "dead"), "dead")
+  )
+  obs_time <- as.Date("2025-02-10")
+  sim <- simulate_chronodist(
+    300, delays, mean = c(3, 6), sd = c(1.5, 3),
+    start = as.Date("2025-01-01"), end = obs_time,
+    pathway_probs = c(alive = 0.7, dead = 0.3), prop_missing = 0.1,
+    prob_error = 0.01, obs_time = obs_time, branches = c("dead", "alive")
+  )
+  d <- as_epidist_chronodist_model(
+    sim$observed, delays, pathway = "pathway", obs_time = obs_time,
+    max_delay = 15, branches = c("dead", "alive")
+  )
+  expect_true(any(d$cd_branch == 3L))
+  st <- attr(d, "structure")
+  bg <- match(c("dead", "alive"), st$pathways)
+  D <- 15L
+  pmf_of <- function(mean, sd) {
+    cv2 <- (sd / mean)^2
+    chronodist:::.cd_pmf(
+      "lognormal", list(log(mean) - log(1 + cv2) / 2, sqrt(log(1 + cv2))), D
+    )
+  }
+  pmf <- list(pmf_of(3, 1.5), pmf_of(6, 3))
+  cols <- paste0("cd_d", seq_along(st$events))
+  total_ll <- function(prob) {
+    pars <- list(pmf = pmf, perror = 0.01, pmiss = 0.1, prob = prob)
+    sum(vapply(seq_len(nrow(d)), function(i) {
+      dates <- unlist(d[i, cols], use.names = FALSE)
+      dates[dates == -100000L] <- NA
+      chronodist:::.cd_loglik(
+        dates, d$cd_pathway[i], d$cd_branch[i], bg, d$cd_tobs[i], 0L, 1L,
+        pars, st, D, attr(d, "n_err_days")
+      )
+    }, numeric(1)))
+  }
+  grid <- c(0.1, 0.2, 0.3, 0.4, 0.5)
+  ll <- vapply(grid, total_ll, numeric(1))
+  expect_identical(grid[which.max(ll)], 0.3)
+})

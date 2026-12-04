@@ -327,3 +327,67 @@ test_that("the Stan likelihood matches R with an entry event", {
     }
   }
 })
+
+test_that("the generated lpmf matches R with latent outcome pathways", {
+  toy <- toy_branch_structure()
+  st <- toy$st
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA), grp = NA
+  )
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays, pathway = "grp", max_delay = D,
+    branches = c("dead", "alive")
+  )
+  code <- paste(
+    "functions {",
+    primarycensored::pcd_load_stan_functions(cpp = FALSE),
+    chronodist:::.cd_stan_functions(),
+    chronodist:::.cd_stan_lpmf(data),
+    "}",
+    sep = "\n"
+  )
+  fns <- cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code), compile_standalone = TRUE
+  )$functions
+  bg <- match(c("dead", "alive"), st$pathways)
+  pars <- toy_pars(D, n = 1)
+  pars$prob <- 0.3
+  ev <- c("onset", "report", "hosp", "death")
+  x <- list(
+    toy_cases()$all_observed, toy_cases()$only_report,
+    toy_cases()$death_truncated
+  )
+  branch <- c(1L, 3L, 2L)
+  dates <- lapply(x, function(r) r$dates[match(st$events, ev)])
+  stan_dates <- lapply(seq_along(st$events), function(e) {
+    vapply(dates, function(d) {
+      if (is.na(d[e])) -100000L else d[e]
+    }, integer(1))
+  })
+  tobs <- vapply(x, `[[`, integer(1), "tobs")
+  win <- 10L
+  for (entry in c(0L, match("hosp", st$events))) {
+    expected <- sum(vapply(seq_along(x), function(i) {
+      chronodist:::.cd_loglik(
+        dates[[i]], bg[1], branch[i], bg, tobs[i], 0L, win, pars, st, D,
+        30L, entry = entry
+      )
+    }, numeric(1)))
+    args <- c(
+      list(rep(1L, 3)),
+      lapply(c(0.8, 0.5, 2, 2, 2.5, 1.5), rep, 3),
+      list(rep(pars$perror, 3), rep(pars$pmiss, 3), rep(pars$prob, 3)),
+      list(rep(bg[1], 3), tobs, rep(0L, 3), rep(win, 3)),
+      stan_dates,
+      list(
+        rep(1L, 3), branch, rep(1, 3),
+        rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
+        st$depth, 1L, D, log(30), entry, bg, numeric(0)
+      )
+    )
+    lp <- do.call(fns$chronodist_lpmf, args)
+    expect_equal(lp, expected, tolerance = 1e-6, label = paste(entry))
+  }
+})

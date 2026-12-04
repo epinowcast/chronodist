@@ -93,6 +93,41 @@ brute_entry_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
   return(log(sum(w * vapply(u, function(x) sum(p[total <= x]), numeric(1)))))
 }
 
+# Brute-force likelihood with a latent outcome pathway: branch 1 or 2 is a
+# known branch `bg[branch]`, branch 3 is a mixture over both with
+# probability `pars$prob` of the first. With an entry event the
+# normalisation is the mixture of each branch's probability of entry.
+brute_branch_loglik <- function(dates, branch, bg, tobs, tref, win, pars, st,
+                                D, nerr, s = 1, entry = 0L) {
+  lnorm <- vapply(bg, function(g) {
+    if (entry > 0L) brute_entry_lnorm(g, entry, pars, st, D, win, s) else 0
+  }, numeric(1))
+  num <- vapply(seq_along(bg), function(b) {
+    if (branch %in% c(1L, 2L) && b != branch) {
+      return(-Inf)
+    }
+    brute_loglik(
+      dates, bg[b], tobs, tref, win, pars, st, D, nerr, s = s, entry = entry
+    ) + lnorm[b]
+  }, numeric(1))
+  p <- pars$prob[s]
+  lw <- c(log(p), log1p(-p))
+  lse <- function(x) max(x) + log(sum(exp(x - max(x))))
+  lse(lw + num) - lse(lw + lnorm)
+}
+
+# Two pathways sharing onset, report and hosp; only "dead" has a death.
+toy_branch_structure <- function() {
+  delays <- chronodist:::chronodist_delays(
+    from = c("onset", "onset", "hosp"),
+    to = c("report", "hosp", "death"),
+    pathway = list(c("alive", "dead"), c("alive", "dead"), "dead"),
+    family = c("lognormal", "gamma", "weibull"),
+    name = c("a", "oh", "hd")
+  )
+  list(delays = delays, st = chronodist:::.delay_structure(delays))
+}
+
 toy_structure <- function() {
   delays <- chronodist_delays(
     from = c("onset", "onset", "hosp"),

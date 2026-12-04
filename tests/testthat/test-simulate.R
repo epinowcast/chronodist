@@ -49,3 +49,18 @@ test_that("simulate_chronodist() keeps only those entered by obs_time", {
     "entry"
   )
 })
+
+test_that("simulate_chronodist() hides outcome branches", {
+  set.seed(7)
+  delays <- chronodist_delays(
+    c("onset", "hosp"), c("hosp", "death"),
+    pathway = list(c("alive", "dead"), "dead")
+  )
+  sim <- simulate_chronodist(
+    200, delays, mean = c(3, 6), sd = c(1.5, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
+    branches = c("dead", "alive")
+  )
+  expect_true(all(is.na(sim$observed$pathway)))
+  expect_true(all(sim$true$pathway %in% c("alive", "dead")))
+})

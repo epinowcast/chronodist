@@ -163,3 +163,51 @@ test_that("an entry event sets the root window and is checked", {
     "every pathway"
   )
 })
+
+test_that("branches resolve outcome pathways from recorded dates", {
+  delays <- chronodist_delays(
+    c("onset", "onset", "hosp"), c("hosp", "report", "death"),
+    pathway = list(c("alive", "dead", "comm"), c("alive", "dead", "comm"),
+                   "dead")
+  )
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03", NA)),
+    hosp = as.Date(c("2025-01-03", "2025-01-04", NA, "2025-01-05")),
+    report = as.Date(NA),
+    death = as.Date(c("2025-01-08", NA, NA, NA)),
+    grp = c(NA, NA, "comm", "alive")
+  )
+  d <- as_epidist_chronodist_model(
+    ll, delays, pathway = "grp", obs_time = as.Date("2025-01-10"),
+    branches = c("dead", "alive")
+  )
+  st <- attr(d, "structure")
+  # death recorded fixes the dead branch; otherwise unresolved; comm is not
+  # a branch; a given branch is kept
+  expect_identical(d$cd_branch, c(1L, 3L, 0L, 2L))
+  expect_identical(
+    st$pathways[d$cd_pathway], c("dead", "dead", "comm", "alive")
+  )
+  expect_identical(attr(d, "branches"), c("dead", "alive"))
+  spec <- chronodist:::.cd_dpar_spec(d)
+  expect_true("prob" %in% spec$dpars)
+  expect_identical(spec$links[spec$dpars == "prob"], "logit")
+  expect_identical(spec$ub[spec$dpars == "prob"], 1)
+  prior <- epidist::epidist_model_prior(d, NULL)
+  expect_true("prob" %in% prior$dpar)
+  plain <- as_epidist_chronodist_model(
+    ll[3, ], delays, pathway = "grp", obs_time = as.Date("2025-01-10")
+  )
+  expect_identical(plain$cd_branch, 0L)
+  expect_false("prob" %in% chronodist:::.cd_dpar_spec(plain)$dpars)
+  expect_error(
+    as_epidist_chronodist_model(
+      ll, delays, pathway = "grp", branches = c("dead", "gone")
+    ),
+    "branches"
+  )
+  expect_error(
+    as_epidist_chronodist_model(ll, delays, pathway = "grp"),
+    "not in"
+  )
+})
