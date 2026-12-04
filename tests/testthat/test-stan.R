@@ -90,3 +90,74 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   up$loglik <- 3 * up$loglik
   expect_equal(lp, up$loglik, tolerance = 1e-6)
 })
+
+test_that("the Stan likelihood matches R on deep trees and wide grids", {
+  # A chain of inner nodes and dates far apart, so most of each grid is
+  # away from any recorded date and only the message baselines apply there.
+  delays <- chronodist_delays(
+    from = c("onset", "onset", "hosp", "icu"),
+    to = c("report", "hosp", "icu", "death"),
+    family = c("lognormal", "gamma", "weibull", "lognormal"),
+    name = c("a", "oh", "hi", "id")
+  )
+  st <- chronodist:::.delay_structure(delays)
+  code <- paste(
+    "functions {",
+    primarycensored::pcd_load_stan_functions(cpp = FALSE),
+    chronodist:::.cd_stan_functions(),
+    "}",
+    sep = "\n"
+  )
+  mod <- cmdstanr::cmdstan_model(cmdstanr::write_stan_file(code),
+    force_recompile = FALSE, compile_standalone = TRUE
+  )
+  fns <- mod$functions
+  D <- 12L
+  pmf <- list(
+    chronodist:::.cd_pmf("lognormal", list(0.8, 0.5), D),
+    chronodist:::.cd_pmf("gamma", list(2, 1), D),
+    chronodist:::.cd_pmf("weibull", list(1.5, 4), D),
+    chronodist:::.cd_pmf("lognormal", list(1.2, 0.6), D)
+  )
+  ev <- c("onset", "report", "hosp", "icu", "death")
+  cases <- list(
+    all = c(0L, 3L, 4L, 8L, 15L),
+    icu_inner_only = c(0L, 40L, NA, 10L, 18L),
+    no_inner = c(0L, 2L, NA, NA, 30L),
+    death_only = c(NA, NA, NA, NA, 0L),
+    hosp_only = c(NA, 1L, 0L, NA, NA),
+    far_error = c(0L, 60L, 2L, NA, NA)
+  )
+  nerr <- 90L
+  # Real time with tobs within the grid only: elsewhere the Stan likelihood
+  # drops paths that leave the grid, unlike the R one.
+  for (rt in TRUE) {
+    for (growth in c(FALSE, TRUE)) {
+      pars <- list(
+        pmf = pmf, perror = 0.1, pmiss = if (rt) 0.2 else NULL,
+        pgrowth = if (growth) 0.05 else NULL
+      )
+      for (case in names(cases)) {
+        dates <- cases[[case]][match(st$events, ev)]
+        tobs <- max(dates, na.rm = TRUE) + if (rt) 3L else 100L
+        win <- if (growth) 80L else 1L
+        tref <- if (growth) tobs else 0L
+        up <- chronodist:::.cd_upward(
+          dates, 1L, tobs, tref, win, pars, st, D, nerr
+        )
+        sd <- dates
+        sd[is.na(sd)] <- -100000L
+        ll_stan <- fns$chronodist_ll(
+          sd, 1L, tobs, tref, win, lapply(pmf, function(m) m[1, ]),
+          pars$perror, if (rt) pars$pmiss else -1,
+          if (growth) pars$pgrowth else 0, as.integer(growth),
+          rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
+          st$depth, D, log(nerr)
+        )
+        expect_equal(ll_stan, up$loglik, tolerance = 1e-6,
+          label = paste(case, rt, growth)
+        )
+      }
+    }
+  }
+})
