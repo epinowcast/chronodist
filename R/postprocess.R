@@ -114,7 +114,10 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
 #'   time (`p_happened`), the posterior mode and 95% interval of the true
-#'   date, and a `status`.
+#'   date, and a `status`. In a real-time fit the true date of an
+#'   unrecorded event is summarised over the draws in which it has happened
+#'   by the observation time, so an imputed date is never after it. It is
+#'   `NA` if the event has not happened in any draw.
 #' @family postprocess
 #' @export
 chronodist_dates <- function(fit, data, ndraws = 100,
@@ -151,17 +154,14 @@ chronodist_dates <- function(fit, data, ndraws = 100,
       recorded = as.Date(anchor + dates[ev]),
       p_error = colMeans(smp$error[, ev, drop = FALSE]),
       p_happened = colMeans(true_ev <= tobs_abs),
-      estimate = as.Date(anchor + apply(true_ev, 2, .mode)),
-      lower = as.Date(anchor + apply(true_ev, 2,
-        stats::quantile, 0.025,
-        type = 1
-      )),
-      upper = as.Date(anchor + apply(true_ev, 2,
-        stats::quantile, 0.975,
-        type = 1
-      )),
       stringsAsFactors = FALSE
     )
+    summ <- .cd_true_summary(
+      true_ev, is.na(dates[ev]), tobs_abs, isTRUE(info$real_time)
+    )
+    out[[i]]$estimate <- as.Date(anchor + summ$estimate)
+    out[[i]]$lower <- as.Date(anchor + summ$lower)
+    out[[i]]$upper <- as.Date(anchor + summ$upper)
   }
   out <- do.call(rbind, out)
   rownames(out) <- NULL
@@ -215,6 +215,39 @@ chronodist_linelist <- function(dates) {
     out[[paste0(e, "_status")]] <- d$status[m]
   }
   out$.row <- NULL
+  return(out)
+}
+
+#' Posterior mode and 95% interval of each event's true date
+#'
+#' For an unrecorded event in a real-time fit the summary is over the draws
+#' in which the event has happened by the observation time, as that is the
+#' date a missing event would be imputed with.
+#' @param true_ev Matrix of true date draws, draws by events.
+#' @param unrecorded Logical, whether each event is unrecorded.
+#' @param tobs Observation time on the same scale as `true_ev`.
+#' @param real_time Logical, whether the fit is in real time.
+#' @return A list of numeric vectors `estimate`, `lower` and `upper`.
+#' @keywords internal
+.cd_true_summary <- function(true_ev, unrecorded, tobs, real_time) {
+  n_ev <- ncol(true_ev)
+  out <- list(
+    estimate = rep(NA_real_, n_ev), lower = rep(NA_real_, n_ev),
+    upper = rep(NA_real_, n_ev)
+  )
+  for (e in seq_len(n_ev)) {
+    x <- true_ev[, e]
+    if (real_time && unrecorded[e]) {
+      x <- x[x <= tobs]
+    }
+    if (length(x) == 0) {
+      next
+    }
+    out$estimate[e] <- .mode(x)
+    qs <- stats::quantile(x, c(0.025, 0.975), type = 1, names = FALSE)
+    out$lower[e] <- qs[1]
+    out$upper[e] <- qs[2]
+  }
   return(out)
 }
 
