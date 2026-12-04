@@ -10,6 +10,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/chronodist-model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/chronodist-package.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/chronodist-predict.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/chronodist_dates.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/chronodist_delays.html</loc></url>
@@ -23,7 +24,10 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_fit_data.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_get_dpar.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pmf.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_prep_row.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_r_family.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_replicate.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_row_pars.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_sample.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_srow.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_functions.html</loc></url>
