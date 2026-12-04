@@ -1,0 +1,51 @@
+# Upward pass of the `chronodist` likelihood for one individual
+
+An R version of the Stan likelihood on an extended daily grid,
+vectorised over draws. Every node, leaves included, is convolved on the
+grid, which makes it an independent check of the closed forms used in
+Stan. The beliefs it returns are used to sample the true dates.
+
+## Usage
+
+``` r
+.cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr)
+```
+
+## Arguments
+
+- dates:
+
+  Integer vector of recorded dates relative to the anchor, `NA` where
+  unrecorded.
+
+- g:
+
+  Group index.
+
+- tobs, tref, win:
+
+  Observation time, growth reference time and root window, as in the
+  prepared data.
+
+- pars:
+
+  A list with `pmf` (a list of draw by day matrices, one per delay),
+  `perror`, `pmiss` (`NULL` when not in real time) and `pgrowth` (`NULL`
+  without a growth prior).
+
+- st:
+
+  The tree structure from
+  [`.delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-delay_structure.md).
+
+- D:
+
+  Maximum delay.
+
+- nerr:
+
+  Number of days an erroneous date can take.
+
+## Value
+
+A list with the log-likelihood per draw, the grid and the beliefs.

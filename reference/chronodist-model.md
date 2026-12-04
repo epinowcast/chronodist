@@ -1,0 +1,26 @@
+# The `chronodist` model as an `epidist` model type
+
+`chronodist` registers a model for line lists with several event dates
+per individual as an
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+model type. The model follows `chronofix`. True event dates are linked
+by delays on a tree. A recorded date is wrong with probability `perror`,
+in which case it is uniform over the possible dates. Dates may be
+missing. Rather than sampling the true dates and error indicators, the
+likelihood sums over them on a daily grid, so the model can be fitted by
+`brms` with Hamiltonian Monte Carlo.
+
+## Details
+
+The distributional parameters are, for each delay, its location and
+second parameter (see
+[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)),
+`perror` (logit link), `pmiss` (logit link, real-time fits only) and
+`pgrowth` (identity link, with `primary = "expgrowth"`). Each takes a
+`brms` formula, for example
+`brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
+
+Every delay is discretised to daily dates with the double censored
+distributions of `primarycensored`, truncated at `max_delay`. Chaining
+daily distributions through an unrecorded intermediate event ignores the
+time within that day, which is an approximation.

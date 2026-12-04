@@ -1,0 +1,53 @@
+# Reconstruct the true dates of each individual
+
+For each posterior draw, samples each individual's true event dates and
+whether each recorded date is wrong, given the delays, error and
+missingness probabilities of that draw. This gives the same outputs as
+`chronofix`: the posterior probability that each recorded date is wrong
+and a posterior for every true date, including those that are missing or
+wrong. In a real-time fit it also gives the probability that an
+unrecorded event has already happened.
+
+## Usage
+
+``` r
+chronodist_dates(fit, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
+```
+
+## Arguments
+
+- fit:
+
+  A fit from
+  [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+  with an `epidist_chronodist_model`.
+
+- data:
+
+  The `epidist_chronodist_model` the model was fitted to, with one row
+  per individual.
+
+- ndraws:
+
+  Number of posterior draws to use.
+
+- thresholds:
+
+  Posterior error probabilities above which a recorded date is a
+  possible, likely and highly likely error, as in `chronofix`.
+
+## Value
+
+A data frame with one row per individual and event in their group,
+giving the recorded date, the posterior probability it is wrong
+(`p_error`), the probability the event has happened by the observation
+time (`p_happened`), the posterior mode and 95% interval of the true
+date, and a `status`.
+
+## See also
+
+Other postprocess:
+[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
+[`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
+[`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),
+[`summarise_draws_by()`](https://samabbott.co.uk/chronodist/reference/summarise_draws_by.md)
