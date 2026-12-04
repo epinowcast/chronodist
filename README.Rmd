@@ -42,12 +42,14 @@ delays <- chronodist_delays(
   family = "gamma"
 )
 sim <- simulate_chronodist(
-  200, delays, mean = c(4, 6, 10), sd = c(2, 3, 5),
+  200, delays,
+  mean = c(4, 6, 10), sd = c(2, 3, 5),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-31")
 )
 data <- as_epidist_chronodist_model(sim$observed, delays)
 fit <- epidist(
-  data, family = Gamma(link = "log"), backend = "cmdstanr"
+  data,
+  family = Gamma(link = "log"), backend = "cmdstanr"
 )
 chronodist_delay_draws(fit)
 dates <- chronodist_dates(fit, data)
@@ -61,7 +63,7 @@ chronodist_linelist(dates)
 Install the development version from GitHub with the [`pak` package](https://pak.r-lib.org/):
 
 ```{r, eval = FALSE}
-pak::pak("seabbs/chronodist")
+pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
 ```
 
 </details>

@@ -75,7 +75,8 @@ p <- ggplot() +
     colour = err, stroke = 1.8
   ) +
   annotate(
-    "text", x = 1, y = 1.3, label = "chronodist",
+    "text",
+    x = 1, y = 1.3, label = "chronodist",
     colour = dark, size = 15, family = "sans"
   ) +
   geom_polygon(

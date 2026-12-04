@@ -88,7 +88,7 @@ test_that("as_chronodist_delays() shares delays across chronofix groups", {
 
 test_that("gengamma delays can be post-processed", {
   skip_if_not_installed("flexsurv")
-  fam <- chronodist:::.cd_r_family("gengamma")
+  fam <- .cd_r_family("gengamma")
   mu <- 1.2
   sigma <- 0.6
   Q <- 0.8
@@ -98,7 +98,7 @@ test_that("gengamma delays can be post-processed", {
   expect_equal(fam$mean(mu, sigma, Q), m1, tolerance = 1e-6)
   expect_equal(fam$sd(mu, sigma, Q), sqrt(m2 - m1^2), tolerance = 1e-6)
   D <- 12L
-  pmf <- chronodist:::.cd_pmf("gengamma", list(mu, sigma, Q), D)
+  pmf <- .cd_pmf("gengamma", list(mu, sigma, Q), D)
   ref <- primarycensored::dpcens(
     0:(D - 1), flexsurv::pgengamma,
     pwindow = 1, swindow = 1, L = 0, D = D,
