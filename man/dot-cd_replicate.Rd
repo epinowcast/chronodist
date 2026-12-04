@@ -4,7 +4,20 @@
 \alias{.cd_replicate}
 \title{Replicate the recorded dates of one individual}
 \usage{
-.cd_replicate(dates, g, tobs, tref, win, pars, st, D, nerr, err_end = tobs)
+.cd_replicate(
+  dates,
+  g,
+  tobs,
+  tref,
+  win,
+  pars,
+  st,
+  D,
+  nerr,
+  err_end = tobs,
+  entry = 0L,
+  max_tries = 100L
+)
 }
 \arguments{
 \item{dates}{Integer vector of recorded dates relative to the anchor,
@@ -29,6 +42,14 @@ draws, or a draw by event matrix for per-event missingness) and \code{pgrowth}
 \item{err_end}{Last day, relative to the anchor, an erroneous date can
 take. Defaults to \code{tobs}, which is only right when \code{tobs} is not
 capped (see \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}).}
+
+\item{entry}{Index of the event that puts an individual in the line list,
+or \code{0} for the root. An unrecorded entry event must have happened by
+\code{tobs}, and the likelihood is divided by the probability that it has
+(see \code{\link[=.cd_entry_lnorm]{.cd_entry_lnorm()}}).}
+
+\item{max_tries}{Maximum number of times a draw is redrawn so that its
+entry event is by the observation time. Draws still after it are kept.}
 }
 \value{
 A draw by event matrix of replicated recorded dates relative to
@@ -39,6 +60,8 @@ Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability \code{1 - pmiss}. A recorded date is
 wrong with probability \code{perror}, in which case it is uniform over the
-\code{nerr} days ending at \code{err_end}.
+\code{nerr} days ending at \code{err_end}. With an \code{entry} event, draws whose entry
+event is after the observation time are redrawn, up to \code{max_tries}
+times, so that every replicate is in the line list.
 }
 \keyword{internal}
