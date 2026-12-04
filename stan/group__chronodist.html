@@ -126,11 +126,11 @@ Functions</h2></td></tr>
 <tr class="separator:gadc7dbe4a2fec38a49fcb161aebcb383d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gac864a4f3c48ca666bcc293c3049f5103" id="r_gac864a4f3c48ca666bcc293c3049f5103"><td class="memItemLeft" align="right" valign="top">vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gac864a4f3c48ca666bcc293c3049f5103">chronodist_root_prior</a> (int n, int lo, int tref, int win, real pgrowth, int growth)</td></tr>
 <tr class="separator:gac864a4f3c48ca666bcc293c3049f5103"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ga7e67a5b19e75af8f5a271b131c6a8d42" id="r_ga7e67a5b19e75af8f5a271b131c6a8d42"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga7e67a5b19e75af8f5a271b131c6a8d42">chronodist_ll</a> (array[] int dates, int g, int tobs, int tref, int win, array[] vector pmf, real perror, real pmiss, real pgrowth, int growth, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, int D, real log_nerr)</td></tr>
-<tr class="separator:ga7e67a5b19e75af8f5a271b131c6a8d42"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga57a2f2dd43e839a127a687d90e47e734" id="r_ga57a2f2dd43e839a127a687d90e47e734"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga57a2f2dd43e839a127a687d90e47e734">chronodist_ll</a> (array[] int dates, int g, int tobs, int tref, int win, array[] vector pmf, real perror, vector pmiss, real pgrowth, int growth, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, int D, real log_nerr)</td></tr>
+<tr class="separator:ga57a2f2dd43e839a127a687d90e47e734"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Description</h2>
-<p>One individual's recorded event dates are explained by true dates on a tree of delays. A recorded date is correct with probability 1 - perror and otherwise uniform over the <code>nerr</code> days a date can take. In real time (pmiss &gt;= 0) a recorded event must have happened by the observation time and is recorded with probability 1 - pmiss; an unrecorded event is missing or has not happened yet. With pmiss &lt; 0 unrecorded events are missing at random, as in chronofix.</p>
+<p>One individual's recorded event dates are explained by true dates on a tree of delays. A recorded date is correct with probability 1 - perror and otherwise uniform over the <code>nerr</code> days a date can take. In real time (pmiss &gt;= 0) a recorded event must have happened by the observation time and is recorded with probability 1 - pmiss, which may differ by event; an unrecorded event is missing or has not happened yet. With pmiss &lt; 0 unrecorded events are missing at random, as in chronofix.</p>
 <p>The true dates are summed out on a daily grid by passing messages from the leaves of the tree to its root. Dates are relative to the earliest recorded date and -100000 marks a missing one.</p>
 <p>Sources:</p><ul>
 <li>The observation model (true dates on a tree of delays, a recorded date that is correct or uniformly wrong, missing dates) is that of chronofix by Ed Knock and Rebecca Nash (MIT licence, <a href="https://github.com/epic-ic/chronofix">https://github.com/epic-ic/chronofix</a>). chronofix samples the true dates and error indicators by MCMC. Here they are summed out instead, and real-time truncation (pmiss &gt;= 0) is new.</li>
@@ -177,7 +177,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="344,5,484,31"/>
 <area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="148,5,296,31"/>
 <area shape="poly" title=" " alt="" coords="329,21,296,21,296,16,329,16"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -231,7 +231,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="505,70,473,70,473,65,505,65"/>
 <area shape="rect" href="group__chronodist.html#ga600393e0152581ffecccff19fec9d9da" title=" " alt="" coords="151,55,292,80"/>
 <area shape="poly" title=" " alt="" coords="517,87,473,95,408,100,344,95,275,84,276,78,344,90,408,95,472,90,516,82"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,31,100,56"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,31,100,56"/>
 <area shape="poly" title=" " alt="" coords="133,34,100,39,100,34,132,29"/>
 <area shape="poly" title=" " alt="" coords="328,70,293,70,293,65,328,65"/>
 <area shape="poly" title=" " alt="" coords="135,58,100,53,100,48,136,53"/>
@@ -285,7 +285,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="497,21,466,21,466,16,497,16"/>
 <area shape="rect" href="group__chronodist.html#ga600393e0152581ffecccff19fec9d9da" title=" " alt="" coords="148,5,289,31"/>
 <area shape="poly" title=" " alt="" coords="322,21,289,21,289,16,322,16"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -363,7 +363,7 @@ Here is the caller graph for this function:</div>
 <div class="center"><img src="group__chronodist_gac416f0b0d2454a7962b093d0f4ec6ec3_icgraph.png" border="0" usemap="#agroup__chronodist_gac416f0b0d2454a7962b093d0f4ec6ec3_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gac416f0b0d2454a7962b093d0f4ec6ec3_icgraph" id="agroup__chronodist_gac416f0b0d2454a7962b093d0f4ec6ec3_icgraph">
 <area shape="rect" title=" " alt="" coords="148,5,288,31"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -430,7 +430,7 @@ Here is the caller graph for this function:</div>
 <div class="center"><img src="group__chronodist_ga1c60c6e420760606e426ae21e3e65c3f_icgraph.png" border="0" usemap="#agroup__chronodist_ga1c60c6e420760606e426ae21e3e65c3f_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga1c60c6e420760606e426ae21e3e65c3f_icgraph" id="agroup__chronodist_ga1c60c6e420760606e426ae21e3e65c3f_icgraph">
 <area shape="rect" title=" " alt="" coords="148,5,257,31"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -502,7 +502,7 @@ Here is the caller graph for this function:</div>
 <div class="center"><img src="group__chronodist_gadc7dbe4a2fec38a49fcb161aebcb383d_icgraph.png" border="0" usemap="#agroup__chronodist_gadc7dbe4a2fec38a49fcb161aebcb383d_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gadc7dbe4a2fec38a49fcb161aebcb383d_icgraph" id="agroup__chronodist_gadc7dbe4a2fec38a49fcb161aebcb383d_icgraph">
 <area shape="rect" title=" " alt="" coords="148,5,296,31"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -615,7 +615,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="337,5,465,31"/>
 <area shape="rect" href="group__chronodist.html#ga600393e0152581ffecccff19fec9d9da" title=" " alt="" coords="148,5,289,31"/>
 <area shape="poly" title=" " alt="" coords="322,21,289,21,289,16,322,16"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -736,15 +736,15 @@ Here is the caller graph for this function:</div>
 <div class="center"><img src="group__chronodist_ga600393e0152581ffecccff19fec9d9da_icgraph.png" border="0" usemap="#agroup__chronodist_ga600393e0152581ffecccff19fec9d9da_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga600393e0152581ffecccff19fec9d9da_icgraph" id="agroup__chronodist_ga600393e0152581ffecccff19fec9d9da_icgraph">
 <area shape="rect" title=" " alt="" coords="148,5,289,31"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
 
 </div>
 </div>
-<a id="ga7e67a5b19e75af8f5a271b131c6a8d42" name="ga7e67a5b19e75af8f5a271b131c6a8d42"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ga7e67a5b19e75af8f5a271b131c6a8d42">&#9670;&#160;</a></span>chronodist_ll()</h2>
+<a id="ga57a2f2dd43e839a127a687d90e47e734" name="ga57a2f2dd43e839a127a687d90e47e734"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga57a2f2dd43e839a127a687d90e47e734">&#9670;&#160;</a></span>chronodist_ll()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -787,7 +787,7 @@ Here is the caller graph for this function:</div>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">real</td>          <td class="paramname"><span class="paramname"><em>pmiss</em></span>, </td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>pmiss</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -845,7 +845,7 @@ Here is the caller graph for this function:</div>
     <tr><td class="paramname">tref,win</td><td>Growth reference time and root window. </td></tr>
     <tr><td class="paramname">pmf</td><td>Daily pmf of each delay over 0 to D - 1 days. </td></tr>
     <tr><td class="paramname">perror</td><td>Probability a recorded date is wrong. </td></tr>
-    <tr><td class="paramname">pmiss</td><td>Probability a happened event is unrecorded, or negative for missing at random. </td></tr>
+    <tr><td class="paramname">pmiss</td><td>Probability a happened event is unrecorded, for each event, or negative for missing at random. </td></tr>
     <tr><td class="paramname">pgrowth,growth</td><td>Growth rate of the root prior, and whether to use it. </td></tr>
     <tr><td class="paramname">active,parent,pdelay,order,depth</td><td>Pathway tree structure. </td></tr>
     <tr><td class="paramname">D</td><td>Maximum delay. </td></tr>
@@ -859,8 +859,8 @@ Here is the caller graph for this function:</div>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="group__chronodist_ga7e67a5b19e75af8f5a271b131c6a8d42_cgraph.png" border="0" usemap="#agroup__chronodist_ga7e67a5b19e75af8f5a271b131c6a8d42_cgraph" alt=""/></div>
-<map name="agroup__chronodist_ga7e67a5b19e75af8f5a271b131c6a8d42_cgraph" id="agroup__chronodist_ga7e67a5b19e75af8f5a271b131c6a8d42_cgraph">
+<div class="center"><img src="group__chronodist_ga57a2f2dd43e839a127a687d90e47e734_cgraph.png" border="0" usemap="#agroup__chronodist_ga57a2f2dd43e839a127a687d90e47e734_cgraph" alt=""/></div>
+<map name="agroup__chronodist_ga57a2f2dd43e839a127a687d90e47e734_cgraph" id="agroup__chronodist_ga57a2f2dd43e839a127a687d90e47e734_cgraph">
 <area shape="rect" title=" " alt="" coords="5,153,100,179"/>
 <area shape="rect" href="group__chronodist.html#gac416f0b0d2454a7962b093d0f4ec6ec3" title=" " alt="" coords="152,5,292,31"/>
 <area shape="poly" title=" " alt="" coords="58,151,91,98,116,67,146,40,152,36,155,41,149,44,120,71,95,101,63,154"/>
@@ -928,7 +928,7 @@ Here is the caller graph for this function:</div>
 <div class="center"><img src="group__chronodist_ga263f1dd59d95ddc7d933e15b282be0e4_icgraph.png" border="0" usemap="#agroup__chronodist_ga263f1dd59d95ddc7d933e15b282be0e4_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga263f1dd59d95ddc7d933e15b282be0e4_icgraph" id="agroup__chronodist_ga263f1dd59d95ddc7d933e15b282be0e4_icgraph">
 <area shape="rect" title=" " alt="" coords="148,5,286,31"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -972,7 +972,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="338,5,487,31"/>
 <area shape="rect" href="group__chronodist.html#gac864a4f3c48ca666bcc293c3049f5103" title=" " alt="" coords="148,5,290,31"/>
 <area shape="poly" title=" " alt="" coords="322,21,290,21,290,16,322,16"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -1048,7 +1048,7 @@ Here is the caller graph for this function:</div>
 <div class="center"><img src="group__chronodist_gac864a4f3c48ca666bcc293c3049f5103_icgraph.png" border="0" usemap="#agroup__chronodist_gac864a4f3c48ca666bcc293c3049f5103_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gac864a4f3c48ca666bcc293c3049f5103_icgraph" id="agroup__chronodist_gac864a4f3c48ca666bcc293c3049f5103_icgraph">
 <area shape="rect" title=" " alt="" coords="148,5,290,31"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
@@ -1096,7 +1096,7 @@ Here is the caller graph for this function:</div>
 <div class="center"><img src="group__chronodist_gaf226515c6e7ad2fcb7c9fccf76405ece_icgraph.png" border="0" usemap="#agroup__chronodist_gaf226515c6e7ad2fcb7c9fccf76405ece_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gaf226515c6e7ad2fcb7c9fccf76405ece_icgraph" id="agroup__chronodist_gaf226515c6e7ad2fcb7c9fccf76405ece_icgraph">
 <area shape="rect" title=" " alt="" coords="148,5,286,31"/>
-<area shape="rect" href="group__chronodist.html#ga7e67a5b19e75af8f5a271b131c6a8d42" title=" " alt="" coords="5,5,100,31"/>
+<area shape="rect" href="group__chronodist.html#ga57a2f2dd43e839a127a687d90e47e734" title=" " alt="" coords="5,5,100,31"/>
 <area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
 </map>
 </div>
