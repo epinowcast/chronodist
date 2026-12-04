@@ -16,8 +16,8 @@ Description: Estimates delay distributions between several events in an
     events that have not happened yet, and uses the censored delay
     distributions of 'primarycensored'.
 License: MIT + file LICENSE
-URL: https://github.com/seabbs-bot/chronodist
-BugReports: https://github.com/seabbs-bot/chronodist/issues
+URL: https://seabbs.github.io/chronodist/, https://github.com/seabbs/chronodist
+BugReports: https://github.com/seabbs/chronodist/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends:
@@ -39,7 +39,10 @@ Suggests:
     testthat (>= 3.0.0)
 VignetteBuilder:
     knitr
+Remotes:
+    epic-ic/chronofix
 Additional_repositories:
-    https://stan-dev.r-universe.dev
+    https://stan-dev.r-universe.dev,
+    https://mrc-ide.r-universe.dev
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

@@ -1,0 +1,18 @@
+# The authors of the package, without contributors
+author <- eval(str2lang(meta$`Authors@R`))
+author <- author[vapply(
+  author, function(e) "aut" %in% e$role, logical(1)
+)]
+
+year <- sub("-.*", "", meta$`Date/Publication`)
+if (!length(year) || !nzchar(year)) {
+  year <- format(Sys.Date(), "%Y")
+}
+
+bibentry(
+  bibtype = "Manual",
+  title   = paste0(meta$Package, ": ", gsub("[[:space:]]+", " ", meta$Title)),
+  author  = author,
+  year    = year,
+  url     = "https://github.com/seabbs/chronodist"
+)

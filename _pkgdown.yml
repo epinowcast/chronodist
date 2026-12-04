@@ -1,0 +1,29 @@
+url: https://seabbs.github.io/chronodist/
+template:
+  package: enwtheme
+  math-rendering: mathjax
+
+development:
+  mode: auto
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github, lightswitch]
+
+reference:
+- title: Delays
+  desc: Specifying the delays between events
+  contents:
+  - has_concept("delays")
+- title: Data preparation
+  desc: Preparing a line list for the model
+  contents:
+  - has_concept("data")
+- title: Simulation
+  contents:
+  - has_concept("simulate")
+- title: Post-processing
+  desc: Delay estimates, corrected dates and the corrected line list
+  contents:
+  - has_concept("postprocess")
