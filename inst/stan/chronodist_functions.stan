@@ -9,8 +9,8 @@
    1 - pmiss; an unrecorded event is missing (pmiss) or has not happened yet.
    With pmiss < 0 unrecorded events are missing at random, as in chronofix.
 
-   Leaves are handled in closed form. Inner nodes are convolved on the grid,
-   and an inner node with no recorded date in its subtree also gets the mass
+   Leaves are handled in closed form. Inner nodes are convolved on the grid
+   only where their belief is not constant, and an inner node with no recorded date in its subtree also gets the mass
    beyond the grid end in closed form.
 
    dates:   recorded dates relative to the earliest one, -100000 if missing
@@ -90,7 +90,12 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   real log_kept = real_time ? log1m(pmiss) : 0;
   real log_miss = real_time ? log(pmiss) : 0;
   int tlim = real_time ? tobs : 1000000000;
+  // Every message, and so every node's incoming message, equals a baseline
+  // except at the grid points flagged in `vary`. `base` holds the baseline
+  // of each node's incoming message.
   array[E] vector[n] incoming;
+  array[E] real base = rep_array(0.0, E);
+  array[E, n] int vary = rep_array(0, E, n);
   for (e in 1:E) {
     incoming[e] = rep_vector(0, n);
   }
@@ -100,17 +105,20 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
       continue;
     }
     int k = pdelay[g, e];
+    int pe = parent[g, e];
     vector[n] msg;
     if (!has_child[e]) {
       // A leaf's message is constant except within a delay of its recorded
       // date or of the observation time, so only those points are computed.
       if (obs[e]) {
         msg = rep_vector(log_kept + log_err, n);
+        base[pe] += log_kept + log_err;
         for (j in max(1, dates[e] - D + 2 - lo):min(n, dates[e] - lo + 1)) {
           int t = lo + j - 1;
           real fc = chronodist_dcdf(cdf[k], tlim - t, D);
           real fo = chronodist_dpmf(pmf[k], dates[e] - t, D);
           msg[j] = log_kept + log((1 - perror) * fo + p_err * fc + 1e-300);
+          vary[pe, j] = 1;
         }
         if (real_time) {
           for (j in max(1, tlim - D + 3 - lo):n) {
@@ -118,44 +126,65 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
             real fc = chronodist_dcdf(cdf[k], tlim - t, D);
             real fo = chronodist_dpmf(pmf[k], dates[e] - t, D);
             msg[j] = log_kept + log((1 - perror) * fo + p_err * fc + 1e-300);
+            vary[pe, j] = 1;
           }
         }
       } else if (real_time) {
         msg = rep_vector(log_miss, n);
+        base[pe] += log_miss;
         for (j in max(1, tlim - D + 3 - lo):n) {
           real fc = chronodist_dcdf(cdf[k], tlim - lo - j + 1, D);
           msg[j] = log(pmiss * fc + 1 - fc + 1e-300);
+          vary[pe, j] = 1;
         }
       } else {
         msg = rep_vector(0, n);
       }
     } else {
+      // An inner node's belief equals its baseline away from the points
+      // where its incoming message varies and from its recorded date. Its
+      // message to the parent is then the baseline times the total delay
+      // mass, except within a delay of those points or of the grid end, so
+      // the convolution is only computed there.
       vector[n] bel = incoming[e];
+      real bel_base = base[e];
+      array[n] int bvary = vary[e];
       if (obs[e]) {
         bel += log_kept + log_err;
+        bel_base += log_kept + log_err;
         if (dates[e] - lo + 1 <= n) {
           bel[dates[e] - lo + 1] += log_ok - log_err;
+          bvary[dates[e] - lo + 1] = 1;
         }
       } else {
         bel += log_miss;
+        bel_base += log_miss;
       }
       real m = max(bel);
       vector[n] b = exp(bel - m);
-      // conv[p] = sum_d pmf[d] * b[p + d], as one matrix-vector product
-      matrix[n, D] hank = rep_matrix(0, n, D);
-      for (d in 1:min(D, n)) {
-        hank[1:(n - d + 1), d] = b[d:n];
-      }
-      vector[n] conv = hank * pmf[k];
-      if (!sub_obs[e]) {
-        for (j in 1:n) {
-          conv[j] += exp(-m)
-                     * (1 - chronodist_dcdf(cdf[k], tc - lo - j + 1, D));
+      real msg_base = bel_base + log(cdf[k][D]);
+      msg = rep_vector(msg_base, n);
+      base[pe] += msg_base;
+      int next_vary = n + D;
+      for (q in 1:n) {
+        int j = n - q + 1;
+        if (bvary[j]) {
+          next_vary = j;
+        }
+        if (next_vary - j <= D - 1 || j >= n - D + 2) {
+          // conv = sum_d pmf[d] * b[j + d] over the grid
+          int len = min(D, n - j + 1);
+          real conv = dot_product(pmf[k][1:len], b[j:(j + len - 1)]);
+          if (!sub_obs[e]) {
+            conv += exp(-m)
+                    * (1 - chronodist_dcdf(cdf[k], tc - lo - j + 1, D));
+          }
+          msg[j] = log(conv + 1e-300) + m;
+          vary[pe, j] = 1;
         }
       }
-      msg = log(conv + 1e-300) + m;
     }
-    incoming[parent[g, e]] += msg;
+    incoming[pe] += msg;
   }
   int r = order[g, 1];
   vector[n] bel = incoming[r];
