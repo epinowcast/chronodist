@@ -30,4 +30,16 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_identical(dim(pp), dim(ll))
   expect_true(all(pp >= 0 & pp <= 3))
   expect_s3_class(suppressWarnings(loo::loo(fit)), "loo")
+
+  # Imputed dates must be on or before the line list's extraction date.
+  dates <- chronodist_dates(fit, data, ndraws = 20)
+  obs <- as.Date("2025-02-20")
+  unrec <- is.na(dates$recorded)
+  expect_true(all(dates$estimate[unrec] <= obs, na.rm = TRUE))
+  expect_true(all(dates$upper[unrec] <= obs, na.rm = TRUE))
+  ll_fixed <- chronodist_linelist(dates)
+  expect_true(all(
+    as.matrix(ll_fixed[c("onset", "report", "hosp")]) <= format(obs),
+    na.rm = TRUE
+  ))
 })
