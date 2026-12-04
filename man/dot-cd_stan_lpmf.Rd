@@ -2,7 +2,7 @@
 % Please edit documentation in R/model.R
 \name{.cd_stan_lpmf}
 \alias{.cd_stan_lpmf}
-\title{The \code{chronodist} lpmf wrapper for a given data set}
+\title{The \code{chronodist} lpmf for a given data set}
 \usage{
 .cd_stan_lpmf(data)
 }
@@ -13,7 +13,9 @@
 Stan code as a string.
 }
 \description{
-Builds each delay's daily pmf with \code{primarycensored} and passes the
-recorded dates on to \code{chronodist_ll()}.
+A vectorised lpmf. Each delay's daily pmf is built with \code{primarycensored}
+once per stratum of rows sharing their distributional parameters, then
+every row's recorded dates are passed to \code{chronodist_ll()} and weighted by
+how many individuals share them.
 }
 \keyword{internal}

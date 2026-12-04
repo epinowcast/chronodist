@@ -133,6 +133,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   for (e in seq_along(events)) {
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
   }
+  out$cd_stratum <- 1L
   out$y <- as.integer(n_obs[keep])
   out$n <- 1
   if (!is.null(id)) out$.id <- data[[id]][keep]
@@ -157,7 +158,10 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
 #' @keywords internal
 .cd_vint_cols <- function(data) {
   n_e <- length(attr(data, "structure")$events)
-  c("cd_pathway", "cd_tobs", "cd_tref", "cd_win", paste0("cd_d", seq_len(n_e)))
+  c(
+    "cd_pathway", "cd_tobs", "cd_tref", "cd_win",
+    paste0("cd_d", seq_len(n_e)), "cd_stratum"
+  )
 }
 
 #' @method assert_epidist epidist_chronodist_model

@@ -43,11 +43,11 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     lb = spec$lb, ub = spec$ub,
     type = "int",
     vars = c(
-      paste0("vint", seq_len(4 + n_e), "[n]"),
+      paste0("vint", seq_len(5 + n_e)), "vreal1",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
-      "cd_D", "cd_log_nerr", "primary_params"
+      "cd_srow", "cd_D", "cd_log_nerr", "primary_params"
     ),
-    loop = TRUE,
+    loop = FALSE,
     log_lik = function(i, prep, ...) rep(NA_real_, prep$ndraws),
     posterior_predict = function(i, prep, ...) rep(NA_real_, prep$ndraws)
   )
@@ -98,7 +98,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 epidist_formula_model.epidist_chronodist_model <- function(data, formula,
                                                           ...) {
   vint <- paste(.cd_vint_cols(data), collapse = ", ")
-  lhs <- stats::as.formula(paste0("y | weights(n) + vint(", vint, ") ~ ."))
+  lhs <- stats::as.formula(
+    paste0("y | vreal(n) + vint(", vint, ") ~ .")
+  )
   stats::update(formula, lhs)
 }
 
@@ -109,12 +111,22 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
                                                                  family,
                                                                  formula,
                                                                  ...) {
-  vars <- setdiff(all.vars(formula$allvars), c("y", "n"))
-  by <- unique(c("y", .cd_vint_cols(data), intersect(vars, names(data))))
+  vars <- setdiff(all.vars(formula$allvars), c("y", "n", .cd_vint_cols(data)))
+  covs <- intersect(vars, names(data))
+  by <- unique(c("y", setdiff(.cd_vint_cols(data), "cd_stratum"), covs))
   agg <- stats::aggregate(
     data["n"], by = data[by], FUN = sum, drop = TRUE
   )
   agg <- agg[c(by, "n")]
+  # Rows sharing covariates share every distributional parameter, so the
+  # delay distributions are computed once per stratum.
+  key <- if (length(covs) == 0) {
+    rep("1", nrow(agg))
+  } else {
+    do.call(paste, c(agg[covs], sep = "\r"))
+  }
+  agg$cd_stratum <- match(key, unique(key))
+  attr(agg, "cd_srow") <- match(unique(key), key)
   attrs <- attributes(data)
   for (a in setdiff(names(attrs), c("names", "row.names", "class"))) {
     attr(agg, a) <- attrs[[a]]
@@ -185,6 +197,13 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       scode = "array[cd_G] int cd_depth;"
     ) +
     brms::stanvar(
+      x = length(.cd_srow(data)), name = "cd_S", scode = "int cd_S;"
+    ) +
+    brms::stanvar(
+      x = as.array(.cd_srow(data)), name = "cd_srow",
+      scode = "array[cd_S] int cd_srow;"
+    ) +
+    brms::stanvar(
       x = attr(data, "max_delay"), name = "cd_D", scode = "int cd_D;"
     ) +
     brms::stanvar(
@@ -207,10 +226,22 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   paste(readLines(path), collapse = "\n")
 }
 
-#' The `chronodist` lpmf wrapper for a given data set
+#' Stratum representative rows
+#' @param data An `epidist_chronodist_model`.
+#' @return The first row of each stratum.
+#' @keywords internal
+.cd_srow <- function(data) {
+  srow <- attr(data, "cd_srow")
+  if (is.null(srow)) srow <- 1L
+  as.integer(srow)
+}
+
+#' The `chronodist` lpmf for a given data set
 #'
-#' Builds each delay's daily pmf with `primarycensored` and passes the
-#' recorded dates on to `chronodist_ll()`.
+#' A vectorised lpmf. Each delay's daily pmf is built with `primarycensored`
+#' once per stratum of rows sharing their distributional parameters, then
+#' every row's recorded dates are passed to `chronodist_ll()` and weighted by
+#' how many individuals share them.
 #' @param data An `epidist_chronodist_model`.
 #' @return Stan code as a string.
 #' @keywords internal
@@ -220,17 +251,18 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   n_e <- length(attr(data, "structure")$events)
   n_k <- nrow(delays)
   growth <- identical(attr(data, "primary"), "expgrowth")
-  primary <- if (growth) "2, {pgrowth}" else "1, primary_params"
+  primary <- if (growth) "2, {pgrowth[i]}" else "1, primary_params"
   pmf <- vapply(seq_len(n_k), function(k) {
     fam <- delays$family[[k]]
     native <- fam$param
     for (i in seq_along(fam$dpars)) {
       native <- gsub(
-        paste0("\\b", fam$dpars[i], "\\b"), spec$delay[[k]][i], native
+        paste0("\\b", fam$dpars[i], "\\b"),
+        paste0(spec$delay[[k]][i], "[i]"), native
       )
     }
     sprintf(
-      "  pmf[%d] = primarycensored_sone_pmf_vectorized(D - 1, 0, D, %d, {%s}, 1, %s);",
+      "    pmf[s, %d] = primarycensored_sone_pmf_vectorized(D - 1, 0, D, %d, {%s}, 1, %s);",
       k, fam$pcd_id, native, primary
     )
   }, character(1))
@@ -238,23 +270,38 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   paste(
     c(
       sprintf(
-        "real chronodist_lpmf(int y, %s, int g, int tobs, int tref, int win, %s,",
-        toString(paste("real", spec$dpars)),
-        toString(paste("int", dates))
+        "real chronodist_lpmf(array[] int y, %s,",
+        toString(paste("vector", spec$dpars))
       ),
-      "    array[,] int active, array[,] int parent, array[,] int pdelay,",
-      "    array[,] int order, array[] int depth, data int D,",
-      "    data real log_nerr, array[] real primary_params) {",
-      sprintf("  array[%d] vector[D] pmf;", n_k),
-      pmf,
       sprintf(
-        "  return chronodist_ll({%s}, g, tobs, tref, win, pmf, perror, %s, %s, %d,",
-        toString(dates),
-        if ("pmiss" %in% spec$dpars) "pmiss" else "-1",
-        if (growth) "pgrowth" else "0",
+        "    array[] int g, array[] int tobs, array[] int tref, array[] int win, %s,",
+        toString(paste("array[] int", dates))
+      ),
+      "    array[] int stratum, data array[] real w,",
+      "    array[,] int active, array[,] int parent, array[,] int pdelay,",
+      "    array[,] int order, array[] int depth, array[] int srow,",
+      "    data int D, data real log_nerr, array[] real primary_params) {",
+      "  int S = size(srow);",
+      sprintf("  array[S, %d] vector[D] pmf;", n_k),
+      "  for (s in 1:S) {",
+      "    int i = srow[s];",
+      pmf,
+      "  }",
+      "  real tgt = 0;",
+      "  for (i in 1:size(y)) {",
+      sprintf(
+        "    tgt += w[i] * chronodist_ll({%s}, g[i], tobs[i], tref[i], win[i],",
+        toString(paste0(dates, "[i]"))
+      ),
+      sprintf(
+        "      pmf[stratum[i]], perror[i], %s, %s, %d,",
+        if ("pmiss" %in% spec$dpars) "pmiss[i]" else "-1",
+        if (growth) "pgrowth[i]" else "0",
         as.integer(growth)
       ),
-      "    active, parent, pdelay, order, depth, D, log_nerr);",
+      "      active, parent, pdelay, order, depth, D, log_nerr);",
+      "  }",
+      "  return tgt;",
       "}"
     ),
     collapse = "\n"

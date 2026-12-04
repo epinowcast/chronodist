@@ -78,11 +78,15 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
   up <- chronodist:::.cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 30)
   lp <- fns$chronodist_lpmf(
-    4L, 0.8, 0.5, 2, 2, 2.5, 1.5, pars$perror, pars$pmiss,
-    1L, x$tobs, 0L, 1L, dates[1], dates[2], dates[3], dates[4],
+    c(4L, 4L), rep(0.8, 2), rep(0.5, 2), rep(2, 2), rep(2, 2), rep(2.5, 2),
+    rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),
+    c(1L, 1L), rep(x$tobs, 2), c(0L, 0L), c(1L, 1L),
+    rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
+    c(1L, 1L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-        rows(toy$st$order),
-    toy$st$depth, D, log(30), numeric(0)
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), numeric(0)
   )
+  # two rows with weights 1 and 2 give three times one individual
+  up$loglik <- 3 * up$loglik
   expect_equal(lp, up$loglik, tolerance = 1e-6)
 })
