@@ -1,0 +1,274 @@
+#' The `chronodist` model as an `epidist` model type
+#'
+#' `chronodist` registers a model for line lists with several event dates per
+#' individual as an [epidist::epidist()] model type. The model follows
+#' `chronofix`. True event dates are linked by delays on a tree. A recorded
+#' date is wrong with probability `perror`, in which case it is uniform over
+#' the possible dates. Dates may be missing. Rather than sampling the true
+#' dates and error indicators, the likelihood sums over them on a daily grid,
+#' so the model can be fitted by `brms` with Hamiltonian Monte Carlo.
+#'
+#' The distributional parameters are, for each delay, its location and second
+#' parameter (see [chronodist_delays()]), `perror` (logit link), `pmiss`
+#' (logit link, real-time fits only) and `pgrowth` (identity link, with
+#' `primary = "expgrowth"`). Each takes a `brms` formula, for example
+#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
+#'
+#' Every delay is discretised to daily dates with the double censored
+#' distributions of `primarycensored`, truncated at `max_delay`. Chaining
+#' daily distributions through an unrecorded intermediate event ignores the
+#' time within that day, which is an approximation.
+#'
+#' @name chronodist-model
+#' @keywords internal
+NULL
+
+#' @method epidist_family_model epidist_chronodist_model
+#' @importFrom epidist epidist_family_model
+#' @export
+epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
+  delays <- attr(data, "delays")
+  first <- delays$family[1]
+  if (!identical(family$family, first)) {
+    cli::cli_abort(c(
+      "{.arg family} must match the family of the first delay.",
+      i = "Use {.code family = {first}()} in {.fn epidist}."
+    ))
+  }
+  spec <- .cd_dpar_spec(data)
+  n_e <- length(attr(data, "structure")$events)
+  fam <- brms::custom_family(
+    "chronodist",
+    dpars = spec$dpars, links = spec$links,
+    lb = spec$lb, ub = spec$ub,
+    type = "int",
+    vars = c(
+      paste0("vint", seq_len(4 + n_e), "[n]"),
+      "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
+      "cd_D", "cd_log_nerr", "primary_params"
+    ),
+    loop = TRUE,
+    log_lik = function(i, prep, ...) rep(NA_real_, prep$ndraws),
+    posterior_predict = function(i, prep, ...) rep(NA_real_, prep$ndraws)
+  )
+  fam
+}
+
+#' Distributional parameters of a `chronodist` model
+#' @param data An `epidist_chronodist_model`.
+#' @return A list with `dpars`, `links`, `lb`, `ub` and `delay` (the
+#'   parameter names of each delay).
+#' @keywords internal
+.cd_dpar_spec <- function(data) {
+  delays <- attr(data, "delays")
+  fams <- .delay_families()
+  delay_dpars <- .delay_dpars(delays)
+  links <- unlist(lapply(delays$family, function(f) fams[[f]]$links))
+  dpars <- c(unlist(delay_dpars), "perror")
+  links <- c(links, "logit")
+  if (isTRUE(attr(data, "real_time"))) {
+    dpars <- c(dpars, "pmiss")
+    links <- c(links, "logit")
+  }
+  if (identical(attr(data, "primary"), "expgrowth")) {
+    dpars <- c(dpars, "pgrowth")
+    links <- c(links, "identity")
+  }
+  lb <- rep(NA_real_, length(dpars))
+  ub <- rep(NA_real_, length(dpars))
+  prob <- dpars %in% c("perror", "pmiss")
+  lb[prob] <- 0
+  ub[prob] <- 1
+  positive <- dpars %in% unlist(lapply(delay_dpars, `[`, 2))
+  lb[positive] <- 0
+  list(dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars)
+}
+
+#' @method epidist_formula_model epidist_chronodist_model
+#' @importFrom epidist epidist_formula_model
+#' @export
+epidist_formula_model.epidist_chronodist_model <- function(data, formula,
+                                                          ...) {
+  vint <- paste(.cd_vint_cols(data), collapse = ", ")
+  lhs <- stats::as.formula(paste0("y | weights(n) + vint(", vint, ") ~ ."))
+  stats::update(formula, lhs)
+}
+
+#' @method epidist_transform_data_model epidist_chronodist_model
+#' @importFrom epidist epidist_transform_data_model
+#' @export
+epidist_transform_data_model.epidist_chronodist_model <- function(data,
+                                                                 family,
+                                                                 formula,
+                                                                 ...) {
+  vars <- setdiff(all.vars(formula$allvars), c("y", "n"))
+  by <- unique(c("y", .cd_vint_cols(data), intersect(vars, names(data))))
+  agg <- stats::aggregate(
+    data["n"], by = data[by], FUN = sum, drop = TRUE
+  )
+  agg <- agg[c(by, "n")]
+  attrs <- attributes(data)
+  for (a in setdiff(names(attrs), c("names", "row.names", "class"))) {
+    attr(agg, a) <- attrs[[a]]
+  }
+  class(agg) <- class(data)
+  if (nrow(agg) < nrow(data)) {
+    cli::cli_inform(
+      "Aggregated {nrow(data)} individuals to {nrow(agg)} unique patterns."
+    )
+  }
+  agg
+}
+
+#' @method epidist_model_prior epidist_chronodist_model
+#' @importFrom epidist epidist_model_prior
+#' @export
+epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
+  spec <- .cd_dpar_spec(data)
+  delays <- attr(data, "delays")
+  prior <- list()
+  for (k in seq_len(nrow(delays))) {
+    nm <- spec$delay[[k]]
+    loc <- if (delays$family[k] == "lognormal") {
+      "normal(1.5, 1)"
+    } else {
+      "normal(2, 1)"
+    }
+    scl <- if (delays$family[k] == "lognormal") {
+      "normal(-0.7, 0.4)"
+    } else {
+      "normal(1, 0.7)"
+    }
+    loc_dpar <- if (k == 1) "" else nm[1]
+    prior <- c(prior, list(
+      brms::prior_string(loc, class = "Intercept", dpar = loc_dpar),
+      brms::prior_string(scl, class = "Intercept", dpar = nm[2])
+    ))
+  }
+  prior <- c(prior, list(
+    brms::prior_string("normal(-3, 1.5)", class = "Intercept", dpar = "perror")
+  ))
+  if ("pmiss" %in% spec$dpars) {
+    prior <- c(prior, list(brms::prior_string(
+      "normal(-2, 1.5)", class = "Intercept", dpar = "pmiss"
+    )))
+  }
+  if ("pgrowth" %in% spec$dpars) {
+    prior <- c(prior, list(brms::prior_string(
+      "normal(0, 0.1)", class = "Intercept", dpar = "pgrowth"
+    )))
+  }
+  Reduce(`+`, prior)
+}
+
+#' @method epidist_stancode epidist_chronodist_model
+#' @importFrom epidist epidist_stancode
+#' @export
+epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
+                                                     ...) {
+  st <- attr(data, "structure")
+  sv <- brms::stanvar(
+    block = "functions",
+    scode = primarycensored::pcd_load_stan_functions(cpp = FALSE)
+  ) +
+    brms::stanvar(block = "functions", scode = .cd_stan_functions()) +
+    brms::stanvar(block = "functions", scode = .cd_stan_lpmf(data)) +
+    brms::stanvar(x = nrow(st$active), name = "cd_G", scode = "int cd_G;") +
+    brms::stanvar(x = ncol(st$active), name = "cd_E", scode = "int cd_E;") +
+    brms::stanvar(
+      x = st$active, name = "cd_active",
+      scode = "array[cd_G, cd_E] int cd_active;"
+    ) +
+    brms::stanvar(
+      x = st$parent, name = "cd_parent",
+      scode = "array[cd_G, cd_E] int cd_parent;"
+    ) +
+    brms::stanvar(
+      x = st$pdelay, name = "cd_pdelay",
+      scode = "array[cd_G, cd_E] int cd_pdelay;"
+    ) +
+    brms::stanvar(
+      x = st$order, name = "cd_order",
+      scode = "array[cd_G, cd_E] int cd_order;"
+    ) +
+    brms::stanvar(
+      x = as.array(st$depth), name = "cd_depth",
+      scode = "array[cd_G] int cd_depth;"
+    ) +
+    brms::stanvar(
+      x = attr(data, "max_delay"), name = "cd_D", scode = "int cd_D;"
+    ) +
+    brms::stanvar(
+      x = log(attr(data, "n_err_days")), name = "cd_log_nerr",
+      scode = "real cd_log_nerr;"
+    ) +
+    brms::stanvar(
+      block = "parameters", scode = "array[0] real primary_params;"
+    )
+  sv
+}
+
+#' The generic `chronodist` Stan functions
+#' @return Stan code as a string.
+#' @keywords internal
+.cd_stan_functions <- function() {
+  path <- system.file("stan", "chronodist_functions.stan",
+    package = "chronodist"
+  )
+  paste(readLines(path), collapse = "\n")
+}
+
+#' The `chronodist` lpmf wrapper for a given data set
+#'
+#' Builds each delay's daily pmf with `primarycensored` and passes the
+#' recorded dates on to `chronodist_ll()`.
+#' @param data An `epidist_chronodist_model`.
+#' @return Stan code as a string.
+#' @keywords internal
+.cd_stan_lpmf <- function(data) {
+  spec <- .cd_dpar_spec(data)
+  delays <- attr(data, "delays")
+  fams <- .delay_families()
+  n_e <- length(attr(data, "structure")$events)
+  n_k <- nrow(delays)
+  growth <- identical(attr(data, "primary"), "expgrowth")
+  primary <- if (growth) "2, {pgrowth}" else "1, primary_params"
+  pmf <- vapply(seq_len(n_k), function(k) {
+    fam <- fams[[delays$family[k]]]
+    native <- fam$stan
+    for (i in seq_along(fam$dpars)) {
+      native <- gsub(
+        paste0("\\b", fam$dpars[i], "\\b"), spec$delay[[k]][i], native
+      )
+    }
+    sprintf(
+      "  pmf[%d] = primarycensored_sone_pmf_vectorized(D - 1, 0, D, %d, {%s}, 1, %s);",
+      k, fam$id, native, primary
+    )
+  }, character(1))
+  dates <- paste0("d", seq_len(n_e))
+  paste(
+    c(
+      sprintf(
+        "real chronodist_lpmf(int y, %s, int g, int tobs, int tref, int win, %s,",
+        toString(paste("real", spec$dpars)),
+        toString(paste("int", dates))
+      ),
+      "    array[,] int active, array[,] int parent, array[,] int pdelay,",
+      "    array[,] int order, array[] int depth, data int D,",
+      "    data real log_nerr, array[] real primary_params) {",
+      sprintf("  array[%d] vector[D] pmf;", n_k),
+      pmf,
+      sprintf(
+        "  return chronodist_ll({%s}, g, tobs, tref, win, pmf, perror, %s, %s, %d,",
+        toString(dates),
+        if ("pmiss" %in% spec$dpars) "pmiss" else "-1",
+        if (growth) "pgrowth" else "0",
+        as.integer(growth)
+      ),
+      "    active, parent, pdelay, order, depth, D, log_nerr);",
+      "}"
+    ),
+    collapse = "\n"
+  )
+}

@@ -1,0 +1,45 @@
+Package: chronodist
+Title: Line List Date Correction and Delay Estimation with 'epidist'
+Version: 0.0.0.9000
+Authors@R:
+    person("Sam", "Abbott", , "contact@samabbott.co.uk",
+           role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0001-8057-8037"))
+Description: Estimates delay distributions between several events in an
+    epidemiological line list while allowing for recorded dates that are
+    wrong and dates that are missing. It follows the model of 'chronofix'
+    (Knock and Nash) but marginalises the latent true dates and error
+    indicators so the model is fitted through 'epidist' and 'brms', giving
+    every delay, the error probability and the missingness probability a
+    'brms' formula. Unlike 'chronofix' it accounts for real-time right
+    truncation across every delay, separating events that are missing from
+    events that have not happened yet, and uses the censored delay
+    distributions of 'primarycensored'.
+License: MIT + file LICENSE
+URL: https://github.com/seabbs-bot/chronodist
+BugReports: https://github.com/seabbs-bot/chronodist/issues
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1.0)
+Imports:
+    brms (>= 2.23.0),
+    checkmate,
+    cli,
+    epidist (>= 1.0.0),
+    posterior,
+    primarycensored (>= 1.5.0),
+    stats
+Suggests:
+    chronofix,
+    cmdstanr,
+    ggplot2,
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder:
+    knitr
+Additional_repositories:
+    https://stan-dev.r-universe.dev
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0

@@ -1,0 +1,9 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.github$
+^\.lintr$
+^Taskfile\.yml$
+^README\.Rmd$
+^_pkgdown\.yml$
+^docs$
+^LICENSE\.md$
