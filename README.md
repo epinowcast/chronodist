@@ -9,7 +9,7 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 [![Codecov test
 coverage](https://codecov.io/gh/seabbs/chronodist/branch/main/graph/badge.svg)](https://app.codecov.io/gh/seabbs/chronodist)
 [![MIT
-license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE.md)
+license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE)
 <!-- badges: end -->
 
 ## Summary

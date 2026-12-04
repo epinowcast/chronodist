@@ -1,6 +1,7 @@
 # All available hooks: https://pre-commit.com/hooks.html
 # R specific hooks: https://github.com/lorenzwalthert/precommit
-exclude: '\.Rd$'  # Excludes all .Rd files from pre-commit hooks
+# .Rd files are generated and the doxygen theme is vendored.
+exclude: '(\.Rd$|^inst/stan/docs/doxygen-awesome/)'
 repos:
 -   repo: https://github.com/lorenzwalthert/precommit
     rev: 2cec721823fdfd0495ed97fb31d43a9f394914e3
@@ -11,6 +12,8 @@ repos:
     # -   id: codemeta-description-updated
     -   id: use-tidy-description
     -   id: lintr
+        additional_dependencies:
+        -   cyclocomp
     -   id: parsable-R
     -   id: no-browser-statement
     -   id: deps-in-desc
@@ -31,8 +34,6 @@ repos:
         entry: Cannot commit .Rhistory, .RData, .Rds or .rds.
         language: fail
         files: '\.Rhistory|\.RData|\.Rds|\.rds$'
-        # The raw Ebola data and the test fixtures are saved deliberately.
-        exclude: '^(data-raw/sierra_leone_ebola_data\.rds|tests/testthat/fixtures/.*)$'
 -   repo: meta
     hooks:
     -   id: check-hooks-apply

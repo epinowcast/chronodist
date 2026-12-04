@@ -298,12 +298,12 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
         native = .gengamma_stacy,
         mean = function(mu, sigma, Q) {
           p <- .gengamma_stacy(mu, sigma, Q)
-          p$scale * .gengamma_moment(p, 1)
+          return(p$scale * .gengamma_moment(p, 1))
         },
         sd = function(mu, sigma, Q) {
           p <- .gengamma_stacy(mu, sigma, Q)
           g1 <- .gengamma_moment(p, 1)
-          p$scale * sqrt(.gengamma_moment(p, 2) - g1^2)
+          return(p$scale * sqrt(.gengamma_moment(p, 2) - g1^2))
         }
       )
     },
@@ -323,11 +323,11 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
 #' @return A list with `shape`, `scale` and `k`.
 #' @keywords internal
 .gengamma_stacy <- function(mu, sigma, Q) {
-  list(
+  return(list(
     shape = Q / sigma,
     scale = exp(mu + 2 * sigma * log(Q) / Q),
     k = 1 / Q^2
-  )
+  ))
 }
 
 #' Scaled raw moment of the Stacy generalised gamma
@@ -336,7 +336,7 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
 #' @return `E[T^r] / scale^r`.
 #' @keywords internal
 .gengamma_moment <- function(p, r) {
-  exp(lgamma(p$k + r / p$shape) - lgamma(p$k))
+  return(exp(lgamma(p$k + r / p$shape) - lgamma(p$k)))
 }
 
 #' Tree structure of each pathway

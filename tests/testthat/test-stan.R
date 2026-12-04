@@ -100,7 +100,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
 test_that("the generated lpmf passes gengamma parameters as R does", {
   skip_if_not_installed("flexsurv")
   delays <- chronodist_delays("onset", "report", family = "gengamma")
-  st <- chronodist:::.delay_structure(delays)
+  st <- .delay_structure(delays)
   D <- 8L
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")
@@ -108,9 +108,9 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   data <- as_epidist_chronodist_model(ll, delays, max_delay = D)
   code <- paste(
     "functions {",
-    primarycensored::pcd_load_stan_functions(cpp = FALSE),
-    chronodist:::.cd_stan_functions(),
-    chronodist:::.cd_stan_lpmf(data),
+    primarycensored::pcd_load_stan_functions(),
+    .cd_stan_functions(),
+    .cd_stan_lpmf(data),
     "}",
     sep = "\n"
   )
@@ -122,11 +122,11 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   sigma <- 0.5
   Q <- 0.7
   pars <- list(
-    pmf = list(chronodist:::.cd_pmf("gengamma", list(mu, sigma, Q), D)),
+    pmf = list(.cd_pmf("gengamma", list(mu, sigma, Q), D)),
     perror = 0.1, pmiss = 0.2
   )
   dates <- c(0L, 2L)[match(st$events, c("onset", "report"))]
-  up <- chronodist:::.cd_upward(dates, 1L, 10L, 0L, 1L, pars, st, D, 30)
+  up <- .cd_upward(dates, 1L, 10L, 0L, 1L, pars, st, D, 30)
   lp <- mod$functions$chronodist_lpmf(
     1L, mu, sigma, Q, pars$perror, pars$pmiss,
     1L, 10L, 0L, 1L, dates[1], dates[2], 1L, 1,

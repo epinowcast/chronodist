@@ -11,7 +11,7 @@ Estimates delay distributions between several events in an epidemiological line 
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://seabbs.github.io/chronodist/}
+  \item \url{https://samabbott.co.uk/chronodist/}
   \item \url{https://github.com/seabbs/chronodist}
   \item Report bugs at \url{https://github.com/seabbs/chronodist/issues}
 }
