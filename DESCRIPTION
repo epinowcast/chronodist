@@ -30,6 +30,7 @@ Imports:
     primarycensored (>= 1.6.0),
     stats
 Suggests:
+    bookdown,
     chronofix,
     cmdstanr,
     flexsurv,

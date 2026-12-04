@@ -8,11 +8,12 @@ knitr::opts_chunk$set(
   comment = "",
   fig.path = file.path("man", "figures", "README-"),
   out.width = "100%",
+  dpi = 330,
   message = FALSE, warning = FALSE
 )
 ```
 
-# Line list date correction and delay estimation with `epidist`
+# chronodist <a href="https://samabbott.co.uk/chronodist/"><img src="man/figures/logo.png" align="right" height="139" alt="chronodist website" /></a>
 
 <!-- badges: start -->
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
@@ -21,57 +22,95 @@ knitr::opts_chunk$set(
 [![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE)
 <!-- badges: end -->
 
-## Summary
+`chronodist` estimates the delays between events in an outbreak line list, such as onset to hospital admission and admission to death.
+It allows for recorded dates that are wrong, dates that are missing and events that have not happened yet.
 
-```{r, results = "asis", echo = FALSE}
-cat(gsub("\n[ ]+", " ", packageDescription("chronodist")$Description))
-```
+## Why chronodist?
 
-`chronodist` builds on [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
-It keeps the `chronofix` model of true dates, errors and missing dates, and adds `brms` formulas, more delay families and real-time truncation through [`epidist`](https://epidist.epinowcast.org/) and [`primarycensored`](https://primarycensored.epinowcast.org/).
+- Line list dates are often wrong, and a few wrong dates can pull a delay estimate a long way.
+- Missing dates throw away the other dates recorded for the same person unless the model can impute them.
+- During an outbreak the long delays have not finished yet, so naive estimates are too short.
+- Each person's dates depend on one another through several delays, so they are best corrected together.
+- Delays, errors and missingness often vary by place, time or age, which `brms` formulas can express.
 
-## Quickstart
+## Example
 
-```{r, eval = FALSE}
+We simulate 300 people on two pathways with errors, missing dates and an observation date part way through the outbreak.
+We then fit the model and flag the recorded dates that are likely to be wrong.
+
+```{r example, eval = FALSE}
 library(chronodist)
-library(epidist)
-
 delays <- chronodist_delays(
   from = c("onset", "onset", "hosp"),
   to = c("report", "hosp", "death"),
-  family = "gamma"
+  pathway = list(c("community", "hospital"), "hospital", "hospital")
 )
 sim <- simulate_chronodist(
-  200, delays,
-  mean = c(4, 6, 10), sd = c(2, 3, 5),
-  start = as.Date("2025-01-01"), end = as.Date("2025-03-31")
+  300, delays,
+  mean = c(3, 4, 8), sd = c(2, 2, 4),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+  growth = 0.02, prop_missing = 0.2, prob_error = 0.05,
+  obs_time = as.Date("2025-03-01")
 )
-data <- as_epidist_chronodist_model(sim$observed, delays)
-fit <- epidist(
+data <- as_epidist_chronodist_model(
+  sim$observed, delays,
+  pathway = "pathway", max_delay = 25
+)
+fit <- epidist::epidist(
   data,
-  family = Gamma(link = "log"), backend = "cmdstanr"
+  formula = mu ~ 1, family = brms::lognormal(), backend = "cmdstanr"
 )
-chronodist_delay_draws(fit)
+summarise_draws_by(
+  chronodist_prob_draws(fit),
+  vars = c("perror", "pmiss"), by = ".row"
+)
 dates <- chronodist_dates(fit, data)
-chronodist_linelist(dates)
 ```
+
+The fit recovers the error and missingness probabilities used to simulate the data, 0.05 and 0.2.
+
+```
+  .row variable   estimate       q2.5        q50      q97.5
+1    1   perror 0.05023517 0.03195262 0.04964097 0.07242907
+2    1    pmiss 0.18913470 0.15728437 0.18933262 0.21956892
+```
+
+Of the 30 recorded dates we made wrong, 21 have a posterior error probability above 0.5, against 5 of the 607 correct dates.
+
+```
+         flagged
+simulated FALSE TRUE
+    FALSE   602    5
+    TRUE      9   21
+```
+
+These values come from the [getting started vignette](https://samabbott.co.uk/chronodist/articles/chronodist.html), which builds them step by step.
+
+## Where to start
+
+* To fit your first model, read [Getting started](https://samabbott.co.uk/chronodist/articles/chronodist.html).
+* To understand the likelihood and how it compares with `chronofix`, read [The chronodist model](https://samabbott.co.uk/chronodist/articles/model.html).
 
 ## Installation
 
 <details><summary>Installing the package</summary>
 
-Install the development version from GitHub with the [`pak` package](https://pak.r-lib.org/):
+Install the development version from GitHub with the [`pak` package](https://pak.r-lib.org/).
 
 ```{r, eval = FALSE}
 pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
 ```
 
+This also installs `epidist`, `brms` and `primarycensored`.
+
 </details>
 
 <details><summary>Installing CmdStan</summary>
 
-`chronodist` loads the `primarycensored` Stan functions, which compile with `cmdstanr`.
-Install [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) through the [`cmdstanr` package](https://mc-stan.org/cmdstanr/):
+`chronodist` fits its models with `brms` through `epidist`.
+We recommend the `cmdstanr` backend, which needs [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a working C++ toolchain.
+See the [_Getting started with `cmdstanr`_](https://mc-stan.org/cmdstanr/articles/cmdstanr.html) vignette for details.
+The brief version is:
 
 ```{r, eval = FALSE}
 install.packages(
@@ -81,34 +120,56 @@ install.packages(
 cmdstanr::install_cmdstan()
 ```
 
+CmdStan only needs installing once per machine.
+
 </details>
+
+## Related packages
+
+- [`epidist`](https://epidist.epinowcast.org/) fits single delay distributions with `brms`, and `chronodist` is an `epidist` model type.
+- [`primarycensored`](https://primarycensored.epinowcast.org/) provides the double censored delay distributions `chronodist` uses for daily dates.
+- [`chronofix`](https://github.com/epic-ic/chronofix) is the model `chronodist` follows, fitted by data augmentation rather than through `brms`.
+- [`EpiNow2`](https://epiforecasts.io/EpiNow2/) estimates reproduction numbers and can take the delays `chronodist` estimates as inputs.
+- [`cfrnow`](https://github.com/epiforecasts/cfrnow) estimates the case fatality ratio in real time from a line list.
 
 ## Resources
 
-<details><summary>Organisation Website</summary>
+<details><summary>Organisation website</summary>
 
-Our [organisation website](https://www.epinowcast.org/) includes links to other resources, [guest posts](https://www.epinowcast.org/blog.html), and [seminar schedule](https://www.epinowcast.org/seminars.html) for both upcoming and past recordings.
+The [epinowcast website](https://www.epinowcast.org/) links to related packages, [blog posts](https://www.epinowcast.org/blog.html) and [seminars](https://www.epinowcast.org/seminars.html).
 
 </details>
 
-<details><summary>Community Forum</summary>
+<details><summary>Community forum</summary>
 
-Our [community forum](https://community.epinowcast.org/) has areas for [question and answer](https://community.epinowcast.org/c/interface/15) and [considering new methods and tools](https://community.epinowcast.org/c/projects/11), among others.
+The [epinowcast community forum](https://community.epinowcast.org/) has areas for [questions and answers](https://community.epinowcast.org/c/interface/15) and [new methods and tools](https://community.epinowcast.org/c/projects/11).
 
 </details>
 
 ## Contributing
 
 We welcome contributions and new contributors.
-Please check and add to the [issues](https://github.com/seabbs/chronodist/issues), and/or add a [pull request](https://github.com/seabbs/chronodist/pulls).
-See our [contributing guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md) for more information.
+Please check and add to the [issues](https://github.com/seabbs/chronodist/issues), or open a [pull request](https://github.com/seabbs/chronodist/pulls).
+See the epinowcast [contributing guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md) for more information.
+
+### How to make a bug report or feature request
+
+Please briefly describe your problem and the output you expect in an [issue](https://github.com/seabbs/chronodist/issues).
+If you have a question, please ask on the [forum](https://community.epinowcast.org/) instead.
 
 ### Code of Conduct
 
-Please note that the `chronodist` project is released with a [Contributor Code of Conduct](https://github.com/epinowcast/.github/blob/main/CODE_OF_CONDUCT.md).
+Please note that `chronodist` is released with a [Contributor Code of Conduct](https://github.com/epinowcast/.github/blob/main/CODE_OF_CONDUCT.md).
 By contributing to this project, you agree to abide by its terms.
 
 ## Citation
 
-If you use `chronodist` in your work, please cite it using `citation("chronodist")`.
-Please also cite `chronofix`, whose model it extends, and `epidist` and `primarycensored`, on which it is built.
+If you use `chronodist` in your work, please consider citing it using `citation("chronodist")`.
+
+If using our methodology, or the methodology on which ours is based, please cite the relevant work.
+This may include:
+
+* [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash, whose model `chronodist` follows.
+* [Estimating epidemiological delay distributions for infectious diseases](https://doi.org/10.1101/2024.01.12.24301247) by Park *et al.* (2024).
+* [Best practices for estimating and reporting epidemiological delay distributions of infectious diseases](https://doi.org/10.1371/journal.pcbi.1012520) by Charniga *et al.* (2024).
+* The [`primarycensored`](https://primarycensored.epinowcast.org/) and [`epidist`](https://epidist.epinowcast.org/) packages, using `citation("primarycensored")` and `citation("epidist")`.
