@@ -314,8 +314,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     }
     return(sprintf(
       paste0(
-        "    pmf[s, %d] = primarycensored_sone_pmf_vectorized(",
-        "D - 1, 0, D, %d, {%s}, 1, %s);"
+        "    pmf[s, %d] = chronodist_delay_pmf(",
+        "D, %d, {%s}, %s);"
       ),
       k, fam$pcd_id, native, primary
     ))
