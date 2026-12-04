@@ -10,7 +10,8 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   set.seed(1)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
-    60, delays, mean = c(3, 5), sd = c(2, 3),
+    60, delays,
+    mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
     obs_time = as.Date("2025-02-20")
   )
@@ -18,7 +19,8 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
     as_epidist_chronodist_model(sim$observed, delays, max_delay = 20)
   )
   fit <- suppressMessages(epidist::epidist(
-    data, family = brms::lognormal(), backend = "cmdstanr", chains = 1,
+    data,
+    family = brms::lognormal(), backend = "cmdstanr", chains = 1,
     iter = 200, refresh = 0, seed = 1
   ))
   ll <- brms::log_lik(fit)

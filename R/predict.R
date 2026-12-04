@@ -151,7 +151,8 @@ NULL
 #'   [.cd_upward()].
 #' @keywords internal
 .cd_row_pars <- function(prep, i, info, cache = new.env()) {
-  spec <- .cd_dpar_spec(structure(list(), delays = info$delays,
+  spec <- .cd_dpar_spec(structure(list(),
+    delays = info$delays,
     real_time = info$real_time, primary = info$primary
   ))
   delays <- info$delays

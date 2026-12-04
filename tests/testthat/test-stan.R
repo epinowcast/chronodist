@@ -140,7 +140,8 @@ test_that("log_lik sums to the Stan lpmf of the data", {
   toy <- toy_structure()
   D <- 6L
   data <- as_epidist_chronodist_model(
-    toy_linelist(), toy$delays, max_delay = D,
+    toy_linelist(), toy$delays,
+    max_delay = D,
     obs_time = as.Date("2025-01-10")
   )
   data$n <- c(1, 3, 2)
@@ -148,7 +149,8 @@ test_that("log_lik sums to the Stan lpmf of the data", {
   dp <- toy_dpars(n = 1)
   prep <- mock_prep(data, dp)
   ll <- vapply(
-    seq_len(nrow(data)), prep$family$log_lik, numeric(1), prep = prep
+    seq_len(nrow(data)), prep$family$log_lik, numeric(1),
+    prep = prep
   )
   N <- nrow(data)
   d <- function(e) data[[paste0("cd_d", e)]]
