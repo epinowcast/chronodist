@@ -33,12 +33,16 @@ Suggests:
     bookdown,
     chronofix,
     cmdstanr,
+    dplyr,
     flexsurv,
     ggplot2,
     knitr,
     loo,
+    posterior,
     rmarkdown,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    tidybayes,
+    tidyr
 VignetteBuilder:
     knitr
 Remotes:

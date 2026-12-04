@@ -30,9 +30,7 @@ library(tidybayes)
 ```
 
 ```{r load}
-res <- readRDS(
-  system.file("extdata", "ebola-results.rds", package = "chronodist")
-)
+res <- readRDS("ebola-results.rds")
 meta <- res$meta
 ```
 
@@ -126,10 +124,10 @@ wide <- tidyr::pivot_wider(
   names_from = model, values_from = c(mean, .lower, .upper)
 )
 fmt <- function(m) {
-  sprintf(
+  return(sprintf(
     "%.1f (%.1f, %.1f)", wide[[paste0("mean_", m)]],
     wide[[paste0(".lower_", m)]], wide[[paste0(".upper_", m)]]
-  )
+  ))
 }
 knitr::kable(
   data.frame(
@@ -157,7 +155,10 @@ res$draws |>
   median_qi(mean) |>
   knitr::kable(
     digits = 4,
-    caption = "Posterior median and 95% interval of the probability that a recorded date is wrong."
+    caption = paste(
+      "Posterior median and 95% interval of the probability that a",
+      "recorded date is wrong."
+    )
   )
 ```
 
@@ -183,16 +184,21 @@ Points on the dashed line are dates both packages give the same error probabilit
 
 ```{r flags-table}
 status <- function(p) {
-  cut(
+  return(cut(
     p, c(-Inf, 0.05, 0.5, 0.95, Inf),
     labels = c("Correct", "Possible", "Likely", "Highly likely"),
     right = FALSE
-  )
+  ))
 }
-tab <- table(chronodist = status(f$p_error_cd), chronofix = status(f$p_error_cf))
+tab <- table(
+  chronodist = status(f$p_error_cd), chronofix = status(f$p_error_cf)
+)
 knitr::kable(
   as.data.frame.matrix(tab),
-  caption = "Recorded dates by error status (rows chronodist, columns chronofix), using the chronofix thresholds of 0.05, 0.5 and 0.95."
+  caption = paste(
+    "Recorded dates by error status (rows chronodist, columns chronofix),",
+    "using the chronofix thresholds of 0.05, 0.5 and 0.95."
+  )
 )
 ```
 
@@ -238,19 +244,22 @@ The table below gives the bulk and tail ESS per second of each delay's mean by p
 ```{r ess}
 es <- subset(res$ess, model %in% c("chronodist", "chronofix"))
 ess_summary <- do.call(rbind, lapply(split(es, es$model), function(d) {
-  data.frame(
+  return(data.frame(
     Package = d$model[1],
     `Bulk ESS/s (min)` = min(d$bulk_per_s),
     `Bulk ESS/s (median)` = stats::median(d$bulk_per_s),
     `Tail ESS/s (min)` = min(d$tail_per_s),
     `Tail ESS/s (median)` = stats::median(d$tail_per_s),
     check.names = FALSE
-  )
+  ))
 }))
 knitr::kable(
   ess_summary,
   digits = 2, row.names = FALSE,
-  caption = "Effective sample size per second of sampling, over the ten quantities."
+  caption = paste(
+    "Effective sample size per second of sampling, over the ten",
+    "quantities."
+  )
 )
 ```
 
@@ -332,7 +341,10 @@ ggplot(res$covariate, aes(x = ratio, y = period)) +
   stat_halfeye() +
   geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
   labs(
-    x = "Mean onset to hospitalisation delay relative to July to September 2014",
+    x = paste(
+      "Mean onset to hospitalisation delay relative to",
+      "July to September 2014"
+    ),
     y = NULL
   ) +
   theme_minimal()

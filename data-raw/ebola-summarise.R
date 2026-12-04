@@ -3,7 +3,7 @@
 # Run from the package root after data-raw/ebola-benchmark.R and
 # data-raw/ebola-realtime.R:
 #   Rscript data-raw/ebola-summarise.R
-# Writes inst/extdata/ebola-results.rds, a list of small data frames.
+# Writes vignettes/articles/ebola-results.rds, a list of small data frames.
 
 source(file.path("data-raw", "ebola-model.R"))
 
@@ -42,7 +42,8 @@ if (file.exists(d30_file)) {
 ess$bulk_per_s <- ess$ess_bulk / ess$seconds
 ess$tail_per_s <- ess$ess_tail / ess$seconds
 
-timing <- data.frame(stringsAsFactors = FALSE,
+timing <- data.frame(
+  stringsAsFactors = FALSE,
   model = c("chronodist", "chronofix"),
   compile = c(cd_time[["compile"]], 0),
   sample = c(cd_time[["sample"]], cf_time),
@@ -101,7 +102,8 @@ cf_mode <- apply(cf$augmented_data$estimated_dates, c(1, 2), function(x) {
   return(u[which.max(tabulate(match(x, u)))])
 })
 key <- cbind(as.character(dates$id), dates$event)
-flags <- data.frame(stringsAsFactors = FALSE,
+flags <- data.frame(
+  stringsAsFactors = FALSE,
   id = dates$id, pathway = dates$pathway, event = dates$event,
   recorded = dates$recorded,
   p_error_cd = dates$p_error, p_error_cf = cf_err[key],
@@ -160,7 +162,7 @@ meta <- list(
   chronofix_version = as.character(utils::packageVersion("chronofix"))
 )
 
-out <- file.path("inst", "extdata", "ebola-results.rds")
+out <- file.path("vignettes", "articles", "ebola-results.rds")
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 saveRDS(
   list(
