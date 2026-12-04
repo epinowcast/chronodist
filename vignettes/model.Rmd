@@ -25,8 +25,10 @@ knitr::opts_chunk$set(
 )
 ```
 
-This vignette sets out the model `chronodist` fits.
-It follows the model of `chronofix` [@chronofix].
+This page sets out the model `chronodist` fits, for readers who want to know what the likelihood assumes and how it compares with `chronofix`.
+To fit a model first, read `vignette("chronodist")`.
+
+The model follows `chronofix` [@chronofix].
 The main change is that the true dates and error indicators are summed out of the likelihood rather than sampled.
 This lets the model be fitted with Hamiltonian Monte Carlo through `epidist` [@epidist] and `brms` [@brms].
 Section \@ref(chronofix) lists where the two models are the same and where they differ.
@@ -38,8 +40,8 @@ The data preparation is in `R/data.R`.
 
 # Notation {#notation}
 
-Each individual $i$ follows a pathway $g_i$, such as "community" or "hospital".
-A pathway is a set of events $\mathcal{E}_g$, for example onset, report, hospitalisation and death.
+Each individual $i$ follows a *pathway* $g_i$, the set of events $\mathcal{E}_g$ that can happen to them.
+For example, a "hospital" pathway might hold onset, report, hospitalisation and death, and a "community" pathway only onset and report.
 Within a pathway the events form a tree.
 There is one root event $r$, usually onset.
 Every other event $e$ has one parent $\pi(e)$ and is reached from it by a delay $k(e)$.
@@ -51,7 +53,7 @@ Differences between pathways go in the `brms` formula of the delay's parameters,
 
 Each event has a true date $t_e$, counted in whole days.
 The line list holds a recorded date $y_e$ for some events and nothing for the rest.
-The line list was extracted on day $T$, the observation time.
+The *observation time* $T$ is the day the line list was extracted.
 
 Dates are stored relative to each individual's earliest recorded date.
 This changes nothing in the likelihood but means individuals with the same pattern of dates share a row (Section \@ref(computation)).
@@ -95,7 +97,7 @@ An event that has happened by $T$ is unrecorded with probability $\mu$ (`pmiss`)
 An event after $T$ cannot be recorded.
 Recorded dates, correct or not, are on or before $T$.
 
-This gives each event $e$ an evidence function $\ell_e(t)$ over its true date $t$.
+Each event $e$ has an *evidence* function $\ell_e(t)$, the probability of what was recorded for it given its true date $t$.
 For a recorded event,
 $$
 \ell_e(t) = \mathbb{1}(t \le T)\, (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \frac{\epsilon}{N}\right]. (\#eq:ev-obs)
@@ -132,7 +134,8 @@ $$
 The error indicators are summed out in Equations \@ref(eq:ev-obs) and \@ref(eq:ev-miss).
 
 The sum over true dates factorises along the tree.
-We pass a message from each event to its parent, starting at the leaves:
+A *message* $m_e(s)$ is the probability of everything recorded at or below event $e$, given that its parent falls on day $s$.
+Messages are passed from each event to its parent, starting at the leaves:
 $$
 m_{e}(s) = \sum_{d = 0}^{D - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). (\#eq:msg)
 $$
@@ -182,7 +185,8 @@ Two steps keep the cost down.
    The observation time is capped at $\max_e y_e + (h + 1) D$, as beyond that it has no effect.
    This lets more rows be aggregated.
 2. Delay pmfs are built once per stratum.
-   Rows that share covariates share every distributional parameter, so each delay's pmf in Equation \@ref(eq:pmf) is computed once per stratum rather than once per row.
+   A *stratum* is a set of rows with the same covariates, and so the same distributional parameters.
+   Each delay's pmf in Equation \@ref(eq:pmf) is computed once per stratum rather than once per row.
 
 The R version in `.cd_upward()` convolves every node, leaves included.
 It is an independent check of the closed forms used in Stan.
@@ -237,17 +241,15 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
 | Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
 | Priors | Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays. | `epidist` defaults for each family. Normal priors on the logit scale for `perror` and `pmiss` (Section \@ref(priors)). |
 
-# Planned extensions {#planned}
+# Assumptions and limitations {#limitations}
 
-These are in progress on other branches.
-
-- Line lists whose entry event is not the root, such as a hospital line list entered at admission ([#1](https://github.com/seabbs/chronodist/issues/1)).
-  Each individual's likelihood would be divided by the probability the entry event happened by $T$.
-- Outcome pathways that are not yet known in real time ([#2](https://github.com/seabbs/chronodist/issues/2)).
-  Pathway membership would become a mixture over terminal branches with a branch probability.
-- A missingness probability for each event ([#3](https://github.com/seabbs/chronodist/issues/3)), so onset and death dates can be missing at different rates.
-- A faster inner-node convolution ([#4](https://github.com/seabbs/chronodist/issues/4)).
-- `log_lik` and `posterior_predict` methods for `loo` and posterior predictive checks ([#5](https://github.com/seabbs/chronodist/issues/5)).
-- Post-processing for generalised gamma delays ([#6](https://github.com/seabbs/chronodist/issues/6)).
+- Each individual's pathway is known.
+  In real time a pathway must not encode an outcome that has not happened yet.
+- Individuals enter the line list once their root event has happened.
+  A line list defined by a later event, such as hospital admission, is not corrected for truncation on that event.
+- One missingness probability applies to every event of an individual, though it can vary between individuals through its formula.
+- The likelihood does not condition on an individual having at least one recorded date, although individuals with none are dropped.
+- The model has no `log_lik` or `posterior_predict` methods, so `loo` and posterior predictive checks are not available.
+- Corrected dates and delay summaries are not available for generalised gamma delays.
 
 # References {-}

@@ -14,36 +14,31 @@ navbar:
     articles:
       text: Articles
       menu:
-      - text: "──── First steps ────"
+      - text: "──── Tutorials ────"
         href: null
       - text: Getting started
         href: articles/chronodist.html
-      - text: "──── Methodology ────"
+      - text: Ebola line list compared with chronofix
+        href: articles/ebola.html
+      - text: "──── Explanation ────"
         href: null
       - text: The chronodist model
         href: articles/model.html
-      - text: "──── Case studies ────"
-        href: null
-      - text: Ebola line list compared with chronofix
-        href: articles/ebola.html
 
 authors:
   Sam Abbott:
     href: "https://www.samabbott.co.uk/"
 
 articles:
-- title: Getting started
+- title: Tutorials
   navbar: ~
   contents:
   - chronodist
-- title: Methodology
+  - starts_with("articles/")
+- title: Explanation
   navbar: ~
   contents:
   - model
-- title: Case studies
-  navbar: ~
-  contents:
-  - starts_with("articles/")
 
 reference:
 - title: Delays

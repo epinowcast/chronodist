@@ -21,19 +21,70 @@ knitr::opts_chunk$set(
 [![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/HEAD/LICENSE)
 <!-- badges: end -->
 
-## Summary
+`chronodist` estimates the delays between events in an outbreak line list, such as onset to hospital admission and admission to death.
+It allows for recorded dates that are wrong, dates that are missing and events that have not happened yet.
 
-```{r, results = "asis", echo = FALSE}
-description <- gsub("\n[ ]+", " ", packageDescription("chronodist")$Description)
-cat(gsub("<doi:([^>]+)>", "[doi:\\1](https://doi.org/\\1)", description))
+## Why chronodist?
+
+- Line list dates are often wrong, and a few wrong dates can pull a delay estimate a long way.
+- Missing dates throw away the other dates recorded for the same person unless the model can impute them.
+- During an outbreak the long delays have not finished yet, so naive estimates are too short.
+- Each person's dates depend on one another through several delays, so they are best corrected together.
+- Delays, errors and missingness often vary by place, time or age, which `brms` formulas can express.
+
+## Example
+
+We simulate 300 people on two pathways with errors, missing dates and an observation date part way through the outbreak.
+We then fit the model and flag the recorded dates that are likely to be wrong.
+
+```{r example, eval = FALSE}
+library(chronodist)
+delays <- chronodist_delays(
+  from = c("onset", "onset", "hosp"),
+  to = c("report", "hosp", "death"),
+  pathway = list(c("community", "hospital"), "hospital", "hospital")
+)
+sim <- simulate_chronodist(
+  300, delays, mean = c(3, 4, 8), sd = c(2, 2, 4),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+  growth = 0.02, prop_missing = 0.2, prob_error = 0.05,
+  obs_time = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(
+  sim$observed, delays, pathway = "pathway", max_delay = 25
+)
+fit <- epidist::epidist(
+  data, formula = mu ~ 1, family = brms::lognormal(), backend = "cmdstanr"
+)
+summarise_draws_by(
+  chronodist_prob_draws(fit), vars = c("perror", "pmiss"), by = ".row"
+)
+dates <- chronodist_dates(fit, data)
 ```
 
-## Quickstart
+The fit recovers the error and missingness probabilities used to simulate the data, 0.05 and 0.2.
 
-We recommend reading the vignettes in this order.
+```
+  .row variable   estimate       q2.5        q50      q97.5
+1    1   perror 0.05023517 0.03195262 0.04964097 0.07242907
+2    1    pmiss 0.18913470 0.15728437 0.18933262 0.21956892
+```
 
-* To get started, [simulate a line list, fit the model and correct the dates](https://seabbs.github.io/chronodist/articles/chronodist.html).
-* For the likelihood and how it compares with `chronofix`, the [model guide](https://seabbs.github.io/chronodist/articles/model.html).
+Of the 30 recorded dates we made wrong, 21 have a posterior error probability above 0.5, against 5 of the 607 correct dates.
+
+```
+         flagged
+simulated FALSE TRUE
+    FALSE   602    5
+    TRUE      9   21
+```
+
+These values come from the [getting started vignette](https://seabbs.github.io/chronodist/articles/chronodist.html), which builds them step by step.
+
+## Where to start
+
+* To fit your first model, read [Getting started](https://seabbs.github.io/chronodist/articles/chronodist.html).
+* To understand the likelihood and how it compares with `chronofix`, read [The chronodist model](https://seabbs.github.io/chronodist/articles/model.html).
 
 ## Installation
 
@@ -45,6 +96,8 @@ Install the development version from GitHub.
 # install.packages("remotes")
 remotes::install_github("seabbs/chronodist", dependencies = TRUE)
 ```
+
+This also installs `epidist`, `brms` and `primarycensored`.
 
 </details>
 
@@ -63,7 +116,17 @@ install.packages(
 cmdstanr::install_cmdstan()
 ```
 
+CmdStan only needs installing once per machine.
+
 </details>
+
+## Related packages
+
+- [`epidist`](https://epidist.epinowcast.org/) fits single delay distributions with `brms`, and `chronodist` is an `epidist` model type.
+- [`primarycensored`](https://primarycensored.epinowcast.org/) provides the double censored delay distributions `chronodist` uses for daily dates.
+- [`chronofix`](https://github.com/epic-ic/chronofix) is the model `chronodist` follows, fitted by data augmentation rather than through `brms`.
+- [`EpiNow2`](https://epiforecasts.io/EpiNow2/) estimates reproduction numbers and can take the delays `chronodist` estimates as inputs.
+- [`cfrnow`](https://github.com/epiforecasts/cfrnow) estimates the case fatality ratio in real time from a line list.
 
 ## Resources
 
