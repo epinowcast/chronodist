@@ -31,3 +31,5 @@
 ^worktrees$
 ^Taskfile\.yml$
 ^inst/stan/docs$
+^AGENTS\.md$
+^CLAUDE\.md$
