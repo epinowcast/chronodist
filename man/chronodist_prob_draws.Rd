@@ -17,7 +17,7 @@ row of the fitted data, which is enough for an intercept-only model.}
 }
 \value{
 A data frame with columns \code{.draw}, \code{.row}, \code{perror} and, for a
-real-time fit, \code{pmiss}.
+real-time fit, \code{pmiss} or one \verb{pmiss<event>} column per event.
 }
 \description{
 Posterior draws of the error and missingness probabilities

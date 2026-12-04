@@ -38,7 +38,8 @@
 #' @param tobs,tref,win Observation time, growth reference time and root
 #'   window, as in the prepared data.
 #' @param pars A list with `pmf` (a list of draw by day matrices, one per
-#'   delay), `perror`, `pmiss` (`NULL` when not in real time) and `pgrowth`
+#'   delay), `perror`, `pmiss` (`NULL` when not in real time; a vector of
+#'   draws, or a draw by event matrix for per-event missingness) and `pgrowth`
 #'   (`NULL` without a growth prior).
 #' @param st The tree structure from [.delay_structure()].
 #' @param D Maximum delay.
@@ -57,14 +58,15 @@
   n <- length(days)
   tlim <- if (real_time) tobs else Inf
   pe <- pars$perror
-  kept <- if (real_time) 1 - pars$pmiss else rep(1, n_s)
+  pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, length(dates))
   evidence <- function(e) {
+    kept <- if (real_time) 1 - pmiss[, e] else rep(1, n_s)
     if (obs[e]) {
       ev <- outer(kept * pe / nerr, as.numeric(days <= tlim))
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe)
     } else if (real_time) {
-      ev <- outer(pars$pmiss, as.numeric(days <= tlim)) +
+      ev <- outer(pmiss[, e], as.numeric(days <= tlim)) +
         matrix(as.numeric(days > tlim), n_s, n, byrow = TRUE)
     } else {
       ev <- matrix(1, n_s, n)
@@ -104,6 +106,24 @@
     loglik = log(rowSums(bel[[r]])), grid = days, bel = bel, order = ord,
     obs = obs
   ))
+}
+
+#' Missingness probabilities as a draw by event matrix
+#'
+#' @param pmiss `NULL`, a vector of draws shared by every event, or a draw by
+#'   event matrix.
+#' @param n_s Number of draws.
+#' @param n_e Number of events.
+#' @return `NULL` or a draw by event matrix.
+#' @keywords internal
+.cd_pmiss_matrix <- function(pmiss, n_s, n_e) {
+  if (is.null(pmiss)) {
+    return(NULL)
+  }
+  if (is.matrix(pmiss)) {
+    return(pmiss[rep_len(seq_len(nrow(pmiss)), n_s), , drop = FALSE])
+  }
+  return(matrix(rep_len(pmiss, n_s), n_s, n_e))
 }
 
 #' Sample true dates and error indicators for one individual

@@ -17,6 +17,11 @@
 #' onset) has happened. With `real_time = FALSE` every unrecorded date is
 #' treated as missing at random, as in `chronofix`, and `pmiss` is dropped.
 #'
+#' By default one `pmiss` applies to every event. With `pmiss_by_event = TRUE`
+#' each event gets its own missingness probability, named `pmiss` followed
+#' by the lower case letters of the event name (for example `pmissonset` and
+#' `pmissdeath`). Each takes its own formula, such as `pmissdeath ~ site`.
+#'
 #' @param data A data frame with one row per individual.
 #' @param delays A [chronodist_delays()] object.
 #' @param pathway Optional name of a column giving each individual's
@@ -33,6 +38,8 @@
 #'   truncated to `0` to `max_delay - 1` days.
 #' @param real_time Logical. Whether to model unrecorded events as possibly
 #'   not yet happened. See Details.
+#' @param pmiss_by_event Logical. Whether each event has its own missingness
+#'   probability rather than one shared by every event. Real time only.
 #' @param primary The distribution of each primary event within its day, and
 #'   the prior on the date of an unrecorded root event. `"uniform"` (the
 #'   default) or `"expgrowth"`, which adds the growth rate `pgrowth` as a
@@ -52,14 +59,22 @@
 as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
                                         obs_time = NULL, date_min = NULL,
                                         max_delay = 30, real_time = TRUE,
+                                        pmiss_by_event = FALSE,
                                         primary = c("uniform", "expgrowth"),
                                         id = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1)
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_count(max_delay, positive = TRUE)
   checkmate::assert_flag(real_time)
+  checkmate::assert_flag(pmiss_by_event)
+  if (pmiss_by_event && !real_time) {
+    cli::cli_abort(
+      "{.arg pmiss_by_event} needs {.code real_time = TRUE}."
+    )
+  }
   primary <- match.arg(primary)
   st <- .delay_structure(delays)
+  if (pmiss_by_event) .cd_pmiss_dpars(st$events)
   events <- st$events
   checkmate::assert_names(names(data), must.include = events)
   dates <- lapply(data[events], as.Date)
@@ -146,6 +161,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   attr(out, "n_err_days") <- obs_time - date_min + 1L
   attr(out, "max_delay") <- as.integer(max_delay)
   attr(out, "real_time") <- real_time
+  attr(out, "pmiss_by_event") <- pmiss_by_event
   attr(out, "primary") <- primary
   class(out) <- c("epidist_chronodist_model", "data.frame")
   epidist::assert_epidist(out)

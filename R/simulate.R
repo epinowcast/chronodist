@@ -17,7 +17,8 @@
 #' @param pathway_probs Probabilities of each pathway in `delays`.
 #'   Defaults to equal.
 #' @param prop_missing,prob_error Probability a date is missing, and that a
-#'   recorded date is wrong.
+#'   recorded date is wrong. `prop_missing` may also give one probability
+#'   per event, named by event or in the event order of `delays`.
 #' @param obs_time The date the line list is extracted. Defaults to the
 #'   latest true date, giving a retrospective line list.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
@@ -44,9 +45,12 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
   checkmate::assert_numeric(sd, lower = 0, len = nrow(delays))
-  checkmate::assert_number(prop_missing, lower = 0, upper = 1)
+  checkmate::assert_numeric(
+    prop_missing, lower = 0, upper = 1, any.missing = FALSE, min.len = 1
+  )
   checkmate::assert_number(prob_error, lower = 0, upper = 1)
   st <- .delay_structure(delays)
+  prop_missing <- .sim_per_event(prop_missing, st$events, "prop_missing")
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))
   days <- start:end
@@ -81,7 +85,9 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   date_min <- as.integer(as.Date(date_min))
   happened <- !is.na(true_day) & true_day <= obs_time
   recorded <- happened &
-    matrix(stats::runif(n * n_e) >= prop_missing, n, n_e)
+    matrix(
+      stats::runif(n * n_e) >= rep(prop_missing, each = n), n, n_e
+    )
   error <- recorded & matrix(stats::runif(n * n_e) < prob_error, n, n_e)
   observed <- ifelse(recorded, true_day, NA_real_)
   for (i in which(error)) {
@@ -112,6 +118,24 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
     true = to_df(true_day),
     error = to_df(error, as_date = FALSE)
   ))
+}
+
+#' Expand a per-event simulation setting
+#' @param x A single value, or one per event (named, or in event order).
+#' @param events Event names.
+#' @param arg Argument name, for errors.
+#' @return A vector with one value per event, in event order.
+#' @keywords internal
+.sim_per_event <- function(x, events, arg) {
+  if (length(x) == 1) {
+    return(rep(x, length(events)))
+  }
+  if (!is.null(names(x))) {
+    checkmate::assert_set_equal(names(x), events, .var.name = arg)
+    return(unname(x[events]))
+  }
+  checkmate::assert_numeric(x, len = length(events), .var.name = arg)
+  x
 }
 
 #' Draw continuous delays from a mean and standard deviation

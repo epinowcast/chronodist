@@ -12,6 +12,7 @@ as_epidist_chronodist_model(
   date_min = NULL,
   max_delay = 30,
   real_time = TRUE,
+  pmiss_by_event = FALSE,
   primary = c("uniform", "expgrowth"),
   id = NULL
 )
@@ -40,6 +41,9 @@ truncated to \code{0} to \code{max_delay - 1} days.}
 \item{real_time}{Logical. Whether to model unrecorded events as possibly
 not yet happened. See Details.}
 
+\item{pmiss_by_event}{Logical. Whether each event has its own missingness
+probability rather than one shared by every event. Real time only.}
+
 \item{primary}{The distribution of each primary event within its day, and
 the prior on the date of an unrecorded root event. \code{"uniform"} (the
 default) or \code{"expgrowth"}, which adds the growth rate \code{pgrowth} as a
@@ -66,6 +70,11 @@ either missing, with probability \code{pmiss}, or has not happened yet by
 list is assumed to include individuals whose root event (for example
 onset) has happened. With \code{real_time = FALSE} every unrecorded date is
 treated as missing at random, as in \code{chronofix}, and \code{pmiss} is dropped.
+
+By default one \code{pmiss} applies to every event. With \code{pmiss_by_event = TRUE}
+each event gets its own missingness probability, named \code{pmiss} followed
+by the lower case letters of the event name (for example \code{pmissonset} and
+\code{pmissdeath}). Each takes its own formula, such as \code{pmissdeath ~ site}.
 }
 \examples{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))

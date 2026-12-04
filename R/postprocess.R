@@ -77,7 +77,7 @@ summarise_draws_by <- function(draws, vars = c("mean", "sd"),
 #'
 #' @inheritParams chronodist_delay_draws
 #' @return A data frame with columns `.draw`, `.row`, `perror` and, for a
-#'   real-time fit, `pmiss`.
+#'   real-time fit, `pmiss` or one `pmiss<event>` column per event.
 #' @family postprocess
 #' @export
 chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
@@ -88,7 +88,7 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
   out <- lapply(seq_len(nrow(newdata)), function(i) {
     pe <- .cd_get_dpar(prep, "perror", i)
     res <- data.frame(.draw = seq_along(pe), .row = i, perror = pe)
-    if ("pmiss" %in% spec$dpars) res$pmiss <- .cd_get_dpar(prep, "pmiss", i)
+    for (dp in spec$pmiss) res[[dp]] <- .cd_get_dpar(prep, dp, i)
     return(res)
   })
   return(do.call(rbind, out))

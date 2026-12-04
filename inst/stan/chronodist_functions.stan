@@ -5,9 +5,9 @@
   * tree of delays. A recorded date is correct with probability 1 - perror
   * and otherwise uniform over the `nerr` days a date can take. In real time
   * (pmiss >= 0) a recorded event must have happened by the observation time
-  * and is recorded with probability 1 - pmiss; an unrecorded event is
-  * missing or has not happened yet. With pmiss < 0 unrecorded events are
-  * missing at random, as in chronofix.
+  * and is recorded with probability 1 - pmiss, which may differ by event; an
+  * unrecorded event is missing or has not happened yet. With pmiss < 0
+  * unrecorded events are missing at random, as in chronofix.
   *
   * The true dates are summed out on a daily grid by passing messages from
   * the leaves of the tree to its root. Dates are relative to the earliest
@@ -352,8 +352,8 @@ vector chronodist_root_prior(int n, int lo, int tref, int win, real pgrowth,
   * @param tref,win Growth reference time and root window.
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
   * @param perror Probability a recorded date is wrong.
-  * @param pmiss Probability a happened event is unrecorded, or negative for
-  *   missing at random.
+  * @param pmiss Probability a happened event is unrecorded, for each event,
+  *   or negative for missing at random.
   * @param pgrowth,growth Growth rate of the root prior, and whether to use
   *   it.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
@@ -363,13 +363,13 @@ vector chronodist_root_prior(int n, int lo, int tref, int win, real pgrowth,
   * @ingroup chronodist
   */
 real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
-                   array[] vector pmf, real perror, real pmiss,
+                   array[] vector pmf, real perror, vector pmiss,
                    real pgrowth, int growth,
                    array[,] int active, array[,] int parent,
                    array[,] int pdelay, array[,] int order,
                    array[] int depth, int D, real log_nerr) {
   int E = size(dates);
-  int real_time = pmiss >= 0;
+  int real_time = pmiss[1] >= 0;
   int tlim = real_time ? tobs : 1000000000;
   array[E] int obs = chronodist_recorded(dates, active[g]);
   array[2] int bounds = chronodist_grid(
@@ -380,8 +380,12 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   array[2, E] int sub = chronodist_subtrees(obs, parent[g], order[g]);
   real log_err = log(perror) - log_nerr;
   real log_ok = log_sum_exp(log1m(perror), log_err);
-  real log_kept = real_time ? log1m(pmiss) : 0;
-  real log_miss = real_time ? log(pmiss) : 0;
+  vector[E] log_kept = rep_vector(0, E);
+  vector[E] log_miss = rep_vector(0, E);
+  if (real_time) {
+    log_kept = log1m(pmiss);
+    log_miss = log(pmiss);
+  }
   array[E] vector[n] incoming;
   for (e in 1:E) {
     incoming[e] = rep_vector(0, n);
@@ -395,15 +399,15 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
     vector[D] cdf = cumulative_sum(pmf[k]);
     if (sub[1, e]) {
       vector[n] bel = incoming[e] + chronodist_evidence(
-        n, lo, dates[e], obs[e], log_kept, log_err, log_ok, log_miss
+        n, lo, dates[e], obs[e], log_kept[e], log_err, log_ok, log_miss[e]
       );
       incoming[parent[g, e]] += chronodist_inner_msg(
         bel, pmf[k], cdf, D, sub[2, e]
       );
     } else {
       incoming[parent[g, e]] += chronodist_leaf_msg(
-        n, lo, dates[e], obs[e], pmf[k], cdf, D, tlim, perror, pmiss,
-        real_time, log_kept, log_err
+        n, lo, dates[e], obs[e], pmf[k], cdf, D, tlim, perror,
+        pmiss[e], real_time, log_kept[e], log_err
       );
     }
   }
@@ -411,7 +415,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   return log_sum_exp(
     incoming[r]
     + chronodist_evidence(
-      n, lo, dates[r], obs[r], log_kept, log_err, log_ok, log_miss
+      n, lo, dates[r], obs[r], log_kept[r], log_err, log_ok, log_miss[r]
     )
     + chronodist_root_prior(n, lo, tref, win, pgrowth, growth)
   );
