@@ -287,11 +287,56 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
         return(mu)
       }
     ),
+    gengamma = {
+      if (!requireNamespace("flexsurv", quietly = TRUE)) {
+        cli::cli_abort(
+          "The {.pkg flexsurv} package is needed for gengamma delays."
+        )
+      }
+      list(
+        pdist = flexsurv::pgengamma.orig,
+        native = .gengamma_stacy,
+        mean = function(mu, sigma, Q) {
+          p <- .gengamma_stacy(mu, sigma, Q)
+          p$scale * .gengamma_moment(p, 1)
+        },
+        sd = function(mu, sigma, Q) {
+          p <- .gengamma_stacy(mu, sigma, Q)
+          g1 <- .gengamma_moment(p, 1)
+          p$scale * sqrt(.gengamma_moment(p, 2) - g1^2)
+        }
+      )
+    },
     cli::cli_abort(c(
       "Post-processing is not yet available for {.val {name}} delays.",
       i = "Fitting works; summarise the posterior draws directly."
     ))
   ))
+}
+
+#' Generalised gamma parameters in the Stacy form
+#'
+#' [epidist::gengamma()] uses the Prentice form of `flexsurv::dgengamma()`.
+#' `primarycensored` and `flexsurv::pgengamma.orig()` use the Stacy form,
+#' which needs `Q > 0`.
+#' @param mu,sigma,Q Prentice parameters.
+#' @return A list with `shape`, `scale` and `k`.
+#' @keywords internal
+.gengamma_stacy <- function(mu, sigma, Q) {
+  list(
+    shape = Q / sigma,
+    scale = exp(mu + 2 * sigma * log(Q) / Q),
+    k = 1 / Q^2
+  )
+}
+
+#' Scaled raw moment of the Stacy generalised gamma
+#' @param p Stacy parameters from [.gengamma_stacy()].
+#' @param r Order of the moment.
+#' @return `E[T^r] / scale^r`.
+#' @keywords internal
+.gengamma_moment <- function(p, r) {
+  exp(lgamma(p$k + r / p$shape) - lgamma(p$k))
 }
 
 #' Tree structure of each pathway

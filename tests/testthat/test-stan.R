@@ -96,3 +96,42 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   up$loglik <- 3 * up$loglik
   expect_equal(lp, up$loglik, tolerance = 1e-6)
 })
+
+test_that("the generated lpmf passes gengamma parameters as R does", {
+  skip_if_not_installed("flexsurv")
+  delays <- chronodist_delays("onset", "report", family = "gengamma")
+  st <- chronodist:::.delay_structure(delays)
+  D <- 8L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")
+  )
+  data <- as_epidist_chronodist_model(ll, delays, max_delay = D)
+  code <- paste(
+    "functions {",
+    primarycensored::pcd_load_stan_functions(cpp = FALSE),
+    chronodist:::.cd_stan_functions(),
+    chronodist:::.cd_stan_lpmf(data),
+    "}",
+    sep = "\n"
+  )
+  mod <- cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code),
+    compile_standalone = TRUE
+  )
+  mu <- 1
+  sigma <- 0.5
+  Q <- 0.7
+  pars <- list(
+    pmf = list(chronodist:::.cd_pmf("gengamma", list(mu, sigma, Q), D)),
+    perror = 0.1, pmiss = 0.2
+  )
+  dates <- c(0L, 2L)[match(st$events, c("onset", "report"))]
+  up <- chronodist:::.cd_upward(dates, 1L, 10L, 0L, 1L, pars, st, D, 30)
+  lp <- mod$functions$chronodist_lpmf(
+    1L, mu, sigma, Q, pars$perror, pars$pmiss,
+    1L, 10L, 0L, 1L, dates[1], dates[2], 1L, 1,
+    rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
+    st$depth, 1L, D, log(30), numeric(0)
+  )
+  expect_equal(lp, up$loglik, tolerance = 1e-6)
+})

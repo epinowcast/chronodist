@@ -270,7 +270,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   primary <- if (growth) "2, {pgrowth[i]}" else "1, primary_params"
   pmf <- vapply(seq_len(n_k), function(k) {
     fam <- delays$family[[k]]
-    native <- fam$param
+    # `primarycensored` may take a different parameterisation from the
+    # family's own Stan density, as for the Stacy form of gengamma.
+    native <- fam$pcd_param
+    if (is.null(native)) native <- fam$param
     for (i in seq_along(fam$dpars)) {
       native <- gsub(
         paste0("\\b", fam$dpars[i], "\\b"),
