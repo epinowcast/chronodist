@@ -1,0 +1,143 @@
+# Times chronodist against chronofix on simulated line lists of several
+# sizes and opens a pull request updating
+# inst/extdata/benchmark-results.csv.
+#
+# The action runs when:
+# - It is run manually
+# - Weekly, on Sunday
+#
+# Each size and package is its own job, so every fit stays within the job
+# time limit. All jobs use the same runner type and run the chains in
+# parallel, one core per chain. The runner, CPU and package versions are
+# recorded with the results. To run one size locally use
+# `BENCH_N=100 Rscript data-raw/benchmark.R`.
+name: benchmark
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 0'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: ${{ matrix.package }} (n = ${{ matrix.n }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [100, 500, 1000, 5000]
+        package: [chronodist, chronofix]
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      BENCH_N: ${{ matrix.n }}
+      BENCH_PACKAGE: ${{ matrix.package }}
+      BENCH_CHAINS: 4
+      BENCH_CORES: 4
+      BENCH_OUT: benchmark-results
+
+    steps:
+      - name: cmdstan env vars
+        run: |
+          echo "CMDSTAN_PATH=${HOME}/.cmdstan" >> $GITHUB_ENV
+        shell: bash
+
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev'
+
+      # epidist and primarycensored are pinned to their CRAN releases so
+      # the results do not depend on development versions. chronofix comes
+      # from GitHub through the Remotes field of DESCRIPTION.
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            local::.
+            cran::epidist
+            cran::primarycensored
+            any::callr
+            any::posterior
+
+      - name: Install cmdstanr
+        run: |
+          install.packages(
+            "cmdstanr",
+            repos = c("https://stan-dev.r-universe.dev", getOption("repos"))
+          )
+        shell: Rscript {0}
+
+      - name: Install cmdstan
+        uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 4
+
+      - name: Run the benchmark
+        run: Rscript data-raw/benchmark.R
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-${{ matrix.package }}-${{ matrix.n }}
+          path: benchmark-results
+          if-no-files-found: ignore
+
+  combine:
+    needs: benchmark
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Download results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: benchmark-*
+          path: benchmark-results
+
+      - name: Combine results
+        run: |
+          Rscript data-raw/benchmark-combine.R benchmark-results \
+            inst/extdata/benchmark-results.csv
+
+      - name: Upload combined results
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-results
+          path: inst/extdata/benchmark-results.csv
+
+      - name: Create pull request
+        if: github.ref == 'refs/heads/main'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: "Update benchmark results"
+          title: "Update benchmark results"
+          body: |
+            Automated update of `inst/extdata/benchmark-results.csv` from
+            the `benchmark` workflow
+            (${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+            This was opened by a bot. Please ping @seabbs for any questions.
+          branch: update-benchmark-results
+          reviewers: seabbs
+          add-paths: |
+            inst/extdata/benchmark-results.csv
+          token: ${{ secrets.GITHUB_TOKEN }}
