@@ -339,6 +339,40 @@ real chronodist_entry_lnorm(array[] vector pmf, array[] int parent,
 }
 
 /**
+  * Log-likelihood of an individual on one of two outcome branches
+  *
+  * The first branch has probability `prob` and the second `1 - prob`, as
+  * the fatal and non-fatal outcomes do in cfrnow. A known branch adds its
+  * log probability; an unresolved one sums over both. With an entry event
+  * the normalisation is the probability of entry averaged over the
+  * branches.
+  *
+  * @param branch 1 or 2 for a known branch, 3 for an unresolved one.
+  * @param prob Probability of the first branch.
+  * @param lla chronodist_ll() on the known branch, or on the first branch
+  *   when unresolved.
+  * @param llb chronodist_ll() on the second branch when unresolved.
+  * @param ln1,ln2 Log probability of entry on each branch, 0 without an
+  *   entry event.
+  * @return The log-likelihood.
+  * @ingroup chronodist
+  */
+real chronodist_branch_ll(int branch, real prob, real lla, real llb,
+                          real ln1, real ln2) {
+  real lp1 = log(prob);
+  real lp2 = log1m(prob);
+  real num;
+  if (branch == 1) {
+    num = lp1 + lla;
+  } else if (branch == 2) {
+    num = lp2 + lla;
+  } else {
+    num = log_sum_exp(lp1 + lla, lp2 + llb);
+  }
+  return num - log_sum_exp(lp1 + ln1, lp2 + ln2);
+}
+
+/**
   * Convolve a belief over a child's date into its parent's date
   *
   * One dot product per day. This follows convolve_with_rev_pmf() in

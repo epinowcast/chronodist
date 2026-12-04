@@ -170,8 +170,8 @@ NULL
 #' @inheritParams chronodist-predict
 #' @param info The model attributes, as stored in the family.
 #' @param cache An environment of delay pmfs, keyed by their parameters.
-#' @return A list with `pmf`, `perror`, `pmiss` and `pgrowth` as used by
-#'   [.cd_upward()]. `pmiss` is a draw by event matrix with
+#' @return A list with `pmf`, `perror`, `pmiss`, `pgrowth` and `prob` as
+#'   used by [.cd_upward()] and [.cd_loglik()]. `pmiss` is a draw by event matrix with
 #'   `pmiss_by_event = TRUE`.
 #' @keywords internal
 .cd_row_pars <- function(prep, i, info, cache = new.env()) {
@@ -219,6 +219,7 @@ NULL
         nrow = n_s
       )
     },
-    pgrowth = pg
+    pgrowth = pg,
+    prob = if ("prob" %in% spec$dpars) .cd_get_dpar(prep, "prob", i)
   ))
 }

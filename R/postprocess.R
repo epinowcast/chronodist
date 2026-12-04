@@ -89,6 +89,7 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
     pe <- .cd_get_dpar(prep, "perror", i)
     res <- data.frame(.draw = seq_along(pe), .row = i, perror = pe)
     for (dp in spec$pmiss) res[[dp]] <- .cd_get_dpar(prep, dp, i)
+    if ("prob" %in% spec$dpars) res$prob <- .cd_get_dpar(prep, "prob", i)
     return(res)
   })
   return(do.call(rbind, out))
@@ -114,7 +115,10 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
 #'   time (`p_happened`), the posterior mode and 95% interval of the true
-#'   date, and a `status`.
+#'   date, and a `status`. With latent outcome `branches`, `pathway` is the
+#'   most likely branch, `p_pathway` its posterior probability (1 for a known
+#'   pathway), and events of either branch are reported; an event not in a
+#'   draw's sampled branch counts as not happened.
 #' @family postprocess
 #' @export
 chronodist_dates <- function(fit, data, ndraws = 100,
@@ -124,7 +128,8 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   max_delay <- attr(data, "max_delay")
   nerr <- attr(data, "n_err_days")
   obs_time <- as.integer(attr(data, "obs_time"))
-  info <- attributes(data)[.cd_attrs()]
+  attrs <- attributes(data)
+  info <- attrs[intersect(.cd_attrs(), names(attrs))]
   prep <- brms::prepare_predictions(fit, newdata = data, ndraws = ndraws)
   date_cols <- paste0("cd_d", seq_along(st$events))
   cache <- new.env()
@@ -133,34 +138,27 @@ chronodist_dates <- function(fit, data, ndraws = 100,
     pars <- .cd_row_pars(prep, i, info, cache)
     dates <- unlist(data[i, date_cols], use.names = FALSE)
     dates[dates == .missing_date] <- NA
-    g <- data$cd_pathway[i]
-    up <- .cd_upward(
-      dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
-      st, max_delay, nerr,
-      entry = .cd_entry_index(data)
+    smp <- .cd_sample_row(
+      dates, data$cd_pathway[i], data$cd_branch[i], .cd_branch_index(data),
+      data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars, st,
+      max_delay, nerr, .cd_entry_index(data)
     )
-    smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
     anchor <- as.integer(data$.anchor[i])
     tobs_abs <- obs_time - anchor
-    ev <- which(st$active[g, ] == 1L)
+    ev <- smp$events
     true_ev <- smp$true[, ev, drop = FALSE]
     out[[i]] <- data.frame(
       .row = i,
       id = if (".id" %in% names(data)) data$.id[i] else i,
-      pathway = st$pathways[g],
+      pathway = st$pathways[smp$pathway],
+      p_pathway = smp$p_pathway,
       event = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
       p_error = colMeans(smp$error[, ev, drop = FALSE]),
-      p_happened = colMeans(true_ev <= tobs_abs),
+      p_happened = colMeans(!is.na(true_ev) & true_ev <= tobs_abs),
       estimate = as.Date(anchor + apply(true_ev, 2, .mode)),
-      lower = as.Date(anchor + apply(true_ev, 2,
-        stats::quantile, 0.025,
-        type = 1
-      )),
-      upper = as.Date(anchor + apply(true_ev, 2,
-        stats::quantile, 0.975,
-        type = 1
-      )),
+      lower = as.Date(anchor + apply(true_ev, 2, .quantile_na, 0.025)),
+      upper = as.Date(anchor + apply(true_ev, 2, .quantile_na, 0.975)),
       stringsAsFactors = FALSE
     )
   }
@@ -224,6 +222,10 @@ chronodist_linelist <- function(dates) {
 #' @return The most frequent value of `x`, the first on ties.
 #' @keywords internal
 .mode <- function(x) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) {
+    return(NA)
+  }
   u <- unique(x)
   return(u[which.max(tabulate(match(x, u)))])
 }
@@ -262,4 +264,17 @@ digest_vec <- function(x) {
   out <- fit$data
   for (a in names(info)) attr(out, a) <- info[[a]]
   return(out)
+}
+
+#' A quantile of the draws where an event happens in the sampled pathway
+#' @param x Draws, `NA` where the event is not in the sampled pathway.
+#' @param p Probability.
+#' @return The quantile, `NA` if there are no draws.
+#' @keywords internal
+.quantile_na <- function(x, p) {
+  x <- x[!is.na(x)]
+  if (length(x) == 0) {
+    return(NA)
+  }
+  stats::quantile(x, p, type = 1, names = FALSE)
 }

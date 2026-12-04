@@ -24,6 +24,16 @@
 #' `real_time = FALSE` every unrecorded date is
 #' treated as missing at random, as in `chronofix`, and `pmiss` is dropped.
 #'
+#' Outcomes such as death are often not known in real time, so a pathway
+#' that encodes one cannot be given as data. With `branches`, an individual
+#' with an `NA` pathway follows the first branch with probability `prob`
+#' and the second otherwise, as the case fatality ratio does in `cfrnow`.
+#' `prob` is a distributional parameter with a logit link, so it takes a
+#' formula (`prob ~ age`). A recorded date for an event in only one branch,
+#' such as a death, fixes the branch. Otherwise the likelihood sums over
+#' both. Individuals given a branch as their pathway contribute `prob` or
+#' `1 - prob` too.
+#'
 #' By default one `pmiss` applies to every event. With `pmiss_by_event = TRUE`
 #' each event gets its own missingness probability, named `pmiss` followed
 #' by the lower case letters of the event name (for example `pmissonset` and
@@ -32,10 +42,10 @@
 #' @param data A data frame with one row per individual.
 #' @param delays A [chronodist_delays()] object.
 #' @param pathway Optional name of a column giving each individual's
-#'   pathway. Its values must match the pathways in `delays`. The pathway is
-#'   assumed known. In real time this means a pathway must not encode an
-#'   outcome that has not happened yet. The column is kept, so it can also be
-#'   used in formulas.
+#'   pathway. Its values must match the pathways in `delays`. A known
+#'   pathway must not encode an outcome that has not happened yet; use `NA`
+#'   and `branches` for those. The column is kept, so it can also be used in
+#'   formulas.
 #' @param obs_time The date the line list was extracted. Defaults to the
 #'   latest recorded date.
 #' @param date_min The earliest date an erroneous date can take. Defaults to
@@ -48,6 +58,10 @@
 #' @param entry Optional name of the event that puts an individual in the line
 #'   list. It must be in every pathway. `NULL` (the default) or the root
 #'   event means the line list is defined by the root event. Real time only.
+#' @param branches Optional names of two pathways that are alternative
+#'   outcomes, such as `c("hosp_dead", "hosp_alive")`. Individuals whose
+#'   `pathway` is `NA` (or every individual when `pathway` is `NULL`) follow
+#'   one of them. See Details.
 #' @param pmiss_by_event Logical. Whether each event has its own missingness
 #'   probability rather than one shared by every event. Real time only.
 #' @param primary The distribution of each primary event within its day, and
@@ -70,6 +84,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
                                         obs_time = NULL, date_min = NULL,
                                         max_delay = 30, real_time = TRUE,
                                         pmiss_by_event = FALSE, entry = NULL,
+                                        branches = NULL,
                                         primary = c("uniform", "expgrowth"),
                                         id = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1)
@@ -92,19 +107,25 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   date_mat <- vapply(dates, as.integer, integer(nrow(data)))
   date_mat <- matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events))
 
+  branches <- .cd_check_branches(branches, st)
   if (is.null(pathway)) {
-    if (length(st$pathways) != 1) {
+    if (length(st$pathways) != 1 && is.null(branches)) {
       cli::cli_abort(paste(
         "{.arg delays} has several pathways, so {.arg pathway} must be",
         "supplied."
       ))
     }
-    grp <- rep(st$pathways, nrow(data))
+    grp <- if (is.null(branches)) {
+      rep(st$pathways, nrow(data))
+    } else {
+      rep(NA_character_, nrow(data))
+    }
   } else {
     checkmate::assert_names(names(data), must.include = pathway)
     grp <- as.character(data[[pathway]])
   }
-  g <- match(grp, st$pathways)
+  resolved <- .cd_resolve_branches(grp, date_mat, st, branches)
+  g <- resolved$g
   if (anyNA(g)) {
     cli::cli_abort(
       "Pathways {.val {unique(grp[is.na(g)])}} are not in {.arg delays}."
@@ -161,6 +182,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
   }
   out$cd_stratum <- 1L
+  out$cd_branch <- resolved$branch[keep]
   out$y <- as.integer(n_obs[keep])
   out$n <- 1
   if (!is.null(id)) out$.id <- data[[id]][keep]
@@ -175,6 +197,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   attr(out, "real_time") <- real_time
   attr(out, "pmiss_by_event") <- pmiss_by_event
   attr(out, "entry") <- entry
+  attr(out, "branches") <- branches
   attr(out, "primary") <- primary
   class(out) <- c("epidist_chronodist_model", "data.frame")
   epidist::assert_epidist(out)
@@ -226,6 +249,83 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   return(match(entry, attr(data, "structure")$events))
 }
 
+#' Check the outcome branches
+#' @param branches `NULL` or two pathway names.
+#' @param st The tree structure from [.delay_structure()].
+#' @return `branches`.
+#' @keywords internal
+.cd_check_branches <- function(branches, st) {
+  if (is.null(branches)) {
+    return(NULL)
+  }
+  checkmate::assert_character(branches, len = 2, any.missing = FALSE)
+  if (anyDuplicated(branches) || !all(branches %in% st$pathways)) {
+    cli::cli_abort(c(
+      "{.arg branches} must be two different pathways in {.arg delays}.",
+      i = "The pathways are {.val {st$pathways}}."
+    ))
+  }
+  branches
+}
+
+#' Resolve each individual's pathway and outcome branch
+#'
+#' Individuals with a known pathway keep it. Those whose pathway is `NA`
+#' follow one of the two `branches`: if their recorded dates fit only one
+#' branch, it is fixed (for example a recorded death fixes a fatal branch),
+#' otherwise their branch is latent.
+#'
+#' @param grp Pathway of each individual, `NA` where unknown.
+#' @param date_mat Matrix of recorded dates, individuals by events.
+#' @param st The tree structure from [.delay_structure()].
+#' @param branches `NULL` or two pathway names.
+#' @return A list with `g`, the pathway index (the first branch for a latent
+#'   one, `NA` for an unknown pathway without branches), and `branch`: 0 for
+#'   a pathway outside the branches, 1 or 2 for a known branch and 3 for a
+#'   latent one.
+#' @keywords internal
+.cd_resolve_branches <- function(grp, date_mat, st, branches) {
+  g <- match(grp, st$pathways)
+  branch <- integer(length(grp))
+  if (is.null(branches)) {
+    return(list(g = g, branch = branch))
+  }
+  bg <- match(branches, st$pathways)
+  known <- !is.na(g)
+  branch[known] <- match(g[known], bg, nomatch = 0L)
+  unk <- which(is.na(grp))
+  if (length(unk) > 0) {
+    rec <- !is.na(date_mat[unk, , drop = FALSE])
+    fits <- vapply(bg, function(b) {
+      rowSums(rec & matrix(
+        st$active[b, ] == 0L, nrow(rec), ncol(rec), byrow = TRUE
+      )) == 0
+    }, logical(length(unk)))
+    fits <- matrix(fits, ncol = 2)
+    if (any(rowSums(fits) == 0)) {
+      cli::cli_abort(c(
+        "Some individuals with no pathway have dates that fit neither branch.",
+        x = "{sum(rowSums(fits) == 0)} row{?s} affected."
+      ))
+    }
+    branch[unk] <- 2L - fits[, 1] + 2L * (fits[, 1] & fits[, 2])
+    g[unk] <- bg[ifelse(branch[unk] == 2L, 2L, 1L)]
+  }
+  list(g = g, branch = branch)
+}
+
+#' Pathway indices of the outcome branches
+#' @param data An `epidist_chronodist_model`.
+#' @return Two pathway indices, `c(1, 1)` without branches (unused then).
+#' @keywords internal
+.cd_branch_index <- function(data) {
+  branches <- attr(data, "branches")
+  if (is.null(branches)) {
+    return(c(1L, 1L))
+  }
+  match(branches, attr(data, "structure")$pathways)
+}
+
 #' Columns the `chronodist` model passes to Stan
 #' @param data An `epidist_chronodist_model`.
 #' @return Character vector of column names.
@@ -234,7 +334,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   n_e <- length(attr(data, "structure")$events)
   return(c(
     "cd_pathway", "cd_tobs", "cd_tref", "cd_win",
-    paste0("cd_d", seq_len(n_e)), "cd_stratum"
+    paste0("cd_d", seq_len(n_e)), "cd_stratum", "cd_branch"
   ))
 }
 

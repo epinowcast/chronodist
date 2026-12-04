@@ -296,12 +296,12 @@ test_that("the likelihood recovers the branch probability", {
   )
   d <- as_epidist_chronodist_model(
     sim$observed, delays, pathway = "pathway", obs_time = obs_time,
-    max_delay = 15, branches = c("dead", "alive")
+    max_delay = 25, branches = c("dead", "alive")
   )
   expect_true(any(d$cd_branch == 3L))
   st <- attr(d, "structure")
   bg <- match(c("dead", "alive"), st$pathways)
-  D <- 15L
+  D <- 25L
   pmf_of <- function(mean, sd) {
     cv2 <- (sd / mean)^2
     chronodist:::.cd_pmf(
@@ -321,7 +321,40 @@ test_that("the likelihood recovers the branch probability", {
       )
     }, numeric(1)))
   }
-  grid <- c(0.1, 0.2, 0.3, 0.4, 0.5)
+  grid <- seq(0.1, 0.5, by = 0.05)
   ll <- vapply(grid, total_ll, numeric(1))
-  expect_identical(grid[which.max(ll)], 0.3)
+  # the realised share of deaths in the line list, which the estimate tracks
+  dead <- mean(sim$true$pathway == "dead")
+  expect_lte(abs(grid[which.max(ll)] - dead), 0.05)
+  expect_lte(abs(grid[which.max(ll)] - 0.3), 0.1)
+})
+
+test_that("sampling a latent branch gives its posterior probability", {
+  set.seed(8)
+  toy <- toy_branch_structure()
+  st <- toy$st
+  bg <- match(c("dead", "alive"), st$pathways)
+  D <- 5L
+  pars <- toy_pars(D, n = 1)
+  pars$prob <- 0.4
+  pars <- lapply(pars, function(p) {
+    if (is.list(p)) lapply(p, function(m) m[rep(1, 2000), ]) else rep(p, 2000)
+  })
+  ev <- c("onset", "report", "hosp", "death")
+  x <- toy_cases()$only_report
+  dates <- x$dates[match(st$events, ev)]
+  smp <- chronodist:::.cd_sample_row(
+    dates, bg[1], 3L, bg, x$tobs, 0L, 1L, pars, st, D, 20L
+  )
+  br <- chronodist:::.cd_branch_upward(
+    dates, 3L, bg, x$tobs, 0L, 1L, pars, st, D, 20L, 0L
+  )
+  p_dead <- chronodist:::.cd_branch_weights(br, pars$prob)$p_branch[1, 1]
+  dead_draws <- !is.na(smp$true[, st$events == "death"])
+  expect_equal(mean(dead_draws), p_dead, tolerance = 0.05)
+  expect_setequal(st$events[smp$events], ev)
+  # deaths are only sampled on the dead branch and follow hospitalisation
+  hosp <- smp$true[dead_draws, st$events == "hosp"]
+  death <- smp$true[dead_draws, st$events == "death"]
+  expect_true(all(death >= hosp))
 })

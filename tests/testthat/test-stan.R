@@ -88,9 +88,9 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),
     c(1L, 1L), rep(x$tobs, 2), c(0L, 0L), c(1L, 1L),
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
-    c(1L, 1L), c(1, 2),
+    c(1L, 1L), c(0L, 0L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), 0L, numeric(0)
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), 0L, c(1L, 1L), numeric(0)
   )
   # two rows with weights 1 and 2 give three times one individual
   up$loglik <- 3 * up$loglik
@@ -106,9 +106,9 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),
     c(1L, 1L), rep(x$tobs, 2), c(0L, 0L), c(10L, 10L),
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
-    c(1L, 1L), c(1, 2),
+    c(1L, 1L), c(0L, 0L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), entry, numeric(0)
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), entry, c(1L, 1L), numeric(0)
   )
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })

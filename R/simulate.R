@@ -27,6 +27,9 @@
 #' @param entry Optional name of the event that puts an individual in the
 #'   line list, such as hospital admission. It must be in every pathway.
 #'   `NULL` uses the root event.
+#' @param branches Optional names of two pathways that are alternative
+#'   outcomes, as in [as_epidist_chronodist_model()]. Individuals on them
+#'   get an `NA` pathway in `observed`, so the outcome must be inferred.
 #' @return A list of data frames `observed`, `true` and `error`, one row per
 #'   individual in the line list, with columns `id`, `pathway` and one per
 #'   event.
@@ -44,7 +47,8 @@
 simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
                                 pathway_probs = NULL, prop_missing = 0.2,
                                 prob_error = 0.05, obs_time = NULL,
-                                date_min = start, entry = NULL) {
+                                date_min = start, entry = NULL,
+                                branches = NULL) {
   checkmate::assert_count(n, positive = TRUE)
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
@@ -120,8 +124,11 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
     }
     return(out)
   }
+  obs_df <- to_df(observed)
+  branches <- .cd_check_branches(branches, st)
+  obs_df$pathway[obs_df$pathway %in% branches] <- NA
   return(list(
-    observed = to_df(observed),
+    observed = obs_df,
     true = to_df(true_day),
     error = to_df(error, as_date = FALSE)
   ))

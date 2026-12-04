@@ -14,6 +14,7 @@ as_epidist_chronodist_model(
   real_time = TRUE,
   pmiss_by_event = FALSE,
   entry = NULL,
+  branches = NULL,
   primary = c("uniform", "expgrowth"),
   id = NULL
 )
@@ -24,10 +25,10 @@ as_epidist_chronodist_model(
 \item{delays}{A \code{\link[=chronodist_delays]{chronodist_delays()}} object.}
 
 \item{pathway}{Optional name of a column giving each individual's
-pathway. Its values must match the pathways in \code{delays}. The pathway is
-assumed known. In real time this means a pathway must not encode an
-outcome that has not happened yet. The column is kept, so it can also be
-used in formulas.}
+pathway. Its values must match the pathways in \code{delays}. A known
+pathway must not encode an outcome that has not happened yet; use \code{NA}
+and \code{branches} for those. The column is kept, so it can also be used in
+formulas.}
 
 \item{obs_time}{The date the line list was extracted. Defaults to the
 latest recorded date.}
@@ -48,6 +49,11 @@ probability rather than one shared by every event. Real time only.}
 \item{entry}{Optional name of the event that puts an individual in the line
 list. It must be in every pathway. \code{NULL} (the default) or the root
 event means the line list is defined by the root event. Real time only.}
+
+\item{branches}{Optional names of two pathways that are alternative
+outcomes, such as \code{c("hosp_dead", "hosp_alive")}. Individuals whose
+\code{pathway} is \code{NA} (or every individual when \code{pathway} is \code{NULL}) follow
+one of them. See Details.}
 
 \item{primary}{The distribution of each primary event within its day, and
 the prior on the date of an unrecorded root event. \code{"uniform"} (the
@@ -82,6 +88,16 @@ probability averages over a root event prior spanning \code{date_min} to
 \code{date_min} to the start of the outbreak or of reporting. With
 \code{real_time = FALSE} every unrecorded date is
 treated as missing at random, as in \code{chronofix}, and \code{pmiss} is dropped.
+
+Outcomes such as death are often not known in real time, so a pathway
+that encodes one cannot be given as data. With \code{branches}, an individual
+with an \code{NA} pathway follows the first branch with probability \code{prob}
+and the second otherwise, as the case fatality ratio does in \code{cfrnow}.
+\code{prob} is a distributional parameter with a logit link, so it takes a
+formula (\code{prob ~ age}). A recorded date for an event in only one branch,
+such as a death, fixes the branch. Otherwise the likelihood sums over
+both. Individuals given a branch as their pathway contribute \code{prob} or
+\code{1 - prob} too.
 
 By default one \code{pmiss} applies to every event. With \code{pmiss_by_event = TRUE}
 each event gets its own missingness probability, named \code{pmiss} followed

@@ -107,11 +107,90 @@
   }
   root_prior[, days > tc] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
+  entry_lnorm <- .cd_entry_lnorm(pars, g, entry, st, D, win)
   return(list(
-    loglik = log(rowSums(bel[[r]])) -
-      .cd_entry_lnorm(pars, g, entry, st, D, win),
-    grid = days, bel = bel, order = ord,
-    obs = obs
+    loglik = log(rowSums(bel[[r]])) - entry_lnorm, lnorm = entry_lnorm,
+    grid = days, bel = bel, order = ord, obs = obs
+  ))
+}
+
+#' Log-likelihood of one individual, with a latent outcome pathway
+#'
+#' With `branch` 0 the pathway `g` is known and this is [.cd_upward()]. With
+#' `branch` 1 or 2 the individual is known to follow outcome branch
+#' `bg[branch]`, which has probability `pars$prob` for the first branch and
+#' `1 - pars$prob` for the second, as in `cfrnow`. With `branch` 3 the
+#' outcome is not yet known and the likelihood sums over both branches.
+#' With an entry event, the normalisation is the probability of entry
+#' averaged over the branches.
+#'
+#' @inheritParams .cd_upward
+#' @param branch 0 for a known pathway outside the branches, 1 or 2 for a
+#'   known branch, 3 for an unresolved one.
+#' @param bg Pathway indices of the two branches.
+#' @return The log-likelihood for each draw.
+#' @keywords internal
+.cd_loglik <- function(dates, g, branch, bg, tobs, tref, win, pars, st, D,
+                       nerr, entry = 0L) {
+  if (branch == 0L) {
+    return(.cd_upward(
+      dates, g, tobs, tref, win, pars, st, D, nerr, entry = entry
+    )$loglik)
+  }
+  br <- .cd_branch_upward(
+    dates, branch, bg, tobs, tref, win, pars, st, D, nerr, entry
+  )
+  return(.cd_branch_weights(br, pars$prob)$loglik)
+}
+
+#' Upward passes for each outcome branch an individual may follow
+#' @inheritParams .cd_loglik
+#' @return A list with `ups`, one [.cd_upward()] result per branch (`NULL`
+#'   for a branch the individual is known not to follow), and `lnorm`, a
+#'   draw by branch matrix of each branch's log probability of entry.
+#' @keywords internal
+.cd_branch_upward <- function(dates, branch, bg, tobs, tref, win, pars, st,
+                              D, nerr, entry) {
+  ups <- lapply(1:2, function(b) {
+    if (branch %in% 1:2 && b != branch) {
+      return(NULL)
+    }
+    return(.cd_upward(
+      dates, bg[b], tobs, tref, win, pars, st, D, nerr, entry = entry
+    ))
+  })
+  lnorm <- vapply(bg, function(g) {
+    return(.cd_entry_lnorm(pars, g, entry, st, D, win))
+  }, numeric(length(pars$perror)))
+  return(list(ups = ups, lnorm = matrix(lnorm, ncol = 2)))
+}
+
+#' Combine the branches of an individual
+#'
+#' @param br Output of [.cd_branch_upward()].
+#' @param prob Draws of the probability of the first branch.
+#' @return A list with the log-likelihood for each draw and the posterior
+#'   probability of each branch (a draw by branch matrix).
+#' @keywords internal
+.cd_branch_weights <- function(br, prob) {
+  n_s <- nrow(br$lnorm)
+  prob <- rep_len(prob, n_s)
+  lw <- cbind(log(prob), log1p(-prob))
+  num <- matrix(-Inf, n_s, 2)
+  for (b in 1:2) {
+    if (!is.null(br$ups[[b]])) {
+      num[, b] <- br$ups[[b]]$loglik + br$ups[[b]]$lnorm
+    }
+  }
+  lse <- function(m) {
+    mx <- pmax(m[, 1], m[, 2])
+    return(mx + log(exp(m[, 1] - mx) + exp(m[, 2] - mx)))
+  }
+  joint <- lw + num
+  total <- lse(joint)
+  return(list(
+    loglik = total - lse(lw + br$lnorm),
+    p_branch = exp(joint - total)
   ))
 }
 
@@ -166,6 +245,52 @@
     e <- st$parent[g, e]
   }
   return(ks)
+}
+
+#' Sample one individual's pathway, true dates and error indicators
+#'
+#' For a known pathway this is [.cd_sample()]. For a latent outcome branch
+#' each draw first samples the branch from its posterior probability, then
+#' the dates given that branch.
+#'
+#' @inheritParams .cd_loglik
+#' @return A list as from [.cd_sample()], with `NA` true dates for events
+#'   outside a draw's branch, plus `events` (the events to report),
+#'   `pathway` (the most likely pathway) and `p_pathway` (its probability).
+#' @keywords internal
+.cd_sample_row <- function(dates, g, branch, bg, tobs, tref, win, pars, st,
+                           D, nerr, entry = 0L) {
+  if (branch == 0L) {
+    up <- .cd_upward(
+      dates, g, tobs, tref, win, pars, st, D, nerr, entry = entry
+    )
+    smp <- .cd_sample(dates, g, pars, st, D, nerr, up)
+    smp$events <- which(st$active[g, ] == 1L)
+    smp$pathway <- g
+    smp$p_pathway <- 1
+    return(smp)
+  }
+  br <- .cd_branch_upward(
+    dates, branch, bg, tobs, tref, win, pars, st, D, nerr, entry
+  )
+  p_branch <- .cd_branch_weights(br, pars$prob)$p_branch
+  n_s <- nrow(p_branch)
+  pick <- ifelse(stats::runif(n_s) < p_branch[, 1], 1L, 2L)
+  true <- matrix(NA_integer_, n_s, length(dates))
+  error <- matrix(NA, n_s, length(dates))
+  for (b in 1:2) {
+    if (is.null(br$ups[[b]]) || !any(pick == b)) next
+    smp <- .cd_sample(dates, bg[b], pars, st, D, nerr, br$ups[[b]])
+    true[pick == b, ] <- smp$true[pick == b, ]
+    error[pick == b, ] <- smp$error[pick == b, ]
+  }
+  p <- colMeans(p_branch)
+  best <- which.max(p)
+  list(
+    true = true, error = error,
+    events = which(colSums(st$active[bg, , drop = FALSE]) > 0),
+    pathway = bg[best], p_pathway = p[[best]]
+  )
 }
 
 #' Missingness probabilities as a draw by event matrix

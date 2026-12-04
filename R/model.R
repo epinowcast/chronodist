@@ -11,9 +11,10 @@
 #' The distributional parameters are, for each delay, its location and second
 #' parameter (see [chronodist_delays()]), `perror` (logit link), `pmiss`
 #' (logit link, real-time fits only, or one `pmiss<event>` per event with
-#' `pmiss_by_event = TRUE`) and `pgrowth` (identity link, with
-#' `primary = "expgrowth"`). Each takes a `brms` formula, for example
-#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
+#' `pmiss_by_event = TRUE`), `pgrowth` (identity link, with
+#' `primary = "expgrowth"`) and `prob` (logit link, the probability of the
+#' first outcome branch with `branches`). Each takes a `brms` formula, for
+#' example `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
 #'
 #' Every delay is discretised to daily dates with the double censored
 #' distributions of `primarycensored`, truncated at `max_delay`. Chaining
@@ -44,9 +45,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     lb = spec$lb, ub = spec$ub,
     type = "int",
     vars = c(
-      paste0("vint", seq_len(5 + n_e)), "vreal1",
+      paste0("vint", seq_len(6 + n_e)), "vreal1",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
-      "cd_srow", "cd_D", "cd_log_nerr", "cd_entry", "primary_params"
+      "cd_srow", "cd_D", "cd_log_nerr", "cd_entry", "cd_bg",
+      "primary_params"
     ),
     loop = FALSE,
     log_lik = .cd_log_lik,
@@ -64,7 +66,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   return(c(
     "delays", "structure", "obs_time", "date_min", "n_err_days",
     "max_delay", "real_time", "primary", "pmiss_by_event",
-    "entry"
+    "entry", "branches"
   ))
 }
 
@@ -91,11 +93,15 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     dpars <- c(dpars, "pgrowth")
     links <- c(links, "identity")
   }
+  if (!is.null(attr(data, "branches"))) {
+    dpars <- c(dpars, "prob")
+    links <- c(links, "logit")
+  }
   lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
   ub <- rep(NA_real_, length(dpars))
-  prob <- dpars %in% c("perror", pmiss)
-  lb[prob] <- 0
-  ub[prob] <- 1
+  is_prob <- dpars %in% c("perror", pmiss, "prob")
+  lb[is_prob] <- 0
+  ub[is_prob] <- 1
   return(list(
     dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars,
     pmiss = pmiss
@@ -198,6 +204,11 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
       class = "Intercept", dpar = dp
     )))
   }
+  if ("prob" %in% spec$dpars) {
+    prior <- c(prior, list(brms::prior_string(
+      "normal(0, 1.5)", class = "Intercept", dpar = "prob"
+    )))
+  }
   if ("pgrowth" %in% spec$dpars) {
     prior <- c(prior, list(brms::prior_string(
       "normal(0, 0.1)",
@@ -257,6 +268,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     ) +
     brms::stanvar(
       x = .cd_entry_index(data), name = "cd_entry", scode = "int cd_entry;"
+    ) +
+    brms::stanvar(
+      x = .cd_branch_index(data), name = "cd_bg",
+      scode = "array[2] int cd_bg;"
     ) +
     brms::stanvar(
       block = "parameters", scode = "array[0] real primary_params;"
@@ -321,6 +336,18 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     ))
   }, character(1))
   dates <- paste0("d", seq_len(n_e))
+  ll_call <- function(path) {
+    sprintf(
+      paste(
+        "chronodist_ll({%s}, %s, tobs[i], tref[i], win[i],",
+        "pmf[stratum[i]], perror[i], %s, %s, %d, active, parent, pdelay,",
+        "order, depth, D, log_nerr, entry)"
+      ),
+      toString(paste0(dates, "[i]")), path,
+      .cd_stan_pmiss(spec$pmiss, n_e), if (growth) "pgrowth[i]" else "0",
+      as.integer(growth)
+    )
+  }
   return(paste(
     c(
       sprintf(
@@ -334,11 +361,11 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         ),
         toString(paste("array[] int", dates))
       ),
-      "    array[] int stratum, data array[] real w,",
+      "    array[] int stratum, array[] int branch, data array[] real w,",
       "    array[,] int active, array[,] int parent, array[,] int pdelay,",
       "    array[,] int order, array[] int depth, array[] int srow,",
       "    data int D, data real log_nerr, data int entry,",
-      "    array[] real primary_params) {",
+      "    array[] int bg, array[] real primary_params) {",
       "  int S = size(srow);",
       sprintf("  array[S, %d] vector[D] pmf;", n_k),
       "  for (s in 1:S) {",
@@ -363,21 +390,19 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  }",
       "  real tgt = 0;",
       "  for (i in 1:size(y)) {",
+      "    int b = branch[i];",
+      "    int ga = b == 0 ? g[i] : bg[b == 2 ? 2 : 1];",
+      sprintf("    real lla = %s;", ll_call("ga")),
+      "    if (b == 0) {",
+      "      tgt += w[i] * (lla - lnorm[stratum[i], ga]);",
+      "    } else {",
+      sprintf("      real llb = b == 3 ? %s : 0;", ll_call("bg[2]")),
       sprintf(
-        paste(
-          "    tgt += w[i] * (chronodist_ll({%s}, g[i], tobs[i], tref[i],",
-          "win[i],"
-        ),
-        toString(paste0(dates, "[i]"))
+        "      tgt += w[i] * chronodist_branch_ll(b, %s, lla, llb,",
+        if ("prob" %in% spec$dpars) "prob[i]" else "0.5"
       ),
-      sprintf(
-        "      pmf[stratum[i]], perror[i], %s, %s, %d,",
-        .cd_stan_pmiss(spec$pmiss, n_e),
-        if (growth) "pgrowth[i]" else "0",
-        as.integer(growth)
-      ),
-      "      active, parent, pdelay, order, depth, D, log_nerr, entry)",
-      "      - lnorm[stratum[i], g[i]]);",
+      "        lnorm[stratum[i], bg[1]], lnorm[stratum[i], bg[2]]);",
+      "    }",
       "  }",
       "  return tgt;",
       "}"

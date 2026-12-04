@@ -23,7 +23,10 @@ A data frame with one row per individual and event in their
 group, giving the recorded date, the posterior probability it is wrong
 (\code{p_error}), the probability the event has happened by the observation
 time (\code{p_happened}), the posterior mode and 95\% interval of the true
-date, and a \code{status}.
+date, and a \code{status}. With latent outcome \code{branches}, \code{pathway} is the
+most likely branch, \code{p_pathway} its posterior probability (1 for a known
+pathway), and events of either branch are reported; an event not in a
+draw's sampled branch counts as not happened.
 }
 \description{
 For each posterior draw, samples each individual's true event dates and

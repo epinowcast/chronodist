@@ -17,7 +17,8 @@ simulate_chronodist(
   prob_error = 0.05,
   obs_time = NULL,
   date_min = start,
-  entry = NULL
+  entry = NULL,
+  branches = NULL
 )
 }
 \arguments{
@@ -47,6 +48,10 @@ latest true date, giving a retrospective line list.}
 \item{entry}{Optional name of the event that puts an individual in the
 line list, such as hospital admission. It must be in every pathway.
 \code{NULL} uses the root event.}
+
+\item{branches}{Optional names of two pathways that are alternative
+outcomes, as in \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}. Individuals on them
+get an \code{NA} pathway in \code{observed}, so the outcome must be inferred.}
 }
 \value{
 A list of data frames \code{observed}, \code{true} and \code{error}, one row per
