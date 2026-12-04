@@ -18,9 +18,10 @@ on:
   schedule:
     - cron: '0 3 * * 0'
 
+# A new run waits for a running benchmark rather than cancelling it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   benchmark:

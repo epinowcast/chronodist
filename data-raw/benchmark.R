@@ -27,9 +27,11 @@
 #   BENCH_DRAWS    Kept draws per chain (default 500).
 #   BENCH_WARMUP   chronodist warmup iterations (default 1000).
 #   BENCH_THIN     chronofix thinning factor (default 8).
-#   BENCH_MAXDELAY chronodist maximum delay in days (default 45). The longest
-#                  true delay has mean 13 and shape 4, whose 99.9% quantile
-#                  is about 42 days, so no true delay is truncated.
+#   BENCH_MAXDELAY chronodist maximum delay in days (default 35). The longest
+#                  true delay has mean 13 and shape 4, so about 0.6% of it
+#                  lies beyond 35 days. Gamma fits with a maximum delay of
+#                  40 or more get stuck at the largest tree depth, as the
+#                  far tail of the pmf underflows.
 #   BENCH_OUT      Output directory (default data-raw/cache/benchmark).
 #
 # Run from the package root: Rscript data-raw/benchmark.R
@@ -76,7 +78,7 @@ cores <- env_int("BENCH_CORES", 4L)
 draws <- env_int("BENCH_DRAWS", 500L)
 warmup <- env_int("BENCH_WARMUP", 1000L)
 thin <- env_int("BENCH_THIN", 8L)
-max_delay <- env_int("BENCH_MAXDELAY", 45L)
+max_delay <- env_int("BENCH_MAXDELAY", 35L)
 out_dir <- Sys.getenv("BENCH_OUT", file.path("data-raw", "cache", "benchmark"))
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 if (n %% 4L != 0L) stop("BENCH_N must be a multiple of 4.", call. = FALSE)
@@ -391,10 +393,12 @@ for (pkg in pkgs) {
   res <- if (pkg == "chronodist") fit_chronodist(obs) else fit_chronofix(obs)
   ess <- ess_table(res$draws)
   fit <- res$fit
-  fit$min_ess_bulk <- min(ess$ess_bulk, na.rm = TRUE)
-  fit$median_ess_bulk <- stats::median(ess$ess_bulk, na.rm = TRUE)
-  fit$min_ess_tail <- min(ess$ess_tail, na.rm = TRUE)
-  fit$median_ess_tail <- stats::median(ess$ess_tail, na.rm = TRUE)
+  # A quantity whose chains do not move has no ESS. Its NA carries through
+  # so the fit is not reported as faster than it is.
+  fit$min_ess_bulk <- min(ess$ess_bulk)
+  fit$median_ess_bulk <- stats::median(ess$ess_bulk)
+  fit$min_ess_tail <- min(ess$ess_tail)
+  fit$median_ess_tail <- stats::median(ess$ess_tail)
   fit$s_per_1000_ess <- 1000 * fit$wall_s / fit$min_ess_bulk
   fit$s_per_1000_ess_median <- 1000 * fit$wall_s / fit$median_ess_bulk
   out <- cbind(
