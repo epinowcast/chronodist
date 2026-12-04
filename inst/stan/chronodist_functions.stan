@@ -66,6 +66,65 @@ real chronodist_dpmf(vector pmf, int x, int D) {
 }
 
 /**
+  * Log of the difference between two log CDF values, zero mass if not above
+  *
+  * Far in the upper tail both log CDFs round to about 0 and may be out of
+  * order, where `log_diff_exp()` gives NaN in its value or gradient. The
+  * interval has no mass to double precision there, so this returns a
+  * constant `-inf`.
+  *
+  * @param log_hi Log CDF at the upper end of the interval.
+  * @param log_lo Log CDF at the lower end of the interval.
+  * @return log(exp(log_hi) - exp(log_lo)), or -inf if log_hi <= log_lo.
+  * @ingroup chronodist
+  */
+real chronodist_log_cdf_diff(real log_hi, real log_lo) {
+  if (log_hi <= log_lo) {
+    return negative_infinity();
+  }
+  return log_diff_exp(log_hi, log_lo);
+}
+
+/**
+  * Daily pmf of a delay, truncated to 0 to D - 1 days
+  *
+  * The primary event censored pmf of primarycensored with a one day primary
+  * window, built from its log CDFs. The log CDFs are capped at 0 and each
+  * day's mass is taken with chronodist_log_cdf_diff(). Without these guards
+  * primarycensored_sone_pmf_vectorized() in primarycensored 1.6.0 returns
+  * NaN on days in the upper tail. The delay must have positive support.
+  *
+  * @param D Maximum delay.
+  * @param dist_id primarycensored delay distribution identifier.
+  * @param params Delay parameters.
+  * @param primary_id primarycensored primary distribution identifier.
+  * @param primary_params Primary distribution parameters.
+  * @return The pmf over 0 to D - 1 days.
+  * @ingroup chronodist
+  */
+vector chronodist_delay_pmf(data int D, data int dist_id,
+                            array[] real params, data int primary_id,
+                            array[] real primary_params) {
+  vector[D] lcdf = primarycensored_lcdf_vectorized(
+    1, D, dist_id, params, 1, primary_id, primary_params
+  );
+  for (d in 1:D) {
+    if (lcdf[d] > 0) {
+      lcdf[d] = 0;
+    }
+  }
+  vector[D] pmf;
+  real log_lo = negative_infinity();
+  for (d in 1:D) {
+    pmf[d] = exp(chronodist_log_cdf_diff(lcdf[d], log_lo) - lcdf[D]);
+    if (lcdf[d] > log_lo) {
+      log_lo = lcdf[d];
+    }
+  }
+  return pmf;
+}
+
+/**
   * Log normalising constant of the exponential growth root prior
   *
   * @param r Daily growth rate.
