@@ -37,7 +37,7 @@ keep <- raw$EpiCaseDef == "confirmed" &
 d <- raw[keep, ]
 hosp <- ifelse(d$HospitalizedEver == "Yes", "hospitalised", "community")
 outcome <- ifelse(d$FinalStatus == "Dead", "dead", "alive")
-ebola <- data.frame(
+ebola <- data.frame(stringsAsFactors = FALSE,
   row_id = d$row_id,
   country = d$Country,
   pathway = paste(hosp, outcome, sep = "-"),
