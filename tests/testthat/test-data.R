@@ -118,3 +118,45 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
   prior <- epidist::epidist_model_prior(d, NULL)
   expect_true("pmisshospdate" %in% prior$dpar)
 })
+
+test_that("an entry event sets the root window and is checked", {
+  delays <- chronodist_delays(c("onset", "hosp"), c("hosp", "death"))
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-03", NA)),
+    hosp = as.Date(c("2025-01-05", "2025-01-06")),
+    death = as.Date(NA)
+  )
+  d <- as_epidist_chronodist_model(
+    ll, delays, obs_time = as.Date("2025-01-10"),
+    date_min = as.Date("2025-01-01"), entry = "hosp"
+  )
+  expect_identical(attr(d, "entry"), "hosp")
+  expect_identical(d$cd_win, c(10L, 10L))
+  plain <- as_epidist_chronodist_model(
+    ll, delays, obs_time = as.Date("2025-01-10")
+  )
+  expect_null(attr(plain, "entry"))
+  expect_identical(plain$cd_win, c(1L, 1L))
+  expect_error(
+    as_epidist_chronodist_model(ll, delays, entry = "admission"),
+    "entry"
+  )
+  expect_error(
+    as_epidist_chronodist_model(
+      ll, delays, entry = "hosp", real_time = FALSE
+    ),
+    "real_time"
+  )
+  grouped <- chronodist_delays(
+    c("onset", "onset"), c("report", "hosp"),
+    pathway = list(c("a", "b"), "b")
+  )
+  ll2 <- data.frame(
+    onset = as.Date("2025-01-05"), report = as.Date("2025-01-08"),
+    hosp = as.Date(NA), grp = "b"
+  )
+  expect_error(
+    as_epidist_chronodist_model(ll2, grouped, pathway = "grp", entry = "hosp"),
+    "every pathway"
+  )
+})
