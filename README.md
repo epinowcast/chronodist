@@ -20,13 +20,17 @@ contributors](https://img.shields.io/github/contributors/seabbs/chronodist)](htt
 Estimates delay distributions between several events in an
 epidemiological line list while allowing for recorded dates that are
 wrong and dates that are missing. It follows the model of ‘chronofix’
-(Knock and Nash) but marginalises the latent true dates and error
-indicators so the model is fitted through ‘epidist’ and ‘brms’, giving
-every delay, the error probability and the missingness probability a
-‘brms’ formula. Unlike ‘chronofix’ it accounts for real-time right
-truncation across every delay, separating events that are missing from
-events that have not happened yet, and uses the censored delay
-distributions of ‘primarycensored’.
+(Knock and Nash) <https://github.com/epic-ic/chronofix>, which extends
+the latent variable approach of Ward et al. (2022)
+<doi:10.1136/bmj-2022-073153>. It marginalises the latent true dates and
+error indicators so the model is fitted through ‘epidist’ and ‘brms’,
+giving every delay, the error probability and the missingness
+probability a ‘brms’ formula. Unlike ‘chronofix’ it accounts for
+real-time right truncation across every delay, separating events that
+are missing from events that have not happened yet, and uses the
+censored delay distributions of ‘primarycensored’, following Park et
+al. (2024) <doi:10.1101/2024.01.12.24301247> and Charniga et al. (2024)
+<doi:10.1371/journal.pcbi.1012520>.
 
 `chronodist` builds on
 [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
@@ -101,19 +105,19 @@ used to simulate the data.
 ``` r
 summarise_draws_by(chronodist_delay_draws(fit), by = "delay")
             delay variable estimate     q2.5      q50    q97.5
-1   hosp to death     mean 8.104898 7.063926 8.042580 9.511153
-2   hosp to death       sd 3.893248 2.710215 3.780093 5.703341
-3   onset to hosp     mean 4.054552 3.624112 4.035879 4.562944
-4   onset to hosp       sd 2.071932 1.584101 2.029094 2.851208
-5 onset to report     mean 2.816066 2.540066 2.811372 3.166975
-6 onset to report       sd 1.770522 1.415475 1.741279 2.279939
+1   hosp to death     mean 8.286463 7.194340 8.203848 9.819653
+2   hosp to death       sd 4.124020 2.861511 3.988460 6.081900
+3   onset to hosp     mean 4.081148 3.638776 4.060927 4.657828
+4   onset to hosp       sd 2.113591 1.590266 2.065253 2.946091
+5 onset to report     mean 2.848018 2.577106 2.838469 3.180776
+6 onset to report       sd 1.826031 1.470998 1.797627 2.303745
 summarise_draws_by(
   chronodist_prob_draws(fit),
   vars = c("perror", "pmiss"), by = ".row"
 )[1:2, ]
-  .row variable   estimate      q2.5        q50      q97.5
-1    1   perror 0.04512915 0.0284823 0.04457067 0.06583413
-2    1    pmiss 0.23839521 0.2021752 0.23857640 0.27613195
+  .row variable   estimate       q2.5        q50      q97.5
+1    1   perror 0.03814654 0.02473214 0.03725594 0.05508088
+2    1    pmiss 0.23690270 0.20348445 0.23613899 0.27203004
 ```
 
 `chronodist_linelist()` returns imputed line lists, each a joint
@@ -122,8 +126,8 @@ posterior draw of the true dates.
 ``` r
 head(chronodist_linelist(fit, data, m = 10))
   .imputation .chain .iteration .draw id   pathway      onset     report
-1           1      1        167   167  1 community 2025-02-19 2025-02-24
-2           1      1        167   167  2  hospital 2025-02-14 2025-02-15
+1           1      1        167   167  1 community 2025-02-19 2025-02-25
+2           1      1        167   167  2  hospital 2025-02-14 2025-02-17
 3           1      1        167   167  3  hospital 2025-02-04 2025-02-08
 4           1      1        167   167  4  hospital 2025-01-10 2025-01-12
 5           1      1        167   167  5  hospital 2025-02-22 2025-02-24
@@ -132,7 +136,7 @@ head(chronodist_linelist(fit, data, m = 10))
 1       <NA>       <NA>
 2 2025-02-20 2025-03-01
 3 2025-02-14 2025-02-22
-4 2025-01-14 2025-01-22
+4 2025-01-14 2025-01-19
 5 2025-02-24 2025-02-27
 6       <NA>       <NA>
 ```
