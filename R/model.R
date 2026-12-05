@@ -386,7 +386,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     "    {",
     "      int i = r;",
     sprintf(
-      "      vector[%d] pm = %s;", n_e, .cd_stan_pmiss(spec$pmiss, n_e)
+      "      pm[%d] = %s;", seq_len(n_e), .cd_stan_pmiss_at(spec$pmiss, n_e)
     ),
     "      for (h in 1:G) {",
     "        if (gused[h]) {",
@@ -435,6 +435,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "  array[NT] vector[max(4 * D - 3, %d + 2 * P)] tab;", 2L * n_k
       ),
       "  array[G] real lnorm;",
+      sprintf("  array[%d] int di;", n_e),
+      sprintf("  vector[%d] pm;", n_e),
       "  real tgt = 0;",
       "  for (s in 1:S) {",
       "    array[G] int gused = chronodist_stratum_paths(stratum, s, g, G);",
@@ -494,12 +496,11 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      if (stratum[i] != s) {",
         "        continue;",
         "      }",
+        # Filled element by element: whole-array assignments allocate and
+        # check sizes once per row.
+        sprintf("      di[%d] = %s[i];", seq_len(n_e), dates),
         sprintf(
-          "      array[%d] int di = {%s};",
-          n_e, toString(paste0(dates, "[i]"))
-        ),
-        sprintf(
-          "      vector[%d] pm = %s;", n_e, .cd_stan_pmiss(spec$pmiss, n_e)
+          "      pm[%d] = %s;", seq_len(n_e), .cd_stan_pmiss_at(spec$pmiss, n_e)
         ),
         sprintf("      real pg = %s;", if (growth) "pgrowth[i]" else "0"),
         "      real lp;",
@@ -530,18 +531,15 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   ))
 }
 
-#' Stan expression for the missingness vector of row `i`
+#' Stan expressions for each event's missingness probability in row `i`
 #' @param pmiss Missingness dpar names, as in [.cd_pmiss_names()].
 #' @param n_e Number of events.
-#' @return Stan code giving a vector with one probability per event, or `-1`
-#'   for every event outside real time.
+#' @return One Stan expression per event, `-1` for every event outside real
+#'   time.
 #' @keywords internal
-.cd_stan_pmiss <- function(pmiss, n_e) {
+.cd_stan_pmiss_at <- function(pmiss, n_e) {
   if (length(pmiss) == 0) {
-    return(sprintf("rep_vector(-1, %d)", n_e))
+    return(rep("-1", n_e))
   }
-  if (length(pmiss) == 1) {
-    return(sprintf("rep_vector(%s[i], %d)", pmiss, n_e))
-  }
-  return(sprintf("[%s]'", toString(paste0(pmiss, "[i]"))))
+  return(paste0(rep_len(pmiss, n_e), "[i]"))
 }

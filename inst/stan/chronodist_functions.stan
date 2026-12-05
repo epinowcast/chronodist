@@ -1182,36 +1182,47 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
   * @param tlim Observation time.
   * @param K,P Numbers of delays and of pairs of delays.
   * @param real_time Whether the observation time truncates.
-  * @return Basis functions (row 1, 0 for a constant, -1 for no term) and
-  *   offsets (row 2) of up to five terms.
+  * @return Basis functions (elements 1 to 5, 0 for a constant, -1 for no
+  *   term) and offsets (elements 6 to 10) of up to five terms. Filled
+  *   element by element, as whole-array assignments are slow in a function
+  *   called once per row.
   * @ingroup chronodist
   */
-array[,] int chronodist_kid_basis(int e, int x, int k, int p,
-                                  array[] int dates, array[] int obs,
-                                  int tlim, int K, int P, int real_time) {
-  array[2, 5] int out = rep_array(0, 2, 5);
-  out[1] = rep_array(-1, 5);
+array[] int chronodist_kid_basis(int e, int x, int k, int p,
+                                array[] int dates, array[] int obs,
+                                int tlim, int K, int P, int real_time) {
+  array[10] int out;
+  for (j in 1:5) {
+    out[j] = -1;
+    out[5 + j] = 0;
+  }
   if (x == 0) {
     if (obs[e]) {
-      out[:, 1] = {k, dates[e]};
+      out[1] = k;
+      out[6] = dates[e];
     }
     if (real_time) {
-      out[:, 2] = {K + k, tlim};
+      out[2] = K + k;
+      out[7] = tlim;
     }
-    out[1, 3] = 0;
+    out[3] = 0;
     return out;
   }
   if (obs[e]) {
-    out[:, 1] = {k, dates[e]};
+    out[1] = k;
+    out[6] = dates[e];
   }
   if (obs[x]) {
-    out[:, 2] = {2 * K + p, dates[x]};
+    out[2] = 2 * K + p;
+    out[7] = dates[x];
   }
   if (real_time) {
-    out[:, 3] = {2 * K + P + p, tlim};
-    out[:, 4] = {K + k, tlim};
+    out[3] = 2 * K + P + p;
+    out[8] = tlim;
+    out[4] = K + k;
+    out[9] = tlim;
   }
-  out[1, 5] = 0;
+  out[5] = 0;
   return out;
 }
 
@@ -1248,8 +1259,7 @@ vector chronodist_kid_coef(int e, int x, matrix cf, real m_pin,
   *
   * Expands the product of the children's messages into pairs of terms and
   * sums each with chronodist_term_sum(), so the cost does not grow with the
-  * maximum delay. The sums are combined with their coefficients in two dot
-  * products, which keeps the number of autodiff nodes per row small.
+  * maximum delay.
   *
   * @param kids Events whose parent is the root, padded with 0.
   * @param n_kids Number of them, at most 2.
@@ -1286,41 +1296,44 @@ real chronodist_free_table(array[] int kids, int n_kids, array[] int below,
       0, 0, 0, 0, lo, tc, tref, rho, growth, tab, lagid, tailid, K, P, D
     );
   }
-  array[2, 2, 5] int bs;
-  array[2] vector[5] co;
-  for (j in 1:n_kids) {
-    int e = kids[j];
-    bs[j] = chronodist_kid_basis(
-      e, below[e], pdelay[e], pair[e], dates, obs, tlim, K, P, real_time
-    );
-    co[j] = chronodist_kid_coef(e, below[e], cf, m_pin[e], real_time);
-  }
-  // Terms without a basis keep a zero sum, and their coefficient is zero.
-  vector[5] outer = rep_vector(0, 5);
-  for (j in 1:5) {
-    if (bs[1, 1, j] < 0) {
-      continue;
-    }
-    if (n_kids == 1) {
-      outer[j] = chronodist_term_sum(
-        bs[1, 1, j], bs[1, 2, j], 0, 0, lo, tc, tref, rho, growth, tab,
-        lagid, tailid, K, P, D
-      );
-      continue;
-    }
-    vector[5] inner = rep_vector(0, 5);
-    for (i in 1:5) {
-      if (bs[2, 1, i] < 0) {
-        continue;
+  int e1 = kids[1];
+  array[10] int b1 = chronodist_kid_basis(
+    e1, below[e1], pdelay[e1], pair[e1], dates, obs, tlim, K, P, real_time
+  );
+  vector[5] c1 = chronodist_kid_coef(e1, below[e1], cf, m_pin[e1], real_time);
+  real s = 0;
+  if (n_kids == 1) {
+    for (j in 1:5) {
+      if (b1[j] >= 0) {
+        s += c1[j] * chronodist_term_sum(
+          b1[j], b1[5 + j], 0, 0, lo, tc, tref, rho, growth, tab, lagid,
+          tailid, K, P, D
+        );
       }
-      inner[i] = chronodist_term_sum(
-        bs[1, 1, j], bs[1, 2, j], bs[2, 1, i], bs[2, 2, i], lo, tc, tref,
-        rho, growth, tab, lagid, tailid, K, P, D
-      );
     }
-    outer[j] = dot_product(co[2], inner);
+    return wl * s;
   }
-  return wl * dot_product(co[1], outer);
+  int e2 = kids[2];
+  array[10] int b2 = chronodist_kid_basis(
+    e2, below[e2], pdelay[e2], pair[e2], dates, obs, tlim, K, P, real_time
+  );
+  vector[5] c2 = chronodist_kid_coef(e2, below[e2], cf, m_pin[e2], real_time);
+  for (j in 1:5) {
+    if (b1[j] < 0) {
+      continue;
+    }
+    real inner = 0;
+    for (i in 1:5) {
+      if (b2[i] >= 0) {
+        inner += c2[i] * chronodist_term_sum(
+          b1[j], b1[5 + j], b2[i], b2[5 + i], lo, tc, tref, rho, growth,
+          tab, lagid, tailid, K, P, D
+        );
+      }
+    }
+    s += c1[j] * inner;
+  }
+  return wl * s;
 }
 
 /**
@@ -1453,18 +1466,36 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   int P = size(conv);
   int real_time = pmiss[1] >= 0;
   int tlim = real_time ? tobs : 1000000000;
-  array[E] int obs = chronodist_recorded(dates, active[g]);
-  array[2] int bounds = chronodist_grid(
-    dates, obs, depth[g], D, tobs, real_time
-  );
-  int lo = bounds[1];
-  int tc = bounds[2];
+  // Called once per row, so small arrays are filled element by element:
+  // whole-array assignments allocate and check sizes each time.
+  array[E] int obs;
+  array[E] int kids;
+  array[E] int below;
+  array[E] int pr;
+  array[E] int pd;
+  int min_obs = 1000000000;
+  int max_obs = -1000000000;
+  for (e in 1:E) {
+    obs[e] = active[g, e] == 1 && dates[e] != -100000;
+    if (obs[e]) {
+      min_obs = min(min_obs, dates[e]);
+      max_obs = max(max_obs, dates[e]);
+    }
+    kids[e] = 0;
+    below[e] = 0;
+    pr[e] = pair[g, e];
+    pd[e] = pdelay[g, e];
+  }
+  // The grid of chronodist_grid().
+  int lo = min_obs - depth[g] * D;
+  int tc = max_obs + depth[g] * D;
+  if (real_time) {
+    tc = min(tobs, tc);
+  }
   matrix[3, E] cf = chronodist_evidence_coef(
     dates, obs, perror, pmiss, real_time, tlim, log_nerr, entry
   );
   int r = order[g, 1];
-  array[E] int kids = rep_array(0, E);
-  array[E] int below = rep_array(0, E);
   int n_kids = 0;
   for (i in 2:E) {
     int e = order[g, i];
@@ -1494,26 +1525,20 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   if (obs[r] && dates[r] <= tc) {
     lik = cf[1, r] * exp(rho * (dates[r] - tref) - lnorm)
           * chronodist_root_msg(
-            dates[r], kids, below, m_pin, pair[g], pdelay[g], dates, obs,
+            dates[r], kids, below, m_pin, pr, pd, dates, obs,
             cf, pmf, cdf, conv, cconv, D, tlim
           );
   }
   real free;
   if (n_kids <= 2) {
     free = chronodist_free_table(
-      kids, n_kids, below, m_pin, pair[g], pdelay[g], dates, obs, cf, tlim,
+      kids, n_kids, below, m_pin, pr, pd, dates, obs, cf, tlim,
       real_time, lo, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K, P,
       D
     );
   } else {
-    int max_obs = -1000000000;
-    for (e in 1:E) {
-      if (obs[e]) {
-        max_obs = max(max_obs, dates[e]);
-      }
-    }
     free = chronodist_free_window(
-      kids, below, m_pin, pair[g], pdelay[g], dates, obs, cf, pmf, cdf,
+      kids, below, m_pin, pr, pd, dates, obs, cf, pmf, cdf,
       conv, cconv, lo, tc, lo + depth[g] * D, max_obs, tlim,
       depth[g] * (D - 1), real_time, tref, win, pgrowth, growth, lnorm, D
     );

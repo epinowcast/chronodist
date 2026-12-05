@@ -4,10 +4,12 @@
 \alias{.cd_stan_lpmf}
 \title{The \code{chronodist} lpmf for a given data set}
 \usage{
-.cd_stan_lpmf(data)
+.cd_stan_lpmf(data, profile = getOption("chronodist.profile", FALSE))
 }
 \arguments{
 \item{data}{An \code{epidist_chronodist_model}.}
+
+\item{profile}{Whether to add Stan \code{profile()} blocks.}
 }
 \value{
 Stan code as a string.
@@ -22,5 +24,9 @@ depend on a row's dates or observation time. Every row's recorded dates
 are passed to \code{chronodist_closed_ll()} where its pathway allows, and to
 the grid likelihood \code{chronodist_ll()} otherwise, less that log
 probability, and weighted by how many individuals share them.
+}
+\details{
+With \code{options(chronodist.profile = TRUE)} each stage is wrapped in a Stan
+\code{profile()} block, so its time shows in \code{cmdstanr}'s \verb{$profiles()}.
 }
 \keyword{internal}
