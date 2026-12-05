@@ -137,9 +137,12 @@ test_that("a distant obs_time gives the no-obs_time likelihood times pmiss", {
   )
   far <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-12-01"), max_delay = D
+    obs_time = as.Date("2025-12-01"), max_delay = D, primary = "uniform"
   )
-  none <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  none <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    max_delay = D, primary = "uniform"
+  )
   expect_identical(far$cd_tobs, none$cd_tobs)
   rt <- toy_pars(D)
   retro <- toy_pars(D, real_time = FALSE)

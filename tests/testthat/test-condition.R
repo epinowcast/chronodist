@@ -145,7 +145,7 @@ test_that("conditioning removes the downward bias in pmiss", {
   )
   d <- as_epidist_chronodist_model(
     sim$observed, delays,
-    obs_time = end, date_min = start, max_delay = 10
+    obs_time = end, date_min = start, max_delay = 10, primary = "uniform"
   )
   st <- attr(d, "structure")
   D <- 10L

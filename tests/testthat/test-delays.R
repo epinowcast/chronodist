@@ -42,7 +42,7 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
   )
   d <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 10
+    obs_time = as.Date("2025-01-10"), max_delay = 10, primary = "uniform"
   )
   spec <- .cd_dpar_spec(d)
   expect_identical(

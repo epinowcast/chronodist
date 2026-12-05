@@ -13,7 +13,7 @@ as_epidist_chronodist_model(
   max_delay = 30,
   pmiss_by_event = FALSE,
   entry = NULL,
-  primary = c("uniform", "expgrowth", "curve"),
+  primary = c("curve", "uniform", "expgrowth"),
   id = NULL
 )
 }
@@ -53,12 +53,13 @@ event means the line list is defined by the root event. Needs
 \code{obs_time}.}
 
 \item{primary}{The distribution of each primary event within its day, and
-the prior on the date of the root event. \code{"uniform"} (the default) is
-uniform within the day with a flat prior on the root's date.
+the prior on the date of the root event. \code{"curve"} (the default) is
+uniform within the day, with a smooth root curve over calendar time as
+the prior on the root's date. \code{"uniform"} is uniform within the day
+with a flat prior on the root's date, the prior of \code{chronofix}.
 \code{"expgrowth"} adds the growth rate \code{pgrowth} as a distributional
-parameter for both. \code{"curve"} is uniform within the day, with a root
-curve over calendar time as the prior on the root's date. A data frame
-of \code{date} and \code{incidence} gives a fixed root curve. See Details.}
+parameter for both. A data frame of \code{date} and \code{incidence} gives a
+fixed root curve. See Details.}
 
 \item{id}{Optional name of an identifier column, carried through.}
 }
@@ -105,10 +106,14 @@ In real time, with \code{primary = "expgrowth"} or with a root curve, the root
 event falls in the \emph{root window}, from \code{date_min} to the latest
 \code{obs_time}.
 
-With \code{primary = "curve"} the root's date follows a curve over the root
-window. The log of the curve is the distributional parameter \code{lroot}, a
-smooth in \code{root_day}, the day of the window counted from zero. Its
-default formula is \code{lroot ~ s(root_day)}. It takes any \code{brms} smooth in
+By default (\code{primary = "curve"}) the root's date follows a curve over the
+root window. The log of the curve is the distributional parameter
+\code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
+Its default formula is \code{lroot ~ s(root_day, k = 5)}, with \code{k} cut to the
+number of days in a shorter window, and a \code{normal(0, 1)} prior on the
+smooth's standard deviation (\code{sds}). A window of one or two days
+is too short for a curve, so the prior is then flat, as with
+\code{primary = "uniform"}. The \code{lroot} formula takes any \code{brms} smooth in
 \code{root_day} alone, such as \code{lroot ~ s(root_day, k = 20)}. The curve is
 normalised over the window, so only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead as a data

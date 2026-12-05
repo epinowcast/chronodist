@@ -168,7 +168,11 @@ epidist_formula_model.epidist_chronodist_model <- function(data, formula,
   formula <- stats::update(formula, lhs)
   if (.cd_smooth_curve(data)) {
     if (is.null(formula$pforms$lroot)) {
-      formula <- formula + brms::lf(lroot ~ s(root_day))
+      # Five basis functions, cut to the days of a short window.
+      k <- min(5L, attr(data, "cd_W"))
+      formula <- formula + brms::lf(
+        stats::as.formula(sprintf("lroot ~ s(root_day, k = %d)", k))
+      )
     }
     .cd_check_curve_formula(formula$pforms$lroot)
   }
@@ -283,6 +287,12 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
     prior <- c(prior, list(brms::prior_string(
       "constant(0)",
       class = "Intercept", dpar = "lroot"
+    )))
+  }
+  if (.cd_smooth_curve(data)) {
+    prior <- c(prior, list(brms::prior_string(
+      "normal(0, 1)",
+      class = "sds", dpar = "lroot"
     )))
   }
   return(Reduce(`+`, prior))

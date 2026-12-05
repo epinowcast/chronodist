@@ -117,6 +117,31 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(threaded, "vector cd_lq", fixed = TRUE)
 })
 
+test_that("the default root curve has five basis functions", {
+  data <- curve_data(primary = "curve")
+  expect_gt(attr(data, "cd_W"), 5L)
+  sdata <- epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    fn = brms::make_standata
+  )
+  # Five basis functions, less the intercept and the linear term.
+  expect_identical(ncol(sdata$Zs_lroot_1_1), 3L)
+})
+
+test_that("the default root curve has a normal(0, 1) prior on its sd", {
+  data <- curve_data(primary = "curve")
+  prior <- epidist::epidist_model_prior(data, NULL)
+  sds <- prior[prior$class == "sds" & prior$dpar == "lroot", ]
+  expect_identical(sds$prior, "normal(0, 1)")
+  code <- epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    fn = brms::make_stancode
+  )
+  expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 1)", fixed = TRUE)
+})
+
 test_that("the root curve takes only smooths of the day of the window", {
   data <- curve_data(primary = "curve")
   data$site <- c("a", "b", "a")
@@ -207,4 +232,38 @@ test_that("date draws drop the rows of the root window", {
   expect_identical(attr(kept, "cd_W"), attr(tdata, "cd_W"))
   expect_s3_class(kept, "epidist_chronodist_model")
   expect_identical(.cd_drop_window_rows(data), data)
+})
+
+test_that("the default root curve fits a short window", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-01")),
+    report = as.Date(c("2025-01-02", "2025-01-03"))
+  )
+  data <- as_epidist_chronodist_model(ll, delays, max_delay = 3)
+  W <- attr(data, "cd_W")
+  expect_lt(W, 10L)
+  sdata <- suppressMessages(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    fn = brms::make_standata
+  ))
+  # The basis takes one function per day of the window, up to five, less
+  # the intercept and the linear term.
+  expect_identical(ncol(sdata$Zs_lroot_1_1), min(5L, W) - 2L)
+})
+
+test_that("a window too short for a smooth falls back to the flat prior", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-01")
+  )
+  expect_message(
+    as_epidist_chronodist_model(ll, delays, max_delay = 1),
+    "flat"
+  )
+  data <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, max_delay = 1)
+  )
+  expect_identical(attr(data, "primary"), "uniform")
 })

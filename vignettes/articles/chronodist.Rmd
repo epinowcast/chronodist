@@ -33,9 +33,9 @@ During an outbreak, some events have not happened yet.
 It also gives the probability that each recorded date is wrong and a posterior for every true date.
 
 ::: {.alert .alert-primary}
-The model follows `chronofix` [@chronofix].
+The model builds on `chronofix` [@chronofix], compared in the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html).
 It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
-See `vignette("model")` for the likelihood and how it compares with `chronofix`.
+See `vignette("model")` for the likelihood.
 For related packages, see the [README](https://samabbott.co.uk/chronodist/#related-packages).
 :::
 
@@ -117,7 +117,7 @@ We give the pathway column, the date the line list was extracted and the maximum
 **Give `obs_time` if you know when the line list was extracted.**
 Unrecorded events may then not have happened yet, which corrects right truncation and adds `pmiss`.
 It can also name a column of per-row extraction dates.
-Without `obs_time` unrecorded dates are missing at random, as in `chronofix`.
+Without `obs_time` unrecorded dates are missing at random.
 :::
 
 ```{r data}
@@ -127,6 +127,8 @@ data <- as_epidist_chronodist_model(
   obs_time = as.Date("2025-03-01"), max_delay = 25, id = "id"
 )
 ```
+
+By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
 
 ::: {.alert .alert-primary}
 Individuals with the same pathway, relative dates and covariates are aggregated into one row with a weight.
@@ -268,10 +270,10 @@ Run your analysis on each imputation and pool the results, for example with Rubi
 
 # Next steps {#next}
 
-- See `vignette("model")` for the likelihood and how it compares with `chronofix`.
+- See `vignette("model")` for the likelihood.
 - Any distributional parameter takes a `brms` formula, for example `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_chronodist_model()`.
-- See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data alongside `chronofix`.
+- See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data.
 - See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for the same line list partway through the epidemic, with delays that vary over time and by country.
 
 # References {-}

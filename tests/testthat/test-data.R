@@ -9,13 +9,13 @@ test_that("as_epidist_chronodist_model() stores relative dates", {
   expect_message(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = as.Date("2025-01-10"), max_delay = 5
+      obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
     ),
     "no recorded dates"
   )
   d <- suppressMessages(as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5
+    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   ))
   expect_s3_class(d, "epidist_chronodist_model")
   expect_identical(nrow(d), 2L)
@@ -35,7 +35,7 @@ test_that("as_epidist_chronodist_model() caps distant observation times", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-06-01"), max_delay = 5
+    obs_time = as.Date("2025-06-01"), max_delay = 5, primary = "uniform"
   )
   expect_identical(d$cd_tobs, 1L + 2L * 5L)
 })
@@ -46,7 +46,10 @@ test_that("as_epidist_chronodist_model() checks its inputs", {
     onset = as.Date("2025-01-05"), report = as.Date("2025-01-08")
   )
   expect_error(
-    as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-06")),
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = as.Date("2025-01-06"), primary = "uniform"
+    ),
     "on or before"
   )
   grouped <- chronodist_delays(
@@ -57,9 +60,15 @@ test_that("as_epidist_chronodist_model() checks its inputs", {
     onset = as.Date("2025-01-05"), report = as.Date("2025-01-08"),
     death = as.Date("2025-01-09"), grp = "a", stringsAsFactors = FALSE
   )
-  expect_error(as_epidist_chronodist_model(ll2, grouped), "pathway")
+  expect_error(as_epidist_chronodist_model(
+    ll2, grouped,
+    primary = "uniform"
+  ), "pathway")
   expect_error(
-    as_epidist_chronodist_model(ll2, grouped, pathway = "grp"),
+    as_epidist_chronodist_model(
+      ll2, grouped,
+      pathway = "grp", primary = "uniform"
+    ),
     "not in their pathway"
   )
 })
@@ -75,7 +84,7 @@ test_that("transforming the data aggregates identical patterns", {
   d <- as_epidist_chronodist_model(
     ll, delays,
     obs_time = as.Date("2025-03-01"), date_min = as.Date("2024-12-01"),
-    max_delay = 5
+    max_delay = 5, primary = "uniform"
   )
   fam <- epidist::epidist_family(d, epidist::lognormal())
   form <- epidist::epidist_formula(d, fam, mu ~ 1)
@@ -93,7 +102,7 @@ test_that("transforming the data aggregates identical patterns", {
   early <- as_epidist_chronodist_model(
     ll, delays,
     obs_time = as.Date("2025-03-01"), date_min = as.Date("2025-01-01"),
-    max_delay = 5
+    max_delay = 5, primary = "uniform"
   )
   expect_identical(early$cd_tref, c(0L, -1L, 0L))
   expect_identical(d$cd_tref, rep(-5L, 3))
@@ -110,7 +119,7 @@ test_that("covariates in dpar formulas survive aggregation", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-03-01"), max_delay = 5
+    obs_time = as.Date("2025-03-01"), max_delay = 5, primary = "uniform"
   )
   fam <- epidist::epidist_family(d, epidist::lognormal())
   form <- epidist::epidist_formula(
@@ -174,7 +183,7 @@ test_that("real-time strata split rows by observation window", {
   agg_of <- function(obs_time) {
     d <- as_epidist_chronodist_model(
       ll, delays,
-      obs_time = obs_time, max_delay = 5
+      obs_time = obs_time, max_delay = 5, primary = "uniform"
     )
     fam <- epidist::epidist_family(d, epidist::lognormal())
     form <- epidist::epidist_formula(d, fam, mu ~ 1)
@@ -197,7 +206,7 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), pmiss_by_event = TRUE
+    obs_time = as.Date("2025-01-10"), pmiss_by_event = TRUE, primary = "uniform"
   )
   spec <- .cd_dpar_spec(d)
   expect_true(all(
@@ -208,13 +217,13 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
   expect_identical(spec$links[spec$dpars == "pmisshospdate"], "logit")
   shared <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10")
+    obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
   expect_true("pmiss" %in% .cd_dpar_spec(shared)$dpars)
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
-      pmiss_by_event = TRUE
+      pmiss_by_event = TRUE, primary = "uniform"
     ),
     "obs_time"
   )
@@ -232,13 +241,13 @@ test_that("an entry event sets the root window and is checked", {
   d <- as_epidist_chronodist_model(
     ll, delays,
     obs_time = as.Date("2025-01-10"),
-    date_min = as.Date("2025-01-01"), entry = "hosp"
+    date_min = as.Date("2025-01-01"), entry = "hosp", primary = "uniform"
   )
   expect_identical(attr(d, "entry"), "hosp")
   expect_identical(d$cd_win, c(10L, 10L))
   plain <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10")
+    obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
   expect_null(attr(plain, "entry"))
   # The root window spans date_min to obs_time in every real-time fit, as
@@ -246,17 +255,20 @@ test_that("an entry event sets the root window and is checked", {
   # By default it starts a tree's depth of max_delay before the earliest
   # recorded date.
   expect_identical(plain$cd_win, c(8L + 2L * 30L, 8L + 2L * 30L))
-  retro <- as_epidist_chronodist_model(ll, delays)
+  retro <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
   expect_identical(retro$cd_win, c(1L, 1L))
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = as.Date("2025-01-10"), entry = "admission"
+      obs_time = as.Date("2025-01-10"), entry = "admission", primary = "uniform"
     ),
     "entry"
   )
   expect_error(
-    as_epidist_chronodist_model(ll, delays, entry = "hosp"),
+    as_epidist_chronodist_model(
+      ll, delays,
+      entry = "hosp", primary = "uniform"
+    ),
     "obs_time"
   )
   grouped <- chronodist_delays(
@@ -270,7 +282,8 @@ test_that("an entry event sets the root window and is checked", {
   expect_error(
     as_epidist_chronodist_model(
       ll2, grouped,
-      pathway = "grp", obs_time = as.Date("2025-01-10"), entry = "hosp"
+      pathway = "grp", obs_time = as.Date("2025-01-10"), entry = "hosp",
+      primary = "uniform"
     ),
     "every pathway"
   )
@@ -285,13 +298,16 @@ test_that("obs_time sets the observation model", {
   )
   rt <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5
+    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   )
   expect_true(attr(rt, "real_time"))
   expect_true("pmiss" %in% .cd_dpar_spec(rt)$dpars)
   expect_identical(rt$cd_tobs, c(9L, 8L))
   expect_null(attr(rt, "type"))
-  retro <- as_epidist_chronodist_model(ll, delays, max_delay = 5)
+  retro <- as_epidist_chronodist_model(
+    ll, delays,
+    max_delay = 5, primary = "uniform"
+  )
   expect_false(attr(retro, "real_time"))
   expect_false(any(startsWith(.cd_dpar_spec(retro)$dpars, "pmiss")))
   expect_false("pmiss" %in% epidist::epidist_model_prior(retro, NULL)$dpar)
@@ -305,11 +321,14 @@ test_that("obs_time sets the observation model", {
   # past every date.
   far <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-06-01"), max_delay = 5
+    obs_time = as.Date("2025-06-01"), max_delay = 5, primary = "uniform"
   )
   expect_identical(retro$cd_tobs, far$cd_tobs)
   expect_error(
-    as_epidist_chronodist_model(ll, delays, type = "retrospective"),
+    as_epidist_chronodist_model(
+      ll, delays,
+      type = "retrospective", primary = "uniform"
+    ),
     "unused argument"
   )
 })
@@ -324,7 +343,7 @@ test_that("obs_time can name a column of per-row extraction dates", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = "extracted", max_delay = 5
+    obs_time = "extracted", max_delay = 5, primary = "uniform"
   )
   expect_true(attr(d, "real_time"))
   expect_identical(d$cd_tobs, c(4L, 8L))
@@ -337,17 +356,23 @@ test_that("obs_time can name a column of per-row extraction dates", {
   expect_identical(attr(d, "n_err_days"), 15L)
   one <- as_epidist_chronodist_model(
     ll[2, ], delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5
+    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   )
   expect_identical(d$cd_tobs[2], one$cd_tobs)
   ll$extracted[1] <- as.Date("2025-01-02")
   expect_error(
-    as_epidist_chronodist_model(ll, delays, obs_time = "extracted"),
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = "extracted", primary = "uniform"
+    ),
     "on or before"
   )
   ll$extracted[1] <- NA
   expect_error(
-    as_epidist_chronodist_model(ll, delays, obs_time = "extracted")
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = "extracted", primary = "uniform"
+    )
   )
 })
 
@@ -363,7 +388,7 @@ test_that("each model type has default priors for its parameters", {
   )
   prior <- epidist::epidist_model_prior(rt, NULL)
   expect_true(all(c("perror", "pmiss", "pgrowth") %in% prior$dpar))
-  retro <- as_epidist_chronodist_model(ll, delays)
+  retro <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
   prior <- epidist::epidist_model_prior(retro, NULL)
   expect_true("perror" %in% prior$dpar)
   expect_false("pmiss" %in% prior$dpar)
@@ -377,7 +402,10 @@ test_that("rows with no recorded date do not set the observation time", {
     extracted = as.Date(c("2025-01-05", NA, "2025-03-01"))
   )
   d <- suppressMessages(
-    as_epidist_chronodist_model(ll, delays, obs_time = "extracted")
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = "extracted", primary = "uniform"
+    )
   )
   expect_identical(nrow(d), 1L)
   expect_identical(
@@ -400,7 +428,7 @@ test_that("the default date_min keeps the full root support", {
   )
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = D
+    obs_time = as.Date("2025-01-10"), max_delay = D, primary = "uniform"
   )
   expect_identical(
     as.numeric(attr(data, "date_min")),
@@ -427,4 +455,15 @@ test_that("the default date_min keeps the full root support", {
       tolerance = 1e-10
     )
   }
+})
+
+test_that("the default root prior is a smooth curve", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02")),
+    report = as.Date(c("2025-01-03", "2025-01-05"))
+  )
+  d <- as_epidist_chronodist_model(ll, delays, max_delay = 5)
+  expect_identical(attr(d, "primary"), "curve")
+  expect_true(.cd_smooth_curve(d))
 })
