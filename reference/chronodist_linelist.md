@@ -23,7 +23,10 @@ chronodist_linelist(fit, data, m = 10, summary = c("none", "mode"), ...)
 - data:
 
   The `epidist_chronodist_model` the model was fitted to, with one row
-  per individual.
+  per individual. `fit$data` is aggregated to unique patterns, so pass
+  the data from
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+  instead.
 
 - m:
 
@@ -67,4 +70,5 @@ Other postprocess:
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
 [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
 [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),
+[`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md),
 [`summarise_draws_by()`](https://samabbott.co.uk/chronodist/reference/summarise_draws_by.md)

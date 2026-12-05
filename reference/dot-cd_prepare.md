@@ -3,6 +3,8 @@
 Picks the draws, so their chain and iteration are known, and passes them
 to
 [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html).
+With a root curve, rows for the days of its window are added after those
+of `newdata`.
 
 ## Usage
 

@@ -16,7 +16,7 @@ as_epidist_chronodist_model(
   max_delay = 30,
   pmiss_by_event = FALSE,
   entry = NULL,
-  primary = c("uniform", "expgrowth"),
+  primary = c("uniform", "expgrowth", "curve"),
   id = NULL
 )
 ```
@@ -49,8 +49,11 @@ as_epidist_chronodist_model(
 
 - date_min:
 
-  The earliest date an erroneous date can take. Defaults to the earliest
-  recorded date. Erroneous dates are uniform over `date_min` to the
+  The earliest date an erroneous date can take, and the first day of the
+  root window (see Details). Defaults to the earliest recorded date less
+  the tree's depth times `max_delay`, the furthest a root can fall
+  before a recorded date. This widens the range of wrong dates beyond
+  the recorded dates. Erroneous dates are uniform over `date_min` to the
   latest `obs_time`, or to the latest recorded date when `obs_time` is
   `NULL`.
 
@@ -73,9 +76,12 @@ as_epidist_chronodist_model(
 - primary:
 
   The distribution of each primary event within its day, and the prior
-  on the date of an unrecorded root event. `"uniform"` (the default) or
-  `"expgrowth"`, which adds the growth rate `pgrowth` as a
-  distributional parameter.
+  on the date of the root event. `"uniform"` (the default) is uniform
+  within the day with a flat prior on the root's date. `"expgrowth"`
+  adds the growth rate `pgrowth` as a distributional parameter for both.
+  `"curve"` is uniform within the day, with a root curve over calendar
+  time as the prior on the root's date. A data frame of `date` and
+  `incidence` gives a fixed root curve. See Details.
 
 - id:
 
@@ -111,8 +117,7 @@ With `obs_time`:
   later event, such as hospital admission.
 
 - These conditions average over a root event prior from `date_min` to
-  `obs_time`. Set `date_min` to the start of the outbreak or of
-  reporting.
+  `obs_time`.
 
 With `obs_time = NULL` (the default):
 
@@ -131,6 +136,24 @@ By default one `pmiss` applies to every event. With
 named `pmiss` followed by the lower case letters of the event name (for
 example `pmissonset` and `pmissdeath`). Each takes its own formula, such
 as `pmissdeath ~ site`.
+
+The root event falls in the *root window*, from `date_min` to the latest
+`obs_time`, whenever the fit has one: in real time, with
+`primary = "expgrowth"` or with a root curve. Roots cannot fall before
+`date_min`.
+
+With `primary = "curve"` the root's date follows a curve over the root
+window. The log of the curve is the distributional parameter `lroot`, a
+smooth in `root_day`, the day of the window counted from zero. Its
+default formula is `lroot ~ s(root_day)`. It takes any `brms` smooth in
+`root_day` alone, such as `lroot ~ s(root_day, k = 20)`. The curve is
+normalised over the window, so only its shape is estimated and no case
+counts are needed. A curve estimated elsewhere, for example by
+`epinowcast` or `EpiNow2`, can be given instead as a data frame with
+columns `date` and `incidence` covering every day of the window. It is
+then fixed. A smooth curve adds one row per day of the window, with no
+individuals, to the data `brms` sees. They add nothing to the likelihood
+but are counted by `loo()` and shown by `pp_check()`.
 
 Default priors for the extra parameters are set by
 [`epidist::epidist_model_prior()`](https://epidist.epinowcast.org/reference/epidist_model_prior.html),
@@ -159,16 +182,16 @@ ll <- data.frame(
 # With obs_time: unrecorded events may not have happened by then
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3
-#> 1 2025-01-01 2025-01-10          1       9       0     10       0     3 -100000
-#> 2 2025-01-05 2025-01-10          1       5       0     10 -100000     1       0
+#> 1 2025-01-01 2025-01-10          1       9     -30     40       0     3 -100000
+#> 2 2025-01-05 2025-01-10          1       5     -30     40 -100000     1       0
 #>   cd_stratum y n
 #> 1          1 2 1
 #> 2          1 2 1
 # Without: every event has happened and unrecorded dates are missing
 as_epidist_chronodist_model(ll, delays)
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3
-#> 1 2025-01-01 2025-01-06          1      63       0      1       0     3 -100000
-#> 2 2025-01-05 2025-01-06          1      61       0      1 -100000     1       0
+#> 1 2025-01-01 2025-01-06          1      63     -30      1       0     3 -100000
+#> 2 2025-01-05 2025-01-06          1      61     -30      1 -100000     1       0
 #>   cd_stratum y n
 #> 1          1 2 1
 #> 2          1 2 1

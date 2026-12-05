@@ -349,6 +349,8 @@ line list
   : Imputed line lists
 - [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
   : Posterior draws of the error and missingness probabilities
+- [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md)
+  : Posterior draws of the root curve
 - [`summarise_draws_by()`](https://samabbott.co.uk/chronodist/reference/summarise_draws_by.md)
   : Summarise draws of delays or other quantities
 

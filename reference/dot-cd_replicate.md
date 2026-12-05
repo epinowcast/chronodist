@@ -40,15 +40,20 @@ entry event is after the observation time, are redrawn, up to
 
 - tobs, tref, win:
 
-  Observation time, growth reference time and root window, as in the
-  prepared data.
+  Observation time, reference time of the root prior and number of days
+  in the root window, as in the prepared data. `tref` is the observation
+  time under a growth prior and the first day of the window otherwise
+  (see
+  [`.cd_win_start()`](https://samabbott.co.uk/chronodist/reference/dot-cd_win_start.md)).
 
 - pars:
 
   A list with `pmf` (a list of draw by day matrices, one per delay),
   `perror`, `pmiss` (`NULL` when not in real time; a vector of draws, or
-  a draw by event matrix for per-event missingness) and `pgrowth`
-  (`NULL` without a growth prior).
+  a draw by event matrix for per-event missingness), `pgrowth` (`NULL`
+  without a growth prior) and `lroot` (`NULL` without a root curve;
+  otherwise a draw by day matrix of the log root prior over the root
+  window, normalised over it).
 
 - st:
 
