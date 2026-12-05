@@ -261,5 +261,5 @@ Plots of the delays, probabilities and corrected dates
 - [Real-time delays: Ebola partway through the
   epidemic](https://samabbott.co.uk/chronodist/articles/real-time.md):
 
-  Right truncation, and delays that vary over time and by country, on
-  the West African Ebola line list as it stood in September 2014
+  How well real-time estimates recover the retrospective delays, cutting
+  the West African Ebola line list at several dates
