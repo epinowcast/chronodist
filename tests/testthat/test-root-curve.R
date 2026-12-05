@@ -75,7 +75,9 @@ curve_data <- function(...) {
 test_that("a root curve spans date_min to obs_time", {
   data <- curve_data(primary = "curve")
   # The window starts on date_min, by default the earliest recorded date.
-  expect_identical(attr(data, "date_min"), as.Date("2025-01-01"))
+  expect_identical(
+    as.numeric(attr(data, "date_min")), as.numeric(as.Date("2025-01-01"))
+  )
   expect_identical(attr(data, "cd_W"), 10L)
   anchor <- as.integer(data$.anchor)
   expect_identical(data$cd_tref, as.integer(as.Date("2025-01-01")) - anchor)
@@ -154,15 +156,9 @@ test_that("a fixed root curve is taken from an incidence curve", {
 
 test_that("log_lik reads the smooth root curve from the window rows", {
   data <- curve_data(primary = "curve")
-  fam <- epidist_family_model.epidist_chronodist_model(
-    data, brms::lognormal()
-  )
-  form <- epidist_formula_model.epidist_chronodist_model(
-    data, brms::bf(mu ~ 1)
-  )
-  tdata <- epidist_transform_data_model.epidist_chronodist_model(
-    data, fam, form
-  )
+  fam <- epidist::epidist_family(data, brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, mu ~ 1)
+  tdata <- epidist::epidist_transform_data_model(data, fam, form)
   W <- attr(data, "cd_W")
   set.seed(4)
   lq <- toy_lroot(W, n = 2)

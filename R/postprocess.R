@@ -127,7 +127,8 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
     sort(sample.int(total, ndraws))
   }
   info <- fit$family$chronodist
-  if (identical(info$primary, "curve") && !any(newdata$n == 0)) {
+  if (identical(info$primary, "curve") && is.null(info$root_lq) &&
+    !any(newdata$n == 0)) {
     # The root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
     newdata <- rbind(
@@ -637,12 +638,14 @@ chronodist_root_draws <- function(fit, ndraws = NULL) {
     )
   }
   pp <- .cd_prepare(fit, fit$data[1, , drop = FALSE], ndraws)
-  lq <- .cd_root_curve(pp$prep)
+  lq <- .cd_row_pars(
+    pp$prep, 1L, attributes(info)[intersect(.cd_attrs(), names(attributes(info)))]
+  )$lroot
   W <- ncol(lq)
   n_s <- nrow(lq)
   return(data.frame(
     pp$index[rep(seq_len(n_s), W), , drop = FALSE],
-    date = rep(attr(info, "root_min") + seq_len(W) - 1L, each = n_s),
+    date = rep(attr(info, "date_min") + seq_len(W) - 1L, each = n_s),
     prior = as.vector(exp(lq)),
     row.names = NULL
   ))

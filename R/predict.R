@@ -239,7 +239,11 @@ NULL
       )
     },
     pgrowth = pg,
-    lroot = if ("lroot" %in% spec$dpars) .cd_root_curve(prep, cache)
+    lroot = if ("lroot" %in% spec$dpars) {
+      .cd_root_curve(prep, cache)
+    } else if (!is.null(info$root_lq)) {
+      matrix(info$root_lq, n_s, length(info$root_lq), byrow = TRUE)
+    }
   ))
 }
 
