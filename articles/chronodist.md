@@ -26,8 +26,6 @@ instead.
 You will need:
 
 - `chronodist` and `ggplot2` installed;
-- `cmdstanr` with a working CmdStan installation, as described in the
-  README;
 - a few minutes for the model to fit.
 
 Code
@@ -153,7 +151,8 @@ We fit with
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
 The family must match the first delay. Every distributional parameter
 defaults to an intercept, so `mu ~ 1` is enough here. We use the
-`cmdstanr` backend.
+`cmdstanr` backend here because it compiles faster. The default `rstan`
+backend of `brms` also works and needs no CmdStan.
 
 We run two short chains to keep this article quick. For an analysis, run
 more chains and iterations, and check the diagnostics.
@@ -172,6 +171,10 @@ fit <- epidist::epidist(
 ```
 
 The fit takes a few minutes, and its sampler output is hidden here.
+
+`backend = "cmdstanr"` gives faster fits. It needs CmdStan, as described
+in the README. Either backend can thread within chains with
+`threads = brms::threading()`.
 
 Code
 
