@@ -116,7 +116,6 @@ For the maths behind the model, read <code><a href="../articles/model.html">vign
 </ul>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://samabbott.co.uk/chronodist/">chronodist</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">101</span><span class="op">)</span></span></code></pre></div>
 </details><p>Setting a seed makes the simulated line list reproducible.</p>
 <div class="section level2" number="1">
@@ -271,64 +270,45 @@ All R-hat values are close to one, so the chains agree.</p>
 <h2 id="delay-estimates">
 <span class="header-section-number">5</span> Delays<a class="anchor" aria-label="anchor" href="#delay-estimates"></a>
 </h2>
-<p><code><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws()</a></code> converts the delay parameters to the mean and standard deviation of each delay.</p>
+<p><code><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws()</a></code> gives draws of each delay’s parameters, mean and standard deviation.
+The means and standard deviations come from <code><a href="https://epidist.epinowcast.org/reference/add_summaries.html" class="external-link">epidist::add_summaries()</a></code>, as for other <code>epidist</code> models.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/summarise_draws_by.html">summarise_draws_by</a></span><span class="op">(</span><span class="va">draws</span>, by <span class="op">=</span> <span class="st">"delay"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;             delay variable estimate     q2.5      q50    q97.5</span></span>
-<span><span class="co">#&gt; 1   hosp to death     mean 7.541515 6.768163 7.512038 8.538490</span></span>
-<span><span class="co">#&gt; 2   hosp to death       sd 3.448158 2.602342 3.378638 4.678670</span></span>
-<span><span class="co">#&gt; 3   onset to hosp     mean 4.513727 3.982092 4.499918 5.106613</span></span>
-<span><span class="co">#&gt; 4   onset to hosp       sd 2.472756 1.869101 2.416200 3.368259</span></span>
-<span><span class="co">#&gt; 5 onset to report     mean 3.155201 2.843664 3.142959 3.539132</span></span>
-<span><span class="co">#&gt; 6 onset to report       sd 2.133771 1.679635 2.108760 2.715589</span></span></code></pre></div>
-</details><p>These are the means and standard deviations of the continuous delays, before daily censoring.</p>
-<p>Figure <a href="#fig:delay-plot">5.1</a> compares the posterior of each mean with the value used to simulate the data.</p>
+<code class="sourceCode R"><span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
+</details><p><code><a href="../reference/plot_chronodist_delays.html">plot_chronodist_delays()</a></code> plots each delay’s continuous density, before daily censoring, with <code>epidist</code>’s plot of delay draws.
+Figure <a href="#fig:delay-plot">5.1</a> compares them with the delays used to simulate the data.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">draws</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_density.html" class="external-link">geom_density</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mean</span><span class="op">)</span>, fill <span class="op">=</span> <span class="st">"grey80"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">truth</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="va">mean</span><span class="op">)</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">delay</span><span class="op">)</span>, scales <span class="op">=</span> <span class="st">"free"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Mean delay (days)"</span>, y <span class="op">=</span> <span class="st">"Density"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_chronodist_delays.html">plot_chronodist_delays</a></span><span class="op">(</span><span class="va">draws</span>, true_values <span class="op">=</span> <span class="va">truth</span><span class="op">)</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:delay-plot"></span>
-<img src="chronodist_files/figure-html/delay-plot-1.png" alt="Posterior of the mean of each delay. The dashed lines show the values used to simulate the data."><p class="caption">
-Figure 5.1: Posterior of the mean of each delay. The dashed lines show the values used to simulate the data.
+<img src="chronodist_files/figure-html/delay-plot-1.png" alt="Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data."><p class="caption">
+Figure 5.1: Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data.
 </p>
 </div>
-<p>Two of the three posteriors cover the simulated mean, while the onset to report mean is a little low in this simulation.</p>
-<p><code><a href="../reference/chronodist_prob_draws.html">chronodist_prob_draws()</a></code> gives draws of the error and missingness probabilities.
-Figure <a href="#fig:prob-plot">5.2</a> compares them with the values used to simulate the data.</p>
+<p>Where the model recovers a delay, its dashed line lies within the interval.</p>
+<p>The draws are in the long format of <code>tidybayes</code>, with <code>.chain</code>, <code>.iteration</code> and <code>.draw</code> columns.
+So <code>ggdist</code> and <code>tidybayes</code> summaries work on them directly.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">ggdist</span><span class="fu">::</span><span class="fu"><a href="https://mjskay.github.io/ggdist/reference/point_interval.html" class="external-link">median_qi</a></span><span class="op">(</span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">draws</span>, <span class="va">delay</span><span class="op">)</span>, <span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 10</span></span></span>
+<span><span class="co">#&gt;   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> hosp to dea…  7.51       6.77       8.54  3.38     2.60     4.68   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> onset to ho…  4.50       3.98       5.11  2.42     1.87     3.37   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> onset to re…  3.14       2.84       3.54  2.11     1.68     2.72   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: .interval &lt;chr&gt;</span></span></span></code></pre></div>
+</details><p><code><a href="../reference/chronodist_prob_draws.html">chronodist_prob_draws()</a></code> gives draws of the error and missingness probabilities.
+<code><a href="../reference/plot_chronodist_probs.html">plot_chronodist_probs()</a></code> shows their 50% and 90% credible intervals with <code>ggdist</code>.
+Figure <a href="#fig:prob-plot">5.2</a> compares them with the values used to simulate the data.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">probs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_prob_draws.html">chronodist_prob_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
-<span><span class="va">probs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">probs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">".draw"</span>, <span class="st">"perror"</span>, <span class="st">"pmiss"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">probs_long</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  parameter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Error probability"</span>, <span class="st">"Missingness probability"</span><span class="op">)</span>,</span>
-<span>    each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">probs</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">probs</span><span class="op">$</span><span class="va">perror</span>, <span class="va">probs</span><span class="op">$</span><span class="va">pmiss</span><span class="op">)</span>,</span>
-<span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">prob_truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  parameter <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Error probability"</span>, <span class="st">"Missingness probability"</span><span class="op">)</span>,</span>
-<span>  value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.2</span><span class="op">)</span>,</span>
-<span>  stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">probs_long</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_density.html" class="external-link">geom_density</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">value</span><span class="op">)</span>, fill <span class="op">=</span> <span class="st">"grey80"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">prob_truth</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="va">value</span><span class="op">)</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">parameter</span><span class="op">)</span>, scales <span class="op">=</span> <span class="st">"free"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Probability"</span>, y <span class="op">=</span> <span class="st">"Density"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_bw</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/plot_chronodist_probs.html">plot_chronodist_probs</a></span><span class="op">(</span><span class="va">probs</span>, true_values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>perror <span class="op">=</span> <span class="fl">0.05</span>, pmiss <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:prob-plot"></span>
-<img src="chronodist_files/figure-html/prob-plot-1.png" alt="Posterior of the probability that a recorded date is wrong and that a date is missing. The dashed lines show the values used to simulate the data."><p class="caption">
-Figure 5.2: Posterior of the probability that a recorded date is wrong and that a date is missing. The dashed lines show the values used to simulate the data.
+<img src="chronodist_files/figure-html/prob-plot-1.png" alt="Posterior median and 50% and 90% credible intervals of the probability that a recorded date is wrong and that a date is missing. The hollow points show the values used to simulate the data."><p class="caption">
+Figure 5.2: Posterior median and 50% and 90% credible intervals of the probability that a recorded date is wrong and that a date is missing. The hollow points show the values used to simulate the data.
 </p>
 </div>
-<p>Both posteriors cover the simulated values.</p>
+<p>Where the model recovers a probability, its hollow point lies within the interval.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="dates">
@@ -336,32 +316,26 @@ Figure 5.2: Posterior of the probability that a recorded date is wrong and that 
 </h2>
 <p><code><a href="../reference/chronodist_dates.html">chronodist_dates()</a></code> samples each person’s true dates for a set of posterior draws.
 It returns the probability each recorded date is wrong, the probability each event has happened and an estimate of each true date.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_dates.html">chronodist_dates</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">data</span>, ndraws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   .row id  pathway  event   recorded p_error p_happened   estimate      lower</span></span>
 <span><span class="co">#&gt; 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14</span></span>
-<span><span class="co">#&gt; 2    1  1 hospital   hosp       &lt;NA&gt;      NA       0.95 2025-02-18 2025-02-15</span></span>
-<span><span class="co">#&gt; 3    1  1 hospital report 2025-02-18    0.02       1.00 2025-02-18 2025-02-18</span></span>
-<span><span class="co">#&gt; 4    1  1 hospital  death       &lt;NA&gt;      NA       0.51 2025-02-25 2025-02-19</span></span>
-<span><span class="co">#&gt; 5    2  2 hospital  onset       &lt;NA&gt;      NA       1.00 2025-01-05 2024-12-26</span></span>
-<span><span class="co">#&gt; 6    2  2 hospital   hosp 2025-01-08    0.12       1.00 2025-01-08 2025-01-08</span></span>
+<span><span class="co">#&gt; 2    1  1 hospital   hosp       &lt;NA&gt;      NA       0.93 2025-02-18 2025-02-15</span></span>
+<span><span class="co">#&gt; 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18</span></span>
+<span><span class="co">#&gt; 4    1  1 hospital  death       &lt;NA&gt;      NA       0.51 2025-02-21 2025-02-20</span></span>
+<span><span class="co">#&gt; 5    2  2 hospital  onset       &lt;NA&gt;      NA       1.00 2025-01-04 2024-12-27</span></span>
+<span><span class="co">#&gt; 6    2  2 hospital   hosp 2025-01-08    0.06       1.00 2025-01-08 2025-01-08</span></span>
 <span><span class="co">#&gt;        upper          status</span></span>
 <span><span class="co">#&gt; 1 2025-02-14         Correct</span></span>
-<span><span class="co">#&gt; 2 2025-02-27 Imputed missing</span></span>
+<span><span class="co">#&gt; 2 2025-02-24 Imputed missing</span></span>
 <span><span class="co">#&gt; 3 2025-02-18         Correct</span></span>
 <span><span class="co">#&gt; 4 2025-03-01 Imputed missing</span></span>
-<span><span class="co">#&gt; 5 2025-02-21 Imputed missing</span></span>
-<span><span class="co">#&gt; 6 2025-02-26  Possible error</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">dates</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;             Correct Highly likely error     Imputed missing        Likely error </span></span>
-<span><span class="co">#&gt;                 545                  11                 161                  11 </span></span>
-<span><span class="co">#&gt;    Not yet happened      Possible error </span></span>
-<span><span class="co">#&gt;                  75                  59</span></span></code></pre></div>
+<span><span class="co">#&gt; 5 2025-02-12 Imputed missing</span></span>
+<span><span class="co">#&gt; 6 2025-02-17  Possible error</span></span></code></pre></div>
 </details><p><em>Not yet happened</em> marks unrecorded events that probably had not happened by the observation time, rather than being missing.</p>
 <p>We can check the flags against the errors we simulated.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_err</span> <span class="op">&lt;-</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/reshape.html" class="external-link">reshape</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim</span><span class="op">$</span><span class="va">error</span>,</span>
 <span>  direction <span class="op">=</span> <span class="st">"long"</span>, idvar <span class="op">=</span> <span class="st">"id"</span>,</span>
@@ -371,13 +345,20 @@ It returns the probability each recorded date is wrong, the probability each eve
 <span><span class="op">)</span></span>
 <span><span class="va">check</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">sim_err</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span>, <span class="st">"error"</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">check</span> <span class="op">&lt;-</span> <span class="va">check</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">check</span><span class="op">$</span><span class="va">recorded</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>simulated <span class="op">=</span> <span class="va">check</span><span class="op">$</span><span class="va">error</span>, flagged <span class="op">=</span> <span class="va">check</span><span class="op">$</span><span class="va">p_error</span> <span class="op">&gt;=</span> <span class="fl">0.5</span><span class="op">)</span></span>
-<span><span class="co">#&gt;          flagged</span></span>
-<span><span class="co">#&gt; simulated FALSE TRUE</span></span>
-<span><span class="co">#&gt;     FALSE   590    5</span></span>
-<span><span class="co">#&gt;     TRUE     14   17</span></span></code></pre></div>
-</details><p>Most simulated errors are flagged and few correct dates are.
+<span><span class="va">flagged</span> <span class="op">&lt;-</span> <span class="va">check</span><span class="op">$</span><span class="va">p_error</span> <span class="op">&gt;=</span> <span class="fl">0.5</span></span></code></pre></div>
+</details><p>Of the 31 simulated errors, 17 are flagged with an error probability of at least 0.5.
+So are 5 of the 595 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.</p>
+<p><code><a href="../reference/plot_chronodist_dates.html">plot_chronodist_dates()</a></code> plots the corrected dates of people with a likely error.
+Figure <a href="#fig:dates-plot">6.1</a> shows each likely error moved to its estimate, alongside the person’s other dates.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_chronodist_dates.html">plot_chronodist_dates</a></span><span class="op">(</span><span class="va">dates</span>, obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</details><div class="figure">
+<span style="display:block;" id="fig:dates-plot"></span>
+<img src="chronodist_files/figure-html/dates-plot-1.png" alt="Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line."><p class="caption">
+Figure 6.1: Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line.
+</p>
+</div>
 <p><code><a href="../reference/chronodist_linelist.html">chronodist_linelist()</a></code> returns a corrected line list with one row per person.
 Recorded dates that are highly likely errors are replaced by the most likely true date.
 Missing dates are imputed when the event has probably happened.</p>
@@ -387,20 +368,20 @@ It drops the uncertainty in each corrected and imputed date.
 Analyses run on it as if it were observed data will be overconfident.
 For downstream inference, use the probabilities and intervals from <code><a href="../reference/chronodist_dates.html">chronodist_dates()</a></code>, or repeat the analysis over many posterior draws of the true dates.</p>
 </div>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/chronodist_linelist.html">chronodist_linelist</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    id   pathway      onset    onset_status       hosp     hosp_status</span></span>
 <span><span class="co">#&gt; 1   1  hospital 2025-02-14         Correct 2025-02-18 Imputed missing</span></span>
-<span><span class="co">#&gt; 5   2  hospital 2025-01-05 Imputed missing 2025-01-08  Possible error</span></span>
+<span><span class="co">#&gt; 5   2  hospital 2025-01-04 Imputed missing 2025-01-08  Possible error</span></span>
 <span><span class="co">#&gt; 9   3 community 2025-01-26         Correct       &lt;NA&gt;            &lt;NA&gt;</span></span>
 <span><span class="co">#&gt; 11  4  hospital 2025-01-30         Correct 2025-02-03 Imputed missing</span></span>
 <span><span class="co">#&gt; 15  5  hospital 2025-02-20         Correct 2025-02-23 Imputed missing</span></span>
 <span><span class="co">#&gt; 19  6 community 2025-02-18         Correct       &lt;NA&gt;            &lt;NA&gt;</span></span>
 <span><span class="co">#&gt;        report   report_status      death     death_status</span></span>
-<span><span class="co">#&gt; 1  2025-02-18         Correct 2025-02-25  Imputed missing</span></span>
-<span><span class="co">#&gt; 5  2025-01-08 Imputed missing 2025-01-15  Imputed missing</span></span>
+<span><span class="co">#&gt; 1  2025-02-18         Correct 2025-02-21  Imputed missing</span></span>
+<span><span class="co">#&gt; 5  2025-01-06 Imputed missing 2025-01-13  Imputed missing</span></span>
 <span><span class="co">#&gt; 9  2025-01-28         Correct       &lt;NA&gt;             &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 11 2025-02-03         Correct 2025-02-10  Imputed missing</span></span>
+<span><span class="co">#&gt; 11 2025-02-03         Correct 2025-02-08  Imputed missing</span></span>
 <span><span class="co">#&gt; 15 2025-02-24         Correct       &lt;NA&gt; Not yet happened</span></span>
 <span><span class="co">#&gt; 19 2025-02-20         Correct       &lt;NA&gt;             &lt;NA&gt;</span></span></code></pre></div>
 </details><p>Each event now has a corrected date and a status saying where it came from.</p>

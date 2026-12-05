@@ -34,15 +34,30 @@ Preparing a line list for the model
 
 ## Post-processing
 
-Delay estimates, corrected dates and the corrected line list
+Posterior draws in tidybayes format, corrected dates and the corrected
+line list
 
+- [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
+  : Posterior draws of the true dates of each individual
 - [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
-  : Reconstruct the true dates of each individual
+  : Summarise the true dates of each individual
 - [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  : Posterior draws of each delay's mean and standard deviation
+  : Posterior draws of each delay's parameters, mean and standard
+  deviation
 - [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
   : A corrected line list
 - [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
   : Posterior draws of the error and missingness probabilities
 - [`summarise_draws_by()`](https://samabbott.co.uk/chronodist/reference/summarise_draws_by.md)
   : Summarise draws of delays or other quantities
+
+## Plotting
+
+Plots of the delays, probabilities and corrected dates
+
+- [`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
+  : Plot corrected dates against recorded dates
+- [`plot_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_delays.md)
+  : Plot the posterior delay distributions
+- [`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+  : Plot the error and missingness probabilities

@@ -53,3 +53,19 @@
 - [`summarise_draws_by()`](https://samabbott.co.uk/chronodist/reference/summarise_draws_by.md)
   summarises all draws as one group when `by` is empty
   ([\#21](https://github.com/seabbs/chronodist/issues/21)).
+- [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
+  [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
+  and the new
+  [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
+  return draws in the long format of `tidybayes`, with delay summaries
+  from
+  [`epidist::add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html)
+  ([\#72](https://github.com/seabbs/chronodist/pull/72)).
+- New
+  [`plot_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_delays.md),
+  [`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+  and
+  [`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
+  plot the delays, probabilities and corrected dates in the style of
+  `epidist`, and the getting started vignette uses them
+  ([\#72](https://github.com/seabbs/chronodist/pull/72)).

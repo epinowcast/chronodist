@@ -17,5 +17,5 @@ distribution function, for post-processing.
 
 ## Value
 
-A list with `pdist`, `native` (a function of the parameters in family
-order), `mean` and `sd`.
+A list with `pdist`, `ddist`, `native` (a function of the parameters in
+family order), `mean` and `sd`.

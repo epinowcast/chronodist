@@ -1,6 +1,7 @@
 # Posterior draws of the error and missingness probabilities
 
-Posterior draws of the error and missingness probabilities
+The draws are in the long format of `tidybayes`, with one row per draw
+and row of `newdata` and one column per probability.
 
 ## Usage
 
@@ -27,12 +28,14 @@ chronodist_prob_draws(fit, newdata = NULL, ndraws = NULL)
 
 ## Value
 
-A data frame with columns `.draw`, `.row`, `perror` and, for a real-time
-fit, `pmiss` or one `pmiss<event>` column per event.
+A data frame with columns `.row`, `.chain`, `.iteration`, `.draw`,
+`perror` and, for a real-time fit, `pmiss` or one `pmiss<event>` column
+per event.
 
 ## See also
 
 Other postprocess:
+[`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
 [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),

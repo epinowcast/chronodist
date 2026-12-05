@@ -35,7 +35,6 @@ Code
 ``` r
 
 library(chronodist)
-library(ggplot2)
 set.seed(101)
 ```
 
@@ -228,54 +227,63 @@ so the chains agree.
 ## 5 Delays
 
 [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-converts the delay parameters to the mean and standard deviation of each
-delay.
+gives draws of each delay’s parameters, mean and standard deviation. The
+means and standard deviations come from
+[`epidist::add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html),
+as for other `epidist` models.
 
 Code
 
 ``` r
 
 draws <- chronodist_delay_draws(fit)
-summarise_draws_by(draws, by = "delay")
-#>             delay variable estimate     q2.5      q50    q97.5
-#> 1   hosp to death     mean 7.541515 6.768163 7.512038 8.538490
-#> 2   hosp to death       sd 3.448158 2.602342 3.378638 4.678670
-#> 3   onset to hosp     mean 4.513727 3.982092 4.499918 5.106613
-#> 4   onset to hosp       sd 2.472756 1.869101 2.416200 3.368259
-#> 5 onset to report     mean 3.155201 2.843664 3.142959 3.539132
-#> 6 onset to report       sd 2.133771 1.679635 2.108760 2.715589
 ```
 
-These are the means and standard deviations of the continuous delays,
-before daily censoring.
-
-Figure [5.1](#fig:delay-plot) compares the posterior of each mean with
-the value used to simulate the data.
+[`plot_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_delays.md)
+plots each delay’s continuous density, before daily censoring, with
+`epidist`’s plot of delay draws. Figure [5.1](#fig:delay-plot) compares
+them with the delays used to simulate the data.
 
 Code
 
 ``` r
 
-ggplot(draws) +
-  geom_density(aes(x = mean), fill = "grey80") +
-  geom_vline(data = truth, aes(xintercept = mean), linetype = "dashed") +
-  facet_wrap(vars(delay), scales = "free") +
-  labs(x = "Mean delay (days)", y = "Density") +
-  theme_bw()
+plot_chronodist_delays(draws, true_values = truth)
 ```
 
-![Posterior of the mean of each delay. The dashed lines show the values
-used to simulate the
+![Posterior density of each continuous delay, with its median and 90%
+credible interval. The dashed lines show the delays used to simulate the
 data.](chronodist_files/figure-html/delay-plot-1.png)
 
-Figure 5.1: Posterior of the mean of each delay. The dashed lines show
-the values used to simulate the data.
+Figure 5.1: Posterior density of each continuous delay, with its median
+and 90% credible interval. The dashed lines show the delays used to
+simulate the data.
 
-Two of the three posteriors cover the simulated mean, while the onset to
-report mean is a little low in this simulation.
+Where the model recovers a delay, its dashed line lies within the
+interval.
+
+The draws are in the long format of `tidybayes`, with `.chain`,
+`.iteration` and `.draw` columns. So `ggdist` and `tidybayes` summaries
+work on them directly.
+
+Code
+
+``` r
+
+ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
+#> # A tibble: 3 × 10
+#>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
+#>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr> 
+#> 1 hosp to dea…  7.51       6.77       8.54  3.38     2.60     4.68   0.95 median
+#> 2 onset to ho…  4.50       3.98       5.11  2.42     1.87     3.37   0.95 median
+#> 3 onset to re…  3.14       2.84       3.54  2.11     1.68     2.72   0.95 median
+#> # ℹ 1 more variable: .interval <chr>
+```
 
 [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
-gives draws of the error and missingness probabilities. Figure
+gives draws of the error and missingness probabilities.
+[`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+shows their 50% and 90% credible intervals with `ggdist`. Figure
 [5.2](#fig:prob-plot) compares them with the values used to simulate the
 data.
 
@@ -284,37 +292,20 @@ Code
 ``` r
 
 probs <- chronodist_prob_draws(fit)
-probs <- unique(probs[c(".draw", "perror", "pmiss")])
-probs_long <- data.frame(
-  parameter = rep(
-    c("Error probability", "Missingness probability"),
-    each = nrow(probs)
-  ),
-  value = c(probs$perror, probs$pmiss),
-  stringsAsFactors = FALSE
-)
-prob_truth <- data.frame(
-  parameter = c("Error probability", "Missingness probability"),
-  value = c(0.05, 0.2),
-  stringsAsFactors = FALSE
-)
-ggplot(probs_long) +
-  geom_density(aes(x = value), fill = "grey80") +
-  geom_vline(data = prob_truth, aes(xintercept = value), linetype = "dashed") +
-  facet_wrap(vars(parameter), scales = "free") +
-  labs(x = "Probability", y = "Density") +
-  theme_bw()
+plot_chronodist_probs(probs, true_values = c(perror = 0.05, pmiss = 0.2))
 ```
 
-![Posterior of the probability that a recorded date is wrong and that a
-date is missing. The dashed lines show the values used to simulate the
+![Posterior median and 50% and 90% credible intervals of the probability
+that a recorded date is wrong and that a date is missing. The hollow
+points show the values used to simulate the
 data.](chronodist_files/figure-html/prob-plot-1.png)
 
-Figure 5.2: Posterior of the probability that a recorded date is wrong
-and that a date is missing. The dashed lines show the values used to
-simulate the data.
+Figure 5.2: Posterior median and 50% and 90% credible intervals of the
+probability that a recorded date is wrong and that a date is missing.
+The hollow points show the values used to simulate the data.
 
-Both posteriors cover the simulated values.
+Where the model recovers a probability, its hollow point lies within the
+interval.
 
 ## 6 Correct the dates
 
@@ -331,24 +322,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.95 2025-02-18 2025-02-15
-#> 3    1  1 hospital report 2025-02-18    0.02       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.51 2025-02-25 2025-02-19
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-26
-#> 6    2  2 hospital   hosp 2025-01-08    0.12       1.00 2025-01-08 2025-01-08
+#> 2    1  1 hospital   hosp       <NA>      NA       0.93 2025-02-18 2025-02-15
+#> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
+#> 4    1  1 hospital  death       <NA>      NA       0.51 2025-02-21 2025-02-20
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-04 2024-12-27
+#> 6    2  2 hospital   hosp 2025-01-08    0.06       1.00 2025-01-08 2025-01-08
 #>        upper          status
 #> 1 2025-02-14         Correct
-#> 2 2025-02-27 Imputed missing
+#> 2 2025-02-24 Imputed missing
 #> 3 2025-02-18         Correct
 #> 4 2025-03-01 Imputed missing
-#> 5 2025-02-21 Imputed missing
-#> 6 2025-02-26  Possible error
-table(dates$status)
-#> 
-#>             Correct Highly likely error     Imputed missing        Likely error 
-#>                 545                  11                 161                  11 
-#>    Not yet happened      Possible error 
-#>                  75                  59
+#> 5 2025-02-12 Imputed missing
+#> 6 2025-02-17  Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -369,16 +354,36 @@ sim_err <- stats::reshape(
 )
 check <- merge(dates, sim_err[c("id", "event", "error")], by = c("id", "event"))
 check <- check[!is.na(check$recorded), ]
-table(simulated = check$error, flagged = check$p_error >= 0.5)
-#>          flagged
-#> simulated FALSE TRUE
-#>     FALSE   590    5
-#>     TRUE     14   17
+flagged <- check$p_error >= 0.5
 ```
 
-Most simulated errors are flagged and few correct dates are. Errors that
-land close to the true date are hard to detect, as they fit the delays
-almost as well.
+Of the 31 simulated errors, 17 are flagged with an error probability of
+at least 0.5. So are 5 of the 595 correct dates. Errors that land close
+to the true date are hard to detect, as they fit the delays almost as
+well.
+
+[`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
+plots the corrected dates of people with a likely error. Figure
+[6.1](#fig:dates-plot) shows each likely error moved to its estimate,
+alongside the person’s other dates.
+
+Code
+
+``` r
+
+plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
+```
+
+![Dates of people with a likely error. Grey crosses are likely wrong
+recorded dates, with arrows to their estimates. Estimates and imputed
+dates have thin 95% intervals. Open triangles mark events that have
+probably not happened by the observation time, the dashed
+line.](chronodist_files/figure-html/dates-plot-1.png)
+
+Figure 6.1: Dates of people with a likely error. Grey crosses are likely
+wrong recorded dates, with arrows to their estimates. Estimates and
+imputed dates have thin 95% intervals. Open triangles mark events that
+have probably not happened by the observation time, the dashed line.
 
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
 returns a corrected line list with one row per person. Recorded dates
@@ -399,16 +404,16 @@ Code
 head(chronodist_linelist(dates))
 #>    id   pathway      onset    onset_status       hosp     hosp_status
 #> 1   1  hospital 2025-02-14         Correct 2025-02-18 Imputed missing
-#> 5   2  hospital 2025-01-05 Imputed missing 2025-01-08  Possible error
+#> 5   2  hospital 2025-01-04 Imputed missing 2025-01-08  Possible error
 #> 9   3 community 2025-01-26         Correct       <NA>            <NA>
 #> 11  4  hospital 2025-01-30         Correct 2025-02-03 Imputed missing
 #> 15  5  hospital 2025-02-20         Correct 2025-02-23 Imputed missing
 #> 19  6 community 2025-02-18         Correct       <NA>            <NA>
 #>        report   report_status      death     death_status
-#> 1  2025-02-18         Correct 2025-02-25  Imputed missing
-#> 5  2025-01-08 Imputed missing 2025-01-15  Imputed missing
+#> 1  2025-02-18         Correct 2025-02-21  Imputed missing
+#> 5  2025-01-06 Imputed missing 2025-01-13  Imputed missing
 #> 9  2025-01-28         Correct       <NA>             <NA>
-#> 11 2025-02-03         Correct 2025-02-10  Imputed missing
+#> 11 2025-02-03         Correct 2025-02-08  Imputed missing
 #> 15 2025-02-24         Correct       <NA> Not yet happened
 #> 19 2025-02-20         Correct       <NA>             <NA>
 ```
