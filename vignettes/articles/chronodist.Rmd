@@ -241,22 +241,21 @@ Figure \@ref(fig:dates-plot) shows each likely error moved to its estimate, alon
 plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
 ```
 
-`chronodist_linelist()` returns a corrected line list with one row per person.
-Recorded dates that are highly likely errors are replaced by the most likely true date.
-Missing dates are imputed when the event has probably happened.
-
-::: {.alert .alert-warning}
-**The corrected line list is a single best guess.**
-It drops the uncertainty in each corrected and imputed date.
-Analyses run on it as if it were observed data will be overconfident.
-For downstream inference, use the probabilities and intervals from `chronodist_dates()`, or repeat the analysis over many posterior draws of the true dates.
-:::
+`chronodist_linelist()` returns `m` imputed line lists, stacked in long format with an `.imputation` column.
+Each is one joint posterior draw of every person's true dates.
+Events that have not happened by the observation time are left `NA`.
 
 ```{r linelist}
-head(chronodist_linelist(dates))
+imputed <- chronodist_linelist(fit, data, m = 10)
+head(imputed)
 ```
 
-Each event now has a corrected date and a status saying where it came from.
+::: {.alert .alert-warning}
+**There is no single corrected line list.**
+The model gives a posterior over the true dates, not one set of dates.
+Run your analysis on each imputation and pool the results, for example with Rubin's rules as in `mice::pool()`.
+`summary = "mode"` gives a single best guess, but analyses run on it will be overconfident.
+:::
 
 # Next steps {#next}
 

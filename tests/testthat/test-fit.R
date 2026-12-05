@@ -40,9 +40,9 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   unrec <- is.na(dates$recorded)
   expect_true(all(dates$estimate[unrec] <= obs, na.rm = TRUE))
   expect_true(all(dates$upper[unrec] <= obs, na.rm = TRUE))
-  ll_fixed <- chronodist_linelist(dates)
+  imputed <- chronodist_linelist(fit, data, m = 5)
   expect_true(all(
-    as.matrix(ll_fixed[c("onset", "report", "hosp")]) <= format(obs),
+    as.matrix(imputed[c("onset", "report", "hosp")]) <= format(obs),
     na.rm = TRUE
   ))
 })

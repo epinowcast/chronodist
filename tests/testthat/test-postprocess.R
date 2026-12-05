@@ -231,3 +231,76 @@ test_that(".cd_p_happened() is one without an observation time", {
   expect_identical(.cd_p_happened(true_ev, 10, real_time = TRUE), c(0.5, 0.5))
   expect_identical(.cd_p_happened(true_ev, 10, real_time = FALSE), c(1, 1))
 })
+
+mock_linelist <- function(data, n, seed) {
+  idx <- .cd_draw_index(seq_len(n), nchains = 1, niterations = n)
+  local_mocked_bindings(
+    .cd_prepare = function(fit, newdata, ndraws) {
+      return(list(prep = mock_prep(data, toy_dpars(n = n)), index = idx))
+    }
+  )
+  set.seed(seed)
+  imp <- chronodist_linelist(NULL, data, m = n)
+  set.seed(seed)
+  draws <- chronodist_date_draws(NULL, data, ndraws = n)
+  return(list(imp = imp, draws = draws))
+}
+
+test_that("chronodist_linelist() returns imputations that differ", {
+  data <- pp_data()
+  out <- mock_linelist(data, n = 20, seed = 4)$imp
+  expect_identical(
+    names(out)[1:6],
+    c(".imputation", ".chain", ".iteration", ".draw", "id", "pathway")
+  )
+  expect_identical(out$.imputation, rep(1:20, each = nrow(data)))
+  by_imp <- split(out[c("onset", "report", "hosp", "death")], out$.imputation)
+  expect_gt(length(unique(by_imp)), 1L)
+})
+
+test_that("chronodist_linelist() keeps each person's dates from one draw", {
+  data <- pp_data()
+  res <- mock_linelist(data, n = 20, seed = 5)
+  long <- stats::reshape(
+    res$imp[c(".draw", "id", "onset", "report", "hosp", "death")],
+    direction = "long", idvar = c(".draw", "id"),
+    varying = c("onset", "report", "hosp", "death"), v.names = "imputed",
+    timevar = "event", times = c("onset", "report", "hosp", "death")
+  )
+  both <- merge(res$draws, long, by = c(".draw", "id", "event"))
+  expect_identical(nrow(both), nrow(res$draws))
+  happened <- !is.na(both$imputed)
+  expect_identical(both$imputed[happened], both$date[happened])
+})
+
+test_that("chronodist_linelist() leaves events after obs_time as NA", {
+  data <- pp_data()
+  res <- mock_linelist(data, n = 50, seed = 6)
+  later <- is.na(res$draws$recorded) &
+    res$draws$date > as.Date("2025-01-10")
+  expect_true(any(later))
+  key <- paste(res$draws$.draw, res$draws$id)
+  imp_key <- paste(res$imp$.draw, res$imp$id)
+  for (e in unique(res$draws$event)) {
+    sel <- res$draws$event == e
+    imputed <- res$imp[[e]][match(key[sel], imp_key)]
+    expect_identical(is.na(imputed), later[sel])
+  }
+})
+
+test_that("chronodist_linelist() warns on a single best guess", {
+  data <- pp_data()
+  local_mocked_bindings(
+    .cd_prepare = function(fit, newdata, ndraws) {
+      idx <- .cd_draw_index(1:10, nchains = 1, niterations = 10)
+      return(list(prep = mock_prep(data, toy_dpars(n = 10)), index = idx))
+    }
+  )
+  expect_warning(
+    chronodist_linelist(NULL, data, summary = "mode"),
+    "understates the uncertainty"
+  )
+  out <- suppressWarnings(chronodist_linelist(NULL, data, summary = "mode"))
+  expect_identical(nrow(out), nrow(data))
+  expect_true("onset_status" %in% names(out))
+})

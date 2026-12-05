@@ -416,20 +416,95 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   return(status)
 }
 
-#' A corrected line list
+#' Imputed line lists
 #'
-#' Turns [chronodist_dates()] output into a line list with one row per
-#' individual, in the style of `chronofix_linelist()`. Recorded dates are kept
-#' unless they are highly likely errors, in which case the most likely true
-#' date replaces them. Missing dates are imputed with the most likely true
-#' date when the event has probably happened.
+#' There is no single corrected line list, only a posterior over the true
+#' dates. So by default this returns `m` imputed line lists, as in multiple
+#' imputation. Each is one joint posterior draw of every person's true dates,
+#' so the delays within a person are consistent. Run the analysis on each
+#' imputation and pool the results, for example with Rubin's rules as in
+#' `mice::pool()`.
 #'
-#' @param dates Output of [chronodist_dates()].
-#' @return A data frame with one row per individual and, for each event, the
-#'   corrected date and its status.
+#' In a real-time fit an unrecorded event that has not happened by the
+#' observation time in a draw stays `NA` in that imputation.
+#'
+#' `summary = "mode"` instead returns a single best guess in the style of
+#' `chronofix_linelist()`. Recorded dates are kept unless they are highly
+#' likely errors, in which case the most likely true date replaces them.
+#' Missing dates are imputed with the most likely true date when the event
+#' has probably happened. This understates the uncertainty, so it warns.
+#'
+#' @inheritParams chronodist_date_draws
+#' @param m Number of imputations, each from a different posterior draw.
+#' @param summary `"none"`, the default, for `m` imputed line lists, or
+#'   `"mode"` for a single best guess.
+#' @param ... With `summary = "mode"`, passed to [chronodist_dates()], for
+#'   example `ndraws`.
+#' @return By default a data frame in long format with one row per
+#'   imputation and person. Columns are `.imputation`, `.chain`,
+#'   `.iteration`, `.draw`, `id`, `pathway` and one date column per event.
+#'   With `summary = "mode"` a data frame with one row per person and, for
+#'   each event, the corrected date and its status.
 #' @family postprocess
 #' @export
-chronodist_linelist <- function(dates) {
+chronodist_linelist <- function(fit, data, m = 10,
+                                summary = c("none", "mode"), ...) {
+  checkmate::assert_class(data, "epidist_chronodist_model")
+  summary <- match.arg(summary)
+  if (summary == "mode") {
+    cli::cli_warn(c(
+      "A single best-guess line list understates the uncertainty in the
+       corrected and imputed dates.",
+      i = "Use the default imputations and pool results over them."
+    ))
+    return(.cd_mode_linelist(chronodist_dates(fit, data, ...)))
+  }
+  checkmate::assert_count(m, positive = TRUE)
+  pp <- .cd_prepare(fit, data, m)
+  return(.cd_imputations(pp$prep, data, pp$index))
+}
+
+#' Imputed line lists from a `brmsprep`
+#' @inheritParams .cd_delay_draws
+#' @return A data frame as returned by [chronodist_linelist()].
+#' @keywords internal
+.cd_imputations <- function(prep, data, index) {
+  real_time <- isTRUE(attr(data, "real_time"))
+  long <- .cd_date_rows(prep, data, function(s) {
+    true <- s$true
+    if (real_time) {
+      later <- sweep(true > s$tobs, 2, is.na(s$recorded), "&")
+      true[later] <- NA
+    }
+    n_s <- nrow(true)
+    return(data.frame(
+      .imputation = rep(seq_len(n_s), length(s$events)),
+      .row = s$row, id = s$id, pathway = s$pathway,
+      event = rep(s$events, each = n_s),
+      date = as.Date(as.vector(true)), stringsAsFactors = FALSE
+    ))
+  })
+  out <- unique(long[c(".imputation", ".row", "id", "pathway")])
+  out <- out[order(out$.imputation, out$.row), ]
+  key <- paste(out$.imputation, out$.row)
+  for (e in unique(long$event)) {
+    d <- long[long$event == e, ]
+    out[[e]] <- d$date[match(key, paste(d$.imputation, d$.row))]
+  }
+  out <- cbind(
+    .imputation = out$.imputation, index[out$.imputation, , drop = FALSE],
+    out[setdiff(names(out), c(".imputation", ".row"))]
+  )
+  rownames(out) <- NULL
+  return(out)
+}
+
+#' A single best-guess line list
+#' @param dates Output of [chronodist_dates()].
+#' @return A data frame as returned by `chronodist_linelist(summary =
+#'   "mode")`.
+#' @keywords internal
+.cd_mode_linelist <- function(dates) {
   to_fix <- dates$status %in% c("Highly likely error", "Imputed missing")
   dates$corrected <- dates$recorded
   dates$corrected[to_fix] <- dates$estimate[to_fix]

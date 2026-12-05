@@ -342,7 +342,7 @@ The fit gives posterior draws of the parameters but not of the true dates.
 
 Averaging over draws gives three things.
 These are the probability each recorded date is wrong, a posterior for every true date and, in real time, the probability that an unrecorded event has happened.
-`chronodist_linelist()` turns this into a corrected line list.
+`chronodist_linelist()` returns each draw as an imputed line list.
 Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in `chronofix`.
 
 # Comparison with chronofix {#chronofix}
