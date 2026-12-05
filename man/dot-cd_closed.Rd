@@ -51,4 +51,8 @@ over the root's date remains. It runs over the days on which the messages
 vary, and over runs of constant messages in closed form. Applies to the
 pathways \code{\link[=.cd_closed_ok]{.cd_closed_ok()}} accepts.
 }
+\details{
+The model uses the Stan version, \code{chronodist_closed_ll()}. This R version
+is the reference the tests check it and the brute-force sums against.
+}
 \keyword{internal}

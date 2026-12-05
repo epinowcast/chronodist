@@ -228,6 +228,9 @@
 #' vary, and over runs of constant messages in closed form. Applies to the
 #' pathways [.cd_closed_ok()] accepts.
 #'
+#' The model uses the Stan version, `chronodist_closed_ll()`. This R version
+#' is the reference the tests check it and the brute-force sums against.
+#'
 #' @inheritParams .cd_upward
 #' @return The log-likelihood for each draw. An impossible row gives `-Inf`
 #'   here, but about -690 in Stan, which floors the likelihood at 1e-300.
