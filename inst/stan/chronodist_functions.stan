@@ -713,9 +713,12 @@ matrix chronodist_evidence_coef(array[] int dates, array[] int obs,
                                 real perror, vector pmiss, int real_time,
                                 int tlim, real log_nerr, int entry) {
   int E = size(dates);
-  matrix[3, E] cf = rep_matrix(0, 3, E);
+  matrix[3, E] cf;
   real err = exp(log(perror) - log_nerr);
   for (e in 1:E) {
+    cf[1, e] = 0;
+    cf[2, e] = 0;
+    cf[3, e] = 0;
     if (obs[e]) {
       real kept = 1;
       if (real_time) {
@@ -1239,7 +1242,10 @@ array[] int chronodist_kid_basis(int e, int x, int k, int p,
   */
 vector chronodist_kid_coef(int e, int x, matrix cf, real m_pin,
                            int real_time) {
-  vector[5] out = rep_vector(0, 5);
+  vector[5] out;
+  for (j in 1:5) {
+    out[j] = 0;
+  }
   if (x == 0) {
     out[1] = cf[1, e];
     out[2] = cf[2, e] - cf[3, e];
@@ -1509,7 +1515,10 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
       below[parent[g, e]] = e;
     }
   }
-  vector[E] m_pin = rep_vector(0, E);
+  vector[E] m_pin;
+  for (e in 1:E) {
+    m_pin[e] = 0;
+  }
   for (e in kids) {
     if (e > 0 && below[e] > 0 && obs[e]) {
       int x = below[e];
