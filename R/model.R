@@ -337,10 +337,21 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #' are passed to `chronodist_closed_ll()` where its pathway allows, and to
 #' the grid likelihood `chronodist_ll()` otherwise, less that log
 #' probability, and weighted by how many individuals share them.
+#'
+#' With `options(chronodist.profile = TRUE)` each stage is wrapped in a Stan
+#' `profile()` block, so its time shows in `cmdstanr`'s `$profiles()`.
 #' @param data An `epidist_chronodist_model`.
+#' @param profile Whether to add Stan `profile()` blocks.
 #' @return Stan code as a string.
 #' @keywords internal
-.cd_stan_lpmf <- function(data) {
+.cd_stan_lpmf <- function(data,
+                          profile = getOption("chronodist.profile", FALSE)) {
+  stage <- function(name, code) {
+    if (!isTRUE(profile)) {
+      return(code)
+    }
+    return(c(sprintf("  profile(\"%s\") {", name), code, "  }"))
+  }
   spec <- .cd_dpar_spec(data)
   delays <- attr(data, "delays")
   n_e <- length(attr(data, "structure")$events)
@@ -361,10 +372,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     }
     return(sprintf(
       paste0(
-        "    pmf[s, %d] = chronodist_delay_pmf(",
+        "      if (used[%d]) pmf[%d] = chronodist_delay_pmf(",
         "D, %d, {%s}, %s);"
       ),
-      k, fam$pcd_id, native, primary
+      k, k, fam$pcd_id, native, primary
     ))
   }, character(1))
   dates <- paste0("d", seq_len(n_e))
@@ -372,19 +383,23 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   # missing at random, so the likelihood is not normalised.
   real_time <- length(spec$pmiss) > 0
   lnorm_code <- c(
-    "  for (s in 1:S) {",
-    "    int i = srow[s];",
-    sprintf("    vector[%d] pm = %s;", n_e, .cd_stan_pmiss(spec$pmiss, n_e)),
-    "    for (h in 1:G) {",
+    "    {",
+    "      int i = r;",
+    sprintf(
+      "      pm[%d] = %s;", seq_len(n_e), .cd_stan_pmiss_at(spec$pmiss, n_e)
+    ),
+    "      for (h in 1:G) {",
+    "        if (gused[h]) {",
     sprintf(
       paste(
-        "      lnorm[s, h] = chronodist_cond_lnorm(pmf[s], parent[h],",
+        "          lnorm[h] = chronodist_cond_lnorm(pmf, parent[h],",
         "pdelay[h], order[h], entry, depth[h], win[i], %s, %d, pm, D);"
       ),
       if (growth) "pgrowth[i]" else "0", as.integer(growth)
     ),
-    "    }",
-    "  }"
+    "        }",
+    "      }",
+    "    }"
   )
   return(paste(
     c(
@@ -407,66 +422,107 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    data array[] int closed, data array[,] int lags,",
       "    data array[,] int tails, data array[,] int lagid,",
       "    data array[,] int tailid, array[] real primary_params) {",
+      "  int N = size(y);",
       "  int S = size(srow);",
+      "  int G = size(depth);",
       "  int P = size(pairs);",
       "  int NT = size(lags) + size(tails) + 1;",
-      sprintf("  array[S, %d] vector[D] pmf;", n_k),
-      sprintf("  array[S, %d] vector[D] cdf;", n_k),
-      "  array[S, P] vector[2 * D - 1] conv;",
-      "  array[S, P] vector[2 * D - 1] cconv;",
+      sprintf("  array[%d] vector[D] pmf;", n_k),
+      sprintf("  array[%d] vector[D] cdf;", n_k),
+      "  array[P] vector[2 * D - 1] conv;",
+      "  array[P] vector[2 * D - 1] cconv;",
       sprintf(
-        "  array[S, NT] vector[max(4 * D - 3, %d + 2 * P)] tab;", 2L * n_k
+        "  array[NT] vector[max(4 * D - 3, %d + 2 * P)] tab;", 2L * n_k
       ),
-      "  for (s in 1:S) {",
-      "    int i = srow[s];",
-      pmf,
-      sprintf("    for (k in 1:%d) {", n_k),
-      "      cdf[s, k] = cumulative_sum(pmf[s, k]);",
-      "    }",
-      "    for (p in 1:P) {",
-      "      array[2] vector[2 * D - 1] pc = chronodist_pair_pmf(",
-      "        pmf[s, pairs[p, 1]], pmf[s, pairs[p, 2]]",
-      "      );",
-      "      conv[s, p] = pc[1];",
-      "      cconv[s, p] = pc[2];",
-      "    }",
-      sprintf(
-        paste(
-          "    tab[s] = chronodist_tables(pmf[s], cdf[s], conv[s], cconv[s],",
-          "lags, tails, %s, D);"
-        ),
-        if (growth) "pgrowth[i]" else "0"
-      ),
-      "  }",
-      "  int G = size(depth);",
-      "  array[S, G] real lnorm = rep_array(0, S, G);",
-      if (real_time) lnorm_code,
+      "  array[G] real lnorm;",
+      sprintf("  array[%d] int di;", n_e),
+      sprintf("  vector[%d] pm;", n_e),
       "  real tgt = 0;",
-      "  for (i in 1:size(y)) {",
-      sprintf(
-        "    array[%d] int di = {%s};", n_e, toString(paste0(dates, "[i]"))
-      ),
-      sprintf("    vector[%d] pm = %s;", n_e, .cd_stan_pmiss(spec$pmiss, n_e)),
-      sprintf("    real pg = %s;", if (growth) "pgrowth[i]" else "0"),
-      "    int s = stratum[i];",
-      "    real lp;",
-      "    if (closed[g[i]]) {",
-      "      lp = chronodist_closed_ll(di, g[i], tobs[i], tref[i], win[i],",
-      "        pmf[s], cdf[s], conv[s], cconv[s], tab[s], perror[i], pm, pg,",
-      sprintf(
-        "        %d, active, parent, pdelay, order, depth, pair, lagid,",
-        as.integer(growth)
-      ),
-      "        tailid, D, log_nerr, entry);",
-      "    } else {",
-      "      lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i], pmf[s],",
-      sprintf(
-        "        perror[i], pm, pg, %d, active, parent, pdelay, order,",
-        as.integer(growth)
-      ),
-      "        depth, D, log_nerr, entry);",
+      "  for (s in 1:S) {",
+      "    array[G] int gused = chronodist_stratum_paths(stratum, s, g, G);",
+      "    if (max(gused) == 0) {",
+      "      continue;",
       "    }",
-      "    tgt += w[i] * (lp - lnorm[s, g[i]]);",
+      "    int r = 1;",
+      "    while (stratum[r] != s) {",
+      "      r += 1;",
+      "    }",
+      sprintf(
+        "    array[%d] int used = chronodist_paths_delays(gused, active,", n_k
+      ),
+      sprintf("      pdelay, %d);", n_k),
+      stage("cd_pmf", c(
+        "    {",
+        "      int i = r;",
+        pmf,
+        sprintf("      for (k in 1:%d) {", n_k),
+        "        if (!used[k]) {",
+        "          pmf[k] = rep_vector(0, D);",
+        "        }",
+        "        cdf[k] = cumulative_sum(pmf[k]);",
+        "      }",
+        "    }"
+      )),
+      stage("cd_pairs", c(
+        "    for (p in 1:P) {",
+        "      if (used[pairs[p, 1]] && used[pairs[p, 2]]) {",
+        "        array[2] vector[2 * D - 1] pc = chronodist_pair_pmf(",
+        "          pmf[pairs[p, 1]], pmf[pairs[p, 2]]",
+        "        );",
+        "        conv[p] = pc[1];",
+        "        cconv[p] = pc[2];",
+        "      } else {",
+        "        conv[p] = rep_vector(0, 2 * D - 1);",
+        "        cconv[p] = conv[p];",
+        "      }",
+        "    }"
+      )),
+      stage("cd_tables", c(
+        "    {",
+        "      int i = r;",
+        sprintf(
+          paste(
+            "      tab = chronodist_tables(pmf, cdf, conv, cconv, lags,",
+            "tails, %s, D, used, pairs);"
+          ),
+          if (growth) "pgrowth[i]" else "0"
+        ),
+        "    }"
+      )),
+      "    lnorm = rep_array(0, G);",
+      if (real_time) stage("cd_lnorm", lnorm_code),
+      stage("cd_rows", c(
+        "    for (i in r:N) {",
+        "      if (stratum[i] != s) {",
+        "        continue;",
+        "      }",
+        # Filled element by element: whole-array assignments allocate and
+        # check sizes once per row.
+        sprintf("      di[%d] = %s[i];", seq_len(n_e), dates),
+        sprintf(
+          "      pm[%d] = %s;", seq_len(n_e), .cd_stan_pmiss_at(spec$pmiss, n_e)
+        ),
+        sprintf("      real pg = %s;", if (growth) "pgrowth[i]" else "0"),
+        "      real lp;",
+        "      if (closed[g[i]]) {",
+        "        lp = chronodist_closed_ll(di, g[i], tobs[i], tref[i],",
+        "          win[i], pmf, cdf, conv, cconv, tab, perror[i], pm, pg,",
+        sprintf(
+          "          %d, active, parent, pdelay, order, depth, pair, lagid,",
+          as.integer(growth)
+        ),
+        "          tailid, D, log_nerr, entry);",
+        "      } else {",
+        "        lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i], pmf,",
+        sprintf(
+          "          perror[i], pm, pg, %d, active, parent, pdelay, order,",
+          as.integer(growth)
+        ),
+        "          depth, D, log_nerr, entry);",
+        "      }",
+        "      tgt += w[i] * (lp - lnorm[g[i]]);",
+        "    }"
+      )),
       "  }",
       "  return tgt;",
       "}"
@@ -475,18 +531,15 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   ))
 }
 
-#' Stan expression for the missingness vector of row `i`
+#' Stan expressions for each event's missingness probability in row `i`
 #' @param pmiss Missingness dpar names, as in [.cd_pmiss_names()].
 #' @param n_e Number of events.
-#' @return Stan code giving a vector with one probability per event, or `-1`
-#'   for every event outside real time.
+#' @return One Stan expression per event, `-1` for every event outside real
+#'   time.
 #' @keywords internal
-.cd_stan_pmiss <- function(pmiss, n_e) {
+.cd_stan_pmiss_at <- function(pmiss, n_e) {
   if (length(pmiss) == 0) {
-    return(sprintf("rep_vector(-1, %d)", n_e))
+    return(rep("-1", n_e))
   }
-  if (length(pmiss) == 1) {
-    return(sprintf("rep_vector(%s[i], %d)", pmiss, n_e))
-  }
-  return(sprintf("[%s]'", toString(paste0(pmiss, "[i]"))))
+  return(paste0(rep_len(pmiss, n_e), "[i]"))
 }

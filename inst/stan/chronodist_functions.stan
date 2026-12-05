@@ -713,9 +713,12 @@ matrix chronodist_evidence_coef(array[] int dates, array[] int obs,
                                 real perror, vector pmiss, int real_time,
                                 int tlim, real log_nerr, int entry) {
   int E = size(dates);
-  matrix[3, E] cf = rep_matrix(0, 3, E);
+  matrix[3, E] cf;
   real err = exp(log(perror) - log_nerr);
   for (e in 1:E) {
+    cf[1, e] = 0;
+    cf[2, e] = 0;
+    cf[3, e] = 0;
     if (obs[e]) {
       real kept = 1;
       if (real_time) {
@@ -1065,33 +1068,38 @@ vector chronodist_tail_table(vector g1, vector g2, int has2, real rho,
   *
   * Each term is a basis function of the root date `t`, a pmf at
   * `offset - t` or a CDF at `tobs - t`, or a constant (basis 0). The root
-  * prior weights each day by `exp(rho (t - tref) - lnorm)`. A pmf term is
-  * zero outside the root's range, so its sum is a lag table entry or its
-  * mass. Two CDF terms, or one and a constant, sum to a tail table entry
-  * over the root's range. Two constants sum to the prior's weight on that
-  * range.
+  * prior weights each day by `exp(rho (t - tref) - lnorm)`. The factor
+  * `exp(-lnorm)` is the same for every term and is left to the caller.
+  * A pmf term is zero outside the root's range, so its sum is a lag table
+  * entry or its mass. Two CDF terms, or one and a constant, sum to a tail
+  * table entry over the root's range. Two constants sum to the prior's
+  * weight on that range. Without growth every weight is one, so a pmf term
+  * is a table entry as it is.
   *
   * @param b1,o1 Basis function and offset of the first term.
   * @param b2,o2 Basis function and offset of the second term.
   * @param lo,tc First and last day the root can take.
   * @param tref Growth reference time.
-  * @param rho Growth rate, 0 for a flat prior.
-  * @param lnorm Log normalising constant of the root prior.
+  * @param rho Growth rate.
+  * @param growth Whether the root prior grows at rate `rho`; flat if 0.
   * @param tab Output of chronodist_tables() for the stratum.
   * @param lagid,tailid Index of each combination in the lag and tail
   *   tables.
   * @param K,P Numbers of delays and of pairs of delays.
   * @param D Maximum delay.
-  * @return The sum.
+  * @return The sum, times `exp(lnorm)`.
   * @ingroup chronodist
   */
 real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
-                         int tref, real rho, real lnorm, array[] vector tab,
+                         int tref, real rho, int growth, array[] vector tab,
                          array[,] int lagid, array[,] int tailid, int K,
                          int P, int D) {
   if (b1 == 0 && b2 == 0) {
+    if (!growth) {
+      return tc - lo + 1;
+    }
     return exp(
-      rho * (lo - tref) - lnorm + chronodist_root_lnorm(-rho, tc - lo + 1)
+      rho * (lo - tref) + chronodist_root_lnorm(-rho, tc - lo + 1)
     );
   }
   int p1 = b1 > 0 && chronodist_is_pmf(b1, K, P);
@@ -1108,19 +1116,28 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
       o_phi = o2;
       o_psi = o1;
     }
-    real scale = exp(rho * (o_phi - tref) - lnorm);
+    real value;
     if (psi == 0) {
-      return scale * tab[n_tab, phi];
+      value = tab[n_tab, phi];
+    } else {
+      int a = chronodist_basis_len(phi, K, D);
+      int delta = o_psi - o_phi;
+      if (delta < 1 - a) {
+        return 0;
+      }
+      if (delta > chronodist_basis_len(psi, K, D) - 1) {
+        if (chronodist_is_pmf(psi, K, P)) {
+          return 0;
+        }
+        value = tab[n_tab, phi];
+      } else {
+        value = tab[lagid[phi, psi], delta + a];
+      }
     }
-    int a = chronodist_basis_len(phi, K, D);
-    int delta = o_psi - o_phi;
-    if (delta < 1 - a) {
-      return 0;
+    if (!growth) {
+      return value;
     }
-    if (delta > chronodist_basis_len(psi, K, D) - 1) {
-      return chronodist_is_pmf(psi, K, P) ? 0 : scale * tab[n_tab, phi];
-    }
-    return scale * tab[lagid[phi, psi], delta + a];
+    return exp(rho * (o_phi - tref)) * value;
   }
   int g1 = b1 == 0 ? b2 : (b2 == 0 ? b1 : min(b1, b2));
   int g2 = b1 == 0 || b2 == 0 ? 0 : max(b1, b2);
@@ -1138,9 +1155,16 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
   }
   int a = max(u0, lg);
   if (a <= u1) {
-    s += exp(-rho * a + chronodist_root_lnorm(rho, u1 - a + 1));
+    if (growth) {
+      s += exp(-rho * a + chronodist_root_lnorm(rho, u1 - a + 1));
+    } else {
+      s += u1 - a + 1;
+    }
   }
-  return exp(rho * (tobs - tref) - lnorm) * s;
+  if (!growth) {
+    return s;
+  }
+  return exp(rho * (tobs - tref)) * s;
 }
 
 /**
@@ -1161,36 +1185,47 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
   * @param tlim Observation time.
   * @param K,P Numbers of delays and of pairs of delays.
   * @param real_time Whether the observation time truncates.
-  * @return Basis functions (row 1, 0 for a constant, -1 for no term) and
-  *   offsets (row 2) of up to five terms.
+  * @return Basis functions (elements 1 to 5, 0 for a constant, -1 for no
+  *   term) and offsets (elements 6 to 10) of up to five terms. Filled
+  *   element by element, as whole-array assignments are slow in a function
+  *   called once per row.
   * @ingroup chronodist
   */
-array[,] int chronodist_kid_basis(int e, int x, int k, int p,
-                                  array[] int dates, array[] int obs,
-                                  int tlim, int K, int P, int real_time) {
-  array[2, 5] int out = rep_array(0, 2, 5);
-  out[1] = rep_array(-1, 5);
+array[] int chronodist_kid_basis(int e, int x, int k, int p,
+                                array[] int dates, array[] int obs,
+                                int tlim, int K, int P, int real_time) {
+  array[10] int out;
+  for (j in 1:5) {
+    out[j] = -1;
+    out[5 + j] = 0;
+  }
   if (x == 0) {
     if (obs[e]) {
-      out[:, 1] = {k, dates[e]};
+      out[1] = k;
+      out[6] = dates[e];
     }
     if (real_time) {
-      out[:, 2] = {K + k, tlim};
+      out[2] = K + k;
+      out[7] = tlim;
     }
-    out[1, 3] = 0;
+    out[3] = 0;
     return out;
   }
   if (obs[e]) {
-    out[:, 1] = {k, dates[e]};
+    out[1] = k;
+    out[6] = dates[e];
   }
   if (obs[x]) {
-    out[:, 2] = {2 * K + p, dates[x]};
+    out[2] = 2 * K + p;
+    out[7] = dates[x];
   }
   if (real_time) {
-    out[:, 3] = {2 * K + P + p, tlim};
-    out[:, 4] = {K + k, tlim};
+    out[3] = 2 * K + P + p;
+    out[8] = tlim;
+    out[4] = K + k;
+    out[9] = tlim;
   }
-  out[1, 5] = 0;
+  out[5] = 0;
   return out;
 }
 
@@ -1207,7 +1242,10 @@ array[,] int chronodist_kid_basis(int e, int x, int k, int p,
   */
 vector chronodist_kid_coef(int e, int x, matrix cf, real m_pin,
                            int real_time) {
-  vector[5] out = rep_vector(0, 5);
+  vector[5] out;
+  for (j in 1:5) {
+    out[j] = 0;
+  }
   if (x == 0) {
     out[1] = cf[1, e];
     out[2] = cf[2, e] - cf[3, e];
@@ -1242,7 +1280,7 @@ vector chronodist_kid_coef(int e, int x, matrix cf, real m_pin,
   * @param real_time Whether the observation time truncates.
   * @param lo,tc First and last day the root can take.
   * @param tref Growth reference time.
-  * @param rho Growth rate, 0 for a flat prior.
+  * @param rho,growth As in chronodist_term_sum().
   * @param lnorm Log normalising constant of the root prior.
   * @param tab,lagid,tailid As in chronodist_term_sum().
   * @param K,P Numbers of delays and of pairs of delays.
@@ -1255,46 +1293,53 @@ real chronodist_free_table(array[] int kids, int n_kids, array[] int below,
                            array[] int pdelay, array[] int dates,
                            array[] int obs, matrix cf, int tlim,
                            int real_time, int lo, int tc, int tref,
-                           real rho, real lnorm, array[] vector tab,
-                           array[,] int lagid, array[,] int tailid, int K,
-                           int P, int D) {
+                           real rho, int growth, real lnorm,
+                           array[] vector tab, array[,] int lagid,
+                           array[,] int tailid, int K, int P, int D) {
+  real wl = exp(-lnorm);
   if (n_kids == 0) {
-    return chronodist_term_sum(
-      0, 0, 0, 0, lo, tc, tref, rho, lnorm, tab, lagid, tailid, K, P, D
+    return wl * chronodist_term_sum(
+      0, 0, 0, 0, lo, tc, tref, rho, growth, tab, lagid, tailid, K, P, D
     );
   }
-  array[2, 2, 5] int bs;
-  array[2] vector[5] co;
-  for (j in 1:n_kids) {
-    int e = kids[j];
-    bs[j] = chronodist_kid_basis(
-      e, below[e], pdelay[e], pair[e], dates, obs, tlim, K, P, real_time
-    );
-    co[j] = chronodist_kid_coef(e, below[e], cf, m_pin[e], real_time);
-  }
+  int e1 = kids[1];
+  array[10] int b1 = chronodist_kid_basis(
+    e1, below[e1], pdelay[e1], pair[e1], dates, obs, tlim, K, P, real_time
+  );
+  vector[5] c1 = chronodist_kid_coef(e1, below[e1], cf, m_pin[e1], real_time);
   real s = 0;
-  for (j in 1:5) {
-    if (bs[1, 1, j] < 0) {
-      continue;
-    }
-    if (n_kids == 1) {
-      s += co[1, j] * chronodist_term_sum(
-        bs[1, 1, j], bs[1, 2, j], 0, 0, lo, tc, tref, rho, lnorm, tab,
-        lagid, tailid, K, P, D
-      );
-      continue;
-    }
-    for (i in 1:5) {
-      if (bs[2, 1, i] < 0) {
-        continue;
+  if (n_kids == 1) {
+    for (j in 1:5) {
+      if (b1[j] >= 0) {
+        s += c1[j] * chronodist_term_sum(
+          b1[j], b1[5 + j], 0, 0, lo, tc, tref, rho, growth, tab, lagid,
+          tailid, K, P, D
+        );
       }
-      s += co[1, j] * co[2, i] * chronodist_term_sum(
-        bs[1, 1, j], bs[1, 2, j], bs[2, 1, i], bs[2, 2, i], lo, tc, tref,
-        rho, lnorm, tab, lagid, tailid, K, P, D
-      );
     }
+    return wl * s;
   }
-  return s;
+  int e2 = kids[2];
+  array[10] int b2 = chronodist_kid_basis(
+    e2, below[e2], pdelay[e2], pair[e2], dates, obs, tlim, K, P, real_time
+  );
+  vector[5] c2 = chronodist_kid_coef(e2, below[e2], cf, m_pin[e2], real_time);
+  for (j in 1:5) {
+    if (b1[j] < 0) {
+      continue;
+    }
+    real inner = 0;
+    for (i in 1:5) {
+      if (b2[i] >= 0) {
+        inner += c2[i] * chronodist_term_sum(
+          b1[j], b1[5 + j], b2[i], b2[5 + i], lo, tc, tref, rho, growth,
+          tab, lagid, tailid, K, P, D
+        );
+      }
+    }
+    s += c1[j] * inner;
+  }
+  return wl * s;
 }
 
 /**
@@ -1427,18 +1472,36 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   int P = size(conv);
   int real_time = pmiss[1] >= 0;
   int tlim = real_time ? tobs : 1000000000;
-  array[E] int obs = chronodist_recorded(dates, active[g]);
-  array[2] int bounds = chronodist_grid(
-    dates, obs, depth[g], D, tobs, real_time
-  );
-  int lo = bounds[1];
-  int tc = bounds[2];
+  // Called once per row, so small arrays are filled element by element:
+  // whole-array assignments allocate and check sizes each time.
+  array[E] int obs;
+  array[E] int kids;
+  array[E] int below;
+  array[E] int pr;
+  array[E] int pd;
+  int min_obs = 1000000000;
+  int max_obs = -1000000000;
+  for (e in 1:E) {
+    obs[e] = active[g, e] == 1 && dates[e] != -100000;
+    if (obs[e]) {
+      min_obs = min(min_obs, dates[e]);
+      max_obs = max(max_obs, dates[e]);
+    }
+    kids[e] = 0;
+    below[e] = 0;
+    pr[e] = pair[g, e];
+    pd[e] = pdelay[g, e];
+  }
+  // The grid of chronodist_grid().
+  int lo = min_obs - depth[g] * D;
+  int tc = max_obs + depth[g] * D;
+  if (real_time) {
+    tc = min(tobs, tc);
+  }
   matrix[3, E] cf = chronodist_evidence_coef(
     dates, obs, perror, pmiss, real_time, tlim, log_nerr, entry
   );
   int r = order[g, 1];
-  array[E] int kids = rep_array(0, E);
-  array[E] int below = rep_array(0, E);
   int n_kids = 0;
   for (i in 2:E) {
     int e = order[g, i];
@@ -1452,7 +1515,10 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
       below[parent[g, e]] = e;
     }
   }
-  vector[E] m_pin = rep_vector(0, E);
+  vector[E] m_pin;
+  for (e in 1:E) {
+    m_pin[e] = 0;
+  }
   for (e in kids) {
     if (e > 0 && below[e] > 0 && obs[e]) {
       int x = below[e];
@@ -1468,30 +1534,93 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   if (obs[r] && dates[r] <= tc) {
     lik = cf[1, r] * exp(rho * (dates[r] - tref) - lnorm)
           * chronodist_root_msg(
-            dates[r], kids, below, m_pin, pair[g], pdelay[g], dates, obs,
+            dates[r], kids, below, m_pin, pr, pd, dates, obs,
             cf, pmf, cdf, conv, cconv, D, tlim
           );
   }
   real free;
   if (n_kids <= 2) {
     free = chronodist_free_table(
-      kids, n_kids, below, m_pin, pair[g], pdelay[g], dates, obs, cf, tlim,
-      real_time, lo, tc, tref, rho, lnorm, tab, lagid, tailid, K, P, D
+      kids, n_kids, below, m_pin, pr, pd, dates, obs, cf, tlim,
+      real_time, lo, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K, P,
+      D
     );
   } else {
-    int max_obs = -1000000000;
-    for (e in 1:E) {
-      if (obs[e]) {
-        max_obs = max(max_obs, dates[e]);
-      }
-    }
     free = chronodist_free_window(
-      kids, below, m_pin, pair[g], pdelay[g], dates, obs, cf, pmf, cdf,
+      kids, below, m_pin, pr, pd, dates, obs, cf, pmf, cdf,
       conv, cconv, lo, tc, lo + depth[g] * D, max_obs, tlim,
       depth[g] * (D - 1), real_time, tref, win, pgrowth, growth, lnorm, D
     );
   }
   return log(lik + cf[2, r] * free);
+}
+
+/**
+  * Whether every delay of a closed-form basis function is used
+  *
+  * @param b Basis function, numbered as in chronodist_is_pmf(), or 0 for a
+  *   constant.
+  * @param used Whether each delay is used.
+  * @param pairs The two delays of each pair.
+  * @return 1 if every delay the basis function is built from is used.
+  * @ingroup chronodist
+  */
+int chronodist_basis_used(int b, array[] int used, array[,] int pairs) {
+  int K = size(used);
+  int P = size(pairs);
+  if (b == 0) {
+    return 1;
+  }
+  if (b <= 2 * K) {
+    return used[b <= K ? b : b - K];
+  }
+  int p = b <= 2 * K + P ? b - 2 * K : b - 2 * K - P;
+  return used[pairs[p, 1]] && used[pairs[p, 2]];
+}
+
+/**
+  * Pathways of the rows in one stratum
+  *
+  * @param stratum Stratum of each row.
+  * @param s The stratum.
+  * @param g Pathway of each row.
+  * @param G Number of pathways.
+  * @return 1 for each pathway with a row in stratum `s`, 0 otherwise.
+  * @ingroup chronodist
+  */
+array[] int chronodist_stratum_paths(array[] int stratum, int s,
+                                     array[] int g, int G) {
+  array[G] int out = rep_array(0, G);
+  for (i in 1:size(stratum)) {
+    if (stratum[i] == s) {
+      out[g[i]] = 1;
+    }
+  }
+  return out;
+}
+
+/**
+  * Delays used by a set of pathways
+  *
+  * @param gused Whether each pathway is used.
+  * @param active,pdelay Pathway tree structure.
+  * @param K Number of delays.
+  * @return 1 for each delay into an event of a used pathway, 0 otherwise.
+  * @ingroup chronodist
+  */
+array[] int chronodist_paths_delays(array[] int gused, array[,] int active,
+                                    array[,] int pdelay, int K) {
+  array[K] int out = rep_array(0, K);
+  for (h in 1:size(gused)) {
+    if (gused[h]) {
+      for (e in 1:size(active[h])) {
+        if (active[h, e] && pdelay[h, e] > 0) {
+          out[pdelay[h, e]] = 1;
+        }
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -1504,6 +1633,9 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   *   tables for.
   * @param rho Growth rate of the root prior, 0 for a flat prior.
   * @param D Maximum delay.
+  * @param used Whether each delay is used by the stratum. Tables of basis
+  *   functions of unused delays are left at zero.
+  * @param pairs The two delays of each pair.
   * @return The lag tables, then the tail tables, each padded to 4 D - 3
   *   days, then a vector whose first entries are the growth-weighted mass
   *   of each pmf basis function (0 for CDFs).
@@ -1512,7 +1644,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
 array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf,
                                  array[] vector conv, array[] vector cconv,
                                  array[,] int lags, array[,] int tails,
-                                 real rho, int D) {
+                                 real rho, int D, array[] int used,
+                                 array[,] int pairs) {
   int K = size(pmf);
   int P = size(conv);
   int NL = size(lags);
@@ -1520,6 +1653,11 @@ array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf,
   int n_out = max(4 * D - 3, 2 * K + 2 * P);
   array[NL + NR + 1] vector[n_out] out;
   for (l in 1:NL) {
+    if (!chronodist_basis_used(lags[l, 1], used, pairs)
+        || !chronodist_basis_used(lags[l, 2], used, pairs)) {
+      out[l] = rep_vector(0, n_out);
+      continue;
+    }
     out[l] = chronodist_lag_table(
       chronodist_basis(lags[l, 1], pmf, cdf, conv, cconv),
       chronodist_basis(lags[l, 2], pmf, cdf, conv, cconv),
@@ -1527,6 +1665,11 @@ array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf,
     );
   }
   for (q in 1:NR) {
+    if (!chronodist_basis_used(tails[q, 1], used, pairs)
+        || !chronodist_basis_used(tails[q, 2], used, pairs)) {
+      out[NL + q] = rep_vector(0, n_out);
+      continue;
+    }
     vector[chronodist_basis_len(tails[q, 1], K, D)] g1 = chronodist_basis(
       tails[q, 1], pmf, cdf, conv, cconv
     );
@@ -1541,7 +1684,7 @@ array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf,
   }
   out[NL + NR + 1] = rep_vector(0, n_out);
   for (b in 1:(2 * K + 2 * P)) {
-    if (chronodist_is_pmf(b, K, P)) {
+    if (chronodist_is_pmf(b, K, P) && chronodist_basis_used(b, used, pairs)) {
       vector[chronodist_basis_len(b, K, D)] f = chronodist_basis(
         b, pmf, cdf, conv, cconv
       );

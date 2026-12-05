@@ -12,6 +12,10 @@
   On 500 Ebola cases with a maximum delay of 60 days this cuts the time per gradient from 35 ms to 2.5 ms.
   It also makes the Stan likelihood agree with the R reference in retrospective fits and when the observation time is past the end of the grid.
   Other trees still use the grid ([#64](https://github.com/seabbs/chronodist/pull/64)).
+- The likelihood builds each stratum's delays only for the pathways its rows follow, and its per-row code no longer allocates and size-checks whole arrays.
+  On the same cases this cuts the time per gradient from 2.5 ms to 1.3 ms.
+  One chain each of 1000 warm-up and 1000 sampling iterations gives about 100 times the bulk ESS per second of `chronofix`.
+  `data-raw/ebola-benchmark.R` now writes that comparison, and `options(chronodist.profile = TRUE)` adds Stan `profile()` blocks to the likelihood ([#74](https://github.com/seabbs/chronodist/pull/74)).
 - Delay pmfs are built from the `primarycensored` log CDFs with guards in the upper tail, so a model with long delays no longer fails at initialisation with a NaN log density when using `primarycensored` 1.6.0 (#52).
 - In real time each individual's likelihood is conditioned on at least one recorded date, as individuals with none are dropped.
   This removes a downward bias in `pmiss`, largest on short pathways.
