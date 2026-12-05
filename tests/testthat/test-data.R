@@ -138,7 +138,14 @@ test_that("an entry event sets the root window and is checked", {
     obs_time = as.Date("2025-01-10")
   )
   expect_null(attr(plain, "entry"))
-  expect_identical(plain$cd_win, c(1L, 1L))
+  # The root window spans date_min to obs_time in every real-time fit, as
+  # the probability of a recorded date averages over it.
+  expect_identical(plain$cd_win, c(8L, 8L))
+  retro <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-10"), real_time = FALSE
+  )
+  expect_identical(retro$cd_win, c(1L, 1L))
   expect_error(
     as_epidist_chronodist_model(ll, delays, entry = "admission"),
     "entry"

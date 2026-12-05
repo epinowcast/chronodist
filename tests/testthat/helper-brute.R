@@ -1,8 +1,9 @@
 # Brute-force likelihood: enumerate every true date and every error
 # indicator. Slow, so only for tiny grids. With an `entry` event the
 # individual is in the line list only if that event happened by `tobs`, so
-# an unrecorded entry event must have happened, and the likelihood is
-# divided by the probability of entry by `tobs`.
+# an unrecorded entry event must have happened. In real time the
+# likelihood is divided by the probability of being in the line list: the
+# entry event by `tobs` and at least one date recorded.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1,
                          entry = 0L) {
   real_time <- !is.null(pars$pmiss)
@@ -60,10 +61,97 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1,
     }
   }
   ll <- log(sum(lik))
-  if (entry > 0L) {
-    ll <- ll - brute_entry_lnorm(g, entry, pars, st, D, win, s)
+  return(ll - brute_cond_lnorm(g, entry, pars, st, D, win, s))
+}
+
+# Every combination of delays below the root of pathway `g`: the delays'
+# joint probability and each event's time after the root.
+brute_paths <- function(g, pars, st, D, s = 1) {
+  nodes <- st$order[g, st$order[g, ] > 0]
+  below <- nodes[-1]
+  lags <- expand.grid(rep(list(0:(D - 1)), length(below)))
+  p <- rep(1, nrow(lags))
+  since <- matrix(0L, nrow(lags), length(st$events))
+  for (j in seq_along(below)) {
+    e <- below[j]
+    p <- p * pars$pmf[[st$pdelay[g, e]]][s, lags[[j]] + 1]
+    since[, e] <- since[, st$parent[g, e]] + lags[[j]]
   }
-  return(ll)
+  return(list(p = p, since = since, nodes = nodes))
+}
+
+# Root prior weight on the root falling `u` days before `tobs`.
+brute_root_weights <- function(pars, win, s = 1) {
+  u <- 0:(win - 1)
+  if (is.null(pars$pgrowth)) {
+    return(rep(1 / win, win))
+  }
+  return(exp(-pars$pgrowth[s] * u) / sum(exp(-pars$pgrowth[s] * u)))
+}
+
+# Missingness probability of each event for draw `s`.
+brute_pm <- function(pars, n_e, s = 1) {
+  if (is.matrix(pars$pmiss)) {
+    return(pars$pmiss[s, ])
+  }
+  return(rep(pars$pmiss[s], n_e))
+}
+
+# Log probability of being in the line list, by enumerating the root's
+# position in its window and every delay: the entry event has happened by
+# `tobs` and, in real time, at least one date is recorded. An event that
+# has happened is unrecorded with probability `pmiss`; one that has not is
+# never recorded.
+brute_cond_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
+  real_time <- !is.null(pars$pmiss)
+  if (!real_time) {
+    return(if (entry > 0L) brute_entry_lnorm(g, entry, pars, st, D, win, s) else 0)
+  }
+  paths <- brute_paths(g, pars, st, D, s)
+  pm <- brute_pm(pars, length(st$events), s)
+  w <- brute_root_weights(pars, win, s)
+  total <- 0
+  for (u in 0:(win - 1)) {
+    happened <- paths$since <= u
+    none <- rep(1, length(paths$p))
+    for (e in paths$nodes) {
+      none <- none * ifelse(happened[, e], pm[e], 1)
+    }
+    ok <- if (entry > 0L) happened[, entry] else TRUE
+    total <- total + w[u + 1] * sum(paths$p * ok * (1 - none))
+  }
+  return(log(total))
+}
+
+# Log probability of one line list record under the generative model, with
+# dates on days 0 to `win - 1` and the observation time on the last of them.
+# The root falls in that window with the root prior, the delays follow, an
+# event that has happened is recorded with probability `1 - pmiss` and a
+# recorded date is wrong with probability `perror`, uniform over the window.
+# The entry event must have happened by the observation time. Unlike
+# `brute_loglik()`, the root cannot fall before the window.
+brute_record_loglik <- function(dates, g, pars, st, D, win, s = 1,
+                                entry = 0L) {
+  paths <- brute_paths(g, pars, st, D, s)
+  pm <- brute_pm(pars, length(st$events), s)
+  w <- brute_root_weights(pars, win, s)
+  pe <- pars$perror[s]
+  tobs <- win - 1L
+  total <- 0
+  for (u in 0:(win - 1)) {
+    true <- tobs - u + paths$since
+    lik <- paths$p
+    for (e in paths$nodes) {
+      te <- true[, e]
+      lik <- lik * if (is.na(dates[e])) {
+        ifelse(te <= tobs, pm[e], as.numeric(e != entry))
+      } else {
+        (te <= tobs) * (1 - pm[e]) * ((1 - pe) * (te == dates[e]) + pe / win)
+      }
+    }
+    total <- total + w[u + 1] * sum(lik)
+  }
+  return(log(total))
 }
 
 # Probability the entry event happens within the root window, by
