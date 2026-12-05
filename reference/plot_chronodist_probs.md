@@ -56,7 +56,7 @@ fit <- epidist::epidist(
 )
 #> Aggregated 99 individuals to 66 unique patterns.
 #> Compiling Stan program...
-#> Error in compileCode(f, code, language = language, verbose = verbose): el, BaseRNG>::T(stan::mcmc::dense_e_point&) [with Model = model1d375956db05__namespace::model1d375956db05_; BaseRNG = boost::random::additive_combine_engine<boost::random::linear_congruential_engine<unsigned int, 40014, 0, 2147483563>, boost::random::linear_congruential_engine<unsigned int, 40692, 0, 2147483399> >]’
+#> Error in compileCode(f, code, language = language, verbose = verbose): el, BaseRNG>::T(stan::mcmc::dense_e_point&) [with Model = model1d0a51d7b7fd__namespace::model1d0a51d7b7fd_; BaseRNG = boost::random::additive_combine_engine<boost::random::linear_congruential_engine<unsigned int, 40014, 0, 2147483563>, boost::random::linear_congruential_engine<unsigned int, 40692, 0, 2147483399> >]’
 #>    22 |     return 0.5 * z.p.transpose() * z.inv_e_metric_ * z.p;
 #>       |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~
 #> /home/runner/work/_temp/Library/StanHeaders/include/src/stan/mcmc/hmc/hamiltonians/dense_e_metric.hpp:21:10:   required from here
@@ -65,7 +65,7 @@ fit <- epidist::epidist(
 #> /home/runner/work/_temp/Library/RcppEigen/include/Eigen/src/Core/DenseCoeffsBase.h:62:7: warning: ignoring attributes on template argument ‘Eigen::internal::packet_traits<double>::type’ {aka ‘__m256d’} [-Wignored-attributes]
 #>    62 |       PacketReturnType;
 #>       |       ^~~~~~~~~~~~~~~~
-#> make: *** [/opt/R/4.6.2/lib/R/etc/Makeconf:199: file1d37336f86a6.o] Error 1
+#> make: *** [/opt/R/4.6.2/lib/R/etc/Makeconf:199: file1d0a491e7265.o] Error 1
 #> Error in sink(type = "output"): invalid connection
 plot_chronodist_probs(chronodist_prob_draws(fit))
 #> Error: object 'fit' not found
