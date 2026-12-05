@@ -127,6 +127,20 @@ test_that("covariates in dpar formulas survive aggregation", {
   srow <- attr(agg, "cd_srow")
   expect_identical(agg$cd_stratum[srow], seq_along(srow))
   expect_identical(srow, match(seq_along(srow), agg$cd_stratum))
+  # The lpmf reads each stratum's block of rows and its pathways.
+  strata <- .cd_strata(agg)
+  expect_identical(strata$range[, 1], srow)
+  expect_identical(
+    strata$range[, 2], c(srow[-1] - 1L, nrow(agg))
+  )
+  expect_identical(strata$paths, matrix(1L, length(srow), 1))
+  # Rows without individuals, as in the root window, are left out, and
+  # strata must be in blocks.
+  agg$n[nrow(agg)] <- 0
+  expect_identical(.cd_strata(agg)$range[length(srow), ], c(1L, 0L))
+  agg$cd_stratum <- c(1L, 2L, 1L)
+  agg$n <- 1
+  expect_error(.cd_strata(agg), "contiguous")
 
   # Covariates on per-event missingness and on growth are kept too.
   cases <- list(

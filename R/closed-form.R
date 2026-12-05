@@ -228,6 +228,9 @@
 #' vary, and over runs of constant messages in closed form. Applies to the
 #' pathways [.cd_closed_ok()] accepts.
 #'
+#' The model uses the Stan version, `chronodist_closed_ll()`. This R version
+#' is the reference the tests check it and the brute-force sums against.
+#'
 #' @inheritParams .cd_upward
 #' @return The log-likelihood for each draw. An impossible row gives `-Inf`
 #'   here, but about -690 in Stan, which floors the likelihood at 1e-300.
@@ -329,6 +332,124 @@
   if (nrow(seq_pairs) == 0) seq_pairs <- matrix(1L, 1, 2)
   return(list(
     pairs = unname(seq_pairs), index = index, closed = as.integer(closed)
+  ))
+}
+
+#' Children of the root of each pathway
+#'
+#' @param st The tree structure from [.delay_structure()].
+#' @return A list of pathway by event matrices: `kids`, the children of the
+#'   root in topological order padded with `0`, and `below`, the event below
+#'   each child of the root (`0` for none).
+#' @keywords internal
+.cd_kids <- function(st) {
+  kids <- below <- matrix(0L, nrow(st$parent), ncol(st$parent))
+  for (g in seq_len(nrow(st$parent))) {
+    ord <- st$order[g, st$order[g, ] > 0]
+    pa <- st$parent[g, ord[-1]]
+    at_root <- pa == ord[1]
+    kids[g, seq_len(sum(at_root))] <- ord[-1][at_root]
+    below[g, pa[!at_root]] <- ord[-1][!at_root]
+  }
+  return(list(kids = kids, below = below))
+}
+
+#' Closed-form indices of each row
+#'
+#' Everything the closed-form likelihood needs from a row that does not
+#' depend on parameters, built once in R rather than in every gradient. As
+#' in epidist's marginal model, Stan then only looks these up.
+#'
+#' @param dates Integer matrix of recorded dates, one row per row of data and
+#'   one column per event, `-100000` or `NA` where unrecorded.
+#' @param g Pathway of each row.
+#' @param tobs Observation time of each row.
+#' @param st The tree structure from [.delay_structure()].
+#' @param D Maximum delay.
+#' @param real_time Whether the observation time truncates.
+#' @param n_k Number of delays.
+#' @param pairs Output of [.cd_pairs()].
+#' @return A list of integer arrays, each with one row per row of data:
+#'   - `cfcol`, by event: the column of the event's evidence coefficients in
+#'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
+#'     (unrecorded), `1` (recorded by the observation time) or `2` (recorded
+#'     after it), so above `E` means recorded;
+#'   - `root`: the first and last day the root can take and the latest
+#'     recorded date;
+#'   - `basis` and `offset`, by child of the root (up to two) and term (five):
+#'     the basis function (`-1` for no term, `0` for a constant) and offset
+#'     of each term of the child's message to the root. Basis functions are
+#'     numbered as in [.cd_tables()].
+#' @keywords internal
+.cd_row_index <- function(dates, g, tobs, st, D, real_time, n_k,
+                          pairs = .cd_pairs(st)) {
+  n <- nrow(dates)
+  n_e <- ncol(dates)
+  n_p <- nrow(pairs$pairs)
+  obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
+    dates != .missing_date
+  tlim <- if (real_time) tobs else 1000000000L
+  kind <- ifelse(obs, 1L + (dates > tlim), 0L)
+  cfcol <- kind * n_e + rep(seq_len(n_e), each = n)
+  rec <- dates
+  rec[!obs] <- NA_integer_
+  min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
+  max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
+  reach <- st$depth[g] * D
+  tc <- max_obs + reach
+  if (real_time) tc <- pmin(tobs, tc)
+  root <- cbind(min_obs - reach, tc, max_obs)
+  # Rows without a recorded date in the pathway are not used.
+  root[!is.finite(root)] <- 0L
+  ix <- list(
+    cfcol = unname(cfcol), root = unname(root),
+    basis = array(-1L, c(n, 2L, 5L)), offset = array(0L, c(n, 2L, 5L))
+  )
+  for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
+  term <- function(ix, i, kid, j, b, offset) {
+    ix$basis[i, kid, j] <- as.integer(b)
+    ix$offset[i, kid, j] <- as.integer(offset)
+    return(ix)
+  }
+  kids <- .cd_kids(st)
+  for (h in which(pairs$closed == 1L)) {
+    n_kids <- sum(kids$kids[h, ] > 0)
+    if (n_kids > 2L) next
+    i <- which(g == h)
+    for (j in seq_len(n_kids)) {
+      e <- kids$kids[h, j]
+      x <- kids$below[h, e]
+      k <- st$pdelay[h, e]
+      p <- pairs$index[h, e]
+      at_e <- i[obs[i, e]]
+      ix <- term(ix, at_e, j, 1L, k, dates[at_e, e])
+      if (x == 0L) {
+        if (real_time) ix <- term(ix, i, j, 2L, n_k + k, tlim[i])
+        ix <- term(ix, i, j, 3L, 0L, 0L)
+        next
+      }
+      at_x <- i[obs[i, x]]
+      ix <- term(ix, at_x, j, 2L, 2L * n_k + p, dates[at_x, x])
+      if (real_time) {
+        ix <- term(ix, i, j, 3L, 2L * n_k + n_p + p, tlim[i])
+        ix <- term(ix, i, j, 4L, n_k + k, tlim[i])
+      }
+      ix <- term(ix, i, j, 5L, 0L, 0L)
+    }
+  }
+  return(ix)
+}
+
+#' Closed-form indices of each row of a prepared data set
+#' @param data An `epidist_chronodist_model`.
+#' @return Output of [.cd_row_index()].
+#' @keywords internal
+.cd_data_index <- function(data) {
+  st <- attr(data, "structure")
+  dates <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
+  return(.cd_row_index(
+    dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
+    isTRUE(attr(data, "real_time")), nrow(attr(data, "delays"))
   ))
 }
 
