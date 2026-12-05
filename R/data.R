@@ -154,7 +154,7 @@ as_epidist_chronodist_model <- function(data, delays, pathway = NULL,
   out$cd_tobs <- as.integer(if (real_time) pmin(tobs, no_trunc) else no_trunc)
   growth <- primary == "expgrowth"
   out$cd_tref <- if (growth) as.integer(tobs) else 0L
-  has_window <- growth || !is.null(entry)
+  has_window <- growth || real_time
   out$cd_win <- if (has_window) as.integer(obs_time - date_min + 1L) else 1L
   rel[is.na(rel)] <- .missing_date
   for (e in seq_along(events)) {

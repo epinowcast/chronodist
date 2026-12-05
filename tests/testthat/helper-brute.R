@@ -105,7 +105,10 @@ brute_pm <- function(pars, n_e, s = 1) {
 brute_cond_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
   real_time <- !is.null(pars$pmiss)
   if (!real_time) {
-    return(if (entry > 0L) brute_entry_lnorm(g, entry, pars, st, D, win, s) else 0)
+    if (entry == 0L) {
+      return(0)
+    }
+    return(brute_entry_lnorm(g, entry, pars, st, D, win, s))
   }
   paths <- brute_paths(g, pars, st, D, s)
   pm <- brute_pm(pars, length(st$events), s)

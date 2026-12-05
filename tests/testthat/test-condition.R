@@ -18,9 +18,10 @@ test_that("the generative oracle sums to one over every record", {
     rep(list(c(NA, seq_len(win) - 1L)), length(toy$st$events))
   ))
   hosp <- match("hosp", toy$st$events)
-  total <- sum(exp(apply(recs, 1, function(y) {
-    return(brute_record_loglik(y, 1L, pars, toy$st, D, win, entry = hosp))
-  })))
+  total <- sum(exp(apply(
+    recs, 1, brute_record_loglik,
+    g = 1L, pars = pars, st = toy$st, D = D, win = win, entry = hosp
+  )))
   expect_equal(
     total, exp(brute_entry_lnorm(1L, hosp, pars, toy$st, D, win)),
     tolerance = 1e-10
@@ -44,12 +45,11 @@ test_that("the conditioned likelihood sums to one over line list records", {
       for (entry in c(0L, match(c("hosp", "death"), ev))) {
         lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win)
         for (s in 1:2) {
-          total <- sum(exp(apply(recs, 1, function(y) {
-            return(brute_record_loglik(
-              y, 1L, pars, toy$st, D, win,
-              s = s, entry = entry
-            ))
-          }) - lnorm[s]))
+          total <- sum(exp(apply(
+            recs, 1, brute_record_loglik,
+            g = 1L, pars = pars, st = toy$st, D = D, win = win,
+            s = s, entry = entry
+          ) - lnorm[s]))
           expect_equal(total, 1,
             tolerance = 1e-10,
             label = paste(per_event, growth, entry, s)
@@ -94,17 +94,20 @@ test_that("retrospective fits are not conditioned on a recorded date", {
 
 test_that("the R likelihood is the conditioned record probability", {
   # The root window starts well before every record, so the grid of the R
-  # likelihood never reaches before it and the two must agree exactly.
+  # likelihood never reaches before it. The grid only spans days near the
+  # recorded dates, so it leaves out true dates far from them, which only
+  # wrong dates allow. With no errors the two must agree exactly.
   toy <- toy_structure()
   D <- 3L
   win <- 14L
   ev <- c("onset", "report", "hosp", "death")
   records <- list(
     c(8L, 10L, 9L, 12L), c(NA, 9L, NA, NA), c(7L, NA, 9L, NA),
-    c(NA, NA, 11L, 13L), c(9L, 6L, 10L, 11L)
+    c(NA, NA, 11L, 13L)
   )
   for (growth in c(FALSE, TRUE)) {
     pars <- toy_pars(D, growth = growth)
+    pars$perror <- c(0, 0)
     for (entry in c(0L, match(c("hosp", "death"), toy$st$events))) {
       for (y in records) {
         y <- y[match(toy$st$events, ev)]

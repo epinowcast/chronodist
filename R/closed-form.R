@@ -281,7 +281,7 @@
       .cd_root_wsum(a, span$runs[i, 2], tref, win, pars)
   }
   lik <- lik + ctx$cf$B[, r] * free
-  return(log(lik) - .cd_entry_lnorm(pars, g, entry, st, D, win))
+  return(log(lik) - .cd_cond_lnorm(pars, g, entry, st, D, win))
 }
 
 #' Pairs of delays in sequence used by the closed-form likelihood
