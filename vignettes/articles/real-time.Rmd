@@ -1,184 +1,266 @@
 ---
 title: "Real-time delays: Ebola partway through the epidemic"
-description: "Right truncation, and delays that vary over time and by country, on the West African Ebola line list as it stood in September 2014"
+description: "How well real-time estimates recover the retrospective delays, cutting the West African Ebola line list at several dates"
 ---
 
-```{r setup, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  message = FALSE,
-  warning = FALSE,
-  fig.width = 8
-)
-```
+
 
 During an outbreak some events have not happened yet when a line list is extracted.
-A fit that treats these unrecorded dates as missing at random sees only the delays that have already ended, so it estimates them too short.
+A fit that ignores this sees only the delays that have already ended, so it estimates them too short.
 This is right truncation.
 Given the date the line list was extracted, `obs_time`, `chronodist` treats an unrecorded date as either missing or not yet happened, for every delay at once.
 The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html) explains right truncation for a single delay.
 
-This article uses the West African Ebola line list of the [Ebola article](ebola.html), cut partway through the epidemic.
-The fits are run by scripts in `data-raw/` of the package source, and this article loads a small file of their results.
+This article cuts the West African Ebola line list of the [Ebola article](ebola.html) at several dates.
+It fits each cut in real time and asks how well the estimates recover those from the final data.
 
-```{r packages}
+::: {.alert .alert-info}
+This article is precompiled.
+Its fits are run by a GitHub Actions workflow rather than when the website is built.
+:::
+
+
+``` r
+library(chronodist)
+library(brms)
 library(ggplot2)
 library(tidybayes)
-res <- readRDS("real-time-results.rds")
-meta <- res$meta
-# Readable labels for delay and pathway names, and for each fit.
-label <- function(x) {
-  x <- gsub("-", ", ", gsub("_", " ", x, fixed = TRUE), fixed = TRUE)
-  return(paste0(toupper(substring(x, 1, 1)), substring(x, 2)))
+```
+
+# Data
+
+The line list is the supplementary data of Garske et al. (2017), filtered as in [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
+
+
+``` r
+url <- file.path(
+  "https://raw.githubusercontent.com/epic-ic/chronofix-analysis",
+  "3c1317d859772a83b46045efc48c47d153bdb808", "src", "ebola_fit",
+  "rstb20160308supp1.csv"
+)
+raw <- read.csv(url)
+raw <- subset(
+  raw,
+  EpiCaseDef == "confirmed" & !is.na(FinalStatus) & !retrospective &
+    !is.na(HospitalizedEver)
+)
+hosp <- ifelse(raw$HospitalizedEver == "Yes", "hospitalised", "community")
+outcome <- ifelse(raw$FinalStatus == "Dead", "dead", "alive")
+ebola <- data.frame(
+  stringsAsFactors = FALSE,
+  pathway = paste(hosp, outcome, sep = "-"),
+  outcome = outcome,
+  onset = as.Date(raw$DateOnset),
+  case_report = as.Date(raw$DateReport),
+  hospitalisation = as.Date(raw$DateHospitalCurrentAdmit),
+  outcome_report = as.Date(raw$DateOutcomeComp)
+)
+ebola$outcome_report[ebola$pathway == "community-alive"] <- NA
+events <- c("onset", "case_report", "hospitalisation", "outcome_report")
+```
+
+We keep cases whose first recorded date is before December 2014 and sample 500 of them.
+Each case's month counts four-week blocks from the first recorded date in the sample.
+
+
+``` r
+first <- do.call(pmin, c(unname(as.list(ebola[events])), na.rm = TRUE))
+ebola$first <- first
+ebola <- ebola[!is.na(first) & first < as.Date("2014-12-01"), ]
+set.seed(20161208)
+ebola <- ebola[sort(sample.int(nrow(ebola), 500)), ]
+start <- min(ebola$first)
+ebola$month <- as.numeric(ebola$first - start) %/% 28
+```
+
+To see the line list as it stood on a given date, we remove every date after it and drop cases with no date left.
+
+
+``` r
+cut_linelist <- function(data, cut) {
+  for (e in events) data[[e]][data[[e]] > cut] <- NA
+  return(data[rowSums(!is.na(data[events])) > 0, ])
 }
-fit_label <- c(
-  "final data" = "Final data (reference)", "real time" = "Cut, real time",
-  retrospective = "Cut, retrospective"
-)
-fit_colour <- scale_colour_manual(
-  values = stats::setNames(c("#F8766D", "#00BA38", "#619CFF"), fit_label),
-  aesthetics = c("colour", "fill")
-)
-div <- meta$divergent
+cuts <- as.Date(c("2014-09-01", "2014-10-01", "2014-11-01"))
+sapply(cuts, function(cut) nrow(cut_linelist(ebola, cut)))
+#> [1] 196 298 411
 ```
 
-# The line list in real time
+# Models
 
-The line list is cut at `r format(meta$trunc, "%d %B %Y")`.
-Cases with no date by then are dropped and later dates are removed.
-A random sample of `r meta$n_cases` of the remaining cases is fitted with and without `obs_time`.
+The delays are those of the [Ebola article](ebola.html#data-and-model).
 
-```{r fit, eval = FALSE}
-data <- as_epidist_chronodist_model(
-  ebola, delays,
-  pathway = "pathway", obs_time = as.Date("2014-09-15"), max_delay = 60
-)
-```
 
-The delays and formula are those of the [Ebola article](ebola.html#data-and-model).
-The reference is a retrospective fit to the same cases in the final data, with the dates recorded after the cut put back.
-
-```{r realtime-plot, fig.height = 7}
-rt <- subset(res$draws, delay != "error probability")
-rt$fit <- factor(fit_label[rt$fit], levels = fit_label)
-rt$delay <- label(rt$delay)
-rt$pathway <- label(rt$pathway)
-ggplot(rt, aes(x = mean, y = pathway, colour = fit)) +
-  stat_pointinterval(position = position_dodge(width = 0.6)) +
-  fit_colour +
-  facet_wrap(~delay, ncol = 1, scales = "free") +
-  scale_y_discrete(limits = rev) +
-  labs(x = "Mean delay (days)", y = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
-```
-
-```{r death-delay, include = FALSE}
-death <- subset(
-  res$draws, delay == "onset to outcome_report" & pathway == "community-dead"
-)
-death <- round(tapply(death$mean, death$fit, stats::median))
-```
-
-The retrospective fit to the cut line list gives shorter delays than the reference, most clearly for onset to hospitalisation and, for deaths, hospitalisation to outcome report.
-The real-time fit is closer to the reference for onset to hospitalisation and most other delays, though it overshoots hospitalisation to outcome report for survivors.
-It does much worse for onset to outcome report in community deaths, with a median mean delay of `r death[["real time"]]` days against `r death[["final data"]]` in the reference.
-Few community deaths had an outcome report by the cut, so the data say little about this delay in real time.
-These three fits had `r sum(div$divergent[!grepl("with covariates", div$fit, fixed = TRUE)])` divergent transitions between them.
-
-# Delays that change over time and by country
-
-Any delay parameter takes a `brms` formula, so a delay can vary over time and by place, as in the `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html).
-Here the log mean of onset to hospitalisation has a smooth over the week of each case's first recorded date and an effect for each country.
-
-```{r formula, eval = FALSE}
-formula <- bf(
-  mu ~ 0 + pathway, shape ~ 0 + pathway,
-  muhosp ~ 0 + outcome + country + s(week, k = 5), shapehosp ~ 0 + outcome,
-  muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
-  mudeath ~ 1, shapedeath ~ 1,
-  perror ~ 1
+``` r
+hosp <- c("hospitalised-alive", "hospitalised-dead")
+delays <- chronodist_delays(
+  from = c("onset", "onset", "hospitalisation", "onset"),
+  to = c("case_report", "hospitalisation", "outcome_report", "outcome_report"),
+  pathway = list(
+    c("community-alive", "community-dead", hosp), hosp, hosp,
+    "community-dead"
+  ),
+  family = "gamma",
+  name = c("report", "hosp", "outcome", "death")
 )
 ```
 
-```{r week-plot, fig.height = 4}
-wk <- res$week
-wk$fit <- factor(fit_label[wk$fit], levels = fit_label)
-ggplot(wk, aes(x = week, y = mean, fill = fit, colour = fit)) +
-  stat_lineribbon(.width = c(0.5, 0.9), alpha = 0.3) +
-  fit_colour +
-  geom_vline(xintercept = meta$trunc, linetype = "dashed") +
-  annotate(
-    "text",
-    x = meta$trunc, y = Inf, label = "Cut", hjust = 1.2, vjust = 1.5
+We fit two models.
+In the first the delays are static.
+In the second the log mean of onset to hospitalisation has a smooth over month.
+A smooth over week fits too, but each week adds a stratum of delay distributions, so it is much slower.
+
+
+``` r
+delay_formula <- function(muhosp) {
+  return(bf(
+    mu ~ 0 + pathway, shape ~ 0 + pathway,
+    muhosp, shapehosp ~ 0 + outcome,
+    muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
+    mudeath ~ 1, shapedeath ~ 1,
+    perror ~ 1
+  ))
+}
+static <- delay_formula(muhosp ~ 0 + outcome)
+monthly <- delay_formula(muhosp ~ 0 + outcome + s(month, k = 4))
+prior <- c(
+  prior(normal(2, 1), class = "b"),
+  prior(normal(1, 1), class = "b", dpar = "shape"),
+  prior(normal(2, 1), class = "b", dpar = "muhosp"),
+  prior(normal(1, 1), class = "b", dpar = "shapehosp"),
+  prior(normal(2, 1), class = "b", dpar = "muoutcome"),
+  prior(normal(1, 1), class = "b", dpar = "shapeoutcome")
+)
+```
+
+# Fits
+
+Each model is fitted in real time to each cut, with `obs_time` set to the cut date.
+The reference is a retrospective fit to the final data of the same cases, with `obs_time = NULL`.
+
+
+``` r
+fit_cd <- function(data, formula) {
+  return(epidist::epidist(
+    data,
+    formula = formula, family = Gamma(link = "log"), prior = prior,
+    backend = "cmdstanr", chains = 1, cores = 1, warmup = 500,
+    iter = 1000, seed = 101, refresh = 0
+  ))
+}
+fits <- list()
+for (model in c("static", "monthly")) {
+  formula <- if (model == "static") static else monthly
+  for (i in seq_along(cuts)) {
+    data <- as_epidist_chronodist_model(
+      cut_linelist(ebola, cuts[i]), delays,
+      pathway = "pathway", obs_time = cuts[i], max_delay = 60
+    )
+    fits[[length(fits) + 1]] <- list(
+      model = model, cut = cuts[i], fit = fit_cd(data, formula)
+    )
+  }
+  data <- as_epidist_chronodist_model(
+    ebola, delays,
+    pathway = "pathway", max_delay = 60
+  )
+  fits[[length(fits) + 1]] <- list(
+    model = model, cut = NA, fit = fit_cd(data, formula)
+  )
+}
+#> Running MCMC with 1 chain...
+#>
+#> Chain 1 finished in 16.5 seconds.
+#> Running MCMC with 1 chain...
+#>
+#> Chain 1 finished in 21.3 seconds.
+#> Running MCMC with 1 chain...
+#>
+#> Chain 1 finished in 23.0 seconds.
+#> Running MCMC with 1 chain...
+#>
+#> Chain 1 finished in 13.2 seconds.
+#> Running MCMC with 1 chain...
+#>
+#> Chain 1 finished in 131.1 seconds.
+#> Running MCMC with 1 chain...
+#>
+#> Chain 1 finished in 206.2 seconds.
+#> Running MCMC with 1 chain...
+#>
+#> Chain 1 finished in 253.8 seconds.
+#> Running MCMC with 1 chain...
+#>
+#> Chain 1 finished in 230.7 seconds.
+```
+
+# Real-time against retrospective estimates
+
+For each fit we take the mean of each delay for a case with a first date in the week before each cut.
+We show hospitalised survivors for the first three delays and community deaths for onset to outcome report.
+
+
+``` r
+estimates <- function(fit, cut) {
+  shown <- c("hospitalised-alive", "community-dead")
+  rows <- fit$data[match(shown, fit$data$pathway), ]
+  rows <- rows[rep(1:2, length(cuts)), ]
+  rows$cut <- rep(cuts, each = 2)
+  rows$month <- as.numeric(rows$cut - 7 - start) %/% 28
+  dd <- chronodist_delay_draws(fit, newdata = rows, ndraws = 400)
+  dd$pathway <- rows$pathway[dd$.row]
+  dd$cut <- rows$cut[dd$.row]
+  shown <- ifelse(
+    dd$delay == "onset to outcome_report", "community-dead",
+    "hospitalised-alive"
+  )
+  dd <- dd[dd$pathway == shown, c(".draw", "delay", "cut", "mean")]
+  if (!is.na(cut)) dd <- dd[dd$cut == cut, ]
+  return(dd)
+}
+draws <- do.call(rbind, lapply(fits, function(f) {
+  dd <- estimates(f$fit, f$cut)
+  dd$model <- f$model
+  dd$fit <- if (is.na(f$cut)) "retrospective" else "real time"
+  return(dd)
+}))
+draws$delay <- sub("_", " ", draws$delay, fixed = TRUE)
+draws$delay <- paste0(
+  toupper(substring(draws$delay, 1, 1)), substring(draws$delay, 2)
+)
+draws$model <- factor(
+  draws$model,
+  levels = c("static", "monthly"),
+  labels = c("Static delays", "Delays varying by month")
+)
+```
+
+
+``` r
+ref <- draws |>
+  subset(fit == "retrospective") |>
+  dplyr::group_by(model, delay, cut) |>
+  median_qi(mean)
+ggplot(subset(draws, fit == "real time"), aes(x = cut, y = mean)) +
+  geom_ribbon(
+    data = ref, aes(ymin = .lower, ymax = .upper),
+    fill = "grey80", alpha = 0.5
   ) +
-  labs(
-    x = "Week of first recorded date",
-    y = "Mean onset to hospitalisation (days)",
-    fill = NULL, colour = NULL
+  geom_line(data = ref, linetype = "dashed") +
+  stat_pointinterval(colour = "#00BA38") +
+  facet_grid(
+    delay ~ model,
+    scales = "free_y", labeller = label_wrap_gen(20)
   ) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
-```
-
-```{r week-summary, include = FALSE}
-wk_med <- aggregate(mean ~ fit + week, res$week, stats::median)
-last <- wk_med[wk_med$week == max(wk_med$week), ]
-last <- stats::setNames(round(last$mean, 1), last$fit)
-rt_med <- wk_med[wk_med$fit == "real time", ]
-low <- round(min(rt_med$mean), 1)
-low_month <- format(rt_med$week[which.min(rt_med$mean)], "%B")
-cov_div <- div[grepl("with covariates", div$fit, fixed = TRUE), ]
-cov_div <- stats::setNames(
-  paste(cov_div$divergent, "of", cov_div$transitions),
-  sub(" with covariates", "", cov_div$fit, fixed = TRUE)
-)
-```
-
-The figure shows the mean delay for a hospitalised survivor in Guinea, with 50% and 90% intervals, up to the cut.
-No final-data reference is shown, as that fit did not include these covariates.
-In the last week before the cut the retrospective fit gives a median of `r last[["retrospective"]]` days.
-This is what we expect when recent cases with long delays have not been admitted yet.
-The real-time fit instead rises from `r low` days in `r low_month` to `r last[["real time"]]` days, with wide intervals, so these data cannot say whether the delay grew.
-The retrospective fit had `r cov_div[["retrospective"]]` divergent transitions and the real-time fit `r cov_div[["real time"]]`, so the retrospective curve may be less reliable and the comparison is a rough guide.
-
-```{r country-plot, fig.height = 2.5}
-ggplot(res$country, aes(x = ratio, y = country)) +
-  stat_halfeye() +
-  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
-  labs(x = "Mean onset to hospitalisation relative to Guinea", y = NULL) +
+  labs(x = "Cut date", y = "Mean delay (days)") +
   theme_minimal()
 ```
 
-```{r country-ratio, include = FALSE}
-ratio <- tapply(res$country$ratio, res$country$country, stats::median)
-```
+![plot of chunk recovery](figures/real-time-recovery-1.png)
 
-The figure shows the real-time posterior ratio of the mean delay in each country to that in Guinea.
-The median ratio is `r round(ratio[["Liberia"]], 2)` for Liberia and `r round(ratio[["Sierra Leone"]], 2)` for Sierra Leone.
+The points are the real-time estimates, with 66% and 95% intervals.
+The dashed line and band are the retrospective estimate, with a 95% interval.
 
-::: {.alert .alert-warning}
-**Limitations.**
-A missing onset can only be imputed back from later dates.
-How likely each earlier date is depends on the shape of the outbreak, which is a deconvolution problem.
-`chronodist` uses a flat or exponential growth prior for the onset, which cannot follow an outbreak that rises and then falls.
 
-- [EpiNow2](https://epiforecasts.io/EpiNow2/) and [epinowcast](https://package.epinowcast.org/) estimate the incidence curve jointly with the delays, with a time-varying growth rate.
-- `chronodist` could take a growth process like theirs, or an incidence curve they estimate, as its onset prior. This needs more work.
 
-Each case's pathway is also taken from the final data here, so its outcome is assumed known.
-In practice the outcome of a recent case is not known yet.
-See the [model limitations](model.html#limitations).
-:::
-
-# Reproducing the fits
-
-From the root of the package source, with CmdStan and `tidybayes` installed:
-
-```{bash, eval = FALSE}
-Rscript data-raw/ebola-data.R
-Rscript data-raw/ebola-realtime.R
-Rscript data-raw/ebola-covariate.R
-Rscript data-raw/ebola-summarise.R
-```
+At the last cut the retrospective median is inside the real-time 95% interval for 6 of 8 delays across the two models.
