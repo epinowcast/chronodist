@@ -49,7 +49,8 @@ Suggests:
     rmarkdown,
     testthat (>= 3.0.0),
     tidybayes,
-    tidyr
+    tidyr,
+    withr
 VignetteBuilder:
     knitr
 Additional_repositories:
