@@ -25,6 +25,9 @@ knitr::opts_chunk$set(
 `chronodist` estimates the delays between events in an outbreak line list, such as onset to hospital admission and admission to death.
 It allows for recorded dates that are wrong, dates that are missing and events that have not happened yet.
 
+`chronodist` builds on [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
+It keeps the `chronofix` model of true dates, errors and missing dates, and adds `brms` formulas, more delay families and real-time truncation through [`epidist`](https://epidist.epinowcast.org/) and [`primarycensored`](https://primarycensored.epinowcast.org/).
+
 ## Why chronodist?
 
 - Line list dates are often wrong, and a few wrong dates can pull a delay estimate a long way.
