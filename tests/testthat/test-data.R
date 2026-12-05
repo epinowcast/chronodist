@@ -86,6 +86,36 @@ test_that("transforming the data aggregates identical patterns", {
   expect_s3_class(agg, "epidist_chronodist_model")
 })
 
+test_that("covariates in dpar formulas survive aggregation", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-01", "2025-01-01", "2025-01-02")),
+    report = as.Date(c("2025-01-03", "2025-01-03", "2025-01-03", "2025-01-04")),
+    site = c("b", "a", "b", "a"),
+    age = c(1, 1, 1, 2),
+    stringsAsFactors = FALSE
+  )
+  d <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-03-01"), max_delay = 5
+  )
+  fam <- epidist::epidist_family(d, epidist::lognormal())
+  form <- epidist::epidist_formula(
+    d, fam, brms::bf(mu ~ 1, sigma ~ age, perror ~ site)
+  )
+  agg <- suppressMessages(
+    epidist::epidist_transform_data_model(d, fam, form)
+  )
+  expect_true(all(c("site", "age") %in% names(agg)))
+  expect_identical(sum(agg$n), 4)
+  expect_identical(nrow(agg), 3L)
+  # Rows are sorted by stratum, and each stratum's first row is recorded.
+  expect_false(is.unsorted(agg$cd_stratum))
+  srow <- attr(agg, "cd_srow")
+  expect_identical(agg$cd_stratum[srow], seq_along(srow))
+  expect_identical(srow, match(seq_along(srow), agg$cd_stratum))
+})
+
 test_that("pmiss_by_event gives each event its own missingness dpar", {
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp_date"))
   ll <- data.frame(
