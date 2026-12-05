@@ -10,7 +10,8 @@
 #   SC_PKG   "chronodist", "chronofix" or "summary". "summary" collects the
 #            runs that exist into vignettes/articles/ebola-scaling.rds.
 #   CD_N     Number of cases (default 500), sampled within pathway.
-#   CF_STEPS chronofix steps (default 2000), half of them burn-in.
+#   CF_STEPS chronofix steps (default 2000), half of them burn-in. The
+#            article used 1500 steps for 2000 cases and 1000 for 5000.
 #
 # Run from the package root after data-raw/ebola-data.R, one run at a time:
 #   for n in 250 500 1000 2000 5000; do
