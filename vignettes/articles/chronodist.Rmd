@@ -32,9 +32,12 @@ During an outbreak, some events have not happened yet.
 `chronodist` estimates the delays between events while allowing for all three.
 It also gives the probability that each recorded date is wrong and a posterior for every true date.
 
+::: {.alert .alert-primary}
 The model follows `chronofix` [@chronofix].
 It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
 See `vignette("model")` for the likelihood and how it compares with `chronofix`.
+For related packages, see the [README](https://samabbott.co.uk/chronodist/#related-packages).
+:::
 
 This vignette is for people fitting `chronodist` for the first time.
 It simulates a line list, fits the model and checks the estimates against the truth.
@@ -121,7 +124,10 @@ data <- as_epidist_chronodist_model(
 )
 ```
 
-Individuals with the same pattern of dates are aggregated into one row, which speeds up the fit.
+::: {.alert .alert-primary}
+Individuals with the same pathway, relative dates and covariates are aggregated into one row with a weight.
+This speeds up the fit and has no effect on the likelihood.
+:::
 
 # Fit the model {#fit}
 
@@ -130,7 +136,12 @@ The family must match the first delay.
 Every distributional parameter defaults to an intercept, so `mu ~ 1` is enough here.
 We use the `cmdstanr` backend.
 
-```{r fit}
+::: {.alert .alert-primary}
+We run two short chains to keep this article quick.
+For an analysis, run more chains and iterations, and check the diagnostics.
+:::
+
+```{r fit, results = "hide"}
 fit <- epidist::epidist(
   data,
   formula = mu ~ 1,
@@ -139,6 +150,8 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, iter = 1000, refresh = 0
 )
 ```
+
+The fit takes a few minutes, and its sampler output is hidden here.
 
 ```{r fit-summary}
 summary(fit)
@@ -235,12 +248,12 @@ Errors that land close to the true date are hard to detect, as they fit the dela
 Recorded dates that are highly likely errors are replaced by the most likely true date.
 Missing dates are imputed when the event has probably happened.
 
-<div class="alert alert-warning">
+::: {.alert .alert-warning}
 **The corrected line list is a single best guess.**
 It drops the uncertainty in each corrected and imputed date.
 Analyses run on it as if it were observed data will be overconfident.
 For downstream inference, use the probabilities and intervals from `chronodist_dates()`, or repeat the analysis over many posterior draws of the true dates.
-</div>
+:::
 
 ```{r linelist}
 head(chronodist_linelist(dates))
@@ -253,5 +266,7 @@ Each event now has a corrected date and a status saying where it came from.
 - See `vignette("model")` for the likelihood and how it compares with `chronofix`.
 - Any distributional parameter takes a `brms` formula, for example `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
 - With `real_time = FALSE` unrecorded dates are treated as missing at random, as in `chronofix`.
+- For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_chronodist_model()`.
+- See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data alongside `chronofix`.
 
 # References {-}
