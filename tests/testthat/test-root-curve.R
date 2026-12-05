@@ -117,6 +117,31 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(threaded, "vector cd_lq", fixed = TRUE)
 })
 
+test_that("the default root curve has five basis functions", {
+  data <- curve_data(primary = "curve")
+  expect_gt(attr(data, "cd_W"), 5L)
+  sdata <- epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    fn = brms::make_standata
+  )
+  # Five basis functions, less the intercept and the linear term.
+  expect_identical(ncol(sdata$Zs_lroot_1_1), 3L)
+})
+
+test_that("the default root curve has a normal(0, 1) prior on its sd", {
+  data <- curve_data(primary = "curve")
+  prior <- epidist::epidist_model_prior(data, NULL)
+  sds <- prior[prior$class == "sds" & prior$dpar == "lroot", ]
+  expect_identical(sds$prior, "normal(0, 1)")
+  code <- epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    fn = brms::make_stancode
+  )
+  expect_match(code, "normal_lpdf(sds_lroot_1_1 | 0, 1)", fixed = TRUE)
+})
+
 test_that("the root curve takes only smooths of the day of the window", {
   data <- curve_data(primary = "curve")
   data$site <- c("a", "b", "a")
@@ -223,9 +248,9 @@ test_that("the default root curve fits a short window", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   ))
-  # The basis takes one function per day of the window, less the
-  # intercept and the linear term.
-  expect_identical(ncol(sdata$Zs_lroot_1_1), W - 2L)
+  # The basis takes one function per day of the window, up to five, less
+  # the intercept and the linear term.
+  expect_identical(ncol(sdata$Zs_lroot_1_1), min(5L, W) - 2L)
 })
 
 test_that("a window too short for a smooth falls back to the flat prior", {
