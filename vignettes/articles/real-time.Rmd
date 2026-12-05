@@ -170,28 +170,28 @@ for (model in c("static", "monthly")) {
 }
 #> Running MCMC with 1 chain...
 #>
-#> Chain 1 finished in 16.5 seconds.
+#> Chain 1 finished in 23.3 seconds.
 #> Running MCMC with 1 chain...
 #>
-#> Chain 1 finished in 21.3 seconds.
+#> Chain 1 finished in 32.1 seconds.
 #> Running MCMC with 1 chain...
 #>
-#> Chain 1 finished in 23.0 seconds.
+#> Chain 1 finished in 35.5 seconds.
 #> Running MCMC with 1 chain...
 #>
-#> Chain 1 finished in 13.2 seconds.
+#> Chain 1 finished in 19.0 seconds.
 #> Running MCMC with 1 chain...
 #>
-#> Chain 1 finished in 131.1 seconds.
+#> Chain 1 finished in 279.8 seconds.
 #> Running MCMC with 1 chain...
 #>
-#> Chain 1 finished in 206.2 seconds.
+#> Chain 1 finished in 458.0 seconds.
 #> Running MCMC with 1 chain...
 #>
-#> Chain 1 finished in 253.8 seconds.
+#> Chain 1 finished in 550.4 seconds.
 #> Running MCMC with 1 chain...
 #>
-#> Chain 1 finished in 230.7 seconds.
+#> Chain 1 finished in 344.2 seconds.
 ```
 
 # Real-time against retrospective estimates
