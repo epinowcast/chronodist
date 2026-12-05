@@ -19,6 +19,7 @@ A list with \code{prep}, a \code{brmsprep}, and \code{index}, from
 }
 \description{
 Picks the draws, so their chain and iteration are known, and passes them
-to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}.
+to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}. With a root curve, rows for the days of
+its window are added after those of \code{newdata}.
 }
 \keyword{internal}

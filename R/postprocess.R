@@ -23,6 +23,24 @@
 #'   names (for example `mu` and `sigma`), `mean`, `sd` and any quantiles.
 #'   Parameters a delay's family does not have are `NA`.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' draws <- chronodist_delay_draws(fit, ndraws = 100)
+#' head(draws)
+#' }
 #' @export
 chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
                                    probs = NULL) {
@@ -111,7 +129,8 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 #' Prepare predictions for a set of posterior draws
 #'
 #' Picks the draws, so their chain and iteration are known, and passes them
-#' to [brms::prepare_predictions()].
+#' to [brms::prepare_predictions()]. With a root curve, rows for the days of
+#' its window are added after those of `newdata`.
 #' @param fit A `brmsfit`.
 #' @param newdata Data to predict for.
 #' @param ndraws Number of draws, or `NULL` for all of them.
@@ -124,6 +143,15 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
     seq_len(total)
   } else {
     sort(sample.int(total, ndraws))
+  }
+  info <- fit$family$chronodist
+  if (identical(info$primary, "curve") && is.null(info$root_lq) &&
+    !any(newdata$n == 0)) {
+    # The root curve is read from rows holding the days of its window,
+    # placed after the rows asked for.
+    newdata <- rbind(
+      as.data.frame(newdata), .cd_window_rows(as.data.frame(newdata), info$cd_W)
+    )
   }
   prep <- brms::prepare_predictions(
     fit,
@@ -173,6 +201,13 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 #' @param probs Quantiles to report.
 #' @return A data frame with the mean and quantiles of each variable.
 #' @family postprocess
+#' @examples
+#' draws <- data.frame(
+#'   delay = rep(c("onset_report", "onset_hosp"), each = 100),
+#'   mean = c(rnorm(100, 3, 0.2), rnorm(100, 5, 0.3)),
+#'   sd = c(rnorm(100, 2, 0.1), rnorm(100, 3, 0.2))
+#' )
+#' summarise_draws_by(draws, by = "delay")
 #' @export
 summarise_draws_by <- function(draws, vars = c("mean", "sd"),
                                by = c(".row", "delay", "pathway"),
@@ -212,6 +247,23 @@ summarise_draws_by <- function(draws, vars = c("mean", "sd"),
 #'   `.draw`, `perror` and, for a real-time fit, `pmiss` or one
 #'   `pmiss<event>` column per event.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_prob_draws(fit))
+#' }
 #' @export
 chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
   fit_data <- .cd_fit_data(fit)
@@ -253,9 +305,27 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #'   it is unrecorded). In a real-time fit a true date after the observation
 #'   time means the event has not happened yet.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_date_draws(fit, data, ndraws = 20))
+#' }
 #' @export
 chronodist_date_draws <- function(fit, data, ndraws = 100) {
   checkmate::assert_class(data, "epidist_chronodist_model")
+  data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(fit, data, ndraws)
   return(.cd_date_rows(pp$prep, data, function(s) {
     return(.cd_row_draws(s, pp$index))
@@ -353,10 +423,28 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #'   happened by the observation time, so an imputed date is never after it.
 #'   It is `NA` if the event has not happened in any draw.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_dates(fit, data))
+#' }
 #' @export
 chronodist_dates <- function(fit, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
   checkmate::assert_class(data, "epidist_chronodist_model")
+  data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(fit, data, ndraws)
   real_time <- isTRUE(attr(data, "real_time"))
   out <- .cd_date_rows(pp$prep, data, function(s) {
@@ -448,10 +536,29 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #'   With `summary = "mode"` a data frame with one row per person and, for
 #'   each event, the corrected date and its status.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_linelist(fit, data, m = 5))
+#' chronodist_linelist(fit, data, summary = "mode")
+#' }
 #' @export
 chronodist_linelist <- function(fit, data, m = 10,
                                 summary = c("none", "mode"), ...) {
   checkmate::assert_class(data, "epidist_chronodist_model")
+  data <- .cd_drop_window_rows(data)
   summary <- match.arg(summary)
   if (summary == "mode") {
     cli::cli_warn(c(
@@ -603,5 +710,63 @@ digest_vec <- function(x) {
   }
   out <- fit$data
   for (a in names(info)) attr(out, a) <- info[[a]]
+  return(out)
+}
+
+#' Posterior draws of the root curve
+#'
+#' The prior on the date of the root event fitted with
+#' `primary = "curve"` in [as_epidist_chronodist_model()]. It is the share
+#' of root events, usually onsets, on each day of the root window, among
+#' individuals who would be in the line list without truncation. The draws
+#' are in the long format of `tidybayes`.
+#'
+#' @inheritParams chronodist_delay_draws
+#' @return A data frame with columns `.chain`, `.iteration`, `.draw`,
+#'   `date` and `prior`, the probability of the root falling on that date.
+#'   Each draw's `prior` sums to one over the root window.
+#' @family postprocess
+#' @export
+chronodist_root_draws <- function(fit, ndraws = NULL) {
+  info <- .cd_fit_data(fit)
+  if (!identical(attr(info, "primary"), "curve")) {
+    cli::cli_abort(
+      "{.arg fit} has no root curve. Fit it with {.code primary = \"curve\"}."
+    )
+  }
+  pp <- .cd_prepare(fit, fit$data[1, , drop = FALSE], ndraws)
+  attrs <- attributes(info)
+  lq <- .cd_row_pars(
+    pp$prep, 1L, attrs[intersect(.cd_attrs(), names(attrs))]
+  )$lroot
+  W <- ncol(lq)
+  n_s <- nrow(lq)
+  return(data.frame(
+    pp$index[rep(seq_len(n_s), W), , drop = FALSE],
+    date = rep(attr(info, "date_min") + seq_len(W) - 1L, each = n_s),
+    prior = as.vector(exp(lq)),
+    row.names = NULL
+  ))
+}
+
+#' Drop the rows that hold the days of the root window
+#'
+#' A fit with a smooth root curve has one row per day of the root window,
+#' with no individuals (see [.cd_window_rows()]). They are dropped when such
+#' data, for example `fit$data`, are passed to the date functions.
+#' @param data An `epidist_chronodist_model`.
+#' @return `data` without rows whose weight `n` is zero.
+#' @keywords internal
+.cd_drop_window_rows <- function(data) {
+  keep <- data$n != 0
+  if (all(keep)) {
+    return(data)
+  }
+  attrs <- attributes(data)
+  out <- data[keep, , drop = FALSE]
+  rownames(out) <- NULL
+  for (a in setdiff(names(attrs), c("names", "row.names"))) {
+    attr(out, a) <- attrs[[a]]
+  }
   return(out)
 }

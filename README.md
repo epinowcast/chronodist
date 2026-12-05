@@ -27,12 +27,18 @@ such as onset to hospital admission and admission to death, while
 allowing for recorded dates that are wrong, dates that are missing and
 events that have not happened yet. Builds on the model of ‘chronofix’ by
 Knock and Nash (2026) <https://github.com/epic-ic/chronofix>, which
-corrects line list dates by sampling the true dates. Here the true dates
-and error indicators are marginalised out, so the model is fitted with
-‘epidist’ and ‘brms’ and every delay, the error probability and the
-missingness probability can take a ‘brms’ formula. Real-time right
-truncation is accounted for across every delay, and the censored delay
-distributions come from ‘primarycensored’.
+corrects line list dates by sampling the true dates, following the
+latent variable approach of Ward et al. (2022)
+[doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153).
+Here the true dates and error indicators are marginalised out, so the
+model is fitted with ‘epidist’ and ‘brms’ and every delay, the error
+probability and the missingness probability can take a ‘brms’ formula.
+Real-time right truncation is accounted for across every delay, and the
+censored delay distributions come from ‘primarycensored’, following Park
+et al. (2024)
+[doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
+and Charniga et al. (2024)
+[doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520).
 
 ## Quickstart
 

@@ -24,7 +24,8 @@ test_that("as_epidist_chronodist_model() stores relative dates", {
   expect_identical(d$cd_d3, c(-100000L, 0L))
   expect_identical(d$cd_tobs, c(9L, 5L))
   expect_identical(d$age, c(10, 20))
-  expect_identical(attr(d, "n_err_days"), 10L)
+  # Wrong dates start a tree's depth of max_delay before the earliest date.
+  expect_identical(attr(d, "n_err_days"), 15L)
 })
 
 test_that("as_epidist_chronodist_model() caps distant observation times", {
@@ -69,9 +70,12 @@ test_that("transforming the data aggregates identical patterns", {
     onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-01")),
     report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-02"))
   )
+  # The window starts well before every record, so the first two rows can
+  # put their root on the same days relative to their own dates.
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-03-01"), max_delay = 5
+    obs_time = as.Date("2025-03-01"), date_min = as.Date("2024-12-01"),
+    max_delay = 5
   )
   fam <- epidist::epidist_family(d, epidist::lognormal())
   form <- epidist::epidist_formula(d, fam, mu ~ 1)
@@ -84,6 +88,15 @@ test_that("transforming the data aggregates identical patterns", {
   )
   expect_identical(sum(agg$n), 3)
   expect_s3_class(agg, "epidist_chronodist_model")
+  # A window starting on the earliest date keeps them apart, as the root of
+  # the second can fall a day before its onset and that of the first cannot.
+  early <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-03-01"), date_min = as.Date("2025-01-01"),
+    max_delay = 5
+  )
+  expect_identical(early$cd_tref, c(0L, -1L, 0L))
+  expect_identical(d$cd_tref, rep(-5L, 3))
 })
 
 test_that("covariates in dpar formulas survive aggregation", {
@@ -216,7 +229,9 @@ test_that("an entry event sets the root window and is checked", {
   expect_null(attr(plain, "entry"))
   # The root window spans date_min to obs_time in every real-time fit, as
   # the probability of a recorded date averages over it.
-  expect_identical(plain$cd_win, c(8L, 8L))
+  # By default it starts a tree's depth of max_delay before the earliest
+  # recorded date.
+  expect_identical(plain$cd_win, c(8L + 2L * 30L, 8L + 2L * 30L))
   retro <- as_epidist_chronodist_model(ll, delays)
   expect_identical(retro$cd_win, c(1L, 1L))
   expect_error(
@@ -271,7 +286,7 @@ test_that("obs_time sets the observation model", {
   expect_identical(
     as.integer(attr(retro, "obs_time")), as.integer(as.Date("2025-01-04"))
   )
-  expect_identical(attr(retro, "n_err_days"), 4L)
+  expect_identical(attr(retro, "n_err_days"), 4L + 5L)
   # Without truncation the observation time is the cap used when it is far
   # past every date.
   far <- as_epidist_chronodist_model(
@@ -301,11 +316,11 @@ test_that("obs_time can name a column of per-row extraction dates", {
   expect_identical(d$cd_tobs, c(4L, 8L))
   expect_identical(as.integer(d$.obs_time), as.integer(ll$extracted))
   # The root window is per row; erroneous dates end at the latest extraction.
-  expect_identical(d$cd_win, c(5L, 10L))
+  expect_identical(d$cd_win, c(10L, 15L))
   expect_identical(
     as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-10"))
   )
-  expect_identical(attr(d, "n_err_days"), 10L)
+  expect_identical(attr(d, "n_err_days"), 15L)
   one <- as_epidist_chronodist_model(
     ll[2, ], delays,
     obs_time = as.Date("2025-01-10"), max_delay = 5
@@ -354,5 +369,48 @@ test_that("rows with no recorded date do not set the observation time", {
   expect_identical(
     as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-05"))
   )
-  expect_identical(attr(d, "n_err_days"), 5L)
+  expect_identical(attr(d, "n_err_days"), 5L + 30L)
+})
+
+test_that("the default date_min keeps the full root support", {
+  # The only recorded date of the first person is a depth-2 leaf on the
+  # earliest day, so their root can fall up to 2 * (max_delay - 1) days
+  # before it. The default window must not cut that off.
+  toy <- toy_structure()
+  D <- 5L
+  ll <- data.frame(
+    onset = as.Date(c(NA, "2025-01-03")),
+    report = as.Date(c(NA, "2025-01-05")),
+    hosp = as.Date(c(NA, "2025-01-04")),
+    death = as.Date(c("2025-01-01", NA))
+  )
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-10"), max_delay = D
+  )
+  expect_identical(
+    as.numeric(attr(data, "date_min")),
+    as.numeric(as.Date("2025-01-01")) - 2 * D
+  )
+  expect_lte(data$cd_tref[1], -2L * (D - 1L))
+  dates <- unlist(data[1, paste0("cd_d", 1:4)])
+  dates[dates == .missing_date] <- NA
+  pars <- toy_pars(D)
+  up <- .cd_upward(
+    dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
+    toy$st, D, attr(data, "n_err_days")
+  )
+  root <- up$bel[[up$order[1]]]
+  expect_true(all(root[, up$grid >= -2L * (D - 1L) & up$grid <= 0L] > 0))
+  for (s in 1:2) {
+    expect_equal(
+      up$loglik[s],
+      brute_loglik(
+        dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
+        toy$st, D, attr(data, "n_err_days"),
+        s = s
+      ),
+      tolerance = 1e-10
+    )
+  }
 })

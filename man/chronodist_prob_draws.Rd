@@ -24,12 +24,31 @@ A data frame with columns \code{.row}, \code{.chain}, \code{.iteration},
 The draws are in the long format of \code{tidybayes}, with one row per draw
 and row of \code{newdata} and one column per probability.
 }
+\examples{
+\dontrun{
+# Fitting compiles a Stan model, so this is not run on CRAN.
+delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_chronodist(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+head(chronodist_prob_draws(fit))
+}
+}
 \seealso{
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
+\code{\link[=chronodist_root_draws]{chronodist_root_draws()}},
 \code{\link[=summarise_draws_by]{summarise_draws_by()}}
 }
 \concept{postprocess}

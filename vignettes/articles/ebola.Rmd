@@ -139,7 +139,6 @@ Each package ran one chain on one core, one fit after another, so that the compa
 In normal use `chronodist` runs its chains in parallel.
 `chronodist` ran `r max(cd_runs$warmup)` warmup and `r max(cd_runs$sampling)` sampling iterations.
 `chronofix` ran `r max(cf_steps)` steps without thinning and kept the second half.
-Other jobs were running on the machine, so the timings are a rough guide.
 
 ```{r scaling-plot, fig.height = 4}
 ggplot(scaling, aes(x = n, y = ess_per_s, colour = package)) +
