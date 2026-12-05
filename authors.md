@@ -2,8 +2,8 @@
 
 ## Authors
 
-- **[Sam Abbott](https://www.samabbott.co.uk/)**. Author, maintainer.
-  [](https://orcid.org/0000-0001-8057-8037)
+- **[Sam Abbott](https://www.samabbott.co.uk/)**. Author, maintainer,
+  copyright holder. [](https://orcid.org/0000-0001-8057-8037)
 
 ## Citation
 
