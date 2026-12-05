@@ -625,9 +625,11 @@ ebola_growth_fns <- function() {
 # The Stan lpmf of `cd_data` in the strata `stratum`, and the weighted sum
 # of the R likelihood of each row. Parameters are by stratum (rows) and
 # delay (columns). With `poison`, the Stan call gets an invalid shape and an
-# extreme mean for every delay a stratum's pathways do not use.
+# extreme mean for every delay a stratum's pathways do not use. With
+# `stan_pmf`, the R likelihood uses the delay pmfs Stan builds.
 strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
-                        pgrowth = NULL, entry = 0L, poison = FALSE) {
+                        pgrowth = NULL, entry = 0L, poison = FALSE,
+                        stan_pmf = FALSE) {
   st <- attr(cd_data, "structure")
   nerr <- attr(cd_data, "n_err_days")
   max_d <- attr(cd_data, "max_delay")
@@ -636,6 +638,12 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
     s <- stratum[i]
     pars <- list(
       pmf = lapply(1:4, function(k) {
+        if (stan_pmf) {
+          return(matrix(stan_gamma_pmf(
+            fns, mu[s, k], shape[s, k], max_d,
+            if (is.null(pgrowth)) NULL else pgrowth[s]
+          ), 1))
+        }
         return(.cd_pmf(
           "gamma", list(mu[s, k], shape[s, k]), max_d,
           pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
@@ -685,6 +693,16 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
     )
   )
   return(c(lp = do.call(fns$chronodist_lpmf, stan_args), expected = expected))
+}
+
+# The gamma delay pmf the generated lpmf builds, with a uniform primary or
+# one growing at rate `pgrowth`.
+stan_gamma_pmf <- function(fns, mu, shape, D, pgrowth = NULL) {
+  growth <- !is.null(pgrowth)
+  return(fns$chronodist_delay_pmf(
+    D, primarycensored::pcd_stan_dist_id("gamma"), c(shape, shape / mu),
+    if (growth) 2L else 1L, if (growth) pgrowth else numeric(0)
+  ))
 }
 
 strata_pars <- function() {
@@ -738,14 +756,30 @@ test_that("the lpmf matches R with strata and exponential growth", {
   )
   p <- strata_pars()
   pgrowth <- c(0.05, -0.1, 0.02)
+  # With growth primarycensored builds the Stan delay pmfs by solving an
+  # ODE at its default tolerances, so they differ from the R pmfs by up to
+  # about 1e-5 relative. That alone moves the lpmf by about 2e-9, so the
+  # likelihood is compared given the same pmfs.
   out <- strata_lpmf(
     ebola_growth_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror,
     p$pmiss,
-    pgrowth = pgrowth
+    pgrowth = pgrowth, stan_pmf = TRUE
   )
-  # With growth the Stan and R likelihoods of these rows differ by about
-  # 2e-9 relative on main too, so agreement with R is checked at 1e-8.
-  expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-8)
+  expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
+  for (s in seq_along(pgrowth)) {
+    for (k in 1:4) {
+      expect_equal(
+        stan_gamma_pmf(
+          ebola_growth_fns(), p$mu[s, k], p$shape[s, k], 60L, pgrowth[s]
+        ),
+        as.vector(.cd_pmf(
+          "gamma", list(p$mu[s, k], p$shape[s, k]), 60L,
+          pgrowth = pgrowth[s]
+        )),
+        tolerance = 1e-4, label = paste(s, k)
+      )
+    }
+  }
   # The strata themselves change nothing: one stratum per row gives the
   # same lpmf.
   s <- p$stratum
@@ -912,7 +946,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     ll_stan <- stan_closed(
       fns, x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr, entry
     )
-    expect_equal(ll_stan, expected, tolerance = 1e-8, label = paste(D, i))
+    expect_equal(ll_stan, expected, tolerance = 1e-10, label = paste(D, i))
   }
 })
 
@@ -931,7 +965,7 @@ test_that("the closed-form Stan likelihood resolves the grid mismatch", {
       bf <- brute_loglik(dates, 1L, tobs, 0L, 1L, pars, st, D, 20L) +
         brute_cond_lnorm(1L, 0L, pars, st, D, 1L)
       ll_stan <- stan_closed(fns, dates, 1L, tobs, 0L, 1L, pars, st, D, 20L)
-      expect_equal(ll_stan, bf, tolerance = 1e-8, label = paste(rt, tobs))
+      expect_equal(ll_stan, bf, tolerance = 1e-10, label = paste(rt, tobs))
     }
   }
 })
@@ -978,7 +1012,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
               fns, dates, 1L, tobs, tobs, 9L, pars, st, D, nerr
             )
             expect_equal(ll_stan, up$loglik[1] + up$lnorm[1],
-              tolerance = 1e-8,
+              tolerance = 1e-10,
               label = paste(toString(dates), rt, growth, tobs)
             )
           }
