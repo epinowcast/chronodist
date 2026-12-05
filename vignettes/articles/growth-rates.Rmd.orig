@@ -124,7 +124,7 @@ onset_error <- function(err, when) {
 
 # Fits
 
-We fit `chronodist` with each root-date prior: flat (`"uniform"`), exponential growth at an estimated rate (`"expgrowth"`) and a smooth curve (`"curve"`).
+We fit `chronodist` with each root-date prior: flat (`"uniform"`), exponential growth at an estimated rate (`"expgrowth"`) and the default smooth curve (`"curve"`).
 We fit `chronofix` with the same delay families and the same range of dates.
 Each fit runs one chain on one core.
 
@@ -232,17 +232,29 @@ fit_chronofix <- function(sim) {
 }
 ```
 
-```{r fit-all, cache = TRUE}
+```{r fit-uniform, cache = TRUE}
+fit_uniform <- lapply(sims, fit_chronodist, primary = "uniform")
+```
+
+```{r fit-expgrowth, cache = TRUE}
+fit_expgrowth <- lapply(sims, fit_chronodist, primary = "expgrowth")
+```
+
+```{r fit-curve, cache = TRUE}
+fit_curve <- lapply(sims, fit_chronodist, primary = "curve")
+```
+
+```{r fit-cf, cache = TRUE}
+fit_cf <- lapply(sims, fit_chronofix)
+```
+
+```{r fit-all}
 models <- c("uniform", "expgrowth", "curve", "chronofix")
-fits <- lapply(sims, function(sim) {
-  out <- lapply(models, function(m) {
-    if (m == "chronofix") {
-      return(fit_chronofix(sim))
-    }
-    return(fit_chronodist(sim, m))
-  })
-  return(stats::setNames(out, models))
+by_model <- list(fit_uniform, fit_expgrowth, fit_curve, fit_cf)
+fits <- lapply(names(sims), function(p) {
+  return(stats::setNames(lapply(by_model, `[[`, p), models))
 })
+names(fits) <- names(sims)
 # Stack one part of every fit, labelled by phase and model.
 collect <- function(part) {
   out <- lapply(names(fits), function(p) {

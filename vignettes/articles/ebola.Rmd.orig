@@ -180,8 +180,7 @@ fit_chronofix <- function(cases) {
 ```{r fit, cache = TRUE}
 first_date <- min(do.call(c, cases[events]), na.rm = TRUE)
 fits <- list(
-  # The root curve is to become the default.
-  chronodist = fit_chronodist(cases, primary = "curve"),
+  chronodist = fit_chronodist(cases),
   "chronodist, flat prior" = fit_chronodist(
     cases,
     primary = "uniform", date_min = first_date - 15
@@ -328,8 +327,7 @@ The [growth-rate article](growth-rates.html) shows on simulated data that a flat
 # Speed
 
 We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the time each fit took, warm-up included.
-We fit the flat-prior `chronodist` and `chronofix` to `r knitr::combine_words(c(250, 500, 1000, 2000))` cases.
-The root curve is slow to fit on a long line list, so we fit it to 500 cases only.
+We fit all three to `r knitr::combine_words(c(250, 500, 1000, 2000))` cases.
 
 ```{r scaling, cache = TRUE}
 ess_per_second <- function(fit) {
@@ -357,6 +355,7 @@ speed <- speed_of(fits, nrow(cases))
 for (n in c(250, 1000, 2000)) {
   sub <- sample_cases(n)
   more <- list(
+    chronodist = fit_chronodist(sub),
     "chronodist, flat prior" = fit_chronodist(
       sub,
       primary = "uniform",
@@ -395,9 +394,12 @@ ggplot(speed_long, aes(x = n, y = value, colour = model)) +
 at <- function(m, n = 500, what = "ess_per_s") {
   return(speed[[what]][speed$model == m & speed$n == n])
 }
-flat <- speed[speed$model == "chronodist, flat prior", ]
 cf <- speed[speed$model == "chronofix", ]
-ratio <- flat$ess_per_s / cf$ess_per_s[match(flat$n, cf$n)]
+# ESS per second of a chronodist fit over chronofix, at each size.
+ratio <- function(m) {
+  d <- speed[speed$model == m, ]
+  return(d$ess_per_s / cf$ess_per_s[match(d$n, cf$n)])
+}
 # Convergence of the chronodist fits.
 cd_fits <- list(fits[[1]], fits[[2]])
 conv <- sapply(cd_fits, function(f) {
@@ -411,7 +413,7 @@ conv <- sapply(cd_fits, function(f) {
 ```
 
 With 500 cases the fits took `r round(at("chronodist", what = "seconds"))`, `r round(at("chronodist, flat prior", what = "seconds"))` and `r round(at("chronofix", what = "seconds"))` seconds.
-Across these sizes the flat-prior `chronodist` gave `r round(min(ratio))` to `r round(max(ratio))` times the ESS per second of `chronofix`, and the root curve `r round(at("chronodist") / at("chronofix"))` times at 500 cases.
+Across these sizes the default `chronodist` gave `r round(min(ratio("chronodist")))` to `r round(max(ratio("chronodist")))` times the ESS per second of `chronofix`, and the flat prior `r round(min(ratio("chronodist, flat prior")))` to `r round(max(ratio("chronodist, flat prior")))` times.
 The two `chronodist` fits to 500 cases had a largest R-hat of `r round(max(conv["rhat", ]), 3)` and `r sum(conv["divergent", ])` divergent transitions.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates, and the number of patterns grows more slowly.
@@ -443,7 +445,7 @@ cov_prior <- c(prior, prior(normal(0, 0.5),
 ))
 cov_data <- as_epidist_chronodist_model(
   cases, delays,
-  pathway = "pathway", max_delay = 60, id = "row_id", primary = "curve"
+  pathway = "pathway", max_delay = 60, id = "row_id"
 )
 cov_fit <- epidist::epidist(
   cov_data,
