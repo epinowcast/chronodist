@@ -614,3 +614,36 @@ digest_vec <- function(x) {
   for (a in names(info)) attr(out, a) <- info[[a]]
   return(out)
 }
+
+#' Posterior draws of the root curve
+#'
+#' The prior on the date of the root event fitted with
+#' `primary = "curve"` in [as_epidist_chronodist_model()]. It is the share
+#' of root events, usually onsets, on each day of the root window, among
+#' individuals who would be in the line list without truncation. The draws
+#' are in the long format of `tidybayes`.
+#'
+#' @inheritParams chronodist_delay_draws
+#' @return A data frame with columns `.chain`, `.iteration`, `.draw`,
+#'   `date` and `prior`, the probability of the root falling on that date.
+#'   Each draw's `prior` sums to one over the root window.
+#' @family postprocess
+#' @export
+chronodist_root_draws <- function(fit, ndraws = NULL) {
+  info <- .cd_fit_data(fit)
+  if (!identical(attr(info, "primary"), "curve")) {
+    cli::cli_abort(
+      "{.arg fit} has no root curve. Fit it with {.code primary = \"curve\"}."
+    )
+  }
+  pp <- .cd_prepare(fit, fit$data[1, , drop = FALSE], ndraws)
+  lq <- .cd_root_curve(pp$prep)
+  W <- ncol(lq)
+  n_s <- nrow(lq)
+  return(data.frame(
+    pp$index[rep(seq_len(n_s), W), , drop = FALSE],
+    date = rep(attr(info, "root_min") + seq_len(W) - 1L, each = n_s),
+    prior = as.vector(exp(lq)),
+    row.names = NULL
+  ))
+}
