@@ -79,14 +79,14 @@ test_that(".cd_delay_draws() returns long draws with epidist summaries", {
   )
   expect_true(all(c("mu", "sigma", "shape", "mean", "sd") %in% names(out)))
   ln <- out[out$delay == "onset to report", ]
-  expect_equal(ln$mean, rep(exp(0.8 + 0.5^2 / 2), 6))
+  expect_equal(ln$mean, rep(exp(0.8 + 0.5^2 / 2), 6), tolerance = 1e-12)
   expect_true(all(is.na(ln$shape)))
   gm <- out[out$delay == "onset to hosp", ]
-  expect_equal(gm$mu, rep(2, 6))
-  expect_equal(gm$mean, rep(2, 6))
-  expect_equal(gm$sd, rep(2 / sqrt(2), 6))
+  expect_equal(gm$mu, rep(2, 6), tolerance = 1e-12)
+  expect_equal(gm$mean, rep(2, 6), tolerance = 1e-12)
+  expect_equal(gm$sd, rep(2 / sqrt(2), 6), tolerance = 1e-12)
   wb <- out[out$delay == "hosp to death", ]
-  expect_equal(wb$mean, rep(2.5, 6))
+  expect_equal(wb$mean, rep(2.5, 6), tolerance = 1e-12)
 })
 
 test_that(".cd_delay_draws() adds quantiles through epidist", {
@@ -95,7 +95,7 @@ test_that(".cd_delay_draws() adds quantiles through epidist", {
   idx <- .cd_draw_index(1:2, nchains = 1, niterations = 2)
   out <- .cd_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
   ln <- out[out$delay == "onset to report", ]
-  expect_equal(ln$q50, rep(exp(0.8), 2))
+  expect_equal(ln$q50, rep(exp(0.8), 2), tolerance = 1e-12)
 })
 
 test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
@@ -108,8 +108,8 @@ test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
     out, c(".row", ".chain", ".iteration", ".draw", "perror", "pmiss")
   )
   expect_identical(nrow(out), 6L)
-  expect_equal(out$perror, rep(dp$perror, 2))
-  expect_equal(out$pmiss, rep(dp$pmiss, 2))
+  expect_equal(out$perror, rep(dp$perror, 2), tolerance = 1e-12)
+  expect_equal(out$pmiss, rep(dp$pmiss, 2), tolerance = 1e-12)
 })
 
 test_that(".cd_date_draws() samples every date of every row", {
@@ -126,7 +126,8 @@ test_that(".cd_date_draws() samples every date of every row", {
   expect_identical(nrow(out), 4L * n_ev)
   expect_s3_class(out$date, "Date")
   expect_type(out$error, "logical")
-  expect_false(any(out$error[is.na(out$recorded)]))
+  expect_true(all(is.na(out$error[is.na(out$recorded)])))
+  expect_false(anyNA(out$error[!is.na(out$recorded)]))
   expect_identical(sort(unique(out$.chain)), 1:2)
 })
 
@@ -136,13 +137,13 @@ test_that(".cd_summarise_dates() summarises date draws per event", {
     .draw = rep(1:4, 2),
     recorded = as.Date(c(rep("2025-01-02", 4), rep(NA, 4))),
     date = as.Date("2025-01-02") + c(0, 0, 0, 0, 1, 2, 2, 9),
-    error = FALSE, stringsAsFactors = FALSE
+    error = rep(c(FALSE, NA), each = 4), stringsAsFactors = FALSE
   )
   out <- .cd_summarise_dates(
     draws,
     obs_time = as.Date("2025-01-05"), real_time = TRUE
   )
-  expect_identical(out$p_error, c(0, 0))
+  expect_identical(out$p_error, c(0, NA))
   expect_identical(out$p_happened, c(1, 0.75))
   expect_identical(out$estimate, as.Date(c("2025-01-02", "2025-01-04")))
   expect_lte(as.numeric(out$upper[2]), as.numeric(as.Date("2025-01-05")))

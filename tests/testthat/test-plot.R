@@ -46,26 +46,29 @@ test_that("plot_chronodist_delays() draws densities per delay", {
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)
   expect_length(built$data, 2)
-  expect_identical(length(unique(built$data[[1]]$PANEL)), 2L)
+  expect_length(unique(built$data[[1]]$PANEL), 2L)
   expect_true(all(built$data[[2]]$y >= 0))
 })
 
 test_that("plot_chronodist_delays() overlays the true density", {
   truth <- data.frame(
     delay = c("onset to report", "onset to hosp"), mean = c(3, 4),
-    sd = c(2, 2)
+    sd = c(2, 2), stringsAsFactors = FALSE
   )
   p <- plot_chronodist_delays(mock_delay_draws(), truth = truth)
   built <- ggplot2::ggplot_build(p)
   expect_length(built$data, 3)
   expect_true(all(built$data[[3]]$linetype == "dashed"))
-  expect_identical(length(unique(built$data[[3]]$PANEL)), 2L)
+  expect_length(unique(built$data[[3]]$PANEL), 2L)
 })
 
 test_that("plot_chronodist_delays() errors without delay parameters", {
   expect_error(
     plot_chronodist_delays(
-      data.frame(delay = "a", family = "lognormal", .draw = 1)
+      data.frame(
+        delay = "a", family = "lognormal", .draw = 1,
+        stringsAsFactors = FALSE
+      )
     ),
     "mu"
   )

@@ -10,8 +10,8 @@
 \item{name}{Family name.}
 }
 \value{
-A list with \code{pdist}, \code{native} (a function of the parameters in
-family order), \code{mean} and \code{sd}.
+A list with \code{pdist}, \code{ddist}, \code{native} (a function of the
+parameters in family order), \code{mean} and \code{sd}.
 }
 \description{
 Maps a family's \code{brms} parameters to the native parameters of its R

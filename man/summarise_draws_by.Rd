@@ -29,6 +29,7 @@ Summarise draws of delays or other quantities
 }
 \seealso{
 Other postprocess:
+\code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},

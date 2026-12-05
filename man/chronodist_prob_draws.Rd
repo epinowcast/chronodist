@@ -16,14 +16,17 @@ row of the fitted data, which is enough for an intercept-only model.}
 \item{ndraws}{Number of posterior draws. \code{NULL} uses all of them.}
 }
 \value{
-A data frame with columns \code{.draw}, \code{.row}, \code{perror} and, for a
-real-time fit, \code{pmiss} or one \verb{pmiss<event>} column per event.
+A data frame with columns \code{.row}, \code{.chain}, \code{.iteration},
+\code{.draw}, \code{perror} and, for a real-time fit, \code{pmiss} or one
+\verb{pmiss<event>} column per event.
 }
 \description{
-Posterior draws of the error and missingness probabilities
+The draws are in the long format of \code{tidybayes}, with one row per draw
+and row of \code{newdata} and one column per probability.
 }
 \seealso{
 Other postprocess:
+\code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},

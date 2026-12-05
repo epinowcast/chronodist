@@ -2,7 +2,7 @@
 % Please edit documentation in R/postprocess.R
 \name{chronodist_dates}
 \alias{chronodist_dates}
-\title{Reconstruct the true dates of each individual}
+\title{Summarise the true dates of each individual}
 \usage{
 chronodist_dates(fit, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
 }
@@ -29,9 +29,7 @@ by the observation time, so an imputed date is never after it. It is
 \code{NA} if the event has not happened in any draw.
 }
 \description{
-For each posterior draw, samples each individual's true event dates and
-whether each recorded date is wrong, given the delays, error and
-missingness probabilities of that draw. This gives the same outputs as
+Summarises \code{\link[=chronodist_date_draws]{chronodist_date_draws()}}. This gives the same outputs as
 \code{chronofix}: the posterior probability that each recorded date is wrong
 and a posterior for every true date, including those that are missing or
 wrong. In a real-time fit it also gives the probability that an
@@ -39,6 +37,7 @@ unrecorded event has already happened.
 }
 \seealso{
 Other postprocess:
+\code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
 \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}},
