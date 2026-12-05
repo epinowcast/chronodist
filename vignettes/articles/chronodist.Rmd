@@ -51,7 +51,6 @@ You will need:
 
 ```{r load}
 library(chronodist)
-library(ggplot2)
 set.seed(101)
 ```
 
@@ -174,7 +173,9 @@ All R-hat values are close to one, so the chains agree.
 
 # Delays {#delay-estimates}
 
-`chronodist_delay_draws()` converts the delay parameters to the mean and standard deviation of each delay.
+`chronodist_delay_draws()` gives draws of each delay's parameters, mean and standard deviation.
+They are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
+The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
 
 ```{r delay-draws}
 draws <- chronodist_delay_draws(fit)
@@ -183,47 +184,25 @@ summarise_draws_by(draws, by = "delay")
 
 These are the means and standard deviations of the continuous delays, before daily censoring.
 
-Figure \@ref(fig:delay-plot) compares the posterior of each mean with the value used to simulate the data.
+`plot_chronodist_delays()` plots each delay's density with a credible interval.
+Figure \@ref(fig:delay-plot) compares them with the delays used to simulate the data.
 
-```{r delay-plot, fig.cap = "Posterior of the mean of each delay. The dashed lines show the values used to simulate the data.", fig.width = 8, fig.height = 3}
-ggplot(draws) +
-  geom_density(aes(x = mean), fill = "grey80") +
-  geom_vline(data = truth, aes(xintercept = mean), linetype = "dashed") +
-  facet_wrap(vars(delay), scales = "free") +
-  labs(x = "Mean delay (days)", y = "Density") +
-  theme_bw()
+```{r delay-plot, fig.cap = "Posterior density of each delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data.", fig.width = 8, fig.height = 3}
+plot_chronodist_delays(draws, truth = truth)
 ```
 
-Two of the three posteriors cover the simulated mean, while the onset to report mean is a little low in this simulation.
+Where the model recovers a delay, its dashed line lies within the interval.
 
 `chronodist_prob_draws()` gives draws of the error and missingness probabilities.
+`plot_chronodist_probs()` shows their 50% and 90% credible intervals.
 Figure \@ref(fig:prob-plot) compares them with the values used to simulate the data.
 
-```{r prob-plot, fig.cap = "Posterior of the probability that a recorded date is wrong and that a date is missing. The dashed lines show the values used to simulate the data.", fig.width = 8, fig.height = 3}
+```{r prob-plot, fig.cap = "Posterior median and 50% and 90% credible intervals of the probability that a recorded date is wrong and that a date is missing. The crosses show the values used to simulate the data.", fig.width = 6, fig.height = 2.5}
 probs <- chronodist_prob_draws(fit)
-probs <- unique(probs[c(".draw", "perror", "pmiss")])
-probs_long <- data.frame(
-  parameter = rep(
-    c("Error probability", "Missingness probability"),
-    each = nrow(probs)
-  ),
-  value = c(probs$perror, probs$pmiss),
-  stringsAsFactors = FALSE
-)
-prob_truth <- data.frame(
-  parameter = c("Error probability", "Missingness probability"),
-  value = c(0.05, 0.2),
-  stringsAsFactors = FALSE
-)
-ggplot(probs_long) +
-  geom_density(aes(x = value), fill = "grey80") +
-  geom_vline(data = prob_truth, aes(xintercept = value), linetype = "dashed") +
-  facet_wrap(vars(parameter), scales = "free") +
-  labs(x = "Probability", y = "Density") +
-  theme_bw()
+plot_chronodist_probs(probs, truth = c(perror = 0.05, pmiss = 0.2))
 ```
 
-Both posteriors cover the simulated values.
+Where the model recovers a probability, its cross lies within the interval.
 
 # Correct the dates {#dates}
 
@@ -255,6 +234,13 @@ table(simulated = check$error, flagged = check$p_error >= 0.5)
 
 Most simulated errors are flagged and few correct dates are.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.
+
+`plot_chronodist_dates()` plots recorded against estimated dates for each person.
+Figure \@ref(fig:dates-plot) shows people with a flagged, imputed or not yet happened date first.
+
+```{r dates-plot, fig.cap = "Recorded (open circles) and estimated (filled points) dates, with 95% intervals, for 30 people. Arrows join recorded dates flagged as errors to their estimates. The dashed line is the observation time.", fig.width = 8, fig.height = 7}
+plot_chronodist_dates(dates, n = 30, obs_time = as.Date("2025-03-01"))
+```
 
 `chronodist_linelist()` returns a corrected line list with one row per person.
 Recorded dates that are highly likely errors are replaced by the most likely true date.

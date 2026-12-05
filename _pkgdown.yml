@@ -59,6 +59,10 @@ reference:
   contents:
   - has_concept("simulate")
 - title: Post-processing
-  desc: Delay estimates, corrected dates and the corrected line list
+  desc: Posterior draws in tidybayes format, corrected dates and the corrected line list
   contents:
   - has_concept("postprocess")
+- title: Plotting
+  desc: Plots of the delays, probabilities and corrected dates
+  contents:
+  - has_concept("plot")
