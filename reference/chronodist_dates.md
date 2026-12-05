@@ -24,7 +24,10 @@ chronodist_dates(fit, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
 - data:
 
   The `epidist_chronodist_model` the model was fitted to, with one row
-  per individual.
+  per individual. `fit$data` is aggregated to unique patterns, so pass
+  the data from
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+  instead.
 
 - ndraws:
 
