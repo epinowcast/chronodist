@@ -57,6 +57,7 @@ if (pkg == "chronodist") {
   data <- as_epidist_chronodist_model(
     ebola, cd_delays(),
     pathway = "pathway", max_delay = env_int("CD_MAXDELAY", 200L),
+    date_min = min(do.call(c, lapply(ebola[events], min, na.rm = TRUE))) - 15,
     id = "row_id"
   )
   fit <- cd_fit_timed(data, 1L, warmup = warmup, sampling = sampling, seed)

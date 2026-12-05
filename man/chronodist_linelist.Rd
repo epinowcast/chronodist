@@ -64,7 +64,7 @@ fit <- epidist::epidist(
   chains = 2, cores = 2, refresh = 0
 )
 head(chronodist_linelist(fit, data, m = 5))
-chronodist_linelist(fit, data, summary = "mode")
+chronodist_linelist(fit, data, summary = "best")
 }
 }
 \seealso{

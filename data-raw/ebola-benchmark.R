@@ -51,6 +51,9 @@ seed <- 20161208
 
 ebola <- sample_cases(readRDS(file.path(cache, "ebola-linelist.rds")), n)
 saveRDS(ebola, file.path(cache, "bench-sample.rds"))
+# Wrong dates and onsets can fall from 15 days before the earliest recorded
+# date, chronofix's date buffer.
+date_min <- min(do.call(c, lapply(ebola[events], min, na.rm = TRUE))) - 15
 suffix <- if (max_delay == 200L) "" else paste0("-D", max_delay)
 cd_file <- file.path(cache, paste0("bench-chronodist", suffix, tag, ".rds"))
 cf_file <- file.path(cache, paste0("bench-chronofix", tag, ".rds"))
@@ -62,7 +65,7 @@ if (which %in% c("all", "chronodist")) {
   data <- as_epidist_chronodist_model(
     ebola, cd_delays(),
     pathway = "pathway", max_delay = max_delay,
-    id = "row_id"
+    date_min = date_min, id = "row_id"
   )
   fit <- cd_fit_timed(data, chains, warmup = warmup, sampling = draws, seed)
   saveRDS(fit, cd_file)
@@ -76,7 +79,7 @@ if (which %in% c("all", "curve")) {
   data <- as_epidist_chronodist_model(
     ebola, cd_delays(),
     pathway = "pathway", max_delay = max_delay,
-    id = "row_id", primary = "curve"
+    date_min = date_min, id = "row_id", primary = "curve"
   )
   fit <- cd_fit_timed(data, chains, warmup = warmup, sampling = draws, seed)
   saveRDS(fit, curve_file)

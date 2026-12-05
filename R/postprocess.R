@@ -561,7 +561,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(chronodist_linelist(fit, data, m = 5))
-#' chronodist_linelist(fit, data, summary = "mode")
+#' chronodist_linelist(fit, data, summary = "best")
 #' }
 #' @export
 chronodist_linelist <- function(fit, data, m = 10,
