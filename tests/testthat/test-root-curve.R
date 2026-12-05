@@ -208,3 +208,37 @@ test_that("date draws drop the rows of the root window", {
   expect_s3_class(kept, "epidist_chronodist_model")
   expect_identical(.cd_drop_window_rows(data), data)
 })
+
+test_that("the default root curve fits a short window", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-01")),
+    report = as.Date(c("2025-01-02", "2025-01-03"))
+  )
+  data <- as_epidist_chronodist_model(ll, delays, max_delay = 3)
+  W <- attr(data, "cd_W")
+  expect_lt(W, 10L)
+  sdata <- suppressMessages(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    fn = brms::make_standata
+  ))
+  # The basis takes one function per day of the window, less the
+  # intercept and the linear term.
+  expect_identical(ncol(sdata$Zs_lroot_1_1), W - 2L)
+})
+
+test_that("a window too short for a smooth falls back to the flat prior", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-01")
+  )
+  expect_message(
+    as_epidist_chronodist_model(ll, delays, max_delay = 1),
+    "flat"
+  )
+  data <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, max_delay = 1)
+  )
+  expect_identical(attr(data, "primary"), "uniform")
+})
