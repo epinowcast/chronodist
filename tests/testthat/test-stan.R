@@ -1024,3 +1024,92 @@ test_that("the Stan normaliser matches R", {
     }
   }
 })
+
+# Dates of onset, report, hosp and death in the order of the toy tree.
+toy_dates <- function(st, x) {
+  return(x[match(st$events, c("onset", "report", "hosp", "death"))])
+}
+
+test_that("the closed-form Stan likelihood is floored like the grid", {
+  # A report before onset with no chance of error has zero likelihood. The
+  # grid floors its messages at 1e-300, so the closed form is floored too.
+  st <- toy_structure()$st
+  D <- 6L
+  pars <- toy_pars(D, n = 1)
+  pars$perror <- 0
+  dates <- toy_dates(st, c(5L, 0L, NA, NA))
+  ll <- stan_closed(toy_fns(), dates, 1L, 12L, 0L, 1L, pars, st, D, 20L)
+  expect_true(is.finite(ll))
+  expect_lt(ll, -600)
+})
+
+test_that("closed-form messages are not negative when a CDF rounds above 1", {
+  fns <- toy_fns()
+  # Two unrecorded events, h above leaf x, each certain to be recorded had
+  # it happened. Their CDFs round just above 1, so the terms
+  # `B F + C (1 - F)` and `F_h - F_hx` cancel to slightly below zero.
+  up <- 1 + 4 * .Machine$double.eps
+  cf <- rbind(c(0, 0), c(0, 0), c(1, 1))
+  cdf <- c(0.5, up, up)
+  msg <- fns$chronodist_leaf_at(
+    0L, 1L, c(-100000L, -100000L), c(0L, 0L), cf, c(0.5, 0.5, 0), cdf,
+    3L, 1L
+  )
+  expect_gte(msg, 0)
+  cf[2, 1] <- 0.2
+  msg <- fns$chronodist_path_at(
+    0L, 1L, 2L, c(-100000L, -100000L), c(0L, 0L), cf, c(0.5, 0.5, 0),
+    c(0.5, 1, 1), c(0.25, 0.5, 0.25, 0, 0), c(0.25, 0.75, up, up, up), 0,
+    3L, 2L
+  )
+  expect_gte(msg, 0)
+  # In a whole likelihood the negative message gave NaN.
+  st <- toy_structure()$st
+  D <- 6L
+  pars <- toy_pars(D, n = 1)
+  pars$pmf[[1]] <- matrix(
+    c(0.30253744874351901, 0.65001099172929244, 0.047451559527188616, 0, 0, 0),
+    1
+  )
+  expect_gt(cumsum(pars$pmf[[1]][1, ])[3], 1)
+  pars$perror <- 0
+  pars$pmiss <- matrix(toy_dates(st, c(0.1, 0, 0.2, 0.3)), 1)
+  dates <- toy_dates(st, c(0L, NA, NA, NA))
+  ll <- stan_closed(fns, dates, 1L, 3L, 0L, 1L, pars, st, D, 20L)
+  expect_false(is.nan(ll))
+  expect_lt(ll, -600)
+})
+
+test_that("the growth root prior does not overflow on long runs", {
+  fns <- toy_fns()
+  # log(sum(exp(-r k))) for k from 0 to win - 1, computed stably.
+  lse <- function(r, win) {
+    lw <- -r * seq(0, win - 1)
+    return(max(lw) + log(sum(exp(lw - max(lw)))))
+  }
+  for (r in c(-0.5, -0.1, -1e-9, 1e-9, 0.05, 0.5)) {
+    for (win in c(2L, 80L, 2000L)) {
+      expect_equal(
+        fns$chronodist_root_lnorm(r, win), lse(r, win),
+        tolerance = 1e-12, label = paste(r, win)
+      )
+      expect_equal(.cd_root_lnorm(r, win), lse(r, win),
+        tolerance = 1e-12, label = paste("R", r, win)
+      )
+    }
+  }
+  # Fast decline over a long window: the root falls about 1500 days before
+  # the observation time, where exp(-rho * u) alone overflows.
+  st <- toy_structure()$st
+  D <- 6L
+  dates <- toy_dates(st, c(0L, 1L, NA, NA))
+  for (rt in c(TRUE, FALSE)) {
+    pars <- toy_pars(D, real_time = rt, growth = TRUE, n = 1)
+    pars$pgrowth <- -0.5
+    up <- .cd_upward(dates, 1L, 1500L, 1500L, 2000L, pars, st, D, 20L)
+    expected <- up$loglik + up$lnorm
+    expect_true(is.finite(expected))
+    ll <- stan_closed(fns, dates, 1L, 1500L, 1500L, 2000L, pars, st, D, 20L)
+    expect_equal(ll, expected, tolerance = 1e-10, label = rt)
+  }
+})
