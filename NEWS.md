@@ -1,4 +1,4 @@
-# chronodist (development version)
+# chronodist 0.0.0.9000
 
 - This is the first version of `chronodist`.
   It extends the line list date correction model of `chronofix` as an `epidist` model type fitted with `brms`.
