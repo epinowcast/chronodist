@@ -116,27 +116,11 @@ summarise_draws_by(
 2    1    pmiss 0.21631850 0.18494559 0.21624865 0.2483911
 ```
 
-`chronodist_dates()` gives each recorded date’s probability of being
-wrong, and `chronodist_linelist()` turns this into a corrected line
-list.
+`chronodist_linelist()` returns imputed line lists, each a joint
+posterior draw of the true dates.
 
 ``` r
-dates <- chronodist_dates(fit, data)
-head(chronodist_linelist(dates))
-   id   pathway      onset   onset_status     report   report_status       hosp
-1   1 community 2025-02-19 Possible error 2025-02-21 Imputed missing       <NA>
-3   2  hospital 2025-02-14        Correct 2025-02-16 Imputed missing 2025-02-20
-7   3  hospital 2025-02-04        Correct 2025-02-08         Correct 2025-02-14
-11  4  hospital 2025-01-10        Correct 2025-01-12         Correct 2025-01-14
-15  5  hospital 2025-02-22        Correct 2025-02-24         Correct 2025-02-24
-19  6 community 2025-01-11 Possible error 2025-01-13 Imputed missing       <NA>
-       hosp_status      death        death_status
-1             <NA>       <NA>                <NA>
-3          Correct 2025-03-01             Correct
-7          Correct 2025-02-22             Correct
-11         Correct 2025-01-19     Imputed missing
-15 Imputed missing 2025-03-01 Highly likely error
-19            <NA>       <NA>                <NA>
+head(chronodist_linelist(fit, data, m = 10))
 ```
 
 The [getting started

@@ -2,23 +2,50 @@
 % Please edit documentation in R/postprocess.R
 \name{chronodist_linelist}
 \alias{chronodist_linelist}
-\title{A corrected line list}
+\title{Imputed line lists}
 \usage{
-chronodist_linelist(dates)
+chronodist_linelist(fit, data, m = 10, summary = c("none", "mode"), ...)
 }
 \arguments{
-\item{dates}{Output of \code{\link[=chronodist_dates]{chronodist_dates()}}.}
+\item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
+\code{epidist_chronodist_model}.}
+
+\item{data}{The \code{epidist_chronodist_model} the model was fitted to, with
+one row per individual.}
+
+\item{m}{Number of imputations, each from a different posterior draw.
+If the fit has fewer draws, it warns and uses all of them.}
+
+\item{summary}{\code{"none"}, the default, for \code{m} imputed line lists, or
+\code{"mode"} for a single best guess.}
+
+\item{...}{With \code{summary = "mode"}, passed to \code{\link[=chronodist_dates]{chronodist_dates()}}, for
+example \code{ndraws}.}
 }
 \value{
-A data frame with one row per individual and, for each event, the
-corrected date and its status.
+By default a data frame in long format with one row per
+imputation and person. Columns are \code{.imputation}, \code{.chain},
+\code{.iteration}, \code{.draw}, \code{id}, \code{pathway} and one date column per event.
+With \code{summary = "mode"} a data frame with one row per person and, for
+each event, the corrected date and its status.
 }
 \description{
-Turns \code{\link[=chronodist_dates]{chronodist_dates()}} output into a line list with one row per
-individual, in the style of \code{chronofix_linelist()}. Recorded dates are kept
-unless they are highly likely errors, in which case the most likely true
-date replaces them. Missing dates are imputed with the most likely true
-date when the event has probably happened.
+There is no single corrected line list, only a posterior over the true
+dates. Each imputed line list is one joint posterior draw of every
+person's true dates, so the delays within a person are consistent.
+Run the analysis on each
+imputation and pool the results, for example with Rubin's rules as in
+\code{mice::pool()}.
+}
+\details{
+In a real-time fit an unrecorded event that has not happened by the
+observation time in a draw stays \code{NA} in that imputation.
+
+\code{summary = "mode"} instead returns a single best guess in the style of
+\code{chronofix_linelist()}. Recorded dates are kept unless they are highly
+likely errors, in which case the most likely true date replaces them.
+Missing dates are imputed with the most likely true date when the event
+has probably happened. This understates the uncertainty, so it warns.
 }
 \seealso{
 Other postprocess:

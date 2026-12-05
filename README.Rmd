@@ -94,11 +94,10 @@ summarise_draws_by(
 )[1:2, ]
 ```
 
-`chronodist_dates()` gives each recorded date's probability of being wrong, and `chronodist_linelist()` turns this into a corrected line list.
+`chronodist_linelist()` returns imputed line lists, each a joint posterior draw of the true dates.
 
 ```{r example-dates}
-dates <- chronodist_dates(fit, data)
-head(chronodist_linelist(dates))
+head(chronodist_linelist(fit, data, m = 10))
 ```
 
 The [getting started vignette](https://samabbott.co.uk/chronodist/articles/chronodist.html) builds this step by step and checks the flagged dates against the simulated errors.
