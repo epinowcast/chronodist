@@ -405,6 +405,116 @@ real chronodist_entry_lnorm(array[] vector pmf, array[] int parent,
 }
 
 /**
+  * Probability of entry with no date recorded
+  *
+  * The upward pass of the likelihood with every date unrecorded, on days
+  * before the observation time rather than on calendar days. h[e, x + 1]
+  * is the probability that nothing at or below event e is recorded, and
+  * that the entry event has happened if it is there, given that e falls x
+  * days before the observation time. A happened event is unrecorded with
+  * probability pmiss. After the observation time nothing below e has
+  * happened, so h is 0 there if the entry event is at or below e and 1
+  * otherwise. Past depth * (D - 1) days every event has happened and h at
+  * the root no longer changes.
+  *
+  * @param pmf Daily pmf of each delay over 0 to D - 1 days.
+  * @param parent,pdelay,order The pathway's parent event, delay into each
+  *   event and topological order.
+  * @param entry Entry event, 0 for the root.
+  * @param depth Depth of the pathway's tree.
+  * @param win Number of days the root event can fall on, ending at the
+  *   observation time.
+  * @param pgrowth,growth Growth rate of the root prior, and whether to use
+  *   it rather than a flat prior.
+  * @param pmiss Missingness probability of each event.
+  * @param D Maximum delay.
+  * @return The probability, averaged over the root prior.
+  * @ingroup chronodist
+  */
+real chronodist_none_recorded(array[] vector pmf, array[] int parent,
+                              array[] int pdelay, array[] int order,
+                              int entry, int depth, int win, real pgrowth,
+                              int growth, vector pmiss, int D) {
+  int E = size(parent);
+  int L = min(win, depth * (D - 1) + 1);
+  array[E] vector[L] h;
+  vector[E] after;
+  for (e in 1:E) {
+    h[e] = rep_vector(pmiss[e], L);
+    after[e] = e != entry;
+  }
+  for (i in 1:E) {
+    int e = order[E - i + 1];
+    if (e == 0 || parent[e] == 0) {
+      continue;
+    }
+    vector[D] pk = pmf[pdelay[e]];
+    vector[D] ck = cumulative_sum(pk);
+    vector[L] msg;
+    for (x in 0:(L - 1)) {
+      int m = min(x, D - 1);
+      msg[x + 1] = dot_product(
+        pk[1:(m + 1)], reverse(h[e][(x - m + 1):(x + 1)])
+      ) + after[e] * (1 - ck[m + 1]);
+    }
+    h[parent[e]] = h[parent[e]] .* msg;
+    after[parent[e]] *= after[e];
+  }
+  int r = order[1];
+  real lnorm = growth ? chronodist_root_lnorm(pgrowth, win) : log(win);
+  real total = 0;
+  real w_sum = 0;
+  for (u in 0:(L - 1)) {
+    real w = exp((growth ? -pgrowth * u : 0) - lnorm);
+    total += w * h[r][u + 1];
+    w_sum += w;
+  }
+  // The root's h is constant beyond the last day computed.
+  return total + (1 - w_sum) * h[r][L];
+}
+
+/**
+  * Log probability that an individual is in the line list
+  *
+  * In real time an individual is in the line list only if their entry
+  * event has happened by the observation time and at least one of their
+  * dates is recorded. Its probability is that of entry, from
+  * chronodist_entry_lnorm(), less that of entry with nothing recorded, from
+  * chronodist_none_recorded(). Outside real time unrecorded dates are
+  * missing at random and only entry is conditioned on. The same for every
+  * individual sharing parameters and a pathway.
+  *
+  * @param pmf Daily pmf of each delay over 0 to D - 1 days.
+  * @param parent,pdelay,order The pathway's parent event, delay into each
+  *   event and topological order.
+  * @param entry Entry event, 0 for the root.
+  * @param depth Depth of the pathway's tree.
+  * @param win Number of days the root event can fall on, ending at the
+  *   observation time.
+  * @param pgrowth,growth Growth rate of the root prior, and whether to use
+  *   it rather than a flat prior.
+  * @param pmiss Missingness probability of each event, negative outside
+  *   real time.
+  * @param D Maximum delay.
+  * @return The log probability.
+  * @ingroup chronodist
+  */
+real chronodist_cond_lnorm(array[] vector pmf, array[] int parent,
+                           array[] int pdelay, array[] int order, int entry,
+                           int depth, int win, real pgrowth, int growth,
+                           vector pmiss, int D) {
+  real lentry = chronodist_entry_lnorm(
+    pmf, parent, pdelay, entry, depth, win, pgrowth, growth, D
+  );
+  if (pmiss[1] < 0) {
+    return lentry;
+  }
+  return log_diff_exp(lentry, log(chronodist_none_recorded(
+    pmf, parent, pdelay, order, entry, depth, win, pgrowth, growth, pmiss, D
+  )));
+}
+
+/**
   * Convolve a belief over a child's date into its parent's date
   *
   * One dot product per day. This follows convolve_with_rev_pmf() in

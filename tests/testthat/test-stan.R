@@ -67,7 +67,7 @@ test_that("the Stan likelihood matches the R likelihood", {
         rows(toy$st$order),
         toy$st$depth, D, log(nerr), 0L
       )
-      expect_equal(ll_stan, up$loglik,
+      expect_equal(ll_stan, up$loglik + up$lnorm,
         tolerance = 1e-6,
         label = paste(case, rt)
       )
@@ -265,7 +265,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
         rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
         st$depth, D, log(nerr), 0L
       )
-      expect_equal(ll_stan, up$loglik,
+      expect_equal(ll_stan, up$loglik + up$lnorm,
         tolerance = 1e-6,
         label = paste(case, growth)
       )
@@ -302,7 +302,9 @@ test_that("the Stan likelihood matches R with per-event missingness", {
       rows(toy$st$order),
       toy$st$depth, D, log(nerr), 0L
     )
-    expect_equal(ll_stan, up$loglik, tolerance = 1e-6, label = case)
+    expect_equal(ll_stan, up$loglik + up$lnorm,
+      tolerance = 1e-6, label = case
+    )
   }
 })
 
@@ -322,10 +324,10 @@ test_that("the Stan likelihood matches R with an entry event", {
     pars <- toy_pars(D, n = 1, growth = growth)
     pg <- if (growth) pars$pgrowth else 0
     for (entry in match(c("hosp", "report", "death"), toy$st$events)) {
-      lnorm <- fns$chronodist_entry_lnorm(
+      lnorm <- fns$chronodist_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
-        toy$st$pdelay[1, ], entry, toy$st$depth[1], win, pg,
-        as.integer(growth), D
+        toy$st$pdelay[1, ], toy$st$order[1, ], entry, toy$st$depth[1], win,
+        pg, as.integer(growth), rep(pars$pmiss, 4), D
       )
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
@@ -580,8 +582,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
       x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr,
       entry = entry
     )
-    expected <- up$loglik[1] +
-      .cd_entry_lnorm(pars, 1L, entry, st, D, win)[1]
+    expected <- up$loglik[1] + up$lnorm[1]
     ll_stan <- stan_closed(
       fns, x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr, entry
     )
@@ -601,7 +602,8 @@ test_that("the closed-form Stan likelihood resolves the grid mismatch", {
   for (rt in c(TRUE, FALSE)) {
     pars <- toy_pars(D, real_time = rt, n = 1)
     for (tobs in c(8L, 13L, 16L)) {
-      bf <- brute_loglik(dates, 1L, tobs, 0L, 1L, pars, st, D, 20L)
+      bf <- brute_loglik(dates, 1L, tobs, 0L, 1L, pars, st, D, 20L) +
+        brute_cond_lnorm(1L, 0L, pars, st, D, 1L)
       ll_stan <- stan_closed(fns, dates, 1L, tobs, 0L, 1L, pars, st, D, 20L)
       expect_equal(ll_stan, bf, tolerance = 1e-8, label = paste(rt, tobs))
     }
@@ -649,13 +651,50 @@ test_that("the closed-form Stan likelihood covers one and three children", {
             ll_stan <- stan_closed(
               fns, dates, 1L, tobs, tobs, 9L, pars, st, D, nerr
             )
-            expect_equal(ll_stan, up$loglik[1],
+            expect_equal(ll_stan, up$loglik[1] + up$lnorm[1],
               tolerance = 1e-8,
               label = paste(toString(dates), rt, growth, tobs)
             )
           }
         }
       }
+    }
+  }
+})
+
+test_that("the Stan normaliser matches R", {
+  fns <- toy_fns()
+  set.seed(20)
+  deep <- .delay_structure(chronodist_delays(
+    from = c("onset", "onset", "hosp", "icu"),
+    to = c("report", "hosp", "icu", "death")
+  ))
+  for (st in list(toy_structure()$st, deep)) {
+    n_e <- length(st$events)
+    for (i in 1:30) {
+      D <- sample(c(3L, 5L), 1)
+      rt <- stats::runif(1) < 0.8
+      growth <- stats::runif(1) < 0.5
+      pars <- random_pars(D, rt, growth, stats::runif(1) < 0.5, n_e)
+      pars$pmf <- c(pars$pmf, pars$pmf)[seq_len(max(st$pdelay))]
+      win <- sample(c(1L, 4L, 9L, 30L), 1)
+      entry <- if (rt) sample(c(0L, seq_len(n_e)), 1) else 0L
+      pm <- if (!rt) {
+        rep(-1, n_e)
+      } else if (is.matrix(pars$pmiss)) {
+        pars$pmiss[1, ]
+      } else {
+        rep(pars$pmiss[1], n_e)
+      }
+      lnorm <- fns$chronodist_cond_lnorm(
+        lapply(pars$pmf, function(m) m[1, ]), st$parent[1, ],
+        st$pdelay[1, ], st$order[1, ], entry, st$depth[1], win,
+        if (growth) pars$pgrowth[1] else 0, as.integer(growth), pm, D
+      )
+      expect_equal(
+        lnorm, .cd_cond_lnorm(pars, 1L, entry, st, D, win)[1],
+        tolerance = 1e-10, label = paste(n_e, i)
+      )
     }
   }
 })

@@ -331,10 +331,12 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #' A vectorised lpmf. Each delay's daily pmf and CDF are built with
 #' `primarycensored` once per stratum of rows sharing their distributional
 #' parameters, along with the pmf and CDF of each pair of delays in sequence
-#' that the closed form needs. Every row's recorded dates are passed to
-#' `chronodist_closed_ll()` where its pathway allows, and to the grid
-#' likelihood `chronodist_ll()` otherwise, and weighted by how many
-#' individuals share them.
+#' that the closed form needs. So is the log probability of being in the
+#' line list for each pathway, `chronodist_cond_lnorm()`, which does not
+#' depend on a row's dates or observation time. Every row's recorded dates
+#' are passed to `chronodist_closed_ll()` where its pathway allows, and to
+#' the grid likelihood `chronodist_ll()` otherwise, less that log
+#' probability, and weighted by how many individuals share them.
 #' @param data An `epidist_chronodist_model`.
 #' @return Stan code as a string.
 #' @keywords internal
@@ -366,6 +368,24 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     ))
   }, character(1))
   dates <- paste0("d", seq_len(n_e))
+  # Outside real time there is no entry event and the recorded pattern is
+  # missing at random, so the likelihood is not normalised.
+  real_time <- length(spec$pmiss) > 0
+  lnorm_code <- c(
+    "  for (s in 1:S) {",
+    "    int i = srow[s];",
+    sprintf("    vector[%d] pm = %s;", n_e, .cd_stan_pmiss(spec$pmiss, n_e)),
+    "    for (h in 1:G) {",
+    sprintf(
+      paste(
+        "      lnorm[s, h] = chronodist_cond_lnorm(pmf[s], parent[h],",
+        "pdelay[h], order[h], entry, depth[h], win[i], %s, %d, pm, D);"
+      ),
+      if (growth) "pgrowth[i]" else "0", as.integer(growth)
+    ),
+    "    }",
+    "  }"
+  )
   return(paste(
     c(
       sprintf(
@@ -420,20 +440,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  }",
       "  int G = size(depth);",
       "  array[S, G] real lnorm = rep_array(0, S, G);",
-      "  if (entry > 0) {",
-      "    for (s in 1:S) {",
-      "      int i = srow[s];",
-      "      for (h in 1:G) {",
-      sprintf(
-        paste(
-          "        lnorm[s, h] = chronodist_entry_lnorm(pmf[s], parent[h],",
-          "pdelay[h], entry, depth[h], win[i], %s, %d, D);"
-        ),
-        if (growth) "pgrowth[i]" else "0", as.integer(growth)
-      ),
-      "      }",
-      "    }",
-      "  }",
+      if (real_time) lnorm_code,
       "  real tgt = 0;",
       "  for (i in 1:size(y)) {",
       sprintf(
