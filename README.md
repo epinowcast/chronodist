@@ -344,6 +344,8 @@ All contributions to this project are gratefully acknowledged using the
 following the [allcontributors](https://allcontributors.org)
 specification. Contributions of any kind are welcome!
 
+<a href="https://github.com/seabbs/chronodist/commits?author=seabbs">seabbs</a>
+
 <!-- markdownlint-enable -->
 
 <!-- prettier-ignore-end -->
