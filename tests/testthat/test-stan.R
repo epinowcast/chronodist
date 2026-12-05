@@ -90,7 +90,9 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), 0L, numeric(0)
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), 0L,
+    rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
+    .cd_pairs(toy$st)$closed, numeric(0)
   )
   # two rows with weights 1 and 2 give three times one individual
   up$loglik <- 3 * up$loglik
@@ -108,7 +110,9 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), entry, numeric(0)
+    rows(toy$st$order), toy$st$depth, 1L, D, log(30), entry,
+    rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
+    .cd_pairs(toy$st)$closed, numeric(0)
   )
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })
@@ -147,7 +151,9 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
     1L, mu, sigma, Q, pars$perror, pars$pmiss,
     1L, 10L, 0L, 1L, dates[1], dates[2], 1L, 1,
     rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
-    st$depth, 1L, D, log(30), 0L, numeric(0)
+    st$depth, 1L, D, log(30), 0L,
+    rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
+    .cd_pairs(st)$closed, numeric(0)
   )
   expect_equal(lp, up$loglik, tolerance = 1e-6)
 })
@@ -179,7 +185,9 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order), toy$st$depth, 1L, D,
-      log(attr(data, "n_err_days")), .cd_entry_index(data), numeric(0)
+      log(attr(data, "n_err_days")), .cd_entry_index(data),
+      rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
+      .cd_pairs(toy$st)$closed, numeric(0)
     )
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(entry))
   }
@@ -425,7 +433,9 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
     2L, mu[1], shape[1], mu[2], shape[2], mu[3], shape[3], mu[4], shape[4],
     pars$perror, pars$pmiss, g, tobs, 0L, 1L, sd[1], sd[2], sd[3], sd[4],
     1L, 1, rows(st$active), rows(st$parent), rows(st$pdelay),
-    rows(st$order), st$depth, 1L, D, log(nerr), 0L, numeric(0)
+    rows(st$order), st$depth, 1L, D, log(nerr), 0L,
+    rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
+    .cd_pairs(st)$closed, numeric(0)
   )
   expect_true(is.finite(lp))
   expect_equal(lp, up$loglik, tolerance = 1e-6)
@@ -481,6 +491,98 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
         ))
       }, numeric(1))
       expect_true(all(is.finite(ll_stan)), label = paste(toString(p), rt))
+    }
+  }
+})
+
+test_that("the closed-form Stan likelihood matches R on random cases", {
+  toy <- toy_structure()
+  st <- toy$st
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  pp <- .cd_pairs(st)
+  nerr <- 20L
+  set.seed(26)
+  for (D in c(4L, 7L)) {
+    fns <- stan_fns(as_epidist_chronodist_model(ll, toy$delays, max_delay = D))
+    for (i in 1:60) {
+      rt <- stats::runif(1) < 0.6
+      growth <- stats::runif(1) < 0.5
+      pars <- random_pars(D, rt, growth, stats::runif(1) < 0.5, 4)
+      x <- random_case(st, D)
+      win <- sample(c(1L, 9L, 20L), 1)
+      entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
+      tref <- x$tobs - sample(0:3, 1)
+      up <- .cd_upward(
+        x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr,
+        entry = entry
+      )
+      expected <- up$loglik[1] +
+        .cd_entry_lnorm(pars, 1L, entry, st, D, win)[1]
+      pmf <- lapply(pars$pmf, function(m) m[1, ])
+      pc <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+        return(as.vector(.cd_conv_pmf(
+          pars$pmf[[pp$pairs[p, 1]]][1, , drop = FALSE],
+          pars$pmf[[pp$pairs[p, 2]]][1, , drop = FALSE]
+        )))
+      })
+      pm <- if (!rt) {
+        rep(-1, 4)
+      } else if (is.matrix(pars$pmiss)) {
+        pars$pmiss[1, ]
+      } else {
+        rep(pars$pmiss[1], 4)
+      }
+      sd <- x$dates
+      sd[is.na(sd)] <- -100000L
+      ll_stan <- fns$chronodist_closed_ll(
+        sd, 1L, x$tobs, tref, win, pmf, lapply(pmf, cumsum), pc,
+        lapply(pc, cumsum), pars$perror[1], pm,
+        if (growth) pars$pgrowth[1] else 0, as.integer(growth),
+        rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
+        st$depth, rows(pp$index), D, log(nerr), entry
+      )
+      expect_equal(ll_stan, expected,
+        tolerance = 1e-8,
+        label = paste("case", D, i)
+      )
+    }
+  }
+})
+
+test_that("the closed-form Stan likelihood resolves the grid mismatch", {
+  # The reproduction of the Stan and R grid mismatch: only death recorded,
+  # with late observation times and in a retrospective fit.
+  toy <- toy_structure()
+  st <- toy$st
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  fns <- stan_fns(as_epidist_chronodist_model(ll, toy$delays, max_delay = D))
+  pp <- .cd_pairs(st)
+  ev <- c("onset", "report", "hosp", "death")
+  dates <- c(NA, NA, NA, 0L)[match(st$events, ev)]
+  sd <- dates
+  sd[is.na(sd)] <- -100000L
+  for (rt in c(TRUE, FALSE)) {
+    pars <- toy_pars(D, real_time = rt, n = 1)
+    pmf <- lapply(pars$pmf, function(m) m[1, ])
+    pc <- list(as.vector(.cd_conv_pmf(
+      pars$pmf[[pp$pairs[1, 1]]], pars$pmf[[pp$pairs[1, 2]]]
+    )))
+    for (tobs in c(8L, 13L, 16L)) {
+      bf <- brute_loglik(dates, 1L, tobs, 0L, 1L, pars, st, D, 20L)
+      ll_stan <- fns$chronodist_closed_ll(
+        sd, 1L, tobs, 0L, 1L, pmf, lapply(pmf, cumsum), pc,
+        lapply(pc, cumsum), pars$perror, rep(if (rt) pars$pmiss else -1, 4),
+        0, 0L, rows(st$active), rows(st$parent), rows(st$pdelay),
+        rows(st$order), st$depth, rows(pp$index), D, log(20), 0L
+      )
+      expect_equal(ll_stan, bf, tolerance = 1e-8, label = paste(rt, tobs))
     }
   }
 })

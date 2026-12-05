@@ -1,34 +1,3 @@
-# Random individuals on the toy tree: each date recorded with probability
-# 0.7, near onset and in delay order, then shuffled a little so some are
-# implausible.
-random_case <- function(st, D) {
-  ev <- c("onset", "report", "hosp", "death")
-  onset <- 0L
-  hosp <- onset + sample.int(D, 1) - 1L
-  true <- c(
-    onset, onset + sample.int(D, 1) - 1L, hosp, hosp + sample.int(D, 1) - 1L
-  )
-  wrong <- stats::runif(4) < 0.2
-  true[wrong] <- true[wrong] + sample(-3:3, sum(wrong), replace = TRUE)
-  dates <- ifelse(stats::runif(4) < 0.7, true, NA_integer_)
-  if (all(is.na(dates))) dates[sample.int(4, 1)] <- true[1]
-  dates <- as.integer(dates - min(dates, na.rm = TRUE))
-  tobs <- max(dates, na.rm = TRUE) + sample(0:(3 * D), 1)
-  return(list(dates = dates[match(st$events, ev)], tobs = tobs))
-}
-
-random_pars <- function(D, real_time, growth, per_event, n_e) {
-  pars <- toy_pars(D, real_time = real_time, growth = growth)
-  pars$pmf <- lapply(pars$pmf, function(m) {
-    p <- m * matrix(stats::runif(length(m), 0.5, 1.5), nrow(m))
-    return(p / rowSums(p))
-  })
-  if (real_time && per_event) {
-    pars$pmiss <- matrix(stats::runif(2 * n_e, 0.05, 0.6), 2, n_e)
-  }
-  return(pars)
-}
-
 test_that("the closed form matches the grid likelihood on random cases", {
   toy <- toy_structure()
   st <- toy$st
