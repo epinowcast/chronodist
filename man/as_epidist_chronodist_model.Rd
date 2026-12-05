@@ -7,7 +7,6 @@
 as_epidist_chronodist_model(
   data,
   delays,
-  type = c("real_time", "retrospective"),
   pathway = NULL,
   obs_time = NULL,
   date_min = NULL,
@@ -23,34 +22,32 @@ as_epidist_chronodist_model(
 
 \item{delays}{A \code{\link[=chronodist_delays]{chronodist_delays()}} object.}
 
-\item{type}{The observation model. \code{"real_time"} (the default) for a line
-list extracted during an outbreak, in which unrecorded events may not
-have happened yet. \code{"retrospective"} for a line list in which every
-event has happened, so unrecorded dates are missing at random. See
-Details.}
-
 \item{pathway}{Optional name of a column giving each individual's
 pathway. Its values must match the pathways in \code{delays}. The pathway is
 assumed known. In real time this means a pathway must not encode an
 outcome that has not happened yet. The column is kept, so it can also be
 used in formulas.}
 
-\item{obs_time}{The date the line list was extracted. Defaults to the
-latest recorded date. In real time it truncates every event.}
+\item{obs_time}{The date the line list was extracted, or the name of a
+column of per-row extraction dates. It truncates every event and adds
+\code{pmiss}. \code{NULL} (the default) for no truncation, with unrecorded dates
+missing at random. See Details.}
 
 \item{date_min}{The earliest date an erroneous date can take. Defaults to
 the earliest recorded date. Erroneous dates are uniform over
-\code{date_min} to \code{obs_time}.}
+\code{date_min} to the latest \code{obs_time}, or to the latest recorded date
+when \code{obs_time} is \code{NULL}.}
 
 \item{max_delay}{Maximum length of every delay in days. Delays are
 truncated to \code{0} to \code{max_delay - 1} days.}
 
 \item{pmiss_by_event}{Logical. Whether each event has its own missingness
-probability rather than one shared by every event. Real time only.}
+probability rather than one shared by every event. Needs \code{obs_time}.}
 
 \item{entry}{Optional name of the event that puts an individual in the line
 list. It must be in every pathway. \code{NULL} (the default) or the root
-event means the line list is defined by the root event. Real time only.}
+event means the line list is defined by the root event. Needs
+\code{obs_time}.}
 
 \item{primary}{The distribution of each primary event within its day, and
 the prior on the date of an unrecorded root event. \code{"uniform"} (the
@@ -60,8 +57,7 @@ distributional parameter.}
 \item{id}{Optional name of an identifier column, carried through.}
 }
 \value{
-A data frame of class \code{epidist_chronodist_model}. Its \code{type}
-attribute holds the model type.
+A data frame of class \code{epidist_chronodist_model}.
 }
 \description{
 Converts a line list with one row per individual and one date column per
@@ -72,14 +68,15 @@ Dates are stored relative to each individual's earliest recorded date, and
 the observation time relative to the same anchor. Individuals with no
 recorded date are dropped, as they cannot appear in a line list.
 
-\code{type} chooses the observation model, in the way the choice of
-\verb{as_epidist_*_model()} function chooses the model in \code{epidist}.
+Whether \code{obs_time} is given sets the observation model, as the
+observation time does in the \code{epidist} marginal model.
 
-With \code{type = "real_time"} (the default) an event with no recorded date is
-either missing, with probability \code{pmiss}, or has not happened yet by
-\code{obs_time}. Recorded dates, correct or not, must be on or before
-\code{obs_time}. This corrects the right truncation of every delay. Use it for a
-line list extracted during an outbreak. The line
+With \code{obs_time} given an event with no recorded date is either missing,
+with probability \code{pmiss}, or has not happened yet by \code{obs_time}. Recorded
+dates, correct or not, must be on or before \code{obs_time}. This corrects the
+right truncation of every delay. Truncation has no effect on individuals
+whose dates are long before \code{obs_time}, so the same model suits a line
+list extracted during an outbreak or long after it. The line
 list is assumed to include individuals whose root event (for example
 onset) has happened. A line list defined by a later event, such as a
 hospital line list entered at admission, is also truncated on that
@@ -88,17 +85,16 @@ the probability that their entry event happened by \code{obs_time}. That
 probability averages over a root event prior spanning \code{date_min} to
 \code{obs_time} (flat, or growing with \code{primary = "expgrowth"}), so set
 \code{date_min} to the start of the outbreak or of reporting. As individuals
-with no recorded date are dropped, each real-time likelihood is also
+with no recorded date are dropped, each likelihood is also
 conditioned on at least one recorded date. It is divided by the
 probability, under the same root prior, that the entry event happened by
 \code{obs_time} and at least one date is recorded.
 
-With \code{type = "retrospective"} every event in an individual's pathway is
-assumed to have happened, and every unrecorded date is treated as missing
-at random, as in \code{chronofix}. There is no \code{pmiss}, and \code{obs_time} only
-bounds the dates an erroneous date can take. Use it for a line list
-extracted after every event has had time to happen. \code{entry} and
-\code{pmiss_by_event} are real time only.
+With \code{obs_time = NULL} (the default) every event in an individual's
+pathway is assumed to have happened, and every unrecorded date is treated
+as missing at random, as in \code{chronofix}. There is no truncation and no
+\code{pmiss}. Erroneous dates can fall up to the latest recorded date. \code{entry}
+and \code{pmiss_by_event} need \code{obs_time}.
 
 By default one \code{pmiss} applies to every event. With \code{pmiss_by_event = TRUE}
 each event gets its own missingness probability, named \code{pmiss} followed
@@ -120,10 +116,10 @@ ll <- data.frame(
   report = as.Date(c("2025-01-04", "2025-01-06")),
   hosp = as.Date(c(NA, "2025-01-05"))
 )
-# Real time: unrecorded events may not have happened by obs_time
+# With obs_time: unrecorded events may not have happened by then
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
-# Retrospective: every event has happened
-as_epidist_chronodist_model(ll, delays, type = "retrospective")
+# Without: every event has happened and unrecorded dates are missing
+as_epidist_chronodist_model(ll, delays)
 }
 \seealso{
 Other data:

@@ -130,7 +130,6 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
   nerr <- attr(data, "n_err_days")
-  obs_time <- as.integer(attr(data, "obs_time"))
   info <- attributes(data)[.cd_attrs()]
   prep <- brms::prepare_predictions(fit, newdata = data, ndraws = ndraws)
   date_cols <- paste0("cd_d", seq_along(st$events))
@@ -148,7 +147,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
     )
     smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
     anchor <- as.integer(data$.anchor[i])
-    tobs_abs <- obs_time - anchor
+    tobs_abs <- as.integer(data$.obs_time[i]) - anchor
     ev <- which(st$active[g, ] == 1L)
     true_ev <- smp$true[, ev, drop = FALSE]
     out[[i]] <- data.frame(

@@ -16,7 +16,10 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
     obs_time = as.Date("2025-02-20")
   )
   data <- suppressMessages(
-    as_epidist_chronodist_model(sim$observed, delays, max_delay = 20)
+    as_epidist_chronodist_model(
+      sim$observed, delays,
+      obs_time = as.Date("2025-02-20"), max_delay = 20
+    )
   )
   fit <- suppressMessages(epidist::epidist(
     data,

@@ -192,7 +192,9 @@ test_that("obs_time sets the observation model", {
   expect_false("pmiss" %in% epidist::epidist_model_prior(retro, NULL)$dpar)
   expect_identical(retro$cd_win, c(1L, 1L))
   # Erroneous dates end at the latest recorded date.
-  expect_identical(attr(retro, "obs_time"), as.Date("2025-01-04"))
+  expect_identical(
+    as.integer(attr(retro, "obs_time")), as.integer(as.Date("2025-01-04"))
+  )
   expect_identical(attr(retro, "n_err_days"), 4L)
   # Without truncation the observation time is the cap used when it is far
   # past every date.
@@ -221,10 +223,12 @@ test_that("obs_time can name a column of per-row extraction dates", {
   )
   expect_true(attr(d, "real_time"))
   expect_identical(d$cd_tobs, c(4L, 8L))
-  expect_identical(d$.obs_time, ll$extracted)
+  expect_identical(as.integer(d$.obs_time), as.integer(ll$extracted))
   # The root window is per row; erroneous dates end at the latest extraction.
   expect_identical(d$cd_win, c(5L, 10L))
-  expect_identical(attr(d, "obs_time"), as.Date("2025-01-10"))
+  expect_identical(
+    as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-10"))
+  )
   expect_identical(attr(d, "n_err_days"), 10L)
   one <- as_epidist_chronodist_model(
     ll[2, ], delays,
