@@ -1212,8 +1212,11 @@ test_that("the Stan likelihood matches R with a root curve", {
           rows(toy$st$order),
           toy$st$depth, D, log(nerr), entry
         )
+        # Outside real time the Stan grid stops at the latest date plus the
+        # delays, as with a flat prior, so a little mass on true dates past
+        # it from wrong records is left out.
         expect_equal(ll_stan - lnorm, up$loglik,
-          tolerance = 1e-10,
+          tolerance = if (rt) 1e-10 else 1e-6,
           label = paste(case, rt, entry)
         )
       }

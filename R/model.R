@@ -96,6 +96,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     dpars <- c(dpars, "pgrowth")
     links <- c(links, "identity")
   }
+  if (identical(attr(data, "primary"), "curve")) {
+    dpars <- c(dpars, "lroot")
+    links <- c(links, "identity")
+  }
   lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
   ub <- rep(NA_real_, length(dpars))
   prob <- dpars %in% c("perror", pmiss)
@@ -357,6 +361,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   n_e <- length(attr(data, "structure")$events)
   n_k <- nrow(delays)
   growth <- identical(attr(data, "primary"), "expgrowth")
+  curve <- identical(attr(data, "primary"), "curve")
+  # The code of the root prior: flat, growth or a root curve.
+  root_code <- if (curve) 2L else as.integer(growth)
   primary <- if (growth) "2, {pgrowth[i]}" else "1, primary_params"
   pmf <- vapply(seq_len(n_k), function(k) {
     fam <- delays$family[[k]]
@@ -393,9 +400,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     sprintf(
       paste(
         "          lnorm[h] = chronodist_cond_lnorm(pmf, parent[h],",
-        "pdelay[h], order[h], entry, depth[h], win[i], %s, %d, pm, D);"
+        "pdelay[h], order[h], entry, depth[h], win[i], %s, %d, lq,",
+        "pm, D);"
       ),
-      if (growth) "pgrowth[i]" else "0", as.integer(growth)
+      if (growth) "pgrowth[i]" else "0", root_code
     ),
     "        }",
     "      }",
@@ -438,6 +446,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       sprintf("  array[%d] int di;", n_e),
       sprintf("  vector[%d] pm;", n_e),
       "  real tgt = 0;",
+      .cd_stan_root_curve(curve),
       "  for (s in 1:S) {",
       "    array[G] int gused = chronodist_stratum_paths(stratum, s, g, G);",
       "    if (max(gused) == 0) {",
@@ -496,6 +505,13 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      if (stratum[i] != s) {",
         "        continue;",
         "      }",
+        if (curve) {
+          c(
+            "      if (w[i] == 0) {",
+            "        continue;",
+            "      }"
+          )
+        },
         # Filled element by element: whole-array assignments allocate and
         # check sizes once per row.
         sprintf("      di[%d] = %s[i];", seq_len(n_e), dates),
@@ -504,7 +520,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         ),
         sprintf("      real pg = %s;", if (growth) "pgrowth[i]" else "0"),
         "      real lp;",
-        "      if (closed[g[i]]) {",
+        # The closed forms sum the root prior analytically, which a root
+        # curve does not allow.
+        sprintf("      if (%sclosed[g[i]]) {", if (curve) "0 && " else ""),
         "        lp = chronodist_closed_ll(di, g[i], tobs[i], tref[i],",
         "          win[i], pmf, cdf, conv, cconv, tab, perror[i], pm, pg,",
         sprintf(
@@ -515,8 +533,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      } else {",
         "        lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i], pmf,",
         sprintf(
-          "          perror[i], pm, pg, %d, active, parent, pdelay, order,",
-          as.integer(growth)
+          "          perror[i], pm, pg, %d, lq, active, parent, pdelay, order,",
+          root_code
         ),
         "          depth, D, log_nerr, entry);",
         "      }",
@@ -542,4 +560,35 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     return(rep("-1", n_e))
   }
   return(paste0(rep_len(pmiss, n_e), "[i]"))
+}
+
+#' Stan code for the root curve in the lpmf
+#'
+#' The root curve is the `lroot` distributional parameter on the rows that
+#' hold one day of the root window each, marked by a weight of zero. It is
+#' normalised over the window once per evaluation.
+#' @param curve Whether the model has a root curve.
+#' @return Stan code declaring the log root curve `lq`.
+#' @keywords internal
+.cd_stan_root_curve <- function(curve) {
+  if (!curve) {
+    return("  vector[1] lq = rep_vector(0, 1);")
+  }
+  return(c(
+    "  int NW = 0;",
+    "  for (i in 1:N) {",
+    "    NW += w[i] == 0;",
+    "  }",
+    "  vector[NW] lq;",
+    "  {",
+    "    int j = 1;",
+    "    for (i in 1:N) {",
+    "      if (w[i] == 0) {",
+    "        lq[j] = lroot[i];",
+    "        j += 1;",
+    "      }",
+    "    }",
+    "  }",
+    "  lq = log_softmax(lq);"
+  ))
 }
