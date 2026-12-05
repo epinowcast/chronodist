@@ -104,7 +104,7 @@ as_epidist_chronodist_model <- function(data, delays,
                                         date_min = NULL, max_delay = 30,
                                         pmiss_by_event = FALSE, entry = NULL,
                                         primary = c(
-                                          "uniform", "expgrowth", "curve"
+                                          "curve", "uniform", "expgrowth"
                                         ),
                                         id = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1)

@@ -98,7 +98,7 @@ test_that("the Stan likelihood matches the R likelihood", {
   )
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-02"), max_delay = D
+    obs_time = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
   fns <- stan_fns(data)
   nerr <- 30L
@@ -139,7 +139,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   )
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-02"), max_delay = D
+    obs_time = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
   fns <- stan_fns(data)
   pars <- toy_pars(D, n = 1)
@@ -203,7 +203,7 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   )
   data <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-03"), max_delay = D
+    obs_time = as.Date("2025-01-03"), max_delay = D, primary = "uniform"
   )
   code <- paste(
     "functions {",
@@ -250,7 +250,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
     data <- as_epidist_chronodist_model(
       toy_linelist(), toy$delays,
       max_delay = D, entry = entry,
-      obs_time = as.Date("2025-01-10")
+      obs_time = as.Date("2025-01-10"), primary = "uniform"
     )
     data$n <- c(1, 3, 2)
     fns <- stan_fns(data)
@@ -293,7 +293,7 @@ test_that("strata keep per-row observation times apart in real time", {
   ll$obs <- as.Date(c("2025-01-08", "2025-01-10", "2025-01-12"))
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    max_delay = D, obs_time = "obs"
+    max_delay = D, obs_time = "obs", primary = "uniform"
   )
   fam <- epidist::epidist_family(data, brms::lognormal())
   form <- epidist::epidist_formula(data, fam, mu ~ 1)
@@ -347,7 +347,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
   )
   fns <- stan_fns(as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-02"), max_delay = D
+    obs_time = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   ))
   pmf <- list(
     .cd_pmf("lognormal", list(0.8, 0.5), D),
@@ -406,7 +406,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
   )
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-02"), max_delay = D
+    obs_time = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
   fns <- stan_fns(data)
   nerr <- 30L
@@ -445,7 +445,7 @@ test_that("the Stan likelihood matches R with an entry event", {
   )
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-02"), max_delay = D
+    obs_time = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
   fns <- stan_fns(data)
   nerr <- 30L
@@ -522,7 +522,8 @@ ebola_fns <- function() {
     )
     one <- as_epidist_chronodist_model(
       ll, ebola_delays(),
-      pathway = "pathway", obs_time = as.Date("2025-01-03"), max_delay = 60
+      pathway = "pathway", obs_time = as.Date("2025-01-03"), max_delay = 60,
+      primary = "uniform"
     )
     code <- paste(
       "functions {",
@@ -629,7 +630,8 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
   for (rt in c(TRUE, FALSE)) {
     cd_data <- as_epidist_chronodist_model(
       ll, delays,
-      pathway = "pathway", obs_time = if (rt) d(75), max_delay = D
+      pathway = "pathway", obs_time = if (rt) d(75), max_delay = D,
+      primary = "uniform"
     )
     st <- attr(cd_data, "structure")
     dcols <- paste0("cd_d", seq_along(st$events))
@@ -810,7 +812,8 @@ strata_pars <- function() {
 test_that("the lpmf matches R with strata of different pathways", {
   cd_data <- as_epidist_chronodist_model(
     strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform"
   )
   p <- strata_pars()
   out <- strata_lpmf(
@@ -851,7 +854,7 @@ test_that("the lpmf matches R with strata and an entry event", {
   cd_data <- as_epidist_chronodist_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
-    entry = "case_report"
+    entry = "case_report", primary = "uniform"
   )
   p <- strata_pars()
   out <- strata_lpmf(
@@ -963,7 +966,7 @@ test_that("the lpmf has profile blocks only when asked and still parses", {
   toy <- toy_structure()
   data <- as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10")
+    max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
   expect_false(grepl("profile(", .cd_stan_lpmf(data), fixed = TRUE))
   code <- .cd_stan_lpmf(data, profile = TRUE)
@@ -1048,7 +1051,7 @@ toy_fns <- function(D = 6L) {
   )
   return(stan_fns(as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-02"), max_delay = D
+    obs_time = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )))
 }
 
@@ -1433,7 +1436,7 @@ test_that("the Stan likelihood matches R with a root curve", {
   )
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-02"), max_delay = D
+    obs_time = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
   fns <- stan_fns(data)
   nerr <- 30L

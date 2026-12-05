@@ -111,7 +111,7 @@ test_that("the likelihood recovers per-event missingness", {
   )
   d <- as_epidist_chronodist_model(
     sim$observed, delays,
-    obs_time = as.Date("2025-02-10"), max_delay = 12
+    obs_time = as.Date("2025-02-10"), max_delay = 12, primary = "uniform"
   )
   st <- attr(d, "structure")
   D <- 12L

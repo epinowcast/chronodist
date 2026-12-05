@@ -25,7 +25,8 @@ test_that(".cd_true_summary() gives NA when an event never happens", {
 pp_data <- function(real_time = TRUE) {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_time = if (real_time) as.Date("2025-01-10")
+    max_delay = 6L, obs_time = if (real_time) as.Date("2025-01-10"),
+    primary = "uniform"
   ))
 }
 
@@ -173,7 +174,7 @@ exp_gg_data <- function() {
   )
   return(as_epidist_chronodist_model(
     toy_linelist(), delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10")
+    max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
   ))
 }
 
