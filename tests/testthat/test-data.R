@@ -176,6 +176,53 @@ test_that("covariates in dpar formulas survive aggregation", {
   }
 })
 
+test_that("strata share each delay's pmf by that delay's covariates", {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  ll <- data.frame(
+    onset = as.Date("2025-01-01") + c(0, 0, 0, 1, 2),
+    report = as.Date("2025-01-03") + c(0, 1, 2, 3, 4),
+    hosp = as.Date("2025-01-04") + c(0, 1, 2, 3, 4),
+    site = c("b", "a", "b", "a", "c"),
+    age = c(1, 1, 2, 2, 1),
+    stringsAsFactors = FALSE
+  )
+  agg_of <- function(form, ...) {
+    d <- as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = as.Date("2025-03-01"), max_delay = 5, ...
+    )
+    fam <- epidist::epidist_family(d, epidist::lognormal())
+    form <- epidist::epidist_formula(d, fam, form)
+    return(suppressMessages(
+      epidist::epidist_transform_data_model(d, fam, form)
+    ))
+  }
+  # Every row is its own stratum, but the first delay varies only by age
+  # and the second by nothing.
+  agg <- agg_of(
+    brms::bf(mu ~ age, perror ~ site + age), primary = "uniform"
+  )
+  pmf <- .cd_strata(agg)$pmf
+  expect_identical(dim(pmf), c(5L, 2L))
+  srow <- attr(agg, "cd_srow")
+  expect_identical(pmf[, 1], match(agg$age[srow], unique(agg$age[srow])))
+  expect_identical(pmf[, 2], rep(1L, 5))
+  # Strata are ordered so a delay with few pmfs changes least often.
+  expect_false(is.unsorted(pmf[, 1]))
+  # With growth the pmfs depend on the growth rate too.
+  agg <- agg_of(
+    brms::bf(mu ~ 1, pgrowth ~ site), primary = "expgrowth"
+  )
+  pmf <- .cd_strata(agg)$pmf
+  site <- agg$site[attr(agg, "cd_srow")]
+  expect_identical(pmf[, 1], match(site, unique(site)))
+  expect_identical(pmf[, 2], pmf[, 1])
+  # Without covariates there is one stratum and one pmf per delay.
+  expect_identical(
+    .cd_strata(agg_of(mu ~ 1, primary = "uniform"))$pmf, matrix(1L, 1, 2)
+  )
+})
+
 test_that("real-time strata split rows by observation window", {
   delays <- chronodist_delays("onset", "report")
   ll <- data.frame(

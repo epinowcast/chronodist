@@ -70,15 +70,16 @@ idx_args <- function(dates, g, tobs, st, D, n_k, real_time = TRUE) {
 }
 
 # The same for a prepared data set.
-# Each stratum's rows and pathways, as Stan data.
+# Each stratum's rows, pathways and delay pmfs, as Stan data.
 data_strata_args <- function(data) {
   s <- .cd_strata(data)
-  return(list(rows(s$range), rows(s$paths)))
+  return(list(rows(s$range), rows(s$paths), rows(s$pmf)))
 }
 
-# Rows `1:n` as one stratum using every pathway, as Stan data.
-one_stratum <- function(n, n_g) {
-  return(list(list(c(1L, n)), list(rep(1L, n_g))))
+# Rows `1:n` as one stratum using every pathway and building each of `n_k`
+# delays, as Stan data.
+one_stratum <- function(n, n_g, n_k) {
+  return(list(list(c(1L, n)), list(rep(1L, n_g)), list(rep(1L, n_k))))
 }
 
 data_idx_args <- function(data) {
@@ -149,7 +150,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   ix <- idx_args(
     rbind(dates, dates), c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L
   )
-  os <- one_stratum(2L, nrow(toy$st$active))
+  os <- one_stratum(2L, nrow(toy$st$active), 3L)
   lp <- fns$chronodist_lpmf(
     c(4L, 4L), rep(0.8, 2), rep(0.5, 2), rep(2, 2), rep(2, 2), rep(2.5, 2),
     rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),
@@ -157,7 +158,8 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, os[[1]], os[[2]], D, log(30), 0L,
+    rows(toy$st$order), toy$st$depth, os[[1]], os[[2]], os[[3]], D,
+    log(30), 0L,
     rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
@@ -174,7 +176,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D, 30,
     entry = entry
   )
-  os <- one_stratum(2L, nrow(toy$st$active))
+  os <- one_stratum(2L, nrow(toy$st$active), 3L)
   lp <- fns$chronodist_lpmf(
     c(4L, 4L), rep(0.8, 2), rep(0.5, 2), rep(2, 2), rep(2, 2), rep(2.5, 2),
     rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),
@@ -182,7 +184,8 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, os[[1]], os[[2]], D, log(30), entry,
+    rows(toy$st$order), toy$st$depth, os[[1]], os[[2]], os[[3]], D,
+    log(30), entry,
     rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
@@ -227,12 +230,12 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   dates <- c(0L, 2L)[match(st$events, c("onset", "report"))]
   up <- .cd_upward(dates, 1L, 10L, 0L, 1L, pars, st, D, 30)
   ix <- idx_args(matrix(dates, 1), 1L, 10L, st, D, 1L)
-  os <- one_stratum(1L, nrow(st$active))
+  os <- one_stratum(1L, nrow(st$active), 1L)
   lp <- mod$functions$chronodist_lpmf(
     1L, mu, sigma, Q, pars$perror, pars$pmiss,
     1L, 10L, 0L, 1L, dates[1], dates[2], 1L, 1,
     rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
-    st$depth, os[[1]], os[[2]], D, log(30), 0L,
+    st$depth, os[[1]], os[[2]], os[[3]], D, log(30), 0L,
     rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
     .cd_pairs(st)$closed,
     tab_arg(st, 1L, "lags"), tab_arg(st, 1L, "tails"),
@@ -271,7 +274,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
       d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-      rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], D,
+      rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], ss[[3]], D,
       log(attr(data, "n_err_days")), .cd_entry_index(data),
       rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
       .cd_pairs(toy$st)$closed,
@@ -318,7 +321,7 @@ test_that("strata keep per-row observation times apart in real time", {
     agg$cd_pathway, agg$cd_tobs, agg$cd_tref, agg$cd_win,
     d(1), d(2), d(3), d(4), agg$cd_stratum, agg$n,
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], D,
+    rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], ss[[3]], D,
     log(attr(agg, "n_err_days")), .cd_entry_index(agg),
     rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
     .cd_pairs(toy$st)$closed,
@@ -638,12 +641,13 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
   sd <- dates
   sd[is.na(sd)] <- -100000L
   ix <- idx_args(matrix(sd, 1), g, tobs, st, D, 4L)
-  os <- one_stratum(1L, nrow(st$active))
+  os <- one_stratum(1L, nrow(st$active), 4L)
   lp <- fns$chronodist_lpmf(
     2L, mu[1], shape[1], mu[2], shape[2], mu[3], shape[3], mu[4], shape[4],
     pars$perror, pars$pmiss, g, tobs, 0L, 1L, sd[1], sd[2], sd[3], sd[4],
     1L, 1, rows(st$active), rows(st$parent), rows(st$pdelay),
-    rows(st$order), st$depth, os[[1]], os[[2]], D, log(nerr), 0L,
+    rows(st$order), st$depth, os[[1]], os[[2]], os[[3]], D, log(nerr),
+    0L,
     rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
     .cd_pairs(st)$closed,
     tab_arg(st, 4L, "lags"), tab_arg(st, 4L, "tails"),
@@ -759,18 +763,27 @@ ebola_growth_fns <- function() {
 # of the R likelihood of each row. Parameters are by stratum (rows) and
 # delay (columns). With `poison`, the Stan call gets an invalid shape and an
 # extreme mean for every delay a stratum's pathways do not use. With
-# `stan_pmf`, the R likelihood uses the delay pmfs Stan builds.
+# `stan_pmf`, the R likelihood uses the delay pmfs Stan builds. `spmf`
+# gives the pmf of each delay (columns) in each stratum (rows). Strata with
+# the same pmf share it, so the R likelihood takes each delay's parameters
+# from the first stratum with its pmf while Stan is given each stratum's.
 strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
                         pgrowth = NULL, entry = 0L, poison = FALSE,
-                        stan_pmf = FALSE, slices = NULL) {
+                        stan_pmf = FALSE, slices = NULL, spmf = NULL) {
   st <- attr(cd_data, "structure")
   nerr <- attr(cd_data, "n_err_days")
   max_d <- attr(cd_data, "max_delay")
   dcols <- paste0("cd_d", seq_along(st$events))
+  # The stratum whose parameters build each stratum's pmf of each delay.
+  owner <- matrix(seq_len(nrow(mu)), nrow(mu), 4)
+  if (!is.null(spmf)) {
+    owner <- apply(spmf, 2, function(id) match(id, id))
+  }
   expected <- sum(vapply(seq_len(nrow(cd_data)), function(i) {
     s <- stratum[i]
     pars <- list(
       pmf = lapply(1:4, function(k) {
+        s <- owner[s, k]
         if (stan_pmf) {
           return(matrix(stan_gamma_pmf(
             fns, mu[s, k], shape[s, k], max_d,
@@ -820,12 +833,13 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
   sdata <- cd_data
   sdata$cd_stratum <- stratum
   attr(sdata, "cd_srow") <- match(sort(unique(stratum)), stratum)
+  attr(sdata, "cd_spmf") <- spmf
   ss <- data_strata_args(sdata)
   # Data the lpmf takes whole, as brms passes it with and without threading.
   data_args <- c(
     list(
       rows(st$active), rows(st$parent), rows(st$pdelay),
-      rows(st$order), st$depth, ss[[1]], ss[[2]], max_d,
+      rows(st$order), st$depth, ss[[1]], ss[[2]], ss[[3]], max_d,
       log(nerr), entry,
       rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
       .cd_pairs(st)$closed,
@@ -905,6 +919,41 @@ test_that("threaded slices of the lpmf sum to the whole", {
   }
 })
 
+test_that("strata build each delay pmf only when it changes", {
+  cd_data <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform"
+  )
+  p <- strata_pars()
+  # A hospital stratum, a community one with its own onset to report delay
+  # and a mixed one that shares that delay with the second and the hospital
+  # delays with the first. Stan is given other parameters for every shared
+  # pmf, so it must reuse the pmfs, pairs and tables it has already built.
+  stratum <- c(1L, 2L, 3L, 3L, 3L)
+  spmf <- rbind(c(1L, 1L, 1L, 1L), c(2L, 1L, 1L, 1L), c(2L, 1L, 1L, 2L))
+  out <- strata_lpmf(
+    ebola_fns(), cd_data, stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
+    spmf = spmf
+  )
+  expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
+  # Each slice builds its own pmfs, so with the same parameters for each
+  # shared pmf, as brms gives, slices sum to the whole.
+  owner <- apply(spmf, 2, function(id) match(id, id))
+  mu <- shape <- p$mu
+  for (k in 1:4) {
+    mu[, k] <- p$mu[owner[, k], k]
+    shape[, k] <- p$shape[owner[, k], k]
+  }
+  for (slices in list(list(1:2, 3:5), list(1, 2:3, 4:5))) {
+    sliced <- strata_lpmf(
+      ebola_fns(), cd_data, stratum, p$w, mu, shape, p$perror, p$pmiss,
+      slices = slices, spmf = spmf
+    )
+    expect_equal(sliced[["lp"]], out[["lp"]], tolerance = 1e-12)
+  }
+})
+
 test_that("the lpmf matches R with strata and an entry event", {
   cd_data <- as_epidist_chronodist_model(
     strata_linelist(), ebola_delays(),
@@ -963,6 +1012,22 @@ test_that("the lpmf matches R with strata and exponential growth", {
   expect_equal(out[["lp"]], alone[["lp"]], tolerance = 1e-12)
 })
 
+# The closed-form tables of a stratum built from scratch, as the lpmf builds
+# them for the first stratum of a slice.
+fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp) {
+  n_t <- nrow(tb$lags) + nrow(tb$tails)
+  n_out <- max(4 * D - 3, 2 * length(pmf) + 2 * length(conv))
+  todo <- fns$chronodist_tables_todo(
+    rows(tb$lags), rows(tb$tails), used, rows(pp$pairs),
+    rep(1L, length(pmf)), rep(0L, n_t)
+  )
+  return(fns$chronodist_tables(
+    rep(list(rep(0, n_out)), n_t + 1), todo, pmf, lapply(pmf, cumsum), conv,
+    lapply(conv, cumsum), rows(tb$lags), rows(tb$tails), rho, D, used,
+    rows(pp$pairs)
+  ))
+}
+
 test_that("tables of unused delays are zero and the rest are unchanged", {
   fns <- ebola_fns()
   st <- .delay_structure(ebola_delays())
@@ -981,10 +1046,7 @@ test_that("tables of unused delays are zero and the rest are unchanged", {
     )))
   })
   tabs <- function(used) {
-    return(fns$chronodist_tables(
-      pmf, lapply(pmf, cumsum), conv, lapply(conv, cumsum), rows(tb$lags),
-      rows(tb$tails), 0.03, D, used, rows(pp$pairs)
-    ))
+    return(fresh_tables(fns, pmf, conv, tb, 0.03, D, used, pp))
   }
   basis_used <- function(b, used) {
     if (b == 0) {
@@ -1062,10 +1124,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
     )))
   })
   rho <- if (growth) pars$pgrowth[s] else 0
-  tab <- fns$chronodist_tables(
-    pmf, lapply(pmf, cumsum), conv, lapply(conv, cumsum), rows(tb$lags),
-    rows(tb$tails), rho, D, rep(1L, length(pmf)), rows(pp$pairs)
-  )
+  tab <- fresh_tables(fns, pmf, conv, tb, rho, D, rep(1L, length(pmf)), pp)
   pm <- if (!in_rt) {
     rep(-1, length(dates))
   } else if (is.matrix(pars$pmiss)) {
@@ -1611,7 +1670,7 @@ test_that("the lpmf with a root curve matches log_lik", {
     data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
     d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], D,
+    rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], ss[[3]], D,
     log(attr(data, "n_err_days")), .cd_entry_index(data),
     rows(pp$pairs), rows(pp$index), pp$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
