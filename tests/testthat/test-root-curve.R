@@ -194,3 +194,16 @@ test_that("log_lik uses a fixed root curve", {
   )
   expect_equal(ll, up$loglik, tolerance = 1e-12)
 })
+
+test_that("date draws drop the rows of the root window", {
+  data <- curve_data(primary = "curve")
+  fam <- epidist::epidist_family(data, brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, mu ~ 1)
+  tdata <- epidist::epidist_transform_data_model(data, fam, form)
+  kept <- .cd_drop_window_rows(tdata)
+  expect_identical(nrow(kept), 3L)
+  expect_true(all(kept$n > 0))
+  expect_identical(attr(kept, "cd_W"), attr(tdata, "cd_W"))
+  expect_s3_class(kept, "epidist_chronodist_model")
+  expect_identical(.cd_drop_window_rows(data), data)
+})
