@@ -1,0 +1,44 @@
+# ------------------------------------------------
+# CITATION.cff file created with {cffr} R package
+# See also: https://docs.ropensci.org/cffr/
+# ------------------------------------------------
+
+cff-version: 1.2.0
+message: 'To cite package "chronodist" in publications use:'
+type: software
+license: MIT
+title: 'chronodist: Line List Date Correction and Delay Estimation with ''epidist'''
+version: 0.0.0.9000
+abstract: Estimates delay distributions between several events in an epidemiological
+  line list while allowing for recorded dates that are wrong and dates that are missing.
+  It follows the model of 'chronofix' (Knock and Nash) <https://github.com/epic-ic/chronofix>,
+  which extends the latent variable approach of Ward et al. (2022) <https://doi.org/10.1136/bmj-2022-073153>.
+  It marginalises the latent true dates and error indicators so the model is fitted
+  through 'epidist' and 'brms', giving every delay, the error probability and the
+  missingness probability a 'brms' formula. Unlike 'chronofix' it accounts for real-time
+  right truncation across every delay, separating events that are missing from events
+  that have not happened yet, and uses the censored delay distributions of 'primarycensored',
+  following Park et al. (2024) <https://doi.org/10.1101/2024.01.12.24301247> and Charniga
+  et al. (2024) <https://doi.org/10.1371/journal.pcbi.1012520>.
+authors:
+- family-names: Abbott
+  given-names: Sam
+  email: contact@samabbott.co.uk
+  orcid: https://orcid.org/0000-0001-8057-8037
+preferred-citation:
+  type: manual
+  title: 'chronodist: Line List Date Correction and Delay Estimation with ''epidist'''
+  authors:
+  - family-names: Abbott
+    given-names: Sam
+    email: contact@samabbott.co.uk
+    orcid: https://orcid.org/0000-0001-8057-8037
+  year: '2026'
+  url: https://github.com/seabbs/chronodist
+repository-code: https://github.com/seabbs/chronodist
+url: https://samabbott.co.uk/chronodist/
+contact:
+- family-names: Abbott
+  given-names: Sam
+  email: contact@samabbott.co.uk
+  orcid: https://orcid.org/0000-0001-8057-8037
