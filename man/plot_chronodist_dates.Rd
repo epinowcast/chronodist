@@ -26,6 +26,24 @@ arrow to its estimate. Imputed dates are triangles. Estimates have thin
 95\% intervals. Events that have probably not happened yet are open
 triangles at the observation time, when it is given.
 }
+\examples{
+\dontrun{
+# Fitting compiles a Stan model, so this is not run on CRAN.
+delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_chronodist(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+plot_chronodist_dates(chronodist_dates(fit, data))
+}
+}
 \seealso{
 Other plot:
 \code{\link[=plot_chronodist_delays]{plot_chronodist_delays()}},

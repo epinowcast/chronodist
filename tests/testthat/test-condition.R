@@ -61,7 +61,7 @@ test_that("the conditioned likelihood sums to one over line list records", {
 })
 
 test_that("the normaliser matches brute-force enumeration", {
-  set.seed(20)
+  withr::local_seed(20)
   toy <- toy_structure()
   D <- 4L
   ev <- toy$st$events
@@ -134,7 +134,7 @@ test_that("the R likelihood is the conditioned record probability", {
 })
 
 test_that("conditioning removes the downward bias in pmiss", {
-  set.seed(20)
+  withr::local_seed(20)
   delays <- chronodist_delays("onset", "report")
   start <- as.Date("2025-01-01")
   end <- as.Date("2025-02-15")

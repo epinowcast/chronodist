@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("cmdstanr")
 skip_if(
   is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
@@ -1045,7 +1046,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
   st <- toy_structure()$st
   fns <- toy_fns()
   nerr <- 20L
-  set.seed(26)
+  withr::local_seed(26)
   for (i in 1:150) {
     D <- sample(c(4L, 7L), 1)
     rt <- stats::runif(1) < 0.6
@@ -1076,7 +1077,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
 test_that("the R row indices match the Stan grid and recorded dates", {
   st <- toy_structure()$st
   fns <- toy_fns()
-  set.seed(31)
+  withr::local_seed(31)
   for (i in 1:200) {
     D <- sample(3:7, 1)
     rt <- stats::runif(1) < 0.6
@@ -1111,7 +1112,7 @@ test_that("closed-form indices hold across pathways and numbers of children", {
   nerr <- 10L
   kids <- .cd_kids(st)
   expect_identical(rowSums(kids$kids > 0), c(1, 2, 3))
-  set.seed(41)
+  withr::local_seed(41)
   for (i in 1:30) {
     g <- sample.int(3, 1)
     rt <- stats::runif(1) < 0.5
@@ -1223,7 +1224,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
 
 test_that("the Stan normaliser matches R", {
   fns <- toy_fns()
-  set.seed(20)
+  withr::local_seed(20)
   deep <- .delay_structure(chronodist_delays(
     from = c("onset", "onset", "hosp", "icu"),
     to = c("report", "hosp", "icu", "death")
@@ -1383,7 +1384,7 @@ test_that("the Stan likelihood matches R with a root curve", {
   nerr <- 30L
   ev <- c("onset", "report", "hosp", "death")
   tref <- -7L
-  set.seed(3)
+  withr::local_seed(3)
   lq <- toy_lroot(30L, n = 1)
   for (rt in c(TRUE, FALSE)) {
     pars <- toy_pars(D, real_time = rt, n = 1)
@@ -1478,7 +1479,7 @@ test_that("the lpmf with a root curve matches log_lik", {
   )
   fns <- mod$functions
   W <- attr(data, "cd_W")
-  set.seed(5)
+  withr::local_seed(5)
   lq <- toy_lroot(W, n = 1)
   dp <- toy_dpars(n = 1)
   prep <- mock_prep(data, dp)

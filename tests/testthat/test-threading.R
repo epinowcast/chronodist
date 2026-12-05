@@ -54,7 +54,7 @@ expect_same_density <- function(data, form) {
 }
 
 test_that("a threaded fit matches the unthreaded log density", {
-  set.seed(1)
+  withr::local_seed(1)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
     40, delays,
@@ -81,7 +81,7 @@ test_that("a threaded fit matches the unthreaded log density", {
 })
 
 test_that("a threaded fit with a root curve matches the unthreaded one", {
-  set.seed(2)
+  withr::local_seed(2)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
     30, delays,

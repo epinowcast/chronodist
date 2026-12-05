@@ -22,24 +22,6 @@ test_that(".cd_true_summary() gives NA when an event never happens", {
   expect_true(is.na(out$lower))
 })
 
-test_that("summarise_draws_by() summarises by group", {
-  draws <- data.frame(
-    .draw = rep(1:4, 2), delay = rep(c("a", "b"), each = 4),
-    mean = c(1, 2, 3, 4, 10, 20, 30, 40), stringsAsFactors = FALSE
-  )
-  out <- summarise_draws_by(draws, vars = "mean", by = "delay")
-  expect_identical(out$delay, c("a", "b"))
-  expect_identical(out$estimate, c(2.5, 25))
-})
-
-test_that("summarise_draws_by() treats an empty by as one group", {
-  draws <- data.frame(.draw = 1:4, perror = c(0.1, 0.2, 0.3, 0.4))
-  out <- summarise_draws_by(draws, vars = "perror", by = character(0))
-  expect_identical(nrow(out), 1L)
-  expect_equal(out$estimate, 0.25)
-  expect_named(out, c("variable", "estimate", "q2.5", "q50", "q97.5"))
-})
-
 pp_data <- function(real_time = TRUE) {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
@@ -119,7 +101,7 @@ test_that(".cd_row_draws() gives long draws of every date of every row", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 4))
   idx <- .cd_draw_index(1:4, nchains = 2, niterations = 2)
-  set.seed(1)
+  withr::local_seed(1)
   out <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_draws(s, idx))
   })
@@ -142,11 +124,11 @@ test_that(".cd_row_summary() summarises the same samples as the draws", {
   idx <- .cd_draw_index(1:50, nchains = 1, niterations = 50)
   tobs <- as.numeric(data$.obs_time)[1]
   expect_length(unique(data$.obs_time), 1L)
-  set.seed(3)
+  withr::local_seed(3)
   summ <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_summary(s, real_time = TRUE))
   })
-  set.seed(3)
+  withr::local_seed(3)
   draws <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_draws(s, idx))
   })
@@ -239,9 +221,9 @@ mock_linelist <- function(data, n, seed) {
       return(list(prep = mock_prep(data, toy_dpars(n = n)), index = idx))
     }
   )
-  set.seed(seed)
+  withr::local_seed(seed)
   imp <- chronodist_linelist(NULL, data, m = n)
-  set.seed(seed)
+  withr::local_seed(seed)
   draws <- chronodist_date_draws(NULL, data, ndraws = n)
   return(list(imp = imp, draws = draws))
 }

@@ -1,7 +1,7 @@
 test_that("the closed form matches the grid likelihood on random cases", {
   toy <- toy_structure()
   st <- toy$st
-  set.seed(37)
+  withr::local_seed(37)
   for (i in 1:300) {
     D <- sample(3:7, 1)
     rt <- stats::runif(1) < 0.6
@@ -93,7 +93,7 @@ test_that("the closed form covers depth one trees", {
   )
   st <- .delay_structure(delays)
   D <- 5L
-  set.seed(2)
+  withr::local_seed(2)
   pars <- list(
     pmf = list(
       .cd_pmf("lognormal", list(c(0.8, 1), c(0.5, 0.6)), D),

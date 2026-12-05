@@ -48,13 +48,30 @@ likely errors, in which case the most likely true date replaces them.
 Missing dates are imputed with the most likely true date when the event
 has probably happened. This understates the uncertainty, so it warns.
 }
+\examples{
+\dontrun{
+delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_chronodist(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+head(chronodist_linelist(fit, data, m = 5))
+chronodist_linelist(fit, data, summary = "mode")
+}
+}
 \seealso{
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
 \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}},
-\code{\link[=chronodist_root_draws]{chronodist_root_draws()}},
-\code{\link[=summarise_draws_by]{summarise_draws_by()}}
+\code{\link[=chronodist_root_draws]{chronodist_root_draws()}}
 }
 \concept{postprocess}

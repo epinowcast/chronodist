@@ -7,7 +7,7 @@ skip_if(
 )
 
 test_that("a fit gives log_lik, posterior predictions and loo", {
-  set.seed(1)
+  withr::local_seed(1)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
     60, delays,
@@ -48,7 +48,7 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
 })
 
 test_that("a fit with a root curve gives dates and the curve", {
-  set.seed(2)
+  withr::local_seed(2)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
     60, delays,

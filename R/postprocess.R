@@ -23,6 +23,23 @@
 #'   names (for example `mu` and `sigma`), `mean`, `sd` and any quantiles.
 #'   Parameters a delay's family does not have are `NA`.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' draws <- chronodist_delay_draws(fit, ndraws = 100)
+#' head(draws)
+#' }
 #' @export
 chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
                                    probs = NULL) {
@@ -174,44 +191,6 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
   ))
 }
 
-#' Summarise draws of delays or other quantities
-#'
-#' @param draws A data frame of draws, such as from
-#'   [chronodist_delay_draws()].
-#' @param vars Columns to summarise.
-#' @param by Columns to group by.
-#' @param probs Quantiles to report.
-#' @return A data frame with the mean and quantiles of each variable.
-#' @family postprocess
-#' @export
-summarise_draws_by <- function(draws, vars = c("mean", "sd"),
-                               by = c(".row", "delay", "pathway"),
-                               probs = c(0.025, 0.5, 0.975)) {
-  by_cols <- intersect(by, names(draws))
-  groups <- if (length(by_cols) == 0) {
-    list(draws)
-  } else {
-    split(draws, draws[by_cols], drop = TRUE)
-  }
-  out <- lapply(groups, function(d) {
-    rows <- lapply(vars, function(v) {
-      qs <- stats::quantile(d[[v]], probs, names = FALSE)
-      res <- data.frame(
-        variable = v, estimate = mean(d[[v]]), stringsAsFactors = FALSE
-      )
-      res[paste0("q", probs * 100)] <- as.list(qs)
-      return(res)
-    })
-    return(cbind(
-      d[1, by_cols, drop = FALSE], do.call(rbind, rows),
-      row.names = NULL
-    ))
-  })
-  out <- do.call(rbind, out)
-  rownames(out) <- NULL
-  return(out)
-}
-
 #' Posterior draws of the error and missingness probabilities
 #'
 #' The draws are in the long format of `tidybayes`, with one row per draw
@@ -222,6 +201,22 @@ summarise_draws_by <- function(draws, vars = c("mean", "sd"),
 #'   `.draw`, `perror` and, for a real-time fit, `pmiss` or one
 #'   `pmiss<event>` column per event.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_prob_draws(fit))
+#' }
 #' @export
 chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
   fit_data <- .cd_fit_data(fit)
@@ -263,6 +258,22 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #'   it is unrecorded). In a real-time fit a true date after the observation
 #'   time means the event has not happened yet.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_date_draws(fit, data, ndraws = 20))
+#' }
 #' @export
 chronodist_date_draws <- function(fit, data, ndraws = 100) {
   checkmate::assert_class(data, "epidist_chronodist_model")
@@ -293,18 +304,19 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
   max_delay <- attr(data, "max_delay")
   nerr <- attr(data, "n_err_days")
   info <- attributes(data)[.cd_attrs()]
-  date_cols <- paste0("cd_d", seq_along(st$events))
+  date_mat <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
+  date_mat[date_mat == .missing_date] <- NA
+  entry <- .cd_entry_index(data)
   cache <- new.env()
   out <- vector("list", nrow(data))
   for (i in seq_len(nrow(data))) {
     pars <- .cd_row_pars(prep, i, info, cache)
-    dates <- unlist(data[i, date_cols], use.names = FALSE)
-    dates[dates == .missing_date] <- NA
+    dates <- unname(date_mat[i, ])
     g <- data$cd_pathway[i]
     up <- .cd_upward(
       dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
       st, max_delay, nerr,
-      entry = .cd_entry_index(data)
+      entry = entry
     )
     smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
     anchor <- as.integer(data$.anchor[i])
@@ -364,6 +376,22 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #'   happened by the observation time, so an imputed date is never after it.
 #'   It is `NA` if the event has not happened in any draw.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_dates(fit, data))
+#' }
 #' @export
 chronodist_dates <- function(fit, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
@@ -460,6 +488,23 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #'   With `summary = "mode"` a data frame with one row per person and, for
 #'   each event, the corrected date and its status.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_linelist(fit, data, m = 5))
+#' chronodist_linelist(fit, data, summary = "mode")
+#' }
 #' @export
 chronodist_linelist <- function(fit, data, m = 10,
                                 summary = c("none", "mode"), ...) {
@@ -566,7 +611,7 @@ chronodist_linelist <- function(fit, data, m = 10,
     if (length(x) == 0) {
       next
     }
-    out$estimate[e] <- .mode(x)
+    out$estimate[e] <- .cd_mode(x)
     qs <- stats::quantile(x, c(0.025, 0.975), type = 1, names = FALSE)
     out$lower[e] <- qs[1]
     out$upper[e] <- qs[2]
@@ -578,17 +623,9 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' @param x A vector.
 #' @return The most frequent value of `x`, the first on ties.
 #' @keywords internal
-.mode <- function(x) {
+.cd_mode <- function(x) {
   u <- unique(x)
   return(u[which.max(tabulate(match(x, u)))])
-}
-
-#' Key for a vector of numbers, used to cache delay pmfs
-#' @param x A numeric vector.
-#' @return A string.
-#' @keywords internal
-digest_vec <- function(x) {
-  return(paste(signif(x, 10), collapse = ","))
 }
 
 #' Get a distributional parameter as a vector of draws
