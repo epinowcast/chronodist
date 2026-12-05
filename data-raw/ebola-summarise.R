@@ -1,11 +1,9 @@
 # Summarise the Ebola fits for the articles.
 #
-# Run from the package root after data-raw/ebola-benchmark.R,
-# data-raw/ebola-realtime.R and data-raw/ebola-covariate.R:
+# Run from the package root after data-raw/ebola-benchmark.R:
 #   Rscript data-raw/ebola-summarise.R
 # Writes vignettes/articles/ebola-results.rds for the comparison with
-# chronofix and vignettes/articles/real-time-results.rds for the real-time
-# article. Each is written only when its fits exist.
+# chronofix, when its fits exist.
 
 source(file.path("data-raw", "ebola-model.R"))
 
@@ -50,78 +48,5 @@ if (file.exists(cd_file) && file.exists(cf_file)) {
   saveRDS(
     list(draws = draws, flags = flags, meta = meta),
     file.path(articles, "ebola-results.rds")
-  )
-}
-
-# Real time ------------------------------------------------------------------
-rt_files <- c(
-  "real time" = "realtime-TRUE.rds",
-  retrospective = "realtime-FALSE.rds",
-  "final data" = "realtime-final.rds"
-)
-cov_files <- c(
-  "real time" = "covariate-TRUE.rds", retrospective = "covariate-FALSE.rds"
-)
-if (all(file.exists(file.path(cache, c(rt_files, cov_files))))) {
-  rt <- lapply(rt_files, function(f) readRDS(file.path(cache, f)))
-  draws <- do.call(rbind, lapply(names(rt), function(nm) {
-    return(cbind(fit = nm, keep(cd_draws(rt[[nm]]))))
-  }))
-
-  cov <- lapply(cov_files, function(f) readRDS(file.path(cache, f)))
-  start <- attr(cov[[1]], "cd_week_start")
-  # Mean onset to hospitalisation delay by week for hospitalised cases who
-  # survived in Guinea, from 200 draws of each fit.
-  week <- lapply(names(cov), function(nm) {
-    fit <- cov[[nm]]
-    ref <- fit$data[fit$data$pathway == "hospitalised-alive", ][1, ]
-    weeks <- seq(min(fit$data$week), max(fit$data$week))
-    nd <- ref[rep(1, length(weeks)), ]
-    nd$week <- weeks
-    nd$country <- factor("Guinea", levels = levels(fit$data$country))
-    dd <- chronodist_delay_draws(fit, newdata = nd, ndraws = 200)
-    dd <- dd[dd$delay == "onset to hospitalisation", ]
-    return(data.frame(
-      stringsAsFactors = FALSE,
-      fit = nm, .draw = dd$.draw, week = start + 7 * weeks[dd$.row],
-      mean = dd$mean
-    ))
-  })
-  # Ratio of the mean delay in each country to that in Guinea.
-  country <- tidybayes::gather_draws(
-    cov[["real time"]], `b_muhosp_country.*`,
-    regex = TRUE
-  )
-  country <- data.frame(
-    stringsAsFactors = FALSE,
-    .draw = country$.draw,
-    country = sub("SierraLeone", "Sierra Leone", fixed = TRUE, sub(
-      "b_muhosp_country", "", country$.variable,
-      fixed = TRUE
-    )),
-    ratio = exp(country$.value)
-  )
-
-  # Divergent transitions of every fit.
-  fits <- c(rt, stats::setNames(cov, paste(names(cov), "with covariates")))
-  divergent <- do.call(rbind, lapply(names(fits), function(nm) {
-    np <- brms::nuts_params(fits[[nm]], pars = "divergent__")
-    return(data.frame(
-      stringsAsFactors = FALSE,
-      fit = nm, divergent = sum(np$Value), transitions = nrow(np)
-    ))
-  }))
-  meta <- list(
-    trunc = attr(rt[[1]], "cd_trunc"),
-    n_cases = nrow(attr(rt[[1]], "cd_data")),
-    max_delay = attr(attr(rt[[1]], "cd_data"), "max_delay"),
-    divergent = divergent
-  )
-  saveRDS(
-    list(
-      draws = draws, week = do.call(rbind, week), country = country,
-      meta = meta
-    ),
-    file.path(articles, "real-time-results.rds")
   )
 }
