@@ -90,6 +90,23 @@ test_that("family names are resolved by epidist", {
   )
 })
 
+test_that("stats families and family functions keep every link", {
+  links <- function(d) {
+    return(lapply(d$family, function(f) c(f$link, f$other_links)))
+  }
+  ref <- chronodist_delays(
+    c("onset", "onset"), c("report", "hosp"),
+    family = list(brms::brmsfamily("gamma", link = "log"), brms::lognormal())
+  )
+  d <- chronodist_delays(
+    c("onset", "onset"), c("report", "hosp"),
+    family = list(Gamma(link = "log"), brms::lognormal)
+  )
+  expect_identical(d$dist, c("gamma", "lognormal"))
+  expect_identical(links(d), links(ref))
+  expect_identical(links(d), list(c("log", "log"), c("identity", "log")))
+})
+
 test_that("as_chronodist_delays() shares delays across chronofix groups", {
   delay_map <- data.frame(
     from = c("onset", "onset", "onset", "hosp"),
