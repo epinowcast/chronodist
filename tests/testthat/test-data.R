@@ -428,3 +428,14 @@ test_that("the default date_min keeps the full root support", {
     )
   }
 })
+
+test_that("the default root prior is a smooth curve", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02")),
+    report = as.Date(c("2025-01-03", "2025-01-05"))
+  )
+  d <- as_epidist_chronodist_model(ll, delays, max_delay = 5)
+  expect_identical(attr(d, "primary"), "curve")
+  expect_true(.cd_smooth_curve(d))
+})
