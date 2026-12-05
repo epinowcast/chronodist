@@ -113,7 +113,8 @@ test_that("the Stan likelihood matches the R likelihood", {
       )
       sd <- dates
       sd[is.na(sd)] <- -100000L
-      ll_stan <- stan_ll(fns,
+      ll_stan <- stan_ll(
+        fns,
         sd, 1L, x$tobs, 0L, 1L,
         lapply(pars$pmf, function(m) m[1, ]),
         pars$perror, rep(if (rt) pars$pmiss else -1, 4), 0, 0L, numeric(1),
@@ -277,7 +278,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
       tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
       ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]],
-    1L, numeric(0)
+      1L, numeric(0)
     )
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(entry))
   }
@@ -379,7 +380,8 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
       up <- .cd_upward(dates, 1L, tobs, tref, win, pars, st, D, nerr)
       sd <- dates
       sd[is.na(sd)] <- -100000L
-      ll_stan <- stan_ll(fns,
+      ll_stan <- stan_ll(
+        fns,
         sd, 1L, tobs, tref, win, lapply(pmf, function(m) m[1, ]),
         pars$perror, rep(pars$pmiss, length(st$events)),
         if (growth) pars$pgrowth else 0,
@@ -419,7 +421,8 @@ test_that("the Stan likelihood matches R with per-event missingness", {
     )
     sd <- dates
     sd[is.na(sd)] <- -100000L
-    ll_stan <- stan_ll(fns,
+    ll_stan <- stan_ll(
+      fns,
       sd, 1L, x$tobs, 0L, 1L,
       lapply(pars$pmf, function(m) m[1, ]),
       pars$perror, pars$pmiss[1, ], 0, 0L, numeric(1),
@@ -466,7 +469,8 @@ test_that("the Stan likelihood matches R with an entry event", {
         )
         sd <- dates
         sd[is.na(sd)] <- -100000L
-        ll_stan <- stan_ll(fns,
+        ll_stan <- stan_ll(
+          fns,
           sd, 1L, x$tobs, x$tobs, win,
           lapply(pars$pmf, function(m) m[1, ]),
           pars$perror, rep(pars$pmiss, 4), pg, as.integer(growth),
@@ -636,7 +640,8 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
         ))
       })
       ll_stan <- vapply(seq_len(nrow(cd_data)), function(i) {
-        return(stan_ll(fns,
+        return(stan_ll(
+          fns,
           as.integer(unlist(cd_data[i, dcols])), cd_data$cd_pathway[i],
           cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1,
           rep(if (rt) 0.2 else -1, length(st$events)), 0, 0L, numeric(1),
@@ -1457,7 +1462,8 @@ test_that("the Stan likelihood matches R with a root curve", {
         )
         sd <- dates
         sd[is.na(sd)] <- -100000L
-        ll_stan <- stan_ll(fns,
+        ll_stan <- stan_ll(
+          fns,
           sd, 1L, x$tobs, tref, win,
           lapply(pars$pmf, function(m) m[1, ]),
           pars$perror, pm, 0, 2L, as.vector(lq),
@@ -1496,7 +1502,8 @@ test_that("the Stan likelihoods give no weight before date_min", {
         brute_cond_lnorm(1L, 0L, pars, st, D, win)
       sd <- dates
       sd[is.na(sd)] <- -100000L
-      ll_stan <- stan_ll(fns,
+      ll_stan <- stan_ll(
+        fns,
         sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
         pars$perror, rep(pars$pmiss, 4), if (growth) pars$pgrowth else 0,
         as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
