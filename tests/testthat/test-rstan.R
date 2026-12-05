@@ -1,5 +1,8 @@
 skip_on_cran()
 skip_if_not_installed("rstan")
+# rstan compiles against these headers but does not install them.
+skip_if_not_installed("BH")
+skip_if_not_installed("RcppEigen")
 
 rstan_data <- function() {
   set.seed(1)
