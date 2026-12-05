@@ -16,4 +16,10 @@ An \code{epidist} family.
 Uses \code{\link[epidist:epidist_family]{epidist::epidist_family()}} to give the family its \code{epidist}
 distributional parameters, links and Stan parameterisation.
 }
+\details{
+A family name or a \code{stats} family is first built with
+\code{\link[brms:brmsfamily]{brms::brmsfamily()}}, as \code{epidist} does not yet give the other
+parameters of such a family their default links
+(epinowcast/epidist#831).
+}
 \keyword{internal}
