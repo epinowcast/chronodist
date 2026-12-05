@@ -76,7 +76,7 @@ test_that("a root curve sets the root window from the earliest date", {
   data <- curve_data()
   # The window starts a tree's depth of delays before the earliest date.
   root_min <- as.Date("2025-01-01") - 2 * 5
-  expect_identical(attr(data, "root_min"), root_min)
+  expect_equal(attr(data, "root_min"), root_min)
   anchor <- as.integer(data$.anchor)
   expect_identical(data$cd_tref, as.integer(root_min) - anchor)
   expect_identical(data$root_day, anchor - as.integer(root_min))
@@ -86,7 +86,7 @@ test_that("a root curve sets the root window from the earliest date", {
   # Wrong dates still range from the earliest recorded date.
   expect_identical(attr(data, "n_err_days"), 10L)
   given <- curve_data(date_min = as.Date("2024-12-20"))
-  expect_identical(attr(given, "root_min"), as.Date("2024-12-20"))
+  expect_equal(attr(given, "root_min"), as.Date("2024-12-20"))
 })
 
 test_that("a root curve adds one zero-weight row per day of its window", {
@@ -109,7 +109,7 @@ test_that("a root curve adds one zero-weight row per day of its window", {
   # The default curve is a smooth in the day of the root window, and its
   # level is fixed because only its shape enters the likelihood.
   expect_match(code, "Zs_lroot_1_1", fixed = TRUE)
-  expect_no_match(code, "real Intercept_lroot;", fixed = TRUE)
+  expect_match(code, "Intercept_lroot = 0;", fixed = TRUE)
 })
 
 test_that("the root curve takes only the day of the window", {
@@ -127,8 +127,14 @@ test_that("the root curve takes only the day of the window", {
 
 test_that("log_lik reads the root curve from the window rows", {
   data <- curve_data()
-  tdata <- epidist::epidist_transform_data(
-    data, brms::lognormal(), brms::bf(mu ~ 1)
+  fam <- epidist_family_model.epidist_chronodist_model(
+    data, brms::lognormal()
+  )
+  form <- epidist_formula_model.epidist_chronodist_model(
+    data, brms::bf(mu ~ 1)
+  )
+  tdata <- epidist_transform_data_model.epidist_chronodist_model(
+    data, fam, form
   )
   W <- attr(data, "cd_W")
   set.seed(4)

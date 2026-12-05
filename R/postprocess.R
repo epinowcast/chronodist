@@ -111,7 +111,8 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 #' Prepare predictions for a set of posterior draws
 #'
 #' Picks the draws, so their chain and iteration are known, and passes them
-#' to [brms::prepare_predictions()].
+#' to [brms::prepare_predictions()]. With a root curve, rows for the days of
+#' its window are added after those of `newdata`.
 #' @param fit A `brmsfit`.
 #' @param newdata Data to predict for.
 #' @param ndraws Number of draws, or `NULL` for all of them.
@@ -124,6 +125,14 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
     seq_len(total)
   } else {
     sort(sample.int(total, ndraws))
+  }
+  info <- fit$family$chronodist
+  if (identical(info$primary, "curve") && !any(newdata$n == 0)) {
+    # The root curve is read from rows holding the days of its window,
+    # placed after the rows asked for.
+    newdata <- rbind(
+      as.data.frame(newdata), .cd_window_rows(as.data.frame(newdata), info$cd_W)
+    )
   }
   prep <- brms::prepare_predictions(
     fit,

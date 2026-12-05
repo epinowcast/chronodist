@@ -36,6 +36,19 @@
 #' by the lower case letters of the event name (for example `pmissonset` and
 #' `pmissdeath`). Each takes its own formula, such as `pmissdeath ~ site`.
 #'
+#' With `primary = "curve"` the root's date follows a curve over the
+#' *root window*, the days the root event can fall on. The window runs from
+#' `date_min` to the latest `obs_time`. When `date_min` is not given it
+#' starts a tree's depth of `max_delay` before the earliest recorded date,
+#' so that early unrecorded roots can fall before it. The log of the curve
+#' is the distributional parameter `lroot`, a function of `root_day`, the
+#' day of the window counted from zero. Its default formula is
+#' `lroot ~ s(root_day)`, and it takes any `brms` formula in `root_day`
+#' alone, such as `lroot ~ s(root_day, k = 20)` or
+#' `lroot ~ gp(root_day)`. The curve is normalised over the window, so its
+#' level has no effect and its intercept is fixed at zero. Only its shape
+#' is estimated, and no case counts are needed.
+#'
 #' Default priors for the extra parameters are set by
 #' [epidist::epidist_model_prior()], with and without `obs_time`. The error
 #' probability `perror` has a `normal(-3, 1.5)` prior on its logit intercept.
@@ -68,9 +81,11 @@
 #' @param pmiss_by_event Logical. Whether each event has its own missingness
 #'   probability rather than one shared by every event. Needs `obs_time`.
 #' @param primary The distribution of each primary event within its day, and
-#'   the prior on the date of an unrecorded root event. `"uniform"` (the
-#'   default) or `"expgrowth"`, which adds the growth rate `pgrowth` as a
-#'   distributional parameter.
+#'   the prior on the date of the root event. `"uniform"` (the default) is
+#'   uniform within the day with a flat prior on the root's date.
+#'   `"expgrowth"` adds the growth rate `pgrowth` as a distributional
+#'   parameter for both. `"curve"` is uniform within the day, with a root
+#'   curve over calendar time as the prior on the root's date. See Details.
 #' @param id Optional name of an identifier column, carried through.
 #' @return A data frame of class `epidist_chronodist_model`.
 #' @family data
@@ -90,7 +105,9 @@ as_epidist_chronodist_model <- function(data, delays,
                                         pathway = NULL, obs_time = NULL,
                                         date_min = NULL, max_delay = 30,
                                         pmiss_by_event = FALSE, entry = NULL,
-                                        primary = c("uniform", "expgrowth"),
+                                        primary = c(
+                                          "uniform", "expgrowth", "curve"
+                                        ),
                                         id = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1)
   checkmate::assert_class(delays, "chronodist_delays")
@@ -149,6 +166,12 @@ as_epidist_chronodist_model <- function(data, delays,
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
   }
   obs_time <- max(row_obs)
+  curve <- primary == "curve"
+  root_min <- if (is.null(date_min)) {
+    min(date_mat, na.rm = TRUE) - max(st$depth) * as.integer(max_delay)
+  } else {
+    as.integer(as.Date(date_min))
+  }
   date_min <- if (is.null(date_min)) {
     min(date_mat, na.rm = TRUE)
   } else {
@@ -169,9 +192,17 @@ as_epidist_chronodist_model <- function(data, delays,
   out$cd_pathway <- g
   out$cd_tobs <- as.integer(if (real_time) pmin(tobs, no_trunc) else no_trunc)
   growth <- primary == "expgrowth"
-  out$cd_tref <- if (growth) as.integer(tobs) else 0L
-  has_window <- growth || real_time
-  out$cd_win <- if (has_window) as.integer(row_obs - date_min + 1L) else 1L
+  out$cd_tref <- if (growth) {
+    as.integer(tobs)
+  } else if (curve) {
+    as.integer(root_min - anchor)
+  } else {
+    0L
+  }
+  has_window <- growth || real_time || curve
+  win_start <- if (curve) root_min else date_min
+  out$cd_win <- if (has_window) as.integer(row_obs - win_start + 1L) else 1L
+  if (curve) out$root_day <- as.integer(anchor - root_min)
   rel[is.na(rel)] <- .missing_date
   for (e in seq_along(events)) {
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
@@ -192,6 +223,10 @@ as_epidist_chronodist_model <- function(data, delays,
   attr(out, "pmiss_by_event") <- pmiss_by_event
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
+  if (curve) {
+    attr(out, "root_min") <- as.Date(root_min)
+    attr(out, "cd_W") <- as.integer(obs_time - root_min + 1L)
+  }
   class(out) <- c("epidist_chronodist_model", "data.frame")
   epidist::assert_epidist(out)
   return(out)
