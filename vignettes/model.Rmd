@@ -138,7 +138,8 @@ The effect is small when delays are several days long, and grows as delays appro
 
 A recorded date is correct with probability $1 - \epsilon$ (`perror`).
 Otherwise it is uniform over the $N$ days from `date_min` to the observation time $T$.
-By default `date_min` is the earliest recorded date.
+By default `date_min` is the earliest recorded date less the tree's depth times `max_delay`, the furthest a root can fall before a recorded date.
+This widens the range of wrong dates beyond the recorded dates.
 Given a true date $t$ and that the event is recorded, the probability of the recorded date $y$ is
 $$
 \Pr(y \mid t) = (1 - \epsilon)\, \mathbb{1}(y = t) + \frac{\epsilon}{N}. (\#eq:error)
@@ -228,7 +229,7 @@ $$
 \Pr(t_{\text{entry}} \le T) = \sum_{u = 0}^{W - 1} q(T - u)\, F_{\text{path}}(u), (\#eq:entry)
 $$
 where $F_{\text{path}}$ is the cdf of the sum of the delays on the path from the root to the entry event.
-The root prior spans `date_min` to $T$, so `date_min` should be set to the start of the outbreak or of reporting.
+The root prior spans `date_min` to $T$.
 Entry conditioning needs `obs_time`.
 
 # The likelihood {#likelihood}
@@ -423,7 +424,7 @@ The table sets out the differences side by side.
 |---|---|---|
 | Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
 | Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
-| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
+| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from a tree's depth of `max_delay` before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
 | Real time | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. |
 | Missingness | Not modelled. Missing dates are imputed. | In real time the probability a date is missing is a parameter, shared or per event. It is needed to tell missing events from those that have not happened. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
