@@ -256,21 +256,44 @@ cf_draws <- function(samples) {
 }
 
 # Bulk and tail ESS of each quantity from its iteration by chain matrix.
-ess_table <- function(draws) {
+# `what` picks the summaries, the mean and optionally the sd of each delay.
+ess_table <- function(draws, what = "mean") {
   groups <- split(draws, draws[c("delay", "pathway")], drop = TRUE)
   out <- lapply(groups, function(d) {
-    m <- matrix(
-      d$mean[order(d$.chain, d$.iteration)],
-      ncol = length(unique(d$.chain))
-    )
-    return(data.frame(
-      stringsAsFactors = FALSE,
-      delay = d$delay[1], pathway = d$pathway[1],
-      ess_bulk = posterior::ess_bulk(m), ess_tail = posterior::ess_tail(m),
-      rhat = posterior::rhat(m)
-    ))
+    rows <- lapply(what, function(w) {
+      x <- d[[w]][order(d$.chain, d$.iteration)]
+      if (all(is.na(x))) {
+        return(NULL)
+      }
+      m <- matrix(x, ncol = length(unique(d$.chain)))
+      return(data.frame(
+        stringsAsFactors = FALSE,
+        delay = d$delay[1], pathway = d$pathway[1], quantity = w,
+        ess_bulk = posterior::ess_bulk(m), ess_tail = posterior::ess_tail(m),
+        rhat = posterior::rhat(m)
+      ))
+    })
+    return(do.call(rbind, rows))
   })
   out <- do.call(rbind, out)
   rownames(out) <- NULL
   return(out)
+}
+
+# ESS per second of one fit: the smallest bulk ESS over every delay's mean
+# and sd and the error probability, over warm-up and sampling time.
+ess_per_second <- function(model, draws, warmup_s, sampling_s, iterations,
+                           gradients = NA_real_) {
+  ess <- ess_table(draws, what = c("mean", "sd"))
+  low <- ess[which.min(ess$ess_bulk), ]
+  return(data.frame(
+    stringsAsFactors = FALSE,
+    model = model, iterations = iterations, warmup_s = warmup_s,
+    sampling_s = sampling_s, min_ess_bulk = low$ess_bulk,
+    min_ess_quantity = paste(low$delay, low$pathway, low$quantity),
+    median_ess_bulk = stats::median(ess$ess_bulk),
+    ess_per_s = low$ess_bulk / sampling_s,
+    ess_per_s_total = low$ess_bulk / (warmup_s + sampling_s),
+    ms_per_gradient = 1000 * (warmup_s + sampling_s) / gradients
+  ))
 }
