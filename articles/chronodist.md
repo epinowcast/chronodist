@@ -13,7 +13,9 @@ with `brms` ([Bürkner 2017](#ref-brms)), so every delay, the error
 probability and the missingness probability can take a `brms` formula.
 See
 [`vignette("model")`](https://samabbott.co.uk/chronodist/articles/model.md)
-for the likelihood and how it compares with `chronofix`.
+for the likelihood and how it compares with `chronofix`. For related
+packages, see the
+[README](https://samabbott.co.uk/chronodist/#related-packages).
 
 This vignette is for people fitting `chronodist` for the first time. It
 simulates a line list, fits the model and checks the estimates against
@@ -136,8 +138,9 @@ data <- as_epidist_chronodist_model(
 )
 ```
 
-Individuals with the same pattern of dates are aggregated into one row,
-which speeds up the fit.
+Individuals with the same pathway, relative dates and covariates are
+aggregated into one row with a weight. This speeds up the fit and has no
+effect on the likelihood.
 
 ## 4 Fit the model
 
@@ -146,6 +149,9 @@ We fit with
 The family must match the first delay. Every distributional parameter
 defaults to an intercept, so `mu ~ 1` is enough here. We use the
 `cmdstanr` backend.
+
+We run two short chains to keep this article quick. For an analysis, run
+more chains and iterations, and check the diagnostics.
 
 Code
 
@@ -158,15 +164,9 @@ fit <- epidist::epidist(
   backend = "cmdstanr",
   chains = 2, cores = 2, iter = 1000, refresh = 0
 )
-#> Running MCMC with 2 parallel chains...
-#> 
-#> Chain 1 finished in 44.8 seconds.
-#> Chain 2 finished in 44.8 seconds.
-#> 
-#> Both chains finished successfully.
-#> Mean chain execution time: 44.8 seconds.
-#> Total execution time: 45.1 seconds.
 ```
+
+The fit takes a few minutes, and its sampler output is hidden here.
 
 Code
 
@@ -416,6 +416,12 @@ from.
   `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
 - With `real_time = FALSE` unrecorded dates are treated as missing at
   random, as in `chronofix`.
+- For a line list defined by a later event, such as hospital admission,
+  give that event as `entry` in
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+- See the [Ebola case
+  study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a
+  fit to real data alongside `chronofix`.
 
 ## References
 

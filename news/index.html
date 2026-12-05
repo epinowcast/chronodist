@@ -57,11 +57,12 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="chronodist-development-version">chronodist (development version)<a class="anchor" aria-label="anchor" href="#chronodist-development-version"></a></h2>
 <ul><li>This is the first version of <code>chronodist</code>. It extends the line list date correction model of <code>chronofix</code> as an <code>epidist</code> model type fitted with <code>brms</code>.</li>
-<li>The latent true dates and error indicators are summed out on a daily grid, so the model is fitted with Hamiltonian Monte Carlo.</li>
+<li>The latent true dates and error indicators are summed out on a daily grid, so only the model parameters are sampled, with Hamiltonian Monte Carlo.</li>
 <li>Every delay, the error probability and the missingness probability take a <code>brms</code> formula.</li>
 <li>Unrecorded events can be either missing or not yet happened, which corrects real-time right truncation across every delay.</li>
 <li>Delays can follow any family <code>epidist</code> and <code>primarycensored</code> support.</li>
 <li>Delay pmfs are built from the <code>primarycensored</code> log CDFs with guards in the upper tail, so a model with long delays no longer fails at initialisation with a NaN log density when using <code>primarycensored</code> 1.6.0 (<a href="https://github.com/seabbs/chronodist/issues/52" class="external-link">#52</a>).</li>
+<li>The model vignette separates the model from its computation, relates the likelihood to the <code>epidist</code> latent and marginal models, and sets out the strengths and limitations of <code>chronofix</code>. The README follows the epinowcast structure and no longer prints sampler output (<a href="https://github.com/seabbs/chronodist/pull/62" class="external-link">#62</a>).</li>
 </ul></div>
   </main></div>
 

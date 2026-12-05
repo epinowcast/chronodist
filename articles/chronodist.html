@@ -97,9 +97,12 @@ Some of these dates are missing and some are wrong.
 During an outbreak, some events have not happened yet.
 <code>chronodist</code> estimates the delays between events while allowing for all three.
 It also gives the probability that each recorded date is wrong and a posterior for every true date.</p>
+<div class="alert alert-primary">
 <p>The model follows <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>.
 It is fitted as an <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> model with <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>, so every delay, the error probability and the missingness probability can take a <code>brms</code> formula.
-See <code><a href="../articles/model.html">vignette("model")</a></code> for the likelihood and how it compares with <code>chronofix</code>.</p>
+See <code><a href="../articles/model.html">vignette("model")</a></code> for the likelihood and how it compares with <code>chronofix</code>.
+For related packages, see the <a href="https://samabbott.co.uk/chronodist/#related-packages">README</a>.</p>
+</div>
 <p>This vignette is for people fitting <code>chronodist</code> for the first time.
 It simulates a line list, fits the model and checks the estimates against the truth.
 For the maths behind the model, read <code><a href="../articles/model.html">vignette("model")</a></code> instead.</p>
@@ -190,7 +193,10 @@ By default the observation time is the latest recorded date, and the line list i
 <span>  pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, max_delay <span class="op">=</span> <span class="fl">25</span>,</span>
 <span>  id <span class="op">=</span> <span class="st">"id"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><p>Individuals with the same pattern of dates are aggregated into one row, which speeds up the fit.</p>
+</details><div class="alert alert-primary">
+<p>Individuals with the same pathway, relative dates and covariates are aggregated into one row with a weight.
+This speeds up the fit and has no effect on the likelihood.</p>
+</div>
 </div>
 <div class="section level2" number="4">
 <h2 id="fit">
@@ -200,6 +206,10 @@ By default the observation time is the latest recorded date, and the line list i
 The family must match the first delay.
 Every distributional parameter defaults to an intercept, so <code>mu ~ 1</code> is enough here.
 We use the <code>cmdstanr</code> backend.</p>
+<div class="alert alert-primary">
+<p>We run two short chains to keep this article quick.
+For an analysis, run more chains and iterations, and check the diagnostics.</p>
+</div>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
@@ -207,16 +217,9 @@ We use the <code>cmdstanr</code> backend.</p>
 <span>  family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  backend <span class="op">=</span> <span class="st">"cmdstanr"</span>,</span>
 <span>  chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, refresh <span class="op">=</span> <span class="fl">0</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Chain 1 finished in 44.8 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 44.8 seconds.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 44.8 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 45.1 seconds.</span></span></code></pre></div>
-</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<span><span class="op">)</span></span></code></pre></div>
+</details><p>The fit takes a few minutes, and its sampler output is hidden here.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  Family: chronodist </span></span>
 <span><span class="co">#&gt;   Links: mu = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmiss = logit </span></span>
@@ -404,6 +407,8 @@ For downstream inference, use the probabilities and intervals from <code><a href
 <li>See <code><a href="../articles/model.html">vignette("model")</a></code> for the likelihood and how it compares with <code>chronofix</code>.</li>
 <li>Any distributional parameter takes a <code>brms</code> formula, for example <code>brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)</code>.</li>
 <li>With <code>real_time = FALSE</code> unrecorded dates are treated as missing at random, as in <code>chronofix</code>.</li>
+<li>For a line list defined by a later event, such as hospital admission, give that event as <code>entry</code> in <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>.</li>
+<li>See the <a href="https://samabbott.co.uk/chronodist/articles/ebola.html">Ebola case study</a> for a fit to real data alongside <code>chronofix</code>.</li>
 </ul>
 </div>
 <div class="section level2">

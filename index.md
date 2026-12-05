@@ -1,9 +1,29 @@
 # chronodist
 
-`chronodist` estimates the delays between events in an outbreak line
-list, such as onset to hospital admission and admission to death. It
-allows for recorded dates that are wrong, dates that are missing and
-events that have not happened yet.
+[![MIT
+license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE)
+[![GitHub
+contributors](https://img.shields.io/github/contributors/seabbs/chronodist)](https://github.com/seabbs/chronodist/graphs/contributors)
+
+## Summary
+
+Estimates delay distributions between several events in an
+epidemiological line list while allowing for recorded dates that are
+wrong and dates that are missing. It follows the model of ‘chronofix’
+(Knock and Nash) but marginalises the latent true dates and error
+indicators so the model is fitted through ‘epidist’ and ‘brms’, giving
+every delay, the error probability and the missingness probability a
+‘brms’ formula. Unlike ‘chronofix’ it accounts for real-time right
+truncation across every delay, separating events that are missing from
+events that have not happened yet, and uses the censored delay
+distributions of ‘primarycensored’.
+
+`chronodist` builds on
+[`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
+It keeps the `chronofix` model of true dates, errors and missing dates,
+and adds `brms` formulas, more delay families and real-time truncation
+through [`epidist`](https://epidist.epinowcast.org/) and
+[`primarycensored`](https://primarycensored.epinowcast.org/).
 
 ## Why chronodist?
 
@@ -18,13 +38,28 @@ events that have not happened yet.
 - Delays, errors and missingness often vary by place, time or age, which
   `brms` formulas can express.
 
+## Quickstart
+
+To learn more about `chronodist` we recommend reading the articles in
+this order:
+
+- To fit your first model, [getting
+  started](https://samabbott.co.uk/chronodist/articles/chronodist.html).
+- For the likelihood and how it compares with `chronofix`, [the
+  chronodist
+  model](https://samabbott.co.uk/chronodist/articles/model.html).
+- For a worked example on real data, [the Ebola line list compared with
+  `chronofix`](https://samabbott.co.uk/chronodist/articles/ebola.html).
+
 ## Example
 
 We simulate 300 people on two pathways with errors, missing dates and an
 observation date part way through the outbreak. We then fit the model
-and flag the recorded dates that are likely to be wrong.
+and flag the recorded dates that are likely to be wrong. The fit takes a
+few minutes, and its sampler output is hidden here.
 
 ``` r
+
 library(chronodist)
 set.seed(1)
 delays <- chronodist_delays(
@@ -46,16 +81,8 @@ data <- as_epidist_chronodist_model(
 fit <- epidist::epidist(
   data,
   formula = mu ~ 1, family = brms::lognormal(),
-  backend = "cmdstanr", chains = 2, cores = 2, refresh = 0
+  backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, refresh = 0
 )
-Running MCMC with 2 parallel chains...
-
-Chain 2 finished in 216.0 seconds.
-Chain 1 finished in 217.4 seconds.
-
-Both chains finished successfully.
-Mean chain execution time: 216.7 seconds.
-Total execution time: 217.7 seconds.
 ```
 
 The fit recovers the delays and the error and missingness probabilities
@@ -64,19 +91,19 @@ used to simulate the data.
 ``` r
 summarise_draws_by(chronodist_delay_draws(fit), by = "delay")
             delay variable estimate     q2.5      q50     q97.5
-1   hosp to death     mean 9.051989 7.814779 8.977343 10.753349
-2   hosp to death       sd 4.994296 3.583397 4.841255  7.175779
-3   onset to hosp     mean 4.530666 3.987097 4.514758  5.172683
-4   onset to hosp       sd 2.660977 2.006950 2.621923  3.592302
-5 onset to report     mean 3.190656 2.796380 3.173961  3.661010
-6 onset to report       sd 2.511976 1.919532 2.466698  3.362609
+1   hosp to death     mean 9.060936 7.867878 8.969043 10.864414
+2   hosp to death       sd 5.022882 3.560053 4.867012  7.462530
+3   onset to hosp     mean 4.530993 4.011228 4.509952  5.212351
+4   onset to hosp       sd 2.654807 2.021549 2.597102  3.554835
+5 onset to report     mean 3.197735 2.773383 3.172839  3.782372
+6 onset to report       sd 2.528745 1.914565 2.472474  3.480103
 summarise_draws_by(
   chronodist_prob_draws(fit),
   vars = c("perror", "pmiss"), by = ".row"
 )[1:2, ]
-  .row variable   estimate       q2.5        q50     q97.5
-1    1   perror 0.07500258 0.05235807 0.07459506 0.1009464
-2    1    pmiss 0.17868329 0.15108993 0.17824868 0.2070981
+  .row variable   estimate       q2.5        q50      q97.5
+1    1   perror 0.07459754 0.05214885 0.07396039 0.09995613
+2    1    pmiss 0.17867648 0.15107641 0.17861577 0.20632041
 ```
 
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
@@ -87,16 +114,16 @@ turns this into a corrected line list.
 ``` r
 dates <- chronodist_dates(fit, data)
 head(chronodist_linelist(dates))
-   id   pathway      onset onset_status     report   report_status       hosp
-1   1 community 2025-02-19      Correct 2025-02-22         Correct       <NA>
-3   2  hospital 2025-02-14      Correct 2025-02-16         Correct 2025-02-16
-7   3  hospital 2025-02-04      Correct 2025-02-06         Correct 2025-02-06
-11  4  hospital 2025-01-10      Correct 2025-01-14         Correct 2025-01-12
-15  5 community 2025-01-11      Correct 2025-01-13         Correct       <NA>
-17  6  hospital 2025-01-07      Correct 2025-01-09 Imputed missing 2025-01-09
+   id   pathway      onset   onset_status     report   report_status       hosp
+1   1 community 2025-02-19 Possible error 2025-02-22         Correct       <NA>
+3   2  hospital 2025-02-14        Correct 2025-02-16         Correct 2025-02-16
+7   3  hospital 2025-02-04        Correct 2025-02-06         Correct 2025-02-06
+11  4  hospital 2025-01-10        Correct 2025-01-14         Correct 2025-01-12
+15  5 community 2025-01-11        Correct 2025-01-13         Correct       <NA>
+17  6  hospital 2025-01-07        Correct 2025-01-09 Imputed missing 2025-01-09
    hosp_status      death    death_status
 1         <NA>       <NA>            <NA>
-3      Correct 2025-03-02 Imputed missing
+3      Correct 2025-02-24 Imputed missing
 7      Correct 2025-02-10         Correct
 11     Correct 2025-01-21         Correct
 15        <NA>       <NA>            <NA>
@@ -107,14 +134,6 @@ The [getting started
 vignette](https://samabbott.co.uk/chronodist/articles/chronodist.html)
 builds this step by step and checks the flagged dates against the
 simulated errors.
-
-## Where to start
-
-- To fit your first model, read [Getting
-  started](https://samabbott.co.uk/chronodist/articles/chronodist.html).
-- To understand the likelihood and how it compares with `chronofix`,
-  read [The chronodist
-  model](https://samabbott.co.uk/chronodist/articles/model.html).
 
 ## Installation
 
@@ -129,6 +148,16 @@ pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
 ```
 
 This also installs `epidist`, `brms` and `primarycensored`.
+
+You can install a specific commit or tag in the same way, for example to
+try an unreleased feature.
+
+``` r
+
+pak::pak("seabbs/chronodist@main") # nolint: nonportable_path_linter.
+```
+
+Replace `main` with the commit or tag you need.
 
 Installing CmdStan
 
@@ -226,6 +255,25 @@ By contributing to this project, you agree to abide by its terms.
 
 If you use `chronodist` in your work, please consider citing it using
 `citation("chronodist")`.
+
+Package citation information
+
+``` r
+citation("chronodist")
+To cite package 'chronodist' in publications use:
+
+  Abbott S (2026). _chronodist: Line List Date Correction and Delay
+  Estimation with 'epidist'_. <https://github.com/seabbs/chronodist>.
+
+A BibTeX entry for LaTeX users is
+
+  @Manual{,
+    title = {chronodist: Line List Date Correction and Delay Estimation with 'epidist'},
+    author = {Sam Abbott},
+    year = {2026},
+    url = {https://github.com/seabbs/chronodist},
+  }
+```
 
 If using our methodology, or the methodology on which ours is based,
 please cite the relevant work. This may include:
