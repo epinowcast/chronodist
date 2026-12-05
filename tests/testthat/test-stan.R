@@ -947,6 +947,12 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     ll_stan <- stan_closed(
       fns, x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr, entry
     )
+    # A window that starts after every day the root can take leaves no
+    # mass. Stan floors that, as it does any zero likelihood.
+    if (expected == -Inf) {
+      expect_lt(ll_stan, -600, label = paste(D, i))
+      next
+    }
     expect_equal(ll_stan, expected, tolerance = 1e-10, label = paste(D, i))
   }
 })
@@ -1008,10 +1014,19 @@ test_that("the closed-form Stan likelihood covers one and three children", {
         )
         for (dates in case$dates) {
           for (tobs in c(10L, 30L)) {
-            up <- .cd_upward(dates, 1L, tobs, tobs, 9L, pars, st, D, nerr)
+            # A window of 9 days up to tobs: `tref` is its first day under
+            # a flat prior.
+            tref <- if (growth) tobs else tobs - 8L
+            up <- .cd_upward(dates, 1L, tobs, tref, 9L, pars, st, D, nerr)
             ll_stan <- stan_closed(
-              fns, dates, 1L, tobs, tobs, 9L, pars, st, D, nerr
+              fns, dates, 1L, tobs, tref, 9L, pars, st, D, nerr
             )
+            # A window after every day the root can take: Stan floors it.
+            if (up$loglik[1] == -Inf) {
+              expect_identical(tobs, 30L)
+              expect_lt(ll_stan, -600)
+              next
+            }
             expect_equal(ll_stan, up$loglik[1] + up$lnorm[1],
               tolerance = 1e-10,
               label = paste(toString(dates), rt, growth, tobs)
