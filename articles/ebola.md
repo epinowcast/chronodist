@@ -124,8 +124,7 @@ divided by the sampling time. Each package ran one chain on one core,
 one fit after another, so that the comparison is on a single core. In
 normal use `chronodist` runs its chains in parallel. `chronodist` ran
 500 warmup and 500 sampling iterations. `chronofix` ran 2000 steps
-without thinning and kept the second half. Other jobs were running on
-the machine, so the timings are a rough guide.
+without thinning and kept the second half.
 
 ``` r
 

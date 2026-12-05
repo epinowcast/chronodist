@@ -203,8 +203,7 @@ one core, one fit after another, so that the comparison is on a single
 core. In normal use <code>chronodist</code> runs its chains in parallel.
 <code>chronodist</code> ran 500 warmup and 500 sampling iterations.
 <code>chronofix</code> ran 2000 steps without thinning and kept the
-second half. Other jobs were running on the machine, so the timings are
-a rough guide.</p>
+second half.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">scaling</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">n</span>, y <span class="op">=</span> <span class="va">ess_per_s</span>, colour <span class="op">=</span> <span class="va">package</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
