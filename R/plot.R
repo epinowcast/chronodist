@@ -74,13 +74,9 @@ autoplot.chronodist_delay_draws <- function(object,
   facet <- factor(label, levels = unique(label))
   panels <- lapply(levels(facet), function(lab) {
     d <- draws[facet == lab, , drop = FALSE]
-    pars <- NULL
-    if (type == "parameters" && d$family[1] == "exponential") {
-      pars <- c("mu", "mean", "sd")
-    }
     p <- ggplot2::autoplot(
       .cd_as_delay_draws(d, by),
-      type = type, by = by, pars = pars, ...
+      type = type, by = by, ...
     )
     p$data$.facet <- factor(lab, levels = levels(facet))
     truth <- .cd_panel_truth(true_values, d$delay[1], d$family[1], type, p)
@@ -346,9 +342,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 
 #' Delay draws of one delay as `epidist` delay draws
 #'
-#' Uses [epidist::add_summaries()], which records the family. An
-#' exponential delay becomes a gamma with shape one, which `epidist` has a
-#' closed form for.
+#' Uses [epidist::add_summaries()], which records the family.
 #' @param d Draws of one delay.
 #' @param by Columns to keep for colouring, or `NULL`.
 #' @return An `epidist_delay_draws` object.
@@ -363,10 +357,6 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   }
   ids <- intersect(c(".row", ".chain", ".iteration", ".draw", by), names(d))
   x <- d[c(ids, fam$dpars)]
-  if (identical(.cd_family_name(fam), "exponential")) {
-    x$shape <- 1
-    fam <- brms::brmsfamily("gamma", link = "log")
-  }
   return(epidist::add_summaries(x, family = fam))
 }
 
@@ -403,20 +393,19 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     )
     return(NULL)
   }
-  r_fam <- .cd_r_family(family)
   x <- sort(unique(p$data$delay))
-  native <- do.call(r_fam$native, as.list(truth[dpars]))
+  native <- .cd_native(family, as.list(truth[dpars]))
   return(data.frame(
     .facet = facet, delay = x,
-    density = do.call(r_fam$ddist, c(list(x), native))
+    density = do.call(.cd_dist_fn(family, "d"), c(list(x), native))
   ))
 }
 
 #' True values of one delay
 #'
 #' Gives the delay's mean and standard deviation and, for the families
-#' [simulate_chronodist()] simulates, its distributional parameters in
-#' `brms` names.
+#' [.cd_from_moments()] can invert, its distributional parameters in `brms`
+#' names.
 #' @param true_values `NULL` or a data frame with columns `delay`, `mean`
 #'   and `sd`.
 #' @param delay Name of the delay.
@@ -434,16 +423,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   }
   m <- true_values$mean[at]
   s <- true_values$sd[at]
-  dpars <- switch(family,
-    lognormal = {
-      native <- .cd_sim_dist(family, m, s)$args
-      c(mu = native$meanlog, sigma = native$sdlog)
-    },
-    gamma = c(mu = m, shape = (m / s)^2),
-    exponential = c(mu = m),
-    weibull = c(mu = m, shape = .cd_sim_dist(family, m, s)$args$shape),
-    NULL
-  )
+  dpars <- unlist(.cd_from_moments(family, m, s))
   return(c(dpars, mean = m, sd = s))
 }
 

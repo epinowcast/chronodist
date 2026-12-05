@@ -20,7 +20,7 @@ give the delay.
 }
 \description{
 Gives the delay's mean and standard deviation and, for the families
-\code{\link[=simulate_chronodist]{simulate_chronodist()}} simulates, its distributional parameters in
-\code{brms} names.
+\code{\link[=.cd_from_moments]{.cd_from_moments()}} can invert, its distributional parameters in \code{brms}
+names.
 }
 \keyword{internal}

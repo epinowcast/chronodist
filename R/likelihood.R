@@ -8,14 +8,14 @@
 #' @return A matrix with one row per draw and `D` columns.
 #' @keywords internal
 .cd_pmf <- function(family, dpars, D, pgrowth = NULL) {
-  fam <- .cd_r_family(family)
+  pdist <- .cd_dist_fn(family)
   return(t(vapply(seq_along(dpars[[1]]), function(i) {
     pcens_args <- c(
       list(
-        x = 0:(D - 1), pdist = fam$pdist, pwindow = 1, swindow = 1,
+        x = 0:(D - 1), pdist = pdist, pwindow = 1, swindow = 1,
         L = 0, D = D
       ),
-      do.call(fam$native, lapply(dpars, `[`, i))
+      .cd_native(family, lapply(dpars, `[`, i))
     )
     if (!is.null(pgrowth)) {
       pcens_args$dprimary <- primarycensored::dexpgrowth

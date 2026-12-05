@@ -55,6 +55,7 @@ Suggests:
     tidyr,
     withr
 Remotes:
+    epinowcast/epidist,
     epinowcast/primarycensored
 VignetteBuilder:
     knitr
