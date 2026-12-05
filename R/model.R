@@ -44,8 +44,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     dpars = spec$dpars, links = spec$links,
     lb = spec$lb, ub = spec$ub,
     type = "int",
+    # The row data are sliced to the rows brms passes to the likelihood, so
+    # the same call works with and without `reduce_sum` threading.
     vars = c(
-      paste0("vint", seq_len(5 + n_e)), "vreal1",
+      paste0("vint", seq_len(5 + n_e), "[start:end]"), "vreal1[start:end]",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
       "cd_srow", "cd_D", "cd_log_nerr", "cd_entry", "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
@@ -154,7 +156,10 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
                                                                   family,
                                                                   formula,
                                                                   ...) {
-  vars <- setdiff(all.vars(formula$allvars), c("y", "n", .cd_vint_cols(data)))
+  vars <- setdiff(
+    all.vars(brms::brmsterms(formula)$allvars),
+    c("y", "n", .cd_vint_cols(data))
+  )
   covs <- intersect(vars, names(data))
   by_cols <- unique(
     c("y", setdiff(.cd_vint_cols(data), "cd_stratum"), covs)
@@ -165,12 +170,19 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   )
   agg <- agg[c(by_cols, "n")]
   # Rows sharing covariates share every distributional parameter, so the
-  # delay distributions are computed once per stratum.
-  key <- if (length(covs) == 0) {
+  # delay distributions are computed once per stratum. In real time the
+  # normaliser also depends on the row's observation window.
+  key_cols <- c(covs, if (isTRUE(attr(data, "real_time"))) "cd_win")
+  key <- if (length(key_cols) == 0) {
     rep("1", nrow(agg))
   } else {
-    do.call(paste, c(agg[covs], sep = "\r"))
+    do.call(paste, c(agg[key_cols], sep = "\r"))
   }
+  # Rows are sorted by stratum, so a threaded slice touches few strata.
+  ord <- order(match(key, unique(key)))
+  agg <- agg[ord, , drop = FALSE]
+  key <- key[ord]
+  rownames(agg) <- NULL
   agg$cd_stratum <- match(key, unique(key))
   attr(agg, "cd_srow") <- match(unique(key), key)
   attrs <- attributes(data)
@@ -230,33 +242,15 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     brms::stanvar(block = "functions", scode = .cd_stan_lpmf(data)) +
     brms::stanvar(x = nrow(st$active), name = "cd_G", scode = "int cd_G;") +
     brms::stanvar(x = ncol(st$active), name = "cd_E", scode = "int cd_E;") +
-    brms::stanvar(
-      x = st$active, name = "cd_active",
-      scode = "array[cd_G, cd_E] int cd_active;"
-    ) +
-    brms::stanvar(
-      x = st$parent, name = "cd_parent",
-      scode = "array[cd_G, cd_E] int cd_parent;"
-    ) +
-    brms::stanvar(
-      x = st$pdelay, name = "cd_pdelay",
-      scode = "array[cd_G, cd_E] int cd_pdelay;"
-    ) +
-    brms::stanvar(
-      x = st$order, name = "cd_order",
-      scode = "array[cd_G, cd_E] int cd_order;"
-    ) +
-    brms::stanvar(
-      x = as.array(st$depth), name = "cd_depth",
-      scode = "array[cd_G] int cd_depth;"
-    ) +
+    .cd_int_array_stanvar(st$active, "cd_active", "cd_G, cd_E") +
+    .cd_int_array_stanvar(st$parent, "cd_parent", "cd_G, cd_E") +
+    .cd_int_array_stanvar(st$pdelay, "cd_pdelay", "cd_G, cd_E") +
+    .cd_int_array_stanvar(st$order, "cd_order", "cd_G, cd_E") +
+    .cd_int_array_stanvar(as.array(st$depth), "cd_depth", "cd_G") +
     brms::stanvar(
       x = length(.cd_srow(data)), name = "cd_S", scode = "int cd_S;"
     ) +
-    brms::stanvar(
-      x = as.array(.cd_srow(data)), name = "cd_srow",
-      scode = "array[cd_S] int cd_srow;"
-    ) +
+    .cd_int_array_stanvar(as.array(.cd_srow(data)), "cd_srow", "cd_S") +
     brms::stanvar(
       x = attr(data, "max_delay"), name = "cd_D", scode = "int cd_D;"
     ) +
@@ -270,40 +264,46 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     brms::stanvar(
       x = nrow(seq_pairs$pairs), name = "cd_P", scode = "int cd_P;"
     ) +
-    brms::stanvar(
-      x = seq_pairs$pairs, name = "cd_pairs",
-      scode = "array[cd_P, 2] int cd_pairs;"
-    ) +
-    brms::stanvar(
-      x = seq_pairs$index, name = "cd_pair",
-      scode = "array[cd_G, cd_E] int cd_pair;"
-    ) +
-    brms::stanvar(
-      x = as.array(seq_pairs$closed), name = "cd_closed",
-      scode = "array[cd_G] int cd_closed;"
-    ) +
+    .cd_int_array_stanvar(seq_pairs$pairs, "cd_pairs", "cd_P, 2") +
+    .cd_int_array_stanvar(seq_pairs$index, "cd_pair", "cd_G, cd_E") +
+    .cd_int_array_stanvar(as.array(seq_pairs$closed), "cd_closed", "cd_G") +
     brms::stanvar(x = nrow(tabs$lags), name = "cd_NL", scode = "int cd_NL;") +
-    brms::stanvar(
-      x = tabs$lags, name = "cd_lags", scode = "array[cd_NL, 2] int cd_lags;"
-    ) +
+    .cd_int_array_stanvar(tabs$lags, "cd_lags", "cd_NL, 2") +
     brms::stanvar(x = nrow(tabs$tails), name = "cd_NR", scode = "int cd_NR;") +
-    brms::stanvar(
-      x = tabs$tails, name = "cd_tails",
-      scode = "array[cd_NR, 2] int cd_tails;"
-    ) +
+    .cd_int_array_stanvar(tabs$tails, "cd_tails", "cd_NR, 2") +
     brms::stanvar(x = n_b, name = "cd_NB", scode = "int cd_NB;") +
+    .cd_int_array_stanvar(tabs$lagid, "cd_lagid", "cd_NB, cd_NB") +
+    .cd_int_array_stanvar(tabs$tailid, "cd_tailid", "cd_NB, cd_NB + 1") +
     brms::stanvar(
-      x = tabs$lagid, name = "cd_lagid",
-      scode = "array[cd_NB, cd_NB] int cd_lagid;"
+      block = "parameters", scode = "array[0] real primary_params;",
+      pll_args = "array[] real primary_params"
     ) +
+    # With threading brms passes `start` and `end` to the likelihood. Without
+    # it, the likelihood takes every row.
     brms::stanvar(
-      x = tabs$tailid, name = "cd_tailid",
-      scode = "array[cd_NB, cd_NB + 1] int cd_tailid;"
-    ) +
-    brms::stanvar(
-      block = "parameters", scode = "array[0] real primary_params;"
+      block = "model", position = "start",
+      scode = "int start = 1;\n  int end = N;"
     )
   return(sv)
+}
+
+#' An integer array `stanvar` that `reduce_sum` threading can pass on
+#'
+#' brms guesses the type of a stanvar passed to `partial_log_lik_lpmf` from
+#' its data, so gives multi-dimensional arrays and arrays of length one the
+#' wrong type. The type is given here.
+#' @param x The data.
+#' @param name The Stan name.
+#' @param dims The Stan dimensions, for example `"cd_G, cd_E"`.
+#' @return A `stanvars` object.
+#' @keywords internal
+.cd_int_array_stanvar <- function(x, name, dims) {
+  commas <- strrep(",", nchar(gsub("[^,]", "", dims)))
+  return(brms::stanvar(
+    x = x, name = name,
+    scode = sprintf("array[%s] int %s;", dims, name),
+    pll_args = sprintf("data array[%s] int %s", commas, name)
+  ))
 }
 
 #' The generic `chronodist` Stan functions

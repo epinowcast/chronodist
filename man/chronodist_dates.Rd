@@ -11,7 +11,8 @@ chronodist_dates(fit, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
 \code{epidist_chronodist_model}.}
 
 \item{data}{The \code{epidist_chronodist_model} the model was fitted to, with
-one row per individual.}
+one row per individual. \code{fit$data} is aggregated to unique patterns, so
+pass the data from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} instead.}
 
 \item{ndraws}{Number of posterior draws to use.}
 
