@@ -1,0 +1,88 @@
+# Rebuilds the precompiled articles and opens a pull request with them.
+#
+# Articles whose fits are too slow for the pkgdown job are written as
+# `vignettes/articles/<name>.Rmd.orig`. This workflow knits each one to
+# `<name>.Rmd`, with its figures in `vignettes/articles/figures/`, so pkgdown
+# renders the stored output without fitting anything. Articles are left out
+# of the package build, so CRAN never fits a model.
+#
+# The action runs when:
+# - an `.Rmd.orig` or this workflow changes on main
+# - it is run manually
+# - on the first day of each month, to catch changes in chronodist or its
+#   dependencies
+# To knit an article locally run the R code in the "Knit articles" step from
+# the package root.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'vignettes/articles/*.Rmd.orig'
+      - .github/workflows/render-articles.yaml
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+name: render-articles
+
+jobs:
+  render-articles:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::knitr, local::.
+
+      - name: Install cmdstan
+        uses: epinowcast/actions/install-cmdstan@v1
+        with:
+          cmdstan-version: 'latest'
+          num-cores: 2
+
+      - name: Knit articles
+        run: |
+          setwd(file.path("vignettes", "articles"))
+          for (file in list.files(pattern = "[.]Rmd[.]orig$")) {
+            message("knitting ", file)
+            out <- sub("[.]orig$", "", file)
+            knitr::knit(file, out)
+            # knitr leaves trailing whitespace in printed output, which the
+            # pre-commit hooks reject.
+            writeLines(sub("[ \t]+$", "", readLines(out)), out)
+          }
+        shell: Rscript {0}
+
+      - name: Create pull request
+        if: github.ref == 'refs/heads/main'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          commit-message: "docs: rebuild precompiled articles"
+          title: "docs: rebuild precompiled articles"
+          body: |
+            Automated rebuild of the precompiled articles from their
+            `.Rmd.orig` sources.
+          branch: rebuild-precompiled-articles
+          reviewers: seabbs
+          labels: "documentation"
+          add-paths: |
+            vignettes/articles/*.Rmd
+            vignettes/articles/figures
+          token: ${{ secrets.GITHUB_TOKEN }}
