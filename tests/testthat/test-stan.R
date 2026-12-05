@@ -1101,8 +1101,9 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   st <- toy_structure()$st
   D <- 6L
   pars <- toy_pars(D, n = 1)
+  # A sum that exceeds 1 even with R's extended-precision `cumsum()`.
   pars$pmf[[1]] <- matrix(
-    c(0.30253744874351901, 0.65001099172929244, 0.047451559527188616, 0, 0, 0),
+    c(0.5, 0.5, 4 * .Machine$double.eps, 0, 0, 0),
     1
   )
   expect_gt(cumsum(pars$pmf[[1]][1, ])[3], 1)
