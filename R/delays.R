@@ -233,13 +233,14 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
 #' Maps a family's `brms` parameters to the native parameters of its R
 #' distribution function, for post-processing.
 #' @param name Family name.
-#' @return A list with `pdist`, `native` (a function of the parameters in
-#'   family order), `mean` and `sd`.
+#' @return A list with `pdist`, `ddist`, `native` (a function of the
+#'   parameters in family order), `mean` and `sd`.
 #' @keywords internal
 .cd_r_family <- function(name) {
   return(switch(name,
     lognormal = list(
       pdist = stats::plnorm,
+      ddist = stats::dlnorm,
       native = function(mu, sigma) {
         return(list(meanlog = mu, sdlog = sigma))
       },
@@ -252,6 +253,7 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
     ),
     gamma = list(
       pdist = stats::pgamma,
+      ddist = stats::dgamma,
       native = function(mu, shape) {
         return(list(shape = shape, rate = shape / mu))
       },
@@ -264,6 +266,7 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
     ),
     weibull = list(
       pdist = stats::pweibull,
+      ddist = stats::dweibull,
       native = function(mu, shape) {
         return(list(shape = shape, scale = mu / gamma(1 + 1 / shape)))
       },
@@ -277,6 +280,7 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
     ),
     exponential = list(
       pdist = stats::pexp,
+      ddist = stats::dexp,
       native = function(mu) {
         return(list(rate = 1 / mu))
       },
@@ -295,6 +299,7 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
       }
       list(
         pdist = flexsurv::pgengamma.orig,
+        ddist = flexsurv::dgengamma.orig,
         native = .gengamma_stacy,
         mean = function(mu, sigma, Q) {
           p <- .gengamma_stacy(mu, sigma, Q)

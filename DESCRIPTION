@@ -28,13 +28,15 @@ Imports:
     cli,
     epidist (>= 1.0.0),
     primarycensored (>= 1.6.0),
-    stats
+    stats,
+    utils
 Suggests:
     bookdown,
     chronofix,
     cmdstanr,
     dplyr,
     flexsurv,
+    ggdist,
     ggplot2,
     knitr,
     loo,

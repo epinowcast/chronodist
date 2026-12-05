@@ -2,9 +2,9 @@
 % Please edit documentation in R/postprocess.R
 \name{chronodist_delay_draws}
 \alias{chronodist_delay_draws}
-\title{Posterior draws of each delay's mean and standard deviation}
+\title{Posterior draws of each delay's parameters, mean and standard deviation}
 \usage{
-chronodist_delay_draws(fit, newdata = NULL, ndraws = NULL)
+chronodist_delay_draws(fit, newdata = NULL, ndraws = NULL, probs = NULL)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
@@ -14,18 +14,32 @@ chronodist_delay_draws(fit, newdata = NULL, ndraws = NULL)
 row of the fitted data, which is enough for an intercept-only model.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL} uses all of them.}
+
+\item{probs}{Optional quantiles of each delay to add, passed to
+\code{\link[epidist:add_summaries]{epidist::add_summaries()}}. A column \code{q50} holds the median, for
+example.}
 }
 \value{
-A data frame with columns \code{.draw}, \code{.row}, \code{delay}, \code{from}, \code{to},
-\code{pathway}, \code{family}, \code{mean} and \code{sd}.
+A data frame with columns \code{.row} (the row of \code{newdata}),
+\code{.chain}, \code{.iteration}, \code{.draw}, \code{delay}, \code{from}, \code{to}, \code{pathway},
+\code{family}, the delay's distributional parameters in the family's own
+names (for example \code{mu} and \code{sigma}), \code{mean}, \code{sd} and any quantiles.
+Parameters a delay's family does not have are \code{NA}.
 }
 \description{
 Evaluates every delay's distributional parameters for the rows of
-\code{newdata} and converts them to the mean and standard deviation of the
-(untruncated) delay distribution.
+\code{newdata}. The mean, standard deviation and any quantiles of each
+(untruncated) delay distribution are added with
+\code{\link[epidist:add_summaries]{epidist::add_summaries()}}, as for other \code{epidist} models.
+}
+\details{
+The draws are in the long format of \code{tidybayes}, with one row per draw,
+row of \code{newdata} and delay, so they work with \code{tidybayes} and \code{ggdist}
+summaries such as \code{ggdist::median_qi()}.
 }
 \seealso{
 Other postprocess:
+\code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
 \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}},

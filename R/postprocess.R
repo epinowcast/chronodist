@@ -1,42 +1,167 @@
-#' Posterior draws of each delay's mean and standard deviation
+#' Posterior draws of each delay's parameters, mean and standard deviation
 #'
 #' Evaluates every delay's distributional parameters for the rows of
-#' `newdata` and converts them to the mean and standard deviation of the
-#' (untruncated) delay distribution.
+#' `newdata`. The mean, standard deviation and any quantiles of each
+#' (untruncated) delay distribution are added with
+#' [epidist::add_summaries()], as for other `epidist` models.
+#'
+#' The draws are in the long format of `tidybayes`, with one row per draw,
+#' row of `newdata` and delay, so they work with `tidybayes` and `ggdist`
+#' summaries such as `ggdist::median_qi()`.
 #'
 #' @param fit A fit from [epidist::epidist()] with an
 #'   `epidist_chronodist_model`.
 #' @param newdata Rows to evaluate the parameters at. Defaults to the first
 #'   row of the fitted data, which is enough for an intercept-only model.
 #' @param ndraws Number of posterior draws. `NULL` uses all of them.
-#' @return A data frame with columns `.draw`, `.row`, `delay`, `from`, `to`,
-#'   `pathway`, `family`, `mean` and `sd`.
+#' @param probs Optional quantiles of each delay to add, passed to
+#'   [epidist::add_summaries()]. A column `q50` holds the median, for
+#'   example.
+#' @return A data frame with columns `.row` (the row of `newdata`),
+#'   `.chain`, `.iteration`, `.draw`, `delay`, `from`, `to`, `pathway`,
+#'   `family`, the delay's distributional parameters in the family's own
+#'   names (for example `mu` and `sigma`), `mean`, `sd` and any quantiles.
+#'   Parameters a delay's family does not have are `NA`.
 #' @family postprocess
 #' @export
-chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL) {
+chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
+                                   probs = NULL) {
   fit_data <- .cd_fit_data(fit)
   if (is.null(newdata)) newdata <- fit$data[1, , drop = FALSE]
-  prep <- brms::prepare_predictions(fit, newdata = newdata, ndraws = ndraws)
-  delays <- attr(fit_data, "delays")
-  spec <- .cd_dpar_spec(fit_data)
-  out <- list()
-  for (i in seq_len(nrow(newdata))) {
-    for (k in seq_len(nrow(delays))) {
-      dp <- lapply(spec$delay[[k]], function(x) {
-        return(.cd_get_dpar(prep, x, i))
-      })
-      fam <- .cd_r_family(delays$dist[k])
-      out[[length(out) + 1]] <- data.frame(
-        .draw = seq_along(dp[[1]]), .row = i,
+  pp <- .cd_prepare(fit, newdata, ndraws)
+  return(.cd_delay_draws(
+    pp$prep, fit_data, pp$index, seq_len(nrow(newdata)), probs
+  ))
+}
+
+#' Long draws of each delay from a `brmsprep`
+#' @param prep A `brmsprep` object.
+#' @param data The `epidist_chronodist_model` behind it.
+#' @param index Output of [.cd_draw_index()] for the draws in `prep`.
+#' @param rows Rows of `prep` to use.
+#' @param probs Optional quantiles, as in [chronodist_delay_draws()].
+#' @return A data frame as returned by [chronodist_delay_draws()].
+#' @keywords internal
+.cd_delay_draws <- function(prep, data, index, rows, probs = NULL) {
+  delays <- attr(data, "delays")
+  spec <- .cd_dpar_spec(data)
+  out <- lapply(seq_len(nrow(delays)), function(k) {
+    fam <- delays$family[[k]]
+    by_row <- lapply(rows, function(i) {
+      d <- data.frame(
+        .row = i, index,
         delay = paste(delays$from[k], "to", delays$to[k]),
         from = delays$from[k], to = delays$to[k],
         pathway = toString(delays$pathway[[k]]), family = delays$dist[k],
-        mean = do.call(fam$mean, dp), sd = do.call(fam$sd, dp),
         stringsAsFactors = FALSE
       )
-    }
+      for (j in seq_along(fam$dpars)) {
+        d[[fam$dpars[j]]] <- .cd_get_dpar(prep, spec$delay[[k]][j], i)
+      }
+      return(d)
+    })
+    return(.cd_add_summaries(do.call(rbind, by_row), fam, probs))
+  })
+  return(.cd_rbind_fill(out))
+}
+
+#' Add delay summaries with `epidist`
+#'
+#' Uses [epidist::add_summaries()]. It has no closed form for the
+#' exponential, so an exponential delay is summarised as a gamma with shape
+#' one, which is the same distribution.
+#' @param draws Draws of one delay with its parameters as columns.
+#' @param family The delay's family.
+#' @param probs Optional quantiles.
+#' @return `draws` with `mean`, `sd` and any quantile columns, as a data
+#'   frame.
+#' @keywords internal
+.cd_add_summaries <- function(draws, family, probs = NULL) {
+  if (identical(.cd_family_name(family), "exponential")) {
+    draws$shape <- 1
+    out <- epidist::add_summaries(
+      draws,
+      family = brms::brmsfamily("gamma", link = "log"), probs = probs
+    )
+    out$shape <- NULL
+  } else {
+    out <- epidist::add_summaries(draws, family = family, probs = probs)
   }
-  return(do.call(rbind, out))
+  out <- as.data.frame(out)
+  attr(out, "epidist_family") <- NULL
+  attr(out, "epidist_vars") <- NULL
+  return(out)
+}
+
+#' Bind data frames, filling missing columns with `NA`
+#' @param x A list of data frames.
+#' @return A data frame.
+#' @keywords internal
+.cd_rbind_fill <- function(x) {
+  cols <- unique(unlist(lapply(x, names)))
+  x <- lapply(x, function(d) {
+    d[setdiff(cols, names(d))] <- NA_real_
+    return(d[cols])
+  })
+  out <- do.call(rbind, x)
+  rownames(out) <- NULL
+  return(out)
+}
+
+#' Prepare predictions for a set of posterior draws
+#'
+#' Picks the draws, so their chain and iteration are known, and passes them
+#' to [brms::prepare_predictions()].
+#' @param fit A `brmsfit`.
+#' @param newdata Data to predict for.
+#' @param ndraws Number of draws, or `NULL` for all of them.
+#' @return A list with `prep`, a `brmsprep`, and `index`, from
+#'   [.cd_draw_index()].
+#' @keywords internal
+.cd_prepare <- function(fit, newdata, ndraws = NULL) {
+  total <- brms::ndraws(fit)
+  draw_ids <- if (is.null(ndraws) || ndraws >= total) {
+    seq_len(total)
+  } else {
+    sort(sample.int(total, ndraws))
+  }
+  prep <- brms::prepare_predictions(
+    fit,
+    newdata = newdata, draw_ids = draw_ids
+  )
+  index <- .cd_draw_index(
+    draw_ids, brms::nchains(fit), brms::niterations(fit)
+  )
+  return(list(prep = prep, index = index))
+}
+
+#' Chain, iteration and draw of a set of posterior draws
+#'
+#' Follows `tidybayes`, where draws are numbered across chains.
+#' @param draw_ids Draw numbers.
+#' @param nchains Number of chains.
+#' @param niterations Number of post-warmup iterations per chain.
+#' @return A data frame with columns `.chain`, `.iteration` and `.draw`.
+#'   Chain and iteration are `NA` when the draws do not fit the chains.
+#' @keywords internal
+.cd_draw_index <- function(draw_ids, nchains, niterations) {
+  draw_ids <- as.integer(draw_ids)
+  known <- !is.na(niterations) && !is.na(nchains) &&
+    max(draw_ids) <= nchains * niterations
+  if (!known) {
+    cli::cli_warn(c(
+      "The draws do not match the chains of the fit.",
+      i = "{.field .chain} and {.field .iteration} are {.val NA}."
+    ))
+    na <- rep(NA_integer_, length(draw_ids))
+    return(data.frame(.chain = na, .iteration = na, .draw = draw_ids))
+  }
+  niterations <- as.integer(niterations)
+  return(data.frame(
+    .chain = (draw_ids - 1L) %/% niterations + 1L,
+    .iteration = (draw_ids - 1L) %% niterations + 1L,
+    .draw = draw_ids
+  ))
 }
 
 #' Summarise draws of delays or other quantities
@@ -79,60 +204,83 @@ summarise_draws_by <- function(draws, vars = c("mean", "sd"),
 
 #' Posterior draws of the error and missingness probabilities
 #'
+#' The draws are in the long format of `tidybayes`, with one row per draw
+#' and row of `newdata` and one column per probability.
+#'
 #' @inheritParams chronodist_delay_draws
-#' @return A data frame with columns `.draw`, `.row`, `perror` and, for a
-#'   real-time fit, `pmiss` or one `pmiss<event>` column per event.
+#' @return A data frame with columns `.row`, `.chain`, `.iteration`,
+#'   `.draw`, `perror` and, for a real-time fit, `pmiss` or one
+#'   `pmiss<event>` column per event.
 #' @family postprocess
 #' @export
 chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
   fit_data <- .cd_fit_data(fit)
   if (is.null(newdata)) newdata <- fit$data[1, , drop = FALSE]
-  prep <- brms::prepare_predictions(fit, newdata = newdata, ndraws = ndraws)
-  spec <- .cd_dpar_spec(fit_data)
-  out <- lapply(seq_len(nrow(newdata)), function(i) {
-    pe <- .cd_get_dpar(prep, "perror", i)
-    res <- data.frame(.draw = seq_along(pe), .row = i, perror = pe)
-    for (dp in spec$pmiss) res[[dp]] <- .cd_get_dpar(prep, dp, i)
+  pp <- .cd_prepare(fit, newdata, ndraws)
+  return(.cd_prob_draws(pp$prep, fit_data, pp$index, seq_len(nrow(newdata))))
+}
+
+#' Long draws of the error and missingness probabilities from a `brmsprep`
+#' @inheritParams .cd_delay_draws
+#' @return A data frame as returned by [chronodist_prob_draws()].
+#' @keywords internal
+.cd_prob_draws <- function(prep, data, index, rows) {
+  spec <- .cd_dpar_spec(data)
+  out <- lapply(rows, function(i) {
+    res <- data.frame(.row = i, index)
+    for (dp in c("perror", spec$pmiss)) res[[dp]] <- .cd_get_dpar(prep, dp, i)
     return(res)
   })
   return(do.call(rbind, out))
 }
 
-#' Reconstruct the true dates of each individual
+#' Posterior draws of the true dates of each individual
 #'
 #' For each posterior draw, samples each individual's true event dates and
 #' whether each recorded date is wrong, given the delays, error and
-#' missingness probabilities of that draw. This gives the same outputs as
-#' `chronofix`: the posterior probability that each recorded date is wrong
-#' and a posterior for every true date, including those that are missing or
-#' wrong. In a real-time fit it also gives the probability that an
-#' unrecorded event has already happened.
+#' missingness probabilities of that draw. The draws are in the long format
+#' of `tidybayes`. [chronodist_dates()] summarises the same samples.
 #'
 #' @inheritParams chronodist_delay_draws
 #' @param data The `epidist_chronodist_model` the model was fitted to, with
 #'   one row per individual.
 #' @param ndraws Number of posterior draws to use.
-#' @param thresholds Posterior error probabilities above which a recorded
-#'   date is a possible, likely and highly likely error, as in `chronofix`.
-#' @return A data frame with one row per individual and event in their
-#'   group, giving the recorded date, the posterior probability it is wrong
-#'   (`p_error`), the probability the event has happened by the observation
-#'   time (`p_happened`, one without `obs_time`), the posterior mode and 95%
-#'   interval of the true date, and a `status`. In a real-time fit the true
-#'   date of an
-#'   unrecorded event is summarised over the draws in which it has happened
-#'   by the observation time, so an imputed date is never after it. It is
-#'   `NA` if the event has not happened in any draw.
+#' @return A data frame with one row per individual, event in their group
+#'   and draw. Columns are `.row`, `id`, `pathway`, `event`, `.chain`,
+#'   `.iteration`, `.draw`, the `recorded` date, the sampled true `date`
+#'   and `error`, whether the recorded date is wrong in that draw (`NA` if
+#'   it is unrecorded). In a real-time fit a true date after the observation
+#'   time means the event has not happened yet.
 #' @family postprocess
 #' @export
-chronodist_dates <- function(fit, data, ndraws = 100,
-                             thresholds = c(0.05, 0.5, 0.95)) {
+chronodist_date_draws <- function(fit, data, ndraws = 100) {
   checkmate::assert_class(data, "epidist_chronodist_model")
+  pp <- .cd_prepare(fit, data, ndraws)
+  return(.cd_date_rows(pp$prep, data, function(s) {
+    return(.cd_row_draws(s, pp$index))
+  }))
+}
+
+#' Sample the true dates of every row and apply a function to each
+#'
+#' [chronodist_dates()] summarises each row as it goes rather than building
+#' the long draws of [chronodist_date_draws()], which keeps it fast and small
+#' for large line lists.
+#' @param prep A `brmsprep` object for the rows of `data`.
+#' @param data An `epidist_chronodist_model`.
+#' @param fun A function of one row's samples, a list with `row`, `id`,
+#'   `pathway`, `events`, `recorded` (dates), `tobs` (the row's observation
+#'   time as days since 1970-01-01), `true` (a draws by events
+#'   matrix of true dates as days since 1970-01-01) and `error` (a draws by
+#'   events logical matrix, `NA` for unrecorded events). It returns a data
+#'   frame.
+#' @return The row-bound output of `fun`.
+#' @keywords internal
+.cd_date_rows <- function(prep, data, fun) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
   nerr <- attr(data, "n_err_days")
   info <- attributes(data)[.cd_attrs()]
-  prep <- brms::prepare_predictions(fit, newdata = data, ndraws = ndraws)
   date_cols <- paste0("cd_d", seq_along(st$events))
   cache <- new.env()
   out <- vector("list", nrow(data))
@@ -148,30 +296,90 @@ chronodist_dates <- function(fit, data, ndraws = 100,
     )
     smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
     anchor <- as.integer(data$.anchor[i])
-    tobs_abs <- as.integer(data$.obs_time[i]) - anchor
     ev <- which(st$active[g, ] == 1L)
-    true_ev <- smp$true[, ev, drop = FALSE]
-    out[[i]] <- data.frame(
-      .row = i,
+    out[[i]] <- fun(list(
+      row = i,
       id = if (".id" %in% names(data)) data$.id[i] else i,
       pathway = st$pathways[g],
-      event = st$events[ev],
+      events = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
-      p_error = colMeans(smp$error[, ev, drop = FALSE]),
-      p_happened = .cd_p_happened(true_ev, tobs_abs, isTRUE(info$real_time)),
-      stringsAsFactors = FALSE
-    )
-    summ <- .cd_true_summary(
-      true_ev, is.na(dates[ev]), tobs_abs, isTRUE(info$real_time)
-    )
-    out[[i]]$estimate <- as.Date(anchor + summ$estimate)
-    out[[i]]$lower <- as.Date(anchor + summ$lower)
-    out[[i]]$upper <- as.Date(anchor + summ$upper)
+      tobs = as.numeric(data$.obs_time[i]),
+      true = anchor + smp$true[, ev, drop = FALSE],
+      error = smp$error[, ev, drop = FALSE]
+    ))
   }
   out <- do.call(rbind, out)
   rownames(out) <- NULL
-  out$status <- .cd_status(out, thresholds, isTRUE(attr(data, "real_time")))
   return(out)
+}
+
+#' Long draws of one row's true dates
+#' @param s One row's samples, as passed to `fun` by [.cd_date_rows()].
+#' @param index Output of [.cd_draw_index()] for the draws.
+#' @return A data frame as returned by [chronodist_date_draws()].
+#' @keywords internal
+.cd_row_draws <- function(s, index) {
+  n_s <- nrow(s$true)
+  n_ev <- length(s$events)
+  return(data.frame(
+    .row = s$row, id = s$id, pathway = s$pathway,
+    event = rep(s$events, each = n_s),
+    index[rep(seq_len(n_s), n_ev), , drop = FALSE],
+    recorded = rep(s$recorded, each = n_s),
+    date = as.Date(as.vector(s$true)),
+    error = as.vector(s$error),
+    stringsAsFactors = FALSE
+  ))
+}
+
+#' Summarise the true dates of each individual
+#'
+#' Summarises the same samples as [chronodist_date_draws()]. This gives the
+#' same outputs as `chronofix`: the posterior probability that each recorded
+#' date is wrong and a posterior for every true date, including those that
+#' are missing or wrong. In a real-time fit it also gives the probability
+#' that an unrecorded event has already happened.
+#'
+#' @inheritParams chronodist_date_draws
+#' @param thresholds Posterior error probabilities above which a recorded
+#'   date is a possible, likely and highly likely error, as in `chronofix`.
+#' @return A data frame with one row per individual and event in their
+#'   group, giving the recorded date, the posterior probability it is wrong
+#'   (`p_error`), the probability the event has happened by the observation
+#'   time (`p_happened`, one without `obs_time`), the posterior mode and 95%
+#'   interval of the true date, and a `status`. In a real-time fit the true
+#'   date of an unrecorded event is summarised over the draws in which it has
+#'   happened by the observation time, so an imputed date is never after it.
+#'   It is `NA` if the event has not happened in any draw.
+#' @family postprocess
+#' @export
+chronodist_dates <- function(fit, data, ndraws = 100,
+                             thresholds = c(0.05, 0.5, 0.95)) {
+  checkmate::assert_class(data, "epidist_chronodist_model")
+  pp <- .cd_prepare(fit, data, ndraws)
+  real_time <- isTRUE(attr(data, "real_time"))
+  out <- .cd_date_rows(pp$prep, data, function(s) {
+    return(.cd_row_summary(s, real_time))
+  })
+  out$status <- .cd_status(out, thresholds, real_time)
+  return(out)
+}
+
+#' Summarise one row's true dates
+#' @inheritParams .cd_row_draws
+#' @param real_time Logical, whether the fit is in real time.
+#' @return A data frame as returned by [chronodist_dates()], without
+#'   `status`.
+#' @keywords internal
+.cd_row_summary <- function(s, real_time) {
+  summ <- .cd_true_summary(s$true, is.na(s$recorded), s$tobs, real_time)
+  return(data.frame(
+    .row = s$row, id = s$id, pathway = s$pathway, event = s$events,
+    recorded = s$recorded, p_error = colMeans(s$error),
+    p_happened = .cd_p_happened(s$true, s$tobs, real_time),
+    estimate = as.Date(summ$estimate), lower = as.Date(summ$lower),
+    upper = as.Date(summ$upper), stringsAsFactors = FALSE
+  ))
 }
 
 #' Probability that each event has happened by the observation time

@@ -40,6 +40,192 @@ test_that("summarise_draws_by() treats an empty by as one group", {
   expect_named(out, c("variable", "estimate", "q2.5", "q50", "q97.5"))
 })
 
+pp_data <- function(real_time = TRUE) {
+  return(as_epidist_chronodist_model(
+    toy_linelist(), toy_structure()$delays,
+    max_delay = 6L, obs_time = if (real_time) as.Date("2025-01-10")
+  ))
+}
+
+test_that(".cd_draw_index() gives tidybayes chain, iteration and draw", {
+  idx <- .cd_draw_index(c(2L, 5L, 6L), nchains = 2, niterations = 3)
+  expect_named(idx, c(".chain", ".iteration", ".draw"))
+  expect_identical(idx$.chain, c(1L, 2L, 2L))
+  expect_identical(idx$.iteration, c(2L, 2L, 3L))
+  expect_identical(idx$.draw, c(2L, 5L, 6L))
+})
+
+test_that(".cd_draw_index() gives NA chains when draws do not add up", {
+  expect_warning(
+    .cd_draw_index(1:3, nchains = 2, niterations = NA),
+    "do not match"
+  )
+  idx <- suppressWarnings(.cd_draw_index(1:3, nchains = 2, niterations = NA))
+  expect_true(all(is.na(idx$.chain)))
+  expect_identical(idx$.draw, 1:3)
+})
+
+test_that(".cd_delay_draws() returns long draws with epidist summaries", {
+  data <- pp_data()
+  dp <- toy_dpars(n = 3)
+  prep <- mock_prep(data, dp)
+  idx <- .cd_draw_index(1:3, nchains = 1, niterations = 3)
+  out <- .cd_delay_draws(prep, data, idx, rows = 1:2)
+  expect_s3_class(out, "data.frame")
+  expect_identical(nrow(out), 3L * 2L * 3L)
+  expect_identical(
+    names(out)[1:9],
+    c(
+      ".row", ".chain", ".iteration", ".draw", "delay", "from", "to",
+      "pathway", "family"
+    )
+  )
+  expect_true(all(c("mu", "sigma", "shape", "mean", "sd") %in% names(out)))
+  ln <- out[out$delay == "onset to report", ]
+  expect_equal(ln$mean, rep(exp(0.8 + 0.5^2 / 2), 6), tolerance = 1e-12)
+  expect_true(all(is.na(ln$shape)))
+  gm <- out[out$delay == "onset to hosp", ]
+  expect_equal(gm$mu, rep(2, 6), tolerance = 1e-12)
+  expect_equal(gm$mean, rep(2, 6), tolerance = 1e-12)
+  expect_equal(gm$sd, rep(2 / sqrt(2), 6), tolerance = 1e-12)
+  wb <- out[out$delay == "hosp to death", ]
+  expect_equal(wb$mean, rep(2.5, 6), tolerance = 1e-12)
+})
+
+test_that(".cd_delay_draws() adds quantiles through epidist", {
+  data <- pp_data()
+  prep <- mock_prep(data, toy_dpars(n = 2))
+  idx <- .cd_draw_index(1:2, nchains = 1, niterations = 2)
+  out <- .cd_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
+  ln <- out[out$delay == "onset to report", ]
+  expect_equal(ln$q50, rep(exp(0.8), 2), tolerance = 1e-12)
+})
+
+test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
+  data <- pp_data()
+  dp <- toy_dpars(n = 3)
+  prep <- mock_prep(data, dp)
+  idx <- .cd_draw_index(1:3, nchains = 1, niterations = 3)
+  out <- .cd_prob_draws(prep, data, idx, rows = 1:2)
+  expect_named(
+    out, c(".row", ".chain", ".iteration", ".draw", "perror", "pmiss")
+  )
+  expect_identical(nrow(out), 6L)
+  expect_equal(out$perror, rep(dp$perror, 2), tolerance = 1e-12)
+  expect_equal(out$pmiss, rep(dp$pmiss, 2), tolerance = 1e-12)
+})
+
+test_that(".cd_row_draws() gives long draws of every date of every row", {
+  data <- pp_data()
+  prep <- mock_prep(data, toy_dpars(n = 4))
+  idx <- .cd_draw_index(1:4, nchains = 2, niterations = 2)
+  set.seed(1)
+  out <- .cd_date_rows(prep, data, function(s) {
+    return(.cd_row_draws(s, idx))
+  })
+  expect_true(all(c(
+    ".row", "id", "pathway", "event", ".chain", ".iteration", ".draw",
+    "recorded", "date", "error"
+  ) %in% names(out)))
+  n_ev <- sum(attr(data, "structure")$active[data$cd_pathway, ])
+  expect_identical(nrow(out), 4L * n_ev)
+  expect_s3_class(out$date, "Date")
+  expect_type(out$error, "logical")
+  expect_true(all(is.na(out$error[is.na(out$recorded)])))
+  expect_false(anyNA(out$error[!is.na(out$recorded)]))
+  expect_identical(sort(unique(out$.chain)), 1:2)
+})
+
+test_that(".cd_row_summary() summarises the same samples as the draws", {
+  data <- pp_data()
+  prep <- mock_prep(data, toy_dpars(n = 50))
+  idx <- .cd_draw_index(1:50, nchains = 1, niterations = 50)
+  tobs <- as.numeric(data$.obs_time)[1]
+  expect_length(unique(data$.obs_time), 1L)
+  set.seed(3)
+  summ <- .cd_date_rows(prep, data, function(s) {
+    return(.cd_row_summary(s, real_time = TRUE))
+  })
+  set.seed(3)
+  draws <- .cd_date_rows(prep, data, function(s) {
+    return(.cd_row_draws(s, idx))
+  })
+  key <- paste(draws$.row, draws$event)
+  key <- factor(key, levels = unique(key))
+  expect_identical(levels(key), paste(summ$.row, summ$event))
+  expect_equal(
+    as.vector(tapply(draws$error, key, mean)), summ$p_error,
+    tolerance = 1e-12
+  )
+  expect_equal(
+    as.vector(tapply(as.numeric(draws$date) <= tobs, key, mean)),
+    summ$p_happened,
+    tolerance = 1e-12
+  )
+})
+
+test_that(".cd_row_summary() summarises one row's samples", {
+  s <- list(
+    row = 1L, id = 1L, pathway = "all", events = c("a", "b"),
+    recorded = as.Date(c("2025-01-02", NA)),
+    true = cbind(
+      rep(as.numeric(as.Date("2025-01-02")), 4),
+      as.numeric(as.Date("2025-01-02")) + c(1, 2, 2, 9)
+    ),
+    error = cbind(rep(FALSE, 4), rep(NA, 4)),
+    tobs = as.numeric(as.Date("2025-01-05"))
+  )
+  out <- .cd_row_summary(s, real_time = TRUE)
+  expect_identical(out$p_error, c(0, NA))
+  expect_identical(out$p_happened, c(1, 0.75))
+  expect_identical(out$estimate, as.Date(c("2025-01-02", "2025-01-04")))
+  expect_lte(as.numeric(out$upper[2]), as.numeric(as.Date("2025-01-05")))
+})
+
+exp_gg_data <- function() {
+  delays <- chronodist_delays(
+    from = c("onset", "onset", "hosp"),
+    to = c("report", "hosp", "death"),
+    family = c("lognormal", "exponential", "gengamma"),
+    name = c("a", "oh", "hd")
+  )
+  return(as_epidist_chronodist_model(
+    toy_linelist(), delays,
+    max_delay = 6L, obs_time = as.Date("2025-01-10")
+  ))
+}
+
+test_that(".cd_delay_draws() summarises exponential and gengamma delays", {
+  skip_if_not_installed("flexsurv")
+  data <- exp_gg_data()
+  dp <- list(
+    mu = rep(0.8, 2), sigma = rep(0.5, 2), muoh = rep(3, 2),
+    muhd = rep(1.5, 2), sigmahd = rep(0.4, 2), Qhd = rep(0.8, 2),
+    perror = rep(0.1, 2), pmiss = rep(0.2, 2)
+  )
+  prep <- mock_prep(data, dp)
+  idx <- .cd_draw_index(1:2, nchains = 1, niterations = 2)
+  out <- .cd_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
+  ex <- out[out$delay == "onset to hosp", ]
+  expect_equal(ex$mean, c(3, 3), tolerance = 1e-12)
+  expect_equal(ex$sd, c(3, 3), tolerance = 1e-12)
+  expect_equal(ex$q50, rep(3 * log(2), 2), tolerance = 1e-10)
+  expect_true(all(is.na(ex$shape)))
+  gg <- out[out$delay == "hosp to death", ]
+  stacy <- .gengamma_stacy(1.5, 0.4, 0.8)
+  dens <- function(x) {
+    return(flexsurv::dgengamma.orig(
+      x,
+      shape = stacy$shape, scale = stacy$scale, k = stacy$k
+    ))
+  }
+  m1 <- stats::integrate(function(x) x * dens(x), 0, Inf)$value
+  m2 <- stats::integrate(function(x) x^2 * dens(x), 0, Inf)$value
+  expect_equal(gg$mean, rep(m1, 2), tolerance = 1e-6)
+  expect_equal(gg$sd, rep(sqrt(m2 - m1^2), 2), tolerance = 1e-6)
+  expect_equal(gg$Q, c(0.8, 0.8), tolerance = 1e-12)
+})
+
 test_that(".cd_p_happened() is one without an observation time", {
   true_ev <- cbind(c(5, 12, 12, 8), c(11, 11, 9, 9))
   expect_identical(.cd_p_happened(true_ev, 10, real_time = TRUE), c(0.5, 0.5))
