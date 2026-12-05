@@ -117,7 +117,9 @@ normalised over the window, so only its shape is estimated and no case
 counts are needed. A curve estimated elsewhere, for example by
 \code{epinowcast} or \code{EpiNow2}, can be given instead as a data frame with
 columns \code{date} and \code{incidence} covering every day of the window. It is
-then fixed.
+then fixed. A smooth curve adds one row per day of the window, with no
+individuals, to the data \code{brms} sees. They add nothing to the likelihood
+but are counted by \code{loo()} and shown by \code{pp_check()}.
 
 Default priors for the extra parameters are set by
 \code{\link[epidist:epidist_model_prior]{epidist::epidist_model_prior()}}, with and without \code{obs_time}. The error

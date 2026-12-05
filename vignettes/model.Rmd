@@ -441,7 +441,11 @@ The table sets out the differences side by side.
   The entry probability uses the root prior, so it is only as good as that prior and the choice of `date_min`.
 - A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
   Missing root dates are then imputed with some bias.
-  A root curve (`primary = "curve"`) follows it, with the risks in Section \@ref(risks).
+  A root curve (`primary = "curve"`) follows it, with three caveats.
+  Its last week or two is a nowcast, so it is uncertain.
+  It is the curve of line-listed onsets, not of all infections.
+  Fits are slower than with a flat prior.
+  For nowcasts of incidence from counts, use [`epinowcast`](https://package.epinowcast.org) or [`EpiNow2`](https://epiforecasts.io/EpiNow2/).
 - Missingness does not depend on how long ago the event happened.
   In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
   The model reads such a date as missing at random, not as a date still to be recorded.
@@ -449,16 +453,5 @@ The table sets out the differences side by side.
   Real errors often fall near the true date, such as typos and swapped day and month, and differ between events.
 - Individuals with no recorded date are dropped, and in real time the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
-
-# Limitations and risks of the root curve {#risks}
-
-- **Recent onsets are uncertain.** Near $T$ few people have reached their later events, so the end of the curve rests on the delays and the smoothing. Read the last week or two with care.
-- **It is the curve of line-listed onsets, not of infections.** A change in who gets line-listed, such as testing only in hospital, changes the curve.
-- **Missingness is assumed not to change over time.** If onsets are filled in later, recent onsets look missing more often and the end of the curve is too low.
-- **One curve for everyone.** If the mix of pathways or covariates changes over time, the curve is wrong for some of them.
-- **The window matters.** Roots cannot fall before `date_min`, which by default is the earliest recorded date. Set it to the start of the outbreak or of reporting.
-- **Smoothing can miss a sharp change.** Raise `k` in `s(root_day, k = ...)` and check the curve with `chronodist_root_draws()`.
-- **Fits are slower** than with a flat or growth prior.
-- **Use `epinowcast` or `EpiNow2` for the curve itself.** They model counts, reporting effects and the reproduction number. Their curve can be passed in as a fixed root curve.
 
 # References {-}

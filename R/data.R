@@ -50,7 +50,9 @@
 #' counts are needed. A curve estimated elsewhere, for example by
 #' `epinowcast` or `EpiNow2`, can be given instead as a data frame with
 #' columns `date` and `incidence` covering every day of the window. It is
-#' then fixed.
+#' then fixed. A smooth curve adds one row per day of the window, with no
+#' individuals, to the data `brms` sees. They add nothing to the likelihood
+#' but are counted by `loo()` and shown by `pp_check()`.
 #'
 #' Default priors for the extra parameters are set by
 #' [epidist::epidist_model_prior()], with and without `obs_time`. The error
