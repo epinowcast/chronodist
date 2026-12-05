@@ -143,13 +143,17 @@ real chronodist_root_lnorm(real r, int win) {
   if (win <= 1) {
     return 0;
   }
-  if (abs(r) < 1e-8) {
+  // log1m_exp(-r) is -inf at r = 0, so exactly 0 needs its own branch. Its
+  // zero gradient applies only there.
+  if (r == 0) {
     return log(win);
   }
-  if (r > 0) {
-    return log1m_exp(-r * win) - log1m_exp(-r);
+  // With decline the largest weight, exp(-r (win - 1)), is factored out so
+  // the sum cannot overflow.
+  if (r < 0) {
+    return -r * (win - 1) + chronodist_root_lnorm(-r, win);
   }
-  return log(expm1(-r * win)) - log(expm1(-r));
+  return log1m_exp(-r * win) - log1m_exp(-r);
 }
 
 /**
@@ -773,7 +777,9 @@ real chronodist_leaf_at(int u, int x, array[] int dates, array[] int obs,
       out += cf[1, x] * pmf[z + 1];
     }
   }
-  return out;
+  // A CDF that rounds above 1 can make the message slightly negative. Not
+  // fmax(), which would turn a NaN into 0 and hide it.
+  return out < 0 ? 0 : out;
 }
 
 /**
@@ -821,7 +827,8 @@ real chronodist_path_at(int s, int h, int x, array[] int dates,
       out += cf[1, h] * pmf_h[z + 1] * m_pin;
     }
   }
-  return out;
+  // CDFs that round above 1 or out of order can make it slightly negative.
+  return out < 0 ? 0 : out;
 }
 
 /**
@@ -1068,13 +1075,14 @@ vector chronodist_tail_table(vector g1, vector g2, int has2, real rho,
   *
   * Each term is a basis function of the root date `t`, a pmf at
   * `offset - t` or a CDF at `tobs - t`, or a constant (basis 0). The root
-  * prior weights each day by `exp(rho (t - tref) - lnorm)`. The factor
-  * `exp(-lnorm)` is the same for every term and is left to the caller.
-  * A pmf term is zero outside the root's range, so its sum is a lag table
-  * entry or its mass. Two CDF terms, or one and a constant, sum to a tail
-  * table entry over the root's range. Two constants sum to the prior's
-  * weight on that range. Without growth every weight is one, so a pmf term
-  * is a table entry as it is.
+  * prior weights each day by `exp(rho (t - tref) - lnorm)`. With growth
+  * that weight is applied on the log scale, as `exp(rho (t - tref))` and
+  * `exp(lnorm)` can each overflow when their ratio does not. A pmf term
+  * is zero outside the root's range, so its sum is a lag table entry or
+  * its mass. Two CDF terms, or one and a constant, sum to a tail table
+  * entry over the root's range. Two constants sum to the prior's weight on
+  * that range. Without growth every weight is `1 / win`, so a pmf term is
+  * a table entry over `win`.
   *
   * @param b1,o1 Basis function and offset of the first term.
   * @param b2,o2 Basis function and offset of the second term.
@@ -1082,24 +1090,25 @@ vector chronodist_tail_table(vector g1, vector g2, int has2, real rho,
   * @param tref Growth reference time.
   * @param rho Growth rate.
   * @param growth Whether the root prior grows at rate `rho`; flat if 0.
+  * @param lnorm Log normalising constant of the root prior.
   * @param tab Output of chronodist_tables() for the stratum.
   * @param lagid,tailid Index of each combination in the lag and tail
   *   tables.
   * @param K,P Numbers of delays and of pairs of delays.
   * @param D Maximum delay.
-  * @return The sum, times `exp(lnorm)`.
+  * @return The prior-weighted sum.
   * @ingroup chronodist
   */
 real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
-                         int tref, real rho, int growth, array[] vector tab,
-                         array[,] int lagid, array[,] int tailid, int K,
-                         int P, int D) {
+                         int tref, real rho, int growth, real lnorm,
+                         array[] vector tab, array[,] int lagid,
+                         array[,] int tailid, int K, int P, int D) {
   if (b1 == 0 && b2 == 0) {
     if (!growth) {
-      return tc - lo + 1;
+      return (tc - lo + 1) * exp(-lnorm);
     }
     return exp(
-      rho * (lo - tref) + chronodist_root_lnorm(-rho, tc - lo + 1)
+      rho * (lo - tref) - lnorm + chronodist_root_lnorm(-rho, tc - lo + 1)
     );
   }
   int p1 = b1 > 0 && chronodist_is_pmf(b1, K, P);
@@ -1135,9 +1144,9 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
       }
     }
     if (!growth) {
-      return value;
+      return value * exp(-lnorm);
     }
-    return exp(rho * (o_phi - tref)) * value;
+    return exp(rho * (o_phi - tref) - lnorm) * value;
   }
   int g1 = b1 == 0 ? b2 : (b2 == 0 ? b1 : min(b1, b2));
   int g2 = b1 == 0 || b2 == 0 ? 0 : max(b1, b2);
@@ -1153,18 +1162,17 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
   if (u0 < lg) {
     s = tab[id, u0 + 1] - tab[id, min(u1 + 1, lg) + 1];
   }
+  // Days from `a` on, where the CDFs are one, sum in closed form.
   int a = max(u0, lg);
-  if (a <= u1) {
-    if (growth) {
-      s += exp(-rho * a + chronodist_root_lnorm(rho, u1 - a + 1));
-    } else {
-      s += u1 - a + 1;
-    }
-  }
   if (!growth) {
-    return s;
+    return (s + max(u1 - a + 1, 0)) * exp(-lnorm);
   }
-  return exp(rho * (tobs - tref)) * s;
+  real lw = rho * (tobs - tref) - lnorm;
+  real out = exp(lw) * s;
+  if (a <= u1) {
+    out += exp(lw - rho * a + chronodist_root_lnorm(rho, u1 - a + 1));
+  }
+  return out;
 }
 
 /**
@@ -1296,10 +1304,10 @@ real chronodist_free_table(array[] int kids, int n_kids, array[] int below,
                            real rho, int growth, real lnorm,
                            array[] vector tab, array[,] int lagid,
                            array[,] int tailid, int K, int P, int D) {
-  real wl = exp(-lnorm);
   if (n_kids == 0) {
-    return wl * chronodist_term_sum(
-      0, 0, 0, 0, lo, tc, tref, rho, growth, tab, lagid, tailid, K, P, D
+    return chronodist_term_sum(
+      0, 0, 0, 0, lo, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K,
+      P, D
     );
   }
   int e1 = kids[1];
@@ -1312,12 +1320,12 @@ real chronodist_free_table(array[] int kids, int n_kids, array[] int below,
     for (j in 1:5) {
       if (b1[j] >= 0) {
         s += c1[j] * chronodist_term_sum(
-          b1[j], b1[5 + j], 0, 0, lo, tc, tref, rho, growth, tab, lagid,
-          tailid, K, P, D
+          b1[j], b1[5 + j], 0, 0, lo, tc, tref, rho, growth, lnorm, tab,
+          lagid, tailid, K, P, D
         );
       }
     }
-    return wl * s;
+    return s < 0 ? 0 : s;
   }
   int e2 = kids[2];
   array[10] int b2 = chronodist_kid_basis(
@@ -1333,13 +1341,14 @@ real chronodist_free_table(array[] int kids, int n_kids, array[] int below,
       if (b2[i] >= 0) {
         inner += c2[i] * chronodist_term_sum(
           b1[j], b1[5 + j], b2[i], b2[5 + i], lo, tc, tref, rho, growth,
-          tab, lagid, tailid, K, P, D
+          lnorm, tab, lagid, tailid, K, P, D
         );
       }
     }
     s += c1[j] * inner;
   }
-  return wl * s;
+  // Signed coefficients such as B - C can cancel to slightly below zero.
+  return s < 0 ? 0 : s;
 }
 
 /**
@@ -1454,7 +1463,8 @@ real chronodist_free_window(array[] int kids, array[] int below,
   * @param entry Event that puts an individual in the line list, 0 for the
   *   root.
   * @return The log-likelihood, before normalising by the probability of
-  *   entry.
+  *   entry. It is floored at 1e-300, so an impossible row gives about
+  *   -690 rather than -inf.
   * @ingroup chronodist
   */
 real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
@@ -1552,7 +1562,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
       depth[g] * (D - 1), real_time, tref, win, pgrowth, growth, lnorm, D
     );
   }
-  return log(lik + cf[2, r] * free);
+  // Floored as the grid floors its messages.
+  return log(lik + cf[2, r] * free + 1e-300);
 }
 
 /**

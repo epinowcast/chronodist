@@ -154,7 +154,9 @@
 #' @keywords internal
 .cd_root_lnorm <- function(rho, win) {
   return(vapply(rho, function(x) {
-    return(log(sum(exp(-x * seq(0, win - 1)))))
+    # The largest weight is factored out so the sum cannot overflow.
+    lw <- -x * seq(0, win - 1)
+    return(max(lw) + log(sum(exp(lw - max(lw)))))
   }, numeric(1)))
 }
 
@@ -227,7 +229,8 @@
 #' pathways [.cd_closed_ok()] accepts.
 #'
 #' @inheritParams .cd_upward
-#' @return The log-likelihood for each draw.
+#' @return The log-likelihood for each draw. An impossible row gives `-Inf`
+#'   here, but about -690 in Stan, which floors the likelihood at 1e-300.
 #' @keywords internal
 .cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
                        entry = 0L) {

@@ -625,9 +625,11 @@ ebola_growth_fns <- function() {
 # The Stan lpmf of `cd_data` in the strata `stratum`, and the weighted sum
 # of the R likelihood of each row. Parameters are by stratum (rows) and
 # delay (columns). With `poison`, the Stan call gets an invalid shape and an
-# extreme mean for every delay a stratum's pathways do not use.
+# extreme mean for every delay a stratum's pathways do not use. With
+# `stan_pmf`, the R likelihood uses the delay pmfs Stan builds.
 strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
-                        pgrowth = NULL, entry = 0L, poison = FALSE) {
+                        pgrowth = NULL, entry = 0L, poison = FALSE,
+                        stan_pmf = FALSE) {
   st <- attr(cd_data, "structure")
   nerr <- attr(cd_data, "n_err_days")
   max_d <- attr(cd_data, "max_delay")
@@ -636,6 +638,12 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
     s <- stratum[i]
     pars <- list(
       pmf = lapply(1:4, function(k) {
+        if (stan_pmf) {
+          return(matrix(stan_gamma_pmf(
+            fns, mu[s, k], shape[s, k], max_d,
+            if (is.null(pgrowth)) NULL else pgrowth[s]
+          ), 1))
+        }
         return(.cd_pmf(
           "gamma", list(mu[s, k], shape[s, k]), max_d,
           pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
@@ -685,6 +693,16 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
     )
   )
   return(c(lp = do.call(fns$chronodist_lpmf, stan_args), expected = expected))
+}
+
+# The gamma delay pmf the generated lpmf builds, with a uniform primary or
+# one growing at rate `pgrowth`.
+stan_gamma_pmf <- function(fns, mu, shape, D, pgrowth = NULL) {
+  growth <- !is.null(pgrowth)
+  return(fns$chronodist_delay_pmf(
+    D, primarycensored::pcd_stan_dist_id("gamma"), c(shape, shape / mu),
+    if (growth) 2L else 1L, if (growth) pgrowth else numeric(0)
+  ))
 }
 
 strata_pars <- function() {
@@ -738,14 +756,30 @@ test_that("the lpmf matches R with strata and exponential growth", {
   )
   p <- strata_pars()
   pgrowth <- c(0.05, -0.1, 0.02)
+  # With growth primarycensored builds the Stan delay pmfs by solving an
+  # ODE at its default tolerances, so they differ from the R pmfs by up to
+  # about 1e-5 relative. That alone moves the lpmf by about 2e-9, so the
+  # likelihood is compared given the same pmfs.
   out <- strata_lpmf(
     ebola_growth_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror,
     p$pmiss,
-    pgrowth = pgrowth
+    pgrowth = pgrowth, stan_pmf = TRUE
   )
-  # With growth the Stan and R likelihoods of these rows differ by about
-  # 2e-9 relative on main too, so agreement with R is checked at 1e-8.
-  expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-8)
+  expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
+  for (s in seq_along(pgrowth)) {
+    for (k in 1:4) {
+      expect_equal(
+        stan_gamma_pmf(
+          ebola_growth_fns(), p$mu[s, k], p$shape[s, k], 60L, pgrowth[s]
+        ),
+        as.vector(.cd_pmf(
+          "gamma", list(p$mu[s, k], p$shape[s, k]), 60L,
+          pgrowth = pgrowth[s]
+        )),
+        tolerance = 1e-4, label = paste(s, k)
+      )
+    }
+  }
   # The strata themselves change nothing: one stratum per row gives the
   # same lpmf.
   s <- p$stratum
@@ -912,7 +946,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     ll_stan <- stan_closed(
       fns, x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr, entry
     )
-    expect_equal(ll_stan, expected, tolerance = 1e-8, label = paste(D, i))
+    expect_equal(ll_stan, expected, tolerance = 1e-10, label = paste(D, i))
   }
 })
 
@@ -931,7 +965,7 @@ test_that("the closed-form Stan likelihood resolves the grid mismatch", {
       bf <- brute_loglik(dates, 1L, tobs, 0L, 1L, pars, st, D, 20L) +
         brute_cond_lnorm(1L, 0L, pars, st, D, 1L)
       ll_stan <- stan_closed(fns, dates, 1L, tobs, 0L, 1L, pars, st, D, 20L)
-      expect_equal(ll_stan, bf, tolerance = 1e-8, label = paste(rt, tobs))
+      expect_equal(ll_stan, bf, tolerance = 1e-10, label = paste(rt, tobs))
     }
   }
 })
@@ -978,7 +1012,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
               fns, dates, 1L, tobs, tobs, 9L, pars, st, D, nerr
             )
             expect_equal(ll_stan, up$loglik[1] + up$lnorm[1],
-              tolerance = 1e-8,
+              tolerance = 1e-10,
               label = paste(toString(dates), rt, growth, tobs)
             )
           }
@@ -1022,5 +1056,111 @@ test_that("the Stan normaliser matches R", {
         tolerance = 1e-10, label = paste(n_e, i)
       )
     }
+  }
+})
+
+# Dates of onset, report, hosp and death in the order of the toy tree.
+toy_dates <- function(st, x) {
+  return(x[match(st$events, c("onset", "report", "hosp", "death"))])
+}
+
+test_that("the closed-form Stan likelihood is floored like the grid", {
+  # A report before onset with no chance of error has zero likelihood. The
+  # grid floors its messages at 1e-300, so the closed form is floored too.
+  st <- toy_structure()$st
+  D <- 6L
+  pars <- toy_pars(D, n = 1)
+  pars$perror <- 0
+  dates <- toy_dates(st, c(5L, 0L, NA, NA))
+  ll <- stan_closed(toy_fns(), dates, 1L, 12L, 0L, 1L, pars, st, D, 20L)
+  expect_true(is.finite(ll))
+  expect_lt(ll, -600)
+})
+
+test_that("closed-form messages are not negative when a CDF rounds above 1", {
+  fns <- toy_fns()
+  # Two unrecorded events, h above leaf x, each certain to be recorded had
+  # it happened. Their CDFs round just above 1, so the terms
+  # `B F + C (1 - F)` and `F_h - F_hx` cancel to slightly below zero.
+  up <- 1 + 4 * .Machine$double.eps
+  cf <- rbind(c(0, 0), c(0, 0), c(1, 1))
+  cdf <- c(0.5, up, up)
+  msg <- fns$chronodist_leaf_at(
+    0L, 1L, c(-100000L, -100000L), c(0L, 0L), cf, c(0.5, 0.5, 0), cdf,
+    3L, 1L
+  )
+  expect_gte(msg, 0)
+  cf[2, 1] <- 0.2
+  msg <- fns$chronodist_path_at(
+    0L, 1L, 2L, c(-100000L, -100000L), c(0L, 0L), cf, c(0.5, 0.5, 0),
+    c(0.5, 1, 1), c(0.25, 0.5, 0.25, 0, 0), c(0.25, 0.75, up, up, up), 0,
+    3L, 2L
+  )
+  expect_gte(msg, 0)
+  # In a whole likelihood the negative message gave NaN.
+  st <- toy_structure()$st
+  D <- 6L
+  pars <- toy_pars(D, n = 1)
+  # A sum that exceeds 1 even with R's extended-precision `cumsum()`.
+  pars$pmf[[1]] <- matrix(
+    c(0.5, 0.5, 4 * .Machine$double.eps, 0, 0, 0),
+    1
+  )
+  expect_gt(cumsum(pars$pmf[[1]][1, ])[3], 1)
+  pars$perror <- 0
+  pars$pmiss <- matrix(toy_dates(st, c(0.1, 0, 0.2, 0.3)), 1)
+  dates <- toy_dates(st, c(0L, NA, NA, NA))
+  ll <- stan_closed(fns, dates, 1L, 3L, 0L, 1L, pars, st, D, 20L)
+  expect_false(is.nan(ll))
+  expect_lt(ll, -600)
+  # The clamps and the floor must not hide a broken pmf.
+  pars$pmf[[1]][1, 2] <- NaN
+  ll <- stan_closed(fns, dates, 1L, 3L, 0L, 1L, pars, st, D, 20L)
+  expect_true(is.nan(ll))
+})
+
+test_that("the growth root prior does not overflow on long runs", {
+  fns <- toy_fns()
+  # log(sum(exp(-r k))) for k from 0 to win - 1, computed stably.
+  lse <- function(r, win) {
+    lw <- -r * seq(0, win - 1)
+    return(max(lw) + log(sum(exp(lw - max(lw)))))
+  }
+  for (r in c(-0.5, -0.1, -1e-9, 1e-9, 0.05, 0.5)) {
+    for (win in c(2L, 80L, 2000L)) {
+      expect_equal(
+        fns$chronodist_root_lnorm(r, win), lse(r, win),
+        tolerance = 1e-12, label = paste(r, win)
+      )
+      expect_equal(.cd_root_lnorm(r, win), lse(r, win),
+        tolerance = 1e-12, label = paste("R", r, win)
+      )
+    }
+  }
+  # At moderate rates the naive sum does not overflow and is the reference.
+  for (r in c(-0.1, 0.05)) {
+    for (win in c(2L, 80L)) {
+      naive <- log(sum(exp(-r * (0:(win - 1)))))
+      expect_equal(fns$chronodist_root_lnorm(r, win), naive,
+        tolerance = 1e-12, label = paste("naive", r, win)
+      )
+      expect_equal(.cd_root_lnorm(r, win), naive,
+        tolerance = 1e-12, label = paste("naive R", r, win)
+      )
+    }
+  }
+  # Fast decline over a long window: the root falls about 1500 days before
+  # the observation time, where exp(-rho * u) alone overflows.
+  st <- toy_structure()$st
+  D <- 6L
+  dates <- toy_dates(st, c(0L, 1L, NA, NA))
+  for (rt in c(TRUE, FALSE)) {
+    pars <- toy_pars(D, real_time = rt, growth = TRUE, n = 1)
+    pars$pgrowth <- -0.5
+    up <- .cd_upward(dates, 1L, 1500L, 1500L, 2000L, pars, st, D, 20L)
+    expected <- up$loglik + up$lnorm
+    expect_true(is.finite(expected))
+    ll <- stan_closed(fns, dates, 1L, 1500L, 1500L, 2000L, pars, st, D, 20L)
+    expect_equal(ll, expected, tolerance = 1e-10, label = rt)
   }
 })
