@@ -192,7 +192,8 @@ q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 $$
 where the sum runs over the $W$ days from `date_min` to $T$.
 The log curve $\eta$ is the parameter `lroot`, a smooth in `root_day`, the day counted from `date_min`.
-The default is `lroot ~ s(root_day)`, with fewer basis functions when the window is shorter than ten days.
+The default is `lroot ~ s(root_day, k = 5)`, with fewer basis functions when the window is shorter than five days.
+The standard deviation of the smooth has a $\text{Normal}(0, 1)$ prior.
 A window of one or two days is too short for a curve, so the prior is then flat.
 A curve estimated elsewhere, for example by `epinowcast` [@epinowcast] or `EpiNow2` [@epinow2], can be given instead as a data frame of `date` and `incidence`.
 It is then fixed.

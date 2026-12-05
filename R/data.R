@@ -39,8 +39,9 @@
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
 #' `lroot`, a smooth in `root_day`, the day of the window counted from zero.
-#' Its default formula is `lroot ~ s(root_day)`, with `k` cut to the number
-#' of days in a window shorter than ten days. A window of one or two days
+#' Its default formula is `lroot ~ s(root_day, k = 5)`, with `k` cut to the
+#' number of days in a shorter window, and a `normal(0, 1)` prior on the
+#' smooth's standard deviation (`sds`). A window of one or two days
 #' is too short for a curve, so the prior is then flat, as with
 #' `primary = "uniform"`. The `lroot` formula takes any `brms` smooth in
 #' `root_day` alone, such as `lroot ~ s(root_day, k = 20)`. The curve is
