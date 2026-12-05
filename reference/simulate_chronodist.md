@@ -1,14 +1,20 @@
 # Simulate a multi-event line list with errors, missingness and truncation
 
 Simulates true event dates on the delay trees of `delays`, then records
-them as `chronofix` does: each date that has happened by `obs_time` is
-missing with probability `prop_missing` and otherwise wrong with
-probability `prob_error`, in which case it is replaced by a uniformly
-drawn date between `date_min` and `obs_time`. Events after `obs_time`
-have not happened yet and are not recorded. Individuals whose root event
-is after `obs_time`, or who have no recorded date, are not in the line
-list. With an `entry` event, only individuals whose entry event is on or
-before `obs_time` are in the line list.
+them as `chronofix` does. Each daily delay is drawn with
+[`primarycensored::rpcens()`](https://primarycensored.epinowcast.org/reference/rprimarycensored.html)
+as the likelihood assumes: the earlier event is uniform within its day,
+or follows
+[`primarycensored::rexpgrowth()`](https://primarycensored.epinowcast.org/reference/expgrowth.html)
+at rate `growth`, and the delay is truncated at `max_delay`. Each date
+that has happened by `obs_time` is missing with probability
+`prop_missing` and otherwise wrong with probability `prob_error`, in
+which case it is replaced by a uniformly drawn date between `date_min`
+and `obs_time`. Events after `obs_time` have not happened yet and are
+not recorded. Individuals whose root event is after `obs_time`, or who
+have no recorded date, are not in the line list. With an `entry` event,
+only individuals whose entry event is on or before `obs_time` are in the
+line list.
 
 ## Usage
 
@@ -26,7 +32,8 @@ simulate_chronodist(
   prob_error = 0.05,
   obs_time = NULL,
   date_min = start,
-  entry = NULL
+  entry = NULL,
+  max_delay = 30
 )
 ```
 
@@ -52,7 +59,10 @@ simulate_chronodist(
 
 - growth:
 
-  Daily exponential growth rate of root events.
+  Daily exponential growth rate of root events. It is also the growth
+  rate of each delay's primary event within its day, as with
+  `primary = "expgrowth"` in
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
 
 - pathway_probs:
 
@@ -79,6 +89,13 @@ simulate_chronodist(
   such as hospital admission. It must be in every pathway. `NULL` uses
   the root event.
 
+- max_delay:
+
+  Maximum length of every delay in days. Delays are truncated to `0` to
+  `max_delay - 1` days, as in
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+  `Inf` leaves them untruncated.
+
 ## Value
 
 A list of data frames `observed`, `true` and `error`, one row per
@@ -97,10 +114,10 @@ sim <- simulate_chronodist(
 )
 head(sim$observed)
 #>   id pathway      onset     report       hosp
-#> 1  1     all 2025-01-06 2025-01-10 2025-01-11
-#> 2  2     all 2025-02-07 2025-02-09 2025-02-11
-#> 3  3     all       <NA> 2025-01-13 2025-01-14
-#> 4  4     all       <NA> 2025-01-04 2025-01-07
-#> 5  5     all 2025-01-29 2025-02-06 2025-01-31
-#> 6  6     all 2025-01-31 2025-02-05 2025-02-07
+#> 1  1     all 2025-01-06 2025-01-14 2025-01-10
+#> 2  2     all       <NA> 2025-02-18       <NA>
+#> 3  3     all 2025-01-11 2025-01-14 2025-01-18
+#> 4  4     all 2025-01-02 2025-01-04 2025-01-09
+#> 5  5     all 2025-01-29       <NA>       <NA>
+#> 6  6     all       <NA> 2025-02-01 2025-02-04
 ```

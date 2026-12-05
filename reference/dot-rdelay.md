@@ -1,11 +1,19 @@
-# Draw continuous delays from a mean and standard deviation
+# Draw daily delays from a mean and standard deviation
 
-Draw continuous delays from a mean and standard deviation
+Draws double censored, truncated delays with
+[`primarycensored::rpcens()`](https://primarycensored.epinowcast.org/reference/rprimarycensored.html),
+matching the daily pmf the likelihood builds with
+[`primarycensored::dpcens()`](https://primarycensored.epinowcast.org/reference/dprimarycensored.html):
+a primary event window and a secondary event window of one day, and
+truncation at `max_delay`. The primary event is uniform within its day,
+or follows
+[`primarycensored::rexpgrowth()`](https://primarycensored.epinowcast.org/reference/expgrowth.html)
+when `growth` is not zero.
 
 ## Usage
 
 ``` r
-.rdelay(n, family, mean, sd)
+.rdelay(n, family, mean, sd, max_delay = Inf, growth = 0)
 ```
 
 ## Arguments
@@ -22,6 +30,14 @@ Draw continuous delays from a mean and standard deviation
 
   Mean and standard deviation.
 
+- max_delay:
+
+  Delays are truncated to `0` to `max_delay - 1` days.
+
+- growth:
+
+  Exponential growth rate of the primary event within its day.
+
 ## Value
 
-A numeric vector.
+An integer-valued numeric vector of delays in days.
