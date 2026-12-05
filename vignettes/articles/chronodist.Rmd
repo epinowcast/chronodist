@@ -117,13 +117,9 @@ We give the pathway column, the date the line list was extracted and the maximum
 
 ::: {.alert .alert-primary}
 **Give `obs_time` if you know when the line list was extracted.**
-An unrecorded event is then either missing or has not happened yet by `obs_time`, which corrects the right truncation of every delay.
-It adds the missingness probability `pmiss`, and allows `entry` and `pmiss_by_event`.
-Truncation has no effect on cases long before `obs_time`, so the same model suits a line list extracted during an outbreak or long after it.
-`obs_time` can also name a column of extraction dates, one per row.
-With `obs_time = NULL`, the default, every event is assumed to have happened.
-Unrecorded dates are then missing at random, as in `chronofix`, and there is no `pmiss`.
-Default priors for the extra parameters are listed in `?as_epidist_chronodist_model`.
+Unrecorded events may then not have happened yet, which corrects right truncation and adds `pmiss`.
+It can also name a column of per-row extraction dates.
+Without `obs_time` unrecorded dates are missing at random, as in `chronofix`.
 :::
 
 ```{r data}
