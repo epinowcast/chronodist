@@ -271,5 +271,6 @@ Run your analysis on each imputation and pool the results, for example with Rubi
 - Without `obs_time` unrecorded dates are treated as missing at random, as in `chronofix`.
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_chronodist_model()`.
 - See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data alongside `chronofix`.
+- See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for the same line list partway through the epidemic, with delays that vary over time and by country.
 
 # References {-}

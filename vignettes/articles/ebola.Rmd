@@ -1,6 +1,6 @@
 ---
 title: "Ebola: comparing chronodist with chronofix"
-description: "Delay estimates, flagged date errors, run time and a real-time fit on the West African Ebola line list"
+description: "Delay estimates, flagged date errors and speed on the West African Ebola line list"
 ---
 
 ```{r setup, include = FALSE}
@@ -13,48 +13,36 @@ knitr::opts_chunk$set(
 )
 ```
 
-This article fits `chronodist` to the West African Ebola line list that the authors of [chronofix](https://epic-ic.github.io/chronofix/) analysed in [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
-It is for readers who know `chronofix` and want to see how the two packages compare on the same data.
-It compares delay estimates, the dates each package flags as errors and run time.
-It then fits the line list as it stood partway through the epidemic, and lets one delay vary over time.
-Readers new to delay estimation should start with the `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html).
-The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) shows a single delay fitted to a related line list from Sierra Leone.
+This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronofix/) to the West African Ebola line list analysed in [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
+It compares delay estimates, the dates each package flags as wrong and speed.
+For how the two models differ, see the [comparison in the model vignette](model.html#chronofix).
+For a real-time fit of the same line list, see the [real-time article](real-time.html).
 
-The fits take too long to run when the site is built.
-They are run by the scripts in `data-raw/` of the package source, and this article loads a small file of their results.
-To run the code below you need `ggplot2` and `tidybayes`.
+The fits are run by the scripts in `data-raw/` of the package source, and this article loads small files of their results.
 
 ```{r packages}
 library(ggplot2)
 library(tidybayes)
-```
-
-```{r load}
 res <- readRDS("ebola-results.rds")
+scaling <- readRDS("ebola-scaling.rds")
 meta <- res$meta
+# Readable labels for event, delay and pathway names.
+label <- function(x) {
+  x <- gsub("-", ", ", gsub("_", " ", x, fixed = TRUE), fixed = TRUE)
+  return(paste0(toupper(substring(x, 1, 1)), substring(x, 2)))
+}
 ```
 
-The results hold posterior draws of each delay's mean, the timings and the error probability of each recorded date.
+# Data and model
 
-# Data
-
-The line list is the supplementary data of Garske et al. (2017), "Heterogeneities in the case fatality ratio in the West African Ebola outbreak 2013-2016", *Philosophical Transactions of the Royal Society B* 372: 20160308 ([doi:10.1098/rstb.2016.0308](https://doi.org/10.1098/rstb.2016.0308)).
-It was compiled by the WHO Ebola Response Team from cases reported by the ministries of health of Guinea, Liberia and Sierra Leone.
-`chronodist` does not ship the data.
-`data-raw/ebola-data.R` downloads it from chronofix-analysis at a fixed commit and filters it as chronofix-analysis does.
-This keeps confirmed, non-retrospective cases with a known outcome and hospitalisation status, `r meta$n_all` cases in total.
-
+The line list is the supplementary data of Garske et al. (2017), compiled by the WHO Ebola Response Team.
+`data-raw/ebola-data.R` downloads it and filters it as chronofix-analysis does, which leaves `r meta$n_all` confirmed cases.
 Each case has up to four dates: symptom onset, case report, hospitalisation and outcome report.
-Cases follow one of four *pathways*, the sequences of events a case can have: community or hospitalised, alive or dead.
-Community cases have no hospitalisation date and community survivors have no outcome report.
+Cases follow one of four pathways: community or hospitalised, alive or dead.
+Both packages are fitted to the same random sample of `r meta$n_cases` cases, drawn within pathway.
 
-The comparison uses a random sample of `r meta$n_cases` cases, drawn within pathway (`r meta$n_patterns` unique date patterns after aggregation).
-Both packages are fitted to the same sample.
-
-# Models
-
-chronofix-analysis gives each pathway its own copy of every delay, all gamma distributed, and one probability that a recorded date is wrong.
-`chronodist` defines each delay once and lists the pathways it applies to.
+chronofix-analysis gives each pathway its own copy of every delay.
+`chronodist` defines each delay once, lists the pathways it applies to and puts pathway differences in the formula.
 
 ```{r delays, eval = FALSE}
 hosp <- c("hospitalised-alive", "hospitalised-dead")
@@ -68,13 +56,6 @@ delays <- chronodist_delays(
   family = "gamma",
   name = c("report", "hosp", "outcome", "death")
 )
-```
-
-Four delay definitions cover the nine group-specific delays of chronofix-analysis.
-
-Differences between pathways go in the formulas of each delay's parameters.
-
-```{r formula, eval = FALSE}
 formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
   muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
@@ -84,26 +65,14 @@ formula <- bf(
 )
 ```
 
-`~ 0 + pathway` gives every pathway its own mean and shape, as `chronofix` does.
-The hospital delays only apply to hospitalised cases, so for them the pathway reduces to the outcome.
-
-The two packages fit the same observation model in different ways.
-`chronofix` is a *data augmentation* method: it treats every case's true event dates and whether each recorded date is wrong as unknowns and samples them alongside the delay parameters.
-It updates the true dates and error indicators by Metropolis-Hastings and the delay parameters and error probability by Gibbs and Metropolis-Hastings steps.
-This extends the latent variable approach of Ward et al. (2022), which `epidist` implements as its [latent model](https://epidist.epinowcast.org/articles/model.html#the-latent-model) (`epidist::as_epidist_latent_model()`).
-`chronodist` instead sums the true dates and error indicators out of the likelihood on a daily grid, as the `epidist` [marginal model](https://epidist.epinowcast.org/articles/model.html#the-marginal-model) does for a single delay, and samples only the model parameters with Hamiltonian Monte Carlo through `brms`.
-Cases with the same date pattern then share one likelihood evaluation.
-
-Other differences are smaller.
-
-- `chronodist` uses the double censored daily delay distributions of [primarycensored](https://primarycensored.epinowcast.org/), truncated at `r meta$max_delay` days. `chronofix` uses continuous delays with no upper limit.
-- The comparison fits are retrospective (no `obs_time`), as in `chronofix`. Unrecorded dates are treated as missing at random.
-- chronofix-analysis puts gamma priors on each delay's mean and shape. `chronodist` uses normal priors on the log mean (`normal(2, 1)`) and log shape (`normal(1, 1)`). The `epidist` [FAQ](https://epidist.epinowcast.org/articles/faq.html) discusses prior choice.
+Both fits are retrospective: unrecorded dates are treated as missing at random.
 
 # Delay estimates
 
 ```{r delay-plot, fig.height = 7}
 full <- subset(res$draws, fit == "full" & delay != "error probability")
+full$delay <- label(full$delay)
+full$pathway <- label(full$pathway)
 ggplot(full, aes(x = mean, y = pathway, colour = model)) +
   stat_pointinterval(position = position_dodge(width = 0.5)) +
   facet_wrap(~delay, ncol = 1, scales = "free") +
@@ -113,64 +82,33 @@ ggplot(full, aes(x = mean, y = pathway, colour = model)) +
   theme(legend.position = "bottom")
 ```
 
-The figure shows the posterior median and 66% and 95% intervals of each delay's mean, by pathway, from each package.
-
-```{r delay-table}
-summ <- full |>
-  dplyr::group_by(model, delay, pathway) |>
-  median_qi(mean)
-wide <- tidyr::pivot_wider(
-  summ[c("model", "delay", "pathway", "mean", ".lower", ".upper")],
-  names_from = model, values_from = c(mean, .lower, .upper)
-)
-fmt <- function(m) {
-  return(sprintf(
-    "%.1f (%.1f, %.1f)", wide[[paste0("mean_", m)]],
-    wide[[paste0(".lower_", m)]], wide[[paste0(".upper_", m)]]
-  ))
-}
-knitr::kable(
-  data.frame(
-    Delay = wide$delay, Pathway = wide$pathway,
-    chronodist = fmt("chronodist"), chronofix = fmt("chronofix")
-  ),
-  caption = "Posterior median (95% interval) of each delay's mean in days."
-)
-```
-
 ```{r agreement, include = FALSE}
-overlap <- wide$.lower_chronodist <= wide$.upper_chronofix &
-  wide$.lower_chronofix <= wide$.upper_chronodist
-```
-
-The 95% intervals overlap for `r sum(overlap)` of the `r nrow(wide)` delay and pathway combinations.
-`chronodist` truncates every delay at `r meta$max_delay` days, so a recorded delay longer than that can only be explained as an error.
-`chronofix` has no upper limit and can instead lengthen the delay distribution.
-This matters most for onset to outcome report in community deaths, where some recorded delays are several months long.
-
-```{r perror}
-res$draws |>
-  subset(fit == "full" & delay == "error probability") |>
-  dplyr::group_by(model) |>
+qi <- full |>
+  dplyr::group_by(model, delay, pathway) |>
   median_qi(mean) |>
-  knitr::kable(
-    digits = 4,
-    caption = paste(
-      "Posterior median and 95% interval of the probability that a",
-      "recorded date is wrong."
-    )
+  tidyr::pivot_wider(
+    id_cols = c(delay, pathway), names_from = model,
+    values_from = c(.lower, .upper)
   )
+overlap <- with(qi, .lower_chronodist <= .upper_chronofix &
+  .lower_chronofix <= .upper_chronodist)
+perror <- subset(res$draws, fit == "full" & delay == "error probability")
+pe <- tapply(perror$mean, perror$model, stats::median)
 ```
 
-The two packages give similar probabilities that a recorded date is wrong.
+The figure shows the posterior median and 66% and 95% intervals of each delay's mean.
+The 95% intervals overlap for `r sum(overlap)` of the `r length(overlap)` delays by pathway.
+The estimates differ most for onset to outcome report in community deaths, where some recorded delays are several months long.
+`chronodist` truncates delays at `r meta$max_delay` days, so it explains these as errors, while `chronofix` lengthens the delay.
+The median probability that a recorded date is wrong is `r signif(pe[["chronodist"]], 2)` in `chronodist` and `r signif(pe[["chronofix"]], 2)` in `chronofix`.
 
 # Flagged errors
 
-For every recorded date both packages give the posterior probability that it is wrong.
-`chronodist_dates()` gives it for `chronodist`, and the sampled error indicators give it for `chronofix`.
+Both packages give the posterior probability that each recorded date is wrong.
 
 ```{r flags-plot, fig.height = 3.5}
 f <- res$flags
+f$event <- label(f$event)
 ggplot(f, aes(x = p_error_cf, y = p_error_cd)) +
   geom_abline(linetype = "dashed", colour = "grey50") +
   geom_point(alpha = 0.4) +
@@ -180,177 +118,56 @@ ggplot(f, aes(x = p_error_cf, y = p_error_cd)) +
   theme_minimal()
 ```
 
-Points on the dashed line are dates both packages give the same error probability.
-
-```{r flags-table}
-status <- function(p) {
-  return(cut(
-    p, c(-Inf, 0.05, 0.5, 0.95, Inf),
-    labels = c("Correct", "Possible", "Likely", "Highly likely"),
-    right = FALSE
-  ))
-}
-tab <- table(
-  chronodist = status(f$p_error_cd), chronofix = status(f$p_error_cf)
-)
-knitr::kable(
-  as.data.frame.matrix(tab),
-  caption = paste(
-    "Recorded dates by error status (rows chronodist, columns chronofix),",
-    "using the chronofix thresholds of 0.05, 0.5 and 0.95."
-  )
-)
-```
-
 ```{r flags-agree, include = FALSE}
 likely_cd <- f$p_error_cd >= 0.5
 likely_cf <- f$p_error_cf >= 0.5
-only <- likely_cd != likely_cf
 ```
 
-Of `r nrow(f)` recorded dates, `chronodist` flags `r sum(likely_cd)` and `chronofix` flags `r sum(likely_cf)` as likely errors (posterior probability of at least 0.5).
-They agree on `r sum(likely_cd & likely_cf)` of these.
-The correlation between the two error probabilities is `r round(cor(f$p_error_cd, f$p_error_cf), 2)`.
-The dates where they disagree are `r if (any(only)) paste(unique(paste(f$event[only], "in", f$pathway[only])), collapse = "; ") else "none"`.
+Of `r nrow(f)` recorded dates, `chronodist` flags `r sum(likely_cd)` and `chronofix` flags `r sum(likely_cf)` as likely wrong (probability at least 0.5), and they agree on `r sum(likely_cd & likely_cf)`.
 
-# Run time
+# Speed
 
-Both packages ran `r res$timing$chains[1]` chains one after another, each on one core, and kept `r res$timing$draws_per_chain[1]` draws per chain.
-`chronodist` used Stan's default `r res$timing$warmup[1]` warmup iterations.
-`chronofix` used the chronofix-analysis settings, a third of the steps as burn-in and thinning by 8, run for 6000 steps so that it kept the same number of draws.
-All `chronodist` fits in this article used the development code at commit `r meta$chronodist_version`.
-Other jobs were running on the machine at the time, so the timings are a rough guide.
-
-```{r timing}
-tm <- res$timing
-knitr::kable(
-  data.frame(
-    Package = tm$model,
-    `Compile (min)` = tm$compile / 60,
-    `Sampling (min)` = tm$sample / 60,
-    check.names = FALSE
-  ),
-  digits = 1,
-  caption = "Wall time for four chains run one after another."
-)
+```{r steps, include = FALSE}
+cd_runs <- subset(scaling, package == "chronodist")
+cf_runs <- subset(scaling, package == "chronofix")
+cf_steps <- cf_runs$warmup + cf_runs$sampling
+short <- cf_runs$n[cf_steps < max(cf_steps)]
 ```
 
-The table separates the one-off Stan compilation from sampling.
+We measure speed as the smallest bulk effective sample size (ESS) over every delay's mean and standard deviation and the error probability, divided by the sampling time.
+Each package ran one chain on one core, one fit after another, so that the comparison is on a single core.
+In normal use `chronodist` runs its chains in parallel.
+`chronodist` ran `r max(cd_runs$warmup)` warmup and `r max(cd_runs$sampling)` sampling iterations.
+`chronofix` ran `r max(cf_steps)` steps without thinning and kept the second half.
+Other jobs were running on the machine, so the timings are a rough guide.
 
-*Effective sample size* (ESS) is the number of independent draws that would give the same precision as the correlated draws a sampler returns.
-Dividing it by the sampling time gives a measure of speed that accounts for both the cost of each draw and how correlated the draws are.
-The table below gives the bulk and tail ESS per second of each delay's mean by pathway and of the error probability, computed with `posterior::ess_bulk()` and `posterior::ess_tail()`.
-
-```{r ess}
-es <- subset(res$ess, model %in% c("chronodist", "chronofix"))
-ess_summary <- do.call(rbind, lapply(split(es, es$model), function(d) {
-  return(data.frame(
-    Package = d$model[1],
-    `Bulk ESS/s (min)` = min(d$bulk_per_s),
-    `Bulk ESS/s (median)` = stats::median(d$bulk_per_s),
-    `Tail ESS/s (min)` = min(d$tail_per_s),
-    `Tail ESS/s (median)` = stats::median(d$tail_per_s),
-    check.names = FALSE
-  ))
-}))
-knitr::kable(
-  ess_summary,
-  digits = 2, row.names = FALSE,
-  caption = paste(
-    "Effective sample size per second of sampling, over the ten",
-    "quantities."
-  )
-)
-```
-
-```{r ess-plot, fig.height = 4}
-ggplot(es, aes(x = bulk_per_s, y = paste(delay, pathway, sep = ", "))) +
-  geom_point(aes(colour = model)) +
-  scale_x_log10() +
-  scale_y_discrete(limits = rev) +
-  labs(x = "Bulk ESS per second (log scale)", y = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
-```
-
-The figure shows the bulk ESS per second of each quantity.
-
-```{r ess-ratio, include = FALSE}
-med <- tapply(es$bulk_per_s, es$model, stats::median)
-med_tail <- tapply(es$tail_per_s, es$model, stats::median)
-d30 <- subset(res$ess, model == "chronodist, D = 30, one chain")
-smp <- res$sampler
-```
-
-The median bulk ESS per second of `chronodist` is `r round(med[["chronodist"]] / med[["chronofix"]], 1)` times that of `chronofix`, and the median tail ESS per second is `r round(med_tail[["chronodist"]] / med_tail[["chronofix"]], 1)` times.
-The two packages spend their time differently.
-`chronofix` updates the true dates and error indicators of every case at each step, and its thinned draws of the delay parameters are close to independent here.
-`chronodist` samples only the model parameters, and the Hamiltonian Monte Carlo sampler needed `r round(smp$leapfrog_mean[1], 1)` gradient evaluations per draw on average, with a largest tree depth of `r smp$treedepth_max[1]`.
-Its cost is in each gradient, which sums over a daily grid of about 250 days per date pattern and convolves each inner node with a delay of up to `r meta$max_delay` days.
-Refitting with a maximum delay of 30 days took `r round(smp$ms_per_gradient[2])` ms per gradient and gave a median bulk ESS per second of `r round(stats::median(d30$bulk_per_s), 1)` on one chain, but forces the `r meta$n_delays_30` of `r meta$n_delays` recorded delays that are 30 days or longer to be explained as errors.
-
-# A real-time fit
-
-During an outbreak some events have not happened yet when the line list is extracted.
-A fit that treats these unrecorded dates as missing at random sees only the delays that have already ended, so it estimates them too short.
-This is *right truncation*: the observed delays are cut off at the time the data were extracted.
-The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html) explains it for a single delay.
-Given `obs_time`, `chronodist` treats an unrecorded date as either missing or not yet happened, for every delay at once.
-
-Here the line list is cut at `r format(meta$trunc, "%d %B %Y")`, near the peak of onsets in these data.
-Cases with no date by then are dropped and later dates are removed.
-A random sample of `r meta$rt_n_cases` of the remaining cases is fitted in real time and retrospectively.
-The reference is a retrospective fit to the final data of the same cases, with the dates recorded after the cut put back.
-Each case's pathway is taken from the final data, so its outcome is assumed known.
-In practice the outcome of a recent case is not known yet.
-
-```{r realtime-plot, fig.height = 7}
-rt <- subset(
-  res$draws,
-  fit %in% c("final data", "real time", "retrospective") &
-    delay != "error probability"
-)
-rt$fit <- factor(
-  rt$fit,
-  levels = c("final data", "real time", "retrospective"),
-  labels = c(
-    "Final data (reference)", "Cut, real time", "Cut, retrospective"
-  )
-)
-ggplot(rt, aes(x = mean, y = pathway, colour = fit)) +
-  stat_pointinterval(position = position_dodge(width = 0.6)) +
-  facet_wrap(~delay, ncol = 1, scales = "free") +
-  scale_y_discrete(limits = rev) +
-  labs(x = "Mean delay (days)", y = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
-```
-
-The retrospective fit to the cut line list gives shorter delays than the reference for most delays, most clearly onset to hospitalisation and, for deaths, hospitalisation to outcome report.
-The real-time fit is close to the reference for these delays.
-The exception is onset to outcome report in community deaths, where few outcomes had been reported by the cut and the real-time estimate is long and uncertain.
-One missingness probability is shared by every event here, although some dates, such as hospitalisation, are missing more often than others.
-
-# A covariate on a delay
-
-Any delay parameter takes a `brms` formula, so a delay can vary with a covariate in the same model.
-`data-raw/ebola-covariate.R` refits the comparison cases with the period of each case's first recorded date on the log mean of the onset to hospitalisation delay, `muhosp ~ 0 + outcome + period`.
-
-```{r covariate-plot, fig.height = 2.5}
-ggplot(res$covariate, aes(x = ratio, y = period)) +
-  stat_halfeye() +
-  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+```{r scaling-plot, fig.height = 4}
+ggplot(scaling, aes(x = n, y = ess_per_s, colour = package)) +
+  geom_line() +
+  geom_point() +
+  scale_x_log10(breaks = unique(scaling$n)) +
+  scale_y_log10() +
   labs(
-    x = paste(
-      "Mean onset to hospitalisation delay relative to",
-      "July to September 2014"
-    ),
-    y = NULL
+    x = "Cases in the line list", y = "Minimum bulk ESS per second",
+    colour = NULL
   ) +
-  theme_minimal()
+  theme_minimal() +
+  theme(legend.position = "bottom")
 ```
 
-The figure shows the posterior ratio of the mean delay in each period to that in July to September 2014.
+```{r ratio, include = FALSE}
+both <- merge(
+  subset(scaling, package == "chronodist"),
+  subset(scaling, package == "chronofix"),
+  by = "n"
+)
+ratio <- both$ess_per_s.x / both$ess_per_s.y
+```
+
+The `chronofix` runs for `r knitr::combine_words(short)` cases were shorter (`r knitr::combine_words(cf_steps[cf_runs$n %in% short])` steps), so their ESS per second is less certain.
+Across these sizes `chronodist` gave `r round(min(ratio))` to `r round(max(ratio))` times the ESS per second of `chronofix`.
+`chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
+`chronodist` evaluates each unique date pattern once per gradient, and the number of patterns grows more slowly.
 
 # Reproducing the fits
 
@@ -359,11 +176,10 @@ From the root of the package source, with CmdStan, chronofix (`remotes::install_
 ```{bash, eval = FALSE}
 Rscript data-raw/ebola-data.R
 Rscript data-raw/ebola-benchmark.R
-Rscript data-raw/ebola-realtime.R
-Rscript data-raw/ebola-covariate.R
 Rscript data-raw/ebola-summarise.R
 ```
 
+`data-raw/ebola-scaling.R` runs the speed comparison.
 Each script lists the environment variables that set its sample size and settings.
 
 # Acknowledgements
@@ -374,4 +190,3 @@ The data selection, model structure and `chronofix` settings are those of [chron
 # References
 
 - Garske T, et al. (2017). Heterogeneities in the case fatality ratio in the West African Ebola outbreak 2013-2016. *Philosophical Transactions of the Royal Society B* 372: 20160308. [doi:10.1098/rstb.2016.0308](https://doi.org/10.1098/rstb.2016.0308).
-- Ward T, Christie R, Paton RS, Cumming F, Overton CE (2022). Transmission dynamics of monkeypox in the United Kingdom: contact tracing study. *BMJ* 379: e073153. [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153).

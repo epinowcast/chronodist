@@ -20,6 +20,8 @@ navbar:
         href: null
       - text: Ebola line list compared with chronofix
         href: articles/ebola.html
+      - text: Real-time delays during the Ebola epidemic
+        href: articles/real-time.html
     reference:
       text: Reference
       menu:
@@ -45,6 +47,7 @@ articles:
   navbar: ~
   contents:
   - articles/ebola
+  - articles/real-time
 
 reference:
 - title: Delays

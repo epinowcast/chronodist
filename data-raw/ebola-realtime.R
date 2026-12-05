@@ -16,7 +16,8 @@
 #   CD_N      Number of cases (default 500), sampled within pathway.
 #   CD_TRUNC  Date to cut the line list at (default 2014-09-15, near the peak
 #             of onsets in these data).
-#   CD_RT     "all" (default), "TRUE", "event", "FALSE" or "final": which
+#   CD_RT     "all" (default: "TRUE", "FALSE" and "final"), or one of
+#             "TRUE", "event", "FALSE" or "final": which
 #             fits to run.
 #
 # Run from the package root after data-raw/ebola-data.R:
@@ -36,7 +37,7 @@ ebola <- ebola[rowSums(!is.na(ebola[events])) > 0, ]
 ebola <- sample_cases(ebola, n)
 final <- final[match(ebola$row_id, final$row_id), ]
 
-runs <- if (which == "all") c("TRUE", "event", "FALSE", "final") else which
+runs <- if (which == "all") c("TRUE", "FALSE", "final") else which
 for (rt in runs) {
   data <- if (rt == "final") {
     as_epidist_chronodist_model(
