@@ -163,6 +163,8 @@ The fit takes a few minutes, and its sampler output is hidden here.
 It needs CmdStan, as described in the [README](https://samabbott.co.uk/chronodist/#installation).
 If `rstan` fails to compile the model on x86-64 Linux, see the same section.
 Either backend can thread within chains with `threads = brms::threading()`.
+On x86-64 Linux, `rstan` with `RcppEigen` 0.5 can fail to compile the model.
+The README gives the workaround.
 :::
 
 ```{r fit-summary}
