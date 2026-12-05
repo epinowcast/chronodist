@@ -100,7 +100,7 @@ jobs:
               c("onset", "onset"), c("report", "hosp"),
               family = c("gamma", "weibull")
             ),
-            type = "retrospective", primary = "expgrowth"
+            primary = "expgrowth"
           )
         shell: Rscript {0}
 

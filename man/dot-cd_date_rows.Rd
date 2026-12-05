@@ -12,7 +12,8 @@
 \item{data}{An \code{epidist_chronodist_model}.}
 
 \item{fun}{A function of one row's samples, a list with \code{row}, \code{id},
-\code{pathway}, \code{events}, \code{recorded} (dates), \code{true} (a draws by events
+\code{pathway}, \code{events}, \code{recorded} (dates), \code{tobs} (the row's observation
+time as days since 1970-01-01), \code{true} (a draws by events
 matrix of true dates as days since 1970-01-01) and \code{error} (a draws by
 events logical matrix, \code{NA} for unrecorded events). It returns a data
 frame.}

@@ -45,7 +45,10 @@ test_that("the Stan likelihood matches the R likelihood", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-02"), max_delay = D
+  )
   fns <- stan_fns(data)
   nerr <- 30L
   ev <- c("onset", "report", "hosp", "death")
@@ -82,7 +85,10 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-02"), max_delay = D
+  )
   fns <- stan_fns(data)
   pars <- toy_pars(D, n = 1)
   x <- toy_cases()$all_observed
@@ -136,7 +142,10 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")
   )
-  data <- as_epidist_chronodist_model(ll, delays, max_delay = D)
+  data <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-03"), max_delay = D
+  )
   code <- paste(
     "functions {",
     primarycensored::pcd_load_stan_functions(),
@@ -225,7 +234,10 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), icu = as.Date(NA), death = as.Date(NA)
   )
-  fns <- stan_fns(as_epidist_chronodist_model(ll, delays, max_delay = D))
+  fns <- stan_fns(as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-02"), max_delay = D
+  ))
   pmf <- list(
     .cd_pmf("lognormal", list(0.8, 0.5), D),
     .cd_pmf("gamma", list(2, 1), D),
@@ -280,7 +292,10 @@ test_that("the Stan likelihood matches R with per-event missingness", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-02"), max_delay = D
+  )
   fns <- stan_fns(data)
   nerr <- 30L
   ev <- c("onset", "report", "hosp", "death")
@@ -315,7 +330,10 @@ test_that("the Stan likelihood matches R with an entry event", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-02"), max_delay = D
+  )
   fns <- stan_fns(data)
   nerr <- 30L
   win <- 15L
@@ -389,7 +407,7 @@ ebola_fns <- function() {
     )
     one <- as_epidist_chronodist_model(
       ll, ebola_delays(),
-      pathway = "pathway", max_delay = 60
+      pathway = "pathway", obs_time = as.Date("2025-01-03"), max_delay = 60
     )
     code <- paste(
       "functions {",
@@ -493,8 +511,7 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
   for (rt in c(TRUE, FALSE)) {
     cd_data <- as_epidist_chronodist_model(
       ll, delays,
-      pathway = "pathway", obs_time = d(75), max_delay = D,
-      type = if (rt) "real_time" else "retrospective"
+      pathway = "pathway", obs_time = if (rt) d(75), max_delay = D
     )
     st <- attr(cd_data, "structure")
     dcols <- paste0("cd_d", seq_along(st$events))
@@ -562,7 +579,10 @@ toy_fns <- function(D = 6L) {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  return(stan_fns(as_epidist_chronodist_model(ll, toy$delays, max_delay = D)))
+  return(stan_fns(as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-02"), max_delay = D
+  )))
 }
 
 test_that("the closed-form Stan likelihood matches R on random cases", {

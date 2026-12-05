@@ -269,7 +269,8 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' @param prep A `brmsprep` object for the rows of `data`.
 #' @param data An `epidist_chronodist_model`.
 #' @param fun A function of one row's samples, a list with `row`, `id`,
-#'   `pathway`, `events`, `recorded` (dates), `true` (a draws by events
+#'   `pathway`, `events`, `recorded` (dates), `tobs` (the row's observation
+#'   time as days since 1970-01-01), `true` (a draws by events
 #'   matrix of true dates as days since 1970-01-01) and `error` (a draws by
 #'   events logical matrix, `NA` for unrecorded events). It returns a data
 #'   frame.
@@ -302,6 +303,7 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
       pathway = st$pathways[g],
       events = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
+      tobs = as.numeric(data$.obs_time[i]),
       true = anchor + smp$true[, ev, drop = FALSE],
       error = smp$error[, ev, drop = FALSE]
     ))
@@ -344,9 +346,9 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' @return A data frame with one row per individual and event in their
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
-#'   time (`p_happened`), the posterior mode and 95% interval of the true
-#'   date, and a `status`. In a real-time fit the true date of an
-#'   unrecorded event is summarised over the draws in which it has happened
+#'   time (`p_happened`, one without `obs_time`), the posterior mode and 95%
+#'   interval of the true date, and a `status`. In a real-time fit the true
+#'   date of an unrecorded event is summarised over the draws in which it has happened
 #'   by the observation time, so an imputed date is never after it. It is
 #'   `NA` if the event has not happened in any draw.
 #' @family postprocess
@@ -356,9 +358,8 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   checkmate::assert_class(data, "epidist_chronodist_model")
   pp <- .cd_prepare(fit, data, ndraws)
   real_time <- isTRUE(attr(data, "real_time"))
-  tobs <- as.numeric(attr(data, "obs_time"))
   out <- .cd_date_rows(pp$prep, data, function(s) {
-    return(.cd_row_summary(s, tobs, real_time))
+    return(.cd_row_summary(s, real_time))
   })
   out$status <- .cd_status(out, thresholds, real_time)
   return(out)
@@ -366,20 +367,33 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 
 #' Summarise one row's true dates
 #' @inheritParams .cd_row_draws
-#' @param tobs Observation time as days since 1970-01-01.
 #' @param real_time Logical, whether the fit is in real time.
 #' @return A data frame as returned by [chronodist_dates()], without
 #'   `status`.
 #' @keywords internal
-.cd_row_summary <- function(s, tobs, real_time) {
-  summ <- .cd_true_summary(s$true, is.na(s$recorded), tobs, real_time)
+.cd_row_summary <- function(s, real_time) {
+  summ <- .cd_true_summary(s$true, is.na(s$recorded), s$tobs, real_time)
   return(data.frame(
     .row = s$row, id = s$id, pathway = s$pathway, event = s$events,
     recorded = s$recorded, p_error = colMeans(s$error),
-    p_happened = colMeans(s$true <= tobs),
+    p_happened = .cd_p_happened(s$true, s$tobs, real_time),
     estimate = as.Date(summ$estimate), lower = as.Date(summ$lower),
     upper = as.Date(summ$upper), stringsAsFactors = FALSE
   ))
+}
+
+#' Probability that each event has happened by the observation time
+#' @param true_ev A draw by event matrix of true dates.
+#' @param tobs Observation time on the same scale.
+#' @param real_time Whether the fit has an observation time.
+#' @return One probability per event. Without an observation time every
+#'   event is assumed to have happened, so each is one.
+#' @keywords internal
+.cd_p_happened <- function(true_ev, tobs, real_time) {
+  if (!real_time) {
+    return(rep(1, ncol(true_ev)))
+  }
+  return(colMeans(true_ev <= tobs))
 }
 
 #' Status of each date, following `chronofix_linelist()`

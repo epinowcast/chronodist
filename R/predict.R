@@ -104,7 +104,7 @@ NULL
   # The prepared observation time is capped where it no longer affects the
   # likelihood. Past the cap every event has happened.
   obs <- !is.na(dates)
-  cap <- max(dates[obs]) + (st$depth[g] + 1L) * D
+  cap <- .cd_tobs_cap(max(dates[obs]), st$depth[g], D)
   tlim <- if (tobs >= cap) Inf else tobs
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
   if (is.null(pmiss)) pmiss <- matrix(0, n_s, n_e)

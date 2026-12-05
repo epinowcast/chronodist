@@ -4,12 +4,10 @@
 \alias{.cd_row_summary}
 \title{Summarise one row's true dates}
 \usage{
-.cd_row_summary(s, tobs, real_time)
+.cd_row_summary(s, real_time)
 }
 \arguments{
 \item{s}{One row's samples, as passed to \code{fun} by \code{\link[=.cd_date_rows]{.cd_date_rows()}}.}
-
-\item{tobs}{Observation time as days since 1970-01-01.}
 
 \item{real_time}{Logical, whether the fit is in real time.}
 }

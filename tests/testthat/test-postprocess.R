@@ -43,8 +43,7 @@ test_that("summarise_draws_by() treats an empty by as one group", {
 pp_data <- function(real_time = TRUE) {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, type = if (real_time) "real_time" else "retrospective",
-    obs_time = as.Date("2025-01-10")
+    max_delay = 6L, obs_time = if (real_time) as.Date("2025-01-10")
   ))
 }
 
@@ -141,10 +140,11 @@ test_that(".cd_row_summary() summarises the same samples as the draws", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 50))
   idx <- .cd_draw_index(1:50, nchains = 1, niterations = 50)
-  tobs <- as.numeric(attr(data, "obs_time"))
+  tobs <- as.numeric(data$.obs_time)[1]
+  expect_length(unique(data$.obs_time), 1L)
   set.seed(3)
   summ <- .cd_date_rows(prep, data, function(s) {
-    return(.cd_row_summary(s, tobs, real_time = TRUE))
+    return(.cd_row_summary(s, real_time = TRUE))
   })
   set.seed(3)
   draws <- .cd_date_rows(prep, data, function(s) {
@@ -172,12 +172,10 @@ test_that(".cd_row_summary() summarises one row's samples", {
       rep(as.numeric(as.Date("2025-01-02")), 4),
       as.numeric(as.Date("2025-01-02")) + c(1, 2, 2, 9)
     ),
-    error = cbind(rep(FALSE, 4), rep(NA, 4))
+    error = cbind(rep(FALSE, 4), rep(NA, 4)),
+    tobs = as.numeric(as.Date("2025-01-05"))
   )
-  out <- .cd_row_summary(
-    s,
-    tobs = as.numeric(as.Date("2025-01-05")), real_time = TRUE
-  )
+  out <- .cd_row_summary(s, real_time = TRUE)
   expect_identical(out$p_error, c(0, NA))
   expect_identical(out$p_happened, c(1, 0.75))
   expect_identical(out$estimate, as.Date(c("2025-01-02", "2025-01-04")))
@@ -226,4 +224,10 @@ test_that(".cd_delay_draws() summarises exponential and gengamma delays", {
   expect_equal(gg$mean, rep(m1, 2), tolerance = 1e-6)
   expect_equal(gg$sd, rep(sqrt(m2 - m1^2), 2), tolerance = 1e-6)
   expect_equal(gg$Q, c(0.8, 0.8), tolerance = 1e-12)
+})
+
+test_that(".cd_p_happened() is one without an observation time", {
+  true_ev <- cbind(c(5, 12, 12, 8), c(11, 11, 9, 9))
+  expect_identical(.cd_p_happened(true_ev, 10, real_time = TRUE), c(0.5, 0.5))
+  expect_identical(.cd_p_happened(true_ev, 10, real_time = FALSE), c(1, 1))
 })
