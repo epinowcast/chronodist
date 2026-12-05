@@ -17,7 +17,8 @@ simulate_chronodist(
   prob_error = 0.05,
   obs_time = NULL,
   date_min = start,
-  entry = NULL
+  entry = NULL,
+  max_delay = 30
 )
 }
 \arguments{
@@ -29,7 +30,9 @@ simulate_chronodist(
 
 \item{start, end}{First and last possible dates of the root event.}
 
-\item{growth}{Daily exponential growth rate of root events.}
+\item{growth}{Daily exponential growth rate of root events. It is also the
+growth rate of each delay's primary event within its day, as with
+\code{primary = "expgrowth"} in \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.}
 
 \item{pathway_probs}{Probabilities of each pathway in \code{delays}.
 Defaults to equal.}
@@ -47,6 +50,10 @@ latest true date, giving a retrospective line list.}
 \item{entry}{Optional name of the event that puts an individual in the
 line list, such as hospital admission. It must be in every pathway.
 \code{NULL} uses the root event.}
+
+\item{max_delay}{Maximum length of every delay in days. Delays are
+truncated to \code{0} to \code{max_delay - 1} days, as in
+\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}. \code{Inf} leaves them untruncated.}
 }
 \value{
 A list of data frames \code{observed}, \code{true} and \code{error}, one row per
@@ -55,14 +62,17 @@ event.
 }
 \description{
 Simulates true event dates on the delay trees of \code{delays}, then records
-them as \code{chronofix} does: each date that has happened by \code{obs_time} is
-missing with probability \code{prop_missing} and otherwise wrong with
-probability \code{prob_error}, in which case it is replaced by a uniformly
-drawn date between \code{date_min} and \code{obs_time}. Events after \code{obs_time}
-have not happened yet and are not recorded. Individuals whose root event
-is after \code{obs_time}, or who have no recorded date, are not in the line
-list. With an \code{entry} event, only individuals whose entry event is on or
-before \code{obs_time} are in the line list.
+them as \code{chronofix} does. Each daily delay is drawn with
+\code{\link[primarycensored:rpcens]{primarycensored::rpcens()}} as the likelihood assumes: the earlier event
+is uniform within its day, or follows \code{\link[primarycensored:rexpgrowth]{primarycensored::rexpgrowth()}} at
+rate \code{growth}, and the delay is truncated at \code{max_delay}. Each date that
+has happened by \code{obs_time} is missing with probability \code{prop_missing} and
+otherwise wrong with probability \code{prob_error}, in which case it is
+replaced by a uniformly drawn date between \code{date_min} and \code{obs_time}.
+Events after \code{obs_time} have not happened yet and are not recorded.
+Individuals whose root event is after \code{obs_time}, or who have no recorded
+date, are not in the line list. With an \code{entry} event, only individuals
+whose entry event is on or before \code{obs_time} are in the line list.
 }
 \examples{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))

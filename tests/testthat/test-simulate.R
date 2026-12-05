@@ -61,7 +61,7 @@ expect_delays_match_dpcens <- function(delay, pdist, args, D, growth) {
   )
   if (growth != 0) {
     pcens_args$dprimary <- primarycensored::dexpgrowth
-    pcens_args$dprimary_args <- list(r = growth)
+    pcens_args$primary_args <- list(r = growth)
   }
   pmf <- do.call(primarycensored::dpcens, pcens_args)
   counts <- tabulate(delay + 1, nbins = D)
