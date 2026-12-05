@@ -250,10 +250,11 @@
       entry = entry
     )$loglik)
   }
-  # The root cannot fall before the root window.
-  lo <- max(min_obs - depth * D, .cd_win_start(tref, win, pars))
-  hi <- max_obs + depth * D
-  tc <- if (real_time) min(tobs, hi) else hi
+  # The root can fall on any day of its window, up to the observation time
+  # in real time. A wrong date lets it fall far from every record.
+  lo <- .cd_win_start(tref, win, pars)
+  tc <- lo + win - 1L
+  if (real_time) tc <- min(tc, tobs)
   tlim <- if (real_time) tobs else 1000000000L
   ord <- st$order[g, st$order[g, ] > 0]
   r <- ord[1]

@@ -28,7 +28,9 @@ test_that("as_epidist_chronodist_model() stores relative dates", {
   expect_identical(attr(d, "n_err_days"), 15L)
 })
 
-test_that("as_epidist_chronodist_model() caps distant observation times", {
+test_that("as_epidist_chronodist_model() keeps distant observation times", {
+  # A wrong date lets the root fall anywhere up to the observation time, so
+  # it matters however far it is from the records.
   delays <- chronodist_delays("onset", "report")
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02")
@@ -37,7 +39,15 @@ test_that("as_epidist_chronodist_model() caps distant observation times", {
     ll, delays,
     obs_time = as.Date("2025-06-01"), max_delay = 5, primary = "uniform"
   )
-  expect_identical(d$cd_tobs, 1L + 2L * 5L)
+  expect_identical(d$cd_tobs, 151L)
+  expect_identical(d$cd_win, 157L)
+  expect_error(
+    as_epidist_chronodist_model(
+      ll, delays,
+      date_min = as.Date("2025-01-02"), primary = "uniform"
+    ),
+    "earliest recorded date"
+  )
 })
 
 test_that("as_epidist_chronodist_model() checks its inputs", {
@@ -77,10 +87,8 @@ test_that("transforming the data aggregates identical patterns", {
   delays <- chronodist_delays("onset", "report")
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-01")),
-    report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-02"))
+    report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-03"))
   )
-  # The window starts well before every record, so the first two rows can
-  # put their root on the same days relative to their own dates.
   d <- as_epidist_chronodist_model(
     ll, delays,
     obs_time = as.Date("2025-03-01"), date_min = as.Date("2024-12-01"),
@@ -97,15 +105,10 @@ test_that("transforming the data aggregates identical patterns", {
   )
   expect_identical(sum(agg$n), 3)
   expect_s3_class(agg, "epidist_chronodist_model")
-  # A window starting on the earliest date keeps them apart, as the root of
-  # the second can fall a day before its onset and that of the first cannot.
-  early <- as_epidist_chronodist_model(
-    ll, delays,
-    obs_time = as.Date("2025-03-01"), date_min = as.Date("2025-01-01"),
-    max_delay = 5, primary = "uniform"
-  )
-  expect_identical(early$cd_tref, c(0L, -1L, 0L))
-  expect_identical(d$cd_tref, rep(-5L, 3))
+  # The second row has the same relative dates but sits a day later in the
+  # root window, so it keeps its own row.
+  expect_identical(d$cd_tref, c(-31L, -32L, -31L))
+  expect_identical(d$cd_tobs, c(59L, 58L, 59L))
 })
 
 test_that("covariates in dpar formulas survive aggregation", {
@@ -250,13 +253,12 @@ test_that("an entry event sets the root window and is checked", {
     obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
   expect_null(attr(plain, "entry"))
-  # The root window spans date_min to obs_time in every real-time fit, as
-  # the probability of a recorded date averages over it.
-  # By default it starts a tree's depth of max_delay before the earliest
-  # recorded date.
+  # The root window spans date_min to obs_time, or to the latest recorded
+  # date outside real time. By default it starts a tree's depth of
+  # max_delay before the earliest recorded date.
   expect_identical(plain$cd_win, c(8L + 2L * 30L, 8L + 2L * 30L))
   retro <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
-  expect_identical(retro$cd_win, c(1L, 1L))
+  expect_identical(retro$cd_win, c(4L + 2L * 30L, 4L + 2L * 30L))
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
@@ -311,19 +313,13 @@ test_that("obs_time sets the observation model", {
   expect_false(attr(retro, "real_time"))
   expect_false(any(startsWith(.cd_dpar_spec(retro)$dpars, "pmiss")))
   expect_false("pmiss" %in% epidist::epidist_model_prior(retro, NULL)$dpar)
-  expect_identical(retro$cd_win, c(1L, 1L))
-  # Erroneous dates end at the latest recorded date.
+  expect_identical(retro$cd_win, c(9L, 9L))
+  # Erroneous dates, and the root window, end at the latest recorded date.
   expect_identical(
     as.integer(attr(retro, "obs_time")), as.integer(as.Date("2025-01-04"))
   )
   expect_identical(attr(retro, "n_err_days"), 4L + 5L)
-  # Without truncation the observation time is the cap used when it is far
-  # past every date.
-  far <- as_epidist_chronodist_model(
-    ll, delays,
-    obs_time = as.Date("2025-06-01"), max_delay = 5, primary = "uniform"
-  )
-  expect_identical(retro$cd_tobs, far$cd_tobs)
+  expect_identical(retro$cd_tobs, c(3L, 2L))
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,

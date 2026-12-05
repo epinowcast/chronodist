@@ -123,9 +123,9 @@ test_that("the closed form applies to depth two trees with path nodes", {
 })
 
 test_that("a distant obs_time gives the no-obs_time likelihood times pmiss", {
-  # Rows far before obs_time have every truncation term equal to one, so
-  # they differ from obs_time = NULL only by the missingness terms and the
-  # conditioning on a recorded date.
+  # With the root window ending long before obs_time every truncation term
+  # is one, so rows differ from obs_time = NULL only by the missingness terms
+  # and the conditioning on a recorded date.
   toy <- toy_structure()
   st <- toy$st
   D <- 5L
@@ -139,11 +139,6 @@ test_that("a distant obs_time gives the no-obs_time likelihood times pmiss", {
     ll, toy$delays,
     obs_time = as.Date("2025-12-01"), max_delay = D, primary = "uniform"
   )
-  none <- as_epidist_chronodist_model(
-    ll, toy$delays,
-    max_delay = D, primary = "uniform"
-  )
-  expect_identical(far$cd_tobs, none$cd_tobs)
   rt <- toy_pars(D)
   retro <- toy_pars(D, real_time = FALSE)
   dcols <- paste0("cd_d", seq_along(st$events))

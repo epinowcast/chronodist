@@ -164,9 +164,7 @@ test_that("replicates have at least one recorded date", {
   expect_equal(mean(n_rec), 4 * 0.2 / (1 - 0.8^4), tolerance = 0.05)
 })
 
-test_that("depth-two replicates are truncated up to the data cap", {
-  # An observation time between 3 and 4 maximum delays past the latest
-  # recorded date is not capped in the data, so it must still truncate.
+test_that("depth-two replicates are truncated at the observation time", {
   toy <- toy_structure()
   st <- toy$st
   D <- 6L
@@ -177,7 +175,6 @@ test_that("depth-two replicates are truncated up to the data cap", {
   ev <- c("onset", "report", "hosp", "death")
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   tobs <- 3L * D + 1L
-  expect_lt(tobs, .cd_tobs_cap(0L, st$depth[1], D))
   withr::local_seed(8)
   rep_dates <- .cd_replicate(dates, 1L, tobs, 0L, 1L, pars, st, D, 30L)
   expect_lte(max(rep_dates, na.rm = TRUE), tobs)

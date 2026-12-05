@@ -185,6 +185,11 @@ as_epidist_chronodist_model <- function(data, delays,
   } else {
     as.integer(as.Date(date_min))
   }
+  if (date_min > min(date_mat, na.rm = TRUE)) {
+    cli::cli_abort(
+      "{.arg date_min} must be on or before the earliest recorded date."
+    )
+  }
 
   # A smooth needs at least three days in the window.
   if (primary == "curve" && is.null(fixed_curve) &&
@@ -200,21 +205,17 @@ as_epidist_chronodist_model <- function(data, delays,
   g <- g[keep]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
-  max_rel <- apply(rel, 1, max, na.rm = TRUE)
-  depth <- st$depth[g]
-  no_trunc <- .cd_tobs_cap(max_rel, depth, max_delay)
-  tobs <- row_obs - anchor
+  # The root window runs from `date_min` to the observation time, or to the
+  # latest recorded date outside real time.
+  tobs <- as.integer(row_obs - anchor)
   out$.anchor <- as.Date(anchor)
   out$.obs_time <- as.Date(row_obs)
   out$cd_pathway <- g
-  out$cd_tobs <- as.integer(if (real_time) pmin(tobs, no_trunc) else no_trunc)
+  out$cd_tobs <- tobs
   growth <- primary == "expgrowth"
   root_curve <- primary == "curve"
-  has_window <- growth || real_time || root_curve
-  out$cd_tref <- .cd_tref(
-    tobs, date_min - anchor, depth, max_delay, growth, root_curve, has_window
-  )
-  out$cd_win <- if (has_window) as.integer(row_obs - date_min + 1L) else 1L
+  out$cd_tref <- as.integer(if (growth) tobs else date_min - anchor)
+  out$cd_win <- as.integer(row_obs - date_min + 1L)
   # Rows of individuals take the first day of the window, so they add no
   # new value of `root_day` to the smooth's basis.
   if (root_curve && is.null(fixed_curve)) out$root_day <- 0L
@@ -247,51 +248,6 @@ as_epidist_chronodist_model <- function(data, delays,
   class(out) <- c("epidist_chronodist_model", "data.frame")
   epidist::assert_epidist(out)
   return(out)
-}
-
-#' Cap on the observation time of a row
-#'
-#' Past this every true date the likelihood sums over is before the
-#' observation time, so truncation has no effect. Capping it lets rows with
-#' the same pattern be aggregated, and keeps their sum over the root's date
-#' in constant runs.
-#'
-#' @param max_rel Latest recorded date relative to the anchor.
-#' @param depth Depth of the pathway.
-#' @param D Maximum delay.
-#' @return The cap, relative to the anchor.
-#' @keywords internal
-.cd_tobs_cap <- function(max_rel, depth, D) {
-  return(max_rel + 2L * depth * D)
-}
-
-#' Reference time of the root prior of each row
-#'
-#' Under a growth prior the observation time. Otherwise the first day of
-#' the root window, `date_min`. Without a window, or where the window
-#' starts before any root the likelihood reaches, a day before every such
-#' root, so rows with the same dates share it.
-#' @param tobs Observation times relative to each row's anchor.
-#' @param start First day of the window relative to each row's anchor.
-#' @param depth Depth of each row's pathway.
-#' @param max_delay Maximum delay.
-#' @param growth,root_curve Whether the root prior grows, or is a curve.
-#' @param has_window Whether the fit has a root window.
-#' @return An integer vector.
-#' @keywords internal
-.cd_tref <- function(tobs, start, depth, max_delay, growth, root_curve,
-                     has_window) {
-  if (growth) {
-    return(as.integer(tobs))
-  }
-  if (root_curve) {
-    return(as.integer(start))
-  }
-  before <- -depth * as.integer(max_delay)
-  if (!has_window) {
-    return(as.integer(before))
-  }
-  return(as.integer(pmax(start, before)))
 }
 
 #' A fixed root curve from an incidence curve
