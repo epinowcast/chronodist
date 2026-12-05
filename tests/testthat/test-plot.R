@@ -50,12 +50,12 @@ test_that("plot_chronodist_delays() draws densities per delay", {
   expect_true(all(built$data[[2]]$y >= 0))
 })
 
-test_that("plot_chronodist_delays() overlays the true density", {
-  truth <- data.frame(
+test_that("plot_chronodist_delays() overlays the true density per panel", {
+  true_values <- data.frame(
     delay = c("onset to report", "onset to hosp"), mean = c(3, 4),
     sd = c(2, 2), stringsAsFactors = FALSE
   )
-  p <- plot_chronodist_delays(mock_delay_draws(), truth = truth)
+  p <- plot_chronodist_delays(mock_delay_draws(), true_values = true_values)
   built <- ggplot2::ggplot_build(p)
   expect_length(built$data, 3)
   expect_true(all(built$data[[3]]$linetype == "dashed"))
@@ -74,35 +74,82 @@ test_that("plot_chronodist_delays() errors without delay parameters", {
   )
 })
 
+test_that("plots take real draws from several rows of newdata", {
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy_structure()$delays,
+    max_delay = 6L, obs_time = as.Date("2025-01-10")
+  )
+  dp <- toy_dpars(n = 4)
+  prep <- mock_prep(data, dp)
+  idx <- .cd_draw_index(1:4, nchains = 1, niterations = 4)
+  draws <- .cd_delay_draws(prep, data, idx, rows = 1:2)
+  true_values <- data.frame(
+    delay = "onset to report", mean = 3, sd = 2, stringsAsFactors = FALSE
+  )
+  p <- plot_chronodist_delays(draws, true_values = true_values)
+  built <- ggplot2::ggplot_build(p)
+  expect_length(unique(built$data[[1]]$PANEL), 3L)
+  expect_length(unique(built$data[[1]]$fill), 2L)
+  expect_length(unique(built$data[[3]]$PANEL), 1L)
+  skip_if_not_installed("ggdist")
+  probs <- .cd_prob_draws(prep, data, idx, rows = 1:2)
+  pp <- plot_chronodist_probs(probs, true_values = c(perror = 0.1))
+  expect_length(unique(ggplot2::ggplot_build(pp)$data[[1]]$colour), 2L)
+})
+
 test_that("plot_chronodist_probs() shows intervals with optional truth", {
+  skip_if_not_installed("ggdist")
   draws <- mock_prob_draws()
   p <- plot_chronodist_probs(draws)
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)
-  expect_length(built$data, 3)
-  expect_identical(nrow(built$data[[3]]), 2L)
+  expect_length(built$data, 1)
   p_truth <- plot_chronodist_probs(
     draws,
-    truth = c(perror = 0.05, pmiss = 0.2)
+    true_values = c(perror = 0.05, pmiss = 0.2)
   )
-  expect_length(ggplot2::ggplot_build(p_truth)$data, 4)
+  built <- ggplot2::ggplot_build(p_truth)
+  expect_length(built$data, 2)
+  expect_identical(nrow(built$data[[2]]), 2L)
+  expect_identical(unique(built$data[[2]]$shape), 21)
   expect_error(plot_chronodist_probs(draws[1:4]), "probabilit")
 })
 
 test_that("plot_chronodist_dates() marks errors and imputed dates", {
   dates <- mock_dates()
-  p <- plot_chronodist_dates(dates, obs_time = as.Date("2025-01-11"))
+  p <- plot_chronodist_dates(
+    dates,
+    ids = 1:3, obs_time = as.Date("2025-01-11")
+  )
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)
-  # Intervals, error arrows, recorded dates, estimates and the observation
-  # time.
+  # Intervals, error arrows, wrong recorded dates, dates and the
+  # observation time.
   expect_length(built$data, 5)
+  expect_identical(nrow(built$data[[1]]), 2L)
   expect_identical(nrow(built$data[[2]]), 1L)
-  expect_identical(nrow(built$data[[3]]), 5L)
+  expect_identical(nrow(built$data[[4]]), 6L)
 })
 
-test_that("plot_chronodist_dates() shows people with flagged dates first", {
-  p <- plot_chronodist_dates(mock_dates(), n = 2)
-  shown <- unique(p$data$id)
-  expect_setequal(shown, c(2L, 3L))
+test_that("plot_chronodist_dates() shows likely errors by default", {
+  p <- plot_chronodist_dates(mock_dates())
+  expect_identical(unique(as.character(p$data$id)), "2")
+  expect_message(plot_chronodist_dates(mock_dates()[-4, ]), "No likely errors")
+  p_none <- suppressMessages(plot_chronodist_dates(mock_dates()[-4, ]))
+  expect_length(unique(p_none$data$id), 3L)
+  p_cap <- plot_chronodist_dates(mock_dates(), ids = 1:3, n = 2)
+  expect_length(unique(p_cap$data$id), 2L)
+})
+
+test_that(".cd_plot_status() collapses statuses", {
+  expect_identical(
+    .cd_plot_status(c(
+      "Correct", "Possible error", "Likely error", "Highly likely error",
+      "Imputed missing", "Not yet happened"
+    )),
+    c(
+      "Recorded", "Recorded", "Likely error", "Likely error", "Imputed",
+      "Not yet happened"
+    )
+  )
 })

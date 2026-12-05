@@ -22,7 +22,5 @@
 - `simulate_chronodist()` draws each delay with `primarycensored::rpcens()`, so simulated delays follow the double censored, truncated pmf the likelihood uses.
   A new `max_delay` argument (default 30, as in `as_epidist_chronodist_model()`) truncates them (#63).
 - `summarise_draws_by()` summarises all draws as one group when `by` is empty (#21).
-- `chronodist_delay_draws()`, `chronodist_prob_draws()` and the new `chronodist_date_draws()` return draws in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw`.
-  Delay draws carry each delay's parameters, and their means, standard deviations and optional quantiles come from `epidist::add_summaries()`.
-  `chronodist_dates()` now summarises `chronodist_date_draws()`.
-  New `plot_chronodist_delays()`, `plot_chronodist_probs()` and `plot_chronodist_dates()` plot the delays, the error and missingness probabilities and the corrected line list in the style of `epidist`, and the getting started vignette uses them (#41).
+- `chronodist_delay_draws()`, `chronodist_prob_draws()` and the new `chronodist_date_draws()` return draws in the long format of `tidybayes`, with delay summaries from `epidist::add_summaries()` ([#72](https://github.com/seabbs/chronodist/pull/72)).
+- New `plot_chronodist_delays()`, `plot_chronodist_probs()` and `plot_chronodist_dates()` plot the delays, probabilities and corrected dates in the style of `epidist`, and the getting started vignette uses them ([#72](https://github.com/seabbs/chronodist/pull/72)).

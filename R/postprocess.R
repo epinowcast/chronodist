@@ -149,6 +149,10 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
   known <- !is.na(niterations) && !is.na(nchains) &&
     max(draw_ids) <= nchains * niterations
   if (!known) {
+    cli::cli_warn(c(
+      "The draws do not match the chains of the fit.",
+      i = "{.field .chain} and {.field .iteration} are {.val NA}."
+    ))
     na <- rep(NA_integer_, length(draw_ids))
     return(data.frame(.chain = na, .iteration = na, .draw = draw_ids))
   }
@@ -235,7 +239,7 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #' For each posterior draw, samples each individual's true event dates and
 #' whether each recorded date is wrong, given the delays, error and
 #' missingness probabilities of that draw. The draws are in the long format
-#' of `tidybayes`. [chronodist_dates()] summarises them.
+#' of `tidybayes`. [chronodist_dates()] summarises the same samples.
 #'
 #' @inheritParams chronodist_delay_draws
 #' @param data The `epidist_chronodist_model` the model was fitted to, with
@@ -252,16 +256,26 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 chronodist_date_draws <- function(fit, data, ndraws = 100) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   pp <- .cd_prepare(fit, data, ndraws)
-  return(.cd_date_draws(pp$prep, data, pp$index))
+  return(.cd_date_rows(pp$prep, data, function(s) {
+    return(.cd_row_draws(s, pp$index))
+  }))
 }
 
-#' Long draws of the true dates from a `brmsprep`
+#' Sample the true dates of every row and apply a function to each
+#'
+#' [chronodist_dates()] summarises each row as it goes rather than building
+#' the long draws of [chronodist_date_draws()], which keeps it fast and small
+#' for large line lists.
 #' @param prep A `brmsprep` object for the rows of `data`.
 #' @param data An `epidist_chronodist_model`.
-#' @param index Output of [.cd_draw_index()] for the draws in `prep`.
-#' @return A data frame as returned by [chronodist_date_draws()].
+#' @param fun A function of one row's samples, a list with `row`, `id`,
+#'   `pathway`, `events`, `recorded` (dates), `true` (a draws by events
+#'   matrix of true dates as days since 1970-01-01) and `error` (a draws by
+#'   events logical matrix, `NA` for unrecorded events). It returns a data
+#'   frame.
+#' @return The row-bound output of `fun`.
 #' @keywords internal
-.cd_date_draws <- function(prep, data, index) {
+.cd_date_rows <- function(prep, data, fun) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
   nerr <- attr(data, "n_err_days")
@@ -282,31 +296,47 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
     smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
     anchor <- as.integer(data$.anchor[i])
     ev <- which(st$active[g, ] == 1L)
-    n_s <- nrow(smp$true)
-    out[[i]] <- data.frame(
-      .row = i,
+    out[[i]] <- fun(list(
+      row = i,
       id = if (".id" %in% names(data)) data$.id[i] else i,
       pathway = st$pathways[g],
-      event = rep(st$events[ev], each = n_s),
-      index[rep(seq_len(n_s), length(ev)), , drop = FALSE],
-      recorded = rep(as.Date(anchor + dates[ev]), each = n_s),
-      date = as.Date(anchor + as.vector(smp$true[, ev, drop = FALSE])),
-      error = as.vector(smp$error[, ev, drop = FALSE]),
-      stringsAsFactors = FALSE
-    )
+      events = st$events[ev],
+      recorded = as.Date(anchor + dates[ev]),
+      true = anchor + smp$true[, ev, drop = FALSE],
+      error = smp$error[, ev, drop = FALSE]
+    ))
   }
   out <- do.call(rbind, out)
   rownames(out) <- NULL
   return(out)
 }
 
+#' Long draws of one row's true dates
+#' @param s One row's samples, as passed to `fun` by [.cd_date_rows()].
+#' @param index Output of [.cd_draw_index()] for the draws.
+#' @return A data frame as returned by [chronodist_date_draws()].
+#' @keywords internal
+.cd_row_draws <- function(s, index) {
+  n_s <- nrow(s$true)
+  n_ev <- length(s$events)
+  return(data.frame(
+    .row = s$row, id = s$id, pathway = s$pathway,
+    event = rep(s$events, each = n_s),
+    index[rep(seq_len(n_s), n_ev), , drop = FALSE],
+    recorded = rep(s$recorded, each = n_s),
+    date = as.Date(as.vector(s$true)),
+    error = as.vector(s$error),
+    stringsAsFactors = FALSE
+  ))
+}
+
 #' Summarise the true dates of each individual
 #'
-#' Summarises [chronodist_date_draws()]. This gives the same outputs as
-#' `chronofix`: the posterior probability that each recorded date is wrong
-#' and a posterior for every true date, including those that are missing or
-#' wrong. In a real-time fit it also gives the probability that an
-#' unrecorded event has already happened.
+#' Summarises the same samples as [chronodist_date_draws()]. This gives the
+#' same outputs as `chronofix`: the posterior probability that each recorded
+#' date is wrong and a posterior for every true date, including those that
+#' are missing or wrong. In a real-time fit it also gives the probability
+#' that an unrecorded event has already happened.
 #'
 #' @inheritParams chronodist_date_draws
 #' @param thresholds Posterior error probabilities above which a recorded
@@ -323,41 +353,33 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' @export
 chronodist_dates <- function(fit, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
-  draws <- chronodist_date_draws(fit, data, ndraws = ndraws)
+  checkmate::assert_class(data, "epidist_chronodist_model")
+  pp <- .cd_prepare(fit, data, ndraws)
   real_time <- isTRUE(attr(data, "real_time"))
-  out <- .cd_summarise_dates(draws, attr(data, "obs_time"), real_time)
+  tobs <- as.numeric(attr(data, "obs_time"))
+  out <- .cd_date_rows(pp$prep, data, function(s) {
+    return(.cd_row_summary(s, tobs, real_time))
+  })
   out$status <- .cd_status(out, thresholds, real_time)
   return(out)
 }
 
-#' Summarise long draws of true dates by individual and event
-#' @param draws Output of [chronodist_date_draws()].
-#' @param obs_time Observation time, a `Date`.
+#' Summarise one row's true dates
+#' @inheritParams .cd_row_draws
+#' @param tobs Observation time as days since 1970-01-01.
 #' @param real_time Logical, whether the fit is in real time.
 #' @return A data frame as returned by [chronodist_dates()], without
 #'   `status`.
 #' @keywords internal
-.cd_summarise_dates <- function(draws, obs_time, real_time) {
-  key <- paste(draws$.row, draws$event)
-  groups <- split(seq_len(nrow(draws)), factor(key, levels = unique(key)))
-  tobs <- as.numeric(obs_time)
-  out <- lapply(groups, function(idx) {
-    d <- draws[idx, ]
-    true <- as.numeric(d$date)
-    summ <- .cd_true_summary(
-      matrix(true), is.na(d$recorded[1]), tobs, real_time
-    )
-    return(data.frame(
-      .row = d$.row[1], id = d$id[1], pathway = d$pathway[1],
-      event = d$event[1], recorded = d$recorded[1],
-      p_error = mean(d$error), p_happened = mean(true <= tobs),
-      estimate = as.Date(summ$estimate), lower = as.Date(summ$lower),
-      upper = as.Date(summ$upper), stringsAsFactors = FALSE
-    ))
-  })
-  out <- do.call(rbind, out)
-  rownames(out) <- NULL
-  return(out)
+.cd_row_summary <- function(s, tobs, real_time) {
+  summ <- .cd_true_summary(s$true, is.na(s$recorded), tobs, real_time)
+  return(data.frame(
+    .row = s$row, id = s$id, pathway = s$pathway, event = s$events,
+    recorded = s$recorded, p_error = colMeans(s$error),
+    p_happened = colMeans(s$true <= tobs),
+    estimate = as.Date(summ$estimate), lower = as.Date(summ$lower),
+    upper = as.Date(summ$upper), stringsAsFactors = FALSE
+  ))
 }
 
 #' Status of each date, following `chronofix_linelist()`

@@ -4,15 +4,15 @@
 \alias{plot_chronodist_probs}
 \title{Plot the error and missingness probabilities}
 \usage{
-plot_chronodist_probs(draws, truth = NULL, widths = c(0.5, 0.9))
+plot_chronodist_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
 }
 \arguments{
 \item{draws}{Output of \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}}.}
 
-\item{truth}{Optional named numeric vector of true values, such as
-\code{c(perror = 0.05, pmiss = 0.2)}. They are drawn as crosses.}
+\item{true_values}{Optional named numeric vector of true values, such as
+\code{c(perror = 0.05, pmiss = 0.2)}. They are drawn as hollow points.}
 
-\item{widths}{Widths of the inner and outer credible intervals.}
+\item{.width}{Widths of the credible intervals, as in \code{ggdist}.}
 }
 \value{
 A \code{ggplot} object.
@@ -20,7 +20,7 @@ A \code{ggplot} object.
 \description{
 Shows the posterior median and credible intervals of the probability
 that a recorded date is wrong and, in a real-time fit, that a date is
-missing.
+missing, with \code{\link[ggdist:stat_pointinterval]{ggdist::stat_pointinterval()}}.
 }
 \seealso{
 Other plot:

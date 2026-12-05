@@ -6,8 +6,9 @@
 \usage{
 plot_chronodist_delays(
   draws,
-  truth = NULL,
-  ndraws = 100,
+  true_values = NULL,
+  by = NULL,
+  ndraws = NULL,
   probs = c(0.05, 0.95),
   max_delay = NULL
 )
@@ -15,24 +16,30 @@ plot_chronodist_delays(
 \arguments{
 \item{draws}{Output of \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}.}
 
-\item{truth}{Optional data frame with columns \code{delay}, \code{mean} and \code{sd},
-such as the values used to simulate the data. The true density is
-drawn as a dashed line, in the family of the fitted delay.}
+\item{true_values}{Optional data frame with columns \code{delay}, \code{mean} and
+\code{sd}, such as the values used to simulate the data. The true density is
+drawn as a dashed line in every panel, in the family of the fitted
+delay.}
 
-\item{ndraws}{Maximum number of draws to use.}
+\item{by}{Optional columns of \code{draws} to colour by. Defaults to \code{.row}
+when \code{draws} has more than one row of \code{newdata}.}
+
+\item{ndraws}{Number of draws to show as lines. \code{NULL}, the default,
+shows the median and a credible interval instead.}
 
 \item{probs}{Lower and upper quantiles of the credible interval.}
 
-\item{max_delay}{Largest delay to show. Defaults to a little past the
-posterior median of each delay's mean plus three standard deviations.}
+\item{max_delay}{Largest delay to show. Defaults to the posterior median
+of each delay's 99th percentile.}
 }
 \value{
 A \code{ggplot} object.
 }
 \description{
-Draws the density of each delay for a set of posterior draws, with its
-median and a credible interval, in one panel per delay and pathway. The
-style follows \code{\link[epidist:plot_delays]{epidist::plot_delays()}}.
+Plots each delay's continuous density, before daily censoring, in one
+panel per delay and pathway. Each panel is drawn by \code{epidist}'s
+\code{autoplot()} method for delay draws (\code{type = "delay"}), so it has the
+same style and arguments as other \code{epidist} models.
 }
 \seealso{
 Other plot:

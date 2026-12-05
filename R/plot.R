@@ -1,103 +1,78 @@
 #' Plot the posterior delay distributions
 #'
-#' Draws the density of each delay for a set of posterior draws, with its
-#' median and a credible interval, in one panel per delay and pathway. The
-#' style follows [epidist::plot_delays()].
+#' Plots each delay's continuous density, before daily censoring, in one
+#' panel per delay and pathway. Each panel is drawn by `epidist`'s
+#' `autoplot()` method for delay draws (`type = "delay"`), so it has the
+#' same style and arguments as other `epidist` models.
 #'
 #' @param draws Output of [chronodist_delay_draws()].
-#' @param truth Optional data frame with columns `delay`, `mean` and `sd`,
-#'   such as the values used to simulate the data. The true density is
-#'   drawn as a dashed line, in the family of the fitted delay.
-#' @param ndraws Maximum number of draws to use.
+#' @param true_values Optional data frame with columns `delay`, `mean` and
+#'   `sd`, such as the values used to simulate the data. The true density is
+#'   drawn as a dashed line in every panel, in the family of the fitted
+#'   delay.
+#' @param by Optional columns of `draws` to colour by. Defaults to `.row`
+#'   when `draws` has more than one row of `newdata`.
+#' @param ndraws Number of draws to show as lines. `NULL`, the default,
+#'   shows the median and a credible interval instead.
 #' @param probs Lower and upper quantiles of the credible interval.
-#' @param max_delay Largest delay to show. Defaults to a little past the
-#'   posterior median of each delay's mean plus three standard deviations.
+#' @param max_delay Largest delay to show. Defaults to the posterior median
+#'   of each delay's 99th percentile.
 #' @return A `ggplot` object.
 #' @family plot
 #' @export
-plot_chronodist_delays <- function(draws, truth = NULL, ndraws = 100,
-                                   probs = c(0.05, 0.95), max_delay = NULL) {
+plot_chronodist_delays <- function(draws, true_values = NULL, by = NULL,
+                                   ndraws = NULL, probs = c(0.05, 0.95),
+                                   max_delay = NULL) {
   .cd_check_ggplot2()
   checkmate::assert_data_frame(draws)
   checkmate::assert_names(
     names(draws),
     must.include = c(".draw", "delay", "family", "mu")
   )
-  checkmate::assert_count(ndraws, positive = TRUE)
-  checkmate::assert_numeric(probs, lower = 0, upper = 1, len = 2)
-  checkmate::assert_number(max_delay, lower = 0, null.ok = TRUE)
-  if (!is.null(truth)) {
-    checkmate::assert_data_frame(truth)
+  if (!is.null(true_values)) {
+    checkmate::assert_data_frame(true_values)
     checkmate::assert_names(
-      names(truth),
+      names(true_values),
       must.include = c("delay", "mean", "sd")
     )
   }
-  draws$.panel <- .cd_delay_label(draws)
-  draws$.panel <- factor(draws$.panel, levels = unique(draws$.panel))
-  draws$.group <- if (".row" %in% names(draws)) draws$.row else 1L
-  keep <- .cd_thin_draws(draws$.draw, ndraws)
-  draws <- draws[draws$.draw %in% keep, , drop = FALSE]
-  groups <- split(draws, draws[c(".panel", ".group")], drop = TRUE)
-  curves <- list()
-  true_curves <- list()
-  for (d in groups) {
-    delay_grid <- .cd_delay_grid(d, max_delay)
-    dens <- .cd_delay_density(d, delay_grid)
-    qs <- apply(dens, 2, stats::quantile, c(0.5, probs), names = FALSE)
-    curves[[length(curves) + 1]] <- data.frame(
-      .panel = d$.panel[1], .group = factor(d$.group[1]), delay = delay_grid,
-      density = qs[1, ], lower = qs[2, ], upper = qs[3, ],
-      stringsAsFactors = FALSE
+  panel <- .cd_delay_label(draws)
+  panel <- factor(panel, levels = unique(panel))
+  plots <- lapply(levels(panel), function(lab) {
+    d <- draws[panel == lab, , drop = FALSE]
+    p <- ggplot2::autoplot(
+      .cd_as_delay_draws(d),
+      type = "delay", by = by, ndraws = ndraws, probs = probs,
+      max_delay = max_delay
     )
-    at <- match(d$delay[1], truth$delay)
-    if (!is.na(at) && d$.group[1] == draws$.group[1]) {
-      sim <- .cd_sim_dist(d$family[1], truth$mean[at], truth$sd[at])
-      ddist <- .cd_r_family(d$family[1])$ddist
-      true_curves[[length(true_curves) + 1]] <- data.frame(
-        .panel = d$.panel[1], delay = delay_grid,
-        density = do.call(ddist, c(list(delay_grid), sim$args)),
-        stringsAsFactors = FALSE
-      )
-    }
-  }
-  curves <- do.call(rbind, curves)
-  one_group <- nlevels(curves$.group) == 1
-  p <- ggplot2::ggplot(
-    curves, ggplot2::aes(x = .data$delay, y = .data$density)
-  )
-  if (one_group) {
-    p <- p +
-      ggplot2::geom_ribbon(
-        ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
-        fill = .cd_palette()[1], alpha = 0.4
-      ) +
-      ggplot2::geom_line(colour = "grey20", linewidth = 0.8)
-  } else {
-    p <- p +
-      ggplot2::geom_ribbon(
-        ggplot2::aes(
-          ymin = .data$lower, ymax = .data$upper, fill = .data$.group
-        ),
-        alpha = 0.3
-      ) +
-      ggplot2::geom_line(
-        ggplot2::aes(colour = .data$.group),
-        linewidth = 0.8
-      ) +
-      .cd_colour_scale(nlevels(curves$.group)) +
-      ggplot2::labs(colour = "Row", fill = "Row")
-  }
-  if (length(true_curves) > 0) {
+    p$data$.panel <- factor(lab, levels = levels(panel))
+    return(list(plot = p, delay = d$delay[1], family = d$family[1]))
+  })
+  p <- plots[[1]]$plot
+  p$data <- do.call(rbind, lapply(plots, function(x) {
+    return(x$plot$data)
+  }))
+  if (!is.null(true_values)) {
+    true_curves <- lapply(plots, function(x) {
+      at <- match(x$delay, true_values$delay)
+      if (is.na(at)) {
+        return(NULL)
+      }
+      return(.cd_true_density(
+        x$family, true_values$mean[at], true_values$sd[at],
+        range(x$plot$data$delay), x$plot$data$.panel[1]
+      ))
+    })
     p <- p + ggplot2::geom_line(
-      data = do.call(rbind, true_curves), linetype = "dashed",
-      colour = "black", linewidth = 0.6
+      data = do.call(rbind, true_curves),
+      ggplot2::aes(x = .data$delay, y = .data$density),
+      linetype = "dashed", colour = "black", linewidth = 0.6,
+      inherit.aes = FALSE
     )
   }
   p <- p +
     ggplot2::facet_wrap(ggplot2::vars(.data$.panel), scales = "free") +
-    ggplot2::labs(x = "Delay (days)", y = "Density") +
-    .cd_plot_theme()
+    ggplot2::labs(x = "Delay (days)")
   return(p)
 }
 
@@ -105,23 +80,27 @@ plot_chronodist_delays <- function(draws, truth = NULL, ndraws = 100,
 #'
 #' Shows the posterior median and credible intervals of the probability
 #' that a recorded date is wrong and, in a real-time fit, that a date is
-#' missing.
+#' missing, with [ggdist::stat_pointinterval()].
 #'
 #' @param draws Output of [chronodist_prob_draws()].
-#' @param truth Optional named numeric vector of true values, such as
-#'   `c(perror = 0.05, pmiss = 0.2)`. They are drawn as crosses.
-#' @param widths Widths of the inner and outer credible intervals.
+#' @param true_values Optional named numeric vector of true values, such as
+#'   `c(perror = 0.05, pmiss = 0.2)`. They are drawn as hollow points.
+#' @param .width Widths of the credible intervals, as in `ggdist`.
 #' @return A `ggplot` object.
 #' @family plot
 #' @export
-plot_chronodist_probs <- function(draws, truth = NULL, widths = c(0.5, 0.9)) {
+plot_chronodist_probs <- function(draws, true_values = NULL,
+                                  .width = c(0.5, 0.9)) {
   .cd_check_ggplot2()
+  if (!requireNamespace("ggdist", quietly = TRUE)) {
+    cli::cli_abort(c(
+      "The {.pkg ggdist} package is needed to plot probabilities.",
+      i = "Install it with {.code install.packages(\"ggdist\")}."
+    ))
+  }
   checkmate::assert_data_frame(draws)
-  checkmate::assert_numeric(
-    widths,
-    lower = 0, upper = 1, len = 2, sorted = TRUE
-  )
-  checkmate::assert_numeric(truth, names = "unique", null.ok = TRUE)
+  checkmate::assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
+  checkmate::assert_numeric(true_values, names = "unique", null.ok = TRUE)
   cols <- grep("^(perror|pmiss[a-z]*)$", names(draws), value = TRUE)
   if (length(cols) == 0) {
     cli::cli_abort(c(
@@ -129,62 +108,45 @@ plot_chronodist_probs <- function(draws, truth = NULL, widths = c(0.5, 0.9)) {
       i = "Use the output of {.fn chronodist_prob_draws}."
     ))
   }
-  group <- if (".row" %in% names(draws)) draws$.row else 1L
-  summ <- list()
-  for (col in cols) {
-    for (g in unique(group)) {
-      x <- draws[[col]][group == g]
-      qs <- stats::quantile(
-        x, c(0.5, (1 - widths) / 2, (1 + widths) / 2),
-        names = FALSE
-      )
-      summ[[length(summ) + 1]] <- data.frame(
-        parameter = .cd_prob_label(col), .group = g, median = qs[1],
-        inner_lower = qs[2], outer_lower = qs[3], inner_upper = qs[4],
-        outer_upper = qs[5], stringsAsFactors = FALSE
-      )
-    }
-  }
-  summ <- do.call(rbind, summ)
-  summ$parameter <- factor(summ$parameter, levels = rev(unique(summ$parameter)))
-  summ$.group <- factor(summ$.group)
-  one_group <- nlevels(summ$.group) == 1
-  aes_group <- if (one_group) {
-    ggplot2::aes(y = .data$parameter)
+  row_id <- if (".row" %in% names(draws)) draws$.row else 1L
+  long <- data.frame(
+    .row = factor(rep(row_id, length(cols))),
+    .variable = rep(.cd_prob_label(cols), each = nrow(draws)),
+    .value = unlist(draws[cols], use.names = FALSE),
+    stringsAsFactors = FALSE
+  )
+  long$.variable <- factor(
+    long$.variable,
+    levels = rev(.cd_prob_label(cols))
+  )
+  one_row <- nlevels(long$.row) == 1
+  p <- ggplot2::ggplot(
+    long, ggplot2::aes(x = .data$.value, y = .data$.variable)
+  )
+  if (one_row) {
+    p <- p + ggdist::stat_pointinterval(
+      .width = .width, colour = .cd_palette()[5]
+    )
   } else {
-    ggplot2::aes(y = .data$parameter, colour = .data$.group)
-  }
-  pos <- ggplot2::position_dodge(width = if (one_group) 0 else 0.5)
-  colour <- if (one_group) list(colour = .cd_palette()[5]) else list()
-  p <- ggplot2::ggplot(summ, aes_group) +
-    do.call(ggplot2::geom_linerange, c(list(
-      ggplot2::aes(xmin = .data$outer_lower, xmax = .data$outer_upper),
-      linewidth = 0.6, position = pos
-    ), colour)) +
-    do.call(ggplot2::geom_linerange, c(list(
-      ggplot2::aes(xmin = .data$inner_lower, xmax = .data$inner_upper),
-      linewidth = 2, position = pos
-    ), colour)) +
-    do.call(ggplot2::geom_point, c(list(
-      ggplot2::aes(x = .data$median),
-      size = 2.5, position = pos
-    ), colour))
-  if (!one_group) {
-    p <- p + .cd_colour_scale(nlevels(summ$.group)) +
+    p <- p +
+      ggdist::stat_pointinterval(
+        ggplot2::aes(colour = .data$.row),
+        .width = .width, position = ggplot2::position_dodge(width = 0.5)
+      ) +
+      .cd_colour_scale(nlevels(long$.row)) +
       ggplot2::labs(colour = "Row")
   }
-  if (!is.null(truth)) {
+  if (!is.null(true_values)) {
     tr <- data.frame(
-      parameter = factor(
-        .cd_prob_label(names(truth)),
-        levels = levels(summ$parameter)
+      .variable = factor(
+        .cd_prob_label(names(true_values)),
+        levels = levels(long$.variable)
       ),
-      value = unname(truth)
+      .value = unname(true_values)
     )
     p <- p + ggplot2::geom_point(
-      data = tr, ggplot2::aes(x = .data$value, y = .data$parameter),
-      shape = 4, size = 3, stroke = 1.2, colour = "black",
-      inherit.aes = FALSE
+      data = tr, shape = 21, fill = "white", colour = "black", size = 3,
+      stroke = 1
     )
   }
   p <- p +
@@ -193,22 +155,24 @@ plot_chronodist_probs <- function(draws, truth = NULL, widths = c(0.5, 0.9)) {
   return(p)
 }
 
-#' Plot recorded against estimated dates
+#' Plot corrected dates against recorded dates
 #'
-#' A timeline of the corrected line list. Each row is an individual. Open
-#' circles are recorded dates and filled points the estimated true dates,
-#' with their 95% intervals, coloured by event. The shape of an estimate
-#' gives its status. Arrows join a recorded date flagged as a possible
-#' error to its estimate.
+#' A timeline of the corrected line list, with one row per individual and
+#' points coloured by event. Recorded dates kept as they are are filled
+#' circles. A likely error is a grey cross at its recorded date with an
+#' arrow to its estimate. Imputed dates are triangles. Estimates have thin
+#' 95% intervals. Events that have probably not happened yet are open
+#' triangles at the observation time, when it is given.
 #'
 #' @param dates Output of [chronodist_dates()].
-#' @param n Number of individuals to show. Individuals with a flagged,
-#'   imputed or not yet happened date come first.
+#' @param ids Individuals to show. Defaults to those with a likely error.
+#' @param n Maximum number of individuals to show.
 #' @param obs_time Optional observation time, drawn as a dashed line.
 #' @return A `ggplot` object.
 #' @family plot
 #' @export
-plot_chronodist_dates <- function(dates, n = 30, obs_time = NULL) {
+plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
+                                  obs_time = NULL) {
   .cd_check_ggplot2()
   checkmate::assert_data_frame(dates)
   checkmate::assert_names(
@@ -218,44 +182,46 @@ plot_chronodist_dates <- function(dates, n = 30, obs_time = NULL) {
     )
   )
   checkmate::assert_count(n, positive = TRUE)
-  ids <- unique(dates$id)
-  flagged <- unique(dates$id[dates$status != "Correct"])
-  ids <- c(intersect(ids, flagged), setdiff(ids, flagged))[
-    seq_len(min(n, length(ids)))
-  ]
+  dates$kind <- .cd_plot_status(dates$status)
+  if (is.null(ids)) {
+    ids <- unique(dates$id[dates$kind == "Likely error"])
+    if (length(ids) == 0) {
+      cli::cli_inform("No likely errors, so showing every individual.")
+      ids <- unique(dates$id)
+    }
+  }
+  ids <- utils::head(unique(ids), n)
   d <- dates[dates$id %in% ids, , drop = FALSE]
-  first <- tapply(
-    pmin(as.numeric(d$recorded), as.numeric(d$estimate), na.rm = TRUE),
-    d$id, min,
-    na.rm = TRUE
-  )
-  d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
-  d$status <- factor(d$status, levels = names(.cd_status_shapes()))
   d$event <- factor(d$event, levels = unique(dates$event))
-  errors <- d[grepl("error", d$status, fixed = TRUE) & !is.na(d$recorded) &
-    !is.na(d$estimate) & d$recorded != d$estimate, , drop = FALSE]
-  recorded <- d[!is.na(d$recorded), , drop = FALSE]
+  d$shown <- d$estimate
+  d$shown[d$kind == "Recorded"] <- d$recorded[d$kind == "Recorded"]
+  late <- d$kind == "Not yet happened"
+  d$shown[late] <- if (is.null(obs_time)) NA else as.Date(obs_time)
+  first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
+  d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
+  d$kind <- factor(d$kind, levels = names(.cd_status_shapes()))
+  est <- d[d$kind %in% c("Likely error", "Imputed"), , drop = FALSE]
+  wrong <- est[!is.na(est$recorded), , drop = FALSE]
   p <- ggplot2::ggplot(d, ggplot2::aes(y = .data$id, colour = .data$event)) +
     ggplot2::geom_linerange(
-      ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
-      linewidth = 0.8, alpha = 0.4, na.rm = TRUE
+      data = est, ggplot2::aes(xmin = .data$lower, xmax = .data$upper),
+      linewidth = 0.3, na.rm = TRUE
     ) +
     ggplot2::geom_segment(
-      data = errors,
-      ggplot2::aes(x = .data$recorded, xend = .data$estimate),
-      colour = "grey40", linewidth = 0.4,
-      arrow = ggplot2::arrow(length = ggplot2::unit(0.15, "cm"))
+      data = wrong, ggplot2::aes(x = .data$recorded, xend = .data$estimate),
+      colour = "grey50", linewidth = 0.3,
+      arrow = ggplot2::arrow(length = ggplot2::unit(0.12, "cm"))
     ) +
     ggplot2::geom_point(
-      data = recorded, ggplot2::aes(x = .data$recorded),
-      shape = 1, size = 2.5
+      data = wrong, ggplot2::aes(x = .data$recorded),
+      colour = "grey50", shape = 4, size = 1.5
     ) +
     ggplot2::geom_point(
-      ggplot2::aes(x = .data$estimate, shape = .data$status),
-      size = 1.8, na.rm = TRUE
+      ggplot2::aes(x = .data$shown, shape = .data$kind),
+      size = 2, na.rm = TRUE
     ) +
     ggplot2::scale_shape_manual(values = .cd_status_shapes(), drop = TRUE) +
-    .cd_colour_scale(length(unique(d$event)))
+    .cd_colour_scale(nlevels(d$event))
   if (!is.null(obs_time)) {
     p <- p + ggplot2::geom_vline(
       xintercept = as.Date(obs_time), linetype = "dashed", colour = "grey30"
@@ -263,21 +229,74 @@ plot_chronodist_dates <- function(dates, n = 30, obs_time = NULL) {
   }
   p <- p +
     ggplot2::labs(
-      x = "Date", y = "Individual", colour = "Event", shape = "Status"
+      x = "Date", y = "Individual", colour = "Event", shape = NULL
     ) +
-    .cd_plot_theme() +
-    ggplot2::theme(legend.box = "vertical")
+    .cd_plot_theme()
   return(p)
 }
 
-#' Point shapes for each date status
+#' Collapse date statuses for plotting
+#' @param status Statuses from [chronodist_dates()].
+#' @return A character vector: `"Recorded"`, `"Likely error"`, `"Imputed"`
+#'   or `"Not yet happened"`.
+#' @keywords internal
+.cd_plot_status <- function(status) {
+  out <- rep("Recorded", length(status))
+  out[status %in% c("Likely error", "Highly likely error")] <- "Likely error"
+  out[status == "Imputed missing"] <- "Imputed"
+  out[status == "Not yet happened"] <- "Not yet happened"
+  return(out)
+}
+
+#' Point shapes for each plotted status
 #' @return A named integer vector.
 #' @keywords internal
 .cd_status_shapes <- function() {
   return(c(
-    Correct = 16L, "Possible error" = 18L, "Likely error" = 15L,
-    "Highly likely error" = 4L, "Imputed missing" = 17L,
+    Recorded = 16L, "Likely error" = 18L, Imputed = 17L,
     "Not yet happened" = 2L
+  ))
+}
+
+#' Delay draws of one delay as `epidist` delay draws
+#'
+#' Uses [epidist::add_summaries()], which records the family. An
+#' exponential delay becomes a gamma with shape one, which `epidist` has a
+#' closed form for.
+#' @param d Draws of one delay.
+#' @return An `epidist_delay_draws` object.
+#' @keywords internal
+.cd_as_delay_draws <- function(d) {
+  fam <- .cd_family(d$family[1])
+  absent <- setdiff(fam$dpars, names(d))
+  if (length(absent) > 0) {
+    cli::cli_abort(
+      "{.arg draws} is missing the delay parameter{?s} {.val {absent}}."
+    )
+  }
+  ids <- intersect(c(".row", ".chain", ".iteration", ".draw"), names(d))
+  x <- d[c(ids, fam$dpars)]
+  if (identical(.cd_family_name(fam), "exponential")) {
+    x$shape <- 1
+    fam <- brms::brmsfamily("gamma", link = "log")
+  }
+  return(epidist::add_summaries(x, family = fam))
+}
+
+#' Density of a delay from its mean and standard deviation
+#' @param family Family name.
+#' @param mean,sd Mean and standard deviation.
+#' @param limits Range of delays.
+#' @param panel Panel the curve belongs to.
+#' @return A data frame with `delay`, `density` and `.panel`.
+#' @keywords internal
+.cd_true_density <- function(family, mean, sd, limits, panel) {
+  delay <- seq(limits[1], limits[2], length.out = 101)
+  sim <- .cd_sim_dist(family, mean, sd)
+  ddist <- .cd_r_family(family)$ddist
+  return(data.frame(
+    delay = delay, density = do.call(ddist, c(list(delay), sim$args)),
+    .panel = panel
   ))
 }
 
@@ -303,63 +322,6 @@ plot_chronodist_dates <- function(dates, n = 30, obs_time = NULL) {
   return(out)
 }
 
-#' Evenly spaced subset of draw numbers
-#' @param draw Draw numbers.
-#' @param ndraws Maximum number to keep.
-#' @return The draw numbers to keep.
-#' @keywords internal
-.cd_thin_draws <- function(draw, ndraws) {
-  u <- sort(unique(draw))
-  if (length(u) <= ndraws) {
-    return(u)
-  }
-  return(u[unique(round(seq(1, length(u), length.out = ndraws)))])
-}
-
-#' Grid of delays to evaluate a density on
-#' @param d Draws of one delay.
-#' @param max_delay Optional largest delay.
-#' @return A numeric vector.
-#' @keywords internal
-.cd_delay_grid <- function(d, max_delay = NULL) {
-  if (is.null(max_delay)) {
-    fam <- .cd_r_family(d$family[1])
-    dp <- .cd_draw_dpars(d)
-    upper <- do.call(fam$mean, dp) + 3 * do.call(fam$sd, dp)
-    max_delay <- 1.1 * stats::median(upper)
-  }
-  return(seq(0, max_delay, length.out = 200))
-}
-
-#' Density of a delay for each draw
-#' @param d Draws of one delay.
-#' @param delay_grid Delays to evaluate at.
-#' @return A matrix with one row per draw and one column per delay.
-#' @keywords internal
-.cd_delay_density <- function(d, delay_grid) {
-  fam <- .cd_r_family(d$family[1])
-  native <- do.call(fam$native, .cd_draw_dpars(d))
-  dens <- vapply(delay_grid, function(x) {
-    return(do.call(fam$ddist, c(list(x), native)))
-  }, numeric(nrow(d)))
-  return(matrix(dens, nrow = nrow(d)))
-}
-
-#' Distributional parameters of delay draws in family order
-#' @param d Draws of one delay.
-#' @return A list of numeric vectors.
-#' @keywords internal
-.cd_draw_dpars <- function(d) {
-  dpars <- .cd_family(d$family[1])$dpars
-  absent <- setdiff(dpars, names(d))
-  if (length(absent) > 0) {
-    cli::cli_abort(
-      "{.arg draws} is missing the delay parameter{?s} {.val {absent}}."
-    )
-  }
-  return(unname(as.list(d[dpars])))
-}
-
 #' Check `ggplot2` is installed
 #' @return `NULL`, invisibly.
 #' @keywords internal
@@ -372,6 +334,9 @@ plot_chronodist_dates <- function(dates, n = 30, obs_time = NULL) {
   }
   return(invisible(NULL))
 }
+
+# The theme, palette and colour scale below copy `epidist`'s, which are
+# internal. See the draft epidist issue linked from #72.
 
 #' Plot theme, as in `epidist`
 #' @return A `ggplot2` theme.

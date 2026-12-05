@@ -27,7 +27,7 @@ time means the event has not happened yet.
 For each posterior draw, samples each individual's true event dates and
 whether each recorded date is wrong, given the delays, error and
 missingness probabilities of that draw. The draws are in the long format
-of \code{tidybayes}. \code{\link[=chronodist_dates]{chronodist_dates()}} summarises them.
+of \code{tidybayes}. \code{\link[=chronodist_dates]{chronodist_dates()}} summarises the same samples.
 }
 \seealso{
 Other postprocess:

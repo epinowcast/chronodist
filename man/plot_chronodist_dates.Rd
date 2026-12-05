@@ -2,15 +2,16 @@
 % Please edit documentation in R/plot.R
 \name{plot_chronodist_dates}
 \alias{plot_chronodist_dates}
-\title{Plot recorded against estimated dates}
+\title{Plot corrected dates against recorded dates}
 \usage{
-plot_chronodist_dates(dates, n = 30, obs_time = NULL)
+plot_chronodist_dates(dates, ids = NULL, n = 30, obs_time = NULL)
 }
 \arguments{
 \item{dates}{Output of \code{\link[=chronodist_dates]{chronodist_dates()}}.}
 
-\item{n}{Number of individuals to show. Individuals with a flagged,
-imputed or not yet happened date come first.}
+\item{ids}{Individuals to show. Defaults to those with a likely error.}
+
+\item{n}{Maximum number of individuals to show.}
 
 \item{obs_time}{Optional observation time, drawn as a dashed line.}
 }
@@ -18,11 +19,12 @@ imputed or not yet happened date come first.}
 A \code{ggplot} object.
 }
 \description{
-A timeline of the corrected line list. Each row is an individual. Open
-circles are recorded dates and filled points the estimated true dates,
-with their 95\% intervals, coloured by event. The shape of an estimate
-gives its status. Arrows join a recorded date flagged as a possible
-error to its estimate.
+A timeline of the corrected line list, with one row per individual and
+points coloured by event. Recorded dates kept as they are are filled
+circles. A likely error is a grey cross at its recorded date with an
+arrow to its estimate. Imputed dates are triangles. Estimates have thin
+95\% intervals. Events that have probably not happened yet are open
+triangles at the observation time, when it is given.
 }
 \seealso{
 Other plot:

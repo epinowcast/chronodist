@@ -29,11 +29,11 @@ by the observation time, so an imputed date is never after it. It is
 \code{NA} if the event has not happened in any draw.
 }
 \description{
-Summarises \code{\link[=chronodist_date_draws]{chronodist_date_draws()}}. This gives the same outputs as
-\code{chronofix}: the posterior probability that each recorded date is wrong
-and a posterior for every true date, including those that are missing or
-wrong. In a real-time fit it also gives the probability that an
-unrecorded event has already happened.
+Summarises the same samples as \code{\link[=chronodist_date_draws]{chronodist_date_draws()}}. This gives the
+same outputs as \code{chronofix}: the posterior probability that each recorded
+date is wrong and a posterior for every true date, including those that
+are missing or wrong. In a real-time fit it also gives the probability
+that an unrecorded event has already happened.
 }
 \seealso{
 Other postprocess:

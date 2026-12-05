@@ -36,6 +36,7 @@ Suggests:
     cmdstanr,
     dplyr,
     flexsurv,
+    ggdist,
     ggplot2,
     knitr,
     loo,
