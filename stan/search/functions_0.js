@@ -40,5 +40,5 @@ var searchData=
   ['chronodist_5fsubtrees_37',['chronodist_subtrees',['../group__chronodist.html#gaf226515c6e7ad2fcb7c9fccf76405ece',1,'chronodist_functions.stan']]],
   ['chronodist_5ftables_38',['chronodist_tables',['../group__chronodist.html#ga3518a561830c28c246dba52cf36ed686',1,'chronodist_functions.stan']]],
   ['chronodist_5ftail_5ftable_39',['chronodist_tail_table',['../group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c',1,'chronodist_functions.stan']]],
-  ['chronodist_5fterm_5fsum_40',['chronodist_term_sum',['../group__chronodist.html#gac3e68f94ed0161f4c71eafa92dcd877b',1,'chronodist_functions.stan']]]
+  ['chronodist_5fterm_5fsum_40',['chronodist_term_sum',['../group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208',1,'chronodist_functions.stan']]]
 ];
