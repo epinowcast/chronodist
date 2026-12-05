@@ -36,7 +36,7 @@ mathcal
 msg
 ne
 nowcast
-nowcasts
+nowcasting
 obs
 pcbi
 pmf
@@ -48,6 +48,7 @@ primarycensored’
 prior's
 propto
 rfloor
+rstan
 rstb
 sd
 seabbs
