@@ -367,3 +367,46 @@ test_that("rows with no recorded date do not set the observation time", {
   )
   expect_identical(attr(d, "n_err_days"), 5L)
 })
+
+test_that("the default date_min keeps the full root support", {
+  # The only recorded date of the first person is a depth-2 leaf on the
+  # earliest day, so their root can fall up to 2 * (max_delay - 1) days
+  # before it. The default window must not cut that off.
+  toy <- toy_structure()
+  D <- 5L
+  ll <- data.frame(
+    onset = as.Date(c(NA, "2025-01-03")),
+    report = as.Date(c(NA, "2025-01-05")),
+    hosp = as.Date(c(NA, "2025-01-04")),
+    death = as.Date(c("2025-01-01", NA))
+  )
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-10"), max_delay = D
+  )
+  expect_identical(
+    as.numeric(attr(data, "date_min")),
+    as.numeric(as.Date("2025-01-01")) - 2 * D
+  )
+  expect_lte(data$cd_tref[1], -2L * (D - 1L))
+  dates <- unlist(data[1, paste0("cd_d", 1:4)])
+  dates[dates == .missing_date] <- NA
+  pars <- toy_pars(D)
+  up <- .cd_upward(
+    dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
+    toy$st, D, attr(data, "n_err_days")
+  )
+  root <- up$bel[[up$order[1]]]
+  expect_true(all(root[, up$grid >= -2L * (D - 1L) & up$grid <= 0L] > 0))
+  for (s in 1:2) {
+    expect_equal(
+      up$loglik[s],
+      brute_loglik(
+        dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
+        toy$st, D, attr(data, "n_err_days"),
+        s = s
+      ),
+      tolerance = 1e-10
+    )
+  }
+})
