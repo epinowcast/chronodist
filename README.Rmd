@@ -19,11 +19,18 @@ knitr::opts_chunk$set(
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![R-CMD-check](https://github.com/seabbs/chronodist/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/seabbs/chronodist/actions/workflows/R-CMD-check.yaml)
 [![Codecov test coverage](https://codecov.io/gh/seabbs/chronodist/branch/main/graph/badge.svg)](https://app.codecov.io/gh/seabbs/chronodist)
+
 [![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE)
+[![GitHub contributors](https://img.shields.io/github/contributors/seabbs/chronodist)](https://github.com/seabbs/chronodist/graphs/contributors)
 <!-- badges: end -->
 
-`chronodist` estimates the delays between events in an outbreak line list, such as onset to hospital admission and admission to death.
-It allows for recorded dates that are wrong, dates that are missing and events that have not happened yet.
+## Summary
+
+```{r, results = "asis", echo = FALSE}
+description <- packageDescription("chronodist")$Description
+description <- gsub("\n[ ]+", " ", description)
+cat(description)
+```
 
 `chronodist` builds on [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
 It keeps the `chronofix` model of true dates, errors and missing dates, and adds `brms` formulas, more delay families and real-time truncation through [`epidist`](https://epidist.epinowcast.org/) and [`primarycensored`](https://primarycensored.epinowcast.org/).
@@ -36,12 +43,21 @@ It keeps the `chronofix` model of true dates, errors and missing dates, and adds
 - Each person's dates depend on one another through several delays, so they are best corrected together.
 - Delays, errors and missingness often vary by place, time or age, which `brms` formulas can express.
 
+## Quickstart
+
+To learn more about `chronodist` we recommend reading the articles in this order:
+
+* To fit your first model, [getting started](https://samabbott.co.uk/chronodist/articles/chronodist.html).
+* For the likelihood and how it compares with `chronofix`, [the chronodist model](https://samabbott.co.uk/chronodist/articles/model.html).
+* For a worked example on real data, [the Ebola line list compared with `chronofix`](https://samabbott.co.uk/chronodist/articles/ebola.html).
+
 ## Example
 
 We simulate 300 people on two pathways with errors, missing dates and an observation date part way through the outbreak.
 We then fit the model and flag the recorded dates that are likely to be wrong.
+The fit takes a few minutes, and its sampler output is hidden here.
 
-```{r example}
+```{r example, results = "hide"}
 library(chronodist)
 set.seed(1)
 delays <- chronodist_delays(
@@ -63,7 +79,7 @@ data <- as_epidist_chronodist_model(
 fit <- epidist::epidist(
   data,
   formula = mu ~ 1, family = brms::lognormal(),
-  backend = "cmdstanr", chains = 2, cores = 2, refresh = 0
+  backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, refresh = 0
 )
 ```
 
@@ -86,22 +102,12 @@ head(chronodist_linelist(dates))
 
 The [getting started vignette](https://samabbott.co.uk/chronodist/articles/chronodist.html) builds this step by step and checks the flagged dates against the simulated errors.
 
-## Where to start
-
-* To fit your first model, read [Getting started](https://samabbott.co.uk/chronodist/articles/chronodist.html).
-* To understand the likelihood and how it compares with `chronofix`, read [The chronodist model](https://samabbott.co.uk/chronodist/articles/model.html).
-
 ## Installation
 
 <details><summary>Installing the package</summary>
 
-Install the development version from GitHub with the [`pak` package](https://pak.r-lib.org/).
-
-```{r, eval = FALSE}
-pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
+```{r, child = "vignettes/chunks/_readme-install-chronodist.Rmd"}
 ```
-
-This also installs `epidist`, `brms` and `primarycensored`.
 
 </details>
 
@@ -172,6 +178,14 @@ By contributing to this project, you agree to abide by its terms.
 ## Citation
 
 If you use `chronodist` in your work, please consider citing it using `citation("chronodist")`.
+
+<details><summary>Package citation information</summary>
+
+```{r citation}
+citation("chronodist")
+```
+
+</details>
 
 If using our methodology, or the methodology on which ours is based, please cite the relevant work.
 This may include:
