@@ -4,10 +4,10 @@
 \alias{.cd_stan_root_curve}
 \title{Stan code for the root curve in the lpmf}
 \usage{
-.cd_stan_root_curve(curve)
+.cd_stan_root_curve(root_curve)
 }
 \arguments{
-\item{curve}{Whether the model has a root curve.}
+\item{root_curve}{Whether the model has a root curve.}
 }
 \value{
 Stan code declaring the log root curve \code{lq}.

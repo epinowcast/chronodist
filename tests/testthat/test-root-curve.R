@@ -76,7 +76,7 @@ test_that("a root curve sets the root window from the earliest date", {
   data <- curve_data()
   # The window starts a tree's depth of delays before the earliest date.
   root_min <- as.Date("2025-01-01") - 2 * 5
-  expect_equal(attr(data, "root_min"), root_min)
+  expect_identical(as.numeric(attr(data, "root_min")), as.numeric(root_min))
   anchor <- as.integer(data$.anchor)
   expect_identical(data$cd_tref, as.integer(root_min) - anchor)
   expect_identical(data$root_day, anchor - as.integer(root_min))
@@ -86,7 +86,9 @@ test_that("a root curve sets the root window from the earliest date", {
   # Wrong dates still range from the earliest recorded date.
   expect_identical(attr(data, "n_err_days"), 10L)
   given <- curve_data(date_min = as.Date("2024-12-20"))
-  expect_equal(attr(given, "root_min"), as.Date("2024-12-20"))
+  expect_identical(
+    as.numeric(attr(given, "root_min")), as.numeric(as.Date("2024-12-20"))
+  )
 })
 
 test_that("a root curve adds one zero-weight row per day of its window", {
@@ -142,9 +144,7 @@ test_that("log_lik reads the root curve from the window rows", {
   dpars <- toy_dpars()
   prep <- mock_prep(tdata, dpars)
   prep$dpars$lroot <- cbind(matrix(0, 2, nrow(tdata) - W), lq + 3)
-  ll <- vapply(seq_len(nrow(tdata)), function(i) {
-    return(.cd_log_lik(i, prep))
-  }, numeric(2))
+  ll <- vapply(seq_len(nrow(tdata)), .cd_log_lik, numeric(2), prep = prep)
   expect_identical(ll[, nrow(tdata)], c(0, 0))
   pars <- .cd_row_pars(prep, 1L, attributes(data)[.cd_attrs()])
   expect_equal(pars$lroot, lq, tolerance = 1e-12)
@@ -153,5 +153,5 @@ test_that("log_lik reads the root curve from the window rows", {
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, attr(data, "structure"),
     5L, attr(data, "n_err_days")
   )
-  expect_equal(ll[, 1], up$loglik * rw$n)
+  expect_equal(ll[, 1], up$loglik * rw$n, tolerance = 1e-12)
 })

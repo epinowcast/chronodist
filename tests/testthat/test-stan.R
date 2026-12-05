@@ -403,7 +403,8 @@ test_that("the Stan likelihood matches R with an entry event", {
           sd, 1L, x$tobs, x$tobs, win,
           lapply(pars$pmf, function(m) m[1, ]),
           pars$perror, rep(pars$pmiss, 4), pg, as.integer(growth),
-          numeric(1), rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+          numeric(1), rows(toy$st$active), rows(toy$st$parent),
+          rows(toy$st$pdelay),
           rows(toy$st$order),
           toy$st$depth, D, log(nerr), entry
         )

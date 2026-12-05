@@ -166,7 +166,7 @@ as_epidist_chronodist_model <- function(data, delays,
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
   }
   obs_time <- max(row_obs)
-  curve <- primary == "curve"
+  root_curve <- primary == "curve"
   root_min <- if (is.null(date_min)) {
     min(date_mat, na.rm = TRUE) - max(st$depth) * as.integer(max_delay)
   } else {
@@ -194,15 +194,15 @@ as_epidist_chronodist_model <- function(data, delays,
   growth <- primary == "expgrowth"
   out$cd_tref <- if (growth) {
     as.integer(tobs)
-  } else if (curve) {
+  } else if (root_curve) {
     as.integer(root_min - anchor)
   } else {
     0L
   }
-  has_window <- growth || real_time || curve
-  win_start <- if (curve) root_min else date_min
+  has_window <- growth || real_time || root_curve
+  win_start <- if (root_curve) root_min else date_min
   out$cd_win <- if (has_window) as.integer(row_obs - win_start + 1L) else 1L
-  if (curve) out$root_day <- as.integer(anchor - root_min)
+  if (root_curve) out$root_day <- as.integer(anchor - root_min)
   rel[is.na(rel)] <- .missing_date
   for (e in seq_along(events)) {
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
@@ -223,7 +223,7 @@ as_epidist_chronodist_model <- function(data, delays,
   attr(out, "pmiss_by_event") <- pmiss_by_event
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
-  if (curve) {
+  if (root_curve) {
     attr(out, "root_min") <- as.Date(root_min)
     attr(out, "cd_W") <- as.integer(obs_time - root_min + 1L)
   }

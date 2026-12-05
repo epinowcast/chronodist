@@ -361,9 +361,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   n_e <- length(attr(data, "structure")$events)
   n_k <- nrow(delays)
   growth <- identical(attr(data, "primary"), "expgrowth")
-  curve <- identical(attr(data, "primary"), "curve")
+  root_curve <- identical(attr(data, "primary"), "curve")
   # The code of the root prior: flat, growth or a root curve.
-  root_code <- if (curve) 2L else as.integer(growth)
+  root_code <- if (root_curve) 2L else as.integer(growth)
   primary <- if (growth) "2, {pgrowth[i]}" else "1, primary_params"
   pmf <- vapply(seq_len(n_k), function(k) {
     fam <- delays$family[[k]]
@@ -446,7 +446,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       sprintf("  array[%d] int di;", n_e),
       sprintf("  vector[%d] pm;", n_e),
       "  real tgt = 0;",
-      .cd_stan_root_curve(curve),
+      .cd_stan_root_curve(root_curve),
       "  for (s in 1:S) {",
       "    array[G] int gused = chronodist_stratum_paths(stratum, s, g, G);",
       "    if (max(gused) == 0) {",
@@ -505,7 +505,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      if (stratum[i] != s) {",
         "        continue;",
         "      }",
-        if (curve) {
+        if (root_curve) {
           c(
             "      if (w[i] == 0) {",
             "        continue;",
@@ -522,7 +522,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      real lp;",
         # The closed forms sum the root prior analytically, which a root
         # curve does not allow.
-        sprintf("      if (%sclosed[g[i]]) {", if (curve) "0 && " else ""),
+        sprintf("      if (%sclosed[g[i]]) {", if (root_curve) "0 && " else ""),
         "        lp = chronodist_closed_ll(di, g[i], tobs[i], tref[i],",
         "          win[i], pmf, cdf, conv, cconv, tab, perror[i], pm, pg,",
         sprintf(
@@ -567,11 +567,11 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #' The root curve is the `lroot` distributional parameter on the rows that
 #' hold one day of the root window each, marked by a weight of zero. It is
 #' normalised over the window once per evaluation.
-#' @param curve Whether the model has a root curve.
+#' @param root_curve Whether the model has a root curve.
 #' @return Stan code declaring the log root curve `lq`.
 #' @keywords internal
-.cd_stan_root_curve <- function(curve) {
-  if (!curve) {
+.cd_stan_root_curve <- function(root_curve) {
+  if (!root_curve) {
     return("  vector[1] lq = rep_vector(0, 1);")
   }
   return(c(
