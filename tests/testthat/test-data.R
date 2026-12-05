@@ -185,7 +185,7 @@ test_that("type chooses between real-time and retrospective models", {
   )
   expect_identical(attr(retro, "type"), "retrospective")
   expect_false(attr(retro, "real_time"))
-  expect_false(any(grepl("^pmiss", .cd_dpar_spec(retro)$dpars)))
+  expect_false(any(startsWith(.cd_dpar_spec(retro)$dpars, "pmiss")))
   expect_false("pmiss" %in% epidist::epidist_model_prior(retro, NULL)$dpar)
   # The observation time does not truncate a retrospective fit.
   expect_identical(
