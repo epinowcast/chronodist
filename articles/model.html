@@ -255,7 +255,7 @@ The <code>primary</code> argument of <code><a href="../reference/as_epidist_chro
 <li>A data frame of <code>date</code> and <code>incidence</code> gives a fixed curve, for example one estimated by <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> or <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.</li>
 </ul>
 <p>The prior is zero outside the <em>root window</em>, the <span class="math inline">\(W\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
-Without <code>obs_time</code>, <span class="math inline">\(T\)</span> is the latest recorded date and a flat prior has no window.
+Without <code>obs_time</code>, <span class="math inline">\(T\)</span> is the latest recorded date.
 With exponential growth,
 <span class="math display">\[
 q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)}.
@@ -379,10 +379,13 @@ This is the sum-product algorithm on a tree.</p>
 <h3 id="grid">
 <span class="header-section-number">6.2</span> The grid<a class="anchor" aria-label="anchor" href="#grid"></a>
 </h3>
-<p>The sums run over a finite daily grid.
-Every true date that matters lies within <span class="math inline">\(hD\)</span> days of a recorded date, where <span class="math inline">\(h\)</span> is the depth of the pathway’s tree.
-The grid runs from <span class="math inline">\(\min_e y_e - hD\)</span> to <span class="math inline">\(\max_e y_e + hD\)</span>.
+<p>The root can fall on any day of the root window.
+Near the recorded dates the sums run over a daily grid.
+The grid runs from <span class="math inline">\(\min_e y_e - hD\)</span> to <span class="math inline">\(\max_e y_e + hD\)</span>, where <span class="math inline">\(h\)</span> is the depth of the pathway’s tree.
 In real time it stops at <span class="math inline">\(T\)</span>.</p>
+<p>A root before the grid or after the latest recorded date makes every recorded date wrong.
+Before the grid every event has happened, so the root’s message is a constant.
+After the latest recorded date it depends only on the days to <span class="math inline">\(T\)</span>, and is computed as for the probability of no recorded date.</p>
 <p>An event with nothing recorded at or below it can fall after the end of the grid.
 It and everything below it are then unrecorded with probability one.
 That mass is added to the message in closed form, as one minus the delay’s cdf.</p>
@@ -420,13 +423,11 @@ Here the message runs back from a child’s date to its parent’s, so the forwa
 <span class="header-section-number">6.5</span> Sharing work across individuals<a class="anchor" aria-label="anchor" href="#sharing"></a>
 </h3>
 <p>Dates are stored relative to each individual’s earliest recorded date.
-This changes nothing in the likelihood, but people with the same pattern of dates then look the same.</p>
+This changes nothing in the likelihood and keeps each row’s grid short.</p>
 <ol style="list-style-type: decimal">
 <li>Rows are aggregated.
-Individuals with the same pathway, relative dates, covariates and truncation share a row with a weight <span class="math inline">\(n\)</span>.
-The likelihood of a row is <span class="math inline">\(n \log L_i\)</span>.
-Each row’s observation time is capped at <span class="math inline">\(\max_e y_e + 2 h D\)</span> days after its earliest recorded date.
-Truncation has no effect beyond that, so the cap leaves the likelihood unchanged and lets more rows be aggregated.</li>
+Individuals with the same pathway, dates, covariates and observation time share a row with a weight <span class="math inline">\(n\)</span>.
+The likelihood of a row is <span class="math inline">\(n \log L_i\)</span>.</li>
 <li>Delay pmfs are built once per stratum.
 A <em>stratum</em> is a set of rows with the same covariates, and so the same distributional parameters.
 Each delay’s pmf in Equation <a href="#eq:pmf">(3.1)</a> is computed once per stratum rather than once per row.

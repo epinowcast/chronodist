@@ -1,9 +1,10 @@
 # Upward pass of the `chronodist` likelihood for one individual
 
-An R version of the Stan likelihood on an extended daily grid,
-vectorised over draws. Every node, leaves included, is convolved on the
-grid, which makes it an independent check of the closed forms used in
-Stan. The beliefs it returns are used to sample the true dates.
+An R version of the Stan likelihood on a daily grid that spans the whole
+root window, vectorised over draws. Every node, leaves included, is
+convolved on the grid, which makes it an independent check of the closed
+forms used in Stan. The beliefs it returns are used to sample the true
+dates.
 
 ## Usage
 

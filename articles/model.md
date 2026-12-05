@@ -187,8 +187,8 @@ sets it.
 
 The prior is zero outside the *root window*, the \\W\\ days from
 `date_min` to \\T\\. Without `obs_time`, \\T\\ is the latest recorded
-date and a flat prior has no window. With exponential growth, \\ q(t_r)
-= \frac{\exp\\\rho (t_r - T)\\}{\sum\_{j = 0}^{W - 1} \exp(-\rho j)}. \\
+date. With exponential growth, \\ q(t_r) = \frac{\exp\\\rho (t_r -
+T)\\}{\sum\_{j = 0}^{W - 1} \exp(-\rho j)}. \\
 
 Neither a flat nor a growth prior can follow an outbreak that rises and
 then falls. The default curve can. It is shared by everyone, \\ q(t) =
@@ -335,10 +335,16 @@ algorithm on a tree.
 
 ### 6.2 The grid
 
-The sums run over a finite daily grid. Every true date that matters lies
-within \\hD\\ days of a recorded date, where \\h\\ is the depth of the
-pathway’s tree. The grid runs from \\\min_e y_e - hD\\ to \\\max_e y_e +
-hD\\. In real time it stops at \\T\\.
+The root can fall on any day of the root window. Near the recorded dates
+the sums run over a daily grid. The grid runs from \\\min_e y_e - hD\\
+to \\\max_e y_e + hD\\, where \\h\\ is the depth of the pathway’s tree.
+In real time it stops at \\T\\.
+
+A root before the grid or after the latest recorded date makes every
+recorded date wrong. Before the grid every event has happened, so the
+root’s message is a constant. After the latest recorded date it depends
+only on the days to \\T\\, and is computed as for the probability of no
+recorded date.
 
 An event with nothing recorded at or below it can fall after the end of
 the grid. It and everything below it are then unrecorded with
@@ -372,15 +378,11 @@ is needed.
 ### 6.5 Sharing work across individuals
 
 Dates are stored relative to each individual’s earliest recorded date.
-This changes nothing in the likelihood, but people with the same pattern
-of dates then look the same.
+This changes nothing in the likelihood and keeps each row’s grid short.
 
-1.  Rows are aggregated. Individuals with the same pathway, relative
-    dates, covariates and truncation share a row with a weight \\n\\.
-    The likelihood of a row is \\n \log L_i\\. Each row’s observation
-    time is capped at \\\max_e y_e + 2 h D\\ days after its earliest
-    recorded date. Truncation has no effect beyond that, so the cap
-    leaves the likelihood unchanged and lets more rows be aggregated.
+1.  Rows are aggregated. Individuals with the same pathway, dates,
+    covariates and observation time share a row with a weight \\n\\. The
+    likelihood of a row is \\n \log L_i\\.
 2.  Delay pmfs are built once per stratum. A *stratum* is a set of rows
     with the same covariates, and so the same distributional parameters.
     Each delay’s pmf in Equation [(3.1)](#eq:pmf) is computed once per

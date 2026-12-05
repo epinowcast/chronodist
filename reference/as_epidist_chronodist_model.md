@@ -132,9 +132,8 @@ named `pmiss` followed by the lower case letters of the event name (for
 example `pmissonset` and `pmissdeath`). Each takes its own formula, such
 as `pmissdeath ~ site`.
 
-In real time, with `primary = "expgrowth"` or with a root curve, the
-root event falls in the *root window*, from `date_min` to the latest
-`obs_time`.
+The root event falls in the *root window*, from `date_min` to the
+observation time, or to the latest recorded date without `obs_time`.
 
 By default (`primary = "curve"`) the root's date follows a curve over
 the root window. The log of the curve is the distributional parameter
@@ -188,8 +187,8 @@ as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 # Without: every event has happened and unrecorded dates are missing
 as_epidist_chronodist_model(ll, delays)
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
-#> 1 2025-01-01 2025-01-06          1      63     -30     36        0       0
-#> 2 2025-01-05 2025-01-06          1      61     -34     36        0 -100000
+#> 1 2025-01-01 2025-01-06          1       5     -30     36        0       0
+#> 2 2025-01-05 2025-01-06          1       1     -34     36        0 -100000
 #>   cd_d2   cd_d3 cd_stratum y n
 #> 1     3 -100000          1 2 1
 #> 2     1       0          1 2 1

@@ -71,8 +71,7 @@ entry event is after the observation time, are redrawn, up to
 - err_end:
 
   Last day, relative to the anchor, an erroneous date can take. Defaults
-  to `tobs`, which is only right when `tobs` is not capped (see
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)).
+  to `tobs`.
 
 - entry:
 
