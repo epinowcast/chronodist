@@ -34,7 +34,8 @@
 #' )
 #' data <- as_epidist_chronodist_model(sim$observed, delays)
 #' fit <- epidist::epidist(
-#'   data, formula = mu ~ 1, family = brms::lognormal(),
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' draws <- chronodist_delay_draws(fit, ndraws = 100)
@@ -247,7 +248,8 @@ summarise_draws_by <- function(draws, vars = c("mean", "sd"),
 #' )
 #' data <- as_epidist_chronodist_model(sim$observed, delays)
 #' fit <- epidist::epidist(
-#'   data, formula = mu ~ 1, family = brms::lognormal(),
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(chronodist_prob_draws(fit))
@@ -304,7 +306,8 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #' )
 #' data <- as_epidist_chronodist_model(sim$observed, delays)
 #' fit <- epidist::epidist(
-#'   data, formula = mu ~ 1, family = brms::lognormal(),
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(chronodist_date_draws(fit, data, ndraws = 20))
@@ -420,7 +423,8 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' )
 #' data <- as_epidist_chronodist_model(sim$observed, delays)
 #' fit <- epidist::epidist(
-#'   data, formula = mu ~ 1, family = brms::lognormal(),
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(chronodist_dates(fit, data))
@@ -531,7 +535,8 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' )
 #' data <- as_epidist_chronodist_model(sim$observed, delays)
 #' fit <- epidist::epidist(
-#'   data, formula = mu ~ 1, family = brms::lognormal(),
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(chronodist_linelist(fit, data, m = 5))

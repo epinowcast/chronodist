@@ -41,7 +41,8 @@ sim <- simulate_chronodist(
 )
 data <- as_epidist_chronodist_model(sim$observed, delays)
 fit <- epidist::epidist(
-  data, formula = mu ~ 1, family = brms::lognormal(),
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
 head(chronodist_date_draws(fit, data, ndraws = 20))
