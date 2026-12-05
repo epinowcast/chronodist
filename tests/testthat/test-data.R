@@ -263,3 +263,20 @@ test_that("each model type has default priors for its parameters", {
   expect_true("perror" %in% prior$dpar)
   expect_false("pmiss" %in% prior$dpar)
 })
+
+test_that("rows with no recorded date do not set the observation time", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", NA, NA)),
+    report = as.Date(c("2025-01-03", NA, NA)),
+    extracted = as.Date(c("2025-01-05", NA, "2025-03-01"))
+  )
+  d <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, obs_time = "extracted")
+  )
+  expect_identical(nrow(d), 1L)
+  expect_identical(
+    as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-05"))
+  )
+  expect_identical(attr(d, "n_err_days"), 5L)
+})

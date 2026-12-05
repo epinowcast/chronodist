@@ -39,3 +39,9 @@ test_that("summarise_draws_by() treats an empty by as one group", {
   expect_equal(out$estimate, 0.25)
   expect_named(out, c("variable", "estimate", "q2.5", "q50", "q97.5"))
 })
+
+test_that(".cd_p_happened() is one without an observation time", {
+  true_ev <- cbind(c(5, 12, 12, 8), c(11, 11, 9, 9))
+  expect_identical(.cd_p_happened(true_ev, 10, real_time = TRUE), c(0.5, 0.5))
+  expect_identical(.cd_p_happened(true_ev, 10, real_time = FALSE), c(1, 1))
+})
