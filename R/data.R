@@ -36,18 +36,21 @@
 #' by the lower case letters of the event name (for example `pmissonset` and
 #' `pmissdeath`). Each takes its own formula, such as `pmissdeath ~ site`.
 #'
-#' With `primary = "curve"` the root's date follows a curve over the
-#' *root window*, the days the root event can fall on. The window runs from
-#' `date_min` to the latest `obs_time`. When `date_min` is not given it
-#' starts a tree's depth of `max_delay` before the earliest recorded date,
-#' so that early unrecorded roots can fall before it. The log of the curve
-#' is the distributional parameter `lroot`, a function of `root_day`, the
-#' day of the window counted from zero. Its default formula is
-#' `lroot ~ s(root_day)`, and it takes any `brms` formula in `root_day`
-#' alone, such as `lroot ~ s(root_day, k = 20)` or
-#' `lroot ~ gp(root_day)`. The curve is normalised over the window, so its
-#' level has no effect and its intercept is fixed at zero. Only its shape
-#' is estimated, and no case counts are needed.
+#' The root event falls in the *root window*, from `date_min` to the latest
+#' `obs_time`, whenever the fit has one: in real time, with
+#' `primary = "expgrowth"` or with a root curve. Set `date_min` to the start
+#' of the outbreak or of reporting, as roots cannot fall before it.
+#'
+#' With `primary = "curve"` the root's date follows a curve over the root
+#' window. The log of the curve is the distributional parameter `lroot`, a
+#' smooth in `root_day`, the day of the window counted from zero. Its
+#' default formula is `lroot ~ s(root_day)`. It takes any `brms` smooth in
+#' `root_day` alone, such as `lroot ~ s(root_day, k = 20)`. The curve is
+#' normalised over the window, so only its shape is estimated and no case
+#' counts are needed. A curve estimated elsewhere, for example by
+#' `epinowcast` or `EpiNow2`, can be given instead as a data frame with
+#' columns `date` and `incidence` covering every day of the window. It is
+#' then fixed.
 #'
 #' Default priors for the extra parameters are set by
 #' [epidist::epidist_model_prior()], with and without `obs_time`. The error
@@ -68,8 +71,9 @@
 #'   column of per-row extraction dates. It truncates every event and adds
 #'   `pmiss`. `NULL` (the default) for no truncation, with unrecorded dates
 #'   missing at random. See Details.
-#' @param date_min The earliest date an erroneous date can take. Defaults to
-#'   the earliest recorded date. Erroneous dates are uniform over
+#' @param date_min The earliest date an erroneous date can take, and the
+#'   first day of the root window (see Details). Defaults to the earliest
+#'   recorded date. Erroneous dates are uniform over
 #'   `date_min` to the latest `obs_time`, or to the latest recorded date
 #'   when `obs_time` is `NULL`.
 #' @param max_delay Maximum length of every delay in days. Delays are
@@ -85,7 +89,8 @@
 #'   uniform within the day with a flat prior on the root's date.
 #'   `"expgrowth"` adds the growth rate `pgrowth` as a distributional
 #'   parameter for both. `"curve"` is uniform within the day, with a root
-#'   curve over calendar time as the prior on the root's date. See Details.
+#'   curve over calendar time as the prior on the root's date. A data frame
+#'   of `date` and `incidence` gives a fixed root curve. See Details.
 #' @param id Optional name of an identifier column, carried through.
 #' @return A data frame of class `epidist_chronodist_model`.
 #' @family data
@@ -116,6 +121,11 @@ as_epidist_chronodist_model <- function(data, delays,
   checkmate::assert_flag(pmiss_by_event)
   if (pmiss_by_event && !real_time) {
     cli::cli_abort("{.arg pmiss_by_event} needs {.arg obs_time}.")
+  }
+  fixed_curve <- NULL
+  if (is.data.frame(primary)) {
+    fixed_curve <- primary
+    primary <- "curve"
   }
   primary <- match.arg(primary)
   st <- .delay_structure(delays)
@@ -166,12 +176,6 @@ as_epidist_chronodist_model <- function(data, delays,
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
   }
   obs_time <- max(row_obs)
-  root_curve <- primary == "curve"
-  root_min <- if (is.null(date_min)) {
-    min(date_mat, na.rm = TRUE) - max(st$depth) * as.integer(max_delay)
-  } else {
-    as.integer(as.Date(date_min))
-  }
   date_min <- if (is.null(date_min)) {
     min(date_mat, na.rm = TRUE)
   } else {
@@ -192,17 +196,15 @@ as_epidist_chronodist_model <- function(data, delays,
   out$cd_pathway <- g
   out$cd_tobs <- as.integer(if (real_time) pmin(tobs, no_trunc) else no_trunc)
   growth <- primary == "expgrowth"
-  out$cd_tref <- if (growth) {
-    as.integer(tobs)
-  } else if (root_curve) {
-    as.integer(root_min - anchor)
-  } else {
-    0L
-  }
+  root_curve <- primary == "curve"
   has_window <- growth || real_time || root_curve
-  win_start <- if (root_curve) root_min else date_min
-  out$cd_win <- if (has_window) as.integer(row_obs - win_start + 1L) else 1L
-  if (root_curve) out$root_day <- as.integer(anchor - root_min)
+  out$cd_tref <- .cd_tref(
+    tobs, date_min - anchor, depth, max_delay, growth, root_curve, has_window
+  )
+  out$cd_win <- if (has_window) as.integer(row_obs - date_min + 1L) else 1L
+  # Rows of individuals take the first day of the window, so they add no
+  # new value of `root_day` to the smooth's basis.
+  if (root_curve && is.null(fixed_curve)) out$root_day <- 0L
   rel[is.na(rel)] <- .missing_date
   for (e in seq_along(events)) {
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
@@ -224,8 +226,10 @@ as_epidist_chronodist_model <- function(data, delays,
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
   if (root_curve) {
-    attr(out, "root_min") <- as.Date(root_min)
-    attr(out, "cd_W") <- as.integer(obs_time - root_min + 1L)
+    attr(out, "cd_W") <- as.integer(obs_time - date_min + 1L)
+  }
+  if (!is.null(fixed_curve)) {
+    attr(out, "root_lq") <- .cd_fixed_curve(fixed_curve, date_min, obs_time)
   }
   class(out) <- c("epidist_chronodist_model", "data.frame")
   epidist::assert_epidist(out)
@@ -246,6 +250,62 @@ as_epidist_chronodist_model <- function(data, delays,
 #' @keywords internal
 .cd_tobs_cap <- function(max_rel, depth, D) {
   return(max_rel + 2L * depth * D)
+}
+
+#' Reference time of the root prior of each row
+#'
+#' Under a growth prior the observation time. Otherwise the first day of
+#' the root window, `date_min`. Without a window, or where the window
+#' starts before any root the likelihood reaches, a day before every such
+#' root, so rows with the same dates share it.
+#' @param tobs Observation times relative to each row's anchor.
+#' @param start First day of the window relative to each row's anchor.
+#' @param depth Depth of each row's pathway.
+#' @param max_delay Maximum delay.
+#' @param growth,root_curve Whether the root prior grows, or is a curve.
+#' @param has_window Whether the fit has a root window.
+#' @return An integer vector.
+#' @keywords internal
+.cd_tref <- function(tobs, start, depth, max_delay, growth, root_curve,
+                     has_window) {
+  if (growth) {
+    return(as.integer(tobs))
+  }
+  if (root_curve) {
+    return(as.integer(start))
+  }
+  before <- -depth * as.integer(max_delay)
+  if (!has_window) {
+    return(as.integer(before))
+  }
+  return(as.integer(pmax(start, before)))
+}
+
+#' A fixed root curve from an incidence curve
+#'
+#' @param curve A data frame with columns `date` and `incidence`, such as
+#'   the median incidence by date from `epinowcast` or `EpiNow2`.
+#' @param date_min,obs_time First and last day of the root window, as
+#'   integers.
+#' @return The log of the curve over the window, normalised over it.
+#' @keywords internal
+.cd_fixed_curve <- function(curve, date_min, obs_time) {
+  checkmate::assert_names(names(curve), must.include = c("date", "incidence"))
+  checkmate::assert_numeric(curve$incidence, any.missing = FALSE)
+  days <- date_min:obs_time
+  at <- match(days, as.integer(as.Date(curve$date)))
+  if (anyNA(at)) {
+    cli::cli_abort(c(
+      "The root curve must cover every day from {.arg date_min} to the
+      latest {.arg obs_time}.",
+      x = "It has no value on {sum(is.na(at))} of them."
+    ))
+  }
+  inc <- curve$incidence[at]
+  if (any(inc <= 0)) {
+    cli::cli_abort("The root curve must be positive on every day.")
+  }
+  return(log(inc) - log(sum(inc)))
 }
 
 #' Observation time of each row of a line list

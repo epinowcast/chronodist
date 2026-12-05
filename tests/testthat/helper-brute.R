@@ -28,16 +28,20 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1,
   }
   lik <- rep(1, nrow(combos))
   t_r <- combos[[as.character(r)]]
+  # The root window starts on `tref`, or `win - 1` days before it under
+  # growth, and the root cannot fall before it.
+  start <- if (is.null(pars$pgrowth)) tref else tref - win + 1
   if (!is.null(pars$lroot)) {
-    at <- t_r - tref + 1
+    at <- t_r - start + 1
     inside <- at >= 1 & at <= ncol(pars$lroot)
     at <- pmax(1, pmin(at, ncol(pars$lroot)))
     lik <- lik * ifelse(inside, exp(pars$lroot[s, at]), 0)
   } else if (is.null(pars$pgrowth)) {
-    lik <- lik / win
+    lik <- lik / win * (t_r >= start)
   } else {
     rho <- pars$pgrowth[s]
-    lik <- lik * exp(rho * (t_r - tref)) / sum(exp(-rho * (0:(win - 1))))
+    lik <- lik * exp(rho * (t_r - tref)) / sum(exp(-rho * (0:(win - 1)))) *
+      (t_r >= start)
   }
   for (e in nodes[-1]) {
     gap <- combos[[as.character(e)]] -

@@ -113,8 +113,9 @@ test_that("the R likelihood is the conditioned record probability", {
         y <- y[match(toy$st$events, ev)]
         anchor <- min(y, na.rm = TRUE)
         tobs <- win - 1L - anchor
+        tref <- if (growth) tobs else -anchor
         up <- .cd_upward(
-          y - anchor, 1L, tobs, tobs, win, pars, toy$st, D, win,
+          y - anchor, 1L, tobs, tref, win, pars, toy$st, D, win,
           entry = entry
         )
         for (s in 1:2) {

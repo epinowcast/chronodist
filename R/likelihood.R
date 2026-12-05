@@ -36,9 +36,9 @@
 #'   `NA` where unrecorded.
 #' @param g Group index.
 #' @param tobs,tref,win Observation time, reference time of the root prior
-#'   and root window, as in the prepared data. `tref` is the observation
-#'   time under a growth prior and the first day of the window under a root
-#'   curve.
+#'   and number of days in the root window, as in the prepared data. `tref`
+#'   is the observation time under a growth prior and the first day of the
+#'   window otherwise (see [.cd_win_start()]).
 #' @param pars A list with `pmf` (a list of draw by day matrices, one per
 #'   delay), `perror`, `pmiss` (`NULL` when not in real time; a vector of
 #'   draws, or a draw by event matrix for per-event missingness), `pgrowth`
@@ -117,9 +117,9 @@
 #' Root event prior on a grid of days
 #'
 #' Flat over the root window, exponential growth at rate `pgrowth`, or the
-#' root curve `lroot`, the log prior of each day of the root window with
-#' the window starting on day `tref`. The curve gives no mass outside its
-#' window.
+#' root curve `lroot`, the log prior of each day of the root window. The
+#' root cannot fall before the window, which starts on `date_min` (see
+#' [.cd_win_start()]).
 #'
 #' @inheritParams .cd_upward
 #' @param days Days relative to the anchor.
@@ -127,18 +127,41 @@
 #' @keywords internal
 .cd_root_prior <- function(days, tref, win, pars) {
   n_s <- length(pars$perror)
+  start <- .cd_win_start(tref, win, pars)
   if (!is.null(pars$lroot)) {
-    at <- days - tref + 1L
+    at <- days - start + 1L
     inside <- at >= 1L & at <= ncol(pars$lroot)
     out <- matrix(0, n_s, length(days))
     out[, inside] <- exp(pars$lroot[, at[inside], drop = FALSE])
     return(out)
   }
   if (is.null(pars$pgrowth)) {
-    return(matrix(1 / win, n_s, length(days)))
+    out <- matrix(1 / win, n_s, length(days))
+  } else {
+    rho <- pars$pgrowth
+    out <- exp(outer(rho, days - tref) - .cd_root_lnorm(rho, win))
   }
-  rho <- pars$pgrowth
-  return(exp(outer(rho, days - tref) - .cd_root_lnorm(rho, win)))
+  out[, days < start] <- 0
+  return(out)
+}
+
+#' First day of the root window
+#'
+#' The window runs from `date_min` to the observation time. Under a growth
+#' prior `tref` is the observation time, so the window starts `win - 1`
+#' days before it. Otherwise `tref` is the first day of the window. Where
+#' the window starts before any root the likelihood can reach, `tref` is
+#' set no later than that (see [as_epidist_chronodist_model()]), so rows
+#' with the same dates share it.
+#'
+#' @inheritParams .cd_upward
+#' @return The first day of the window, relative to the anchor.
+#' @keywords internal
+.cd_win_start <- function(tref, win, pars) {
+  if (is.null(pars$pgrowth)) {
+    return(tref)
+  }
+  return(tref - win + 1L)
 }
 
 #' Root prior weight on each day before the observation time

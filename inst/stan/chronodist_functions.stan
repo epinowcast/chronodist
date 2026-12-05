@@ -616,37 +616,63 @@ vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D,
 }
 
 /**
+  * First day of the root window
+  *
+  * The window starts on `date_min`. Under growth `tref` is the observation
+  * time, so the window starts `win - 1` days before it. Otherwise `tref` is
+  * the first day of the window.
+  *
+  * @param tref Reference time of the root prior.
+  * @param win Number of days in the root window.
+  * @param growth The prior: 0 for flat, 1 for growth and 2 for a curve.
+  * @return The first day of the window, relative to the anchor.
+  * @ingroup chronodist
+  */
+int chronodist_win_start(int tref, int win, int growth) {
+  return growth == 1 ? tref - win + 1 : tref;
+}
+
+/**
   * Log prior on the root event's date over the grid
+  *
+  * The root cannot fall before the window (chronodist_win_start()).
   *
   * @param n Grid length.
   * @param lo First grid day.
-  * @param tref Observation time, the reference for growth.
+  * @param tref Reference time of the root prior: the observation time under
+  *   growth and the first day of the window otherwise.
   * @param win Number of days a root event can fall on.
   * @param pgrowth Daily growth rate.
   * @param growth The prior: 0 for flat, 1 for growth and 2 for the root
-  *   curve `lq`, whose window starts on day `tref`.
+  *   curve `lq`.
   * @param lq Log root curve over the root window, used when growth is 2.
   * @return Log prior for each grid day.
   * @ingroup chronodist
   */
 vector chronodist_root_prior(int n, int lo, int tref, int win, real pgrowth,
                              int growth, vector lq) {
-  if (growth == 0) {
-    return rep_vector(-log(win), n);
-  }
+  int start = chronodist_win_start(tref, win, growth);
   vector[n] lp;
   if (growth == 2) {
     int W = num_elements(lq);
     for (j in 1:n) {
-      int at = lo + j - tref;
+      int at = lo + j - start;
       lp[j] = (at >= 1 && at <= W) ? lq[at] : negative_infinity();
     }
     return lp;
   }
-  for (j in 1:n) {
-    lp[j] = pgrowth * (lo + j - 1 - tref);
+  if (growth == 0) {
+    lp = rep_vector(-log(win), n);
+  } else {
+    for (j in 1:n) {
+      lp[j] = pgrowth * (lo + j - 1 - tref);
+    }
+    lp -= chronodist_root_lnorm(pgrowth, win);
   }
-  return lp - chronodist_root_lnorm(pgrowth, win);
+  for (j in 1:min(n, start - lo)) {
+    lp[j] = negative_infinity();
+  }
+  return lp;
 }
 
 /**
@@ -1489,7 +1515,9 @@ real chronodist_free_window(array[] int kids, array[] int below,
   * vary (chronodist_free_window()). The root falls between `depth * D`
   * days before the earliest recorded date and the end of the grid of
   * chronodist_ll(), which in real time is at most the observation time.
-  * Dates below the root are not limited to that grid.
+  * Dates below the root are not limited to that grid. Where the root window
+  * starts after the first of those days, the root's date is summed day by
+  * day from the window's start.
   *
   * @param dates Recorded dates relative to the earliest, -100000 if missing.
   * @param g Pathway index.
@@ -1555,6 +1583,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   }
   // The grid of chronodist_grid().
   int lo = min_obs - depth[g] * D;
+  // The root cannot fall before the root window.
+  int start = chronodist_win_start(tref, win, growth);
   int tc = max_obs + depth[g] * D;
   if (real_time) {
     tc = min(tobs, tc);
@@ -1592,7 +1622,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   real rho = growth ? pgrowth : 0;
   real lnorm = growth ? chronodist_root_lnorm(pgrowth, win) : log(win);
   real lik = 0;
-  if (obs[r] && dates[r] <= tc) {
+  if (obs[r] && dates[r] <= tc && dates[r] >= start) {
     lik = cf[1, r] * exp(rho * (dates[r] - tref) - lnorm)
           * chronodist_root_msg(
             dates[r], kids, below, m_pin, pr, pd, dates, obs,
@@ -1600,7 +1630,9 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
           );
   }
   real free;
-  if (n_kids <= 2) {
+  // The tables sum over every day the root can reach, so a window that
+  // starts after the first of them is summed day by day.
+  if (n_kids <= 2 && start <= lo) {
     free = chronodist_free_table(
       kids, n_kids, below, m_pin, pr, pd, dates, obs, cf, tlim,
       real_time, lo, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K, P,
@@ -1609,7 +1641,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   } else {
     free = chronodist_free_window(
       kids, below, m_pin, pr, pd, dates, obs, cf, pmf, cdf,
-      conv, cconv, lo, tc, lo + depth[g] * D, max_obs, tlim,
+      conv, cconv, max(lo, start), tc, min_obs, max_obs, tlim,
       depth[g] * (D - 1), real_time, tref, win, pgrowth, growth, lnorm, D
     );
   }

@@ -1224,3 +1224,36 @@ test_that("the Stan likelihood matches R with a root curve", {
     }
   }
 })
+
+test_that("the Stan likelihoods give no weight before date_min", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  D <- 6L
+  nerr <- 20L
+  win <- 8L
+  ev <- c("onset", "report", "hosp", "death")
+  for (growth in c(FALSE, TRUE)) {
+    pars <- toy_pars(D, growth = growth, n = 1)
+    for (y in list(c(0L, 2L, 1L, 4L), c(NA, 1L, NA, NA), c(NA, NA, 0L, 2L))) {
+      y <- y[match(st$events, ev)]
+      anchor <- min(y, na.rm = TRUE)
+      tobs <- win - 1L - anchor
+      tref <- if (growth) tobs else -anchor
+      dates <- y - anchor
+      bf <- brute_loglik(dates, 1L, tobs, tref, win, pars, st, D, nerr) +
+        brute_cond_lnorm(1L, 0L, pars, st, D, win)
+      sd <- dates
+      sd[is.na(sd)] <- -100000L
+      ll_stan <- fns$chronodist_ll(
+        sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
+        pars$perror, rep(pars$pmiss, 4), if (growth) pars$pgrowth else 0,
+        as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
+        rows(st$pdelay), rows(st$order), st$depth, D, log(nerr), 0L
+      )
+      cf <- stan_closed(fns, dates, 1L, tobs, tref, win, pars, st, D, nerr)
+      label <- paste(growth, toString(y))
+      expect_equal(ll_stan, bf, tolerance = 1e-10, label = label)
+      expect_equal(cf, bf, tolerance = 1e-10, label = label)
+    }
+  }
+})

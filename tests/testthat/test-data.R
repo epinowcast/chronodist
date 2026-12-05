@@ -69,9 +69,12 @@ test_that("transforming the data aggregates identical patterns", {
     onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-01")),
     report = as.Date(c("2025-01-03", "2025-01-04", "2025-01-02"))
   )
+  # The window starts well before every record, so the first two rows can
+  # put their root on the same days relative to their own dates.
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-03-01"), max_delay = 5
+    obs_time = as.Date("2025-03-01"), date_min = as.Date("2024-12-01"),
+    max_delay = 5
   )
   fam <- epidist::epidist_family(d, epidist::lognormal())
   form <- epidist::epidist_formula(d, fam, mu ~ 1)
@@ -84,6 +87,14 @@ test_that("transforming the data aggregates identical patterns", {
   )
   expect_identical(sum(agg$n), 3)
   expect_s3_class(agg, "epidist_chronodist_model")
+  # A window starting on the earliest date keeps them apart, as the root of
+  # the second can fall a day before its onset and that of the first cannot.
+  early <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-03-01"), max_delay = 5
+  )
+  expect_identical(early$cd_tref, c(0L, -1L, 0L))
+  expect_identical(d$cd_tref, rep(-5L, 3))
 })
 
 test_that("covariates in dpar formulas survive aggregation", {
