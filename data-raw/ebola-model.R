@@ -2,7 +2,7 @@
 # model of chronofix-analysis (src/ebola_fit/ebola_fit.R, commit 3c1317d) and
 # helpers to sample cases and extract comparable draws.
 #
-# Sourced by data-raw/ebola-benchmark.R and data-raw/ebola-realtime.R.
+# Sourced by the other data-raw/ebola-*.R scripts.
 
 library(chronodist)
 library(brms)
