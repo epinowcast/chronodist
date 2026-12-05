@@ -1112,6 +1112,10 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   ll <- stan_closed(fns, dates, 1L, 3L, 0L, 1L, pars, st, D, 20L)
   expect_false(is.nan(ll))
   expect_lt(ll, -600)
+  # The clamps and the floor must not hide a broken pmf.
+  pars$pmf[[1]][1, 2] <- NaN
+  ll <- stan_closed(fns, dates, 1L, 3L, 0L, 1L, pars, st, D, 20L)
+  expect_true(is.nan(ll))
 })
 
 test_that("the growth root prior does not overflow on long runs", {
@@ -1129,6 +1133,18 @@ test_that("the growth root prior does not overflow on long runs", {
       )
       expect_equal(.cd_root_lnorm(r, win), lse(r, win),
         tolerance = 1e-12, label = paste("R", r, win)
+      )
+    }
+  }
+  # At moderate rates the naive sum does not overflow and is the reference.
+  for (r in c(-0.1, 0.05)) {
+    for (win in c(2L, 80L)) {
+      naive <- log(sum(exp(-r * (0:(win - 1)))))
+      expect_equal(fns$chronodist_root_lnorm(r, win), naive,
+        tolerance = 1e-12, label = paste("naive", r, win)
+      )
+      expect_equal(.cd_root_lnorm(r, win), naive,
+        tolerance = 1e-12, label = paste("naive R", r, win)
       )
     }
   }
