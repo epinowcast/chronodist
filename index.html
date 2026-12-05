@@ -21,8 +21,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Line List Date Correction and Delay Estimation with epidist">
-<meta name="description" content="Estimates delay distributions between several events in an epidemiological line list while allowing for recorded dates that are wrong and dates that are missing. It follows the model of chronofix (Knock and Nash) &lt;https://github.com/epic-ic/chronofix&gt;, which extends the latent variable approach of Ward et al. (2022) &lt;doi:10.1136/bmj-2022-073153&gt;. It marginalises the latent true dates and error indicators so the model is fitted through epidist and brms, giving every delay, the error probability and the missingness probability a brms formula. Unlike chronofix it accounts for real-time right truncation across every delay, separating events that are missing from events that have not happened yet, and uses the censored delay distributions of primarycensored, following Park et al. (2024) &lt;doi:10.1101/2024.01.12.24301247&gt; and Charniga et al. (2024) &lt;doi:10.1371/journal.pcbi.1012520&gt;.">
-<meta property="og:description" content="Estimates delay distributions between several events in an epidemiological line list while allowing for recorded dates that are wrong and dates that are missing. It follows the model of chronofix (Knock and Nash) &lt;https://github.com/epic-ic/chronofix&gt;, which extends the latent variable approach of Ward et al. (2022) &lt;doi:10.1136/bmj-2022-073153&gt;. It marginalises the latent true dates and error indicators so the model is fitted through epidist and brms, giving every delay, the error probability and the missingness probability a brms formula. Unlike chronofix it accounts for real-time right truncation across every delay, separating events that are missing from events that have not happened yet, and uses the censored delay distributions of primarycensored, following Park et al. (2024) &lt;doi:10.1101/2024.01.12.24301247&gt; and Charniga et al. (2024) &lt;doi:10.1371/journal.pcbi.1012520&gt;.">
+<meta name="description" content="Estimates the delays between events in an epidemiological line list, such as onset to hospital admission and admission to death, while allowing for recorded dates that are wrong, dates that are missing and events that have not happened yet. Builds on the model of chronofix by Knock and Nash (2026) &lt;https://github.com/epic-ic/chronofix&gt;, which corrects line list dates by sampling the true dates, following the latent variable approach of Ward et al. (2022) &lt;doi:10.1136/bmj-2022-073153&gt;. Here the true dates and error indicators are marginalised out, so the model is fitted with epidist and brms and every delay, the error probability and the missingness probability can take a brms formula. Real-time right truncation is accounted for across every delay, and the censored delay distributions come from primarycensored, following Park et al. (2024) &lt;doi:10.1101/2024.01.12.24301247&gt; and Charniga et al. (2024) &lt;doi:10.1371/journal.pcbi.1012520&gt;.">
+<meta property="og:description" content="Estimates the delays between events in an epidemiological line list, such as onset to hospital admission and admission to death, while allowing for recorded dates that are wrong, dates that are missing and events that have not happened yet. Builds on the model of chronofix by Knock and Nash (2026) &lt;https://github.com/epic-ic/chronofix&gt;, which corrects line list dates by sampling the true dates, following the latent variable approach of Ward et al. (2022) &lt;doi:10.1136/bmj-2022-073153&gt;. Here the true dates and error indicators are marginalised out, so the model is fitted with epidist and brms and every delay, the error probability and the missingness probability can take a brms formula. Real-time right truncation is accounted for across every delay, and the censored delay distributions come from primarycensored, following Park et al. (2024) &lt;doi:10.1101/2024.01.12.24301247&gt; and Charniga et al. (2024) &lt;doi:10.1371/journal.pcbi.1012520&gt;.">
 <meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png">
 </head>
 <body>
@@ -83,120 +83,48 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header">
-<img src="logo.png" class="logo" alt=""><h1 id="chronodist-">chronodist 
-<a class="anchor" aria-label="anchor" href="#chronodist-"></a>
+<img src="logo.png" class="logo" alt=""><h1 id="line-list-date-correction-and-delay-estimation-with-epidist-">Line List Date Correction and Delay Estimation with <code>epidist</code> 
+<a class="anchor" aria-label="anchor" href="#line-list-date-correction-and-delay-estimation-with-epidist-"></a>
 </h1>
 </div>
 <!-- badges: start -->
 
-<p><a href="https://github.com/seabbs/chronodist/blob/main/LICENSE" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license"></a> <a href="https://github.com/seabbs/chronodist/graphs/contributors" class="external-link"><img src="https://img.shields.io/github/contributors/seabbs/chronodist" alt="GitHub contributors"></a> <!-- badges: end --></p>
+<!-- TODO: add the r-universe badge once chronodist is on an r-universe. -->
+<!-- TODO: add the CRAN downloads badge once chronodist is on CRAN. -->
+<p><a href="https://github.com/seabbs/chronodist/blob/main/LICENSE" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license"></a> <a href="https://github.com/seabbs/chronodist/graphs/contributors" class="external-link"><img src="https://img.shields.io/github/contributors/seabbs/chronodist" alt="GitHub contributors"></a> <!-- TODO: add the Zenodo DOI badge once a release is archived. --> <!-- badges: end --></p>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
-<p>Estimates delay distributions between several events in an epidemiological line list while allowing for recorded dates that are wrong and dates that are missing. It follows the model of ‘chronofix’ (Knock and Nash) but marginalises the latent true dates and error indicators so the model is fitted through ‘epidist’ and ‘brms’, giving every delay, the error probability and the missingness probability a ‘brms’ formula. Unlike ‘chronofix’ it accounts for real-time right truncation across every delay, separating events that are missing from events that have not happened yet, and uses the censored delay distributions of ‘primarycensored’.</p>
-<p><code>chronodist</code> builds on <a href="https://github.com/epic-ic/chronofix" class="external-link"><code>chronofix</code></a> by Knock and Nash. It keeps the <code>chronofix</code> model of true dates, errors and missing dates, and adds <code>brms</code> formulas, more delay families and real-time truncation through <a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> and <a href="https://primarycensored.epinowcast.org/" class="external-link"><code>primarycensored</code></a>.</p>
-</div>
-<div class="section level2">
-<h2 id="why-chronodist">Why chronodist?<a class="anchor" aria-label="anchor" href="#why-chronodist"></a>
-</h2>
-<ul>
-<li>Line list dates are often wrong, and a few wrong dates can pull a delay estimate a long way.</li>
-<li>Missing dates throw away the other dates recorded for the same person unless the model can impute them.</li>
-<li>During an outbreak the long delays have not finished yet, so naive estimates are too short.</li>
-<li>Each person’s dates depend on one another through several delays, so they are best corrected together.</li>
-<li>Delays, errors and missingness often vary by place, time or age, which <code>brms</code> formulas can express.</li>
-</ul>
+<p>Estimates the delays between events in an epidemiological line list, such as onset to hospital admission and admission to death, while allowing for recorded dates that are wrong, dates that are missing and events that have not happened yet. Builds on the model of ‘chronofix’ by Knock and Nash (2026) <a href="https://github.com/epic-ic/chronofix" class="external-link uri">https://github.com/epic-ic/chronofix</a>, which corrects line list dates by sampling the true dates, following the latent variable approach of Ward et al. (2022) <a href="https://doi.org/10.1136/bmj-2022-073153" class="external-link">doi:10.1136/bmj-2022-073153</a>. Here the true dates and error indicators are marginalised out, so the model is fitted with ‘epidist’ and ‘brms’ and every delay, the error probability and the missingness probability can take a ‘brms’ formula. Real-time right truncation is accounted for across every delay, and the censored delay distributions come from ‘primarycensored’, following Park et al. (2024) <a href="https://doi.org/10.1101/2024.01.12.24301247" class="external-link">doi:10.1101/2024.01.12.24301247</a> and Charniga et al. (2024) <a href="https://doi.org/10.1371/journal.pcbi.1012520" class="external-link">doi:10.1371/journal.pcbi.1012520</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="quickstart">Quickstart<a class="anchor" aria-label="anchor" href="#quickstart"></a>
 </h2>
-<p>To learn more about <code>chronodist</code> we recommend reading the articles in this order:</p>
+<p>To learn more about <code>chronodist</code> we recommend reading the vignettes in this order:</p>
 <ul>
-<li>To fit your first model, <a href="https://samabbott.co.uk/chronodist/articles/chronodist.html">getting started</a>.</li>
-<li>For the likelihood and how it compares with <code>chronofix</code>, <a href="https://samabbott.co.uk/chronodist/articles/model.html">the chronodist model</a>.</li>
+<li>To get started, <a href="https://samabbott.co.uk/chronodist/articles/chronodist.html">fitting a model to a line list with wrong and missing dates</a>.</li>
+<li>For the likelihood and how it relates to <code>chronofix</code>, the <a href="https://samabbott.co.uk/chronodist/articles/model.html">model guide</a>.</li>
 <li>For a worked example on real data, <a href="https://samabbott.co.uk/chronodist/articles/ebola.html">the Ebola line list compared with <code>chronofix</code></a>.</li>
+<li>For estimates part way through an outbreak, <a href="https://samabbott.co.uk/chronodist/articles/real-time.html">real-time delays during the Ebola epidemic</a>.</li>
 </ul>
-</div>
-<div class="section level2">
-<h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
-</h2>
-<p>We simulate 300 people on two pathways with errors, missing dates and an observation date part way through the outbreak. We then fit the model and flag the recorded dates that are likely to be wrong. The fit takes a few minutes, and its sampler output is hidden here.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://samabbott.co.uk/chronodist/">chronodist</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
-<span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span>,</span>
-<span>  to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span>,</span>
-<span>  pathway <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"community"</span>, <span class="st">"hospital"</span><span class="op">)</span>, <span class="st">"hospital"</span>, <span class="st">"hospital"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/simulate_chronodist.html">simulate_chronodist</a></span><span class="op">(</span></span>
-<span>  <span class="fl">300</span>, <span class="va">delays</span>,</span>
-<span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">8</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span>,</span>
-<span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>,</span>
-<span>  growth <span class="op">=</span> <span class="fl">0.02</span>, prop_missing <span class="op">=</span> <span class="fl">0.2</span>, prob_error <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
-<span>  <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span>
-<span>  pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, max_delay <span class="op">=</span> <span class="fl">25</span>,</span>
-<span>  id <span class="op">=</span> <span class="st">"id"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
-<span>  <span class="va">data</span>,</span>
-<span>  formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, refresh <span class="op">=</span> <span class="fl">0</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>The fit recovers the delays and the error and missingness probabilities used to simulate the data.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">summarise_draws_by</span>(<span class="fu">chronodist_delay_draws</span>(fit), <span class="at">by =</span> <span class="st">"delay"</span>)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>            delay variable estimate     q2<span class="fl">.5</span>      q50    q97<span class="fl">.5</span></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="dv">1</span>   hosp to death     mean <span class="fl">8.104898</span> <span class="fl">7.063926</span> <span class="fl">8.042580</span> <span class="fl">9.511153</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="dv">2</span>   hosp to death       sd <span class="fl">3.893248</span> <span class="fl">2.710215</span> <span class="fl">3.780093</span> <span class="fl">5.703341</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="dv">3</span>   onset to hosp     mean <span class="fl">4.054552</span> <span class="fl">3.624112</span> <span class="fl">4.035879</span> <span class="fl">4.562944</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="dv">4</span>   onset to hosp       sd <span class="fl">2.071932</span> <span class="fl">1.584101</span> <span class="fl">2.029094</span> <span class="fl">2.851208</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="dv">5</span> onset to report     mean <span class="fl">2.816066</span> <span class="fl">2.540066</span> <span class="fl">2.811372</span> <span class="fl">3.166975</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="dv">6</span> onset to report       sd <span class="fl">1.770522</span> <span class="fl">1.415475</span> <span class="fl">1.741279</span> <span class="fl">2.279939</span></span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="fu">summarise_draws_by</span>(</span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  <span class="fu">chronodist_prob_draws</span>(fit),</span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>  <span class="at">vars =</span> <span class="fu">c</span>(<span class="st">"perror"</span>, <span class="st">"pmiss"</span>), <span class="at">by =</span> <span class="st">".row"</span></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>)[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, ]</span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>  .row variable   estimate      q2<span class="fl">.5</span>        q50      q97<span class="fl">.5</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="dv">1</span>    <span class="dv">1</span>   perror <span class="fl">0.04512915</span> <span class="fl">0.0284823</span> <span class="fl">0.04457067</span> <span class="fl">0.06583413</span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="dv">2</span>    <span class="dv">1</span>    pmiss <span class="fl">0.23839521</span> <span class="fl">0.2021752</span> <span class="fl">0.23857640</span> <span class="fl">0.27613195</span></span></code></pre></div>
-<p><code><a href="reference/chronodist_linelist.html">chronodist_linelist()</a></code> returns imputed line lists, each a joint posterior draw of the true dates.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">chronodist_linelist</span>(fit, data, <span class="at">m =</span> <span class="dv">10</span>))</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  .imputation .chain .iteration .draw id   pathway      onset     report</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="dv">1</span>           <span class="dv">1</span>      <span class="dv">1</span>        <span class="dv">167</span>   <span class="dv">167</span>  <span class="dv">1</span> community <span class="dv">2025-02-19</span> <span class="dv">2025-02-24</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="dv">2</span>           <span class="dv">1</span>      <span class="dv">1</span>        <span class="dv">167</span>   <span class="dv">167</span>  <span class="dv">2</span>  hospital <span class="dv">2025-02-14</span> <span class="dv">2025-02-15</span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="dv">3</span>           <span class="dv">1</span>      <span class="dv">1</span>        <span class="dv">167</span>   <span class="dv">167</span>  <span class="dv">3</span>  hospital <span class="dv">2025-02-04</span> <span class="dv">2025-02-08</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="dv">4</span>           <span class="dv">1</span>      <span class="dv">1</span>        <span class="dv">167</span>   <span class="dv">167</span>  <span class="dv">4</span>  hospital <span class="dv">2025-01-10</span> <span class="dv">2025-01-12</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="dv">5</span>           <span class="dv">1</span>      <span class="dv">1</span>        <span class="dv">167</span>   <span class="dv">167</span>  <span class="dv">5</span>  hospital <span class="dv">2025-02-22</span> <span class="dv">2025-02-24</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="dv">6</span>           <span class="dv">1</span>      <span class="dv">1</span>        <span class="dv">167</span>   <span class="dv">167</span>  <span class="dv">6</span> community <span class="dv">2025-01-11</span> <span class="dv">2025-01-13</span></span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>        hosp      death</span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="dv">1</span>       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="dv">2</span> <span class="dv">2025-02-20</span> <span class="dv">2025-03-01</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="dv">3</span> <span class="dv">2025-02-14</span> <span class="dv">2025-02-22</span></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="dv">4</span> <span class="dv">2025-01-14</span> <span class="dv">2025-01-22</span></span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="dv">5</span> <span class="dv">2025-02-24</span> <span class="dv">2025-02-27</span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="dv">6</span>       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span></code></pre></div>
-<p>The <a href="https://samabbott.co.uk/chronodist/articles/chronodist.html">getting started vignette</a> builds this step by step and checks the flagged dates against the simulated errors.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <details><summary>
 Installing the package
-</summary><p>Install the development version from GitHub with the <a href="https://pak.r-lib.org/" class="external-link"><code>pak</code> package</a>.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+</summary><!-- TODO: add the r-universe install once chronodist is on an r-universe. --><p>Install the development version from GitHub with the <a href="https://pak.r-lib.org/" class="external-link"><code>pak</code> package</a>.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"seabbs/chronodist"</span><span class="op">)</span> <span class="co"># nolint: nonportable_path_linter.</span></span></code></pre></div>
 <p>This also installs <code>epidist</code>, <code>brms</code> and <code>primarycensored</code>.</p>
 <p>You can install a specific commit or tag in the same way, for example to try an unreleased feature.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"seabbs/chronodist@main"</span><span class="op">)</span> <span class="co"># nolint: nonportable_path_linter.</span></span></code></pre></div>
 <p>Replace <code>main</code> with the commit or tag you need.</p>
 </details><details><summary>
-Installing CmdStan
+Installing CmdStan (optional)
 </summary><p><code>chronodist</code> fits its models with <code>brms</code> through <code>epidist</code>. We recommend the <code>cmdstanr</code> backend, which needs <a href="https://mc-stan.org/users/interfaces/cmdstan" class="external-link">CmdStan</a> and a working C++ toolchain. See the <a href="https://mc-stan.org/cmdstanr/articles/cmdstanr.html" class="external-link"><em>Getting started with <code>cmdstanr</code></em></a> vignette for details. The brief version is:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
 <span>  <span class="st">"cmdstanr"</span>,</span>
 <span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://stan-dev.r-universe.dev"</span>, <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"repos"</span><span class="op">)</span><span class="op">)</span></span>
@@ -204,22 +132,6 @@ Installing CmdStan
 <span><span class="fu">cmdstanr</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/cmdstanr/reference/install_cmdstan.html" class="external-link">install_cmdstan</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>CmdStan only needs installing once per machine.</p>
 </details>
-</div>
-<div class="section level2">
-<h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
-</h2>
-<ul>
-<li>
-<a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> fits single delay distributions with <code>brms</code>, and <code>chronodist</code> is an <code>epidist</code> model type.</li>
-<li>
-<a href="https://primarycensored.epinowcast.org/" class="external-link"><code>primarycensored</code></a> provides the double censored delay distributions <code>chronodist</code> uses for daily dates.</li>
-<li>
-<a href="https://github.com/epic-ic/chronofix" class="external-link"><code>chronofix</code></a> is the model <code>chronodist</code> follows, fitted by data augmentation rather than through <code>brms</code>.</li>
-<li>
-<a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> estimates reproduction numbers and can take the delays <code>chronodist</code> estimates as inputs.</li>
-<li>
-<a href="https://github.com/epiforecasts/cfrnow" class="external-link"><code>cfrnow</code></a> estimates the case fatality ratio in real time from a line list.</li>
-</ul>
 </div>
 <div class="section level2">
 <h2 id="resources">Resources<a class="anchor" aria-label="anchor" href="#resources"></a>
@@ -248,35 +160,25 @@ Community forum
 </div>
 </div>
 <div class="section level2">
-<h2 id="sources">Sources<a class="anchor" aria-label="anchor" href="#sources"></a>
-</h2>
-<ul>
-<li>The model of true dates, wrong dates and missing dates is that of <a href="https://github.com/epic-ic/chronofix" class="external-link"><code>chronofix</code></a> by Ed Knock and Rebecca Nash. <code>chronodist</code> sums out the latent dates that <code>chronofix</code> samples, and adds real-time truncation, formulas and more delay families.</li>
-<li>The daily delay distributions come from <a href="https://primarycensored.epinowcast.org/" class="external-link"><code>primarycensored</code></a>, and the model is fitted as an <a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> model through <a href="https://paulbuerkner.com/brms/" class="external-link"><code>brms</code></a>.</li>
-<li>The convolution in the Stan likelihood follows the dot-product convolution of <a href="https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan" class="external-link"><code>EpiNow2</code></a>.</li>
-<li>The Ebola comparison uses the data and settings of <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>, from the line list compiled by the WHO Ebola Response Team (Garske <em>et al.</em>, 2017).</li>
-</ul>
-</div>
-<div class="section level2">
 <h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
 </h2>
 <p>If you use <code>chronodist</code> in your work, please consider citing it using <code>citation("chronodist")</code>.</p>
 <details><summary>
 Package citation information
-</summary><div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">"chronodist"</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>To cite package <span class="st">'chronodist'</span> <span class="cf">in</span> publications use<span class="sc">:</span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  Abbott <span class="fu">S</span> (<span class="dv">2026</span>). _chronodist<span class="sc">:</span> Line List Date Correction and Delay</span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  Estimation with <span class="st">'epidist'</span>_. <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>seabbs<span class="sc">/</span>chronodist<span class="sc">&gt;</span>.</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>A BibTeX entry <span class="cf">for</span> LaTeX users is</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  <span class="sc">@</span>Manual{,</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>    title <span class="ot">=</span> {chronodist<span class="sc">:</span> Line List Date Correction and Delay Estimation with <span class="st">'epidist'</span>},</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>    author <span class="ot">=</span> {Sam Abbott},</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>    year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>    url <span class="ot">=</span> {https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>seabbs<span class="sc">/</span>chronodist},</span>
-<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a>  }</span></code></pre></div>
+</summary><div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">citation</span>(<span class="st">"chronodist"</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>To cite package <span class="st">'chronodist'</span> <span class="cf">in</span> publications use<span class="sc">:</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  Abbott <span class="fu">S</span> (<span class="dv">2026</span>). _chronodist<span class="sc">:</span> Line List Date Correction and Delay</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  Estimation with <span class="st">'epidist'</span>_. <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>seabbs<span class="sc">/</span>chronodist<span class="sc">&gt;</span>.</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>A BibTeX entry <span class="cf">for</span> LaTeX users is</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="sc">@</span>Manual{,</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>    title <span class="ot">=</span> {chronodist<span class="sc">:</span> Line List Date Correction and Delay Estimation with <span class="st">'epidist'</span>},</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>    author <span class="ot">=</span> {Sam Abbott},</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>    year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>    url <span class="ot">=</span> {https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>seabbs<span class="sc">/</span>chronodist},</span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>  }</span></code></pre></div>
 </details><p>If using our methodology, or the methodology on which ours is based, please cite the relevant work. This may include:</p>
 <ul>
 <li>
