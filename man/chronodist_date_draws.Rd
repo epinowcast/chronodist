@@ -30,6 +30,24 @@ whether each recorded date is wrong, given the delays, error and
 missingness probabilities of that draw. The draws are in the long format
 of \code{tidybayes}. \code{\link[=chronodist_dates]{chronodist_dates()}} summarises the same samples.
 }
+\examples{
+\dontrun{
+# Fitting compiles a Stan model, so this is not run on CRAN.
+delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_chronodist(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+head(chronodist_date_draws(fit, data, ndraws = 20))
+}
+}
 \seealso{
 Other postprocess:
 \code{\link[=chronodist_dates]{chronodist_dates()}},

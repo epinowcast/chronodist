@@ -23,6 +23,24 @@
 #'   names (for example `mu` and `sigma`), `mean`, `sd` and any quantiles.
 #'   Parameters a delay's family does not have are `NA`.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' draws <- chronodist_delay_draws(fit, ndraws = 100)
+#' head(draws)
+#' }
 #' @export
 chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
                                    probs = NULL) {
@@ -183,6 +201,13 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 #' @param probs Quantiles to report.
 #' @return A data frame with the mean and quantiles of each variable.
 #' @family postprocess
+#' @examples
+#' draws <- data.frame(
+#'   delay = rep(c("onset_report", "onset_hosp"), each = 100),
+#'   mean = c(rnorm(100, 3, 0.2), rnorm(100, 5, 0.3)),
+#'   sd = c(rnorm(100, 2, 0.1), rnorm(100, 3, 0.2))
+#' )
+#' summarise_draws_by(draws, by = "delay")
 #' @export
 summarise_draws_by <- function(draws, vars = c("mean", "sd"),
                                by = c(".row", "delay", "pathway"),
@@ -222,6 +247,23 @@ summarise_draws_by <- function(draws, vars = c("mean", "sd"),
 #'   `.draw`, `perror` and, for a real-time fit, `pmiss` or one
 #'   `pmiss<event>` column per event.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_prob_draws(fit))
+#' }
 #' @export
 chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
   fit_data <- .cd_fit_data(fit)
@@ -263,6 +305,23 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #'   it is unrecorded). In a real-time fit a true date after the observation
 #'   time means the event has not happened yet.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_date_draws(fit, data, ndraws = 20))
+#' }
 #' @export
 chronodist_date_draws <- function(fit, data, ndraws = 100) {
   checkmate::assert_class(data, "epidist_chronodist_model")
@@ -364,6 +423,23 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #'   happened by the observation time, so an imputed date is never after it.
 #'   It is `NA` if the event has not happened in any draw.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_dates(fit, data))
+#' }
 #' @export
 chronodist_dates <- function(fit, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
@@ -460,6 +536,24 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #'   With `summary = "mode"` a data frame with one row per person and, for
 #'   each event, the corrected date and its status.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_linelist(fit, data, m = 5))
+#' chronodist_linelist(fit, data, summary = "mode")
+#' }
 #' @export
 chronodist_linelist <- function(fit, data, m = 10,
                                 summary = c("none", "mode"), ...) {

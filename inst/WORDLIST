@@ -20,6 +20,7 @@ Summarises
 al
 allcontributors
 analysed
+bmj
 brms
 brms’
 cdf
@@ -31,6 +32,7 @@ colours
 convolved
 convolves
 deconvolution
+delay's
 discretised
 doi
 dpar
@@ -61,11 +63,14 @@ msg
 ne
 normalised
 normalising
+obs
+pcbi
 pmf
 pmfs
 postprocess
 primarycensored
 primarycensored’
+prior's
 propto
 rfloor
 rstb
@@ -77,4 +82,5 @@ summarised
 summarises
 th
 toolchain
+u
 untruncated

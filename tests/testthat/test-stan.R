@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("cmdstanr")
 skip_if(
   is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
