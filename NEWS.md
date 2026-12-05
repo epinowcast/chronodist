@@ -15,3 +15,4 @@
   The README follows the epinowcast structure and no longer prints sampler output ([#62](https://github.com/seabbs/chronodist/pull/62)).
 - `simulate_chronodist()` draws each delay with `primarycensored::rpcens()`, so simulated delays follow the double censored, truncated pmf the likelihood uses.
   A new `max_delay` argument (default 30, as in `as_epidist_chronodist_model()`) truncates them (#63).
+- `summarise_draws_by()` summarises all draws as one group when `by` is empty (#21).

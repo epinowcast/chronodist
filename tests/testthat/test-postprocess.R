@@ -21,3 +21,21 @@ test_that(".cd_true_summary() gives NA when an event never happens", {
   expect_true(is.na(out$estimate))
   expect_true(is.na(out$lower))
 })
+
+test_that("summarise_draws_by() summarises by group", {
+  draws <- data.frame(
+    .draw = rep(1:4, 2), delay = rep(c("a", "b"), each = 4),
+    mean = c(1, 2, 3, 4, 10, 20, 30, 40), stringsAsFactors = FALSE
+  )
+  out <- summarise_draws_by(draws, vars = "mean", by = "delay")
+  expect_identical(out$delay, c("a", "b"))
+  expect_identical(out$estimate, c(2.5, 25))
+})
+
+test_that("summarise_draws_by() treats an empty by as one group", {
+  draws <- data.frame(.draw = 1:4, perror = c(0.1, 0.2, 0.3, 0.4))
+  out <- summarise_draws_by(draws, vars = "perror", by = character(0))
+  expect_identical(nrow(out), 1L)
+  expect_equal(out$estimate, 0.25)
+  expect_named(out, c("variable", "estimate", "q2.5", "q50", "q97.5"))
+})
