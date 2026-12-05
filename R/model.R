@@ -51,7 +51,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
       "cd_srow", "cd_D", "cd_log_nerr", "cd_entry", "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
-      "primary_params",
+      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_kids",
+      "cd_below", "start", "primary_params",
       if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
     loop = FALSE,
@@ -298,6 +299,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     seq_pairs
   )
   n_b <- nrow(tabs$lagid)
+  ix <- .cd_data_index(data)
+  kids <- .cd_kids(st)
   sv <- brms::stanvar(
     block = "functions",
     scode = primarycensored::pcd_load_stan_functions()
@@ -338,6 +341,12 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     brms::stanvar(x = n_b, name = "cd_NB", scode = "int cd_NB;") +
     .cd_int_array_stanvar(tabs$lagid, "cd_lagid", "cd_NB, cd_NB") +
     .cd_int_array_stanvar(tabs$tailid, "cd_tailid", "cd_NB, cd_NB + 1") +
+    .cd_int_array_stanvar(ix$cfcol, "cd_cfcol", "N, cd_E") +
+    .cd_int_array_stanvar(ix$root, "cd_root", "N, 3") +
+    .cd_int_array_stanvar(ix$basis, "cd_basis", "N, 2, 5") +
+    .cd_int_array_stanvar(ix$offset, "cd_offset", "N, 2, 5") +
+    .cd_int_array_stanvar(kids$kids, "cd_kids", "cd_G, cd_E") +
+    .cd_int_array_stanvar(kids$below, "cd_below", "cd_G, cd_E") +
     brms::stanvar(
       block = "parameters", scode = "array[0] real primary_params;",
       pll_args = "array[] real primary_params"
@@ -452,7 +461,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #' depend on a row's dates or observation time. Every row's recorded dates
 #' are passed to `chronodist_closed_ll()` where its pathway allows, and to
 #' the grid likelihood `chronodist_ll()` otherwise, less that log
-#' probability, and weighted by how many individuals share them.
+#' probability, and weighted by how many individuals share them. What the
+#' closed form needs from each row's dates is built once in R
+#' ([.cd_row_index()]), so each row only looks it up.
 #'
 #' With `options(chronodist.profile = TRUE)` each stage is wrapped in a Stan
 #' `profile()` block, so its time shows in `cmdstanr`'s `$profiles()`.
@@ -504,9 +515,6 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   lnorm_code <- c(
     "    {",
     "      int i = r;",
-    sprintf(
-      "      pm[%d] = %s;", seq_len(n_e), .cd_stan_pmiss_at(spec$pmiss, n_e)
-    ),
     "      for (h in 1:G) {",
     "        if (gused[h]) {",
     sprintf(
@@ -541,8 +549,12 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    data array[,] int pairs, data array[,] int pair,",
       "    data array[] int closed, data array[,] int lags,",
       "    data array[,] int tails, data array[,] int lagid,",
+      "    data array[,] int tailid, data array[,] int cfcol,",
+      "    data array[,] int root, data array[,,] int basis,",
+      "    data array[,,] int term_offset, data array[,] int kids,",
+      "    data array[,] int below, int start,",
       sprintf(
-        "    data array[,] int tailid, array[] real primary_params%s) {",
+        "    array[] real primary_params%s) {",
         if (root_curve) ", vector lq" else ""
       ),
       "  int N = size(y);",
@@ -560,6 +572,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  array[G] real lnorm;",
       sprintf("  array[%d] int di;", n_e),
       sprintf("  vector[%d] pm;", n_e),
+      sprintf("  matrix[3, %d] cf;", 3L * n_e),
+      "  real rho;",
+      "  real lwin;",
       "  real tgt = 0;",
       if (!root_curve) "  vector[1] lq = rep_vector(0, 1);",
       "  for (s in 1:S) {",
@@ -575,6 +590,24 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "    array[%d] int used = chronodist_paths_delays(gused, active,", n_k
       ),
       sprintf("      pdelay, %d);", n_k),
+      # Every parameter is shared within a stratum, so so is everything
+      # built from them.
+      "    {",
+      "      int i = r;",
+      sprintf(
+        "      pm[%d] = %s;", seq_len(n_e), .cd_stan_pmiss_at(spec$pmiss, n_e)
+      ),
+      if (growth) {
+        c(
+          "      rho = pgrowth[i];",
+          "      lwin = chronodist_root_lnorm(pgrowth[i], win[i]);"
+        )
+      } else {
+        c("      rho = 0;", "      lwin = log(win[i]);")
+      },
+      "    }",
+      "    int rt = pm[1] >= 0;",
+      "    cf = chronodist_cf_kinds(perror[r], pm, rt, log_nerr, entry);",
       stage("cd_pmf", c(
         "    {",
         "      int i = r;",
@@ -630,28 +663,25 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         # Filled element by element: whole-array assignments allocate and
         # check sizes once per row.
         sprintf("      di[%d] = %s[i];", seq_len(n_e), dates),
-        sprintf(
-          "      pm[%d] = %s;", seq_len(n_e), .cd_stan_pmiss_at(spec$pmiss, n_e)
-        ),
-        sprintf("      real pg = %s;", if (growth) "pgrowth[i]" else "0"),
         "      real lp;",
         # The closed forms sum the root prior analytically, which a root
         # curve does not allow.
         sprintf("      if (%sclosed[g[i]]) {", if (root_curve) "0 && " else ""),
         "        lp = chronodist_closed_ll(di, g[i], tobs[i], tref[i],",
-        "          win[i], pmf, cdf, conv, cconv, tab, perror[i], pm, pg,",
+        "          win[i], cfcol, root, basis, term_offset, start + i - 1,",
+        "          cf, pmf, cdf, conv, cconv, tab,",
         sprintf(
-          "          %d, active, parent, pdelay, order, depth, pair, lagid,",
+          "          rho, %d, lwin, rt, order, depth, kids, below, pair,",
           as.integer(growth)
         ),
-        "          tailid, D, log_nerr, entry);",
+        "          pdelay, lagid, tailid, D);",
         "      } else {",
         "        lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i], pmf,",
         sprintf(
-          "          perror[i], pm, pg, %d, lq, active, parent, pdelay, order,",
+          "          perror[i], pm, rho, %d, lq, active, parent, pdelay,",
           root_code
         ),
-        "          depth, D, log_nerr, entry);",
+        "          order, depth, D, log_nerr, entry);",
         "      }",
         "      tgt += w[i] * (lp - lnorm[g[i]]);",
         "    }"
