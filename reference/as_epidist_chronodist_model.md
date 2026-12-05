@@ -112,7 +112,11 @@ list entered at admission, is also truncated on that event. Give it as
 that their entry event happened by `obs_time`. That probability averages
 over a root event prior spanning `date_min` to `obs_time` (flat, or
 growing with `primary = "expgrowth"`), so set `date_min` to the start of
-the outbreak or of reporting.
+the outbreak or of reporting. As individuals with no recorded date are
+dropped, each real-time likelihood is also conditioned on at least one
+recorded date. It is divided by the probability, under the same root
+prior, that the entry event happened by `obs_time` and at least one date
+is recorded.
 
 With `type = "retrospective"` every event in an individual's pathway is
 assumed to have happened, and every unrecorded date is treated as
@@ -153,8 +157,8 @@ ll <- data.frame(
 # Real time: unrecorded events may not have happened by obs_time
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 #>      .anchor cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3 cd_stratum
-#> 1 2025-01-01          1       9       0      1       0     3 -100000          1
-#> 2 2025-01-05          1       5       0      1 -100000     1       0          1
+#> 1 2025-01-01          1       9       0     10       0     3 -100000          1
+#> 2 2025-01-05          1       5       0     10 -100000     1       0          1
 #>   y n
 #> 1 2 1
 #> 2 2 1

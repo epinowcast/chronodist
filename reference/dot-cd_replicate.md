@@ -4,9 +4,9 @@ Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability `1 - pmiss`. A recorded date is
 wrong with probability `perror`, in which case it is uniform over the
-`nerr` days ending at `err_end`. With an `entry` event, draws whose
-entry event is after the observation time are redrawn, up to `max_tries`
-times, so that every replicate is in the line list.
+`nerr` days ending at `err_end`. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to
+`max_tries` times, so that every replicate is in the line list.
 
 ## Usage
 
@@ -72,14 +72,15 @@ times, so that every replicate is in the line list.
 - entry:
 
   Index of the event that puts an individual in the line list, or `0`
-  for the root. An unrecorded entry event must have happened by `tobs`,
-  and the likelihood is divided by the probability that it has (see
-  [`.cd_entry_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_entry_lnorm.md)).
+  for the root. An unrecorded entry event must have happened by `tobs`.
+  In real time the likelihood is divided by the probability that it has
+  and that at least one date is recorded (see
+  [`.cd_cond_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_cond_lnorm.md)).
 
 - max_tries:
 
-  Maximum number of times a draw is redrawn so that its entry event is
-  by the observation time. Draws still after it are kept.
+  Maximum number of times a draw is redrawn so that it is in the line
+  list. Draws still outside it are kept.
 
 ## Value
 

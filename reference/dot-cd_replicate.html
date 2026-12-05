@@ -9,15 +9,15 @@
 dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss. A recorded date is
 wrong with probability perror, in which case it is uniform over the
-nerr days ending at err_end. With an entry event, draws whose entry
-event is after the observation time are redrawn, up to max_tries
-times, so that every replicate is in the line list."><meta property="og:description" content="Draws the true root date from its posterior, simulates the later true
+nerr days ending at err_end. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to
+max_tries times, so that every replicate is in the line list."><meta property="og:description" content="Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss. A recorded date is
 wrong with probability perror, in which case it is uniform over the
-nerr days ending at err_end. With an entry event, draws whose entry
-event is after the observation time are redrawn, up to max_tries
-times, so that every replicate is in the line list."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+nerr days ending at err_end. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to
+max_tries times, so that every replicate is in the line list."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -72,9 +72,9 @@ times, so that every replicate is in the line list."><meta property="og:image" c
 dates forward from the delays and records each event that has happened
 by the observation time with probability <code>1 - pmiss</code>. A recorded date is
 wrong with probability <code>perror</code>, in which case it is uniform over the
-<code>nerr</code> days ending at <code>err_end</code>. With an <code>entry</code> event, draws whose entry
-event is after the observation time are redrawn, up to <code>max_tries</code>
-times, so that every replicate is in the line list.</p>
+<code>nerr</code> days ending at <code>err_end</code>. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to
+<code>max_tries</code> times, so that every replicate is in the line list.</p>
     </div>
 
     <div class="section level2">
@@ -141,13 +141,14 @@ capped (see <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodi
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
 <dd><p>Index of the event that puts an individual in the line list,
 or <code>0</code> for the root. An unrecorded entry event must have happened by
-<code>tobs</code>, and the likelihood is divided by the probability that it has
-(see <code><a href="dot-cd_entry_lnorm.html">.cd_entry_lnorm()</a></code>).</p></dd>
+<code>tobs</code>. In real time the likelihood is divided by the probability that
+it has and that at least one date is recorded (see
+<code><a href="dot-cd_cond_lnorm.html">.cd_cond_lnorm()</a></code>).</p></dd>
 
 
 <dt id="arg-max-tries">max_tries<a class="anchor" aria-label="anchor" href="#arg-max-tries"></a></dt>
-<dd><p>Maximum number of times a draw is redrawn so that its
-entry event is by the observation time. Draws still after it are kept.</p></dd>
+<dd><p>Maximum number of times a draw is redrawn so that it is
+in the line list. Draws still outside it are kept.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -39,9 +39,10 @@ observation time in real time and infinite otherwise.
 - entry:
 
   Index of the event that puts an individual in the line list, or `0`
-  for the root. An unrecorded entry event must have happened by `tobs`,
-  and the likelihood is divided by the probability that it has (see
-  [`.cd_entry_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_entry_lnorm.md)).
+  for the root. An unrecorded entry event must have happened by `tobs`.
+  In real time the likelihood is divided by the probability that it has
+  and that at least one date is recorded (see
+  [`.cd_cond_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_cond_lnorm.md)).
 
 ## Value
 

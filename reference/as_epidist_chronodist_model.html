@@ -169,7 +169,11 @@ event. Give it as <code>entry</code> and each individual's likelihood is divided
 the probability that their entry event happened by <code>obs_time</code>. That
 probability averages over a root event prior spanning <code>date_min</code> to
 <code>obs_time</code> (flat, or growing with <code>primary = "expgrowth"</code>), so set
-<code>date_min</code> to the start of the outbreak or of reporting.</p>
+<code>date_min</code> to the start of the outbreak or of reporting. As individuals
+with no recorded date are dropped, each real-time likelihood is also
+conditioned on at least one recorded date. It is divided by the
+probability, under the same root prior, that the entry event happened by
+<code>obs_time</code> and at least one date is recorded.</p>
 <p>With <code>type = "retrospective"</code> every event in an individual's pathway is
 assumed to have happened, and every unrecorded date is treated as missing
 at random, as in <code>chronofix</code>. There is no <code>pmiss</code>, and <code>obs_time</code> only
@@ -205,8 +209,8 @@ intercept. With <code>primary = "expgrowth"</code> the growth rate <code>pgrowth
 <span class="r-in"><span><span class="co"># Real time: unrecorded events may not have happened by obs_time</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-10"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3 cd_stratum</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01          1       9       0      1       0     3 -100000          1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05          1       5       0      1 -100000     1       0          1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01          1       9       0     10       0     3 -100000          1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05          1       5       0     10 -100000     1       0          1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   y n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 2 1</span>

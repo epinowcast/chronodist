@@ -211,7 +211,15 @@ The likelihood of individual \\i\\ sums over all true dates: \\ L_i =
 p\_{k(e)}\\\left(t_e - t\_{\pi(e)}\right) \ell_e(t_e). \tag{5.1} \\ The
 error indicators are already summed out in Equations [(4.2)](#eq:ev-obs)
 and [(4.3)](#eq:ev-miss). With an entry event, \\L_i\\ is divided by
-Equation [(4.4)](#eq:entry).
+Equation [(4.4)](#eq:entry). In real time an individual with no recorded
+date is not in the line list, so \\L_i\\ is divided instead by the
+probability that the entry event happened by \\T\\ and at least one date
+is recorded. That is Equation [(4.4)](#eq:entry) less the same sum over
+the root with every date unrecorded, where an unrecorded event
+contributes \\\mu\\ if it happened by \\T\\ and \\1\\ otherwise. It is
+the same for every individual in a pathway with the same parameters.
+Retrospective fits treat unrecorded dates as missing at random and are
+not conditioned.
 
 ### 5.1 How this relates to epidist and primarycensored
 
@@ -483,10 +491,10 @@ The table sets out the differences side by side.
   for every event of an individual. Real errors often fall near the true
   date, such as typos and swapped day and month, and differ between
   events.
-- Individuals with no recorded date are dropped, but the likelihood does
-  not yet condition on an individual having at least one recorded date.
-  This should pull the missingness probability down, most on short
-  pathways. Conditioning on at least one recorded date is planned.
+- Individuals with no recorded date are dropped, and in real time the
+  likelihood is conditioned on at least one recorded date. The
+  probability of that uses the root prior over `date_min` to \\T\\, as
+  entry conditioning does.
 
 ## References
 

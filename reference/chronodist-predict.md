@@ -54,7 +54,7 @@ then simulated forward from the delays, as in
 [`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md).
 In a real-time fit an event is recorded if it has happened by the
 observation time and is not missing, which has probability `1 - pmiss`.
-A retrospective fit does not model missingness, so the recorded pattern
-is kept and the replicated response equals the observed one. Replicates
-can be zero, although an individual with no recorded date is not in a
-line list.
+As the likelihood is conditioned on at least one recorded date, so are
+the replicates. A retrospective fit does not model missingness, so the
+recorded pattern is kept and the replicated response equals the observed
+one.
