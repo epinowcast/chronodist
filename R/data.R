@@ -36,10 +36,13 @@
 #' event falls in the *root window*, from `date_min` to the latest
 #' `obs_time`.
 #'
-#' With `primary = "curve"` the root's date follows a curve over the root
-#' window. The log of the curve is the distributional parameter `lroot`, a
-#' smooth in `root_day`, the day of the window counted from zero. Its
-#' default formula is `lroot ~ s(root_day)`. It takes any `brms` smooth in
+#' By default (`primary = "curve"`) the root's date follows a curve over the
+#' root window. The log of the curve is the distributional parameter
+#' `lroot`, a smooth in `root_day`, the day of the window counted from zero.
+#' Its default formula is `lroot ~ s(root_day)`, with `k` cut to the number
+#' of days in a window shorter than ten days. A window of one or two days
+#' is too short for a curve, so the prior is then flat, as with
+#' `primary = "uniform"`. The `lroot` formula takes any `brms` smooth in
 #' `root_day` alone, such as `lroot ~ s(root_day, k = 20)`. The curve is
 #' normalised over the window, so only its shape is estimated. A fixed curve,
 #' for example from `epinowcast` or `EpiNow2`, can be given instead as a data
@@ -78,12 +81,13 @@
 #' @param pmiss_by_event Logical. Whether each event has its own missingness
 #'   probability rather than one shared by every event. Needs `obs_time`.
 #' @param primary The distribution of each primary event within its day, and
-#'   the prior on the date of the root event. `"uniform"` (the default) is
-#'   uniform within the day with a flat prior on the root's date.
+#'   the prior on the date of the root event. `"curve"` (the default) is
+#'   uniform within the day, with a smooth root curve over calendar time as
+#'   the prior on the root's date. `"uniform"` is uniform within the day
+#'   with a flat prior on the root's date, the prior of `chronofix`.
 #'   `"expgrowth"` adds the growth rate `pgrowth` as a distributional
-#'   parameter for both. `"curve"` is uniform within the day, with a root
-#'   curve over calendar time as the prior on the root's date. A data frame
-#'   of `date` and `incidence` gives a fixed root curve. See Details.
+#'   parameter for both. A data frame of `date` and `incidence` gives a
+#'   fixed root curve. See Details.
 #' @param id Optional name of an identifier column, carried through.
 #' @return A data frame of class `epidist_chronodist_model`.
 #' @family chronodist_model
@@ -175,6 +179,15 @@ as_epidist_chronodist_model <- function(data, delays,
     min(date_mat, na.rm = TRUE) - max(st$depth) * as.integer(max_delay)
   } else {
     as.integer(as.Date(date_min))
+  }
+
+  # A smooth needs at least three days in the window.
+  if (primary == "curve" && is.null(fixed_curve) &&
+    obs_time - date_min + 1L < 3L) {
+    cli::cli_inform(
+      "The root window is too short for a curve, so the root prior is flat."
+    )
+    primary <- "uniform"
   }
 
   out <- data[keep, setdiff(names(data), events), drop = FALSE]
