@@ -21,7 +21,6 @@ export(plot_chronodist_dates)
 export(plot_chronodist_delays)
 export(plot_chronodist_probs)
 export(simulate_chronodist)
-export(summarise_draws_by)
 importFrom(epidist,
   assert_epidist,
   epidist_family_model,

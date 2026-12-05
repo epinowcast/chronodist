@@ -192,51 +192,6 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
   ))
 }
 
-#' Summarise draws of delays or other quantities
-#'
-#' @param draws A data frame of draws, such as from
-#'   [chronodist_delay_draws()].
-#' @param vars Columns to summarise.
-#' @param by Columns to group by.
-#' @param probs Quantiles to report.
-#' @return A data frame with the mean and quantiles of each variable.
-#' @family postprocess
-#' @examples
-#' draws <- data.frame(
-#'   delay = rep(c("onset_report", "onset_hosp"), each = 100),
-#'   mean = c(rnorm(100, 3, 0.2), rnorm(100, 5, 0.3)),
-#'   sd = c(rnorm(100, 2, 0.1), rnorm(100, 3, 0.2))
-#' )
-#' summarise_draws_by(draws, by = "delay")
-#' @export
-summarise_draws_by <- function(draws, vars = c("mean", "sd"),
-                               by = c(".row", "delay", "pathway"),
-                               probs = c(0.025, 0.5, 0.975)) {
-  by_cols <- intersect(by, names(draws))
-  groups <- if (length(by_cols) == 0) {
-    list(draws)
-  } else {
-    split(draws, draws[by_cols], drop = TRUE)
-  }
-  out <- lapply(groups, function(d) {
-    rows <- lapply(vars, function(v) {
-      qs <- stats::quantile(d[[v]], probs, names = FALSE)
-      res <- data.frame(
-        variable = v, estimate = mean(d[[v]]), stringsAsFactors = FALSE
-      )
-      res[paste0("q", probs * 100)] <- as.list(qs)
-      return(res)
-    })
-    return(cbind(
-      d[1, by_cols, drop = FALSE], do.call(rbind, rows),
-      row.names = NULL
-    ))
-  })
-  out <- do.call(rbind, out)
-  rownames(out) <- NULL
-  return(out)
-}
-
 #' Posterior draws of the error and missingness probabilities
 #'
 #' The draws are in the long format of `tidybayes`, with one row per draw
