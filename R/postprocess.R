@@ -266,6 +266,7 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #' @export
 chronodist_date_draws <- function(fit, data, ndraws = 100) {
   checkmate::assert_class(data, "epidist_chronodist_model")
+  data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(fit, data, ndraws)
   return(.cd_date_rows(pp$prep, data, function(s) {
     return(.cd_row_draws(s, pp$index))
@@ -367,6 +368,7 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 chronodist_dates <- function(fit, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
   checkmate::assert_class(data, "epidist_chronodist_model")
+  data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(fit, data, ndraws)
   real_time <- isTRUE(attr(data, "real_time"))
   out <- .cd_date_rows(pp$prep, data, function(s) {
@@ -462,6 +464,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 chronodist_linelist <- function(fit, data, m = 10,
                                 summary = c("none", "mode"), ...) {
   checkmate::assert_class(data, "epidist_chronodist_model")
+  data <- .cd_drop_window_rows(data)
   summary <- match.arg(summary)
   if (summary == "mode") {
     cli::cli_warn(c(
@@ -650,4 +653,26 @@ chronodist_root_draws <- function(fit, ndraws = NULL) {
     prior = as.vector(exp(lq)),
     row.names = NULL
   ))
+}
+
+#' Drop the rows that hold the days of the root window
+#'
+#' A fit with a smooth root curve has one row per day of the root window,
+#' with no individuals (see [.cd_window_rows()]). They are dropped when such
+#' data, for example `fit$data`, are passed to the date functions.
+#' @param data An `epidist_chronodist_model`.
+#' @return `data` without rows whose weight `n` is zero.
+#' @keywords internal
+.cd_drop_window_rows <- function(data) {
+  keep <- data$n != 0
+  if (all(keep)) {
+    return(data)
+  }
+  attrs <- attributes(data)
+  out <- data[keep, , drop = FALSE]
+  rownames(out) <- NULL
+  for (a in setdiff(names(attrs), c("names", "row.names"))) {
+    attr(out, a) <- attrs[[a]]
+  }
+  return(out)
 }
