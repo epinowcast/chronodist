@@ -1022,13 +1022,13 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
   lnorm <- if (growth) fns$chronodist_root_lnorm(rho, win) else log(win)
   # A root curve: its weights and their running sums, as the lpmf builds
   # them once per log density.
-  curve <- !is.null(pars$lroot)
-  wq <- if (curve) exp(pars$lroot[s, ]) else 1
+  on_curve <- !is.null(pars$lroot)
+  wq <- if (on_curve) exp(pars$lroot[s, ]) else 1
   return(fns$chronodist_closed_ll(
     stan_dates, g, tobs, tref, win, ix[[1]], ix[[2]], ix[[3]], ix[[4]], 1L,
     cf, pmf,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
-    if (curve) 2L else as.integer(growth), lnorm, as.array(wq),
+    if (on_curve) 2L else as.integer(growth), lnorm, as.array(wq),
     c(0, cumsum(wq)), as.integer(in_rt), rows(st$order), st$depth,
     rows(kids$kids), rows(kids$below), rows(pp$index), rows(st$pdelay),
     rows(tb$lagid), rows(tb$tailid), D
