@@ -250,10 +250,11 @@
       entry = entry
     )$loglik)
   }
-  # The root cannot fall before the root window.
-  lo <- max(min_obs - depth * D, .cd_win_start(tref, win, pars))
-  hi <- max_obs + depth * D
-  tc <- if (real_time) min(tobs, hi) else hi
+  # The root can fall on any day of its window, up to the observation time
+  # in real time. A wrong date lets it fall far from every record.
+  lo <- .cd_win_start(tref, win, pars)
+  tc <- lo + win - 1L
+  if (real_time) tc <- min(tc, tobs)
   tlim <- if (real_time) tobs else 1000000000L
   ord <- st$order[g, st$order[g, ] > 0]
   r <- ord[1]
@@ -375,8 +376,8 @@
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
 #'     (unrecorded), `1` (recorded by the observation time) or `2` (recorded
 #'     after it), so above `E` means recorded;
-#'   - `root`: the first and last day the root can take and the latest
-#'     recorded date;
+#'   - `root`: `depth * D` days before the earliest recorded date, and the
+#'     latest recorded date;
 #'   - `basis` and `offset`, by child of the root (up to two) and term (five):
 #'     the basis function (`-1` for no term, `0` for a constant) and offset
 #'     of each term of the child's message to the root. Basis functions are
@@ -396,10 +397,7 @@
   rec[!obs] <- NA_integer_
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
-  reach <- st$depth[g] * D
-  tc <- max_obs + reach
-  if (real_time) tc <- pmin(tobs, tc)
-  root <- cbind(min_obs - reach, tc, max_obs)
+  root <- cbind(min_obs - st$depth[g] * D, max_obs)
   # Rows without a recorded date in the pathway are not used.
   root[!is.finite(root)] <- 0L
   ix <- list(

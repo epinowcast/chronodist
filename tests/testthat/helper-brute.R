@@ -1,76 +1,41 @@
-# Brute-force likelihood: enumerate every true date and every error
-# indicator. Slow, so only for tiny grids. With an `entry` event the
-# individual is in the line list only if that event happened by `tobs`, so
-# an unrecorded entry event must have happened. In real time the
-# likelihood is divided by the probability of being in the line list: the
-# entry event by `tobs` and at least one date recorded.
+# Brute-force likelihood: enumerate the root's day in its window, every
+# delay below it and every error indicator. The window starts on `tref`, or
+# `win - 1` days before it under growth, and in real time the root falls by
+# `tobs`. With an `entry` event the individual is in the line list only if
+# that event happened by `tobs`, so an unrecorded entry event must have
+# happened. In real time the likelihood is divided by the probability of
+# being in the line list: the entry event by `tobs` and at least one date
+# recorded.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1,
                          entry = 0L) {
   real_time <- !is.null(pars$pmiss)
-  obs <- st$active[g, ] == 1L & !is.na(dates)
-  depth <- st$depth[g]
-  lo <- min(dates[obs]) - depth * D
-  hi <- max(dates[obs]) + depth * D
-  tc <- if (real_time) min(tobs, hi) else hi
-  days <- lo:(tc + depth * D)
   tlim <- if (real_time) tobs else Inf
-  nodes <- st$order[g, st$order[g, ] > 0]
-  r <- nodes[1]
-  combos <- expand.grid(rep(list(days), length(nodes)))
-  names(combos) <- nodes
-  combos <- combos[combos[[as.character(r)]] <= tc, , drop = FALSE]
+  first <- if (is.null(pars$pgrowth)) tref else tref - win + 1L
+  paths <- brute_paths(g, pars, st, D, s)
+  pm <- if (real_time) brute_pm(pars, length(dates), s)
+  w <- rev(brute_root_weights(pars, win, s))
   pe <- pars$perror[s]
-  # one missingness probability per event, shared or not
-  pm_e <- if (is.matrix(pars$pmiss)) {
-    pars$pmiss[s, ]
-  } else if (real_time) {
-    rep(pars$pmiss[s], length(dates))
-  }
-  lik <- rep(1, nrow(combos))
-  t_r <- combos[[as.character(r)]]
-  # The root window starts on `tref`, or `win - 1` days before it under
-  # growth, and the root cannot fall before it.
-  first <- if (is.null(pars$pgrowth)) tref else tref - win + 1
-  if (!is.null(pars$lroot)) {
-    at <- t_r - first + 1
-    inside <- at >= 1 & at <= ncol(pars$lroot)
-    at <- pmax(1, pmin(at, ncol(pars$lroot)))
-    lik <- lik * ifelse(inside, exp(pars$lroot[s, at]), 0)
-  } else if (is.null(pars$pgrowth)) {
-    lik <- lik / win * (t_r >= first)
-  } else {
-    rho <- pars$pgrowth[s]
-    lik <- lik * exp(rho * (t_r - tref)) / sum(exp(-rho * (0:(win - 1)))) *
-      (t_r >= first)
-  }
-  for (e in nodes[-1]) {
-    gap <- combos[[as.character(e)]] -
-      combos[[as.character(st$parent[g, e])]]
-    pmf <- pars$pmf[[st$pdelay[g, e]]][s, ]
-    f <- ifelse(gap >= 0 & gap < D, pmf[pmin(pmax(gap, 0), D - 1) + 1], 0)
-    lik <- lik * f
-  }
-  for (e in nodes) {
-    te <- combos[[as.character(e)]]
-    pm <- if (real_time) pm_e[e] else NA
-    if (obs[e]) {
-      # sum over the error indicator
-      p_obs <- 0
-      for (err in c(FALSE, TRUE)) {
-        p_obs <- p_obs + if (err) {
-          pe / nerr
-        } else {
-          (1 - pe) * (te == dates[e])
-        }
+  total <- 0
+  for (j in seq_len(win)) {
+    root <- first + j - 1L
+    if (root > tlim) next
+    true <- root + paths$since
+    lik <- paths$p
+    for (e in paths$nodes) {
+      te <- true[, e]
+      lik <- lik * if (!is.na(dates[e])) {
+        kept <- if (real_time) 1 - pm[e] else 1
+        # the error indicator summed out
+        (te <= tlim) * kept * ((1 - pe) * (te == dates[e]) + pe / nerr)
+      } else if (real_time) {
+        ifelse(te <= tlim, pm[e], as.numeric(e != entry))
+      } else {
+        1
       }
-      kept <- if (real_time) 1 - pm else 1
-      lik <- lik * kept * p_obs * (te <= tlim)
-    } else if (real_time) {
-      lik <- lik * ifelse(te <= tlim, pm, as.numeric(e != entry))
     }
+    total <- total + w[j] * sum(lik)
   }
-  ll <- log(sum(lik))
-  return(ll - brute_cond_lnorm(g, entry, pars, st, D, win, s))
+  return(log(total) - brute_cond_lnorm(g, entry, pars, st, D, win, s))
 }
 
 # Every combination of delays below the root of pathway `g`: the delays'

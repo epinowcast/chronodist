@@ -123,7 +123,7 @@ test_that("the Stan likelihood matches the R likelihood", {
         toy$st$depth, D, log(nerr), 0L
       )
       expect_equal(ll_stan, up$loglik + up$lnorm,
-        tolerance = 1e-6,
+        tolerance = 1e-10,
         label = paste(case, rt)
       )
     }
@@ -365,34 +365,41 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
     far_error = c(0L, 60L, 2L, NA, NA)
   )
   nerr <- 90L
-  # Real time with the observation time within the grid only. Elsewhere the
-  # Stan and R likelihoods disagree (#26).
-  for (growth in c(FALSE, TRUE)) {
-    pars <- list(
-      pmf = pmf, perror = 0.1, pmiss = 0.2,
-      pgrowth = if (growth) 0.05 else NULL
-    )
-    for (case in names(cases)) {
-      dates <- cases[[case]][match(st$events, ev)]
-      tobs <- max(dates, na.rm = TRUE) + 3L
-      win <- if (growth) 80L else 1L
-      tref <- if (growth) tobs else 0L
-      up <- .cd_upward(dates, 1L, tobs, tref, win, pars, st, D, nerr)
-      sd <- dates
-      sd[is.na(sd)] <- -100000L
-      ll_stan <- stan_ll(
-        fns,
-        sd, 1L, tobs, tref, win, lapply(pmf, function(m) m[1, ]),
-        pars$perror, rep(pars$pmiss, length(st$events)),
-        if (growth) pars$pgrowth else 0,
-        as.integer(growth), numeric(1),
-        rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
-        st$depth, D, log(nerr), 0L
+  # The root window starts well before every record and the observation
+  # time is near the records or far past them, in real time and
+  # retrospectively, so wrong dates put the root far from the records.
+  for (rt in c(TRUE, FALSE)) {
+    for (growth in c(FALSE, TRUE)) {
+      pars <- list(
+        pmf = pmf, perror = 0.1, pmiss = if (rt) 0.2,
+        pgrowth = if (growth) 0.05 else NULL
       )
-      expect_equal(ll_stan, up$loglik + up$lnorm,
-        tolerance = 1e-6,
-        label = paste(case, growth)
-      )
+      for (case in names(cases)) {
+        dates <- cases[[case]][match(st$events, ev)]
+        for (late in c(3L, 50L)) {
+          tobs <- max(dates, na.rm = TRUE) + late
+          start <- -3L * D
+          win <- tobs - start + 1L
+          tref <- if (growth) tobs else start
+          up <- .cd_upward(dates, 1L, tobs, tref, win, pars, st, D, nerr)
+          sd <- dates
+          sd[is.na(sd)] <- -100000L
+          ll_stan <- stan_ll(
+            fns,
+            sd, 1L, tobs, tref, win, lapply(pmf, function(m) m[1, ]),
+            pars$perror,
+            rep(if (rt) pars$pmiss else -1, length(st$events)),
+            if (growth) pars$pgrowth else 0,
+            as.integer(growth), numeric(1),
+            rows(st$active), rows(st$parent), rows(st$pdelay),
+            rows(st$order), st$depth, D, log(nerr), 0L
+          )
+          expect_equal(ll_stan, up$loglik + up$lnorm,
+            tolerance = 1e-10,
+            label = paste(case, rt, growth, late)
+          )
+        }
+      }
     }
   }
 })
@@ -431,7 +438,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
       toy$st$depth, D, log(nerr), 0L
     )
     expect_equal(ll_stan, up$loglik + up$lnorm,
-      tolerance = 1e-6, label = case
+      tolerance = 1e-10, label = case
     )
   }
 })
@@ -480,7 +487,7 @@ test_that("the Stan likelihood matches R with an entry event", {
           toy$st$depth, D, log(nerr), entry
         )
         expect_equal(ll_stan - lnorm, up$loglik,
-          tolerance = 1e-6,
+          tolerance = 1e-10,
           label = paste(case, entry, growth)
         )
       }
@@ -1188,15 +1195,15 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     ix <- .cd_row_index(matrix(dates, 1), 1L, x$tobs, st, D, rt, 3L)
     obs <- fns$chronodist_recorded(dates, st$active[1, ])
     grid <- fns$chronodist_grid(
-      dates, obs, st$depth[1], D, x$tobs, as.integer(rt)
+      dates, obs, st$depth[1], D, x$tobs, as.integer(rt), -1000000L,
+      1000000L
     )
     lab <- paste("case", i)
     expect_identical(
       as.integer(ix$cfcol[1, ] > length(dates)), as.integer(obs),
       label = lab
     )
-    expect_identical(ix$root[1, 1:2], as.integer(grid), label = lab)
-    expect_identical(ix$root[1, 3], max(dates[obs == 1]), label = lab)
+    expect_identical(ix$root[1, ], as.integer(grid[1:2]), label = lab)
   }
 })
 
@@ -1244,7 +1251,7 @@ test_that("closed-form indices hold across pathways and numbers of children", {
 
 test_that("the closed-form Stan likelihood resolves the grid mismatch", {
   # Only death recorded, with late observation times and in a
-  # retrospective fit, where the grid likelihood drops paths.
+  # retrospective fit, far past the recorded date.
   st <- toy_structure()$st
   D <- 6L
   fns <- toy_fns()

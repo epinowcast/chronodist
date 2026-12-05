@@ -27,10 +27,11 @@
 
 #' Upward pass of the `chronodist` likelihood for one individual
 #'
-#' An R version of the Stan likelihood on an extended daily grid, vectorised
-#' over draws. Every node, leaves included, is convolved on the grid, which
-#' makes it an independent check of the closed forms used in Stan. The
-#' beliefs it returns are used to sample the true dates.
+#' An R version of the Stan likelihood on a daily grid that spans the whole
+#' root window, vectorised over draws. Every node, leaves included, is
+#' convolved on the grid, which makes it an independent check of the closed
+#' forms used in Stan. The beliefs it returns are used to sample the true
+#' dates.
 #'
 #' @param dates Integer vector of recorded dates relative to the anchor,
 #'   `NA` where unrecorded.
@@ -63,10 +64,13 @@
   real_time <- !is.null(pars$pmiss)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   depth <- st$depth[g]
-  lo <- min(dates[obs]) - depth * D
-  hi <- max(dates[obs]) + depth * D
-  tc <- if (real_time) min(tobs, hi) else hi
-  days <- lo:(tc + depth * D)
+  # The root can fall on any day of its window, up to the observation time
+  # in real time. A wrong date lets it fall far from every record.
+  first <- .cd_win_start(tref, win, pars)
+  tc <- first + win - 1L
+  if (real_time) tc <- min(tc, tobs)
+  lo <- min(first, min(dates[obs]) - depth * D)
+  days <- lo:(max(tc, max(dates[obs])) + depth * D)
   n <- length(days)
   tlim <- if (real_time) tobs else Inf
   pe <- pars$perror
@@ -104,7 +108,7 @@
   }
   r <- ord[1]
   root_prior <- .cd_root_prior(days, tref, win, pars)
-  root_prior[, days > tc] <- 0
+  root_prior[, days > tc | days < first] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
   lnorm <- .cd_cond_lnorm(pars, g, entry, st, D, win)
   return(list(

@@ -44,8 +44,7 @@ root window, normalised over it).}
 \item{nerr}{Number of days an erroneous date can take.}
 
 \item{err_end}{Last day, relative to the anchor, an erroneous date can
-take. Defaults to \code{tobs}, which is only right when \code{tobs} is not
-capped (see \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}).}
+take. Defaults to \code{tobs}.}
 
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by

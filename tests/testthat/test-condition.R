@@ -93,40 +93,39 @@ test_that("retrospective fits are not conditioned on a recorded date", {
 })
 
 test_that("the R likelihood is the conditioned record probability", {
-  # The root window starts well before every record, so the grid of the R
-  # likelihood never reaches before it. The grid only spans days near the
-  # recorded dates, so it leaves out true dates far from them, which only
-  # wrong dates allow. With no errors the two must agree exactly.
+  # Wrong dates let the true dates fall anywhere in the root window, far
+  # from the records, so the likelihood must sum over the whole window.
   toy <- toy_structure()
   D <- 3L
   win <- 14L
   ev <- c("onset", "report", "hosp", "death")
   records <- list(
     c(8L, 10L, 9L, 12L), c(NA, 9L, NA, NA), c(7L, NA, 9L, NA),
-    c(NA, NA, 11L, 13L)
+    c(NA, NA, 11L, 13L), c(2L, NA, NA, NA), c(NA, NA, NA, 13L),
+    c(0L, 13L, NA, NA)
   )
   for (growth in c(FALSE, TRUE)) {
     pars <- toy_pars(D, growth = growth)
-    pars$perror <- c(0, 0)
     for (entry in c(0L, match(c("hosp", "death"), toy$st$events))) {
       for (y in records) {
         y <- y[match(toy$st$events, ev)]
         anchor <- min(y, na.rm = TRUE)
         tobs <- win - 1L - anchor
         tref <- if (growth) tobs else -anchor
-        up <- .cd_upward(
+        args <- list(
           y - anchor, 1L, tobs, tref, win, pars, toy$st, D, win,
           entry = entry
         )
+        up <- do.call(.cd_upward, args)
+        cf <- do.call(.cd_closed, args)
         for (s in 1:2) {
           expected <- brute_record_loglik(
             y, 1L, pars, toy$st, D, win,
             s = s, entry = entry
           ) - brute_cond_lnorm(1L, entry, pars, toy$st, D, win, s)
-          expect_equal(up$loglik[s], expected,
-            tolerance = 1e-10,
-            label = paste(growth, entry, toString(y), s)
-          )
+          label <- paste(growth, entry, toString(y), s)
+          expect_equal(up$loglik[s], expected, tolerance = 1e-10, label = label)
+          expect_equal(cf[s], expected, tolerance = 1e-10, label = label)
         }
       }
     }
@@ -188,7 +187,6 @@ test_that("the root prior gives no weight before date_min", {
   )
   for (growth in c(FALSE, TRUE)) {
     pars <- toy_pars(D, growth = growth)
-    pars$perror <- c(0, 0)
     for (entry in c(0L, match("hosp", toy$st$events))) {
       for (y in records) {
         y <- y[match(toy$st$events, ev)]
@@ -211,6 +209,34 @@ test_that("the root prior gives no weight before date_min", {
           expect_equal(cf[s], expected, tolerance = 1e-10, label = label)
         }
       }
+    }
+  }
+})
+
+test_that("the R likelihoods sum to one over line list records", {
+  toy <- toy_structure()
+  D <- 3L
+  win <- 5L
+  recs <- all_records(toy$st, win)
+  for (growth in c(FALSE, TRUE)) {
+    pars <- toy_pars(D, growth = growth)
+    for (entry in c(0L, match("hosp", toy$st$events))) {
+      lik <- vapply(seq_len(nrow(recs)), function(i) {
+        y <- recs[i, ]
+        anchor <- min(y, na.rm = TRUE)
+        tobs <- win - 1L - anchor
+        tref <- if (growth) tobs else -anchor
+        row_args <- list(
+          y - anchor, 1L, tobs, tref, win, pars, toy$st, D, win,
+          entry = entry
+        )
+        return(exp(c(
+          do.call(.cd_upward, row_args)$loglik, do.call(.cd_closed, row_args)
+        )))
+      }, numeric(4))
+      expect_equal(rowSums(lik), rep(1, 4),
+        tolerance = 1e-10, label = paste(growth, entry)
+      )
     }
   }
 })

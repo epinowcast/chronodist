@@ -80,8 +80,7 @@ NULL
 #' @param max_tries Maximum number of times a draw is redrawn so that it is
 #'   in the line list. Draws still outside it are kept.
 #' @param err_end Last day, relative to the anchor, an erroneous date can
-#'   take. Defaults to `tobs`, which is only right when `tobs` is not
-#'   capped (see [as_epidist_chronodist_model()]).
+#'   take. Defaults to `tobs`.
 #' @return A draw by event matrix of replicated recorded dates relative to
 #'   the anchor, `NA` where unrecorded.
 #' @keywords internal
@@ -108,11 +107,8 @@ NULL
     }
     return(true)
   }
-  # The prepared observation time is capped where it no longer affects the
-  # likelihood. Past the cap every event has happened.
-  obs <- !is.na(dates)
-  cap <- .cd_tobs_cap(max(dates[obs]), st$depth[g], D)
-  tlim <- if (tobs >= cap) Inf else tobs
+  # Outside real time every event has happened.
+  tlim <- if (is.null(pars$pmiss)) Inf else tobs
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
   if (is.null(pmiss)) pmiss <- matrix(0, n_s, n_e)
   draw_recorded <- function(ss) {

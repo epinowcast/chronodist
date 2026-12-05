@@ -102,9 +102,8 @@ each event gets its own missingness probability, named \code{pmiss} followed
 by the lower case letters of the event name (for example \code{pmissonset} and
 \code{pmissdeath}). Each takes its own formula, such as \code{pmissdeath ~ site}.
 
-In real time, with \code{primary = "expgrowth"} or with a root curve, the root
-event falls in the \emph{root window}, from \code{date_min} to the latest
-\code{obs_time}.
+The root event falls in the \emph{root window}, from \code{date_min} to the
+observation time, or to the latest recorded date without \code{obs_time}.
 
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
