@@ -32,7 +32,6 @@ of \code{tidybayes}. \code{\link[=chronodist_dates]{chronodist_dates()}} summari
 }
 \examples{
 \dontrun{
-# Fitting compiles a Stan model, so this is not run on CRAN.
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,

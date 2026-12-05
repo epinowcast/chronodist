@@ -25,7 +25,6 @@
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
@@ -204,7 +203,6 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
@@ -262,7 +260,6 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
@@ -381,7 +378,6 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
@@ -494,7 +490,6 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' # Fitting compiles a Stan model, so this is not run on CRAN.
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
