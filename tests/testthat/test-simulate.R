@@ -1,5 +1,5 @@
 test_that("simulate_chronodist() accepts per-event missingness", {
-  set.seed(2)
+  withr::local_seed(2)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
     2000, delays,
@@ -22,7 +22,7 @@ test_that("simulate_chronodist() accepts per-event missingness", {
 })
 
 test_that("simulate_chronodist() keeps only those entered by obs_time", {
-  set.seed(5)
+  withr::local_seed(5)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   obs_time <- as.Date("2025-02-01")
   sim <- simulate_chronodist(
@@ -72,7 +72,7 @@ expect_delays_match_dpcens <- function(delay, pdist, args, D, growth) {
 }
 
 test_that("simulated delays match primarycensored's pmf", {
-  set.seed(58)
+  withr::local_seed(58)
   delays <- chronodist_delays(
     c("onset", "hosp"), c("hosp", "death"),
     family = c("gamma", "lognormal")
@@ -104,7 +104,7 @@ test_that("simulated delays match primarycensored's pmf", {
 })
 
 test_that("weibull and exponential delays match primarycensored's pmf", {
-  set.seed(7)
+  withr::local_seed(7)
   shape <- 1.5
   scale <- 5 / gamma(1 + 1 / shape)
   sd <- scale * sqrt(gamma(1 + 2 / shape) - gamma(1 + 1 / shape)^2)
@@ -122,7 +122,7 @@ test_that("weibull and exponential delays match primarycensored's pmf", {
 })
 
 test_that("simulate_chronodist() can leave delays untruncated", {
-  set.seed(1)
+  withr::local_seed(1)
   delays <- chronodist_delays("onset", "report")
   sim <- simulate_chronodist(
     2000, delays,

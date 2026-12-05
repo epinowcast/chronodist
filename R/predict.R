@@ -210,7 +210,9 @@ NULL
     dp <- lapply(spec$delay[[k]], function(x) {
       return(.cd_get_dpar(prep, x, i))
     })
-    key <- paste(delays$dist[k], max_delay, digest_vec(c(unlist(dp), pg)))
+    key <- paste(
+      delays$dist[k], max_delay, toString(signif(c(unlist(dp), pg), 10))
+    )
     at <- match(key, cache$keys)
     if (is.na(at)) {
       cache$keys <- c(cache$keys, key)

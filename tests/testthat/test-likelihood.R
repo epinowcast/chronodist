@@ -34,7 +34,7 @@ test_that("an implausible date is flagged as an error", {
   D <- 5L
   pars <- toy_pars(D, n = 1)
   pars$perror <- 0.05
-  set.seed(1)
+  withr::local_seed(1)
   pars <- lapply(pars, function(p) {
     if (is.list(p)) {
       return(lapply(p, function(m) {
@@ -100,7 +100,7 @@ test_that("shared missingness equals equal per-event missingness", {
 })
 
 test_that("the likelihood recovers per-event missingness", {
-  set.seed(3)
+  withr::local_seed(3)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
     300, delays,
@@ -194,7 +194,7 @@ test_that("an entry event at the root changes nothing", {
 })
 
 test_that("entry normalisation recovers a delay from a hospital line list", {
-  set.seed(4)
+  withr::local_seed(4)
   delays <- chronodist_delays("onset", "hosp")
   start <- as.Date("2025-01-01")
   obs_time <- as.Date("2025-02-15")

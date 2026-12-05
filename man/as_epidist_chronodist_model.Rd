@@ -70,9 +70,8 @@ Converts a line list with one row per individual and one date column per
 event into an \code{epidist_chronodist_model} object for \code{\link[epidist:epidist]{epidist::epidist()}}.
 }
 \details{
-Dates are stored relative to each individual's earliest recorded date, and
-the observation time relative to the same anchor. Individuals with no
-recorded date are dropped, as they cannot appear in a line list.
+Individuals with no recorded date are dropped, as they cannot appear in a
+line list.
 
 Whether \code{obs_time} is given sets the observation model.
 
@@ -82,13 +81,10 @@ With \code{obs_time}:
 happened by \code{obs_time}.
 \item Recorded dates must be on or before \code{obs_time}.
 \item This corrects the right truncation of every delay.
-\item Truncation has no effect on individuals long before \code{obs_time}.
 \item Each likelihood is conditioned on at least one recorded date.
 \item With \code{entry}, each likelihood is also conditioned on the entry event
 having happened by \code{obs_time}. Use it for a line list defined by a later
 event, such as hospital admission.
-\item These conditions average over a root event prior from \code{date_min} to
-\code{obs_time}.
 }
 
 With \code{obs_time = NULL} (the default):
@@ -105,31 +101,24 @@ each event gets its own missingness probability, named \code{pmiss} followed
 by the lower case letters of the event name (for example \code{pmissonset} and
 \code{pmissdeath}). Each takes its own formula, such as \code{pmissdeath ~ site}.
 
-The root event falls in the \emph{root window}, from \code{date_min} to the latest
-\code{obs_time}, whenever the fit has one: in real time, with
-\code{primary = "expgrowth"} or with a root curve. Roots cannot fall before
-\code{date_min}.
+In real time, with \code{primary = "expgrowth"} or with a root curve, the root
+event falls in the \emph{root window}, from \code{date_min} to the latest
+\code{obs_time}.
 
 With \code{primary = "curve"} the root's date follows a curve over the root
 window. The log of the curve is the distributional parameter \code{lroot}, a
 smooth in \code{root_day}, the day of the window counted from zero. Its
 default formula is \code{lroot ~ s(root_day)}. It takes any \code{brms} smooth in
 \code{root_day} alone, such as \code{lroot ~ s(root_day, k = 20)}. The curve is
-normalised over the window, so only its shape is estimated and no case
-counts are needed. A curve estimated elsewhere, for example by
-\code{epinowcast} or \code{EpiNow2}, can be given instead as a data frame with
-columns \code{date} and \code{incidence} covering every day of the window. It is
-then fixed. A smooth curve adds one row per day of the window, with no
+normalised over the window, so only its shape is estimated. A fixed curve,
+for example from \code{epinowcast} or \code{EpiNow2}, can be given instead as a data
+frame with columns \code{date} and \code{incidence} covering every day of the
+window. A smooth curve adds one row per day of the window, with no
 individuals, to the data \code{brms} sees. They add nothing to the likelihood
 but are counted by \code{loo()} and shown by \code{pp_check()}.
 
-Default priors for the extra parameters are set by
-\code{\link[epidist:epidist_model_prior]{epidist::epidist_model_prior()}}, with and without \code{obs_time}. The error
-probability \code{perror} has a \code{normal(-3, 1.5)} prior on its logit intercept.
-With \code{obs_time} each missingness probability has a \code{normal(-2, 1.5)} prior
-on its logit intercept. With \code{primary = "expgrowth"} the growth rate
-\code{pgrowth} has a \code{normal(0, 0.1)} prior on its intercept. Change any of
-them with the \code{prior} argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
+See the default priors with \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} and change them
+with the \code{prior} argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
 }
 \examples{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
@@ -144,7 +133,7 @@ as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 as_epidist_chronodist_model(ll, delays)
 }
 \seealso{
-Other data:
+Other chronodist_model:
 \code{\link[=is_epidist_chronodist_model]{is_epidist_chronodist_model()}}
 }
-\concept{data}
+\concept{chronodist_model}

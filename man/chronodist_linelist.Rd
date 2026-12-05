@@ -50,7 +50,6 @@ has probably happened. This understates the uncertainty, so it warns.
 }
 \examples{
 \dontrun{
-# Fitting compiles a Stan model, so this is not run on CRAN.
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,
@@ -73,7 +72,6 @@ Other postprocess:
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
 \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}},
-\code{\link[=chronodist_root_draws]{chronodist_root_draws()}},
-\code{\link[=summarise_draws_by]{summarise_draws_by()}}
+\code{\link[=chronodist_root_draws]{chronodist_root_draws()}}
 }
 \concept{postprocess}

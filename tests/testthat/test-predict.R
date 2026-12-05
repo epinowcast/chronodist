@@ -43,7 +43,7 @@ test_that("posterior_predict replicates the number of recorded dates", {
   data <- toy_data()
   ndraws <- 400
   dp <- toy_dpars(n = ndraws)
-  set.seed(2)
+  withr::local_seed(2)
   prep <- mock_prep(data, dp)
   fam <- prep$family
   for (i in seq_len(nrow(data))) {
@@ -62,7 +62,7 @@ test_that("posterior_predict reflects missingness and truncation", {
   dp$pmiss <- rep(0.3, ndraws)
   # the first individual is far from the observation time, so every event
   # has happened and each is recorded with probability 0.7
-  set.seed(3)
+  withr::local_seed(3)
   prep <- mock_prep(data, dp)
   yrep <- prep$family$posterior_predict(1, prep)
   expect_equal(mean(yrep), 4 * 0.7, tolerance = 0.05)
@@ -76,7 +76,7 @@ test_that("posterior_predict reflects missingness and truncation", {
 
 test_that("a retrospective fit replicates the recorded pattern", {
   data <- toy_data(real_time = FALSE)
-  set.seed(4)
+  withr::local_seed(4)
   prep <- mock_prep(data, toy_dpars(n = 50, real_time = FALSE))
   for (i in seq_len(nrow(data))) {
     expect_true(all(prep$family$posterior_predict(i, prep) == data$y[i]))
@@ -115,7 +115,7 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   )
   # every event of the first individual has happened, so each is recorded
   # with probability one minus its own missingness probability
-  set.seed(5)
+  withr::local_seed(5)
   yrep <- prep$family$posterior_predict(1, prep)
   expect_equal(mean(yrep), sum(1 - pm), tolerance = 0.05)
 })
@@ -131,7 +131,7 @@ test_that("replicates have entered the line list by the observation time", {
   ev <- c("onset", "report", "hosp", "death")
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   hosp <- match("hosp", st$events)
-  set.seed(6)
+  withr::local_seed(6)
   free <- .cd_replicate(dates, 1L, 1L, 0L, 1L, pars, st, D, 30L)
   entered <- .cd_replicate(
     dates, 1L, 1L, 0L, 1L, pars, st, D, 30L,
@@ -154,7 +154,7 @@ test_that("replicates have at least one recorded date", {
   pars$pmiss <- rep(0.8, ndraws)
   ev <- c("onset", "report", "hosp", "death")
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
-  set.seed(7)
+  withr::local_seed(7)
   # far from the observation time every event has happened, so the number
   # recorded is binomial given that it is at least one
   rep_dates <- .cd_replicate(dates, 1L, 100L, 0L, 1L, pars, st, D, 30L)
@@ -177,7 +177,7 @@ test_that("depth-two replicates are truncated up to the data cap", {
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   tobs <- 3L * D + 1L
   expect_lt(tobs, .cd_tobs_cap(0L, st$depth[1], D))
-  set.seed(8)
+  withr::local_seed(8)
   rep_dates <- .cd_replicate(dates, 1L, tobs, 0L, 1L, pars, st, D, 30L)
   expect_lte(max(rep_dates, na.rm = TRUE), tobs)
 })

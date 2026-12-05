@@ -57,7 +57,7 @@ reference:
 - title: Data preparation
   desc: Preparing a line list for the model
   contents:
-  - has_concept("data")
+  - has_concept("chronodist_model")
 - title: Simulation
   contents:
   - has_concept("simulate")

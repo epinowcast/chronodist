@@ -16,7 +16,7 @@ A logical.
 Check if an object is an \code{epidist_chronodist_model}
 }
 \seealso{
-Other data:
+Other chronodist_model:
 \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}
 }
-\concept{data}
+\concept{chronodist_model}
