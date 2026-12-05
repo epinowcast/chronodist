@@ -86,6 +86,16 @@ The [epinowcast community forum](https://community.epinowcast.org/) has areas fo
 
 </details>
 
+<details><summary>Related packages</summary>
+
+- [`epidist`](https://epidist.epinowcast.org/) estimates delays from line lists without date errors. `chronodist` extends it.
+- [`primarycensored`](https://primarycensored.epinowcast.org/) provides the censored delay distributions `chronodist` uses.
+- [`cfrnow`](https://github.com/epiforecasts/cfrnow) estimates the case fatality risk in real time with `epidist`.
+- [`epinowcast`](https://package.epinowcast.org/) and [`EpiNow2`](https://epiforecasts.io/EpiNow2/) nowcast incidence and estimate reproduction numbers from counts.
+- [EpiAware](https://epiaware.org/) builds composable models in Julia, for when you need more flexibility than these packages give.
+
+</details>
+
 ## Contributing
 
 We welcome contributions and new contributors.
