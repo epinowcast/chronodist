@@ -135,7 +135,8 @@ it has and that at least one date is recorded (see
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The log-likelihood for each draw.</p>
+    <p>The log-likelihood for each draw. An impossible row gives <code>-Inf</code>
+here, but about -690 in Stan, which floors the likelihood at 1e-300.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -66,4 +66,5 @@ accepts.
 
 ## Value
 
-The log-likelihood for each draw.
+The log-likelihood for each draw. An impossible row gives `-Inf` here,
+but about -690 in Stan, which floors the likelihood at 1e-300.
