@@ -2,16 +2,17 @@
 #
 # Each run fits one package to N Ebola cases with one chain on one core.
 # chronodist runs 500 warmup and 500 sampling iterations with a maximum delay
-# of 60 days. chronofix runs 2000 steps without thinning and keeps the second
-# half. Speed is the smallest bulk ESS over every delay's mean and sd and the
-# error probability, divided by the sampling time.
+# of 200 days, longer than any recorded delay. chronofix runs 2000 steps
+# without thinning and keeps the second half. Speed is the smallest bulk ESS
+# over every delay's mean and sd and the error probability, divided by the
+# sampling time.
 #
 # Environment variables:
 #   SC_PKG   "chronodist", "chronofix" or "summary". "summary" collects the
 #            runs that exist into vignettes/articles/ebola-scaling.rds.
 #   CD_N     Number of cases (default 500), sampled within pathway.
-#   CF_STEPS chronofix steps (default 2000), half of them burn-in. The
-#            article used 1500 steps for 2000 cases and 1000 for 5000.
+#   CF_STEPS chronofix steps (default 2000), half of them burn-in.
+#   CD_MAXDELAY Maximum delay of the chronodist fits (default 200).
 #
 # Run from the package root after data-raw/ebola-data.R, one run at a time:
 #   for n in 250 500 1000 2000 5000; do
@@ -31,10 +32,8 @@ if (pkg == "summary") {
   files <- list.files(cache, "^scale-.*\\.rds$", full.names = TRUE)
   runs <- lapply(files, function(f) {
     r <- readRDS(f)
-    # Older chronofix runs stored burn-in and kept steps under other names,
-    # and older chronodist runs split their iterations evenly.
-    warmup <- c(r[["warmup"]], r[["burnin"]], r[["iterations"]] / 2)[1]
-    sampling <- c(r[["sampling"]], r[["kept"]], r[["iterations"]] / 2)[1]
+    warmup <- c(r[["warmup"]], r[["burnin"]])[1]
+    sampling <- c(r[["sampling"]], r[["kept"]])[1]
     return(data.frame(
       stringsAsFactors = FALSE,
       package = r$model, n = r$n, ess_per_s = r$ess_per_s,
@@ -57,7 +56,8 @@ if (pkg == "chronodist") {
   sampling <- 500L
   data <- as_epidist_chronodist_model(
     ebola, cd_delays(),
-    pathway = "pathway", max_delay = 60L, id = "row_id"
+    pathway = "pathway", max_delay = env_int("CD_MAXDELAY", 200L),
+    id = "row_id"
   )
   fit <- cd_fit_timed(data, 1L, warmup = warmup, sampling = sampling, seed)
   ct <- attr(fit, "cd_chain_time")

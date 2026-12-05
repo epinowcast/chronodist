@@ -20,35 +20,71 @@ set.seed(20161208)
 
 # Comparison with chronofix -------------------------------------------------
 cd_file <- file.path(cache, "bench-chronodist.rds")
+curve_file <- file.path(cache, "bench-chronodist-curve.rds")
 cf_file <- file.path(cache, "bench-chronofix.rds")
-if (file.exists(cd_file) && file.exists(cf_file)) {
+if (all(file.exists(c(cd_file, curve_file, cf_file)))) {
   cd <- readRDS(cd_file)
+  curve <- readRDS(curve_file)
   cf <- readRDS(cf_file)
   data <- attr(cd, "cd_data")
+  models <- c(
+    "chronofix", "chronodist, chronofix settings",
+    "chronodist, onset curve"
+  )
   draws <- rbind(
-    cbind(model = "chronodist", fit = "full", keep(cd_draws(cd))),
-    cbind(model = "chronofix", fit = "full", keep(cf_draws(cf)))
+    cbind(model = models[1], keep(cf_draws(cf))),
+    cbind(model = models[2], keep(cd_draws(cd))),
+    cbind(model = models[3], keep(cd_draws(curve)))
   )
 
-  # Posterior probability that each recorded date is wrong.
-  dates <- chronodist_dates(cd, data, ndraws = 200)
-  dates <- dates[!is.na(dates$recorded), ]
-  cf_err <- apply(cf$augmented_data$error_indicators, c(1, 2), mean)
-  key <- cbind(as.character(dates$id), dates$event)
-  flags <- data.frame(
-    stringsAsFactors = FALSE,
-    id = dates$id, pathway = dates$pathway, event = dates$event,
-    recorded = dates$recorded,
-    p_error_cd = dates$p_error, p_error_cf = cf_err[key]
+  # Posterior probability that each recorded date is wrong, and the
+  # estimate of every true date. chronodist with chronofix settings reports
+  # the mode, as chronofix does. With the curve it reports the median.
+  dates_cd <- chronodist_dates(cd, data, ndraws = 400, estimate = "mode")
+  dates_curve <- chronodist_dates(
+    curve, attr(curve, "cd_data"),
+    ndraws = 400
   )
+  ad <- cf$augmented_data
+  cf_err <- apply(ad$error_indicators, c(1, 2), mean)
+  # chronofix's estimate of a date is the mode of its daily draws.
+  cf_est <- apply(floor(ad$estimated_dates), c(1, 2), function(x) {
+    u <- unique(x)
+    return(u[which.max(tabulate(match(x, u)))])
+  })
+  key <- cbind(as.character(dates_cd$id), dates_cd$event)
+  m <- match(
+    paste(dates_cd$id, dates_cd$event),
+    paste(dates_curve$id, dates_curve$event)
+  )
+  dates <- data.frame(
+    stringsAsFactors = FALSE,
+    id = dates_cd$id, pathway = dates_cd$pathway, event = dates_cd$event,
+    recorded = dates_cd$recorded,
+    p_error_cf = cf_err[key], p_error_cd = dates_cd$p_error,
+    p_error_curve = dates_curve$p_error[m],
+    est_cf = as.Date(cf_est[key]), est_cd = dates_cd$estimate,
+    est_curve = dates_curve$estimate[m]
+  )
+  flags <- dates[!is.na(dates$recorded), ]
+  onsets <- dates[is.na(dates$recorded) & dates$event == "onset", ]
+
+  # The fitted onset curve and the recorded onsets by week.
+  root <- chronodist_root_draws(curve, ndraws = 200)
+  sample <- readRDS(file.path(cache, "bench-sample.rds"))
+  recorded_onsets <- sample$onset[!is.na(sample$onset)]
 
   meta <- list(
     n_all = nrow(readRDS(file.path(cache, "ebola-linelist.rds"))),
     n_cases = nrow(data),
-    max_delay = attr(data, "max_delay")
+    max_delay = attr(data, "max_delay"),
+    models = models
   )
   saveRDS(
-    list(draws = draws, flags = flags, meta = meta),
+    list(
+      draws = draws, flags = flags, onsets = onsets, root = root,
+      recorded_onsets = recorded_onsets, meta = meta
+    ),
     file.path(articles, "ebola-results.rds")
   )
 }

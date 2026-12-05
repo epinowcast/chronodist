@@ -1,4 +1,9 @@
-# Fit chronodist and chronofix to the same Ebola cases and time both.
+# Fit chronofix and chronodist to the same Ebola cases and time them.
+#
+# chronodist is fitted twice. The first fit matches chronofix: a flat prior
+# on onset and a maximum delay long enough for every recorded delay. The
+# second puts a smooth curve over calendar time on onset (`primary =
+# "curve"`), so missing onsets follow the shape of the outbreak.
 #
 # By default both run four chains one after another on one core and keep 500
 # draws per chain. chronodist uses Stan's default 1000 warmup iterations.
@@ -7,9 +12,10 @@
 # per chain. Stan compilation is timed separately.
 #
 # Environment variables:
-#   CD_N     Number of cases (default 500), sampled within pathway.
-#   CD_WHICH "both" (default), "chronodist" or "chronofix".
-#   CD_MAXDELAY Maximum delay of the chronodist fit (default 60).
+#   CD_N     Number of cases (default 2000), sampled within pathway.
+#   CD_WHICH "all" (default), "chronodist", "curve" or "chronofix".
+#   CD_MAXDELAY Maximum delay of the chronodist fits (default 200).
+#     The longest recorded delay is 186 days.
 #   CD_CHAINS   Number of chains (default 4).
 #   CD_WARMUP, CD_SAMPLING chronodist warmup and sampling iterations per
 #     chain (default 1000 and 500).
@@ -26,15 +32,15 @@
 # Run from the package root after data-raw/ebola-data.R:
 #   Rscript data-raw/ebola-benchmark.R
 # Writes data-raw/cache/bench-sample.rds, bench-chronodist.rds,
-# bench-chronofix.rds and, when both fits exist, bench-ess.csv, the ESS per
-# second of each.
+# bench-chronodist-curve.rds, bench-chronofix.rds and, when the chronodist
+# and chronofix fits exist, bench-ess.csv, the ESS per second of each.
 
 source(file.path("data-raw", "ebola-model.R"))
 
-n <- env_int("CD_N", 500L)
-which <- Sys.getenv("CD_WHICH", "both")
+n <- env_int("CD_N", 2000L)
+which <- Sys.getenv("CD_WHICH", "all")
 chains <- env_int("CD_CHAINS", 4L)
-max_delay <- env_int("CD_MAXDELAY", 60L)
+max_delay <- env_int("CD_MAXDELAY", 200L)
 warmup <- env_int("CD_WARMUP", 1000L)
 draws <- env_int("CD_SAMPLING", 500L)
 steps <- env_int("CF_STEPS", 6000L)
@@ -45,11 +51,14 @@ seed <- 20161208
 
 ebola <- sample_cases(readRDS(file.path(cache, "ebola-linelist.rds")), n)
 saveRDS(ebola, file.path(cache, "bench-sample.rds"))
-suffix <- if (max_delay == 60L) "" else paste0("-D", max_delay)
+suffix <- if (max_delay == 200L) "" else paste0("-D", max_delay)
 cd_file <- file.path(cache, paste0("bench-chronodist", suffix, tag, ".rds"))
 cf_file <- file.path(cache, paste0("bench-chronofix", tag, ".rds"))
+curve_file <- file.path(
+  cache, paste0("bench-chronodist-curve", suffix, tag, ".rds")
+)
 
-if (which %in% c("both", "chronodist")) {
+if (which %in% c("all", "chronodist")) {
   data <- as_epidist_chronodist_model(
     ebola, cd_delays(),
     pathway = "pathway", max_delay = max_delay,
@@ -63,7 +72,21 @@ if (which %in% c("both", "chronodist")) {
   ), " seconds")
 }
 
-if (which %in% c("both", "chronofix")) {
+if (which %in% c("all", "curve")) {
+  data <- as_epidist_chronodist_model(
+    ebola, cd_delays(),
+    pathway = "pathway", max_delay = max_delay,
+    id = "row_id", primary = "curve"
+  )
+  fit <- cd_fit_timed(data, chains, warmup = warmup, sampling = draws, seed)
+  saveRDS(fit, curve_file)
+  message("chronodist with a root curve: ", paste(
+    names(attr(fit, "cd_time")), round(attr(fit, "cd_time")),
+    collapse = ", "
+  ), " seconds")
+}
+
+if (which %in% c("all", "chronofix")) {
   samples <- cf_fit_timed(
     ebola, steps,
     burnin = burnin, thin = thin, chains = chains, seed = seed
