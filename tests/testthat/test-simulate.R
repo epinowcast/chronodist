@@ -49,3 +49,86 @@ test_that("simulate_chronodist() keeps only those entered by obs_time", {
     "entry"
   )
 })
+
+# Chi-squared test of simulated daily delays against the double censored,
+# truncated pmf the likelihood uses.
+expect_delays_match_dpcens <- function(delay, pdist, args, D, growth) {
+  pcens_args <- c(
+    list(
+      x = 0:(D - 1), pdist = pdist, pwindow = 1, swindow = 1, L = 0, D = D
+    ),
+    args
+  )
+  if (growth != 0) {
+    pcens_args$dprimary <- primarycensored::dexpgrowth
+    pcens_args$primary_args <- list(r = growth)
+  }
+  pmf <- do.call(primarycensored::dpcens, pcens_args)
+  counts <- tabulate(delay + 1, nbins = D)
+  expect_identical(sum(counts), length(delay))
+  test <- suppressWarnings(stats::chisq.test(counts, p = pmf / sum(pmf)))
+  expect_gt(test$p.value, 0.001)
+  return(invisible(test))
+}
+
+test_that("simulated delays match primarycensored's pmf", {
+  set.seed(58)
+  delays <- chronodist_delays(
+    c("onset", "hosp"), c("hosp", "death"),
+    family = c("gamma", "lognormal")
+  )
+  start <- as.Date("2025-01-01")
+  end <- as.Date("2025-03-01")
+  mean <- c(5, 4)
+  sd <- c(3, 3)
+  sdlog <- sqrt(log(1 + (sd[2] / mean[2])^2))
+  for (growth in c(0, 0.2)) {
+    sim <- simulate_chronodist(
+      20000, delays,
+      mean = mean, sd = sd, start = start, end = end, growth = growth,
+      prop_missing = 0, prob_error = 0, obs_time = end + 200,
+      max_delay = 12
+    )
+    tr <- sim$true
+    expect_delays_match_dpcens(
+      as.numeric(tr$hosp - tr$onset), stats::pgamma,
+      list(shape = (mean[1] / sd[1])^2, rate = mean[1] / sd[1]^2),
+      D = 12, growth = growth
+    )
+    expect_delays_match_dpcens(
+      as.numeric(tr$death - tr$hosp), stats::plnorm,
+      list(meanlog = log(mean[2]) - sdlog^2 / 2, sdlog = sdlog),
+      D = 12, growth = growth
+    )
+  }
+})
+
+test_that("weibull and exponential delays match primarycensored's pmf", {
+  set.seed(7)
+  shape <- 1.5
+  scale <- 5 / gamma(1 + 1 / shape)
+  sd <- scale * sqrt(gamma(1 + 2 / shape) - gamma(1 + 1 / shape)^2)
+  expect_delays_match_dpcens(
+    .rdelay(20000, "weibull", 5, sd, max_delay = 15),
+    stats::pweibull, list(shape = shape, scale = scale),
+    D = 15, growth = 0
+  )
+  expect_delays_match_dpcens(
+    .rdelay(20000, "exponential", 3, 3, max_delay = 15, growth = 0.1),
+    stats::pexp, list(rate = 1 / 3),
+    D = 15, growth = 0.1
+  )
+  expect_error(.rdelay(10, "gengamma", 3, 2), "does not simulate")
+})
+
+test_that("simulate_chronodist() can leave delays untruncated", {
+  set.seed(1)
+  delays <- chronodist_delays("onset", "report")
+  sim <- simulate_chronodist(
+    2000, delays,
+    mean = 10, sd = 8,
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
+    prop_missing = 0, prob_error = 0, max_delay = Inf
+  )
+  expect_gt(max(as.numeric(sim$true$report - sim$true$onset)), 30)
+})

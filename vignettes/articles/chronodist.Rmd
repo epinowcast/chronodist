@@ -96,7 +96,7 @@ sim <- simulate_chronodist(
   mean = truth$mean, sd = truth$sd,
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   growth = 0.02, prop_missing = 0.2, prob_error = 0.05,
-  obs_time = as.Date("2025-03-01")
+  obs_time = as.Date("2025-03-01"), max_delay = 25
 )
 head(sim$observed)
 ```

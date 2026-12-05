@@ -2,9 +2,9 @@
 % Please edit documentation in R/simulate.R
 \name{.rdelay}
 \alias{.rdelay}
-\title{Draw continuous delays from a mean and standard deviation}
+\title{Draw daily delays from a mean and standard deviation}
 \usage{
-.rdelay(n, family, mean, sd)
+.rdelay(n, family, mean, sd, max_delay = Inf, growth = 0)
 }
 \arguments{
 \item{n}{Number of draws.}
@@ -12,11 +12,20 @@
 \item{family}{Delay family.}
 
 \item{mean, sd}{Mean and standard deviation.}
+
+\item{max_delay}{Delays are truncated to \code{0} to \code{max_delay - 1} days.}
+
+\item{growth}{Exponential growth rate of the primary event within its day.}
 }
 \value{
-A numeric vector.
+An integer-valued numeric vector of delays in days.
 }
 \description{
-Draw continuous delays from a mean and standard deviation
+Draws double censored, truncated delays with \code{\link[primarycensored:rpcens]{primarycensored::rpcens()}},
+matching the daily pmf the likelihood builds with
+\code{\link[primarycensored:dpcens]{primarycensored::dpcens()}}: a primary event window and a secondary event
+window of one day, and truncation at \code{max_delay}. The primary event is
+uniform within its day, or follows \code{\link[primarycensored:rexpgrowth]{primarycensored::rexpgrowth()}} when
+\code{growth} is not zero.
 }
 \keyword{internal}
