@@ -1,6 +1,6 @@
 Package: chronodist
 Title: Line List Date Correction and Delay Estimation with 'epidist'
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R:
     person("Sam", "Abbott", , "contact@samabbott.co.uk",
            role = c("aut", "cre", "cph"),
@@ -52,8 +52,6 @@ Suggests:
     tidyr
 VignetteBuilder:
     knitr
-Remotes:
-    epic-ic/chronofix
 Additional_repositories:
     https://stan-dev.r-universe.dev
 Config/Needs/website:

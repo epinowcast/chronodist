@@ -8,7 +8,7 @@ message: 'To cite package "chronodist" in publications use:'
 type: software
 license: MIT
 title: 'chronodist: Line List Date Correction and Delay Estimation with ''epidist'''
-version: 0.0.0.9000
+version: 0.1.0
 abstract: Estimates delay distributions between several events in an epidemiological
   line list while allowing for recorded dates that are wrong and dates that are missing.
   It follows the model of 'chronofix' (Knock and Nash) <https://github.com/epic-ic/chronofix>,

@@ -24,14 +24,3 @@ This is a new submission.
 'cmdstanr' is suggested for an optional backend and is only used by tests that are skipped on CRAN.
 
 The examples that fit a model are wrapped in `\dontrun{}` because they compile a Stan model.
-
-## Before submitting
-
-These items still block a submission and are not yet resolved.
-
-- 'chronodist' needs an 'epidist' release with epinowcast/epidist#826 and epinowcast/epidist#827.
-  Raise the 'epidist' lower bound in Imports to that release.
-- Remove the `Remotes` field, which CRAN does not accept.
-  'chronofix' is not a dependency of the package code.
-  It is only listed for building the website articles.
-- Set a release version; the development version `0.0.0.9000` is flagged.
