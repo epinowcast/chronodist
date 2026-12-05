@@ -101,7 +101,7 @@ test_that(".cd_row_draws() gives long draws of every date of every row", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 4))
   idx <- .cd_draw_index(1:4, nchains = 2, niterations = 2)
-  set.seed(1)
+  withr::local_seed(1)
   out <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_draws(s, idx))
   })
@@ -124,11 +124,11 @@ test_that(".cd_row_summary() summarises the same samples as the draws", {
   idx <- .cd_draw_index(1:50, nchains = 1, niterations = 50)
   tobs <- as.numeric(data$.obs_time)[1]
   expect_length(unique(data$.obs_time), 1L)
-  set.seed(3)
+  withr::local_seed(3)
   summ <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_summary(s, real_time = TRUE))
   })
-  set.seed(3)
+  withr::local_seed(3)
   draws <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_draws(s, idx))
   })
@@ -221,9 +221,9 @@ mock_linelist <- function(data, n, seed) {
       return(list(prep = mock_prep(data, toy_dpars(n = n)), index = idx))
     }
   )
-  set.seed(seed)
+  withr::local_seed(seed)
   imp <- chronodist_linelist(NULL, data, m = n)
-  set.seed(seed)
+  withr::local_seed(seed)
   draws <- chronodist_date_draws(NULL, data, ndraws = n)
   return(list(imp = imp, draws = draws))
 }

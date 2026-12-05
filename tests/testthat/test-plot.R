@@ -1,7 +1,7 @@
 skip_if_not_installed("ggplot2")
 
 mock_delay_draws <- function(n = 20) {
-  set.seed(1)
+  withr::local_seed(1)
   out <- data.frame(
     .row = 1L, .chain = 1L, .iteration = seq_len(n), .draw = seq_len(n),
     delay = rep(c("onset to report", "onset to hosp"), each = n),
@@ -17,7 +17,7 @@ mock_delay_draws <- function(n = 20) {
 }
 
 mock_prob_draws <- function(n = 50) {
-  set.seed(2)
+  withr::local_seed(2)
   return(data.frame(
     .row = 1L, .chain = 1L, .iteration = seq_len(n), .draw = seq_len(n),
     perror = stats::runif(n, 0, 0.1), pmiss = stats::runif(n, 0.1, 0.3)

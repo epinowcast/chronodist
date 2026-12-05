@@ -2,7 +2,7 @@ test_that("the R likelihood with a root curve matches brute force", {
   toy <- toy_structure()
   D <- 5L
   nerr <- 20L
-  set.seed(34)
+  withr::local_seed(34)
   # The window starts 6 days before the anchor, so the grid runs past its
   # start and the root gets no mass there.
   tref <- -6L
@@ -161,7 +161,7 @@ test_that("log_lik reads the smooth root curve from the window rows", {
   form <- epidist::epidist_formula(data, fam, mu ~ 1)
   tdata <- epidist::epidist_transform_data_model(data, fam, form)
   W <- attr(data, "cd_W")
-  set.seed(4)
+  withr::local_seed(4)
   lq <- toy_lroot(W, n = 2)
   prep <- mock_prep(tdata, toy_dpars())
   prep$dpars$lroot <- cbind(matrix(0, 2, nrow(tdata) - W), lq + 3)
