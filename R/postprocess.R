@@ -86,9 +86,7 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 
 #' Add delay summaries with `epidist`
 #'
-#' Uses [epidist::add_summaries()]. It has no closed form for the
-#' exponential, so an exponential delay is summarised as a gamma with shape
-#' one, which is the same distribution.
+#' Uses [epidist::add_summaries()].
 #' @param draws Draws of one delay with its parameters as columns.
 #' @param family The delay's family.
 #' @param probs Optional quantiles.
@@ -96,17 +94,9 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 #'   frame.
 #' @keywords internal
 .cd_add_summaries <- function(draws, family, probs = NULL) {
-  if (identical(.cd_family_name(family), "exponential")) {
-    draws$shape <- 1
-    out <- epidist::add_summaries(
-      draws,
-      family = brms::brmsfamily("gamma", link = "log"), probs = probs
-    )
-    out$shape <- NULL
-  } else {
-    out <- epidist::add_summaries(draws, family = family, probs = probs)
-  }
-  out <- as.data.frame(out)
+  out <- as.data.frame(
+    epidist::add_summaries(draws, family = family, probs = probs)
+  )
   attr(out, "epidist_family") <- NULL
   attr(out, "epidist_vars") <- NULL
   return(out)

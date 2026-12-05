@@ -15,8 +15,6 @@
 An \code{epidist_delay_draws} object.
 }
 \description{
-Uses \code{\link[epidist:add_summaries]{epidist::add_summaries()}}, which records the family. An
-exponential delay becomes a gamma with shape one, which \code{epidist} has a
-closed form for.
+Uses \code{\link[epidist:add_summaries]{epidist::add_summaries()}}, which records the family.
 }
 \keyword{internal}

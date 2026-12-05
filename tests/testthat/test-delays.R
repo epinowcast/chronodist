@@ -89,17 +89,11 @@ test_that("as_chronodist_delays() shares delays across chronofix groups", {
   expect_identical(d$dist, c("gamma", "lognormal", "gamma"))
 })
 
-test_that("gengamma delays can be post-processed", {
+test_that("gengamma delays give the primarycensored pmf", {
   skip_if_not_installed("flexsurv")
-  fam <- .cd_r_family("gengamma")
   mu <- 1.2
   sigma <- 0.6
   Q <- 0.8
-  dens <- function(x) flexsurv::dgengamma(x, mu = mu, sigma = sigma, Q = Q)
-  m1 <- stats::integrate(function(x) x * dens(x), 0, Inf)$value
-  m2 <- stats::integrate(function(x) x^2 * dens(x), 0, Inf)$value
-  expect_equal(fam$mean(mu, sigma, Q), m1, tolerance = 1e-6)
-  expect_equal(fam$sd(mu, sigma, Q), sqrt(m2 - m1^2), tolerance = 1e-6)
   D <- 12L
   pmf <- .cd_pmf("gengamma", list(mu, sigma, Q), D)
   ref <- primarycensored::dpcens(
@@ -108,4 +102,46 @@ test_that("gengamma delays can be post-processed", {
     mu = mu, sigma = sigma, Q = Q
   )
   expect_equal(as.numeric(pmf), ref, tolerance = 1e-6)
+})
+
+test_that("delay families take their R functions from primarycensored", {
+  expect_identical(.cd_dist_fn("lognormal"), stats::plnorm)
+  expect_identical(.cd_dist_fn("gamma", "d"), stats::dgamma)
+  expect_identical(.cd_dist_fn("weibull", "r"), stats::rweibull)
+  expect_identical(.cd_dist_fn("exponential", "q"), stats::qexp)
+  skip_if_not_installed("flexsurv")
+  expect_identical(.cd_dist_fn("gengamma"), flexsurv::pgengamma)
+})
+
+test_that("brms parameters map to native ones and back from moments", {
+  expect_identical(
+    .cd_native("lognormal", list(1.5, 0.4)),
+    list(meanlog = 1.5, sdlog = 0.4)
+  )
+  expect_identical(
+    .cd_native("gamma", list(4, 2)),
+    list(shape = 2, rate = 0.5)
+  )
+  expect_identical(.cd_native("exponential", list(4)), list(rate = 0.25))
+  expect_error(.cd_native("beta", list(1, 1)), "not yet available")
+  # The inverse gives back the mean and sd
+  moments <- list(
+    lognormal = function(a) {
+      m <- exp(a$meanlog + a$sdlog^2 / 2)
+      return(c(m, m * sqrt(exp(a$sdlog^2) - 1)))
+    },
+    gamma = function(a) {
+      return(c(a$shape / a$rate, sqrt(a$shape) / a$rate))
+    },
+    weibull = function(a) {
+      g1 <- gamma(1 + 1 / a$shape)
+      return(a$scale * c(g1, sqrt(gamma(1 + 2 / a$shape) - g1^2)))
+    }
+  )
+  for (family in names(moments)) {
+    args <- .cd_native(family, .cd_from_moments(family, 6, 3))
+    expect_equal(moments[[family]](args), c(6, 3), tolerance = 1e-4)
+  }
+  expect_identical(.cd_from_moments("exponential", 6, 6), list(mu = 6))
+  expect_null(.cd_from_moments("gengamma", 6, 3))
 })

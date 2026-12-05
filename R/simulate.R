@@ -186,37 +186,21 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
 }
 
 #' A delay's random generator and native parameters from its mean and sd
+#'
 #' @param family Delay family.
 #' @param mean,sd Mean and standard deviation.
 #' @return A list with `rdist`, a random generator, and `args`, its
 #'   parameters.
 #' @keywords internal
 .cd_sim_dist <- function(family, mean, sd) {
-  return(switch(family,
-    lognormal = {
-      s <- sqrt(log(1 + (sd / mean)^2))
-      list(
-        rdist = stats::rlnorm,
-        args = list(meanlog = log(mean) - s^2 / 2, sdlog = s)
-      )
-    },
-    gamma = list(
-      rdist = stats::rgamma,
-      args = list(shape = (mean / sd)^2, rate = mean / sd^2)
-    ),
-    exponential = list(rdist = stats::rexp, args = list(rate = 1 / mean)),
-    weibull = {
-      cv <- sd / mean
-      shape <- stats::uniroot(function(k) {
-        return(sqrt(gamma(1 + 2 / k) / gamma(1 + 1 / k)^2 - 1) - cv)
-      }, c(0.1, 50))$root
-      list(
-        rdist = stats::rweibull,
-        args = list(shape = shape, scale = mean / gamma(1 + 1 / shape))
-      )
-    },
+  dpars <- .cd_from_moments(family, mean, sd)
+  if (is.null(dpars)) {
     cli::cli_abort(
       "{.fn simulate_chronodist} does not simulate {.val {family}} delays."
     )
+  }
+  return(list(
+    rdist = .cd_dist_fn(family, "r"),
+    args = .cd_native(family, dpars)
   ))
 }

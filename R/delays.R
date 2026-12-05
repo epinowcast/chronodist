@@ -148,8 +148,7 @@ as_chronodist_delays <- function(delay_map) {
   if (!is.null(family$param)) {
     return(family)
   }
-  stub <- structure(list(), class = "chronodist_family_stub")
-  fam <- epidist::epidist_family(stub, family)
+  fam <- epidist::epidist_family(NULL, family)
   name <- .cd_family_name(fam)
   id <- tryCatch(
     primarycensored::pcd_stan_dist_id(name),
@@ -164,12 +163,6 @@ as_chronodist_delays <- function(delay_map) {
   }
   fam$pcd_id <- id
   return(fam)
-}
-
-#' @method assert_epidist chronodist_family_stub
-#' @export
-assert_epidist.chronodist_family_stub <- function(data, ...) {
-  return(invisible(NULL))
 }
 
 #' Name of a delay family
@@ -228,120 +221,85 @@ assert_epidist.chronodist_family_stub <- function(data, ...) {
   return(Reduce(`+`, out))
 }
 
-#' R functions for a delay family
+#' R distribution function of a delay family
 #'
-#' Maps a family's `brms` parameters to the native parameters of its R
-#' distribution function, for post-processing.
-#' @param name Family name.
-#' @return A list with `pdist`, `ddist`, `native` (a function of the
-#'   parameters in family order), `mean` and `sd`.
+#' Takes the distribution function from `primarycensored` with
+#' [primarycensored::pcd_dist_name()]. `primarycensored` has no R function
+#' for the generalised gamma, so it comes from `flexsurv`, in the Prentice
+#' form [epidist::gengamma()] uses.
+#' @param family Family name.
+#' @param type One of `"p"`, `"d"`, `"q"` or `"r"`.
+#' @return A function.
 #' @keywords internal
-.cd_r_family <- function(name) {
-  return(switch(name,
-    lognormal = list(
-      pdist = stats::plnorm,
-      ddist = stats::dlnorm,
-      native = function(mu, sigma) {
-        return(list(meanlog = mu, sdlog = sigma))
-      },
-      mean = function(mu, sigma) {
-        return(exp(mu + sigma^2 / 2))
-      },
-      sd = function(mu, sigma) {
-        return(sqrt((exp(sigma^2) - 1) * exp(2 * mu + sigma^2)))
-      }
-    ),
-    gamma = list(
-      pdist = stats::pgamma,
-      ddist = stats::dgamma,
-      native = function(mu, shape) {
-        return(list(shape = shape, rate = shape / mu))
-      },
-      mean = function(mu, shape) {
-        return(mu)
-      },
-      sd = function(mu, shape) {
-        return(mu / sqrt(shape))
-      }
-    ),
-    weibull = list(
-      pdist = stats::pweibull,
-      ddist = stats::dweibull,
-      native = function(mu, shape) {
-        return(list(shape = shape, scale = mu / gamma(1 + 1 / shape)))
-      },
-      mean = function(mu, shape) {
-        return(mu)
-      },
-      sd = function(mu, shape) {
-        return(mu / gamma(1 + 1 / shape) *
-          sqrt(gamma(1 + 2 / shape) - gamma(1 + 1 / shape)^2))
-      }
-    ),
-    exponential = list(
-      pdist = stats::pexp,
-      ddist = stats::dexp,
-      native = function(mu) {
-        return(list(rate = 1 / mu))
-      },
-      mean = function(mu) {
-        return(mu)
-      },
-      sd = function(mu) {
-        return(mu)
-      }
-    ),
-    gengamma = {
-      if (!requireNamespace("flexsurv", quietly = TRUE)) {
-        cli::cli_abort(
-          "The {.pkg flexsurv} package is needed for gengamma delays."
-        )
-      }
-      list(
-        pdist = flexsurv::pgengamma.orig,
-        ddist = flexsurv::dgengamma.orig,
-        native = .gengamma_stacy,
-        mean = function(mu, sigma, Q) {
-          p <- .gengamma_stacy(mu, sigma, Q)
-          return(p$scale * .gengamma_moment(p, 1))
-        },
-        sd = function(mu, sigma, Q) {
-          p <- .gengamma_stacy(mu, sigma, Q)
-          g1 <- .gengamma_moment(p, 1)
-          return(p$scale * sqrt(.gengamma_moment(p, 2) - g1^2))
-        }
+.cd_dist_fn <- function(family, type = "p") {
+  if (identical(family, "gengamma")) {
+    if (!requireNamespace("flexsurv", quietly = TRUE)) {
+      cli::cli_abort(
+        "The {.pkg flexsurv} package is needed for gengamma delays."
       )
+    }
+    return(getExportedValue("flexsurv", paste0(type, "gengamma")))
+  }
+  pdist <- primarycensored::pcd_dist_name(family)
+  return(getExportedValue("stats", sub("^p", type, pdist)))
+}
+
+#' Native parameters of a delay family from its `brms` parameters
+#'
+#' Maps the parameters `brms` and `epidist` use, in family order, to the
+#' arguments of the family's R distribution functions.
+#' @param family Family name.
+#' @param dpars A list of the family's parameters, in family order.
+#' @return A named list of arguments.
+#' @keywords internal
+.cd_native <- function(family, dpars) {
+  native <- switch(family,
+    lognormal = function(mu, sigma) {
+      return(list(meanlog = mu, sdlog = sigma))
+    },
+    gamma = function(mu, shape) {
+      return(list(shape = shape, rate = shape / mu))
+    },
+    weibull = function(mu, shape) {
+      return(list(shape = shape, scale = mu / gamma(1 + 1 / shape)))
+    },
+    exponential = function(mu) {
+      return(list(rate = 1 / mu))
+    },
+    gengamma = function(mu, sigma, Q) {
+      return(list(mu = mu, sigma = sigma, Q = Q))
     },
     cli::cli_abort(c(
-      "Post-processing is not yet available for {.val {name}} delays.",
+      "Post-processing is not yet available for {.val {family}} delays.",
       i = "Fitting works; summarise the posterior draws directly."
     ))
-  ))
+  )
+  return(do.call(native, unname(dpars)))
 }
 
-#' Generalised gamma parameters in the Stacy form
-#'
-#' [epidist::gengamma()] uses the Prentice form of `flexsurv::dgengamma()`.
-#' `primarycensored` and `flexsurv::pgengamma.orig()` use the Stacy form,
-#' which needs `Q > 0`.
-#' @param mu,sigma,Q Prentice parameters.
-#' @return A list with `shape`, `scale` and `k`.
+#' `brms` parameters of a delay family from its mean and sd
+#' @param family Family name.
+#' @param mean,sd Mean and standard deviation.
+#' @return A named list of the family's parameters, or `NULL` for a family
+#'   with no inverse.
 #' @keywords internal
-.gengamma_stacy <- function(mu, sigma, Q) {
-  return(list(
-    shape = Q / sigma,
-    scale = exp(mu + 2 * sigma * log(Q) / Q),
-    k = 1 / Q^2
+.cd_from_moments <- function(family, mean, sd) {
+  return(switch(family,
+    lognormal = {
+      log_sd <- sqrt(log(1 + (sd / mean)^2))
+      list(mu = log(mean) - log_sd^2 / 2, sigma = log_sd)
+    },
+    gamma = list(mu = mean, shape = (mean / sd)^2),
+    weibull = {
+      cv <- sd / mean
+      shape <- stats::uniroot(function(k) {
+        return(sqrt(gamma(1 + 2 / k) / gamma(1 + 1 / k)^2 - 1) - cv)
+      }, c(0.1, 50))$root
+      list(mu = mean, shape = shape)
+    },
+    exponential = list(mu = mean),
+    NULL
   ))
-}
-
-#' Scaled raw moment of the Stacy generalised gamma
-#' @param p Stacy parameters from [.gengamma_stacy()].
-#' @param r Order of the moment.
-#' @return `E[T^r] / scale^r`.
-#' @keywords internal
-.gengamma_moment <- function(p, r) {
-  return(exp(lgamma(p$k + r / p$shape) - lgamma(p$k)))
 }
 
 #' Tree structure of each pathway

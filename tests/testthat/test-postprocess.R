@@ -195,12 +195,8 @@ test_that(".cd_delay_draws() summarises exponential and gengamma delays", {
   expect_equal(ex$q50, rep(3 * log(2), 2), tolerance = 1e-10)
   expect_true(all(is.na(ex$shape)))
   gg <- out[out$delay == "hosp to death", ]
-  stacy <- .gengamma_stacy(1.5, 0.4, 0.8)
   dens <- function(x) {
-    return(flexsurv::dgengamma.orig(
-      x,
-      shape = stacy$shape, scale = stacy$scale, k = stacy$k
-    ))
+    return(flexsurv::dgengamma(x, mu = 1.5, sigma = 0.4, Q = 0.8))
   }
   m1 <- stats::integrate(function(x) x * dens(x), 0, Inf)$value
   m2 <- stats::integrate(function(x) x^2 * dens(x), 0, Inf)$value

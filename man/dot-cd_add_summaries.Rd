@@ -18,8 +18,6 @@
 frame.
 }
 \description{
-Uses \code{\link[epidist:add_summaries]{epidist::add_summaries()}}. It has no closed form for the
-exponential, so an exponential delay is summarised as a gamma with shape
-one, which is the same distribution.
+Uses \code{\link[epidist:add_summaries]{epidist::add_summaries()}}.
 }
 \keyword{internal}
