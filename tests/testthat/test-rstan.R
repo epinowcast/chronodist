@@ -58,7 +58,9 @@ test_that("a fit with the default rstan backend runs", {
   cfit <- suppressWarnings(suppressMessages(epidist::epidist(
     data,
     family = brms::lognormal(), backend = "cmdstanr", chains = 1,
-    iter = 200, refresh = 0, seed = 1, rename = FALSE
+    iter = 200, refresh = 0, seed = 1, rename = FALSE,
+    # Keep the smooth's raw coefficients, which brms drops by default.
+    save_pars = brms::save_pars(all = TRUE)
   )))
   # rstan's log density at cmdstanr's draws matches cmdstanr's `lp__`.
   lp <- rstan::extract(cfit$fit, pars = "lp__", permuted = FALSE)[, 1, 1]
