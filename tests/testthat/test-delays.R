@@ -40,7 +40,10 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  d <- as_epidist_chronodist_model(ll, toy$delays, max_delay = 10)
+  d <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-10"), max_delay = 10
+  )
   spec <- .cd_dpar_spec(d)
   expect_identical(
     spec$dpars,
@@ -48,7 +51,7 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
   )
   d2 <- as_epidist_chronodist_model(
     ll, toy$delays,
-    max_delay = 10, type = "retrospective", primary = "expgrowth"
+    max_delay = 10, primary = "expgrowth"
   )
   spec2 <- .cd_dpar_spec(d2)
   expect_false("pmiss" %in% spec2$dpars)

@@ -97,7 +97,7 @@ Cases with the same date pattern then share one likelihood evaluation.
 Other differences are smaller.
 
 - `chronodist` uses the double censored daily delay distributions of [primarycensored](https://primarycensored.epinowcast.org/), truncated at `r meta$max_delay` days. `chronofix` uses continuous delays with no upper limit.
-- The comparison fits are retrospective (`type = "retrospective"`), as in `chronofix`. Unrecorded dates are treated as missing at random.
+- The comparison fits are retrospective (no `obs_time`), as in `chronofix`. Unrecorded dates are treated as missing at random.
 - chronofix-analysis puts gamma priors on each delay's mean and shape. `chronodist` uses normal priors on the log mean (`normal(2, 1)`) and log shape (`normal(1, 1)`). The `epidist` [FAQ](https://epidist.epinowcast.org/articles/faq.html) discusses prior choice.
 
 # Delay estimates
@@ -295,7 +295,7 @@ During an outbreak some events have not happened yet when the line list is extra
 A fit that treats these unrecorded dates as missing at random sees only the delays that have already ended, so it estimates them too short.
 This is *right truncation*: the observed delays are cut off at the time the data were extracted.
 The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html) explains it for a single delay.
-With `type = "real_time"` `chronodist` treats an unrecorded date as either missing or not yet happened, for every delay at once.
+Given `obs_time`, `chronodist` treats an unrecorded date as either missing or not yet happened, for every delay at once.
 
 Here the line list is cut at `r format(meta$trunc, "%d %B %Y")`, near the peak of onsets in these data.
 Cases with no date by then are dropped and later dates are removed.
