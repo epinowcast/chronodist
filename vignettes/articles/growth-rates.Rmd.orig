@@ -22,6 +22,11 @@ This article simulates line lists with growing, flat and declining incidence and
 For the model, see the [model vignette](model.html).
 For a fit to real data, see the [Ebola article](ebola.html).
 
+::: {.alert .alert-info}
+This article is precompiled.
+Its fits are run by a GitHub Actions workflow rather than when the website is built.
+:::
+
 It uses `chronodist`, `chronofix` (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `ggplot2` and `tidybayes`.
 
 ```{r packages}

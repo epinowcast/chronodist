@@ -19,6 +19,11 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 It compares three fits: `chronodist` with its defaults, `chronodist` set up like `chronofix`, and `chronofix` itself.
 For how the models differ, see the [comparison in the model vignette](model.html#chronofix).
 
+::: {.alert .alert-info}
+This article is precompiled.
+Its fits are run by a GitHub Actions workflow rather than when the website is built.
+:::
+
 It uses `chronodist`, `chronofix` (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `ggplot2` and `tidybayes`.
 
 ```{r packages}
@@ -414,15 +419,18 @@ The two `chronodist` fits to 500 cases had a largest R-hat of `r round(max(conv[
 # Delays over time and by country
 
 Any delay parameter takes a `brms` formula.
-Here the log mean of onset to hospitalisation has a smooth over the week of each case's first recorded date and an effect for each country, as in the `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html).
+Here the log mean of onset to hospitalisation has a smooth over time and an effect for each country, as in the `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html).
+Time is the two-month period of each case's first recorded date.
+Each distinct value of a covariate adds a set of delay distributions to compute, so coarse periods keep the fit fast.
 
 ```{r covariates, cache = TRUE}
 recorded <- do.call(pmin, c(cases[events], na.rm = TRUE))
-cases$week <- as.numeric(recorded - min(recorded)) %/% 7
+# Two-month periods keep the number of delay strata small.
+cases$period <- as.numeric(recorded - min(recorded)) %/% 56
 cases$country <- factor(cases$country)
 cov_formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
-  muhosp ~ 0 + outcome + country + s(week, k = 5), shapehosp ~ 0 + outcome,
+  muhosp ~ 0 + outcome + country + s(period, k = 4), shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
   mudeath ~ 1, shapedeath ~ 1,
   perror ~ 1
@@ -446,23 +454,23 @@ cov_fit <- epidist::epidist(
 ```
 
 ```{r covariates-plot, fig.height = 3.5}
-weeks <- seq(0, max(cases$week))
+periods <- seq(0, max(cases$period))
 nd <- cov_data[rep(
   match("hospitalised-alive", cov_data$pathway),
-  length(weeks) * 3
+  length(periods) * 3
 ), ]
-nd$week <- rep(weeks, 3)
+nd$period <- rep(periods, 3)
 nd$country <- factor(
-  rep(levels(cases$country), each = length(weeks)), levels(cases$country)
+  rep(levels(cases$country), each = length(periods)), levels(cases$country)
 )
 dd <- chronodist_delay_draws(cov_fit, newdata = nd, ndraws = 200)
 dd <- dd[dd$delay == "onset to hospitalisation", ]
-dd$date <- min(recorded) + 7 * nd$week[dd$.row]
+dd$date <- min(recorded) + 56 * nd$period[dd$.row]
 dd$country <- nd$country[dd$.row]
 ggplot(dd, aes(x = date, y = mean, fill = country, colour = country)) +
   stat_lineribbon(.width = 0.9, alpha = 0.3) +
   labs(
-    x = "Week of first recorded date",
+    x = "Start of two-month period of first recorded date",
     y = "Mean onset to hospitalisation (days)", fill = NULL, colour = NULL
   ) +
   theme_minimal() +
