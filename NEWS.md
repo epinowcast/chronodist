@@ -14,7 +14,7 @@
 - In real time each individual's likelihood is conditioned on at least one recorded date, as individuals with none are dropped.
   This removes a downward bias in `pmiss`, largest on short pathways.
   It combines with entry conditioning, and `posterior_predict()` replicates only individuals with a recorded date.
-  Real-time fits now use the root window from `date_min` to `obs_time` without `entry` or `primary = "expgrowth"` too (#20).
+  Real-time fits now use the root window from `date_min` to `obs_time` without `entry` or `primary = "expgrowth"` too ([#68](https://github.com/seabbs/chronodist/pull/68)).
 - The model vignette separates the model from its computation, relates the likelihood to the `epidist` latent and marginal models, and sets out the strengths and limitations of `chronofix`.
   The README follows the epinowcast structure and no longer prints sampler output ([#62](https://github.com/seabbs/chronodist/pull/62)).
 - `simulate_chronodist()` draws each delay with `primarycensored::rpcens()`, so simulated delays follow the double censored, truncated pmf the likelihood uses.
