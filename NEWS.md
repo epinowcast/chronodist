@@ -1,30 +1,15 @@
 # chronodist 0.0.0.9000
 
-- This is the first version of `chronodist`.
-  It extends the line list date correction model of `chronofix` as an `epidist` model type fitted with `brms`.
-- The latent true dates and error indicators are summed out on a daily grid, so only the model parameters are sampled, with Hamiltonian Monte Carlo.
-- Every delay, the error probability and the missingness probability take a `brms` formula.
-- Unrecorded events can be either missing or not yet happened, which corrects real-time right truncation across every delay.
-- Whether `obs_time` is given now sets the observation model, in place of `type`.
-  With it unrecorded events may not have happened yet, and without it they are missing at random ([#70](https://github.com/seabbs/chronodist/issues/70)).
-- Delays can follow any family `epidist` and `primarycensored` support.
-- For pathways of depth one or two in which every event below the root has at most one child, the likelihood is summed in closed form from tables built once per stratum rather than on a daily grid.
-  On 500 Ebola cases with a maximum delay of 60 days this cuts the time per gradient from 35 ms to 2.5 ms.
-  It also makes the Stan likelihood agree with the R reference in retrospective fits and when the observation time is past the end of the grid.
-  Other trees still use the grid ([#64](https://github.com/seabbs/chronodist/pull/64)).
-- The likelihood builds each stratum's delays only for the pathways its rows follow, and its per-row code no longer allocates and size-checks whole arrays.
-  On the same cases this cuts the time per gradient from 2.5 ms to 1.3 ms.
-  One chain each of 1000 warm-up and 1000 sampling iterations gives about 100 times the bulk ESS per second of `chronofix`.
-  `data-raw/ebola-benchmark.R` now writes that comparison, and `options(chronodist.profile = TRUE)` adds Stan `profile()` blocks to the likelihood ([#74](https://github.com/seabbs/chronodist/pull/74)).
-- Delay pmfs are built from the `primarycensored` log CDFs with guards in the upper tail, so a model with long delays no longer fails at initialisation with a NaN log density when using `primarycensored` 1.6.0 (#52).
-- In real time each individual's likelihood is conditioned on at least one recorded date, as individuals with none are dropped.
-  This removes a downward bias in `pmiss`, largest on short pathways.
-  It combines with entry conditioning, and `posterior_predict()` replicates only individuals with a recorded date.
-  Real-time fits now use the root window from `date_min` to `obs_time` without `entry` or `primary = "expgrowth"` too ([#68](https://github.com/seabbs/chronodist/pull/68)).
-- The model vignette separates the model from its computation, relates the likelihood to the `epidist` latent and marginal models, and sets out the strengths and limitations of `chronofix`.
-  The README follows the epinowcast structure and no longer prints sampler output ([#62](https://github.com/seabbs/chronodist/pull/62)).
-- `simulate_chronodist()` draws each delay with `primarycensored::rpcens()`, so simulated delays follow the double censored, truncated pmf the likelihood uses.
-  A new `max_delay` argument (default 30, as in `as_epidist_chronodist_model()`) truncates them (#63).
-- `summarise_draws_by()` summarises all draws as one group when `by` is empty (#21).
-- `chronodist_delay_draws()`, `chronodist_prob_draws()` and the new `chronodist_date_draws()` return draws in the long format of `tidybayes`, with delay summaries from `epidist::add_summaries()` ([#72](https://github.com/seabbs/chronodist/pull/72)).
-- New `plot_chronodist_delays()`, `plot_chronodist_probs()` and `plot_chronodist_dates()` plot the delays, probabilities and corrected dates in the style of `epidist`, and the getting started vignette uses them ([#72](https://github.com/seabbs/chronodist/pull/72)).
+This is the first version of `chronodist`.
+It estimates the delays between events in an outbreak line list while allowing for dates that are wrong, missing or not yet recorded.
+
+`chronodist` follows the model of [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash, and keeps its model of true dates, errors and missing dates.
+Compared with `chronofix` it:
+
+- sums out the true dates rather than sampling them, so fits are much faster and the gap grows with the size of the line list;
+- is an [`epidist`](https://epidist.epinowcast.org/) model type fitted with `brms`, so every delay, the error probability and the missingness probability take a formula;
+- corrects for events that have not happened yet when `obs_time` is given, so it can be used during an outbreak;
+- supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support;
+- returns draws and plots in the style of `epidist` and `tidybayes`.
+
+See the [model vignette](https://samabbott.co.uk/chronodist/articles/model.html) for how the two compare, including the limitations of both.
