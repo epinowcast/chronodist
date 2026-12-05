@@ -432,6 +432,10 @@ imputation and pool the results, for example with Rubin’s rules as in
 - See the [Ebola case
   study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a
   fit to real data alongside `chronofix`.
+- See the [real-time
+  article](https://samabbott.co.uk/chronodist/articles/real-time.html)
+  for the same line list partway through the epidemic, with delays that
+  vary over time and by country.
 
 ## References
 

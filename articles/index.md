@@ -19,5 +19,11 @@
 - [Ebola: comparing chronodist with
   chronofix](https://samabbott.co.uk/chronodist/articles/ebola.md):
 
-  Delay estimates, flagged date errors, run time and a real-time fit on
-  the West African Ebola line list
+  Delay estimates, flagged date errors and speed on the West African
+  Ebola line list
+
+- [Real-time delays: Ebola partway through the
+  epidemic](https://samabbott.co.uk/chronodist/articles/real-time.md):
+
+  Right truncation, and delays that vary over time and by country, on
+  the West African Ebola line list as it stood in September 2014
