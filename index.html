@@ -146,37 +146,37 @@
 <span><span class="op">)</span></span></code></pre></div>
 <p>The fit recovers the delays and the error and missingness probabilities used to simulate the data.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">summarise_draws_by</span>(<span class="fu">chronodist_delay_draws</span>(fit), <span class="at">by =</span> <span class="st">"delay"</span>)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>            delay variable estimate     q2<span class="fl">.5</span>      q50     q97<span class="fl">.5</span></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="dv">1</span>   hosp to death     mean <span class="fl">9.060936</span> <span class="fl">7.867878</span> <span class="fl">8.969043</span> <span class="fl">10.864414</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="dv">2</span>   hosp to death       sd <span class="fl">5.022882</span> <span class="fl">3.560053</span> <span class="fl">4.867012</span>  <span class="fl">7.462530</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="dv">3</span>   onset to hosp     mean <span class="fl">4.530993</span> <span class="fl">4.011228</span> <span class="fl">4.509952</span>  <span class="fl">5.212351</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="dv">4</span>   onset to hosp       sd <span class="fl">2.654807</span> <span class="fl">2.021549</span> <span class="fl">2.597102</span>  <span class="fl">3.554835</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="dv">5</span> onset to report     mean <span class="fl">3.197735</span> <span class="fl">2.773383</span> <span class="fl">3.172839</span>  <span class="fl">3.782372</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="dv">6</span> onset to report       sd <span class="fl">2.528745</span> <span class="fl">1.914565</span> <span class="fl">2.472474</span>  <span class="fl">3.480103</span></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>            delay variable estimate     q2<span class="fl">.5</span>      q50    q97<span class="fl">.5</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="dv">1</span>   hosp to death     mean <span class="fl">8.181029</span> <span class="fl">7.046684</span> <span class="fl">8.118325</span> <span class="fl">9.660543</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="dv">2</span>   hosp to death       sd <span class="fl">3.974163</span> <span class="fl">2.721790</span> <span class="fl">3.845265</span> <span class="fl">5.791188</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="dv">3</span>   onset to hosp     mean <span class="fl">4.069710</span> <span class="fl">3.629867</span> <span class="fl">4.058870</span> <span class="fl">4.626308</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="dv">4</span>   onset to hosp       sd <span class="fl">2.084029</span> <span class="fl">1.541076</span> <span class="fl">2.038566</span> <span class="fl">2.850276</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="dv">5</span> onset to report     mean <span class="fl">2.805187</span> <span class="fl">2.552085</span> <span class="fl">2.791684</span> <span class="fl">3.099065</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="dv">6</span> onset to report       sd <span class="fl">1.762100</span> <span class="fl">1.399928</span> <span class="fl">1.741131</span> <span class="fl">2.189235</span></span>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="fu">summarise_draws_by</span>(</span>
 <span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  <span class="fu">chronodist_prob_draws</span>(fit),</span>
 <span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>  <span class="at">vars =</span> <span class="fu">c</span>(<span class="st">"perror"</span>, <span class="st">"pmiss"</span>), <span class="at">by =</span> <span class="st">".row"</span></span>
 <span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>)[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, ]</span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>  .row variable   estimate       q2<span class="fl">.5</span>        q50      q97<span class="fl">.5</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="dv">1</span>    <span class="dv">1</span>   perror <span class="fl">0.07459754</span> <span class="fl">0.05214885</span> <span class="fl">0.07396039</span> <span class="fl">0.09995613</span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="dv">2</span>    <span class="dv">1</span>    pmiss <span class="fl">0.17867648</span> <span class="fl">0.15107641</span> <span class="fl">0.17861577</span> <span class="fl">0.20632041</span></span></code></pre></div>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>  .row variable   estimate       q2<span class="fl">.5</span>        q50     q97<span class="fl">.5</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="dv">1</span>    <span class="dv">1</span>   perror <span class="fl">0.04523796</span> <span class="fl">0.02686331</span> <span class="fl">0.04462592</span> <span class="fl">0.0654612</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="dv">2</span>    <span class="dv">1</span>    pmiss <span class="fl">0.21631850</span> <span class="fl">0.18494559</span> <span class="fl">0.21624865</span> <span class="fl">0.2483911</span></span></code></pre></div>
 <p><code><a href="reference/chronodist_dates.html">chronodist_dates()</a></code> gives each recorded date’s probability of being wrong, and <code><a href="reference/chronodist_linelist.html">chronodist_linelist()</a></code> turns this into a corrected line list.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>dates <span class="ot">&lt;-</span> <span class="fu">chronodist_dates</span>(fit, data)</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">chronodist_linelist</span>(dates))</span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>   id   pathway      onset   onset_status     report   report_status       hosp</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="dv">1</span>   <span class="dv">1</span> community <span class="dv">2025-02-19</span> Possible error <span class="dv">2025-02-22</span>         Correct       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="dv">3</span>   <span class="dv">2</span>  hospital <span class="dv">2025-02-14</span>        Correct <span class="dv">2025-02-16</span>         Correct <span class="dv">2025-02-16</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="dv">7</span>   <span class="dv">3</span>  hospital <span class="dv">2025-02-04</span>        Correct <span class="dv">2025-02-06</span>         Correct <span class="dv">2025-02-06</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="dv">11</span>  <span class="dv">4</span>  hospital <span class="dv">2025-01-10</span>        Correct <span class="dv">2025-01-14</span>         Correct <span class="dv">2025-01-12</span></span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="dv">15</span>  <span class="dv">5</span> community <span class="dv">2025-01-11</span>        Correct <span class="dv">2025-01-13</span>         Correct       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="dv">17</span>  <span class="dv">6</span>  hospital <span class="dv">2025-01-07</span>        Correct <span class="dv">2025-01-09</span> Imputed missing <span class="dv">2025-01-09</span></span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>   hosp_status      death    death_status</span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="dv">1</span>         <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>            <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="dv">3</span>      Correct <span class="dv">2025-02-24</span> Imputed missing</span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="dv">7</span>      Correct <span class="dv">2025-02-10</span>         Correct</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="dv">11</span>     Correct <span class="dv">2025-01-21</span>         Correct</span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="dv">15</span>        <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>            <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="dv">17</span>     Correct <span class="dv">2025-01-19</span>         Correct</span></code></pre></div>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="dv">1</span>   <span class="dv">1</span> community <span class="dv">2025-02-19</span> Possible error <span class="dv">2025-02-21</span> Imputed missing       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="dv">3</span>   <span class="dv">2</span>  hospital <span class="dv">2025-02-14</span>        Correct <span class="dv">2025-02-16</span> Imputed missing <span class="dv">2025-02-20</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="dv">7</span>   <span class="dv">3</span>  hospital <span class="dv">2025-02-04</span>        Correct <span class="dv">2025-02-08</span>         Correct <span class="dv">2025-02-14</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="dv">11</span>  <span class="dv">4</span>  hospital <span class="dv">2025-01-10</span>        Correct <span class="dv">2025-01-12</span>         Correct <span class="dv">2025-01-14</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="dv">15</span>  <span class="dv">5</span>  hospital <span class="dv">2025-02-22</span>        Correct <span class="dv">2025-02-24</span>         Correct <span class="dv">2025-02-24</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="dv">19</span>  <span class="dv">6</span> community <span class="dv">2025-01-11</span> Possible error <span class="dv">2025-01-13</span> Imputed missing       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>       hosp_status      death        death_status</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="dv">1</span>             <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>                <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="dv">3</span>          Correct <span class="dv">2025-03-01</span>             Correct</span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="dv">7</span>          Correct <span class="dv">2025-02-22</span>             Correct</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="dv">11</span>         Correct <span class="dv">2025-01-19</span>     Imputed missing</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="dv">15</span> Imputed missing <span class="dv">2025-03-01</span> Highly likely error</span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="dv">19</span>            <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>                <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span></code></pre></div>
 <p>The <a href="https://samabbott.co.uk/chronodist/articles/chronodist.html">getting started vignette</a> builds this step by step and checks the flagged dates against the simulated errors.</p>
 </div>
 <div class="section level2">
@@ -294,6 +294,7 @@ Package citation information
 <!-- prettier-ignore-start -->
 <!-- markdownlint-disable -->
 <p>All contributions to this project are gratefully acknowledged using the <a href="https://github.com/ropensci/allcontributors" class="external-link"><code>allcontributors</code> package</a> following the <a href="https://allcontributors.org" class="external-link">allcontributors</a> specification. Contributions of any kind are welcome!</p>
+<p><a href="https://github.com/seabbs/chronodist/commits?author=seabbs" class="external-link">seabbs</a></p>
 <!-- markdownlint-enable -->
 <!-- prettier-ignore-end -->
 <!-- ALL-CONTRIBUTORS-LIST:END -->

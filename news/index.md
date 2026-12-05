@@ -38,3 +38,6 @@
   [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md))
   truncates them
   ([\#63](https://github.com/seabbs/chronodist/issues/63)).
+- [`summarise_draws_by()`](https://samabbott.co.uk/chronodist/reference/summarise_draws_by.md)
+  summarises all draws as one group when `by` is empty
+  ([\#21](https://github.com/seabbs/chronodist/issues/21)).
