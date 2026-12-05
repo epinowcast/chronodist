@@ -54,6 +54,8 @@ Suggests:
     tidybayes,
     tidyr,
     withr
+Remotes:
+    epinowcast/primarycensored
 VignetteBuilder:
     knitr
 Additional_repositories:

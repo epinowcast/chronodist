@@ -315,7 +315,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   kids <- .cd_kids(st)
   sv <- brms::stanvar(
     block = "functions",
-    scode = primarycensored::pcd_load_stan_functions()
+    scode = .cd_pcd_stan_functions()
   ) +
     brms::stanvar(block = "functions", scode = .cd_stan_functions()) +
     brms::stanvar(block = "functions", scode = .cd_stan_lpmf(data)) +
@@ -442,6 +442,16 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     scode = sprintf("array[%s] int %s;", dims, name),
     pll_args = sprintf("data array[%s] int %s", commas, name)
   ))
+}
+
+#' The `primarycensored` Stan functions
+#'
+#' Loaded as Stan code (`cpp = FALSE`), so the model needs no C++ header and
+#' compiles with either `brms` backend.
+#' @return Stan code as a string.
+#' @keywords internal
+.cd_pcd_stan_functions <- function() {
+  return(primarycensored::pcd_load_stan_functions(cpp = FALSE))
 }
 
 #' The generic `chronodist` Stan functions

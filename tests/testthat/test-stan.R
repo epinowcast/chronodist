@@ -12,7 +12,7 @@ stan_fns <- function(data) {
   if (is.null(stan_cache$fns)) {
     code <- paste(
       "functions {",
-      primarycensored::pcd_load_stan_functions(),
+      .cd_pcd_stan_functions(),
       .cd_stan_functions(),
       .cd_stan_lpmf(data),
       "}",
@@ -207,7 +207,7 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   )
   code <- paste(
     "functions {",
-    primarycensored::pcd_load_stan_functions(),
+    .cd_pcd_stan_functions(),
     .cd_stan_functions(),
     .cd_stan_lpmf(data),
     "}",
@@ -527,7 +527,7 @@ ebola_fns <- function() {
     )
     code <- paste(
       "functions {",
-      primarycensored::pcd_load_stan_functions(),
+      .cd_pcd_stan_functions(),
       .cd_stan_functions(),
       .cd_stan_lpmf(one),
       "}",
@@ -733,7 +733,7 @@ ebola_growth_fns <- function() {
     )
     code <- paste(
       "functions {",
-      primarycensored::pcd_load_stan_functions(),
+      .cd_pcd_stan_functions(),
       .cd_stan_functions(),
       .cd_stan_lpmf(one),
       "}",
@@ -1026,7 +1026,7 @@ test_that("the lpmf has profile blocks only when asked and still parses", {
   }
   program <- paste(
     "functions {",
-    primarycensored::pcd_load_stan_functions(),
+    .cd_pcd_stan_functions(),
     .cd_stan_functions(),
     code,
     "}",
@@ -1577,7 +1577,7 @@ test_that("the lpmf with a root curve matches log_lik", {
   ))
   data$n <- c(1, 3, 2)
   code <- paste(
-    "functions {", primarycensored::pcd_load_stan_functions(),
+    "functions {", .cd_pcd_stan_functions(),
     .cd_stan_functions(), .cd_stan_lpmf(data), "}",
     sep = "\n"
   )
