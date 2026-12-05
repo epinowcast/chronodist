@@ -13,7 +13,7 @@ probability, and weighted by how many individuals share them.
 ## Usage
 
 ``` r
-.cd_stan_lpmf(data)
+.cd_stan_lpmf(data, profile = getOption("chronodist.profile", FALSE))
 ```
 
 ## Arguments
@@ -22,6 +22,17 @@ probability, and weighted by how many individuals share them.
 
   An `epidist_chronodist_model`.
 
+- profile:
+
+  Whether to add Stan
+  [`profile()`](https://rdrr.io/r/stats/profile.html) blocks.
+
 ## Value
 
 Stan code as a string.
+
+## Details
+
+With `options(chronodist.profile = TRUE)` each stage is wrapped in a
+Stan [`profile()`](https://rdrr.io/r/stats/profile.html) block, so its
+time shows in `cmdstanr`'s `$profiles()`.
