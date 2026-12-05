@@ -1,4 +1,6 @@
 skip_on_cran()
+# Opt in: the rstan compile fails on the Linux CI runners (#109).
+skip_if_not(nzchar(Sys.getenv("CHRONODIST_TEST_RSTAN")), "rstan test is opt-in")
 skip_if_not_installed("rstan")
 # rstan compiles against these headers but does not install them.
 skip_if_not_installed("BH")
