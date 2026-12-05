@@ -127,9 +127,9 @@
 #' @keywords internal
 .cd_root_prior <- function(days, tref, win, pars) {
   n_s <- length(pars$perror)
-  start <- .cd_win_start(tref, win, pars)
+  first <- .cd_win_start(tref, win, pars)
   if (!is.null(pars$lroot)) {
-    at <- days - start + 1L
+    at <- days - first + 1L
     inside <- at >= 1L & at <= ncol(pars$lroot)
     out <- matrix(0, n_s, length(days))
     out[, inside] <- exp(pars$lroot[, at[inside], drop = FALSE])
@@ -141,7 +141,7 @@
     rho <- pars$pgrowth
     out <- exp(outer(rho, days - tref) - .cd_root_lnorm(rho, win))
   }
-  out[, days < start] <- 0
+  out[, days < first] <- 0
   return(out)
 }
 

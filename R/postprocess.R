@@ -638,8 +638,9 @@ chronodist_root_draws <- function(fit, ndraws = NULL) {
     )
   }
   pp <- .cd_prepare(fit, fit$data[1, , drop = FALSE], ndraws)
+  attrs <- attributes(info)
   lq <- .cd_row_pars(
-    pp$prep, 1L, attributes(info)[intersect(.cd_attrs(), names(attributes(info)))]
+    pp$prep, 1L, attrs[intersect(.cd_attrs(), names(attrs))]
   )$lroot
   W <- ncol(lq)
   n_s <- nrow(lq)

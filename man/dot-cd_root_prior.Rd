@@ -21,8 +21,8 @@ A draw by day matrix of prior probabilities.
 }
 \description{
 Flat over the root window, exponential growth at rate \code{pgrowth}, or the
-root curve \code{lroot}, the log prior of each day of the root window with
-the window starting on day \code{tref}. The curve gives no mass outside its
-window.
+root curve \code{lroot}, the log prior of each day of the root window. The
+root cannot fall before the window, which starts on \code{date_min} (see
+\code{\link[=.cd_win_start]{.cd_win_start()}}).
 }
 \keyword{internal}

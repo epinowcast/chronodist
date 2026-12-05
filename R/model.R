@@ -188,12 +188,12 @@ epidist_formula_model.epidist_chronodist_model <- function(data, formula,
       x = "It uses {.val {extra}}."
     ))
   }
-  labels <- attr(stats::terms(f), "term.labels")
-  if (length(labels) == 0 || !all(grepl("^(s|t2)\\(", labels))) {
+  smooths <- attr(stats::terms(f), "term.labels")
+  if (length(smooths) == 0 || !all(grepl("^(s|t2)\\(", smooths))) {
     cli::cli_abort(c(
       "The root curve {.code lroot} must be made of smooths, such as
       {.code s(root_day)}.",
-      x = "It has {.val {labels}}."
+      x = "It has {.val {smooths}}."
     ))
   }
   return(invisible(NULL))
@@ -376,11 +376,11 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       scode = "vector[cd_W] cd_lq;", pll_args = "data vector cd_lq"
     ))
   }
-  grid <- which(data$n == 0)
-  grid <- grid[order(data$root_day[grid])]
+  rows <- which(data$n == 0)
+  rows <- rows[order(data$root_day[rows])]
   # The smooth terms and their blocks, as brms numbers them.
   f <- stats::update(formula$pforms$lroot, .cd_y ~ .)
-  gdata <- data.frame(root_day = data$root_day[grid], .cd_y = 0)
+  gdata <- data.frame(root_day = data$root_day[rows], .cd_y = 0)
   blocks <- sub(
     "^Zs_", "",
     grep("^Zs_[0-9]+_[0-9]+$", names(brms::make_standata(f, gdata)),
@@ -395,7 +395,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     collapse = " + "
   )
   return(sv +
-    .cd_int_array_stanvar(as.array(grid), "cd_grid", "cd_W") +
+    .cd_int_array_stanvar(as.array(rows), "cd_grid", "cd_W") +
     brms::stanvar(
       block = "tparameters", position = "end",
       scode = sprintf("  vector[cd_W] cd_lq = log_softmax(%s);", lp),

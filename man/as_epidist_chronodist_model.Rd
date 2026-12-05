@@ -33,8 +33,9 @@ column of per-row extraction dates. It truncates every event and adds
 \code{pmiss}. \code{NULL} (the default) for no truncation, with unrecorded dates
 missing at random. See Details.}
 
-\item{date_min}{The earliest date an erroneous date can take. Defaults to
-the earliest recorded date. Erroneous dates are uniform over
+\item{date_min}{The earliest date an erroneous date can take, and the
+first day of the root window (see Details). Defaults to the earliest
+recorded date. Erroneous dates are uniform over
 \code{date_min} to the latest \code{obs_time}, or to the latest recorded date
 when \code{obs_time} is \code{NULL}.}
 
@@ -54,7 +55,8 @@ the prior on the date of the root event. \code{"uniform"} (the default) is
 uniform within the day with a flat prior on the root's date.
 \code{"expgrowth"} adds the growth rate \code{pgrowth} as a distributional
 parameter for both. \code{"curve"} is uniform within the day, with a root
-curve over calendar time as the prior on the root's date. See Details.}
+curve over calendar time as the prior on the root's date. A data frame
+of \code{date} and \code{incidence} gives a fixed root curve. See Details.}
 
 \item{id}{Optional name of an identifier column, carried through.}
 }
@@ -101,18 +103,21 @@ each event gets its own missingness probability, named \code{pmiss} followed
 by the lower case letters of the event name (for example \code{pmissonset} and
 \code{pmissdeath}). Each takes its own formula, such as \code{pmissdeath ~ site}.
 
-With \code{primary = "curve"} the root's date follows a curve over the
-\emph{root window}, the days the root event can fall on. The window runs from
-\code{date_min} to the latest \code{obs_time}. When \code{date_min} is not given it
-starts a tree's depth of \code{max_delay} before the earliest recorded date,
-so that early unrecorded roots can fall before it. The log of the curve
-is the distributional parameter \code{lroot}, a function of \code{root_day}, the
-day of the window counted from zero. Its default formula is
-\code{lroot ~ s(root_day)}, and it takes any \code{brms} formula in \code{root_day}
-alone, such as \code{lroot ~ s(root_day, k = 20)} or
-\code{lroot ~ gp(root_day)}. The curve is normalised over the window, so its
-level has no effect and its intercept is fixed at zero. Only its shape
-is estimated, and no case counts are needed.
+The root event falls in the \emph{root window}, from \code{date_min} to the latest
+\code{obs_time}, whenever the fit has one: in real time, with
+\code{primary = "expgrowth"} or with a root curve. Set \code{date_min} to the start
+of the outbreak or of reporting, as roots cannot fall before it.
+
+With \code{primary = "curve"} the root's date follows a curve over the root
+window. The log of the curve is the distributional parameter \code{lroot}, a
+smooth in \code{root_day}, the day of the window counted from zero. Its
+default formula is \code{lroot ~ s(root_day)}. It takes any \code{brms} smooth in
+\code{root_day} alone, such as \code{lroot ~ s(root_day, k = 20)}. The curve is
+normalised over the window, so only its shape is estimated and no case
+counts are needed. A curve estimated elsewhere, for example by
+\code{epinowcast} or \code{EpiNow2}, can be given instead as a data frame with
+columns \code{date} and \code{incidence} covering every day of the window. It is
+then fixed.
 
 Default priors for the extra parameters are set by
 \code{\link[epidist:epidist_model_prior]{epidist::epidist_model_prior()}}, with and without \code{obs_time}. The error

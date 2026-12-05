@@ -11,7 +11,8 @@ chronodist_linelist(fit, data, m = 10, summary = c("none", "mode"), ...)
 \code{epidist_chronodist_model}.}
 
 \item{data}{The \code{epidist_chronodist_model} the model was fitted to, with
-one row per individual.}
+one row per individual. \code{fit$data} is aggregated to unique patterns, so
+pass the data from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} instead.}
 
 \item{m}{Number of imputations, each from a different posterior draw.
 If the fit has fewer draws, it warns and uses all of them.}

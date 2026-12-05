@@ -13,9 +13,9 @@
 \item{g}{Group index.}
 
 \item{tobs, tref, win}{Observation time, reference time of the root prior
-and root window, as in the prepared data. \code{tref} is the observation
-time under a growth prior and the first day of the window under a root
-curve.}
+and number of days in the root window, as in the prepared data. \code{tref}
+is the observation time under a growth prior and the first day of the
+window otherwise (see \code{\link[=.cd_win_start]{.cd_win_start()}}).}
 
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
 delay), \code{perror}, \code{pmiss} (\code{NULL} when not in real time; a vector of

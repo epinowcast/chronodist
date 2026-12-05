@@ -16,8 +16,8 @@ A data frame with \code{W} rows and the columns of \code{data}.
 }
 \description{
 One row per day of the root window, with \code{root_day} from \code{0} and a
-weight \code{n} of zero, so they add nothing to the likelihood. The
-likelihood reads the root curve \code{lroot} on these rows. Every other
+weight \code{n} of zero, so they add nothing to the likelihood. \code{brms} builds
+the basis of the smooth root curve \code{lroot} on these rows. Every other
 column is copied from the first row, so the rows fall in its stratum and
 pathway.
 }
