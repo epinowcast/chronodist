@@ -10,4 +10,4 @@
 - The model vignette separates the model from its computation, relates the likelihood to the `epidist` latent and marginal models, and sets out the strengths and limitations of `chronofix`.
   The README follows the epinowcast structure and no longer prints sampler output ([#62](https://github.com/seabbs/chronodist/pull/62)).
 - `simulate_chronodist()` draws each delay with `primarycensored::rpcens()`, so simulated delays follow the double censored, truncated pmf the likelihood uses.
-  A new `max_delay` argument (default 30, as in `as_epidist_chronodist_model()`) truncates them.
+  A new `max_delay` argument (default 30, as in `as_epidist_chronodist_model()`) truncates them (#63).
