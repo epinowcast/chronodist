@@ -937,11 +937,17 @@ test_that("strata build each delay pmf only when it changes", {
     spmf = spmf
   )
   expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
-  # Each slice builds its own pmfs.
+  # Each slice builds its own pmfs, so with the same parameters for each
+  # shared pmf, as brms gives, slices sum to the whole.
+  owner <- apply(spmf, 2, function(id) match(id, id))
+  mu <- shape <- p$mu
+  for (k in 1:4) {
+    mu[, k] <- p$mu[owner[, k], k]
+    shape[, k] <- p$shape[owner[, k], k]
+  }
   for (slices in list(list(1:2, 3:5), list(1, 2:3, 4:5))) {
     sliced <- strata_lpmf(
-      ebola_fns(), cd_data, stratum, p$w, p$mu, p$shape, p$perror,
-      p$pmiss,
+      ebola_fns(), cd_data, stratum, p$w, mu, shape, p$perror, p$pmiss,
       slices = slices, spmf = spmf
     )
     expect_equal(sliced[["lp"]], out[["lp"]], tolerance = 1e-12)
@@ -1006,6 +1012,22 @@ test_that("the lpmf matches R with strata and exponential growth", {
   expect_equal(out[["lp"]], alone[["lp"]], tolerance = 1e-12)
 })
 
+# The closed-form tables of a stratum built from scratch, as the lpmf builds
+# them for the first stratum of a slice.
+fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp) {
+  n_t <- nrow(tb$lags) + nrow(tb$tails)
+  n_out <- max(4 * D - 3, 2 * length(pmf) + 2 * length(conv))
+  todo <- fns$chronodist_tables_todo(
+    rows(tb$lags), rows(tb$tails), used, rows(pp$pairs),
+    rep(1L, length(pmf)), rep(0L, n_t)
+  )
+  return(fns$chronodist_tables(
+    rep(list(rep(0, n_out)), n_t + 1), todo, pmf, lapply(pmf, cumsum), conv,
+    lapply(conv, cumsum), rows(tb$lags), rows(tb$tails), rho, D, used,
+    rows(pp$pairs)
+  ))
+}
+
 test_that("tables of unused delays are zero and the rest are unchanged", {
   fns <- ebola_fns()
   st <- .delay_structure(ebola_delays())
@@ -1024,10 +1046,7 @@ test_that("tables of unused delays are zero and the rest are unchanged", {
     )))
   })
   tabs <- function(used) {
-    return(fns$chronodist_tables(
-      pmf, lapply(pmf, cumsum), conv, lapply(conv, cumsum), rows(tb$lags),
-      rows(tb$tails), 0.03, D, used, rows(pp$pairs)
-    ))
+    return(fresh_tables(fns, pmf, conv, tb, 0.03, D, used, pp))
   }
   basis_used <- function(b, used) {
     if (b == 0) {
@@ -1105,10 +1124,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
     )))
   })
   rho <- if (growth) pars$pgrowth[s] else 0
-  tab <- fns$chronodist_tables(
-    pmf, lapply(pmf, cumsum), conv, lapply(conv, cumsum), rows(tb$lags),
-    rows(tb$tails), rho, D, rep(1L, length(pmf)), rows(pp$pairs)
-  )
+  tab <- fresh_tables(fns, pmf, conv, tb, rho, D, rep(1L, length(pmf)), pp)
   pm <- if (!in_rt) {
     rep(-1, length(dates))
   } else if (is.matrix(pars$pmiss)) {

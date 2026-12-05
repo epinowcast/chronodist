@@ -50,7 +50,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     vars = c(
       paste0("vint", seq_len(5 + n_e), "[start:end]"), "vreal1[start:end]",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
-      "cd_srange", "cd_spaths", "cd_D", "cd_log_nerr", "cd_entry",
+      "cd_srange", "cd_spaths", "cd_spmf", "cd_D", "cd_log_nerr", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
       "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_kids",
@@ -233,18 +233,30 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   # delay distributions are computed once per stratum. In real time the
   # normaliser also depends on the row's observation window.
   key_cols <- c(covs, if (isTRUE(attr(data, "real_time"))) "cd_win")
-  key <- if (length(key_cols) == 0) {
-    rep("1", nrow(agg))
-  } else {
-    do.call(paste, c(agg[key_cols], sep = "\r"))
-  }
+  key <- .cd_key(key_cols, agg)
+  # Each delay's pmf depends only on the covariates of its own parameters.
+  dkey <- lapply(.cd_delay_vars(data, formula, covs), .cd_key, data = agg)
   # Rows are sorted by stratum, so a threaded slice touches few strata.
-  ord <- order(match(key, unique(key)))
+  # Strata are ordered by each delay's pmf, fewest pmfs first, so
+  # neighbouring strata share most of them and the lpmf rebuilds a delay's
+  # pmf only when it changes.
+  first <- function(k) {
+    return(match(k, unique(k)))
+  }
+  n_pmf <- vapply(dkey, function(k) length(unique(k)), integer(1))
+  ord <- do.call(
+    order, c(lapply(dkey[order(n_pmf)], first), list(first(key)))
+  )
   agg <- agg[ord, , drop = FALSE]
   key <- key[ord]
   rownames(agg) <- NULL
   agg$cd_stratum <- match(key, unique(key))
-  attr(agg, "cd_srow") <- match(unique(key), key)
+  srow <- match(unique(key), key)
+  attr(agg, "cd_srow") <- srow
+  attr(agg, "cd_spmf") <- matrix(
+    vapply(dkey, function(k) first(k[ord])[srow], integer(length(srow))),
+    nrow = length(srow)
+  )
   if (.cd_smooth_curve(data)) {
     agg <- rbind(agg, .cd_window_rows(agg, attr(data, "cd_W")))
   }
@@ -260,6 +272,50 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     )
   }
   return(agg)
+}
+
+#' Key of each row from some of its columns
+#' @param data A data frame.
+#' @param cols Column names.
+#' @return A character vector, `"1"` for every row without columns.
+#' @keywords internal
+.cd_key <- function(cols, data) {
+  if (length(cols) == 0) {
+    return(rep("1", nrow(data)))
+  }
+  return(do.call(paste, c(unname(as.list(data[cols])), sep = "\r")))
+}
+
+#' Covariates each delay's pmf depends on
+#'
+#' The covariates of the formulas of the delay's own parameters, and with
+#' `primary = "expgrowth"` those of `pgrowth`, which shapes every pmf. A
+#' non-linear formula takes every covariate.
+#' @param data An `epidist_chronodist_model`.
+#' @param formula The model formula.
+#' @param covs Every covariate of the model.
+#' @return A list with the covariates of each delay.
+#' @keywords internal
+.cd_delay_vars <- function(data, formula, covs) {
+  terms <- brms::brmsterms(formula)$dpars
+  vars_of <- function(dpars) {
+    out <- lapply(dpars, function(dp) {
+      bt <- terms[[dp]]
+      if (is.null(bt)) {
+        return(character(0))
+      }
+      if (!inherits(bt, "btl")) {
+        return(covs)
+      }
+      return(intersect(all.vars(bt$allvars), covs))
+    })
+    return(unique(unlist(out)))
+  }
+  growth <- if (identical(attr(data, "primary"), "expgrowth")) "pgrowth"
+  spec <- .cd_dpar_spec(data)
+  return(lapply(spec$delay, function(dpars) {
+    return(vars_of(c(dpars, growth)))
+  }))
 }
 
 #' @method epidist_model_prior epidist_chronodist_model
@@ -332,6 +388,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     ) +
     .cd_int_array_stanvar(strata$range, "cd_srange", "cd_S, 2") +
     .cd_int_array_stanvar(strata$paths, "cd_spaths", "cd_S, cd_G") +
+    brms::stanvar(
+      x = ncol(strata$pmf), name = "cd_K", scode = "int cd_K;"
+    ) +
+    .cd_int_array_stanvar(strata$pmf, "cd_spmf", "cd_S, cd_K") +
     brms::stanvar(
       x = attr(data, "max_delay"), name = "cd_D", scode = "int cd_D;"
     ) +
@@ -475,19 +535,25 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   return(as.integer(srow))
 }
 
-#' Rows and pathways of each stratum
+#' Rows, pathways and delay pmfs of each stratum
 #'
 #' Rows are sorted by stratum, so the rows of a stratum that hold
 #' individuals are a block. The root window rows, which hold none, are left
 #' out.
 #' @param data An `epidist_chronodist_model`.
 #' @return A list with `range`, a matrix of each stratum's first and last
-#'   row (`1` and `0` for a stratum with no such rows), and `paths`, a strata
-#'   by pathways matrix with `1` for each pathway with a row in the stratum.
+#'   row (`1` and `0` for a stratum with no such rows), `paths`, a strata
+#'   by pathways matrix with `1` for each pathway with a row in the stratum,
+#'   and `pmf`, a strata by delays matrix numbering the distinct pmfs of
+#'   each delay. Strata with the same number share that delay's pmf.
 #' @keywords internal
 .cd_strata <- function(data) {
   n_s <- length(.cd_srow(data))
   n_g <- nrow(attr(data, "structure")$active)
+  pmf <- attr(data, "cd_spmf")
+  if (is.null(pmf)) {
+    pmf <- matrix(seq_len(n_s), n_s, nrow(attr(data, "delays")))
+  }
   stratum <- data$cd_stratum
   if (is.null(stratum)) stratum <- rep(1L, nrow(data))
   n <- data$n
@@ -503,7 +569,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     rng[s, ] <- c(min(i), max(i))
     paths[s, unique(data$cd_pathway[i])] <- 1L
   }
-  return(list(range = rng, paths = paths))
+  return(list(range = rng, paths = paths, pmf = pmf))
 }
 
 #' The `chronodist` lpmf for a given data set
@@ -555,12 +621,17 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         paste0(spec$delay[[k]][i], "[i]"), native
       )
     }
-    return(sprintf(
-      paste0(
-        "      if (used[%d]) pmf[%d] = chronodist_delay_pmf(",
-        "D, %d, {%s}, %s);"
+    return(paste(
+      sprintf("      if (used[%d] && spmf[s, %d] != held[%d]) {", k, k, k),
+      sprintf(
+        "        pmf[%d] = chronodist_delay_pmf(D, %d, {%s}, %s);",
+        k, fam$pcd_id, native, primary
       ),
-      k, k, fam$pcd_id, native, primary
+      sprintf("        cdf[%d] = cumulative_sum(pmf[%d]);", k, k),
+      sprintf("        held[%d] = spmf[s, %d];", k, k),
+      sprintf("        kstep[%d] = step;", k),
+      "      }",
+      sep = "\n"
     ))
   }, character(1))
   dates <- paste0("d", seq_len(n_e))
@@ -601,6 +672,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    array[,] int active, array[,] int parent, array[,] int pdelay,",
       "    array[,] int order, array[] int depth,",
       "    data array[,] int srange, data array[,] int spaths,",
+      "    data array[,] int spmf,",
       "    data int D, data real log_nerr, data int entry,",
       "    data array[,] int pairs, data array[,] int pair,",
       "    data array[] int closed, data array[,] int lags,",
@@ -614,18 +686,32 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         if (root_curve) ", vector lq" else ""
       ),
       "  int N = size(y);",
-      "  int S = size(srange);",
       "  int last = start + N - 1;",
       "  int G = size(depth);",
       "  int P = size(pairs);",
       "  int NT = size(lags) + size(tails) + 1;",
-      sprintf("  array[%d] vector[D] pmf;", n_k),
-      sprintf("  array[%d] vector[D] cdf;", n_k),
-      "  array[P] vector[2 * D - 1] conv;",
-      "  array[P] vector[2 * D - 1] cconv;",
+      # Delays a slice never uses stay at zero.
+      sprintf(
+        "  array[%d] vector[D] pmf = rep_array(rep_vector(0, D), %d);",
+        n_k, n_k
+      ),
+      "  array[size(pmf)] vector[D] cdf = pmf;",
+      paste(
+        "  array[P] vector[2 * D - 1] conv =",
+        "rep_array(rep_vector(0, 2 * D - 1), P);"
+      ),
+      "  array[P] vector[2 * D - 1] cconv = conv;",
       sprintf(
         "  array[NT] vector[max(4 * D - 3, %d + 2 * P)] tab;", 2L * n_k
       ),
+      # The pmf each delay holds, and the step at which each delay, pair
+      # and table was last built, so each is built again only when it
+      # changes.
+      sprintf("  array[%d] int held = rep_array(0, %d);", n_k, n_k),
+      sprintf("  array[%d] int kstep = rep_array(0, %d);", n_k, n_k),
+      "  array[P] int pstep = rep_array(0, P);",
+      "  array[NT - 1] int tstep = rep_array(0, NT - 1);",
+      "  int step = 0;",
       "  array[G] real lnorm;",
       sprintf("  array[%d] int di;", n_e),
       sprintf("  vector[%d] pm;", n_e),
@@ -639,8 +725,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  vector[num_elements(lq)] wq = exp(lq);",
       "  vector[num_elements(lq) + 1] cw = append_row(0, cumulative_sum(wq));",
       # Rows are sorted by stratum, so each stratum's rows in this slice are
-      # a block.
-      "  for (s in 1:S) {",
+      # a block, and the slice holds only strata from its first row's to
+      # its largest.
+      "  for (s in stratum[1]:max(stratum)) {",
       # Ternaries rather than max() and min(), which do not compile for the
       # slice bounds `reduce_sum` passes.
       "    int r = (srange[s, 1] > start ? srange[s, 1] : start) - start + 1;",
@@ -648,6 +735,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    if (r > r_hi) {",
       "      continue;",
       "    }",
+      "    step += 1;",
       "    array[G] int gused = spaths[s];",
       sprintf(
         "    array[%d] int used = chronodist_paths_delays(gused, active,", n_k
@@ -675,40 +763,45 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "    {",
         "      int i = r;",
         pmf,
-        sprintf("      for (k in 1:%d) {", n_k),
-        "        if (!used[k]) {",
-        "          pmf[k] = rep_vector(0, D);",
-        "        }",
-        "        cdf[k] = cumulative_sum(pmf[k]);",
-        "      }",
         "    }"
       )),
       stage("cd_pairs", c(
         "    for (p in 1:P) {",
-        "      if (used[pairs[p, 1]] && used[pairs[p, 2]]) {",
+        "      int k1 = pairs[p, 1];",
+        "      int k2 = pairs[p, 2];",
+        "      if (used[k1] && used[k2]",
+        "          && pstep[p] < max(kstep[k1], kstep[k2])) {",
         "        array[2] vector[2 * D - 1] pc = chronodist_pair_pmf(",
-        "          pmf[pairs[p, 1]], pmf[pairs[p, 2]]",
+        "          pmf[k1], pmf[k2]",
         "        );",
         "        conv[p] = pc[1];",
         "        cconv[p] = pc[2];",
-        "      } else {",
-        "        conv[p] = rep_vector(0, 2 * D - 1);",
-        "        cconv[p] = conv[p];",
+        "        pstep[p] = step;",
         "      }",
         "    }"
       )),
-      stage("cd_tables", c(
-        "    {",
-        "      int i = r;",
-        sprintf(
-          paste(
-            "      tab = chronodist_tables(pmf, cdf, conv, cconv, lags,",
-            "tails, %s, D, used, pairs);"
+      # A root curve sums over the root's days without the tables.
+      if (!root_curve) {
+        stage("cd_tables", c(
+          "    {",
+          "      int i = r;",
+          "      array[NT - 1] int todo = chronodist_tables_todo(lags,",
+          "        tails, used, pairs, kstep, tstep);",
+          sprintf(
+            paste(
+              "      tab = chronodist_tables(tab, todo, pmf, cdf, conv,",
+              "cconv, lags, tails, %s, D, used, pairs);"
+            ),
+            if (growth) "pgrowth[i]" else "0"
           ),
-          if (growth) "pgrowth[i]" else "0"
-        ),
-        "    }"
-      )),
+          "      for (l in 1:(NT - 1)) {",
+          "        if (todo[l]) {",
+          "          tstep[l] = step;",
+          "        }",
+          "      }",
+          "    }"
+        ))
+      },
       "    lnorm = rep_array(0, G);",
       if (real_time) stage("cd_lnorm", lnorm_code),
       stage("cd_rows", c(
