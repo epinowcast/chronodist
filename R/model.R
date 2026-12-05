@@ -66,7 +66,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 .cd_attrs <- function() {
   return(c(
     "delays", "structure", "obs_time", "date_min", "n_err_days",
-    "max_delay", "real_time", "primary", "pmiss_by_event",
+    "max_delay", "type", "real_time", "primary", "pmiss_by_event",
     "entry"
   ))
 }

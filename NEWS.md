@@ -5,6 +5,8 @@
 - The latent true dates and error indicators are summed out on a daily grid, so only the model parameters are sampled, with Hamiltonian Monte Carlo.
 - Every delay, the error probability and the missingness probability take a `brms` formula.
 - Unrecorded events can be either missing or not yet happened, which corrects real-time right truncation across every delay.
+- `as_epidist_chronodist_model()` takes the model type as one argument, `type = "real_time"` (the default) or `type = "retrospective"`, in place of `real_time`.
+  The getting started vignette explains the choice and the reference page lists each type's default priors.
 - Delays can follow any family `epidist` and `primarycensored` support.
 - For pathways of depth one or two in which every event below the root has at most one child, the likelihood is summed in closed form from tables built once per stratum rather than on a daily grid.
   On 500 Ebola cases with a maximum delay of 60 days this cuts the time per gradient from 35 ms to 2.5 ms.

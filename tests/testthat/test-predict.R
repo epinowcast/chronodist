@@ -2,7 +2,7 @@ toy_data <- function(real_time = TRUE, D = 6L) {
   toy <- toy_structure()
   return(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    max_delay = D, real_time = real_time,
+    max_delay = D, type = if (real_time) "real_time" else "retrospective",
     obs_time = as.Date("2025-01-10")
   ))
 }

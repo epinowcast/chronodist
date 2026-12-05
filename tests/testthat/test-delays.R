@@ -48,7 +48,7 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
   )
   d2 <- as_epidist_chronodist_model(
     ll, toy$delays,
-    max_delay = 10, real_time = FALSE, primary = "expgrowth"
+    max_delay = 10, type = "retrospective", primary = "expgrowth"
   )
   spec2 <- .cd_dpar_spec(d2)
   expect_false("pmiss" %in% spec2$dpars)

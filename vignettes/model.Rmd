@@ -148,7 +148,7 @@ So when the true date lies in the range, an erroneous date can fall on it.
 
 ## Missing dates and real-time truncation
 
-With `real_time = TRUE`, the default, an unrecorded event is either missing or has not happened yet.
+With `type = "real_time"`, the default, an unrecorded event is either missing or has not happened yet.
 An event that has happened by $T$ is unrecorded with probability $\mu$ (`pmiss`).
 An event after $T$ cannot be recorded.
 Recorded dates, correct or not, are on or before $T$.
@@ -169,7 +169,7 @@ The second term corrects for right truncation.
 It applies to every delay in the tree, not only the first.
 
 ::: {.alert .alert-primary}
-With `real_time = FALSE` every event is assumed to have happened.
+With `type = "retrospective"` every event is assumed to have happened.
 Unrecorded dates are missing at random and $\mu$ is dropped.
 Then $\ell_e(t) = (1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N$ for a recorded event and $\ell_e(t) = 1$ otherwise.
 This matches `chronofix`.
@@ -200,7 +200,7 @@ $$
 $$
 where $F_{\text{path}}$ is the cdf of the sum of the delays on the path from the root to the entry event.
 The root prior spans `date_min` to $T$, so `date_min` should be set to the start of the outbreak or of reporting.
-Entry conditioning needs `real_time = TRUE`.
+Entry conditioning needs `type = "real_time"`.
 
 # The likelihood {#likelihood}
 
@@ -371,7 +371,7 @@ It also makes assumptions that can bias its estimates.
 
 - Events are linked by a tree of delays within each group or pathway, with one parent per event.
 - A recorded date is correct with one probability, and otherwise uniform over a range of dates.
-- With `real_time = FALSE`, unrecorded dates are missing at random and every event in the pathway is assumed to have happened.
+- With `type = "retrospective"`, unrecorded dates are missing at random and every event in the pathway is assumed to have happened.
 - Gamma and lognormal delays are available.
 - The outputs are the same.
   These are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and a corrected line list.
