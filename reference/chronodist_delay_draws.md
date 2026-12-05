@@ -75,7 +75,6 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 100 individuals to 68 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 draws <- chronodist_delay_draws(fit, ndraws = 100)
@@ -88,11 +87,11 @@ head(draws)
 #> 5    1      1         78    78 onset to report onset report     all lognormal
 #> 6    1      1         84    84 onset to report onset report     all lognormal
 #>          mu     sigma     mean       sd
-#> 1 0.9552225 0.8966439 3.885329 4.316729
-#> 2 0.9783214 0.6838529 3.360698 2.595030
-#> 3 0.9689339 0.4758738 2.951052 1.487715
-#> 4 1.0089355 0.7157021 3.543271 2.898145
-#> 5 0.9906574 0.5481808 3.129610 1.852922
-#> 6 0.9590758 0.7521571 3.462345 3.019892
+#> 1 1.1790828 0.7496747 4.306342 3.739826
+#> 2 0.9592566 0.7394426 3.430288 2.926165
+#> 3 1.2760786 0.7524052 4.754708 4.148897
+#> 4 1.0190131 0.6752987 3.479982 2.645233
+#> 5 0.9468240 0.6794417 3.246717 2.486815
+#> 6 0.8088843 0.7927412 3.074381 2.875296
 # }
 ```

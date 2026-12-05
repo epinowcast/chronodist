@@ -179,24 +179,28 @@ T)\\ is one. Their likelihood then differs from this one only by the
 
 ### 4.3 The root event
 
-The root event’s date has a prior \\q(t_r)\\. By default it is flat.
-With `primary = "expgrowth"` it follows exponential growth, \\ q(t_r) =
-\frac{\exp\\\rho (t_r - T)\\}{\sum\_{j = 0}^{W - 1} \exp(-\rho j)}, \\
-over the \\W\\ days from `date_min` to \\T\\. In real time the root
-event must have happened by \\T\\, so \\q(t_r) = 0\\ for \\t_r \> T\\.
-In real time, with growth or with a curve, the root event cannot fall
-before `date_min` either.
+The root event’s date has a prior \\q(t_r)\\. By default it is a curve
+over calendar time, described below. With `primary = "uniform"` it is
+flat, the prior of `chronofix`. With `primary = "expgrowth"` it follows
+exponential growth, \\ q(t_r) = \frac{\exp\\\rho (t_r - T)\\}{\sum\_{j =
+0}^{W - 1} \exp(-\rho j)}, \\ over the \\W\\ days from `date_min` to
+\\T\\. In real time the root event must have happened by \\T\\, so
+\\q(t_r) = 0\\ for \\t_r \> T\\. In real time, with growth or with a
+curve, the root event cannot fall before `date_min` either.
 
-Neither can follow an outbreak that rises and then falls. With
-`primary = "curve"` the prior is a curve over calendar time, shared by
-everyone, \\ q(t) = \frac{\exp\\\eta(t)\\}{\sum\_{s} \exp\\\eta(s)\\},
-\\ where the sum runs over the \\W\\ days from `date_min` to \\T\\. The
-log curve \\\eta\\ is the parameter `lroot`, a smooth in `root_day`, the
-day counted from `date_min`. The default is `lroot ~ s(root_day)`. A
-curve estimated elsewhere, for example by `epinowcast` ([Abbott et al.
-2024](#ref-epinowcast)) or `EpiNow2` ([Abbott, Hellewell, et al.
-2026](#ref-epinow2)), can be given instead as a data frame of `date` and
-`incidence`. It is then fixed.
+Neither a flat nor a growth prior can follow an outbreak that rises and
+then falls. The default, `primary = "curve"`, is a curve over calendar
+time, shared by everyone, \\ q(t) = \frac{\exp\\\eta(t)\\}{\sum\_{s}
+\exp\\\eta(s)\\}, \\ where the sum runs over the \\W\\ days from
+`date_min` to \\T\\. The log curve \\\eta\\ is the parameter `lroot`, a
+smooth in `root_day`, the day counted from `date_min`. The default is
+`lroot ~ s(root_day, k = 5)`, with fewer basis functions when the window
+is shorter than five days. The standard deviation of the smooth has a
+\\\text{Normal}(0, 1)\\ prior. A window of one or two days is too short
+for a curve, so the prior is then flat. A curve estimated elsewhere, for
+example by `epinowcast` ([Abbott et al. 2024](#ref-epinowcast)) or
+`EpiNow2` ([Abbott, Hellewell, et al. 2026](#ref-epinow2)), can be given
+instead as a data frame of `date` and `incidence`. It is then fixed.
 
 ![Mean error in imputed missing onsets by the day of each person's
 earliest recorded date. Simulated outbreak that rises then falls,
@@ -485,9 +489,9 @@ It also makes assumptions that can bias its estimates.
   it applies to. Differences between pathways, or by any other
   covariate, go in a `brms` formula. This allows partial pooling, and
   covariates on the error and missingness probabilities too.
-- **A prior on the root date.** An unrecorded root date can follow
-  exponential growth, or a curve over calendar time estimated from the
-  line list, rather than a flat prior.
+- **A prior on the root date.** By default an unrecorded root date
+  follows a curve over calendar time estimated from the line list,
+  rather than a flat prior. It can also follow exponential growth.
 - **The error range ends at the observation time.** No recorded date,
   wrong or not, can fall after the line list was extracted.
 
@@ -503,7 +507,7 @@ The table sets out the differences side by side.
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
 | Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md) converts a `chronofix` delay map. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
-| Root event | Flat over the date range. | Flat, exponential growth or a curve over calendar time. The growth rate also sets the time within the day of each parent event. |
+| Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
 | Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
 | Priors | Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays. | `epidist` defaults for each family. Normal priors on the logit scale for the error and missingness probabilities (Section [7](#priors)). |
 
@@ -516,12 +520,11 @@ The table sets out the differences side by side.
   only as good as that prior and the choice of `date_min`.
 - A flat or exponential growth prior on the root date cannot follow an
   outbreak that rises and then falls. Missing root dates are then
-  imputed with some bias. A root curve (`primary = "curve"`) follows it,
-  with three caveats. Its last week or two is a nowcast, so it is
-  uncertain. It is the curve of line-listed onsets, not of all
-  infections. Fits are slower than with a flat prior. For nowcasts of
-  incidence from counts, use
-  [`epinowcast`](https://package.epinowcast.org) or
+  imputed with some bias. The default root curve follows it, with three
+  caveats. Its last week or two is a nowcast, so it is uncertain. It is
+  the curve of line-listed onsets, not of all infections. Fits are
+  slower than with a flat prior. For nowcasts of incidence from counts,
+  use [`epinowcast`](https://package.epinowcast.org) or
   [`EpiNow2`](https://epiforecasts.io/EpiNow2/).
 - Missingness does not depend on how long ago the event happened. In
   practice a date can be missing at one extraction and recorded at a

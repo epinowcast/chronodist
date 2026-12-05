@@ -16,7 +16,7 @@ as_epidist_chronodist_model(
   max_delay = 30,
   pmiss_by_event = FALSE,
   entry = NULL,
-  primary = c("uniform", "expgrowth", "curve"),
+  primary = c("curve", "uniform", "expgrowth"),
   id = NULL
 )
 ```
@@ -76,12 +76,13 @@ as_epidist_chronodist_model(
 - primary:
 
   The distribution of each primary event within its day, and the prior
-  on the date of the root event. `"uniform"` (the default) is uniform
-  within the day with a flat prior on the root's date. `"expgrowth"`
+  on the date of the root event. `"curve"` (the default) is uniform
+  within the day, with a smooth root curve over calendar time as the
+  prior on the root's date. `"uniform"` is uniform within the day with a
+  flat prior on the root's date, the prior of `chronofix`. `"expgrowth"`
   adds the growth rate `pgrowth` as a distributional parameter for both.
-  `"curve"` is uniform within the day, with a root curve over calendar
-  time as the prior on the root's date. A data frame of `date` and
-  `incidence` gives a fixed root curve. See Details.
+  A data frame of `date` and `incidence` gives a fixed root curve. See
+  Details.
 
 - id:
 
@@ -135,10 +136,14 @@ In real time, with `primary = "expgrowth"` or with a root curve, the
 root event falls in the *root window*, from `date_min` to the latest
 `obs_time`.
 
-With `primary = "curve"` the root's date follows a curve over the root
-window. The log of the curve is the distributional parameter `lroot`, a
-smooth in `root_day`, the day of the window counted from zero. Its
-default formula is `lroot ~ s(root_day)`. It takes any `brms` smooth in
+By default (`primary = "curve"`) the root's date follows a curve over
+the root window. The log of the curve is the distributional parameter
+`lroot`, a smooth in `root_day`, the day of the window counted from
+zero. Its default formula is `lroot ~ s(root_day, k = 5)`, with `k` cut
+to the number of days in a shorter window, and a `normal(0, 1)` prior on
+the smooth's standard deviation (`sds`). A window of one or two days is
+too short for a curve, so the prior is then flat, as with
+`primary = "uniform"`. The `lroot` formula takes any `brms` smooth in
 `root_day` alone, such as `lroot ~ s(root_day, k = 20)`. The curve is
 normalised over the window, so only its shape is estimated. A fixed
 curve, for example from `epinowcast` or `EpiNow2`, can be given instead
@@ -168,18 +173,18 @@ ll <- data.frame(
 )
 # With obs_time: unrecorded events may not have happened by then
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
-#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3
-#> 1 2025-01-01 2025-01-10          1       9     -30     40       0     3 -100000
-#> 2 2025-01-05 2025-01-10          1       5     -30     40 -100000     1       0
-#>   cd_stratum y n
-#> 1          1 2 1
-#> 2          1 2 1
+#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
+#> 1 2025-01-01 2025-01-10          1       9     -30     40        0       0
+#> 2 2025-01-05 2025-01-10          1       5     -34     40        0 -100000
+#>   cd_d2   cd_d3 cd_stratum y n
+#> 1     3 -100000          1 2 1
+#> 2     1       0          1 2 1
 # Without: every event has happened and unrecorded dates are missing
 as_epidist_chronodist_model(ll, delays)
-#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3
-#> 1 2025-01-01 2025-01-06          1      63     -30      1       0     3 -100000
-#> 2 2025-01-05 2025-01-06          1      61     -30      1 -100000     1       0
-#>   cd_stratum y n
-#> 1          1 2 1
-#> 2          1 2 1
+#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
+#> 1 2025-01-01 2025-01-06          1      63     -30     36        0       0
+#> 2 2025-01-05 2025-01-06          1      61     -34     36        0 -100000
+#>   cd_d2   cd_d3 cd_stratum y n
+#> 1     3 -100000          1 2 1
+#> 2     1       0          1 2 1
 ```

@@ -251,7 +251,8 @@ Their likelihood then differs from this one only by the <span class="math inline
 <span class="header-section-number">4.3</span> The root event<a class="anchor" aria-label="anchor" href="#the-root-event"></a>
 </h3>
 <p>The root event’s date has a prior <span class="math inline">\(q(t_r)\)</span>.
-By default it is flat.
+By default it is a curve over calendar time, described below.
+With <code>primary = "uniform"</code> it is flat, the prior of <code>chronofix</code>.
 With <code>primary = "expgrowth"</code> it follows exponential growth,
 <span class="math display">\[
 q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)},
@@ -259,14 +260,16 @@ q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)},
 over the <span class="math inline">\(W\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
 In real time the root event must have happened by <span class="math inline">\(T\)</span>, so <span class="math inline">\(q(t_r) = 0\)</span> for <span class="math inline">\(t_r &gt; T\)</span>.
 In real time, with growth or with a curve, the root event cannot fall before <code>date_min</code> either.</p>
-<p>Neither can follow an outbreak that rises and then falls.
-With <code>primary = "curve"</code> the prior is a curve over calendar time, shared by everyone,
+<p>Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
+The default, <code>primary = "curve"</code>, is a curve over calendar time, shared by everyone,
 <span class="math display">\[
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 \]</span>
 where the sum runs over the <span class="math inline">\(W\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
 The log curve <span class="math inline">\(\eta\)</span> is the parameter <code>lroot</code>, a smooth in <code>root_day</code>, the day counted from <code>date_min</code>.
-The default is <code>lroot ~ s(root_day)</code>.
+The default is <code>lroot ~ s(root_day, k = 5)</code>, with fewer basis functions when the window is shorter than five days.
+The standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
+A window of one or two days is too short for a curve, so the prior is then flat.
 A curve estimated elsewhere, for example by <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> or <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>, can be given instead as a data frame of <code>date</code> and <code>incidence</code>.
 It is then fixed.</p>
 <div class="figure">
@@ -522,7 +525,7 @@ These are the probability that each recorded date is wrong, a posterior for ever
 <li>
 <strong>Formulas in place of groups.</strong> A delay is shared across the pathways it applies to. Differences between pathways, or by any other covariate, go in a <code>brms</code> formula. This allows partial pooling, and covariates on the error and missingness probabilities too.</li>
 <li>
-<strong>A prior on the root date.</strong> An unrecorded root date can follow exponential growth, or a curve over calendar time estimated from the line list, rather than a flat prior.</li>
+<strong>A prior on the root date.</strong> By default an unrecorded root date follows a curve over calendar time estimated from the line list, rather than a flat prior. It can also follow exponential growth.</li>
 <li>
 <strong>The error range ends at the observation time.</strong> No recorded date, wrong or not, can fall after the line list was extracted.</li>
 </ul>
@@ -582,7 +585,7 @@ These are the probability that each recorded date is wrong, a posterior for ever
 <tr class="odd">
 <td>Root event</td>
 <td>Flat over the date range.</td>
-<td>Flat, exponential growth or a curve over calendar time. The growth rate also sets the time within the day of each parent event.</td>
+<td>A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event.</td>
 </tr>
 <tr class="even">
 <td>Families</td>
@@ -610,7 +613,7 @@ In real time a pathway must not encode an outcome that has not happened yet.</li
 The entry probability uses the root prior, so it is only as good as that prior and the choice of <code>date_min</code>.</li>
 <li>A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
 Missing root dates are then imputed with some bias.
-A root curve (<code>primary = "curve"</code>) follows it, with three caveats.
+The default root curve follows it, with three caveats.
 Its last week or two is a nowcast, so it is uncertain.
 It is the curve of line-listed onsets, not of all infections.
 Fits are slower than with a flat prior.
