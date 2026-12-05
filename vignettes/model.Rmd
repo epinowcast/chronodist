@@ -189,6 +189,23 @@ $$
 over the $W$ days from `date_min` to $T$.
 In real time the root event must have happened by $T$, so $q(t_r) = 0$ for $t_r > T$.
 
+Neither can follow an outbreak that rises and then falls.
+With `primary = "curve"` the prior is a curve over calendar time, shared by everyone,
+$$
+q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
+$$
+where the sum runs over the *root window*, the days the root event can fall on.
+The log curve $\eta$ is the parameter `lroot`, with a `brms` formula in `root_day`, the day of the window.
+The default is a smooth, `lroot ~ s(root_day)`.
+The window ends at $T$ and starts at `date_min`, or a tree's depth of `max_delay` before the earliest recorded date when `date_min` is not given.
+The prior is zero outside the window.
+
+The curve needs no case counts.
+Root events of the people who would be in the line list form a point process with intensity proportional to $\exp\{\eta(t)\}$.
+Given how many people are in the line list, each person's root date follows $q(t)$ restricted to those who are in it by $T$.
+This is the likelihood in Section \@ref(likelihood), with the normalisation in Equation \@ref(eq:entry) taken over the curve.
+Only the shape of $\eta$ enters, so its level is fixed.
+
 ## Entry to the line list {#entry}
 
 By default an individual is in the line list once their root event has happened.
@@ -388,7 +405,7 @@ It also makes assumptions that can bias its estimates.
 - **The true dates are summed out.** Only the model parameters are sampled, with Hamiltonian Monte Carlo in Stan. People with the same pattern of dates share one likelihood term. The true dates are recovered after fitting (Section \@ref(postprocess)).
 - **Real-time truncation.** An unrecorded event can be missing or not yet happened. A missingness probability tells the two apart, which corrects right truncation in every delay. A line list defined by a later event can be corrected for truncation on that event.
 - **Formulas in place of groups.** A delay is shared across the pathways it applies to. Differences between pathways, or by any other covariate, go in a `brms` formula. This allows partial pooling, and covariates on the error and missingness probabilities too.
-- **A prior on the root date.** An unrecorded root date can follow exponential growth rather than a flat prior.
+- **A prior on the root date.** An unrecorded root date can follow exponential growth, or a curve over calendar time estimated from the line list, rather than a flat prior.
 - **The error range ends at the observation time.** No recorded date, wrong or not, can fall after the line list was extracted.
 
 The table sets out the differences side by side.
@@ -403,7 +420,7 @@ The table sets out the differences side by side.
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
 | Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. `as_chronodist_delays()` converts a `chronofix` delay map. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
-| Root event | Flat over the date range. | Flat or exponential growth. The growth rate also sets the time within the day of each parent event. |
+| Root event | Flat over the date range. | Flat, exponential growth or a curve over calendar time. The growth rate also sets the time within the day of each parent event. |
 | Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
 | Priors | Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays. | `epidist` defaults for each family. Normal priors on the logit scale for the error and missingness probabilities (Section \@ref(priors)). |
 
@@ -415,6 +432,7 @@ The table sets out the differences side by side.
   The entry probability uses the root prior, so it is only as good as that prior and the choice of `date_min`.
 - A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
   Missing root dates are then imputed with some bias.
+  A root curve (`primary = "curve"`) follows it, with the risks in Section \@ref(risks).
 - Missingness does not depend on how long ago the event happened.
   In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
   The model reads such a date as missing at random, not as a date still to be recorded.
@@ -422,5 +440,27 @@ The table sets out the differences side by side.
   Real errors often fall near the true date, such as typos and swapped day and month, and differ between events.
 - Individuals with no recorded date are dropped, and in real time the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
+
+# Limitations and risks of the root curve {#risks}
+
+The root curve removes most of the bias in imputed onsets when the outbreak changes shape.
+It does not remove their uncertainty, and it brings risks of its own.
+
+- **Recent onsets are uncertain.** Near the observation time few people have reached their later events, so the curve there rests on the delays, the missingness and the smoothing. Read the last week or two of the curve, and the onsets imputed there, with care.
+- **It is the curve of line-listed onsets.** It is not the curve of infections. Changes in who gets line-listed are absorbed, unless they depend on the delays or the pathway, for example a switch to testing only in hospital. Then fit pathways or periods separately.
+- **Missingness is assumed not to depend on time.** If onsets are filled in later, recent onsets look more often missing and the curve near the observation time is too low. Use `pmiss ~ s(week)` with a week from a recorded date, or a later extraction.
+- **One curve for everyone.** If the mix of pathways or covariates changes over time, the shared curve is wrong for some of them.
+- **The window matters.** Set `date_min` to the start of the outbreak or of reporting. Wrong dates are also uniform from `date_min`.
+- **Smoothing can miss a sharp change.** Raise `k` in `s(root_day, k = ...)` when the outbreak changes quickly, and check the fitted curve with `chronodist_root_draws()`.
+- **It is slower.** Every individual uses the grid likelihood rather than the closed forms, and people aggregate only with others whose earliest date is the same day.
+- **Report date effects are left out.** Day of week and holiday effects on reporting are not modelled.
+
+The root curve does the same job as the expectation model of `epinowcast` [@epinowcast].
+The delays play the part of its reference date model, and `pmiss` that of its missing reference date model.
+`epinowcast` also models day-of-week and other report date effects, and overdispersed daily counts.
+`chronodist` also models wrong dates, several linked delays and pathways.
+
+Use `epinowcast` or `EpiNow2` [@epinow2] instead when the goal is the incidence curve or the reproduction number rather than the delays, when the data are counts rather than a line list, or when the line list is large and each record holds one delay.
+Use `chronodist` with a root curve when individual records hold several dates that may be wrong or missing.
 
 # References {-}
