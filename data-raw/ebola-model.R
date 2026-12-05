@@ -7,31 +7,6 @@
 library(chronodist)
 library(brms)
 
-# The aggregation step of the installed chronodist may look covariates up in
-# `formula$allvars`, which a `brmsformula` does not have, so covariates used
-# only in distributional parameter formulas would be dropped. Give it a
-# formula that carries them. The patch does nothing once the package finds
-# covariates itself.
-local({
-  ns <- asNamespace("chronodist")
-  method <- get("epidist_transform_data_model.epidist_chronodist_model", ns)
-  if (any(grepl("formula$allvars", deparse(method), fixed = TRUE))) {
-    patched <- function(data, family, formula, ...) {
-      vars <- unique(c(
-        all.vars(formula$formula), unlist(lapply(formula$pforms, all.vars))
-      ))
-      formula$allvars <- stats::as.formula(
-        paste("~", paste(c("1", vars), collapse = " + "))
-      )
-      return(method(data, family, formula, ...))
-    }
-    registerS3method(
-      "epidist_transform_data_model", "epidist_chronodist_model", patched,
-      envir = asNamespace("epidist")
-    )
-  }
-})
-
 cache <- file.path("data-raw", "cache")
 events <- c("onset", "case_report", "hospitalisation", "outcome_report")
 hosp <- c("hospitalised-alive", "hospitalised-dead")
