@@ -139,7 +139,7 @@ test_that("the default root curve has a normal(0, 1) prior on its sd", {
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_stancode
   )
-  expect_match(code, "normal_lpdf(sds_lroot_1_1 | 0, 1)", fixed = TRUE)
+  expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 1)", fixed = TRUE)
 })
 
 test_that("the root curve takes only smooths of the day of the window", {
