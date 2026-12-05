@@ -4,10 +4,12 @@
 \alias{.cd_as_delay_draws}
 \title{Delay draws of one delay as \code{epidist} delay draws}
 \usage{
-.cd_as_delay_draws(d)
+.cd_as_delay_draws(d, by = NULL)
 }
 \arguments{
 \item{d}{Draws of one delay.}
+
+\item{by}{Columns to keep for colouring, or \code{NULL}.}
 }
 \value{
 An \code{epidist_delay_draws} object.

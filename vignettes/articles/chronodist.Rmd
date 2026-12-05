@@ -178,11 +178,12 @@ The means and standard deviations come from `epidist::add_summaries()`, as for o
 draws <- chronodist_delay_draws(fit)
 ```
 
-`plot_chronodist_delays()` plots each delay's continuous density, before daily censoring, with `epidist`'s plot of delay draws.
+The draws have `plot()` and `autoplot()` methods, which draw each delay with `epidist`'s [plot of delay draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html) in a panel of its own.
+`type = "delay"` plots each delay's continuous density, before daily censoring.
 Figure \@ref(fig:delay-plot) compares them with the delays used to simulate the data.
 
 ```{r delay-plot, fig.cap = "Posterior density of each continuous delay, with its median and 90% credible interval. The dashed lines show the delays used to simulate the data.", fig.width = 8, fig.height = 3}
-plot_chronodist_delays(draws, true_values = truth)
+plot(draws, type = "delay", true_values = truth)
 ```
 
 Where the model recovers a delay, its dashed line lies within the interval.

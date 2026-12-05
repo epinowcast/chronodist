@@ -24,7 +24,9 @@ A data frame with columns \code{.row} (the row of \code{newdata}),
 \code{.chain}, \code{.iteration}, \code{.draw}, \code{delay}, \code{from}, \code{to}, \code{pathway},
 \code{family}, the delay's distributional parameters in the family's own
 names (for example \code{mu} and \code{sigma}), \code{mean}, \code{sd} and any quantiles.
-Parameters a delay's family does not have are \code{NA}.
+Parameters a delay's family does not have are \code{NA}. It has the
+\code{chronodist_delay_draws} class, which gives it
+\link[=plot.chronodist_delay_draws]{plot()} and \code{autoplot()} methods.
 }
 \description{
 Evaluates every delay's distributional parameters for the rows of

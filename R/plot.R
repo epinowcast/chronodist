@@ -1,22 +1,26 @@
-#' Plot the posterior delay distributions
+#' Plot posterior delay draws
 #'
-#' Plots each delay's continuous density, before daily censoring, in one
-#' panel per delay and pathway. Each panel is drawn by `epidist`'s
-#' `autoplot()` method for delay draws (`type = "delay"`), so it has the
-#' same style and arguments as other `epidist` models.
+#' `plot()` and `autoplot()` methods for the draws from
+#' [chronodist_delay_draws()]. Each delay and pathway gets its own panel,
+#' drawn by `epidist`'s
+#' [plot()][epidist::plot.epidist_delay_draws] method for delay draws in the
+#' delay's family, so the plots have the same style and arguments as other
+#' `epidist` models.
 #'
-#' @param draws Output of [chronodist_delay_draws()].
+#' `type = "parameters"`, the default, draws the posterior density of each
+#' delay's distributional parameters, mean and standard deviation.
+#' `type = "delay"` draws each delay's continuous density, before daily
+#' censoring.
+#'
+#' @param x,object Output of [chronodist_delay_draws()].
+#' @param type `"parameters"` or `"delay"`, as in `epidist`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
-#'   `sd`, such as the values used to simulate the data. The true density is
-#'   drawn as a dashed line in every panel, in the family of the fitted
-#'   delay.
-#' @param by Optional columns of `draws` to colour by. Defaults to `.row`
-#'   when `draws` has more than one row of `newdata`.
-#' @param ndraws Number of draws to show as lines. `NULL`, the default,
-#'   shows the median and a credible interval instead.
-#' @param probs Lower and upper quantiles of the credible interval.
-#' @param max_delay Largest delay to show. Defaults to the posterior median
-#'   of each delay's 99th percentile.
+#'   `sd`, such as the values used to simulate the data. They are drawn as
+#'   dashed lines in the panels of the delays they give.
+#' @param by Optional columns of the draws to colour by. Defaults to `.row`
+#'   when the draws have more than one row of `newdata`.
+#' @param ... Passed to `epidist`'s method, for example `ndraws`, `probs`
+#'   and `max_delay`.
 #' @return A `ggplot` object.
 #' @family plot
 #' @examples
@@ -34,16 +38,28 @@
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' plot_chronodist_delays(chronodist_delay_draws(fit))
+#' draws <- chronodist_delay_draws(fit)
+#' plot(draws)
+#' plot(draws, type = "delay")
 #' }
+#' @method plot chronodist_delay_draws
 #' @export
-plot_chronodist_delays <- function(draws, true_values = NULL, by = NULL,
-                                   ndraws = NULL, probs = c(0.05, 0.95),
-                                   max_delay = NULL) {
+plot.chronodist_delay_draws <- function(x, ...) {
   .cd_check_ggplot2()
-  checkmate::assert_data_frame(draws)
+  return(ggplot2::autoplot(x, ...))
+}
+
+#' @rdname plot.chronodist_delay_draws
+#' @exportS3Method ggplot2::autoplot
+autoplot.chronodist_delay_draws <- function(object,
+                                            type = c("parameters", "delay"),
+                                            true_values = NULL, by = NULL,
+                                            ...) {
+  .cd_check_ggplot2()
+  type <- match.arg(type)
+  checkmate::assert_data_frame(object)
   checkmate::assert_names(
-    names(draws),
+    names(object),
     must.include = c(".draw", "delay", "family", "mu")
   )
   if (!is.null(true_values)) {
@@ -53,44 +69,53 @@ plot_chronodist_delays <- function(draws, true_values = NULL, by = NULL,
       must.include = c("delay", "mean", "sd")
     )
   }
-  panel <- .cd_delay_label(draws)
-  panel <- factor(panel, levels = unique(panel))
-  plots <- lapply(levels(panel), function(lab) {
-    d <- draws[panel == lab, , drop = FALSE]
+  draws <- as.data.frame(object)
+  label <- .cd_delay_label(draws)
+  facet <- factor(label, levels = unique(label))
+  panels <- lapply(levels(facet), function(lab) {
+    d <- draws[facet == lab, , drop = FALSE]
+    pars <- NULL
+    if (type == "parameters" && d$family[1] == "exponential") {
+      pars <- c("mu", "mean", "sd")
+    }
     p <- ggplot2::autoplot(
-      .cd_as_delay_draws(d),
-      type = "delay", by = by, ndraws = ndraws, probs = probs,
-      max_delay = max_delay
+      .cd_as_delay_draws(d, by),
+      type = type, by = by, pars = pars, ...
     )
-    p$data$.panel <- factor(lab, levels = levels(panel))
-    return(list(plot = p, delay = d$delay[1], family = d$family[1]))
+    p$data$.facet <- factor(lab, levels = levels(facet))
+    truth <- .cd_panel_truth(true_values, d$delay[1], d$family[1], type, p)
+    return(list(plot = p, truth = truth))
   })
-  p <- plots[[1]]$plot
-  p$data <- do.call(rbind, lapply(plots, function(x) {
+  p <- panels[[1]]$plot
+  p$data <- do.call(rbind, lapply(panels, function(x) {
     return(x$plot$data)
   }))
-  if (!is.null(true_values)) {
-    true_curves <- lapply(plots, function(x) {
-      at <- match(x$delay, true_values$delay)
-      if (is.na(at)) {
-        return(NULL)
-      }
-      return(.cd_true_density(
-        x$family, true_values$mean[at], true_values$sd[at],
-        range(x$plot$data$delay), x$plot$data$.panel[1]
-      ))
-    })
+  truth <- do.call(rbind, lapply(panels, function(x) {
+    return(x$truth)
+  }))
+  if (identical(type, "parameters")) {
+    if (!is.null(truth)) {
+      p <- p + ggplot2::geom_vline(
+        data = truth, ggplot2::aes(xintercept = .data$value),
+        linetype = "dashed", colour = "grey30"
+      )
+    }
+    return(p + ggplot2::facet_wrap(
+      ggplot2::vars(.data$.facet, .data$parameter),
+      scales = "free"
+    ))
+  }
+  if (!is.null(truth)) {
     p <- p + ggplot2::geom_line(
-      data = do.call(rbind, true_curves),
-      ggplot2::aes(x = .data$delay, y = .data$density),
-      linetype = "dashed", colour = "black", linewidth = 0.6,
-      inherit.aes = FALSE
+      data = truth, ggplot2::aes(x = .data$delay, y = .data$density),
+      linetype = "dashed", colour = "grey30", inherit.aes = FALSE
     )
   }
-  p <- p +
-    ggplot2::facet_wrap(ggplot2::vars(.data$.panel), scales = "free") +
-    ggplot2::labs(x = "Delay (days)")
-  return(p)
+  return(
+    p +
+      ggplot2::facet_wrap(ggplot2::vars(.data$.facet), scales = "free") +
+      ggplot2::labs(x = "Delay (days)")
+  )
 }
 
 #' Plot the error and missingness probabilities
@@ -309,15 +334,26 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   ))
 }
 
+#' Mark draws as `chronodist` delay draws
+#' @param x A data frame of delay draws.
+#' @return `x` with the `chronodist_delay_draws` class, which gives it
+#'   [plot()][plot.chronodist_delay_draws] and `autoplot()` methods.
+#' @keywords internal
+.cd_new_delay_draws <- function(x) {
+  class(x) <- unique(c("chronodist_delay_draws", class(x)))
+  return(x)
+}
+
 #' Delay draws of one delay as `epidist` delay draws
 #'
 #' Uses [epidist::add_summaries()], which records the family. An
 #' exponential delay becomes a gamma with shape one, which `epidist` has a
 #' closed form for.
 #' @param d Draws of one delay.
+#' @param by Columns to keep for colouring, or `NULL`.
 #' @return An `epidist_delay_draws` object.
 #' @keywords internal
-.cd_as_delay_draws <- function(d) {
+.cd_as_delay_draws <- function(d, by = NULL) {
   fam <- .cd_family(d$family[1])
   absent <- setdiff(fam$dpars, names(d))
   if (length(absent) > 0) {
@@ -325,7 +361,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
       "{.arg draws} is missing the delay parameter{?s} {.val {absent}}."
     )
   }
-  ids <- intersect(c(".row", ".chain", ".iteration", ".draw"), names(d))
+  ids <- intersect(c(".row", ".chain", ".iteration", ".draw", by), names(d))
   x <- d[c(ids, fam$dpars)]
   if (identical(.cd_family_name(fam), "exponential")) {
     x$shape <- 1
@@ -334,21 +370,81 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   return(epidist::add_summaries(x, family = fam))
 }
 
-#' Density of a delay from its mean and standard deviation
-#' @param family Family name.
-#' @param mean,sd Mean and standard deviation.
-#' @param limits Range of delays.
-#' @param panel Panel the curve belongs to.
-#' @return A data frame with `delay`, `density` and `.panel`.
+#' True values of one delay's panel, as plotted
+#'
+#' For `type = "parameters"` these are the plotted parameters' true values,
+#' and for `type = "delay"` the true density over the panel's delays.
+#' @inheritParams .cd_delay_truth
+#' @param type Plot type.
+#' @param p The panel's plot from `epidist`.
+#' @return A data frame, or `NULL`. It warns when a delay has true values
+#'   that cannot be drawn.
 #' @keywords internal
-.cd_true_density <- function(family, mean, sd, limits, panel) {
-  delay <- seq(limits[1], limits[2], length.out = 101)
-  sim <- .cd_sim_dist(family, mean, sd)
-  ddist <- .cd_r_family(family)$ddist
+.cd_panel_truth <- function(true_values, delay, family, type, p) {
+  truth <- .cd_delay_truth(true_values, delay, family)
+  if (is.null(truth)) {
+    return(NULL)
+  }
+  facet <- p$data$.facet[1]
+  if (identical(type, "parameters")) {
+    truth <- truth[names(truth) %in% p$data$parameter]
+    if (length(truth) == 0) {
+      return(NULL)
+    }
+    return(data.frame(
+      .facet = facet, parameter = names(truth), value = unname(truth)
+    ))
+  }
+  dpars <- .cd_family(family)$dpars
+  if (!all(dpars %in% names(truth))) {
+    cli::cli_warn(
+      "Cannot draw the true {.val {family}} delay {.val {delay}} from its
+       mean and standard deviation, so it has no true line."
+    )
+    return(NULL)
+  }
+  r_fam <- .cd_r_family(family)
+  x <- sort(unique(p$data$delay))
+  native <- do.call(r_fam$native, as.list(truth[dpars]))
   return(data.frame(
-    delay = delay, density = do.call(ddist, c(list(delay), sim$args)),
-    .panel = panel
+    .facet = facet, delay = x,
+    density = do.call(r_fam$ddist, c(list(x), native))
   ))
+}
+
+#' True values of one delay
+#'
+#' Gives the delay's mean and standard deviation and, for the families
+#' [simulate_chronodist()] simulates, its distributional parameters in
+#' `brms` names.
+#' @param true_values `NULL` or a data frame with columns `delay`, `mean`
+#'   and `sd`.
+#' @param delay Name of the delay.
+#' @param family Family name.
+#' @return A named numeric vector, or `NULL` when `true_values` does not
+#'   give the delay.
+#' @keywords internal
+.cd_delay_truth <- function(true_values, delay, family) {
+  if (is.null(true_values)) {
+    return(NULL)
+  }
+  at <- match(delay, true_values$delay)
+  if (is.na(at)) {
+    return(NULL)
+  }
+  m <- true_values$mean[at]
+  s <- true_values$sd[at]
+  dpars <- switch(family,
+    lognormal = {
+      native <- .cd_sim_dist(family, m, s)$args
+      c(mu = native$meanlog, sigma = native$sdlog)
+    },
+    gamma = c(mu = m, shape = (m / s)^2),
+    exponential = c(mu = m),
+    weibull = c(mu = m, shape = .cd_sim_dist(family, m, s)$args$shape),
+    NULL
+  )
+  return(c(dpars, mean = m, sd = s))
 }
 
 #' Panel label of each delay draw
@@ -386,13 +482,28 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   return(invisible(NULL))
 }
 
-# The theme, palette and colour scale below copy `epidist`'s, which are
-# internal. See the draft epidist issue linked from #72.
+# The theme, palette and colour scale come from epidist when it exports
+# them (epinowcast/epidist#826). Until then they are copies of epidist's.
 
-#' Plot theme, as in `epidist`
+#' An `epidist` plot style function, if `epidist` exports it
+#' @param name Function name.
+#' @return The function, or `NULL`.
+#' @keywords internal
+.cd_epidist_style <- function(name) {
+  if (name %in% getNamespaceExports("epidist")) {
+    return(getExportedValue("epidist", name))
+  }
+  return(NULL)
+}
+
+#' Plot theme, from `epidist`
 #' @return A `ggplot2` theme.
 #' @keywords internal
 .cd_plot_theme <- function() {
+  ep_theme <- .cd_epidist_style("theme_epidist")
+  if (!is.null(ep_theme)) {
+    return(ep_theme())
+  }
   return(ggplot2::theme_minimal() + ggplot2::theme(
     legend.position = "bottom",
     panel.grid.minor = ggplot2::element_blank(),
@@ -400,21 +511,29 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   ))
 }
 
-#' Colour palette, as in `epidist`
+#' Colour palette, from `epidist`
 #' @return A character vector of colours.
 #' @keywords internal
 .cd_palette <- function() {
+  ep_palette <- .cd_epidist_style("epidist_palette")
+  if (!is.null(ep_palette)) {
+    return(ep_palette())
+  }
   return(c(
     "#56B4E9", "#009E73", "#E69F00", "#CC79A7", "#0072B2", "#D55E00",
     "#F0E442", "#999999"
   ))
 }
 
-#' Colour and fill scale, as in `epidist`
+#' Colour and fill scale, from `epidist`
 #' @param n Number of groups.
 #' @return A `ggplot2` scale.
 #' @keywords internal
 .cd_colour_scale <- function(n) {
+  ep_scale <- .cd_epidist_style("scale_colour_epidist")
+  if (!is.null(ep_scale)) {
+    return(ep_scale())
+  }
   aesthetics <- c("colour", "fill")
   if (n <= length(.cd_palette())) {
     return(ggplot2::scale_colour_manual(
