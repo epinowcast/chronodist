@@ -2,6 +2,7 @@ CMD
 Charniga
 CmdStan
 Codecov
+EpiAware
 EpiNow
 Garske
 Lifecycle
@@ -14,6 +15,7 @@ brms’
 cdf
 chronofix
 chronofix’
+composable
 delay's
 discretised
 doi
