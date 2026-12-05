@@ -229,7 +229,8 @@
 #' pathways [.cd_closed_ok()] accepts.
 #'
 #' @inheritParams .cd_upward
-#' @return The log-likelihood for each draw.
+#' @return The log-likelihood for each draw. An impossible row gives `-Inf`
+#'   here, but about -690 in Stan, which floors the likelihood at 1e-300.
 #' @keywords internal
 .cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
                        entry = 0L) {

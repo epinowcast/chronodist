@@ -143,6 +143,8 @@ real chronodist_root_lnorm(real r, int win) {
   if (win <= 1) {
     return 0;
   }
+  // log1m_exp(-r) is -inf at r = 0, so exactly 0 needs its own branch. Its
+  // zero gradient applies only there.
   if (r == 0) {
     return log(win);
   }
@@ -775,8 +777,9 @@ real chronodist_leaf_at(int u, int x, array[] int dates, array[] int obs,
       out += cf[1, x] * pmf[z + 1];
     }
   }
-  // A CDF that rounds above 1 can make the message slightly negative.
-  return fmax(out, 0);
+  // A CDF that rounds above 1 can make the message slightly negative. Not
+  // fmax(), which would turn a NaN into 0 and hide it.
+  return out < 0 ? 0 : out;
 }
 
 /**
@@ -825,7 +828,7 @@ real chronodist_path_at(int s, int h, int x, array[] int dates,
     }
   }
   // CDFs that round above 1 or out of order can make it slightly negative.
-  return fmax(out, 0);
+  return out < 0 ? 0 : out;
 }
 
 /**
@@ -1322,7 +1325,7 @@ real chronodist_free_table(array[] int kids, int n_kids, array[] int below,
         );
       }
     }
-    return fmax(s, 0);
+    return s < 0 ? 0 : s;
   }
   int e2 = kids[2];
   array[10] int b2 = chronodist_kid_basis(
@@ -1345,7 +1348,7 @@ real chronodist_free_table(array[] int kids, int n_kids, array[] int below,
     s += c1[j] * inner;
   }
   // Signed coefficients such as B - C can cancel to slightly below zero.
-  return fmax(s, 0);
+  return s < 0 ? 0 : s;
 }
 
 /**
@@ -1460,7 +1463,8 @@ real chronodist_free_window(array[] int kids, array[] int below,
   * @param entry Event that puts an individual in the line list, 0 for the
   *   root.
   * @return The log-likelihood, before normalising by the probability of
-  *   entry.
+  *   entry. It is floored at 1e-300, so an impossible row gives about
+  *   -690 rather than -inf.
   * @ingroup chronodist
   */
 real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
