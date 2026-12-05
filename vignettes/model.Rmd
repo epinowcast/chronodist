@@ -175,7 +175,8 @@ Their likelihood then differs from this one only by the $\mu$ terms.
 ## The root event
 
 The root event's date has a prior $q(t_r)$.
-By default it is flat.
+By default it is a curve over calendar time, described below.
+With `primary = "uniform"` it is flat, the prior of `chronofix`.
 With `primary = "expgrowth"` it follows exponential growth,
 $$
 q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)},
@@ -184,14 +185,15 @@ over the $W$ days from `date_min` to $T$.
 In real time the root event must have happened by $T$, so $q(t_r) = 0$ for $t_r > T$.
 In real time, with growth or with a curve, the root event cannot fall before `date_min` either.
 
-Neither can follow an outbreak that rises and then falls.
-With `primary = "curve"` the prior is a curve over calendar time, shared by everyone,
+Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
+The default, `primary = "curve"`, is a curve over calendar time, shared by everyone,
 $$
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 $$
 where the sum runs over the $W$ days from `date_min` to $T$.
 The log curve $\eta$ is the parameter `lroot`, a smooth in `root_day`, the day counted from `date_min`.
-The default is `lroot ~ s(root_day)`.
+The default is `lroot ~ s(root_day)`, with fewer basis functions when the window is shorter than ten days.
+A window of one or two days is too short for a curve, so the prior is then flat.
 A curve estimated elsewhere, for example by `epinowcast` [@epinowcast] or `EpiNow2` [@epinow2], can be given instead as a data frame of `date` and `incidence`.
 It is then fixed.
 
@@ -408,7 +410,7 @@ It also makes assumptions that can bias its estimates.
 - **The true dates are summed out.** Only the model parameters are sampled, with Hamiltonian Monte Carlo in Stan. People with the same pattern of dates share one likelihood term. The true dates are recovered after fitting (Section \@ref(postprocess)).
 - **Real-time truncation.** An unrecorded event can be missing or not yet happened. A missingness probability tells the two apart, which corrects right truncation in every delay. A line list defined by a later event can be corrected for truncation on that event.
 - **Formulas in place of groups.** A delay is shared across the pathways it applies to. Differences between pathways, or by any other covariate, go in a `brms` formula. This allows partial pooling, and covariates on the error and missingness probabilities too.
-- **A prior on the root date.** An unrecorded root date can follow exponential growth, or a curve over calendar time estimated from the line list, rather than a flat prior.
+- **A prior on the root date.** By default an unrecorded root date follows a curve over calendar time estimated from the line list, rather than a flat prior. It can also follow exponential growth.
 - **The error range ends at the observation time.** No recorded date, wrong or not, can fall after the line list was extracted.
 
 The table sets out the differences side by side.
@@ -423,7 +425,7 @@ The table sets out the differences side by side.
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
 | Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. `as_chronodist_delays()` converts a `chronofix` delay map. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
-| Root event | Flat over the date range. | Flat, exponential growth or a curve over calendar time. The growth rate also sets the time within the day of each parent event. |
+| Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
 | Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
 | Priors | Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays. | `epidist` defaults for each family. Normal priors on the logit scale for the error and missingness probabilities (Section \@ref(priors)). |
 
@@ -435,7 +437,7 @@ The table sets out the differences side by side.
   The entry probability uses the root prior, so it is only as good as that prior and the choice of `date_min`.
 - A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
   Missing root dates are then imputed with some bias.
-  A root curve (`primary = "curve"`) follows it, with three caveats.
+  The default root curve follows it, with three caveats.
   Its last week or two is a nowcast, so it is uncertain.
   It is the curve of line-listed onsets, not of all infections.
   Fits are slower than with a flat prior.
