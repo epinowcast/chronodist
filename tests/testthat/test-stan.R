@@ -1210,6 +1210,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
   fns <- toy_fns()
   D <- 5L
   nerr <- 20L
+  withr::local_seed(12)
   pmf <- function(m, s) {
     return(.cd_pmf("lognormal", list(c(m, m + 0.2), c(s, s)), D))
   }
@@ -1233,7 +1234,9 @@ test_that("the closed-form Stan likelihood covers one and three children", {
     st <- case$st
     n_k <- max(st$pdelay)
     for (rt in c(TRUE, FALSE)) {
-      for (growth in c(FALSE, TRUE)) {
+      # A flat prior, growth and a root curve.
+      for (prior in 0:2) {
+        growth <- prior == 1L
         pars <- list(
           pmf = lapply(seq_len(n_k), function(k) {
             return(pmf(0.5 + 0.2 * k, 0.5))
@@ -1241,6 +1244,8 @@ test_that("the closed-form Stan likelihood covers one and three children", {
           perror = c(0.05, 0.1), pmiss = if (rt) c(0.2, 0.3),
           pgrowth = if (growth) c(0.05, -0.1)
         )
+        # A curve over the window and two days past it.
+        if (prior == 2L) pars$lroot <- toy_lroot(11L)
         for (dates in case$dates) {
           for (tobs in c(10L, 30L)) {
             # A window of 9 days up to tobs: `tref` is its first day under
@@ -1258,7 +1263,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
             }
             expect_equal(ll_stan, up$loglik[1] + up$lnorm[1],
               tolerance = 1e-10,
-              label = paste(toString(dates), rt, growth, tobs)
+              label = paste(toString(dates), rt, prior, tobs)
             )
           }
         }

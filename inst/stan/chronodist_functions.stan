@@ -1041,13 +1041,23 @@ array[,] int chronodist_closed_days(int lo, int tc, int min_obs,
   *
   * @param a,b First and last day.
   * @param tref,win Growth reference time and root window.
-  * @param pgrowth,growth Growth rate, and whether to use it.
+  * @param pgrowth,growth Growth rate, and the prior: 0 for flat, 1 for
+  *   growth and 2 for a root curve.
   * @param lnorm Log normalising constant of the root prior.
+  * @param cw Running sums of the root curve's weights from the window's
+  *   first day, starting at 0. Used when growth is 2.
   * @return The sum of the prior weights from `a` to `b`.
   * @ingroup chronodist
   */
 real chronodist_root_wsum(int a, int b, int tref, int win, real pgrowth,
-                          int growth, real lnorm) {
+                          int growth, real lnorm, vector cw) {
+  if (growth == 2) {
+    // The curve's window starts on `tref` and has no weight outside it.
+    int W = num_elements(cw) - 1;
+    int a1 = max(a, tref) - tref + 1;
+    int b1 = min(b - tref + 1, W);
+    return b1 < a1 ? 0 : cw[b1 + 1] - cw[a1];
+  }
   if (b < a) {
     return 0;
   }
@@ -1449,8 +1459,11 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
   * @param reach Longest path in days.
   * @param real_time Whether the observation time truncates.
   * @param tref,win Growth reference time and root window.
-  * @param pgrowth,growth Growth rate, and whether to use it.
+  * @param pgrowth,growth Growth rate, and the prior: 0 for flat, 1 for
+  *   growth and 2 for a root curve.
   * @param lnorm Log normalising constant of the root prior.
+  * @param wq,cw The root curve's weights over its window and their running
+  *   sums, starting at 0. Used when growth is 2.
   * @param D Maximum delay.
   * @return The prior-weighted sum of the product of the messages.
   * @ingroup chronodist
@@ -1463,7 +1476,8 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
                             array[] vector cconv, int lo, int tc,
                             int min_obs, int max_obs, int tlim, int reach,
                             int real_time, int tref, int win, real pgrowth,
-                            int growth, real lnorm, int D) {
+                            int growth, real lnorm, vector wq, vector cw,
+                            int D) {
   array[2, 2] int iv = chronodist_closed_days(
     lo, tc, min_obs, max_obs, tlim, reach, real_time
   );
@@ -1475,15 +1489,21 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
     }
     if (iv[j, 1] > next) {
       free += chronodist_root_wsum(
-        next, iv[j, 1] - 1, tref, win, pgrowth, growth, lnorm
+        next, iv[j, 1] - 1, tref, win, pgrowth, growth, lnorm, cw
       ) * chronodist_root_msg(
         next, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
         conv, cconv, D, tlim
       );
     }
     for (t in iv[j, 1]:iv[j, 2]) {
-      real lw = growth ? pgrowth * (t - tref) - lnorm : -lnorm;
-      free += exp(lw) * chronodist_root_msg(
+      real w;
+      if (growth == 2) {
+        // The caller keeps the root's days within the curve's window.
+        w = wq[t - tref + 1];
+      } else {
+        w = exp(growth ? pgrowth * (t - tref) - lnorm : -lnorm);
+      }
+      free += w * chronodist_root_msg(
         t, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
         cconv, D, tlim
       );
@@ -1492,7 +1512,7 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   }
   if (next <= tc) {
     free += chronodist_root_wsum(
-      next, tc, tref, win, pgrowth, growth, lnorm
+      next, tc, tref, win, pgrowth, growth, lnorm, cw
     ) * chronodist_root_msg(
       next, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
       cconv, D, tlim
@@ -1539,8 +1559,10 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   * @param conv,cconv Pmf and CDF of each pair of delays in sequence.
   * @param tab Output of chronodist_tables() for the stratum.
   * @param rho Growth rate of the root prior, 0 for a flat prior.
-  * @param growth Whether to use the growth prior.
+  * @param growth The prior: 0 for flat, 1 for growth and 2 for a root
+  *   curve.
   * @param lnorm Log normalising constant of the root prior.
+  * @param wq,cw As in chronodist_free_window().
   * @param real_time Whether unrecorded events may not have happened.
   * @param order,depth Pathway tree structure.
   * @param kids,below Children of the root and the leaf below each, by
@@ -1560,7 +1582,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
                           int ri, matrix cf, array[] vector pmf,
                           array[] vector cdf, array[] vector conv, array[] vector cconv,
                           array[] vector tab, real rho, int growth,
-                          real lnorm, int real_time, array[,] int order,
+                          real lnorm, vector wq, vector cw,
+                          int real_time, array[,] int order,
                           array[] int depth, array[,] int kids,
                           array[,] int below, array[,] int pair,
                           array[,] int pdelay, array[,] int lagid,
@@ -1571,8 +1594,12 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   int tlim = real_time ? tobs : 1000000000;
   int lo = root[ri, 1];
   int tc = root[ri, 2];
-  // The root cannot fall before the root window.
+  // The root cannot fall before the root window, nor after a curve's.
   int wstart = chronodist_win_start(tref, win, growth);
+  if (growth == 2) {
+    int W = num_elements(wq);
+    tc = min(tc, tref + W - 1);
+  }
   int r = order[g, 1];
   int n_kids = 0;
   while (n_kids < E && kids[g, n_kids + 1] > 0) {
@@ -1580,8 +1607,9 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   }
   real lik = 0;
   if (cfcol[ri, r] > E && dates[r] <= tc && dates[r] >= wstart) {
-    lik = cf[1, cfcol[ri, r]]
-          * exp(rho * (dates[r] - tref) - lnorm)
+    real w = growth == 2 ? wq[dates[r] - tref + 1]
+                         : exp(rho * (dates[r] - tref) - lnorm);
+    lik = cf[1, cfcol[ri, r]] * w
           * chronodist_root_msg(
             dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
             cdf, conv, cconv, D, tlim
@@ -1589,8 +1617,9 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   }
   real free;
   // The tables sum over every day the root can reach, so a window that
-  // starts after the first of them is summed day by day.
-  if (n_kids <= 2 && wstart <= lo) {
+  // starts after the first of them is summed day by day. A curve's weights
+  // depend on the calendar day, so a curve is always summed day by day.
+  if (growth != 2 && n_kids <= 2 && wstart <= lo) {
     real m1 = 0;
     real m2 = 0;
     if (n_kids > 0) {
@@ -1612,7 +1641,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
     free = chronodist_free_window(
       g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
       cconv, max(lo, wstart), tc, lo + depth[g] * D, root[ri, 3], tlim,
-      depth[g] * (D - 1), real_time, tref, win, rho, growth, lnorm, D
+      depth[g] * (D - 1), real_time, tref, win, rho, growth, lnorm, wq, cw,
+      D
     );
   }
   // Floored as the grid floors its messages.
