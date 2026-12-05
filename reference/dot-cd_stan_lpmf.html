@@ -5,13 +5,19 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The chronodist lpmf for a given data set — .cd_stan_lpmf"><meta name="description" content="A vectorised lpmf. Each delay's daily pmf is built with primarycensored
-once per stratum of rows sharing their distributional parameters, then
-every row's recorded dates are passed to chronodist_ll() and weighted by
-how many individuals share them."><meta property="og:description" content="A vectorised lpmf. Each delay's daily pmf is built with primarycensored
-once per stratum of rows sharing their distributional parameters, then
-every row's recorded dates are passed to chronodist_ll() and weighted by
-how many individuals share them."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The chronodist lpmf for a given data set — .cd_stan_lpmf"><meta name="description" content="A vectorised lpmf. Each delay's daily pmf and CDF are built with
+primarycensored once per stratum of rows sharing their distributional
+parameters, along with the pmf and CDF of each pair of delays in sequence
+that the closed form needs. Every row's recorded dates are passed to
+chronodist_closed_ll() where its pathway allows, and to the grid
+likelihood chronodist_ll() otherwise, and weighted by how many
+individuals share them."><meta property="og:description" content="A vectorised lpmf. Each delay's daily pmf and CDF are built with
+primarycensored once per stratum of rows sharing their distributional
+parameters, along with the pmf and CDF of each pair of delays in sequence
+that the closed form needs. Every row's recorded dates are passed to
+chronodist_closed_ll() where its pathway allows, and to the grid
+likelihood chronodist_ll() otherwise, and weighted by how many
+individuals share them."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -62,10 +68,13 @@ how many individuals share them."><meta property="og:image" content="https://sam
     </div>
 
     <div class="ref-description section level2">
-    <p>A vectorised lpmf. Each delay's daily pmf is built with <code>primarycensored</code>
-once per stratum of rows sharing their distributional parameters, then
-every row's recorded dates are passed to <code>chronodist_ll()</code> and weighted by
-how many individuals share them.</p>
+    <p>A vectorised lpmf. Each delay's daily pmf and CDF are built with
+<code>primarycensored</code> once per stratum of rows sharing their distributional
+parameters, along with the pmf and CDF of each pair of delays in sequence
+that the closed form needs. Every row's recorded dates are passed to
+<code>chronodist_closed_ll()</code> where its pathway allows, and to the grid
+likelihood <code>chronodist_ll()</code> otherwise, and weighted by how many
+individuals share them.</p>
     </div>
 
     <div class="section level2">

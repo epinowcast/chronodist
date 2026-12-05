@@ -10,14 +10,16 @@ individual as an epidist::epidist() model type. The model follows
 chronofix. True event dates are linked by delays on a tree. A recorded
 date is wrong with probability perror, in which case it is uniform over
 the possible dates. Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them on a daily grid,
-so the model can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:description" content="chronodist registers a model for line lists with several event dates per
+dates and error indicators, the likelihood sums over them, in closed form
+for trees of depth one or two and on a daily grid otherwise, so the model
+can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:description" content="chronodist registers a model for line lists with several event dates per
 individual as an epidist::epidist() model type. The model follows
 chronofix. True event dates are linked by delays on a tree. A recorded
 date is wrong with probability perror, in which case it is uniform over
 the possible dates. Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them on a daily grid,
-so the model can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+dates and error indicators, the likelihood sums over them, in closed form
+for trees of depth one or two and on a daily grid otherwise, so the model
+can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -73,8 +75,9 @@ individual as an <code><a href="https://epidist.epinowcast.org/reference/epidist
 <code>chronofix</code>. True event dates are linked by delays on a tree. A recorded
 date is wrong with probability <code>perror</code>, in which case it is uniform over
 the possible dates. Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them on a daily grid,
-so the model can be fitted by <code>brms</code> with Hamiltonian Monte Carlo.</p>
+dates and error indicators, the likelihood sums over them, in closed form
+for trees of depth one or two and on a daily grid otherwise, so the model
+can be fitted by <code>brms</code> with Hamiltonian Monte Carlo.</p>
     </div>
 
 

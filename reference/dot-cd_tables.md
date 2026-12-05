@@ -1,0 +1,46 @@
+# Tables the closed-form likelihood sums the root's date with
+
+Each message to the root is a sum of terms, each a coefficient times a
+basis function of the root date: a delay pmf or CDF, or the pmf or CDF
+of a pair of delays in sequence. Basis functions are numbered pmfs
+`1:K`, CDFs `K + 1:K`, pair pmfs `2K + 1:P` and pair CDFs
+`2K + P + 1:P`. With two children of the root, the sum over the root's
+date of a product of two terms is a lag table when one term is a pmf
+(`lags`), and a tail sum of a CDF or of the product of two CDFs
+otherwise (`tails`, with `0` for a single CDF). Only the combinations
+some pathway needs are listed. Outside real time every CDF term is one,
+so no CDF tables are needed.
+
+## Usage
+
+``` r
+.cd_tables(st, n_k, real_time, pairs = .cd_pairs(st))
+```
+
+## Arguments
+
+- st:
+
+  The tree structure from
+  [`.delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-delay_structure.md).
+
+- n_k:
+
+  Number of delays.
+
+- real_time:
+
+  Whether the fit is in real time.
+
+- pairs:
+
+  Output of
+  [`.cd_pairs()`](https://samabbott.co.uk/chronodist/reference/dot-cd_pairs.md).
+
+## Value
+
+A list with `lags` and `tails`, two-column matrices of basis function
+pairs with at least one row, and `lagid` and `tailid`, basis by basis
+(for `tailid`, basis by basis plus one) matrices of each combination's
+position in the Stan tables, which hold the lag tables and then the tail
+tables.

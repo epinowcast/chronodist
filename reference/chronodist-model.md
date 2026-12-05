@@ -7,8 +7,9 @@ model type. The model follows `chronofix`. True event dates are linked
 by delays on a tree. A recorded date is wrong with probability `perror`,
 in which case it is uniform over the possible dates. Dates may be
 missing. Rather than sampling the true dates and error indicators, the
-likelihood sums over them on a daily grid, so the model can be fitted by
-`brms` with Hamiltonian Monte Carlo.
+likelihood sums over them, in closed form for trees of depth one or two
+and on a daily grid otherwise, so the model can be fitted by `brms` with
+Hamiltonian Monte Carlo.
 
 ## Details
 
