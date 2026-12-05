@@ -99,20 +99,20 @@ used to simulate the data.
 
 ``` r
 summarise_draws_by(chronodist_delay_draws(fit), by = "delay")
-            delay variable estimate     q2.5      q50     q97.5
-1   hosp to death     mean 9.060936 7.867878 8.969043 10.864414
-2   hosp to death       sd 5.022882 3.560053 4.867012  7.462530
-3   onset to hosp     mean 4.530993 4.011228 4.509952  5.212351
-4   onset to hosp       sd 2.654807 2.021549 2.597102  3.554835
-5 onset to report     mean 3.197735 2.773383 3.172839  3.782372
-6 onset to report       sd 2.528745 1.914565 2.472474  3.480103
+            delay variable estimate     q2.5      q50    q97.5
+1   hosp to death     mean 8.181029 7.046684 8.118325 9.660543
+2   hosp to death       sd 3.974163 2.721790 3.845265 5.791188
+3   onset to hosp     mean 4.069710 3.629867 4.058870 4.626308
+4   onset to hosp       sd 2.084029 1.541076 2.038566 2.850276
+5 onset to report     mean 2.805187 2.552085 2.791684 3.099065
+6 onset to report       sd 1.762100 1.399928 1.741131 2.189235
 summarise_draws_by(
   chronodist_prob_draws(fit),
   vars = c("perror", "pmiss"), by = ".row"
 )[1:2, ]
-  .row variable   estimate       q2.5        q50      q97.5
-1    1   perror 0.07459754 0.05214885 0.07396039 0.09995613
-2    1    pmiss 0.17867648 0.15107641 0.17861577 0.20632041
+  .row variable   estimate       q2.5        q50     q97.5
+1    1   perror 0.04523796 0.02686331 0.04462592 0.0654612
+2    1    pmiss 0.21631850 0.18494559 0.21624865 0.2483911
 ```
 
 `chronodist_dates()` gives each recorded date’s probability of being
@@ -123,19 +123,19 @@ list.
 dates <- chronodist_dates(fit, data)
 head(chronodist_linelist(dates))
    id   pathway      onset   onset_status     report   report_status       hosp
-1   1 community 2025-02-19 Possible error 2025-02-22         Correct       <NA>
-3   2  hospital 2025-02-14        Correct 2025-02-16         Correct 2025-02-16
-7   3  hospital 2025-02-04        Correct 2025-02-06         Correct 2025-02-06
-11  4  hospital 2025-01-10        Correct 2025-01-14         Correct 2025-01-12
-15  5 community 2025-01-11        Correct 2025-01-13         Correct       <NA>
-17  6  hospital 2025-01-07        Correct 2025-01-09 Imputed missing 2025-01-09
-   hosp_status      death    death_status
-1         <NA>       <NA>            <NA>
-3      Correct 2025-02-24 Imputed missing
-7      Correct 2025-02-10         Correct
-11     Correct 2025-01-21         Correct
-15        <NA>       <NA>            <NA>
-17     Correct 2025-01-19         Correct
+1   1 community 2025-02-19 Possible error 2025-02-21 Imputed missing       <NA>
+3   2  hospital 2025-02-14        Correct 2025-02-16 Imputed missing 2025-02-20
+7   3  hospital 2025-02-04        Correct 2025-02-08         Correct 2025-02-14
+11  4  hospital 2025-01-10        Correct 2025-01-12         Correct 2025-01-14
+15  5  hospital 2025-02-22        Correct 2025-02-24         Correct 2025-02-24
+19  6 community 2025-01-11 Possible error 2025-01-13 Imputed missing       <NA>
+       hosp_status      death        death_status
+1             <NA>       <NA>                <NA>
+3          Correct 2025-03-01             Correct
+7          Correct 2025-02-22             Correct
+11         Correct 2025-01-19     Imputed missing
+15 Imputed missing 2025-03-01 Highly likely error
+19            <NA>       <NA>                <NA>
 ```
 
 The [getting started
@@ -343,6 +343,8 @@ All contributions to this project are gratefully acknowledged using the
 [`allcontributors` package](https://github.com/ropensci/allcontributors)
 following the [allcontributors](https://allcontributors.org)
 specification. Contributions of any kind are welcome!
+
+<a href="https://github.com/seabbs/chronodist/commits?author=seabbs">seabbs</a>
 
 <!-- markdownlint-enable -->
 
