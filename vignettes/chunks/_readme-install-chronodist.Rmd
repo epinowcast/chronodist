@@ -1,3 +1,5 @@
+<!-- TODO: add the r-universe install once chronodist is on an r-universe. -->
+
 Install the development version from GitHub with the [`pak` package](https://pak.r-lib.org/).
 
 ```{r, eval = FALSE}
