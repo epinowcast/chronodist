@@ -13,7 +13,7 @@ as_epidist_chronodist_model(
   max_delay = 30,
   pmiss_by_event = FALSE,
   entry = NULL,
-  primary = c("uniform", "expgrowth"),
+  primary = c("uniform", "expgrowth", "curve"),
   id = NULL
 )
 }
@@ -33,8 +33,11 @@ column of per-row extraction dates. It truncates every event and adds
 \code{pmiss}. \code{NULL} (the default) for no truncation, with unrecorded dates
 missing at random. See Details.}
 
-\item{date_min}{The earliest date an erroneous date can take. Defaults to
-the earliest recorded date. Erroneous dates are uniform over
+\item{date_min}{The earliest date an erroneous date can take, and the
+first day of the root window (see Details). Defaults to the earliest
+recorded date less the tree's depth times \code{max_delay}, the furthest a
+root can fall before a recorded date. This widens the range of wrong
+dates beyond the recorded dates. Erroneous dates are uniform over
 \code{date_min} to the latest \code{obs_time}, or to the latest recorded date
 when \code{obs_time} is \code{NULL}.}
 
@@ -50,9 +53,12 @@ event means the line list is defined by the root event. Needs
 \code{obs_time}.}
 
 \item{primary}{The distribution of each primary event within its day, and
-the prior on the date of an unrecorded root event. \code{"uniform"} (the
-default) or \code{"expgrowth"}, which adds the growth rate \code{pgrowth} as a
-distributional parameter.}
+the prior on the date of the root event. \code{"uniform"} (the default) is
+uniform within the day with a flat prior on the root's date.
+\code{"expgrowth"} adds the growth rate \code{pgrowth} as a distributional
+parameter for both. \code{"curve"} is uniform within the day, with a root
+curve over calendar time as the prior on the root's date. A data frame
+of \code{date} and \code{incidence} gives a fixed root curve. See Details.}
 
 \item{id}{Optional name of an identifier column, carried through.}
 }
@@ -82,7 +88,7 @@ happened by \code{obs_time}.
 having happened by \code{obs_time}. Use it for a line list defined by a later
 event, such as hospital admission.
 \item These conditions average over a root event prior from \code{date_min} to
-\code{obs_time}. Set \code{date_min} to the start of the outbreak or of reporting.
+\code{obs_time}.
 }
 
 With \code{obs_time = NULL} (the default):
@@ -98,6 +104,24 @@ By default one \code{pmiss} applies to every event. With \code{pmiss_by_event = 
 each event gets its own missingness probability, named \code{pmiss} followed
 by the lower case letters of the event name (for example \code{pmissonset} and
 \code{pmissdeath}). Each takes its own formula, such as \code{pmissdeath ~ site}.
+
+The root event falls in the \emph{root window}, from \code{date_min} to the latest
+\code{obs_time}, whenever the fit has one: in real time, with
+\code{primary = "expgrowth"} or with a root curve. Roots cannot fall before
+\code{date_min}.
+
+With \code{primary = "curve"} the root's date follows a curve over the root
+window. The log of the curve is the distributional parameter \code{lroot}, a
+smooth in \code{root_day}, the day of the window counted from zero. Its
+default formula is \code{lroot ~ s(root_day)}. It takes any \code{brms} smooth in
+\code{root_day} alone, such as \code{lroot ~ s(root_day, k = 20)}. The curve is
+normalised over the window, so only its shape is estimated and no case
+counts are needed. A curve estimated elsewhere, for example by
+\code{epinowcast} or \code{EpiNow2}, can be given instead as a data frame with
+columns \code{date} and \code{incidence} covering every day of the window. It is
+then fixed. A smooth curve adds one row per day of the window, with no
+individuals, to the data \code{brms} sees. They add nothing to the likelihood
+but are counted by \code{loo()} and shown by \code{pp_check()}.
 
 Default priors for the extra parameters are set by
 \code{\link[epidist:epidist_model_prior]{epidist::epidist_model_prior()}}, with and without \code{obs_time}. The error

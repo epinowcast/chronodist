@@ -66,7 +66,7 @@ test_that("the Stan likelihood matches the R likelihood", {
       ll_stan <- fns$chronodist_ll(
         sd, 1L, x$tobs, 0L, 1L,
         lapply(pars$pmf, function(m) m[1, ]),
-        pars$perror, rep(if (rt) pars$pmiss else -1, 4), 0, 0L,
+        pars$perror, rep(if (rt) pars$pmiss else -1, 4), 0, 0L, numeric(1),
         rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
         rows(toy$st$order),
         toy$st$depth, D, log(nerr), 0L
@@ -317,7 +317,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
         sd, 1L, tobs, tref, win, lapply(pmf, function(m) m[1, ]),
         pars$perror, rep(pars$pmiss, length(st$events)),
         if (growth) pars$pgrowth else 0,
-        as.integer(growth),
+        as.integer(growth), numeric(1),
         rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
         st$depth, D, log(nerr), 0L
       )
@@ -356,7 +356,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
     ll_stan <- fns$chronodist_ll(
       sd, 1L, x$tobs, 0L, 1L,
       lapply(pars$pmf, function(m) m[1, ]),
-      pars$perror, pars$pmiss[1, ], 0, 0L,
+      pars$perror, pars$pmiss[1, ], 0, 0L, numeric(1),
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order),
       toy$st$depth, D, log(nerr), 0L
@@ -389,7 +389,7 @@ test_that("the Stan likelihood matches R with an entry event", {
       lnorm <- fns$chronodist_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
         toy$st$pdelay[1, ], toy$st$order[1, ], entry, toy$st$depth[1], win,
-        pg, as.integer(growth), rep(pars$pmiss, 4), D
+        pg, as.integer(growth), numeric(1), rep(pars$pmiss, 4), D
       )
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
@@ -404,7 +404,8 @@ test_that("the Stan likelihood matches R with an entry event", {
           sd, 1L, x$tobs, x$tobs, win,
           lapply(pars$pmf, function(m) m[1, ]),
           pars$perror, rep(pars$pmiss, 4), pg, as.integer(growth),
-          rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+          numeric(1), rows(toy$st$active), rows(toy$st$parent),
+          rows(toy$st$pdelay),
           rows(toy$st$order),
           toy$st$depth, D, log(nerr), entry
         )
@@ -569,7 +570,7 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
         return(fns$chronodist_ll(
           as.integer(unlist(cd_data[i, dcols])), cd_data$cd_pathway[i],
           cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1,
-          rep(if (rt) 0.2 else -1, length(st$events)), 0, 0L,
+          rep(if (rt) 0.2 else -1, length(st$events)), 0, 0L, numeric(1),
           rows(st$active), rows(st$parent), rows(st$pdelay),
           rows(st$order), st$depth, D, log(attr(cd_data, "n_err_days")), 0L
         ))
@@ -947,6 +948,12 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     ll_stan <- stan_closed(
       fns, x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr, entry
     )
+    # A window that starts after every day the root can take leaves no
+    # mass. Stan floors that, as it does any zero likelihood.
+    if (expected == -Inf) {
+      expect_lt(ll_stan, -600, label = paste(D, i))
+      next
+    }
     expect_equal(ll_stan, expected, tolerance = 1e-10, label = paste(D, i))
   }
 })
@@ -1008,10 +1015,19 @@ test_that("the closed-form Stan likelihood covers one and three children", {
         )
         for (dates in case$dates) {
           for (tobs in c(10L, 30L)) {
-            up <- .cd_upward(dates, 1L, tobs, tobs, 9L, pars, st, D, nerr)
+            # A window of 9 days up to tobs: `tref` is its first day under
+            # a flat prior.
+            tref <- if (growth) tobs else tobs - 8L
+            up <- .cd_upward(dates, 1L, tobs, tref, 9L, pars, st, D, nerr)
             ll_stan <- stan_closed(
-              fns, dates, 1L, tobs, tobs, 9L, pars, st, D, nerr
+              fns, dates, 1L, tobs, tref, 9L, pars, st, D, nerr
             )
+            # A window after every day the root can take: Stan floors it.
+            if (up$loglik[1] == -Inf) {
+              expect_identical(tobs, 30L)
+              expect_lt(ll_stan, -600)
+              next
+            }
             expect_equal(ll_stan, up$loglik[1] + up$lnorm[1],
               tolerance = 1e-10,
               label = paste(toString(dates), rt, growth, tobs)
@@ -1050,7 +1066,8 @@ test_that("the Stan normaliser matches R", {
       lnorm <- fns$chronodist_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), st$parent[1, ],
         st$pdelay[1, ], st$order[1, ], entry, st$depth[1], win,
-        if (growth) pars$pgrowth[1] else 0, as.integer(growth), pm, D
+        if (growth) pars$pgrowth[1] else 0, as.integer(growth), numeric(1),
+        pm, D
       )
       expect_equal(
         lnorm, .cd_cond_lnorm(pars, 1L, entry, st, D, win)[1],
@@ -1164,4 +1181,140 @@ test_that("the growth root prior does not overflow on long runs", {
     ll <- stan_closed(fns, dates, 1L, 1500L, 1500L, 2000L, pars, st, D, 20L)
     expect_equal(ll, expected, tolerance = 1e-10, label = rt)
   }
+})
+
+test_that("the Stan likelihood matches R with a root curve", {
+  toy <- toy_structure()
+  D <- 6L
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
+    hosp = as.Date(NA), death = as.Date(NA)
+  )
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-01-02"), max_delay = D
+  )
+  fns <- stan_fns(data)
+  nerr <- 30L
+  ev <- c("onset", "report", "hosp", "death")
+  tref <- -7L
+  set.seed(3)
+  lq <- toy_lroot(30L, n = 1)
+  for (rt in c(TRUE, FALSE)) {
+    pars <- toy_pars(D, real_time = rt, n = 1)
+    pars$lroot <- lq
+    pm <- rep(if (rt) pars$pmiss else -1, 4)
+    for (entry in c(0L, 3L)) {
+      if (!rt && entry > 0L) next
+      for (case in names(toy_cases())) {
+        x <- toy_cases()[[case]]
+        dates <- x$dates[match(toy$st$events, ev)]
+        win <- x$tobs - tref + 1L
+        up <- .cd_upward(
+          dates, 1L, x$tobs, tref, win, pars, toy$st, D, nerr,
+          entry = entry
+        )
+        lnorm <- fns$chronodist_cond_lnorm(
+          lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
+          toy$st$pdelay[1, ], toy$st$order[1, ], entry, toy$st$depth[1],
+          win, 0, 2L, as.vector(lq), pm, D
+        )
+        sd <- dates
+        sd[is.na(sd)] <- -100000L
+        ll_stan <- fns$chronodist_ll(
+          sd, 1L, x$tobs, tref, win,
+          lapply(pars$pmf, function(m) m[1, ]),
+          pars$perror, pm, 0, 2L, as.vector(lq),
+          rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+          rows(toy$st$order),
+          toy$st$depth, D, log(nerr), entry
+        )
+        # Outside real time the Stan grid stops at the latest date plus the
+        # delays, as with a flat prior, so a little mass on true dates past
+        # it from wrong records is left out.
+        expect_equal(ll_stan - lnorm, up$loglik,
+          tolerance = if (rt) 1e-10 else 1e-6,
+          label = paste(case, rt, entry)
+        )
+      }
+    }
+  }
+})
+
+test_that("the Stan likelihoods give no weight before date_min", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  D <- 6L
+  nerr <- 20L
+  win <- 8L
+  ev <- c("onset", "report", "hosp", "death")
+  for (growth in c(FALSE, TRUE)) {
+    pars <- toy_pars(D, growth = growth, n = 1)
+    for (y in list(c(0L, 2L, 1L, 4L), c(NA, 1L, NA, NA), c(NA, NA, 0L, 2L))) {
+      y <- y[match(st$events, ev)]
+      anchor <- min(y, na.rm = TRUE)
+      tobs <- win - 1L - anchor
+      tref <- if (growth) tobs else -anchor
+      dates <- y - anchor
+      bf <- brute_loglik(dates, 1L, tobs, tref, win, pars, st, D, nerr) +
+        brute_cond_lnorm(1L, 0L, pars, st, D, win)
+      sd <- dates
+      sd[is.na(sd)] <- -100000L
+      ll_stan <- fns$chronodist_ll(
+        sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
+        pars$perror, rep(pars$pmiss, 4), if (growth) pars$pgrowth else 0,
+        as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
+        rows(st$pdelay), rows(st$order), st$depth, D, log(nerr), 0L
+      )
+      cf <- stan_closed(fns, dates, 1L, tobs, tref, win, pars, st, D, nerr)
+      label <- paste(growth, toString(y))
+      expect_equal(ll_stan, bf, tolerance = 1e-10, label = label)
+      expect_equal(cf, bf, tolerance = 1e-10, label = label)
+    }
+  }
+})
+
+test_that("the lpmf with a root curve matches log_lik", {
+  toy <- toy_structure()
+  D <- 5L
+  data <- suppressMessages(as_epidist_chronodist_model(
+    toy_linelist(), toy$delays,
+    obs_time = as.Date("2025-01-10"), max_delay = D, primary = "curve"
+  ))
+  data$n <- c(1, 3, 2)
+  code <- paste(
+    "functions {", primarycensored::pcd_load_stan_functions(),
+    .cd_stan_functions(), .cd_stan_lpmf(data), "}",
+    sep = "\n"
+  )
+  mod <- cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code),
+    compile_standalone = TRUE
+  )
+  fns <- mod$functions
+  W <- attr(data, "cd_W")
+  set.seed(5)
+  lq <- toy_lroot(W, n = 1)
+  dp <- toy_dpars(n = 1)
+  prep <- mock_prep(data, dp)
+  prep$family$chronodist$root_lq <- as.vector(lq)
+  ll <- vapply(seq_len(nrow(data)), .cd_log_lik, numeric(1), prep = prep)
+  N <- nrow(data)
+  d <- function(e) data[[paste0("cd_d", e)]]
+  pp <- .cd_pairs(toy$st)
+  lp <- fns$chronodist_lpmf(
+    data$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
+    rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
+    rep(dp$perror, N), rep(dp$pmiss, N), rep(0, N),
+    data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
+    d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
+    rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+    rows(toy$st$order), toy$st$depth, 1L, D,
+    log(attr(data, "n_err_days")), .cd_entry_index(data),
+    rows(pp$pairs), rows(pp$index), pp$closed,
+    tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
+    tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
+    numeric(0), as.vector(lq)
+  )
+  expect_equal(sum(ll), lp, tolerance = 1e-8)
 })

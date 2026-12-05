@@ -207,7 +207,7 @@
   days <- sort(unique(unlist(lapply(seq_len(nrow(iv)), function(i) {
     return(iv[i, 1]:iv[i, 2])
   }))))
-  rest <- setdiff(lo:tc, days)
+  rest <- if (lo <= tc) setdiff(lo:tc, days) else integer(0)
   if (length(rest) == 0) {
     return(list(days = days, runs = matrix(0L, 0, 2)))
   }
@@ -239,7 +239,15 @@
   depth <- st$depth[g]
   min_obs <- min(dates[obs])
   max_obs <- max(dates[obs])
-  lo <- min_obs - depth * D
+  # A root curve has no closed form.
+  if (!is.null(pars$lroot)) {
+    return(.cd_upward(
+      dates, g, tobs, tref, win, pars, st, D, nerr,
+      entry = entry
+    )$loglik)
+  }
+  # The root cannot fall before the root window.
+  lo <- max(min_obs - depth * D, .cd_win_start(tref, win, pars))
   hi <- max_obs + depth * D
   tc <- if (real_time) min(tobs, hi) else hi
   tlim <- if (real_time) tobs else 1000000000L
@@ -267,7 +275,7 @@
     return(out)
   }
   lik <- 0
-  if (obs[r] && dates[r] <= tc) {
+  if (obs[r] && dates[r] <= tc && dates[r] >= lo) {
     lik <- ctx$cf$A[, r] *
       as.vector(.cd_root_weight(dates[r], tref, win, pars)) *
       as.vector(root_msg(dates[r]))

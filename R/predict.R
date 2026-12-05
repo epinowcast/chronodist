@@ -35,6 +35,10 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_log_lik <- function(i, prep, ...) {
+  # Rows of the root window carry no individuals.
+  if (prep$data$vreal1[i] == 0) {
+    return(rep(0, prep$ndraws))
+  }
   rw <- .cd_prep_row(i, prep)
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
@@ -46,6 +50,9 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_posterior_predict <- function(i, prep, ...) {
+  if (prep$data$vreal1[i] == 0) {
+    return(rep(prep$data$Y[i], prep$ndraws))
+  }
   rw <- .cd_prep_row(i, prep)
   info <- rw$info
   if (!isTRUE(info$real_time)) {
@@ -231,6 +238,39 @@ NULL
         nrow = n_s
       )
     },
-    pgrowth = pg
+    pgrowth = pg,
+    lroot = if ("lroot" %in% spec$dpars) {
+      .cd_root_curve(prep, cache)
+    } else if (!is.null(info$root_lq)) {
+      matrix(info$root_lq, n_s, length(info$root_lq), byrow = TRUE)
+    }
   ))
+}
+
+#' The log root curve of a `brmsprep`
+#'
+#' The curve is the `lroot` distributional parameter on the rows that hold
+#' the days of the root window, which have a weight of zero (see
+#' [.cd_window_rows()]). It is normalised over the window for each draw.
+#' @param prep A `brmsprep` object.
+#' @param cache An environment that keeps the curve of the last `prep`, as
+#'   it is the same for every row.
+#' @return A draw by day matrix of the log root prior over the root window.
+#' @keywords internal
+.cd_root_curve <- function(prep, cache = new.env()) {
+  if (identical(cache$lroot_prep, prep$dpars$lroot) &&
+    identical(cache$lroot_ndraws, prep$ndraws)) {
+    return(cache$lroot)
+  }
+  days <- which(prep$data$vreal1 == 0)
+  if (length(days) == 0) {
+    cli::cli_abort("The data have no rows for the days of the root window.")
+  }
+  lr <- brms::get_dpar(prep, "lroot", i = days)
+  lr <- matrix(lr, nrow = prep$ndraws)
+  mx <- apply(lr, 1, max)
+  cache$lroot <- lr - (mx + log(rowSums(exp(lr - mx))))
+  cache$lroot_prep <- prep$dpars$lroot
+  cache$lroot_ndraws <- prep$ndraws
+  return(cache$lroot)
 }

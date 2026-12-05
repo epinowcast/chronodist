@@ -5,6 +5,54 @@ skip_if(
   "CmdStan not installed"
 )
 
+# Compile a model, with or without threading. It is compiled again even if
+# another test built the same code, as that build lacks the model methods.
+compile_model <- function(code, threads) {
+  return(cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code),
+    cpp_options = if (threads) list(stan_threads = TRUE) else list(),
+    compile_model_methods = TRUE, force_recompile = TRUE, quiet = TRUE
+  ))
+}
+
+# A few draws, so there are unconstrained parameters to evaluate at.
+run_model <- function(mod, sdata, threads) {
+  sargs <- list(
+    data = unclass(sdata), chains = 1, iter_warmup = 20,
+    iter_sampling = 5, refresh = 0, seed = 1, show_messages = FALSE
+  )
+  # One thread still splits the rows into slices of the grain size.
+  if (threads) sargs$threads_per_chain <- 1
+  return(suppressWarnings(do.call(mod$sample, sargs)))
+}
+
+# The threaded and unthreaded models agree in log density and gradient.
+expect_same_density <- function(data, form) {
+  build <- function(fn, threads = NULL) {
+    return(suppressMessages(epidist::epidist(
+      data,
+      formula = form, family = brms::lognormal(), fn = fn,
+      threads = threads
+    )))
+  }
+  # A small grain size gives many slices.
+  thr <- brms::threading(2, grainsize = 3)
+  mod_u <- compile_model(build(brms::make_stancode), FALSE)
+  mod_t <- compile_model(build(brms::make_stancode, thr), TRUE)
+  fit_u <- run_model(mod_u, build(brms::make_standata), FALSE)
+  fit_t <- run_model(mod_t, build(brms::make_standata, thr), TRUE)
+  expect_true(all(is.finite(fit_t$draws("lp__"))))
+  upars <- fit_u$unconstrain_draws(format = "draws_matrix")
+  for (j in seq_len(nrow(upars))) {
+    u <- as.numeric(upars[j, ])
+    expect_lt(abs(fit_t$log_prob(u) - fit_u$log_prob(u)), 1e-10)
+    expect_lt(
+      max(abs(fit_t$grad_log_prob(u) - fit_u$grad_log_prob(u))), 1e-8
+    )
+  }
+  return(invisible(build(brms::make_standata)))
+}
+
 test_that("a threaded fit matches the unthreaded log density", {
   set.seed(1)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
@@ -26,46 +74,28 @@ test_that("a threaded fit matches the unthreaded log density", {
     obs, delays,
     obs_time = "obs", max_delay = 15
   ))
-  form <- brms::bf(mu ~ grp, perror ~ grp, pmiss ~ grp)
-  build <- function(fn, threads = NULL) {
-    return(suppressMessages(epidist::epidist(
-      data,
-      formula = form, family = brms::lognormal(), fn = fn,
-      threads = threads
-    )))
-  }
-  # A small grain size gives many slices.
-  thr <- brms::threading(2, grainsize = 3)
-  compile <- function(code, threads) {
-    return(cmdstanr::cmdstan_model(
-      cmdstanr::write_stan_file(code),
-      cpp_options = if (threads) list(stan_threads = TRUE) else list(),
-      compile_model_methods = TRUE, quiet = TRUE
-    ))
-  }
-  run <- function(mod, sdata, threads) {
-    sargs <- list(
-      data = unclass(sdata), chains = 1, iter_warmup = 20,
-      iter_sampling = 5, refresh = 0, seed = 1, show_messages = FALSE
-    )
-    # One thread still splits the rows into slices of the grain size.
-    if (threads) sargs$threads_per_chain <- 1
-    return(suppressWarnings(do.call(mod$sample, sargs)))
-  }
-  mod_u <- compile(build(brms::make_stancode), FALSE)
-  mod_t <- compile(build(brms::make_stancode, thr), TRUE)
-  fit_u <- run(mod_u, build(brms::make_standata), FALSE)
-  fit_t <- run(mod_t, build(brms::make_standata, thr), TRUE)
-  expect_true(all(is.finite(fit_t$draws("lp__"))))
+  sdata <- expect_same_density(
+    data, brms::bf(mu ~ grp, perror ~ grp, pmiss ~ grp)
+  )
+  expect_true(any(sdata$vreal1 > 1))
+})
 
-  expect_true(any(build(brms::make_standata)$vreal1 > 1))
-
-  upars <- fit_u$unconstrain_draws(format = "draws_matrix")
-  for (j in seq_len(nrow(upars))) {
-    u <- as.numeric(upars[j, ])
-    expect_lt(abs(fit_t$log_prob(u) - fit_u$log_prob(u)), 1e-10)
-    expect_lt(
-      max(abs(fit_t$grad_log_prob(u) - fit_u$grad_log_prob(u))), 1e-8
-    )
-  }
+test_that("a threaded fit with a root curve matches the unthreaded one", {
+  set.seed(2)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_chronodist(
+    30, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
+    obs_time = as.Date("2025-02-10")
+  )
+  data <- suppressMessages(as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_time = as.Date("2025-02-10"), max_delay = 15, primary = "curve",
+    date_min = as.Date("2025-01-01")
+  ))
+  # The rows holding the curve's window fall in several slices.
+  expect_same_density(
+    data, brms::bf(mu ~ 1, lroot ~ s(root_day, k = 5))
+  )
 })
