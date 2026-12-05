@@ -994,6 +994,104 @@ real chronodist_root_msg(int s, int g, array[,] int kids,
 }
 
 /**
+  * A tabulated function on a run of days, read backwards
+  *
+  * Entry `j` is `f` at `i0 - j + 1`, counted from 0. Below 0 it is `lo`,
+  * and from `len` on it is `hi`. Slices rather than a loop, so a run of
+  * days costs one node of the autodiff tree rather than one per day.
+  *
+  * @param f The function, from 0.
+  * @param i0 Index of the first entry.
+  * @param n Number of entries.
+  * @param lo,hi Values below 0 and from `len` on.
+  * @param len First index at which the value is `hi`.
+  * @return The `n` values.
+  * @ingroup chronodist
+  */
+vector chronodist_rev_seg(vector f, int i0, int n, real lo, real hi,
+                          int len) {
+  int top = min(i0, len - 1);
+  int bottom = max(i0 - n + 1, 0);
+  int n_hi = min(n, max(0, i0 - len + 1));
+  int n_mid = max(0, top - bottom + 1);
+  vector[n] out;
+  if (n_hi > 0) {
+    out[1:n_hi] = rep_vector(hi, n_hi);
+  }
+  if (n_mid > 0) {
+    out[(n_hi + 1):(n_hi + n_mid)] = reverse(f[(bottom + 1):(top + 1)]);
+  }
+  if (n_hi + n_mid < n) {
+    out[(n_hi + n_mid + 1):n] = rep_vector(lo, n - n_hi - n_mid);
+  }
+  return out;
+}
+
+/**
+  * Product of the closed-form messages to the root on a run of days
+  *
+  * chronodist_root_msg() on each of `n` days from `a`, as vectors. Unlike
+  * it, a message is not floored at 0, so the caller floors the sum.
+  *
+  * @param a First root date.
+  * @param n Number of days.
+  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
+  *   As in chronodist_root_msg().
+  * @return The product of the messages on each day.
+  * @ingroup chronodist
+  */
+vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
+                               array[,] int below, array[,] int pair,
+                               array[,] int pdelay, array[] int dates,
+                               array[,] int cfcol, int ri, matrix cf,
+                               array[] vector pmf, array[] vector cdf,
+                               array[] vector conv, array[] vector cconv,
+                               int D, int tlim) {
+  int E = size(dates);
+  int L = 2 * D - 1;
+  vector[n] out = rep_vector(1, n);
+  for (j in 1:E) {
+    int e = kids[g, j];
+    if (e == 0) {
+      break;
+    }
+    int k = pdelay[g, e];
+    int x = below[g, e];
+    vector[n] f_e = chronodist_rev_seg(cdf[k], tlim - a, n, 0, 1, D - 1);
+    vector[n] m;
+    if (x == 0) {
+      real b = cf[2, cfcol[ri, e]];
+      real c = cf[3, cfcol[ri, e]];
+      m = c + (b - c) * f_e;
+      if (cfcol[ri, e] > E) {
+        m += cf[1, cfcol[ri, e]]
+             * chronodist_rev_seg(pmf[k], dates[e] - a, n, 0, 0, D);
+      }
+    } else {
+      int p = pair[g, e];
+      vector[n] f_ex = chronodist_rev_seg(
+        cconv[p], tlim - a, n, 0, 1, L - 1
+      );
+      real c_x = cf[3, cfcol[ri, x]];
+      vector[n] free = cf[2, cfcol[ri, x]] * f_ex + c_x * (f_e - f_ex);
+      if (cfcol[ri, x] > E) {
+        free += cf[1, cfcol[ri, x]]
+                * chronodist_rev_seg(conv[p], dates[x] - a, n, 0, 0, L);
+      }
+      m = cf[2, cfcol[ri, e]] * free
+          + cf[3, cfcol[ri, e]] * c_x * (1 - f_e);
+      if (cfcol[ri, e] > E) {
+        m += cf[1, cfcol[ri, e]] * chronodist_m_pin(
+          e, g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim
+        ) * chronodist_rev_seg(pmf[k], dates[e] - a, n, 0, 0, D);
+      }
+    }
+    out = out .* m;
+  }
+  return out;
+}
+
+/**
   * Root days on which the closed-form messages vary
   *
   * Further below every recorded date than the longest path, and further
@@ -1495,19 +1593,23 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
         conv, cconv, D, tlim
       );
     }
-    for (t in iv[j, 1]:iv[j, 2]) {
-      real w;
-      if (growth == 2) {
-        // The caller keeps the root's days within the curve's window.
-        w = wq[t - tref + 1];
-      } else {
-        w = exp(growth ? pgrowth * (t - tref) - lnorm : -lnorm);
-      }
-      free += w * chronodist_root_msg(
-        t, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
-        cconv, D, tlim
+    int n = iv[j, 2] - iv[j, 1] + 1;
+    vector[n] w;
+    if (growth == 2) {
+      // The caller keeps the root's days within the curve's window.
+      w = wq[(iv[j, 1] - tref + 1):(iv[j, 2] - tref + 1)];
+    } else if (growth) {
+      w = exp(
+        pgrowth * linspaced_vector(n, iv[j, 1] - tref, iv[j, 2] - tref)
+        - lnorm
       );
+    } else {
+      w = rep_vector(exp(-lnorm), n);
     }
+    free += dot_product(w, chronodist_root_msg_vec(
+      iv[j, 1], n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
+      cdf, conv, cconv, D, tlim
+    ));
     next = iv[j, 2] + 1;
   }
   if (next <= tc) {
@@ -1518,7 +1620,8 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
       cconv, D, tlim
     );
   }
-  return free;
+  // Messages that round slightly below zero can make the sum negative.
+  return free < 0 ? 0 : free;
 }
 
 /**
