@@ -111,9 +111,9 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
-      type = "retrospective", pmiss_by_event = TRUE
+      pmiss_by_event = TRUE
     ),
-    "real_time"
+    "obs_time"
   )
   prior <- epidist::epidist_model_prior(d, NULL)
   expect_true("pmisshospdate" %in% prior$dpar)
@@ -141,21 +141,18 @@ test_that("an entry event sets the root window and is checked", {
   # The root window spans date_min to obs_time in every real-time fit, as
   # the probability of a recorded date averages over it.
   expect_identical(plain$cd_win, c(8L, 8L))
-  retro <- as_epidist_chronodist_model(
-    ll, delays,
-    obs_time = as.Date("2025-01-10"), type = "retrospective"
-  )
+  retro <- as_epidist_chronodist_model(ll, delays)
   expect_identical(retro$cd_win, c(1L, 1L))
-  expect_error(
-    as_epidist_chronodist_model(ll, delays, entry = "admission"),
-    "entry"
-  )
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
-      entry = "hosp", type = "retrospective"
+      obs_time = as.Date("2025-01-10"), entry = "admission"
     ),
-    "real_time"
+    "entry"
+  )
+  expect_error(
+    as_epidist_chronodist_model(ll, delays, entry = "hosp"),
+    "obs_time"
   )
   grouped <- chronodist_delays(
     c("onset", "onset"), c("report", "hosp"),
@@ -166,12 +163,15 @@ test_that("an entry event sets the root window and is checked", {
     hosp = as.Date(NA), grp = "b", stringsAsFactors = FALSE
   )
   expect_error(
-    as_epidist_chronodist_model(ll2, grouped, pathway = "grp", entry = "hosp"),
+    as_epidist_chronodist_model(
+      ll2, grouped,
+      pathway = "grp", obs_time = as.Date("2025-01-10"), entry = "hosp"
+    ),
     "every pathway"
   )
 })
 
-test_that("type chooses between real-time and retrospective models", {
+test_that("obs_time sets the observation model", {
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-02")),
@@ -182,34 +182,63 @@ test_that("type chooses between real-time and retrospective models", {
     ll, delays,
     obs_time = as.Date("2025-01-10"), max_delay = 5
   )
-  expect_identical(attr(rt, "type"), "real_time")
   expect_true(attr(rt, "real_time"))
   expect_true("pmiss" %in% .cd_dpar_spec(rt)$dpars)
   expect_identical(rt$cd_tobs, c(9L, 8L))
-  retro <- as_epidist_chronodist_model(
-    ll, delays,
-    type = "retrospective", obs_time = as.Date("2025-01-10"), max_delay = 5
-  )
-  expect_identical(attr(retro, "type"), "retrospective")
+  expect_null(attr(rt, "type"))
+  retro <- as_epidist_chronodist_model(ll, delays, max_delay = 5)
   expect_false(attr(retro, "real_time"))
   expect_false(any(startsWith(.cd_dpar_spec(retro)$dpars, "pmiss")))
   expect_false("pmiss" %in% epidist::epidist_model_prior(retro, NULL)$dpar)
-  # The observation time does not truncate a retrospective fit.
-  expect_identical(
-    retro$cd_tobs,
-    as_epidist_chronodist_model(
-      ll, delays,
-      type = "retrospective", obs_time = as.Date("2025-03-01"),
-      max_delay = 5
-    )$cd_tobs
+  expect_identical(retro$cd_win, c(1L, 1L))
+  # Erroneous dates end at the latest recorded date.
+  expect_identical(attr(retro, "obs_time"), as.Date("2025-01-04"))
+  expect_identical(attr(retro, "n_err_days"), 4L)
+  # Without truncation the observation time is the cap used when it is far
+  # past every date.
+  far <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-06-01"), max_delay = 5
   )
+  expect_identical(retro$cd_tobs, far$cd_tobs)
   expect_error(
-    as_epidist_chronodist_model(ll, delays, type = "nowcast"),
-    "should be one of"
-  )
-  expect_error(
-    as_epidist_chronodist_model(ll, delays, real_time = FALSE),
+    as_epidist_chronodist_model(ll, delays, type = "retrospective"),
     "unused argument"
+  )
+})
+
+test_that("obs_time can name a column of per-row extraction dates", {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02")),
+    report = as.Date(c("2025-01-03", NA)),
+    hosp = as.Date(c(NA, "2025-01-04")),
+    extracted = as.Date(c("2025-01-05", "2025-01-10"))
+  )
+  d <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = "extracted", max_delay = 5
+  )
+  expect_true(attr(d, "real_time"))
+  expect_identical(d$cd_tobs, c(4L, 8L))
+  expect_identical(d$.obs_time, ll$extracted)
+  # The root window is per row; erroneous dates end at the latest extraction.
+  expect_identical(d$cd_win, c(5L, 10L))
+  expect_identical(attr(d, "obs_time"), as.Date("2025-01-10"))
+  expect_identical(attr(d, "n_err_days"), 10L)
+  one <- as_epidist_chronodist_model(
+    ll[2, ], delays,
+    obs_time = as.Date("2025-01-10"), max_delay = 5
+  )
+  expect_identical(d$cd_tobs[2], one$cd_tobs)
+  ll$extracted[1] <- as.Date("2025-01-02")
+  expect_error(
+    as_epidist_chronodist_model(ll, delays, obs_time = "extracted"),
+    "on or before"
+  )
+  ll$extracted[1] <- NA
+  expect_error(
+    as_epidist_chronodist_model(ll, delays, obs_time = "extracted")
   )
 })
 
@@ -225,7 +254,7 @@ test_that("each model type has default priors for its parameters", {
   )
   prior <- epidist::epidist_model_prior(rt, NULL)
   expect_true(all(c("perror", "pmiss", "pgrowth") %in% prior$dpar))
-  retro <- as_epidist_chronodist_model(ll, delays, type = "retrospective")
+  retro <- as_epidist_chronodist_model(ll, delays)
   prior <- epidist::epidist_model_prior(retro, NULL)
   expect_true("perror" %in% prior$dpar)
   expect_false("pmiss" %in% prior$dpar)

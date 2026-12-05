@@ -121,3 +121,57 @@ test_that("the closed form applies to depth two trees with path nodes", {
   )
   expect_false(.cd_closed_ok(1L, .delay_structure(deep)))
 })
+
+test_that("a distant obs_time gives the no-obs_time likelihood times pmiss", {
+  # Rows far before obs_time have every truncation term equal to one, so
+  # they differ from obs_time = NULL only by the missingness terms and the
+  # conditioning on a recorded date.
+  toy <- toy_structure()
+  st <- toy$st
+  D <- 5L
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", NA, "2025-01-03", "2025-01-02")),
+    report = as.Date(c("2025-01-04", "2025-01-06", NA, "2025-01-09")),
+    hosp = as.Date(c("2025-01-03", NA, "2025-01-04", "2025-01-03")),
+    death = as.Date(c(NA, NA, "2025-01-08", "2025-01-05"))
+  )
+  far <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = as.Date("2025-12-01"), max_delay = D
+  )
+  none <- as_epidist_chronodist_model(ll, toy$delays, max_delay = D)
+  expect_identical(far$cd_tobs, none$cd_tobs)
+  rt <- toy_pars(D)
+  retro <- toy_pars(D, real_time = FALSE)
+  dcols <- paste0("cd_d", seq_along(st$events))
+  for (i in seq_len(nrow(far))) {
+    dates <- unlist(far[i, dcols], use.names = FALSE)
+    dates[dates == .missing_date] <- NA
+    tobs <- far$cd_tobs[i]
+    obs <- !is.na(dates)
+    pfac <- sum(obs) * log(1 - rt$pmiss) + sum(!obs) * log(rt$pmiss)
+    up_rt <- .cd_upward(dates, 1L, tobs, 0L, 10L, rt, st, D, 30L)
+    up_retro <- .cd_upward(dates, 1L, tobs, 0L, 10L, retro, st, D, 30L)
+    expect_equal(
+      up_rt$loglik + up_rt$lnorm - pfac, up_retro$loglik,
+      tolerance = 1e-12, label = paste("row", i)
+    )
+    expect_equal(
+      .cd_closed(dates, 1L, tobs, 0L, 10L, rt, st, D, 30L), up_rt$loglik,
+      tolerance = 1e-10
+    )
+    # Only days near the recorded dates are summed one by one. The rest are
+    # constant runs, as without obs_time.
+    lo <- min(dates[obs]) - st$depth[1] * D
+    hi <- max(dates[obs]) + st$depth[1] * D
+    span_rt <- .cd_closed_days(
+      lo, min(tobs, hi), min(dates[obs]), max(dates[obs]), tobs,
+      st$depth[1], D, TRUE
+    )
+    span_retro <- .cd_closed_days(
+      lo, hi, min(dates[obs]), max(dates[obs]), 1000000000L,
+      st$depth[1], D, FALSE
+    )
+    expect_identical(span_rt, span_retro, label = paste("row", i))
+  }
+})
