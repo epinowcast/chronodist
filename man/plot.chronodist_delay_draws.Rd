@@ -48,8 +48,8 @@ delay's distributional parameters, mean and standard deviation.
 censoring.
 }
 \examples{
-\dontrun{
-# Fitting compiles a Stan model, so this is not run on CRAN.
+\donttest{
+# Fitting compiles a Stan model, which takes about a minute.
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,

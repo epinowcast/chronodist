@@ -25,7 +25,7 @@ The draws are in the long format of \code{tidybayes}, with one row per draw
 and row of \code{newdata} and one column per probability.
 }
 \examples{
-\dontrun{
+\donttest{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,
