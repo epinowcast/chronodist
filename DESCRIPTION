@@ -2,24 +2,24 @@ Package: chronodist
 Title: Line List Date Correction and Delay Estimation with 'epidist'
 Version: 0.0.0.9000
 Authors@R:
-    person("Sam", "Abbott", , "contact@samabbott.co.uk",
-           role = c("aut", "cre"),
+    person("Sam", "Abbott", , "contact@samabbott.co.uk", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-8057-8037"))
-Description: Estimates delay distributions between several events in an
-    epidemiological line list while allowing for recorded dates that are
-    wrong and dates that are missing. It follows the model of 'chronofix'
-    (Knock and Nash) but marginalises the latent true dates and error
-    indicators so the model is fitted through 'epidist' and 'brms', giving
-    every delay, the error probability and the missingness probability a
-    'brms' formula. Unlike 'chronofix' it accounts for real-time right
-    truncation across every delay, separating events that are missing from
-    events that have not happened yet, and uses the censored delay
-    distributions of 'primarycensored'.
+Description: Estimates the delays between events in an epidemiological
+    line list, such as onset to hospital admission and admission to death,
+    while allowing for recorded dates that are wrong, dates that are
+    missing and events that have not happened yet. Builds on the model of
+    'chronofix' by Knock and Nash (2026)
+    <https://github.com/epic-ic/chronofix>, which corrects line list dates
+    by sampling the true dates. Here the true dates and error indicators
+    are marginalised out, so the model is fitted with 'epidist' and 'brms'
+    and every delay, the error probability and the missingness probability
+    can take a 'brms' formula. Real-time right truncation is accounted for
+    across every delay, and the censored delay distributions come from
+    'primarycensored'.
 License: MIT + file LICENSE
-URL: https://samabbott.co.uk/chronodist/, https://github.com/seabbs/chronodist
+URL: https://samabbott.co.uk/chronodist/,
+    https://github.com/seabbs/chronodist
 BugReports: https://github.com/seabbs/chronodist/issues
-Encoding: UTF-8
-Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.1.0)
 Imports:
@@ -49,11 +49,10 @@ VignetteBuilder:
     knitr
 Remotes:
     epic-ic/chronofix
-Additional_repositories:
-    https://stan-dev.r-universe.dev,
+Additional_repositories:https://stan-dev.r-universe.dev,
     https://mrc-ide.r-universe.dev
-Config/Needs/website:
-    r-lib/pkgdown,
-    epinowcast/enwtheme
-Config/testthat/edition: 3
+Config/Needs/website:r-lib/pkgdown, epinowcast/enwtheme
 Config/roxygen2/version: 8.1.0
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)

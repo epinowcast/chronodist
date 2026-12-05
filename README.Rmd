@@ -32,9 +32,6 @@ description <- gsub("\n[ ]+", " ", description)
 cat(description)
 ```
 
-`chronodist` builds on [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
-It keeps the `chronofix` model of true dates, errors and missing dates, and adds `brms` formulas, more delay families and real-time truncation through [`epidist`](https://epidist.epinowcast.org/) and [`primarycensored`](https://primarycensored.epinowcast.org/).
-
 ## Why chronodist?
 
 - Line list dates are often wrong, and a few wrong dates can pull a delay estimate a long way.
