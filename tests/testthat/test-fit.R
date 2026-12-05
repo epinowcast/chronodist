@@ -76,7 +76,7 @@ test_that("a fit with a root curve gives dates and the curve", {
     as.vector(tapply(curve$prior, curve$.draw, sum)), rep(1, 10),
     tolerance = 1e-8
   )
-  expect_identical(min(curve$date), attr(data, "root_min"))
+  expect_identical(min(curve$date), attr(data, "date_min"))
   dates <- chronodist_dates(fit, data, ndraws = 10)
   expect_true(all(dates$estimate <= as.Date("2025-02-20"), na.rm = TRUE))
 })

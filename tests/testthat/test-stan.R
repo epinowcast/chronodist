@@ -1257,3 +1257,48 @@ test_that("the Stan likelihoods give no weight before date_min", {
     }
   }
 })
+
+test_that("the lpmf with a root curve matches log_lik", {
+  toy <- toy_structure()
+  D <- 5L
+  data <- suppressMessages(as_epidist_chronodist_model(
+    toy_linelist(), toy$delays,
+    obs_time = as.Date("2025-01-10"), max_delay = D, primary = "curve"
+  ))
+  data$n <- c(1, 3, 2)
+  code <- paste(
+    "functions {", primarycensored::pcd_load_stan_functions(),
+    .cd_stan_functions(), .cd_stan_lpmf(data), "}",
+    sep = "\n"
+  )
+  mod <- cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code),
+    compile_standalone = TRUE
+  )
+  fns <- mod$functions
+  W <- attr(data, "cd_W")
+  set.seed(5)
+  lq <- toy_lroot(W, n = 1)
+  dp <- toy_dpars(n = 1)
+  prep <- mock_prep(data, dp)
+  prep$family$chronodist$root_lq <- as.vector(lq)
+  ll <- vapply(seq_len(nrow(data)), .cd_log_lik, numeric(1), prep = prep)
+  N <- nrow(data)
+  d <- function(e) data[[paste0("cd_d", e)]]
+  pp <- .cd_pairs(toy$st)
+  lp <- fns$chronodist_lpmf(
+    data$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
+    rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
+    rep(dp$perror, N), rep(dp$pmiss, N), rep(0, N),
+    data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
+    d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
+    rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+    rows(toy$st$order), toy$st$depth, 1L, D,
+    log(attr(data, "n_err_days")), .cd_entry_index(data),
+    rows(pp$pairs), rows(pp$index), pp$closed,
+    tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
+    tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
+    numeric(0), as.vector(lq)
+  )
+  expect_equal(sum(ll), lp, tolerance = 1e-8)
+})

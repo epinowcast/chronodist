@@ -68,67 +68,92 @@ curve_data <- function(...) {
   toy <- toy_structure()
   return(suppressMessages(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "curve", ...
+    obs_time = as.Date("2025-01-10"), max_delay = 5, ...
   )))
 }
 
-test_that("a root curve sets the root window from the earliest date", {
-  data <- curve_data()
-  # The window starts a tree's depth of delays before the earliest date.
-  root_min <- as.Date("2025-01-01") - 2 * 5
-  expect_identical(as.numeric(attr(data, "root_min")), as.numeric(root_min))
+test_that("a root curve spans date_min to obs_time", {
+  data <- curve_data(primary = "curve")
+  # The window starts on date_min, by default the earliest recorded date.
+  expect_identical(attr(data, "date_min"), as.Date("2025-01-01"))
+  expect_identical(attr(data, "cd_W"), 10L)
   anchor <- as.integer(data$.anchor)
-  expect_identical(data$cd_tref, as.integer(root_min) - anchor)
-  expect_identical(data$root_day, anchor - as.integer(root_min))
-  expect_identical(
-    data$cd_win, rep(as.integer(as.Date("2025-01-10") - root_min) + 1L, 3)
-  )
-  # Wrong dates still range from the earliest recorded date.
-  expect_identical(attr(data, "n_err_days"), 10L)
-  given <- curve_data(date_min = as.Date("2024-12-20"))
-  expect_identical(
-    as.numeric(attr(given, "root_min")), as.numeric(as.Date("2024-12-20"))
-  )
+  expect_identical(data$cd_tref, as.integer(as.Date("2025-01-01")) - anchor)
+  expect_identical(data$cd_win, rep(10L, 3))
+  expect_identical(data$root_day, rep(0L, 3))
+  given <- curve_data(primary = "curve", date_min = as.Date("2024-12-20"))
+  expect_identical(attr(given, "cd_W"), 22L)
+  expect_identical(attr(given, "n_err_days"), 22L)
 })
 
-test_that("a root curve adds one zero-weight row per day of its window", {
-  data <- curve_data()
+test_that("a smooth root curve is computed once from the brms basis", {
+  data <- curve_data(primary = "curve")
+  build <- function(fn, ...) {
+    return(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1), family = brms::lognormal(), fn = fn, ...
+    ))
+  }
+  sdata <- build(brms::make_standata)
+  W <- attr(data, "cd_W")
+  # One row per day of the window, with no individuals, holds the basis.
+  expect_identical(sdata$N, 3L + W)
+  expect_identical(as.numeric(tail(sdata$vreal1, W)), rep(0, W))
+  expect_identical(as.integer(sdata$cd_grid), 3L + seq_len(W))
+  code <- build(brms::make_stancode)
+  expect_match(
+    code,
+    paste0(
+      "cd_lq = log_softmax(Xs_lroot[cd_grid] * bs_lroot",
+      " + Zs_lroot_1_1[cd_grid] * s_lroot_1_1);"
+    ),
+    fixed = TRUE
+  )
+  expect_match(code, "Intercept_lroot = 0;", fixed = TRUE)
+  # With threading the curve is passed to every slice.
+  threaded <- build(brms::make_stancode, threads = brms::threading(2))
+  expect_match(threaded, "vector cd_lq", fixed = TRUE)
+})
+
+test_that("the root curve takes only smooths of the day of the window", {
+  data <- curve_data(primary = "curve")
+  data$site <- c("a", "b", "a")
+  check <- function(lroot) {
+    return(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
+      fn = brms::make_standata
+    ))
+  }
+  expect_error(check(lroot ~ s(root_day) + site), "root_day")
+  expect_error(check(lroot ~ root_day), "smooth")
+})
+
+test_that("a fixed root curve is taken from an incidence curve", {
+  days <- seq(as.Date("2024-12-30"), as.Date("2025-01-12"), by = "day")
+  inc <- data.frame(date = days, incidence = exp(0.1 * seq_along(days)))
+  data <- curve_data(primary = inc)
+  expect_identical(attr(data, "primary"), "curve")
+  lq <- attr(data, "root_lq")
+  expect_length(lq, 10L)
+  expect_equal(sum(exp(lq)), 1, tolerance = 1e-12)
+  expect_equal(diff(lq), rep(0.1, 9), tolerance = 1e-12)
+  expect_null(data$root_day)
+  expect_false("lroot" %in% .cd_dpar_spec(data)$dpars)
   sdata <- epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   )
-  W <- attr(data, "cd_W")
-  expect_identical(W, 20L)
-  expect_identical(sdata$N, 3L + W)
-  expect_identical(as.numeric(tail(sdata$vreal1, W)), rep(0, W))
-  code <- epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
-    fn = brms::make_stancode
-  )
-  expect_match(code, "lq = log_softmax(lq);", fixed = TRUE)
-  # The default curve is a smooth in the day of the root window, and its
-  # level is fixed because only its shape enters the likelihood.
-  expect_match(code, "Zs_lroot_1_1", fixed = TRUE)
-  expect_match(code, "Intercept_lroot = 0;", fixed = TRUE)
+  expect_identical(sdata$N, 3L)
+  expect_equal(as.numeric(sdata$cd_lq), lq, tolerance = 1e-12)
+  expect_error(curve_data(primary = inc[-5, ]), "every day")
+  inc$incidence[3] <- 0
+  expect_error(curve_data(primary = inc), "positive")
 })
 
-test_that("the root curve takes only the day of the window", {
-  data <- curve_data()
-  data$site <- c("a", "b", "a")
-  expect_error(
-    epidist::epidist(
-      data,
-      formula = brms::bf(mu ~ 1, lroot ~ s(root_day) + site),
-      family = brms::lognormal(), fn = brms::make_standata
-    ),
-    "root_day"
-  )
-})
-
-test_that("log_lik reads the root curve from the window rows", {
-  data <- curve_data()
+test_that("log_lik reads the smooth root curve from the window rows", {
+  data <- curve_data(primary = "curve")
   fam <- epidist_family_model.epidist_chronodist_model(
     data, brms::lognormal()
   )
@@ -141,8 +166,7 @@ test_that("log_lik reads the root curve from the window rows", {
   W <- attr(data, "cd_W")
   set.seed(4)
   lq <- toy_lroot(W, n = 2)
-  dpars <- toy_dpars()
-  prep <- mock_prep(tdata, dpars)
+  prep <- mock_prep(tdata, toy_dpars())
   prep$dpars$lroot <- cbind(matrix(0, 2, nrow(tdata) - W), lq + 3)
   ll <- vapply(seq_len(nrow(tdata)), .cd_log_lik, numeric(2), prep = prep)
   expect_identical(ll[, nrow(tdata)], c(0, 0))
@@ -154,4 +178,23 @@ test_that("log_lik reads the root curve from the window rows", {
     5L, attr(data, "n_err_days")
   )
   expect_equal(ll[, 1], up$loglik * rw$n, tolerance = 1e-12)
+})
+
+test_that("log_lik uses a fixed root curve", {
+  days <- seq(as.Date("2025-01-01"), as.Date("2025-01-10"), by = "day")
+  inc <- data.frame(date = days, incidence = exp(0.2 * seq_along(days)))
+  data <- curve_data(primary = inc)
+  prep <- mock_prep(data, toy_dpars())
+  pars <- .cd_row_pars(prep, 1L, attributes(data)[.cd_attrs()])
+  expect_equal(
+    pars$lroot, matrix(attr(data, "root_lq"), 2, 10, byrow = TRUE),
+    tolerance = 1e-12
+  )
+  ll <- .cd_log_lik(1L, prep)
+  rw <- .cd_prep_row(1L, prep)
+  up <- .cd_upward(
+    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, attr(data, "structure"),
+    5L, attr(data, "n_err_days")
+  )
+  expect_equal(ll, up$loglik, tolerance = 1e-12)
 })
