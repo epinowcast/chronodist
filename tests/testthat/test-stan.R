@@ -557,6 +557,54 @@ test_that("Stan delay pmfs are finite and match R in the upper tail", {
   }
 })
 
+test_that("Stan delay pmfs match primarycensored far into the tail", {
+  # Delays whose upper tail gave NaN in primarycensored's sone pmf (#126).
+  fns <- ebola_fns()
+  D <- 60L
+  cases <- list(
+    list(
+      dist = "gamma", params = c(30, 3), pdist = stats::pgamma,
+      args = list(shape = 30, rate = 3)
+    ),
+    list(
+      dist = "weibull", params = c(1.5, 5), pdist = stats::pweibull,
+      args = list(shape = 1.5, scale = 5)
+    )
+  )
+  for (x in cases) {
+    pmf <- fns$chronodist_delay_pmf(
+      D, primarycensored::pcd_stan_dist_id(x$dist), x$params, 1L, numeric(0)
+    )
+    expect_true(all(is.finite(pmf)), label = x$dist)
+    ref <- do.call(primarycensored::dpcens, c(
+      list(x = 0:(D - 1), pdist = x$pdist, pwindow = 1, swindow = 1, D = D),
+      x$args
+    ))
+    expect_equal(pmf, ref, tolerance = 1e-8, label = x$dist)
+  }
+})
+
+test_that("the model defines the primarycensored functions it uses", {
+  # primarycensored can declare some functions for a C++ header instead.
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")
+  )
+  data <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
+  code <- epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    fn = brms::make_stancode
+  )
+  defs <- c(
+    "real primarycensored_uniform_lcdf",
+    "vector primarycensored_uniform_lcdf_vectorized"
+  )
+  for (f in defs) {
+    expect_match(code, paste0(f, "\\([^;{]*\\)\\s*\\{"), label = f)
+  }
+})
+
 test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
   # One community case, onset then report, at the first initial values that
   # gave a NaN log density for the Ebola model.
