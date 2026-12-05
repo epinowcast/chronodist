@@ -2,7 +2,7 @@
 % Please edit documentation in R/postprocess.R
 \name{chronodist_delay_draws}
 \alias{chronodist_delay_draws}
-\title{Posterior draws of each delay's parameters, mean and standard deviation}
+\title{Posterior draws of each delay}
 \usage{
 chronodist_delay_draws(fit, newdata = NULL, ndraws = NULL, probs = NULL)
 }

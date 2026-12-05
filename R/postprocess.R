@@ -1,4 +1,4 @@
-#' Posterior draws of each delay's parameters, mean and standard deviation
+#' Posterior draws of each delay
 #'
 #' Evaluates every delay's distributional parameters for the rows of
 #' `newdata`. The mean, standard deviation and any quantiles of each
@@ -362,10 +362,11 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' @return A data frame with one row per individual and event in their
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
-#'   time (`p_happened`, one without `obs_time`), the posterior mode and 95%
-#'   interval of the true date, and a `status`. In a real-time fit the true
-#'   date of an unrecorded event is summarised over the draws in which it has
-#'   happened by the observation time, so an imputed date is never after it.
+#'   time (`p_happened`, one without `obs_time`), the posterior median
+#'   (`estimate`) and 95% interval of the true date, and a `status`. In a
+#'   real-time fit the true date of an unrecorded event is summarised over
+#'   the draws in which it has happened by the observation time, so an
+#'   imputed date is never after it.
 #'   It is `NA` if the event has not happened in any draw.
 #' @family postprocess
 #' @examples
@@ -461,23 +462,23 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' In a real-time fit an unrecorded event that has not happened by the
 #' observation time in a draw stays `NA` in that imputation.
 #'
-#' `summary = "mode"` instead returns a single best guess in the style of
+#' `summary = "median"` instead returns a single best guess in the style of
 #' `chronofix_linelist()`. Recorded dates are kept unless they are highly
-#' likely errors, in which case the most likely true date replaces them.
-#' Missing dates are imputed with the most likely true date when the event
+#' likely errors, in which case the posterior median true date replaces
+#' them. Missing dates are imputed with the posterior median when the event
 #' has probably happened. This understates the uncertainty, so it warns.
 #'
 #' @inheritParams chronodist_date_draws
 #' @param m Number of imputations, each from a different posterior draw.
 #'   If the fit has fewer draws, it warns and uses all of them.
 #' @param summary `"none"`, the default, for `m` imputed line lists, or
-#'   `"mode"` for a single best guess.
-#' @param ... With `summary = "mode"`, passed to [chronodist_dates()], for
+#'   `"median"` for a single best guess.
+#' @param ... With `summary = "median"`, passed to [chronodist_dates()], for
 #'   example `ndraws`.
 #' @return By default a data frame in long format with one row per
 #'   imputation and person. Columns are `.imputation`, `.chain`,
 #'   `.iteration`, `.draw`, `id`, `pathway` and one date column per event.
-#'   With `summary = "mode"` a data frame with one row per person and, for
+#'   With `summary = "median"` a data frame with one row per person and, for
 #'   each event, the corrected date and its status.
 #' @family postprocess
 #' @examples
@@ -495,21 +496,21 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #'   chains = 2, cores = 2, refresh = 0
 #' )
 #' head(chronodist_linelist(fit, data, m = 5))
-#' chronodist_linelist(fit, data, summary = "mode")
+#' chronodist_linelist(fit, data, summary = "median")
 #' }
 #' @export
 chronodist_linelist <- function(fit, data, m = 10,
-                                summary = c("none", "mode"), ...) {
+                                summary = c("none", "median"), ...) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   summary <- match.arg(summary)
-  if (summary == "mode") {
+  if (summary == "median") {
     cli::cli_warn(c(
       "A single best-guess line list understates the uncertainty in the
        corrected and imputed dates.",
       i = "Use the default imputations and pool results over them."
     ))
-    return(.cd_mode_linelist(chronodist_dates(fit, data, ...)))
+    return(.cd_median_linelist(chronodist_dates(fit, data, ...)))
   }
   checkmate::assert_count(m, positive = TRUE)
   pp <- .cd_prepare(fit, data, m)
@@ -560,9 +561,9 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' A single best-guess line list
 #' @param dates Output of [chronodist_dates()].
 #' @return A data frame as returned by `chronodist_linelist(summary =
-#'   "mode")`.
+#'   "median")`.
 #' @keywords internal
-.cd_mode_linelist <- function(dates) {
+.cd_median_linelist <- function(dates) {
   to_fix <- dates$status %in% c("Highly likely error", "Imputed missing")
   dates$corrected <- dates$recorded
   dates$corrected[to_fix] <- dates$estimate[to_fix]
@@ -578,8 +579,9 @@ chronodist_linelist <- function(fit, data, m = 10,
   return(out)
 }
 
-#' Posterior mode and 95% interval of each event's true date
+#' Posterior median and 95% interval of each event's true date
 #'
+#' The median and interval are quantiles of type 1, so each is a date.
 #' For an unrecorded event in a real-time fit the summary is over the draws
 #' in which the event has happened by the observation time, as that is the
 #' date a missing event would be imputed with.
@@ -603,21 +605,12 @@ chronodist_linelist <- function(fit, data, m = 10,
     if (length(x) == 0) {
       next
     }
-    out$estimate[e] <- .cd_mode(x)
-    qs <- stats::quantile(x, c(0.025, 0.975), type = 1, names = FALSE)
-    out$lower[e] <- qs[1]
-    out$upper[e] <- qs[2]
+    qs <- stats::quantile(x, c(0.5, 0.025, 0.975), type = 1, names = FALSE)
+    out$estimate[e] <- qs[1]
+    out$lower[e] <- qs[2]
+    out$upper[e] <- qs[3]
   }
   return(out)
-}
-
-#' Most common value
-#' @param x A vector.
-#' @return The most frequent value of `x`, the first on ties.
-#' @keywords internal
-.cd_mode <- function(x) {
-  u <- unique(x)
-  return(u[which.max(tabulate(match(x, u)))])
 }
 
 #' Get a distributional parameter as a vector of draws
@@ -661,6 +654,22 @@ chronodist_linelist <- function(fit, data, m = 10,
 #'   `date` and `prior`, the probability of the root falling on that date.
 #'   Each draw's `prior` sums to one over the root window.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_root_draws(fit, ndraws = 20))
+#' }
 #' @export
 chronodist_root_draws <- function(fit, ndraws = NULL) {
   info <- .cd_fit_data(fit)

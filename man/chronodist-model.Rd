@@ -17,8 +17,9 @@ can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 The distributional parameters are, for each delay, its location and second
 parameter (see \code{\link[=chronodist_delays]{chronodist_delays()}}), \code{perror} (logit link), \code{pmiss}
 (logit link, real-time fits only, or one \verb{pmiss<event>} per event with
-\code{pmiss_by_event = TRUE}) and \code{pgrowth} (identity link, with
-\code{primary = "expgrowth"}). Each takes a \code{brms} formula, for example
+\code{pmiss_by_event = TRUE}), \code{pgrowth} (identity link, with
+\code{primary = "expgrowth"}) and \code{lroot}, the log root curve (with
+\code{primary = "curve"}). Each takes a \code{brms} formula, for example
 \code{brms::bf(mu ~ 1, muhd ~ age, perror ~ site)}.
 
 Every delay is discretised to daily dates with the double censored

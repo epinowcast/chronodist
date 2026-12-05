@@ -9,8 +9,8 @@
 #' who are never hospitalised, for example, have no hospitalisation event and
 #' their outcome follows onset directly. A delay that applies to several
 #' pathways has one set of parameters. Differences between pathways, or any
-#' other covariate, go in the `brms` formula of the delay's parameters, e.g.
-#' `muhd ~ pathway`. This replaces the separate per-group delays of
+#' other covariate, go in the `brms` formula of the delay's parameters, for
+#' example `muhd ~ pathway`. This replaces the separate per-group delays of
 #' `chronofix`.
 #'
 #' Each delay gets its own distributional parameters, named after the delay.

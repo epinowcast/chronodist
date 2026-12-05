@@ -35,8 +35,7 @@ It also gives the probability that each recorded date is wrong and a posterior f
 ::: {.alert .alert-primary}
 The model builds on `chronofix` [@chronofix], compared in the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html).
 It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
-See `vignette("model")` for the likelihood.
-For related packages, see the [README](https://samabbott.co.uk/chronodist/#related-packages).
+For related packages, see the [README](https://samabbott.co.uk/chronodist/#resources).
 :::
 
 This vignette is for people fitting `chronodist` for the first time.
@@ -45,7 +44,7 @@ For the maths behind the model, read `vignette("model")` instead.
 
 You will need:
 
-- `chronodist` and `ggplot2` installed;
+- `chronodist`, `ggplot2`, `ggdist` and `dplyr` installed;
 - a few minutes for the model to fit.
 
 ```{r load}
@@ -114,7 +113,7 @@ About one in twenty recorded dates is wrong, as simulated.
 We give the pathway column, the date the line list was extracted and the maximum delay.
 
 ::: {.alert .alert-primary}
-**Give `obs_time` if you know when the line list was extracted.**
+Give `obs_time` if you know when the line list was extracted.
 Unrecorded events may then not have happened yet, which corrects right truncation and adds `pmiss`.
 It can also name a column of per-row extraction dates.
 Without `obs_time` unrecorded dates are missing at random.
@@ -129,6 +128,7 @@ data <- as_epidist_chronodist_model(
 ```
 
 By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
+The [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root) explains the curve and how to make it more flexible.
 
 ::: {.alert .alert-primary}
 Individuals with the same pathway, relative dates and covariates are aggregated into one row with a weight.
@@ -160,7 +160,8 @@ The fit takes a few minutes, and its sampler output is hidden here.
 
 ::: {.alert .alert-primary}
 `backend = "cmdstanr"` gives faster fits.
-It needs CmdStan, as described in the README.
+It needs CmdStan, as described in the [README](https://samabbott.co.uk/chronodist/#installation).
+If `rstan` fails to compile the model on x86-64 Linux, see the same section.
 Either backend can thread within chains with `threads = brms::threading()`.
 :::
 
@@ -211,7 +212,8 @@ Where the model recovers a probability, its hollow point lies within the interva
 # Correct the dates {#dates}
 
 `chronodist_dates()` samples each person's true dates for a set of posterior draws.
-It returns the probability each recorded date is wrong, the probability each event has happened and an estimate of each true date.
+It returns the probability each recorded date is wrong, the probability each event has happened, and the posterior median and 95% interval of each true date.
+`chronodist_date_draws()` returns the draws themselves.
 
 ```{r dates}
 dates <- chronodist_dates(fit, data, ndraws = 100)
@@ -265,7 +267,7 @@ ggplot2::ggplot(
 ```
 
 ::: {.alert .alert-warning}
-**There is no single corrected line list.**
+There is no single corrected line list.
 Run your analysis on each imputation and pool the results, for example with Rubin's rules as in `mice::pool()`.
 :::
 

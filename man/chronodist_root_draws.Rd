@@ -24,6 +24,23 @@ of root events, usually onsets, on each day of the root window, among
 individuals who would be in the line list without truncation. The draws
 are in the long format of \code{tidybayes}.
 }
+\examples{
+\dontrun{
+delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_chronodist(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+head(chronodist_root_draws(fit, ndraws = 20))
+}
+}
 \seealso{
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
