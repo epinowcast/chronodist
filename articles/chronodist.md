@@ -386,40 +386,36 @@ imputed dates have thin 95% intervals. Open triangles mark events that
 have probably not happened by the observation time, the dashed line.
 
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
-returns a corrected line list with one row per person. Recorded dates
-that are highly likely errors are replaced by the most likely true date.
-Missing dates are imputed when the event has probably happened.
-
-**The corrected line list is a single best guess.** It drops the
-uncertainty in each corrected and imputed date. Analyses run on it as if
-it were observed data will be overconfident. For downstream inference,
-use the probabilities and intervals from
-[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
-or repeat the analysis over many posterior draws of the true dates.
+returns `m` imputed line lists, each a joint posterior draw of every
+person’s true dates. Figure [6.2](#fig:linelist) shows one person’s
+dates across the imputations.
 
 Code
 
 ``` r
 
-head(chronodist_linelist(dates))
-#>    id   pathway      onset    onset_status       hosp     hosp_status
-#> 1   1  hospital 2025-02-14         Correct 2025-02-17 Imputed missing
-#> 5   2  hospital 2025-01-04 Imputed missing 2025-01-08  Possible error
-#> 9   3 community 2025-01-26         Correct       <NA>            <NA>
-#> 11  4  hospital 2025-01-30         Correct 2025-02-03 Imputed missing
-#> 15  5  hospital 2025-02-20         Correct 2025-02-25 Imputed missing
-#> 19  6 community 2025-02-18         Correct       <NA>            <NA>
-#>        report   report_status      death     death_status
-#> 1  2025-02-18         Correct       <NA> Not yet happened
-#> 5  2025-01-08 Imputed missing 2025-01-16  Imputed missing
-#> 9  2025-01-28         Correct       <NA>             <NA>
-#> 11 2025-02-03         Correct 2025-02-09  Imputed missing
-#> 15 2025-02-24         Correct       <NA> Not yet happened
-#> 19 2025-02-20         Correct       <NA>             <NA>
+imputed <- chronodist_linelist(fit, data, m = 10)
+events <- c("onset", "report", "hosp", "death")
+person <- stats::reshape(
+  imputed[imputed$id == imputed$id[1], c(".imputation", events)],
+  direction = "long", idvar = ".imputation", varying = events,
+  v.names = "date", timevar = "event", times = events
+)
+ggplot2::ggplot(
+  person, ggplot2::aes(x = date, y = .imputation, colour = event)
+) +
+  ggplot2::geom_point(na.rm = TRUE) +
+  ggplot2::labs(x = "Date", y = "Imputation", colour = "Event")
 ```
 
-Each event now has a corrected date and a status saying where it came
-from.
+![One person's imputed dates in each of 10 imputed line
+lists.](chronodist_files/figure-html/linelist-1.png)
+
+Figure 6.2: One person’s imputed dates in each of 10 imputed line lists.
+
+**There is no single corrected line list.** Run your analysis on each
+imputation and pool the results, for example with Rubin’s rules as in
+`mice::pool()`.
 
 ## 7 Next steps
 

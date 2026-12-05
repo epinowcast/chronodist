@@ -369,9 +369,9 @@ Averaging over draws gives three things. These are the probability each
 recorded date is wrong, a posterior for every true date and, in real
 time, the probability that an unrecorded event has happened.
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
-turns this into a corrected line list. Dates are flagged as possible,
-likely and highly likely errors at error probabilities of 0.05, 0.5 and
-0.95, as in `chronofix`.
+returns each draw as an imputed line list. Dates are flagged as
+possible, likely and highly likely errors at error probabilities of
+0.05, 0.5 and 0.95, as in `chronofix`.
 
 ## 9 Comparison with chronofix
 

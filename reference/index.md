@@ -45,7 +45,7 @@ line list
   : Posterior draws of each delay's parameters, mean and standard
   deviation
 - [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
-  : A corrected line list
+  : Imputed line lists
 - [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
   : Posterior draws of the error and missingness probabilities
 - [`summarise_draws_by()`](https://samabbott.co.uk/chronodist/reference/summarise_draws_by.md)
