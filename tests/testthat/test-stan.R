@@ -535,14 +535,13 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
   }
 })
 
-test_that("the lpmf matches R with strata of different pathways", {
-  # Interleaved rows in three strata, each with its own parameters and
-  # pathways, so each stratum builds only the delays its pathways use.
-  fns <- ebola_fns()
+# Interleaved rows in three strata, each with its own parameters and
+# pathways, so each stratum builds only the delays its pathways use.
+strata_linelist <- function() {
   d <- function(x) {
     return(as.Date("2014-08-01") + x)
   }
-  ll <- data.frame(
+  return(data.frame(
     stringsAsFactors = FALSE,
     pathway = c(
       "hospitalised-dead", "community-alive", "hospitalised-dead",
@@ -552,59 +551,250 @@ test_that("the lpmf matches R with strata of different pathways", {
     case_report = d(c(2, 4, NA, 5, 7)),
     hospitalisation = d(c(3, NA, 6, NA, NA)),
     outcome_report = d(c(11, NA, 20, 9, NA))
-  )
-  D <- 60L
-  cd_data <- as_epidist_chronodist_model(
-    ll, ebola_delays(),
-    pathway = "pathway", obs_time = d(40), max_delay = D
-  )
+  ))
+}
+
+# The Ebola lpmf compiled with an exponential growth primary.
+ebola_growth_fns <- function() {
+  if (is.null(stan_cache$ebola_growth)) {
+    one <- as_epidist_chronodist_model(
+      strata_linelist()[2, ], ebola_delays(),
+      pathway = "pathway", obs_time = as.Date("2014-08-20"), max_delay = 60,
+      primary = "expgrowth"
+    )
+    code <- paste(
+      "functions {",
+      primarycensored::pcd_load_stan_functions(),
+      .cd_stan_functions(),
+      .cd_stan_lpmf(one),
+      "}",
+      sep = "\n"
+    )
+    mod <- cmdstanr::cmdstan_model(
+      cmdstanr::write_stan_file(code),
+      compile_standalone = TRUE
+    )
+    stan_cache$ebola_growth <- mod$functions
+  }
+  return(stan_cache$ebola_growth)
+}
+
+# The Stan lpmf of `cd_data` in the strata `stratum`, and the weighted sum
+# of the R likelihood of each row. Parameters are by stratum (rows) and
+# delay (columns). With `poison`, the Stan call gets an invalid shape and an
+# extreme mean for every delay a stratum's pathways do not use.
+strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
+                        pgrowth = NULL, entry = 0L, poison = FALSE) {
   st <- attr(cd_data, "structure")
   nerr <- attr(cd_data, "n_err_days")
-  stratum <- c(1L, 2L, 1L, 3L, 2L)
-  w <- c(1, 2, 1, 3, 1)
-  mu <- rbind(c(1.2, 1.5, 2.1, 2.4), c(1.4, 1.6, 2, 2.2), c(1.1, 1.7, 2.3, 2))
-  shape <- rbind(c(3, 2, 2.5, 4), c(5, 1.5, 2, 3), c(2, 3, 1.5, 6))
-  perror <- c(0.05, 0.1, 0.2)
-  pmiss <- c(0.2, 0.3, 0.1)
+  max_d <- attr(cd_data, "max_delay")
   dcols <- paste0("cd_d", seq_along(st$events))
   expected <- sum(vapply(seq_len(nrow(cd_data)), function(i) {
     s <- stratum[i]
     pars <- list(
       pmf = lapply(1:4, function(k) {
-        return(.cd_pmf("gamma", list(mu[s, k], shape[s, k]), D))
+        return(.cd_pmf(
+          "gamma", list(mu[s, k], shape[s, k]), max_d,
+          pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
+        ))
       }),
-      perror = perror[s], pmiss = pmiss[s]
+      perror = perror[s], pmiss = pmiss[s],
+      pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
     )
     dates <- as.integer(unlist(cd_data[i, dcols]))
     dates[dates == -100000L] <- NA
     up <- .cd_upward(
       dates, cd_data$cd_pathway[i], cd_data$cd_tobs[i], cd_data$cd_tref[i],
-      cd_data$cd_win[i], pars, st, D, nerr
+      cd_data$cd_win[i], pars, st, max_d, nerr,
+      entry = entry
     )
     return(w[i] * up$loglik)
   }, numeric(1)))
+  if (poison) {
+    for (s in unique(stratum)) {
+      g <- unique(cd_data$cd_pathway[stratum == s])
+      used <- unique(st$pdelay[g, ][st$pdelay[g, ] > 0])
+      unused <- setdiff(1:4, used)
+      mu[s, unused] <- 1e6
+      shape[s, unused] <- 0
+    }
+  }
   by_row <- function(x) {
     return(x[stratum])
   }
-  args <- list(cd_data$y)
+  stan_args <- list(cd_data$y)
   for (k in 1:4) {
-    args <- c(args, list(by_row(mu[, k]), by_row(shape[, k])))
+    stan_args <- c(stan_args, list(by_row(mu[, k]), by_row(shape[, k])))
   }
-  args <- c(
-    args, list(by_row(perror), by_row(pmiss)),
+  stan_args <- c(
+    stan_args, list(by_row(perror), by_row(pmiss)),
+    if (!is.null(pgrowth)) list(by_row(pgrowth)),
     list(cd_data$cd_pathway, cd_data$cd_tobs, cd_data$cd_tref, cd_data$cd_win),
     lapply(dcols, function(x) cd_data[[x]]),
     list(
       stratum, w, rows(st$active), rows(st$parent), rows(st$pdelay),
-      rows(st$order), st$depth, c(1L, 2L, 4L), D, log(nerr), 0L,
+      rows(st$order), st$depth, match(sort(unique(stratum)), stratum), max_d,
+      log(nerr), entry,
       rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
       .cd_pairs(st)$closed,
       tab_arg(st, 4L, "lags"), tab_arg(st, 4L, "tails"),
       tab_arg(st, 4L, "lagid"), tab_arg(st, 4L, "tailid"), numeric(0)
     )
   )
-  lp <- do.call(fns$chronodist_lpmf, args)
-  expect_equal(lp, expected, tolerance = 1e-10)
+  return(c(lp = do.call(fns$chronodist_lpmf, stan_args), expected = expected))
+}
+
+strata_pars <- function() {
+  return(list(
+    stratum = c(1L, 2L, 1L, 3L, 2L), w = c(1, 2, 1, 3, 1),
+    mu = rbind(c(1.2, 1.5, 2.1, 2.4), c(1.4, 1.6, 2, 2.2), c(1.1, 1.7, 2.3, 2)),
+    shape = rbind(c(3, 2, 2.5, 4), c(5, 1.5, 2, 3), c(2, 3, 1.5, 6)),
+    perror = c(0.05, 0.1, 0.2), pmiss = c(0.2, 0.3, 0.1)
+  ))
+}
+
+test_that("the lpmf matches R with strata of different pathways", {
+  cd_data <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60
+  )
+  p <- strata_pars()
+  out <- strata_lpmf(
+    ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
+  )
+  expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
+  # Delays no row of a stratum uses are not built, so even parameters that
+  # are invalid for them leave the lpmf unchanged.
+  poisoned <- strata_lpmf(
+    ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
+    poison = TRUE
+  )
+  expect_identical(poisoned[["lp"]], out[["lp"]])
+})
+
+test_that("the lpmf matches R with strata and an entry event", {
+  cd_data <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    entry = "case_report"
+  )
+  p <- strata_pars()
+  out <- strata_lpmf(
+    ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
+    entry = .cd_entry_index(cd_data)
+  )
+  expect_gt(.cd_entry_index(cd_data), 0L)
+  expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
+})
+
+test_that("the lpmf matches R with strata and exponential growth", {
+  cd_data <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "expgrowth"
+  )
+  p <- strata_pars()
+  pgrowth <- c(0.05, -0.1, 0.02)
+  out <- strata_lpmf(
+    ebola_growth_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror,
+    p$pmiss,
+    pgrowth = pgrowth
+  )
+  # With growth the Stan and R likelihoods of these rows differ by about
+  # 2e-9 relative on main too, so agreement with R is checked at 1e-8.
+  expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-8)
+  # The strata themselves change nothing: one stratum per row gives the
+  # same lpmf.
+  s <- p$stratum
+  alone <- strata_lpmf(
+    ebola_growth_fns(), cd_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
+    p$perror[s], p$pmiss[s],
+    pgrowth = pgrowth[s]
+  )
+  expect_equal(out[["lp"]], alone[["lp"]], tolerance = 1e-12)
+})
+
+test_that("tables of unused delays are zero and the rest are unchanged", {
+  fns <- ebola_fns()
+  st <- .delay_structure(ebola_delays())
+  D <- 60L
+  pp <- .cd_pairs(st)
+  tb <- .cd_tables(st, 4L, TRUE, pp)
+  K <- 4L
+  P <- nrow(pp$pairs)
+  pmf <- lapply(1:4, function(k) {
+    return(.cd_pmf("gamma", list(1 + k / 4, 1 + k), D)[1, ])
+  })
+  conv <- lapply(seq_len(P), function(p) {
+    return(as.vector(.cd_conv_pmf(
+      matrix(pmf[[pp$pairs[p, 1]]], nrow = 1),
+      matrix(pmf[[pp$pairs[p, 2]]], nrow = 1)
+    )))
+  })
+  tabs <- function(used) {
+    return(fns$chronodist_tables(
+      pmf, lapply(pmf, cumsum), conv, lapply(conv, cumsum), rows(tb$lags),
+      rows(tb$tails), 0.03, D, used, rows(pp$pairs)
+    ))
+  }
+  basis_used <- function(b, used) {
+    if (b == 0) {
+      return(TRUE)
+    }
+    if (b <= 2 * K) {
+      return(used[(b - 1) %% K + 1] == 1L)
+    }
+    p <- (b - 2 * K - 1) %% P + 1
+    return(all(used[pp$pairs[p, ]] == 1L))
+  }
+  full <- tabs(rep(1L, K))
+  for (used in list(c(1L, 0L, 0L, 0L), c(1L, 1L, 1L, 0L), c(0L, 1L, 0L, 1L))) {
+    part <- tabs(used)
+    combos <- rbind(tb$lags, tb$tails)
+    for (l in seq_len(nrow(combos))) {
+      keep <- basis_used(combos[l, 1], used) && basis_used(combos[l, 2], used)
+      expect_equal(
+        part[[l]], if (keep) full[[l]] else 0 * full[[l]],
+        tolerance = 1e-10, label = paste(toString(used), l)
+      )
+    }
+    mass <- vapply(seq_len(2 * K + 2 * P), basis_used, logical(1), used)
+    last <- length(full)
+    idx <- seq_len(2 * K + 2 * P)
+    expect_equal(
+      part[[last]][idx], ifelse(mass, full[[last]][idx], 0),
+      tolerance = 1e-10, label = toString(used)
+    )
+  }
+})
+
+test_that("the lpmf has profile blocks only when asked and still parses", {
+  toy <- toy_structure()
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy$delays,
+    max_delay = 6L, obs_time = as.Date("2025-01-10")
+  )
+  expect_false(grepl("profile(", .cd_stan_lpmf(data), fixed = TRUE))
+  code <- .cd_stan_lpmf(data, profile = TRUE)
+  for (stage in c("cd_pmf", "cd_pairs", "cd_tables", "cd_lnorm", "cd_rows")) {
+    expect_true(
+      grepl(sprintf("profile(\"%s\")", stage), code, fixed = TRUE),
+      label = stage
+    )
+  }
+  program <- paste(
+    "functions {",
+    primarycensored::pcd_load_stan_functions(),
+    .cd_stan_functions(),
+    code,
+    "}",
+    sep = "\n"
+  )
+  mod <- cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(program),
+    compile = FALSE
+  )
+  expect_true(mod$check_syntax(quiet = TRUE))
 })
 
 # The closed-form Stan likelihood of one individual for draw `s` of `pars`,
