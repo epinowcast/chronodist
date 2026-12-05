@@ -175,7 +175,8 @@ fit_chronodist <- function(sim, primary) {
     onset = onset_error(err, sim$when[ids]),
     curve = root,
     seconds = sum(rstan::get_elapsed_time(fit$fit)),
-    rhat = max(conv$rhat), ess = min(conv$ess_bulk),
+    rhat = max(conv$rhat, na.rm = TRUE),
+    ess = min(conv$ess_bulk, na.rm = TRUE),
     divergent = sum(brms::nuts_params(fit, pars = "divergent__")$Value)
   ))
 }
@@ -227,7 +228,8 @@ fit_chronofix <- function(sim) {
       onsets - as.numeric(sim$onset[no_onset]), sim$when[no_onset]
     ),
     seconds = seconds,
-    rhat = max(conv$rhat), ess = min(conv$ess_bulk), divergent = 0
+    rhat = max(conv$rhat, na.rm = TRUE),
+    ess = min(conv$ess_bulk, na.rm = TRUE), divergent = 0
   ))
 }
 ```

@@ -408,7 +408,7 @@ conv <- sapply(cd_fits, function(f) {
     "rhat"
   )$rhat
   divergent <- sum(brms::nuts_params(f, pars = "divergent__")$Value)
-  return(c(rhat = max(rhat), divergent = divergent))
+  return(c(rhat = max(rhat, na.rm = TRUE), divergent = divergent))
 })
 ```
 
@@ -483,7 +483,7 @@ ggplot(dd, aes(x = date, y = mean, fill = country, colour = country)) +
 cov_rhat <- max(posterior::summarise_draws(
   posterior::subset_draws(posterior::as_draws_df(cov_fit), "^b_", regex = TRUE),
   "rhat"
-)$rhat)
+)$rhat, na.rm = TRUE)
 cov_div <- sum(brms::nuts_params(cov_fit, pars = "divergent__")$Value)
 ```
 
