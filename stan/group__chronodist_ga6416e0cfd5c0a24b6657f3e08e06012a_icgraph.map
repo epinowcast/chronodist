@@ -1,8 +1,8 @@
 <map id="chronodist_root_msg" name="chronodist_root_msg">
 <area shape="rect" id="Node000001" title=" " alt="" coords="402,5,544,31"/>
-<area shape="rect" id="Node000002" href="$group__chronodist.html#gab41bdc1b9077f3a456dd48d2c591ac0d" title=" " alt="" coords="5,5,145,31"/>
+<area shape="rect" id="Node000002" href="$group__chronodist.html#ga343ee4e78469280f6396803ccd1f60b2" title=" " alt="" coords="5,5,145,31"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="387,21,145,21,145,16,387,16"/>
-<area shape="rect" id="Node000003" href="$group__chronodist.html#ga5fde6e35186be0d218cb751d466ea1bd" title=" " alt="" coords="193,31,354,56"/>
+<area shape="rect" id="Node000003" href="$group__chronodist.html#ga09cbc9fd1c8932405fbd6ff6669f1e73" title=" " alt="" coords="193,31,354,56"/>
 <area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="387,32,355,36,354,31,386,26"/>
 <area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="177,34,145,30,146,24,178,29"/>
 </map>
