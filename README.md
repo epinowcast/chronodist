@@ -101,19 +101,19 @@ used to simulate the data.
 ``` r
 summarise_draws_by(chronodist_delay_draws(fit), by = "delay")
             delay variable estimate     q2.5      q50    q97.5
-1   hosp to death     mean 8.181029 7.046684 8.118325 9.660543
-2   hosp to death       sd 3.974163 2.721790 3.845265 5.791188
-3   onset to hosp     mean 4.069710 3.629867 4.058870 4.626308
-4   onset to hosp       sd 2.084029 1.541076 2.038566 2.850276
-5 onset to report     mean 2.805187 2.552085 2.791684 3.099065
-6 onset to report       sd 1.762100 1.399928 1.741131 2.189235
+1   hosp to death     mean 8.150701 7.118089 8.076015 9.532107
+2   hosp to death       sd 3.953672 2.822368 3.855453 5.784554
+3   onset to hosp     mean 4.045028 3.607920 4.022344 4.613702
+4   onset to hosp       sd 2.062049 1.569978 2.022073 2.821699
+5 onset to report     mean 2.814836 2.550114 2.805520 3.146894
+6 onset to report       sd 1.764096 1.398585 1.736606 2.269181
 summarise_draws_by(
   chronodist_prob_draws(fit),
   vars = c("perror", "pmiss"), by = ".row"
 )[1:2, ]
-  .row variable   estimate       q2.5        q50     q97.5
-1    1   perror 0.04523796 0.02686331 0.04462592 0.0654612
-2    1    pmiss 0.21631850 0.18494559 0.21624865 0.2483911
+  .row variable   estimate       q2.5        q50      q97.5
+1    1   perror 0.04524257 0.02865834 0.04468152 0.06567565
+2    1    pmiss 0.23777754 0.20557924 0.23729058 0.27235949
 ```
 
 `chronodist_dates()` gives each recorded date’s probability of being
@@ -124,7 +124,7 @@ list.
 dates <- chronodist_dates(fit, data)
 head(chronodist_linelist(dates))
    id   pathway      onset   onset_status     report   report_status       hosp
-1   1 community 2025-02-19 Possible error 2025-02-21 Imputed missing       <NA>
+1   1 community 2025-02-19 Possible error 2025-02-22 Imputed missing       <NA>
 3   2  hospital 2025-02-14        Correct 2025-02-16 Imputed missing 2025-02-20
 7   3  hospital 2025-02-04        Correct 2025-02-08         Correct 2025-02-14
 11  4  hospital 2025-01-10        Correct 2025-01-12         Correct 2025-01-14
@@ -134,7 +134,7 @@ head(chronodist_linelist(dates))
 1             <NA>       <NA>                <NA>
 3          Correct 2025-03-01             Correct
 7          Correct 2025-02-22             Correct
-11         Correct 2025-01-19     Imputed missing
+11         Correct 2025-01-21     Imputed missing
 15 Imputed missing 2025-03-01 Highly likely error
 19            <NA>       <NA>                <NA>
 ```
