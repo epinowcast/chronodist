@@ -1020,11 +1020,16 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
     pars$perror[s], pm, as.integer(in_rt), log(nerr), entry
   )
   lnorm <- if (growth) fns$chronodist_root_lnorm(rho, win) else log(win)
+  # A root curve: its weights and their running sums, as the lpmf builds
+  # them once per log density.
+  curve <- !is.null(pars$lroot)
+  wq <- if (curve) exp(pars$lroot[s, ]) else 1
   return(fns$chronodist_closed_ll(
     stan_dates, g, tobs, tref, win, ix[[1]], ix[[2]], ix[[3]], ix[[4]], 1L,
     cf, pmf,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
-    as.integer(growth), lnorm, as.integer(in_rt), rows(st$order), st$depth,
+    if (curve) 2L else as.integer(growth), lnorm, as.array(wq),
+    c(0, cumsum(wq)), as.integer(in_rt), rows(st$order), st$depth,
     rows(kids$kids), rows(kids$below), rows(pp$index), rows(st$pdelay),
     rows(tb$lagid), rows(tb$tailid), D
   ))
@@ -1066,6 +1071,46 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     )
     # A window that starts after every day the root can take leaves no
     # mass. Stan floors that, as it does any zero likelihood.
+    if (expected == -Inf) {
+      expect_lt(ll_stan, -600, label = paste(D, i))
+      next
+    }
+    expect_equal(ll_stan, expected, tolerance = 1e-10, label = paste(D, i))
+  }
+})
+
+test_that("the closed-form Stan likelihood matches brute force with a curve", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  nerr <- 20L
+  withr::local_seed(125)
+  for (i in 1:150) {
+    D <- sample(c(4L, 7L), 1)
+    rt <- stats::runif(1) < 0.6
+    pars <- random_pars(D, rt, FALSE, stats::runif(1) < 0.5, 4)
+    x <- random_case(st, D)
+    entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
+    # The window starts on `tref`, before or after the earliest day the
+    # root can take, and may end after `tobs`.
+    tref <- -sample(0:(3L * D), 1)
+    win <- x$tobs - tref + 1L
+    pars$lroot <- toy_lroot(win + sample(0:3, 1))
+    up <- .cd_upward(
+      x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr,
+      entry = entry
+    )
+    expected <- up$loglik[1] + up$lnorm[1]
+    # Brute force on the smaller cases, as it enumerates every date.
+    if (i <= 15L && D == 4L) {
+      bf <- brute_loglik(
+        x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr,
+        entry = entry
+      ) + brute_cond_lnorm(1L, entry, pars, st, D, win)
+      expect_equal(expected, bf, tolerance = 1e-10, label = paste(D, i))
+    }
+    ll_stan <- stan_closed(
+      fns, x$dates, 1L, x$tobs, tref, win, pars, st, D, nerr, entry
+    )
     if (expected == -Inf) {
       expect_lt(ll_stan, -600, label = paste(D, i))
       next
