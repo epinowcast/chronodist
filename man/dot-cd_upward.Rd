@@ -28,11 +28,14 @@ draws, or a draw by event matrix for per-event missingness) and \code{pgrowth}
 
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by
-\code{tobs}, and the likelihood is divided by the probability that it has
-(see \code{\link[=.cd_entry_lnorm]{.cd_entry_lnorm()}}).}
+\code{tobs}. In real time the likelihood is divided by the probability that
+it has and that at least one date is recorded (see
+\code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}).}
 }
 \value{
-A list with the log-likelihood per draw, the grid and the beliefs.
+A list with the log-likelihood per draw, the log normalising
+constant it was divided by (see \code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}), the grid and the
+beliefs.
 }
 \description{
 An R version of the Stan likelihood on an extended daily grid, vectorised

@@ -20,7 +20,11 @@
 #' the probability that their entry event happened by `obs_time`. That
 #' probability averages over a root event prior spanning `date_min` to
 #' `obs_time` (flat, or growing with `primary = "expgrowth"`), so set
-#' `date_min` to the start of the outbreak or of reporting. With
+#' `date_min` to the start of the outbreak or of reporting. As individuals
+#' with no recorded date are dropped, each likelihood is also conditioned on
+#' at least one recorded date. It is divided by the probability, under the
+#' same root prior, that the entry event happened by `obs_time` and at
+#' least one date is recorded. With
 #' `real_time = FALSE` every unrecorded date is
 #' treated as missing at random, as in `chronofix`, and `pmiss` is dropped.
 #'

@@ -45,11 +45,12 @@ capped (see \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_mode
 
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by
-\code{tobs}, and the likelihood is divided by the probability that it has
-(see \code{\link[=.cd_entry_lnorm]{.cd_entry_lnorm()}}).}
+\code{tobs}. In real time the likelihood is divided by the probability that
+it has and that at least one date is recorded (see
+\code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}).}
 
-\item{max_tries}{Maximum number of times a draw is redrawn so that its
-entry event is by the observation time. Draws still after it are kept.}
+\item{max_tries}{Maximum number of times a draw is redrawn so that it is
+in the line list. Draws still outside it are kept.}
 }
 \value{
 A draw by event matrix of replicated recorded dates relative to
@@ -60,8 +61,8 @@ Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability \code{1 - pmiss}. A recorded date is
 wrong with probability \code{perror}, in which case it is uniform over the
-\code{nerr} days ending at \code{err_end}. With an \code{entry} event, draws whose entry
-event is after the observation time are redrawn, up to \code{max_tries}
-times, so that every replicate is in the line list.
+\code{nerr} days ending at \code{err_end}. Draws with no recorded date, or whose
+entry event is after the observation time, are redrawn, up to
+\code{max_tries} times, so that every replicate is in the line list.
 }
 \keyword{internal}
