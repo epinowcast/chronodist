@@ -20,5 +20,5 @@ A logical.
 
 ## See also
 
-Other data:
+Other chronodist_model:
 [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)

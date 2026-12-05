@@ -153,21 +153,17 @@ of <code>date</code> and <code>incidence</code> gives a fixed root curve. See De
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Dates are stored relative to each individual's earliest recorded date, and
-the observation time relative to the same anchor. Individuals with no
-recorded date are dropped, as they cannot appear in a line list.</p>
+    <p>Individuals with no recorded date are dropped, as they cannot appear in a
+line list.</p>
 <p>Whether <code>obs_time</code> is given sets the observation model.</p>
 <p>With <code>obs_time</code>:</p><ul><li><p>An unrecorded event is missing, with probability <code>pmiss</code>, or has not
 happened by <code>obs_time</code>.</p></li>
 <li><p>Recorded dates must be on or before <code>obs_time</code>.</p></li>
 <li><p>This corrects the right truncation of every delay.</p></li>
-<li><p>Truncation has no effect on individuals long before <code>obs_time</code>.</p></li>
 <li><p>Each likelihood is conditioned on at least one recorded date.</p></li>
 <li><p>With <code>entry</code>, each likelihood is also conditioned on the entry event
 having happened by <code>obs_time</code>. Use it for a line list defined by a later
 event, such as hospital admission.</p></li>
-<li><p>These conditions average over a root event prior from <code>date_min</code> to
-<code>obs_time</code>.</p></li>
 </ul><p>With <code>obs_time = NULL</code> (the default):</p><ul><li><p>Every event is assumed to have happened.</p></li>
 <li><p>Unrecorded dates are missing at random, as in <code>chronofix</code>.</p></li>
 <li><p>There is no truncation and no <code>pmiss</code>.</p></li>
@@ -177,33 +173,26 @@ event, such as hospital admission.</p></li>
 each event gets its own missingness probability, named <code>pmiss</code> followed
 by the lower case letters of the event name (for example <code>pmissonset</code> and
 <code>pmissdeath</code>). Each takes its own formula, such as <code>pmissdeath ~ site</code>.</p>
-<p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
-<code>obs_time</code>, whenever the fit has one: in real time, with
-<code>primary = "expgrowth"</code> or with a root curve. Roots cannot fall before
-<code>date_min</code>.</p>
+<p>In real time, with <code>primary = "expgrowth"</code> or with a root curve, the root
+event falls in the <em>root window</em>, from <code>date_min</code> to the latest
+<code>obs_time</code>.</p>
 <p>With <code>primary = "curve"</code> the root's date follows a curve over the root
 window. The log of the curve is the distributional parameter <code>lroot</code>, a
 smooth in <code>root_day</code>, the day of the window counted from zero. Its
 default formula is <code>lroot ~ s(root_day)</code>. It takes any <code>brms</code> smooth in
 <code>root_day</code> alone, such as <code>lroot ~ s(root_day, k = 20)</code>. The curve is
-normalised over the window, so only its shape is estimated and no case
-counts are needed. A curve estimated elsewhere, for example by
-<code>epinowcast</code> or <code>EpiNow2</code>, can be given instead as a data frame with
-columns <code>date</code> and <code>incidence</code> covering every day of the window. It is
-then fixed. A smooth curve adds one row per day of the window, with no
+normalised over the window, so only its shape is estimated. A fixed curve,
+for example from <code>epinowcast</code> or <code>EpiNow2</code>, can be given instead as a data
+frame with columns <code>date</code> and <code>incidence</code> covering every day of the
+window. A smooth curve adds one row per day of the window, with no
 individuals, to the data <code>brms</code> sees. They add nothing to the likelihood
 but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
-<p>Default priors for the extra parameters are set by
-<code><a href="https://epidist.epinowcast.org/reference/epidist_model_prior.html" class="external-link">epidist::epidist_model_prior()</a></code>, with and without <code>obs_time</code>. The error
-probability <code>perror</code> has a <code>normal(-3, 1.5)</code> prior on its logit intercept.
-With <code>obs_time</code> each missingness probability has a <code>normal(-2, 1.5)</code> prior
-on its logit intercept. With <code>primary = "expgrowth"</code> the growth rate
-<code>pgrowth</code> has a <code>normal(0, 0.1)</code> prior on its intercept. Change any of
-them with the <code>prior</code> argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
+<p>See the default priors with <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> and change them
+with the <code>prior</code> argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>Other data:
+    <div class="dont-index"><p>Other chronodist_model:
 <code><a href="is_epidist_chronodist_model.html">is_epidist_chronodist_model()</a></code></p></div>
     </div>
 

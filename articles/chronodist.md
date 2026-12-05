@@ -143,9 +143,6 @@ data <- as_epidist_chronodist_model(
 )
 ```
 
-The line list was extracted while the outbreak was ongoing, so some
-events have not happened yet.
-
 Individuals with the same pathway, relative dates and covariates are
 aggregated into one row with a weight. This speeds up the fit and has no
 effect on the likelihood.
@@ -424,8 +421,6 @@ imputation and pool the results, for example with Rubin’s rules as in
   for the likelihood and how it compares with `chronofix`.
 - Any distributional parameter takes a `brms` formula, for example
   `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
-- Without `obs_time` unrecorded dates are treated as missing at random,
-  as in `chronofix`.
 - For a line list defined by a later event, such as hospital admission,
   give that event as `entry` in
   [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).

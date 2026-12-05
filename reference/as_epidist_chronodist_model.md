@@ -93,9 +93,8 @@ A data frame of class `epidist_chronodist_model`.
 
 ## Details
 
-Dates are stored relative to each individual's earliest recorded date,
-and the observation time relative to the same anchor. Individuals with
-no recorded date are dropped, as they cannot appear in a line list.
+Individuals with no recorded date are dropped, as they cannot appear in
+a line list.
 
 Whether `obs_time` is given sets the observation model.
 
@@ -108,16 +107,11 @@ With `obs_time`:
 
 - This corrects the right truncation of every delay.
 
-- Truncation has no effect on individuals long before `obs_time`.
-
 - Each likelihood is conditioned on at least one recorded date.
 
 - With `entry`, each likelihood is also conditioned on the entry event
   having happened by `obs_time`. Use it for a line list defined by a
   later event, such as hospital admission.
-
-- These conditions average over a root event prior from `date_min` to
-  `obs_time`.
 
 With `obs_time = NULL` (the default):
 
@@ -137,37 +131,30 @@ named `pmiss` followed by the lower case letters of the event name (for
 example `pmissonset` and `pmissdeath`). Each takes its own formula, such
 as `pmissdeath ~ site`.
 
-The root event falls in the *root window*, from `date_min` to the latest
-`obs_time`, whenever the fit has one: in real time, with
-`primary = "expgrowth"` or with a root curve. Roots cannot fall before
-`date_min`.
+In real time, with `primary = "expgrowth"` or with a root curve, the
+root event falls in the *root window*, from `date_min` to the latest
+`obs_time`.
 
 With `primary = "curve"` the root's date follows a curve over the root
 window. The log of the curve is the distributional parameter `lroot`, a
 smooth in `root_day`, the day of the window counted from zero. Its
 default formula is `lroot ~ s(root_day)`. It takes any `brms` smooth in
 `root_day` alone, such as `lroot ~ s(root_day, k = 20)`. The curve is
-normalised over the window, so only its shape is estimated and no case
-counts are needed. A curve estimated elsewhere, for example by
-`epinowcast` or `EpiNow2`, can be given instead as a data frame with
-columns `date` and `incidence` covering every day of the window. It is
-then fixed. A smooth curve adds one row per day of the window, with no
-individuals, to the data `brms` sees. They add nothing to the likelihood
-but are counted by `loo()` and shown by `pp_check()`.
+normalised over the window, so only its shape is estimated. A fixed
+curve, for example from `epinowcast` or `EpiNow2`, can be given instead
+as a data frame with columns `date` and `incidence` covering every day
+of the window. A smooth curve adds one row per day of the window, with
+no individuals, to the data `brms` sees. They add nothing to the
+likelihood but are counted by `loo()` and shown by `pp_check()`.
 
-Default priors for the extra parameters are set by
-[`epidist::epidist_model_prior()`](https://epidist.epinowcast.org/reference/epidist_model_prior.html),
-with and without `obs_time`. The error probability `perror` has a
-`normal(-3, 1.5)` prior on its logit intercept. With `obs_time` each
-missingness probability has a `normal(-2, 1.5)` prior on its logit
-intercept. With `primary = "expgrowth"` the growth rate `pgrowth` has a
-`normal(0, 0.1)` prior on its intercept. Change any of them with the
-`prior` argument of
+See the default priors with
+[`epidist::epidist_prior()`](https://epidist.epinowcast.org/reference/epidist_prior.html)
+and change them with the `prior` argument of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
 
 ## See also
 
-Other data:
+Other chronodist_model:
 [`is_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.md)
 
 ## Examples

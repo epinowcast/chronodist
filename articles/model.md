@@ -62,11 +62,6 @@ probabilities best explain what was recorded for everyone in the line
 list. It adds up the probability of the recorded dates over every
 possible set of true dates.
 
-The model is defined in three places in the package. The Stan likelihood
-is in `inst/stan/chronodist_functions.stan`. An R version used for
-testing and post-processing is in `R/likelihood.R`. The data preparation
-is in `R/data.R`.
-
 ## 2 Notation
 
 Each individual \\i\\ follows a *pathway* \\g_i\\, the set of events
@@ -361,20 +356,18 @@ of dates then look the same.
 1.  Rows are aggregated. Individuals with the same pathway, relative
     dates, covariates and truncation share a row with a weight \\n\\.
     The likelihood of a row is \\n \log L_i\\. The observation time is
-    capped at \\\max_e y_e + (h + 1) D\\, as beyond that it has no
-    effect. This lets more rows be aggregated.
+    capped at \\\max_e y_e + 2 h D\\, as beyond that it has no effect.
+    This lets more rows be aggregated.
 2.  Delay pmfs are built once per stratum. A *stratum* is a set of rows
     with the same covariates, and so the same distributional parameters.
     Each delay’s pmf in Equation [(3.1)](#eq:pmf) is computed once per
     stratum rather than once per row. The entry probability in Equation
     [(4.4)](#eq:entry) is computed once per stratum and pathway.
 
-The R version in
-[`.cd_upward()`](https://samabbott.co.uk/chronodist/reference/dot-cd_upward.md)
-convolves every event, leaves included. It is an independent check of
-the closed forms used in Stan. The tests compare the two. They also
-compare the R version with a brute-force sum over every combination of
-true dates.
+An R version of the likelihood convolves every event, leaves included.
+It is an independent check of the closed forms used in Stan. The tests
+compare the two. They also compare the R version with a brute-force sum
+over every combination of true dates.
 
 ## 7 Priors
 

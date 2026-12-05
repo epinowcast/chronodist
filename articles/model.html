@@ -132,12 +132,6 @@ Figure 1.1: The model for one person. A: events are linked by delays on a tree w
 </ul>
 <p>The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.</p>
-<div class="alert alert-primary">
-<p>The model is defined in three places in the package.
-The Stan likelihood is in <code>inst/stan/chronodist_functions.stan</code>.
-An R version used for testing and post-processing is in <code>R/likelihood.R</code>.
-The data preparation is in <code>R/data.R</code>.</p>
-</div>
 </div>
 <div class="section level2" number="2">
 <h2 id="notation">
@@ -420,7 +414,7 @@ This changes nothing in the likelihood, but people with the same pattern of date
 <li>Rows are aggregated.
 Individuals with the same pathway, relative dates, covariates and truncation share a row with a weight <span class="math inline">\(n\)</span>.
 The likelihood of a row is <span class="math inline">\(n \log L_i\)</span>.
-The observation time is capped at <span class="math inline">\(\max_e y_e + (h + 1) D\)</span>, as beyond that it has no effect.
+The observation time is capped at <span class="math inline">\(\max_e y_e + 2 h D\)</span>, as beyond that it has no effect.
 This lets more rows be aggregated.</li>
 <li>Delay pmfs are built once per stratum.
 A <em>stratum</em> is a set of rows with the same covariates, and so the same distributional parameters.
@@ -428,7 +422,7 @@ Each delay’s pmf in Equation <a href="#eq:pmf">(3.1)</a> is computed once per 
 The entry probability in Equation <a href="#eq:entry">(4.4)</a> is computed once per stratum and pathway.</li>
 </ol>
 <div class="alert alert-primary">
-<p>The R version in <code><a href="../reference/dot-cd_upward.html">.cd_upward()</a></code> convolves every event, leaves included.
+<p>An R version of the likelihood convolves every event, leaves included.
 It is an independent check of the closed forms used in Stan.
 The tests compare the two.
 They also compare the R version with a brute-force sum over every combination of true dates.</p>
