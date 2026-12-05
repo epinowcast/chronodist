@@ -219,6 +219,49 @@ test_that("log_lik sums to the Stan lpmf of the data", {
   }
 })
 
+test_that("strata keep per-row observation times apart in real time", {
+  # Each row's normaliser depends on its own window, so rows with different
+  # observation times must not share a stratum.
+  toy <- toy_structure()
+  D <- 6L
+  ll <- toy_linelist()
+  ll$obs <- as.Date(c("2025-01-08", "2025-01-10", "2025-01-12"))
+  data <- as_epidist_chronodist_model(
+    ll, toy$delays,
+    max_delay = D, obs_time = "obs"
+  )
+  fam <- epidist::epidist_family(data, brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, mu ~ 1)
+  agg <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  )
+  fns <- stan_fns(agg)
+  dp <- toy_dpars(n = 1)
+  prep <- mock_prep(agg, dp)
+  ll_r <- vapply(
+    seq_len(nrow(agg)), prep$family$log_lik, numeric(1),
+    prep = prep
+  )
+  N <- nrow(agg)
+  d <- function(e) agg[[paste0("cd_d", e)]]
+  lp <- fns$chronodist_lpmf(
+    agg$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
+    rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
+    rep(dp$perror, N), rep(dp$pmiss, N),
+    agg$cd_pathway, agg$cd_tobs, agg$cd_tref, agg$cd_win,
+    d(1), d(2), d(3), d(4), agg$cd_stratum, agg$n,
+    rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
+    rows(toy$st$order), toy$st$depth, .cd_srow(agg), D,
+    log(attr(agg, "n_err_days")), .cd_entry_index(agg),
+    rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
+    .cd_pairs(toy$st)$closed,
+    tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
+    tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
+    numeric(0)
+  )
+  expect_equal(lp, sum(ll_r), tolerance = 1e-6)
+})
+
 test_that("the Stan likelihood matches R on deep trees and wide grids", {
   # A chain of inner nodes and dates far apart, so most of each grid is
   # away from any recorded date and only the message baselines apply there.

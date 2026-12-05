@@ -114,6 +114,52 @@ test_that("covariates in dpar formulas survive aggregation", {
   srow <- attr(agg, "cd_srow")
   expect_identical(agg$cd_stratum[srow], seq_along(srow))
   expect_identical(srow, match(seq_along(srow), agg$cd_stratum))
+
+  # Covariates on per-event missingness and on growth are kept too.
+  cases <- list(
+    list(args = list(pmiss_by_event = TRUE), dpar = "pmissreport"),
+    list(args = list(primary = "expgrowth"), dpar = "pgrowth")
+  )
+  for (case in cases) {
+    d <- do.call(as_epidist_chronodist_model, c(
+      list(ll, delays, obs_time = as.Date("2025-03-01"), max_delay = 5),
+      case$args
+    ))
+    fam <- epidist::epidist_family(d, epidist::lognormal())
+    form <- epidist::epidist_formula(
+      d, fam, brms::bf(mu ~ 1, stats::as.formula(paste(case$dpar, "~ site")))
+    )
+    agg <- suppressMessages(
+      epidist::epidist_transform_data_model(d, fam, form)
+    )
+    expect_true("site" %in% names(agg), label = case$dpar)
+    expect_identical(max(agg$cd_stratum), 2L, label = case$dpar)
+  }
+})
+
+test_that("real-time strata split rows by observation window", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-01", "2025-01-02")),
+    report = as.Date(c("2025-01-03", "2025-01-03", "2025-01-04")),
+    obs = as.Date(c("2025-01-10", "2025-01-20", "2025-01-10"))
+  )
+  agg_of <- function(obs_time) {
+    d <- as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = obs_time, max_delay = 5
+    )
+    fam <- epidist::epidist_family(d, epidist::lognormal())
+    form <- epidist::epidist_formula(d, fam, mu ~ 1)
+    return(suppressMessages(
+      epidist::epidist_transform_data_model(d, fam, form)
+    ))
+  }
+  agg <- agg_of("obs")
+  expect_identical(max(agg$cd_stratum), 2L)
+  expect_length(unique(agg$cd_win[agg$cd_stratum == 1L]), 1L)
+  # Outside real time there is no normaliser, so strata stay coarse.
+  expect_identical(max(agg_of(NULL)$cd_stratum), 1L)
 })
 
 test_that("pmiss_by_event gives each event its own missingness dpar", {

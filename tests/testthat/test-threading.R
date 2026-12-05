@@ -15,13 +15,18 @@ test_that("a threaded fit matches the unthreaded log density", {
     obs_time = as.Date("2025-02-20")
   )
   obs <- sim$observed
+  # Duplicate rows, so some aggregated rows have weights above one.
+  obs <- rbind(obs, obs[1:10, ])
   # Several strata, so slices cut across them.
   obs$grp <- rep_len(c("a", "b", "c"), nrow(obs))
+  # Per-row observation times, so rows differ in their normaliser.
+  last <- do.call(pmax, c(obs[c("onset", "report", "hosp")], na.rm = TRUE))
+  obs$obs <- pmax(last, as.Date("2025-02-10"))
   data <- suppressMessages(as_epidist_chronodist_model(
     obs, delays,
-    obs_time = as.Date("2025-02-20"), max_delay = 15
+    obs_time = "obs", max_delay = 15
   ))
-  form <- brms::bf(mu ~ grp, perror ~ grp)
+  form <- brms::bf(mu ~ grp, perror ~ grp, pmiss ~ grp)
   build <- function(fn, threads = NULL) {
     return(suppressMessages(epidist::epidist(
       data,
@@ -43,7 +48,8 @@ test_that("a threaded fit matches the unthreaded log density", {
       data = unclass(sdata), chains = 1, iter_warmup = 20,
       iter_sampling = 5, refresh = 0, seed = 1, show_messages = FALSE
     )
-    if (threads) sargs$threads_per_chain <- 2
+    # One thread still splits the rows into slices of the grain size.
+    if (threads) sargs$threads_per_chain <- 1
     return(suppressWarnings(do.call(mod$sample, sargs)))
   }
   mod_u <- compile(build(brms::make_stancode), FALSE)
@@ -52,9 +58,14 @@ test_that("a threaded fit matches the unthreaded log density", {
   fit_t <- run(mod_t, build(brms::make_standata, thr), TRUE)
   expect_true(all(is.finite(fit_t$draws("lp__"))))
 
+  expect_true(any(build(brms::make_standata)$vreal1 > 1))
+
   upars <- fit_u$unconstrain_draws(format = "draws_matrix")
   for (j in seq_len(nrow(upars))) {
     u <- as.numeric(upars[j, ])
     expect_lt(abs(fit_t$log_prob(u) - fit_u$log_prob(u)), 1e-10)
+    expect_lt(
+      max(abs(fit_t$grad_log_prob(u) - fit_u$grad_log_prob(u))), 1e-8
+    )
   }
 })
