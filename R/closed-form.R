@@ -242,7 +242,8 @@
   depth <- st$depth[g]
   min_obs <- min(dates[obs])
   max_obs <- max(dates[obs])
-  # A root curve has no closed form.
+  # Under a root curve the reference is the grid, which the Stan closed
+  # form is checked against.
   if (!is.null(pars$lroot)) {
     return(.cd_upward(
       dates, g, tobs, tref, win, pars, st, D, nerr,

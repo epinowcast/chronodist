@@ -613,6 +613,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  real lwin;",
       "  real tgt = 0;",
       if (!root_curve) "  vector[1] lq = rep_vector(0, 1);",
+      # The root curve's weights and their running sums, for the closed
+      # form.
+      "  vector[num_elements(lq)] wq = exp(lq);",
+      "  vector[num_elements(lq) + 1] cw = append_row(0, cumulative_sum(wq));",
       # Rows are sorted by stratum, so each stratum's rows in this slice are
       # a block.
       "  for (s in 1:S) {",
@@ -699,16 +703,15 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         # check sizes once per row.
         sprintf("      di[%d] = %s[i];", seq_len(n_e), dates),
         "      real lp;",
-        # The closed forms sum the root prior analytically, which a root
-        # curve does not allow.
-        sprintf("      if (%sclosed[g[i]]) {", if (root_curve) "0 && " else ""),
+        "      if (closed[g[i]]) {",
         "        lp = chronodist_closed_ll(di, g[i], tobs[i], tref[i],",
         "          win[i], cfcol, root, basis, term_offset, start + i - 1,",
         "          cf, pmf, cdf, conv, cconv, tab,",
         sprintf(
-          "          rho, %d, lwin, rt, order, depth, kids, below, pair,",
-          as.integer(growth)
+          "          rho, %d, lwin, wq, cw, rt, order, depth, kids, below,",
+          root_code
         ),
+        "          pair,",
         "          pdelay, lagid, tailid, D);",
         "      } else {",
         "        lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i],",
