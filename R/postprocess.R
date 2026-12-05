@@ -53,7 +53,11 @@ summarise_draws_by <- function(draws, vars = c("mean", "sd"),
                                by = c(".row", "delay", "pathway"),
                                probs = c(0.025, 0.5, 0.975)) {
   by_cols <- intersect(by, names(draws))
-  groups <- split(draws, draws[by_cols], drop = TRUE)
+  groups <- if (length(by_cols) == 0) {
+    list(draws)
+  } else {
+    split(draws, draws[by_cols], drop = TRUE)
+  }
   out <- lapply(groups, function(d) {
     rows <- lapply(vars, function(v) {
       qs <- stats::quantile(d[[v]], probs, names = FALSE)

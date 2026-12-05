@@ -19,7 +19,7 @@
     )
     if (!is.null(pgrowth)) {
       pcens_args$dprimary <- primarycensored::dexpgrowth
-      pcens_args$dprimary_args <- list(r = pgrowth[i])
+      pcens_args$primary_args <- list(r = pgrowth[i])
     }
     return(do.call(primarycensored::dpcens, pcens_args))
   }, numeric(D))))

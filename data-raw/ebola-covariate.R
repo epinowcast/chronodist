@@ -27,7 +27,8 @@ ebola$period <- stats::relevel(ebola$period, ref = "Jul-Sep 2014")
 
 data <- as_epidist_chronodist_model(
   ebola, cd_delays(),
-  pathway = "pathway", max_delay = 60, real_time = FALSE, id = "row_id"
+  pathway = "pathway", max_delay = 60, type = "retrospective",
+  id = "row_id"
 )
 formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,

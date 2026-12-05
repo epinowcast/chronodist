@@ -493,7 +493,8 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
   for (rt in c(TRUE, FALSE)) {
     cd_data <- as_epidist_chronodist_model(
       ll, delays,
-      pathway = "pathway", obs_time = d(75), max_delay = D, real_time = rt
+      pathway = "pathway", obs_time = d(75), max_delay = D,
+      type = if (rt) "real_time" else "retrospective"
     )
     st <- attr(cd_data, "structure")
     dcols <- paste0("cd_d", seq_along(st$events))

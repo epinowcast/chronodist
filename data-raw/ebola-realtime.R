@@ -3,11 +3,11 @@
 #
 # The line list is cut at CD_TRUNC: cases with no date recorded by then are
 # dropped and later dates are removed. The same cases are fitted in real time
-# (`real_time = TRUE`), which accounts for events that have not happened yet,
+# (`type = "real_time"`), which accounts for events that have not happened yet,
 # in real time with a missingness probability per event
 # (`pmiss_by_event = TRUE`, which needs a chronodist that has it), and
-# retrospectively (`real_time = FALSE`), which treats every unrecorded date as
-# missing at random. Pathways are taken from the final
+# retrospectively (`type = "retrospective"`), which treats every unrecorded
+# date as missing at random. Pathways are taken from the final
 # data, so the outcome of each case is assumed known. The reference is a
 # retrospective fit to the final data of the same cases, with every date
 # recorded after the cut put back.
@@ -41,19 +41,21 @@ for (rt in runs) {
   data <- if (rt == "final") {
     as_epidist_chronodist_model(
       final, cd_delays(),
-      pathway = "pathway", max_delay = 60, real_time = FALSE, id = "row_id"
+      pathway = "pathway", max_delay = 60, type = "retrospective",
+      id = "row_id"
     )
   } else if (rt == "event") {
     as_epidist_chronodist_model(
       ebola, cd_delays(),
       pathway = "pathway", obs_time = trunc, max_delay = 60,
-      real_time = TRUE, pmiss_by_event = TRUE, id = "row_id"
+      pmiss_by_event = TRUE, id = "row_id"
     )
   } else {
     as_epidist_chronodist_model(
       ebola, cd_delays(),
       pathway = "pathway", obs_time = trunc, max_delay = 60,
-      real_time = as.logical(rt), id = "row_id"
+      type = if (as.logical(rt)) "real_time" else "retrospective",
+      id = "row_id"
     )
   }
   start <- Sys.time()
