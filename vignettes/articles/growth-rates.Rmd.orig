@@ -365,7 +365,9 @@ Its imputed onsets are too early in growth and too late in decline, as a flat pr
 
 The bias is largest for people first recorded early in a growing line list.
 Their onsets are imputed `r -b("growing", "uniform", "first two weeks")` days too early with a flat prior, `r -b("growing", "chronofix", "first two weeks")` with `chronofix` and `r -b("growing", "curve", "first two weeks")` with the default curve.
-In the last two weeks of the declining line list every model imputes onsets too late, by `r b("declining", "curve", "last two weeks")` days with the default curve.
+In the last two weeks of the declining line list a flat prior imputes onsets `r b("declining", "uniform", "last two weeks")` days too late and `chronofix` `r b("declining", "chronofix", "last two weeks")` days too late.
+The default curve gives `r bi("declining", "curve", "last two weeks")` days, too early on average and very uncertain.
+Few onsets near the observation time are in the line list, so the curve there leans on its trend.
 With the peak, the default curve is `r b("peaked", "curve")` days out over everyone and `r b("peaked", "curve", "middle two weeks")` days out for people first recorded near the peak.
 
 # The fitted root curve
@@ -438,5 +440,6 @@ The `chronodist` fits had `r sum(conv$divergent)` divergent transitions.
 
 - A flat root prior imputes onsets too early in growth, in `chronodist` and in `chronofix`. In decline `chronofix` imputes them too late.
 - The default curve removes most of this bias when the growth rate changes slowly.
-- It smooths a sharp peak. Raise `k` in the `lroot` formula when the growth rate changes fast, at the cost of a slower fit.
+- Near the observation time in a declining line list the default curve is uncertain and can impute onsets too early.
+- The default curve smooths a sharp peak. Raise `k` in the `lroot` formula when the growth rate changes fast, at the cost of a slower fit.
 - Selecting people by report date biases the delays whatever the root prior.
