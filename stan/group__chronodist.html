@@ -128,6 +128,10 @@ Functions</h2></td></tr>
 <tr class="separator:gae8fe5a21f59722b90f3f3f4cfaa19f95"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga529635bddefb27fd4b4842250429a350" id="r_ga529635bddefb27fd4b4842250429a350"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga529635bddefb27fd4b4842250429a350">chronodist_entry_lnorm</a> (array[] vector pmf, array[] int parent, array[] int pdelay, int entry, int depth, int win, real pgrowth, int growth, int D)</td></tr>
 <tr class="separator:ga529635bddefb27fd4b4842250429a350"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga19ca4254ca8e53385e1edb7384ee6e56" id="r_ga19ca4254ca8e53385e1edb7384ee6e56"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga19ca4254ca8e53385e1edb7384ee6e56">chronodist_none_recorded</a> (array[] vector pmf, array[] int parent, array[] int pdelay, array[] int order, int entry, int depth, int win, real pgrowth, int growth, vector pmiss, int D)</td></tr>
+<tr class="separator:ga19ca4254ca8e53385e1edb7384ee6e56"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gadfa26c633b76824d9e881b7f4937d6d2" id="r_gadfa26c633b76824d9e881b7f4937d6d2"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gadfa26c633b76824d9e881b7f4937d6d2">chronodist_cond_lnorm</a> (array[] vector pmf, array[] int parent, array[] int pdelay, array[] int order, int entry, int depth, int win, real pgrowth, int growth, vector pmiss, int D)</td></tr>
+<tr class="separator:gadfa26c633b76824d9e881b7f4937d6d2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga412e6f3a81ce4ed982af08e8bab4940f" id="r_ga412e6f3a81ce4ed982af08e8bab4940f"><td class="memItemLeft" align="right" valign="top">vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga412e6f3a81ce4ed982af08e8bab4940f">chronodist_convolve</a> (vector b, vector pmf)</td></tr>
 <tr class="separator:ga412e6f3a81ce4ed982af08e8bab4940f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gadc7dbe4a2fec38a49fcb161aebcb383d" id="r_gadc7dbe4a2fec38a49fcb161aebcb383d"><td class="memItemLeft" align="right" valign="top">vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gadc7dbe4a2fec38a49fcb161aebcb383d">chronodist_inner_msg</a> (vector bel, vector pmf, vector cdf, int D, int sub_obs)</td></tr>
@@ -230,7 +234,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The tabulated function. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00863">863</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00973">973</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -278,7 +282,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>D for a single delay, 2 D - 1 for a pair. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00850">850</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00960">960</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -355,7 +359,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Up to two sorted, disjoint runs of days {first, last}, an empty one with first &gt; last. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00775">775</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00885">885</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -529,7 +533,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood, before normalising by the probability of entry. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01305">1305</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01415">1415</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -579,6 +583,105 @@ Here is the call graph for this function:</div>
 
 </div>
 </div>
+<a id="gadfa26c633b76824d9e881b7f4937d6d2" name="gadfa26c633b76824d9e881b7f4937d6d2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gadfa26c633b76824d9e881b7f4937d6d2">&#9670;&#160;</a></span>chronodist_cond_lnorm()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real chronodist_cond_lnorm </td>
+          <td>(</td>
+          <td class="paramtype">array[]vector</td>          <td class="paramname"><span class="paramname"><em>pmf</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>pdelay</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>order</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>entry</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>depth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>win</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">real</td>          <td class="paramname"><span class="paramname"><em>pgrowth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>growth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>pmiss</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>D</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Log probability that an individual is in the line list</p>
+<p>In real time an individual is in the line list only if their entry event has happened by the observation time and at least one of their dates is recorded. Its probability is that of entry, from <a class="el" href="#ga529635bddefb27fd4b4842250429a350">chronodist_entry_lnorm()</a>, less that of entry with nothing recorded, from <a class="el" href="#ga19ca4254ca8e53385e1edb7384ee6e56">chronodist_none_recorded()</a>. Outside real time unrecorded dates are missing at random and only entry is conditioned on. The same for every individual sharing parameters and a pathway.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pmf</td><td>Daily pmf of each delay over 0 to D - 1 days. </td></tr>
+    <tr><td class="paramname">parent,pdelay,order</td><td>The pathway's parent event, delay into each event and topological order. </td></tr>
+    <tr><td class="paramname">entry</td><td>Entry event, 0 for the root. </td></tr>
+    <tr><td class="paramname">depth</td><td>Depth of the pathway's tree. </td></tr>
+    <tr><td class="paramname">win</td><td>Number of days the root event can fall on, ending at the observation time. </td></tr>
+    <tr><td class="paramname">pgrowth,growth</td><td>Growth rate of the root prior, and whether to use it rather than a flat prior. </td></tr>
+    <tr><td class="paramname">pmiss</td><td>Missingness probability of each event, negative outside real time. </td></tr>
+    <tr><td class="paramname">D</td><td>Maximum delay. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The log probability. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00502">502</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_gadfa26c633b76824d9e881b7f4937d6d2_cgraph.png" border="0" usemap="#agroup__chronodist_gadfa26c633b76824d9e881b7f4937d6d2_cgraph" alt=""/></div>
+<map name="agroup__chronodist_gadfa26c633b76824d9e881b7f4937d6d2_cgraph" id="agroup__chronodist_gadfa26c633b76824d9e881b7f4937d6d2_cgraph">
+<area shape="rect" title=" " alt="" coords="5,31,161,56"/>
+<area shape="rect" href="group__chronodist.html#ga529635bddefb27fd4b4842250429a350" title=" " alt="" coords="218,5,373,31"/>
+<area shape="poly" title=" " alt="" coords="161,32,202,27,202,32,162,37"/>
+<area shape="rect" href="group__chronodist.html#ga19ca4254ca8e53385e1edb7384ee6e56" title=" " alt="" coords="209,55,382,80"/>
+<area shape="poly" title=" " alt="" coords="162,50,193,53,193,59,161,55"/>
+<area shape="rect" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902" title=" " alt="" coords="430,31,579,56"/>
+<area shape="poly" title=" " alt="" coords="374,25,415,30,414,35,373,30"/>
+<area shape="poly" title=" " alt="" coords="382,55,415,51,415,56,383,60"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="ga412e6f3a81ce4ed982af08e8bab4940f" name="ga412e6f3a81ce4ed982af08e8bab4940f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ga412e6f3a81ce4ed982af08e8bab4940f">&#9670;&#160;</a></span>chronodist_convolve()</h2>
 
@@ -608,7 +711,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>For each parent day p, sum_d pmf[d] * b[p + d]. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00425">425</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00535">535</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -962,6 +1065,16 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="161,16,193,16,193,21,161,21"/>
 </map>
 </div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga529635bddefb27fd4b4842250429a350_icgraph.png" border="0" usemap="#agroup__chronodist_ga529635bddefb27fd4b4842250429a350_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga529635bddefb27fd4b4842250429a350_icgraph" id="agroup__chronodist_ga529635bddefb27fd4b4842250429a350_icgraph">
+<area shape="rect" title=" " alt="" coords="209,5,364,31"/>
+<area shape="rect" href="group__chronodist.html#gadfa26c633b76824d9e881b7f4937d6d2" title=" " alt="" coords="5,5,161,31"/>
+<area shape="poly" title=" " alt="" coords="193,21,161,21,161,16,193,16"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -1108,7 +1221,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Rows <code>A</code>, <code>B</code> and <code>C</code>, one column per event. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00602">602</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00712">712</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1267,7 +1380,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The prior-weighted sum of the product of the messages. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01143">1143</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01253">1253</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1459,7 +1572,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The prior-weighted sum of the product of the messages. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01215">1215</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01325">1325</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1610,7 +1723,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log message for each parent grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00451">451</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00561">561</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1671,7 +1784,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for a pmf, 0 for a CDF. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00837">837</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00947">947</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1767,7 +1880,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Basis functions (row 1, 0 for a constant, -1 for no term) and offsets (row 2) of up to five terms. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01058">1058</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01168">1168</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1829,7 +1942,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Coefficients of the terms of <a class="el" href="#gadb52cc2dc8ebe9c932808b389f562a20">chronodist_kid_basis()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01098">1098</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01208">1208</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1892,7 +2005,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The table, padded with zeros. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00896">896</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01006">1006</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1976,7 +2089,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00645">645</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00755">755</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -2348,7 +2461,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00511">511</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00621">621</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2432,6 +2545,110 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="ga19ca4254ca8e53385e1edb7384ee6e56" name="ga19ca4254ca8e53385e1edb7384ee6e56"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga19ca4254ca8e53385e1edb7384ee6e56">&#9670;&#160;</a></span>chronodist_none_recorded()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real chronodist_none_recorded </td>
+          <td>(</td>
+          <td class="paramtype">array[]vector</td>          <td class="paramname"><span class="paramname"><em>pmf</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>pdelay</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>order</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>entry</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>depth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>win</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">real</td>          <td class="paramname"><span class="paramname"><em>pgrowth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>growth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>pmiss</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>D</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Probability of entry with no date recorded</p>
+<p>The upward pass of the likelihood with every date unrecorded, on days before the observation time rather than on calendar days. h[e, x + 1] is the probability that nothing at or below event e is recorded, and that the entry event has happened if it is there, given that e falls x days before the observation time. A happened event is unrecorded with probability pmiss. After the observation time nothing below e has happened, so h is 0 there if the entry event is at or below e and 1 otherwise. Past depth * (D - 1) days every event has happened and h at the root no longer changes.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pmf</td><td>Daily pmf of each delay over 0 to D - 1 days. </td></tr>
+    <tr><td class="paramname">parent,pdelay,order</td><td>The pathway's parent event, delay into each event and topological order. </td></tr>
+    <tr><td class="paramname">entry</td><td>Entry event, 0 for the root. </td></tr>
+    <tr><td class="paramname">depth</td><td>Depth of the pathway's tree. </td></tr>
+    <tr><td class="paramname">win</td><td>Number of days the root event can fall on, ending at the observation time. </td></tr>
+    <tr><td class="paramname">pgrowth,growth</td><td>Growth rate of the root prior, and whether to use it rather than a flat prior. </td></tr>
+    <tr><td class="paramname">pmiss</td><td>Missingness probability of each event. </td></tr>
+    <tr><td class="paramname">D</td><td>Maximum delay. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The probability, averaged over the root prior. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00434">434</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga19ca4254ca8e53385e1edb7384ee6e56_cgraph.png" border="0" usemap="#agroup__chronodist_ga19ca4254ca8e53385e1edb7384ee6e56_cgraph" alt=""/></div>
+<map name="agroup__chronodist_ga19ca4254ca8e53385e1edb7384ee6e56_cgraph" id="agroup__chronodist_ga19ca4254ca8e53385e1edb7384ee6e56_cgraph">
+<area shape="rect" title=" " alt="" coords="5,5,179,31"/>
+<area shape="rect" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902" title=" " alt="" coords="227,5,376,31"/>
+<area shape="poly" title=" " alt="" coords="179,16,212,16,212,21,179,21"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga19ca4254ca8e53385e1edb7384ee6e56_icgraph.png" border="0" usemap="#agroup__chronodist_ga19ca4254ca8e53385e1edb7384ee6e56_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga19ca4254ca8e53385e1edb7384ee6e56_icgraph" id="agroup__chronodist_ga19ca4254ca8e53385e1edb7384ee6e56_icgraph">
+<area shape="rect" title=" " alt="" coords="209,5,382,31"/>
+<area shape="rect" href="group__chronodist.html#gadfa26c633b76824d9e881b7f4937d6d2" title=" " alt="" coords="5,5,161,31"/>
+<area shape="poly" title=" " alt="" coords="193,21,161,21,161,16,193,16"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="ga22cb2d6c3dd43d6da3776a5c75f24c2f" name="ga22cb2d6c3dd43d6da3776a5c75f24c2f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ga22cb2d6c3dd43d6da3776a5c75f24c2f">&#9670;&#160;</a></span>chronodist_pair_pmf()</h2>
 
@@ -2459,7 +2676,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Two vectors over 0 to 2 D - 2 days: the pmf of the sum and its cumulative sum. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01455">1455</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01565">1565</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 
 </div>
 </div>
@@ -2556,7 +2773,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00689">689</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00799">799</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2663,25 +2880,30 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gad6c6a9aa6d39721297f4c5c80206c902_icgraph.png" border="0" usemap="#agroup__chronodist_gad6c6a9aa6d39721297f4c5c80206c902_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gad6c6a9aa6d39721297f4c5c80206c902_icgraph" id="agroup__chronodist_gad6c6a9aa6d39721297f4c5c80206c902_icgraph">
-<area shape="rect" title=" " alt="" coords="605,78,755,104"/>
-<area shape="rect" href="group__chronodist.html#gab41bdc1b9077f3a456dd48d2c591ac0d" title=" " alt="" coords="5,127,145,153"/>
-<area shape="poly" title=" " alt="" coords="650,70,608,41,557,19,514,10,481,9,402,19,295,33,250,46,194,68,138,98,95,129,91,125,135,94,192,63,248,41,294,28,402,13,480,3,515,4,558,14,611,37,653,66"/>
-<area shape="rect" href="group__chronodist.html#ga529635bddefb27fd4b4842250429a350" title=" " alt="" coords="402,29,557,54"/>
-<area shape="poly" title=" " alt="" coords="609,76,534,57,536,52,610,71"/>
-<area shape="rect" href="group__chronodist.html#gac864a4f3c48ca666bcc293c3049f5103" title=" " alt="" coords="408,78,551,104"/>
-<area shape="poly" title=" " alt="" coords="590,93,551,93,551,88,590,88"/>
-<area shape="rect" href="group__chronodist.html#ga33df5ee86abbb4588539fe4e9d3a71cc" title=" " alt="" coords="404,127,556,153"/>
-<area shape="poly" title=" " alt="" coords="610,110,536,129,534,124,609,105"/>
-<area shape="rect" href="group__chronodist.html#ga1cb7da3e59129a8f523b42557759f078" title=" " alt="" coords="406,177,553,202"/>
-<area shape="poly" title=" " alt="" coords="649,115,607,142,558,168,531,178,529,173,556,163,604,137,646,110"/>
-<area shape="rect" href="group__chronodist.html#gacbb4febc72d5cc2d8550177c0f68f408" title=" " alt="" coords="226,78,320,104"/>
-<area shape="poly" title=" " alt="" coords="393,93,321,93,321,88,393,88"/>
-<area shape="rect" href="group__chronodist.html#ga5fde6e35186be0d218cb751d466ea1bd" title=" " alt="" coords="193,127,354,153"/>
-<area shape="poly" title=" " alt="" coords="388,143,354,143,354,137,388,137"/>
-<area shape="poly" title=" " alt="" coords="177,143,145,143,145,137,177,137"/>
-<area shape="rect" href="group__chronodist.html#gab67e4e4211ee752ae93d9fe17e7e365f" title=" " alt="" coords="201,177,346,202"/>
-<area shape="poly" title=" " alt="" coords="391,192,346,192,346,187,391,187"/>
-<area shape="poly" title=" " alt="" coords="203,175,129,156,130,151,204,170"/>
+<area shape="rect" title=" " alt="" coords="623,134,773,160"/>
+<area shape="rect" href="group__chronodist.html#gab41bdc1b9077f3a456dd48d2c591ac0d" title=" " alt="" coords="5,207,145,233"/>
+<area shape="poly" title=" " alt="" coords="674,124,631,83,604,64,574,49,468,17,423,10,380,9,337,14,293,26,246,46,194,73,155,103,123,141,100,179,85,208,80,206,95,176,119,138,151,100,191,69,244,41,292,21,336,9,379,3,423,5,469,12,576,44,607,59,635,79,678,120"/>
+<area shape="rect" href="group__chronodist.html#ga529635bddefb27fd4b4842250429a350" title=" " alt="" coords="411,59,566,85"/>
+<area shape="poly" title=" " alt="" coords="653,130,574,99,541,88,543,83,576,94,655,125"/>
+<area shape="rect" href="group__chronodist.html#ga19ca4254ca8e53385e1edb7384ee6e56" title=" " alt="" coords="402,109,575,134"/>
+<area shape="poly" title=" " alt="" coords="608,139,576,135,576,129,609,133"/>
+<area shape="rect" href="group__chronodist.html#gac864a4f3c48ca666bcc293c3049f5103" title=" " alt="" coords="418,158,560,184"/>
+<area shape="poly" title=" " alt="" coords="608,160,561,165,560,160,608,155"/>
+<area shape="rect" href="group__chronodist.html#ga33df5ee86abbb4588539fe4e9d3a71cc" title=" " alt="" coords="412,207,565,233"/>
+<area shape="poly" title=" " alt="" coords="653,169,576,199,542,209,540,204,574,194,652,164"/>
+<area shape="rect" href="group__chronodist.html#ga1cb7da3e59129a8f523b42557759f078" title=" " alt="" coords="416,257,562,282"/>
+<area shape="poly" title=" " alt="" coords="675,173,632,211,577,248,551,259,549,254,574,243,628,207,672,169"/>
+<area shape="rect" href="group__chronodist.html#gadfa26c633b76824d9e881b7f4937d6d2" title=" " alt="" coords="196,83,351,109"/>
+<area shape="poly" title=" " alt="" coords="396,85,352,90,351,85,395,80"/>
+<area shape="poly" title=" " alt="" coords="386,112,351,108,352,103,387,107"/>
+<area shape="rect" href="group__chronodist.html#gacbb4febc72d5cc2d8550177c0f68f408" title=" " alt="" coords="226,158,320,184"/>
+<area shape="poly" title=" " alt="" coords="402,174,321,174,321,168,402,168"/>
+<area shape="rect" href="group__chronodist.html#ga5fde6e35186be0d218cb751d466ea1bd" title=" " alt="" coords="193,207,354,233"/>
+<area shape="poly" title=" " alt="" coords="397,223,354,223,354,218,397,218"/>
+<area shape="poly" title=" " alt="" coords="177,223,145,223,145,218,177,218"/>
+<area shape="rect" href="group__chronodist.html#gab67e4e4211ee752ae93d9fe17e7e365f" title=" " alt="" coords="201,257,346,282"/>
+<area shape="poly" title=" " alt="" coords="401,272,347,272,347,267,401,267"/>
+<area shape="poly" title=" " alt="" coords="203,255,129,236,130,231,204,250"/>
 </map>
 </div>
 
@@ -2791,7 +3013,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The product of the messages. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00733">733</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00843">843</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2874,7 +3096,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log prior for each grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00476">476</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00586">586</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2953,7 +3175,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The sum of the prior weights from <code>a</code> to <code>b</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00812">812</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00922">922</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3089,7 +3311,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The lag tables, then the tail tables, each padded to 4 D - 3 days, then a vector whose first entries are the growth-weighted mass of each pmf basis function (0 for CDFs). </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01402">1402</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01512">1512</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3157,7 +3379,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The table, padded with zeros. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00936">936</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01046">1046</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3273,7 +3495,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The sum. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00978">978</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01088">1088</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
