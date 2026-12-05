@@ -13,9 +13,12 @@
 Stan code as a string.
 }
 \description{
-A vectorised lpmf. Each delay's daily pmf is built with \code{primarycensored}
-once per stratum of rows sharing their distributional parameters, then
-every row's recorded dates are passed to \code{chronodist_ll()} and weighted by
-how many individuals share them.
+A vectorised lpmf. Each delay's daily pmf and CDF are built with
+\code{primarycensored} once per stratum of rows sharing their distributional
+parameters, along with the pmf and CDF of each pair of delays in sequence
+that the closed form needs. Every row's recorded dates are passed to
+\code{chronodist_closed_ll()} where its pathway allows, and to the grid
+likelihood \code{chronodist_ll()} otherwise, and weighted by how many
+individuals share them.
 }
 \keyword{internal}

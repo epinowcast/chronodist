@@ -320,3 +320,80 @@
     pairs = unname(seq_pairs), index = index, closed = as.integer(closed)
   ))
 }
+
+#' Tables the closed-form likelihood sums the root's date with
+#'
+#' Each message to the root is a sum of terms, each a coefficient times a
+#' basis function of the root date: a delay pmf or CDF, or the pmf or CDF of
+#' a pair of delays in sequence. Basis functions are numbered pmfs
+#' `1:K`, CDFs `K + 1:K`, pair pmfs `2K + 1:P` and pair CDFs `2K + P + 1:P`.
+#' With two children of the root, the sum over the root's date of a product
+#' of two terms is a lag table when one term is a pmf (`lags`), and a tail
+#' sum of a CDF or of the product of two CDFs otherwise (`tails`, with `0`
+#' for a single CDF). Only the combinations some pathway needs are listed.
+#' Outside real time every CDF term is one, so no CDF tables are needed.
+#'
+#' @param st The tree structure from [.delay_structure()].
+#' @param n_k Number of delays.
+#' @param real_time Whether the fit is in real time.
+#' @param pairs Output of [.cd_pairs()].
+#' @return A list with `lags` and `tails`, two-column matrices of basis
+#'   function pairs with at least one row, and `lagid` and `tailid`, basis
+#'   by basis (for `tailid`, basis by basis plus one) matrices of each
+#'   combination's position in the Stan tables, which hold the lag tables
+#'   and then the tail tables.
+#' @keywords internal
+.cd_tables <- function(st, n_k, real_time, pairs = .cd_pairs(st)) {
+  n_p <- nrow(pairs$pairs)
+  n_b <- 2L * n_k + 2L * n_p
+  is_pmf <- function(b) {
+    return(b <= n_k | (b > 2L * n_k & b <= 2L * n_k + n_p))
+  }
+  lags <- matrix(0L, 0, 2)
+  tails <- matrix(0L, 0, 2)
+  for (g in which(pairs$closed == 1L)) {
+    ord <- st$order[g, st$order[g, ] > 0]
+    kids <- ord[st$parent[g, ord] == ord[1]]
+    if (length(kids) > 2L) next
+    basis <- lapply(kids, function(e) {
+      k <- st$pdelay[g, e]
+      p <- pairs$index[g, e]
+      b <- if (p == 0L) {
+        c(k, n_k + k)
+      } else {
+        c(k, 2L * n_k + p, 2L * n_k + n_p + p, n_k + k)
+      }
+      if (!real_time) b <- b[is_pmf(b)]
+      return(b)
+    })
+    one <- unlist(basis)
+    one <- one[!is_pmf(one)]
+    tails <- rbind(tails, cbind(one, rep(0L, length(one))))
+    if (length(kids) < 2L) next
+    combos <- expand.grid(b1 = basis[[1]], b2 = basis[[2]])
+    both_cdf <- !is_pmf(combos$b1) & !is_pmf(combos$b2)
+    cdfs <- combos[both_cdf, , drop = FALSE]
+    tails <- rbind(tails, cbind(pmin(cdfs$b1, cdfs$b2), pmax(cdfs$b1, cdfs$b2)))
+    # The first of a lag pair is a pmf: the smaller when both are.
+    pmfs <- combos[!both_cdf, , drop = FALSE]
+    swap <- !is_pmf(pmfs$b1) | (is_pmf(pmfs$b2) & pmfs$b2 < pmfs$b1)
+    lags <- rbind(lags, cbind(
+      ifelse(swap, pmfs$b2, pmfs$b1), ifelse(swap, pmfs$b1, pmfs$b2)
+    ))
+  }
+  lags <- unique(lags)
+  tails <- unique(tails)
+  # Stan data cannot hold an empty matrix here, so dummies stand in.
+  if (nrow(lags) == 0) lags <- matrix(1L, 1, 2)
+  if (nrow(tails) == 0) tails <- matrix(c(n_k + 1L, 0L), 1, 2)
+  lagid <- matrix(0L, n_b, n_b)
+  lagid[lags] <- seq_len(nrow(lags))
+  # Stan stores the tail tables after the lag tables.
+  tailid <- matrix(0L, n_b, n_b + 1L)
+  tailid[cbind(tails[, 1], tails[, 2] + 1L)] <- nrow(lags) +
+    seq_len(nrow(tails))
+  return(list(
+    lags = unname(lags), tails = unname(tails), lagid = lagid,
+    tailid = tailid
+  ))
+}
