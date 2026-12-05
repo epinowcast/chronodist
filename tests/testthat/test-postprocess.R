@@ -288,6 +288,21 @@ test_that("chronodist_linelist() leaves events after obs_time as NA", {
   }
 })
 
+test_that("chronodist_linelist() warns when m exceeds the draws", {
+  data <- pp_data()
+  local_mocked_bindings(
+    .cd_prepare = function(fit, newdata, ndraws) {
+      idx <- .cd_draw_index(1:5, nchains = 1, niterations = 5)
+      return(list(prep = mock_prep(data, toy_dpars(n = 5)), index = idx))
+    }
+  )
+  expect_warning(
+    chronodist_linelist(NULL, data, m = 8), "only 5 posterior draws"
+  )
+  out <- suppressWarnings(chronodist_linelist(NULL, data, m = 8))
+  expect_identical(max(out$.imputation), 5L)
+})
+
 test_that("chronodist_linelist() warns on a single best guess", {
   data <- pp_data()
   local_mocked_bindings(

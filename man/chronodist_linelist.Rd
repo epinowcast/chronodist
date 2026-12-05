@@ -13,7 +13,8 @@ chronodist_linelist(fit, data, m = 10, summary = c("none", "mode"), ...)
 \item{data}{The \code{epidist_chronodist_model} the model was fitted to, with
 one row per individual.}
 
-\item{m}{Number of imputations, each from a different posterior draw.}
+\item{m}{Number of imputations, each from a different posterior draw.
+If the fit has fewer draws, it warns and uses all of them.}
 
 \item{summary}{\code{"none"}, the default, for \code{m} imputed line lists, or
 \code{"mode"} for a single best guess.}
@@ -30,9 +31,9 @@ each event, the corrected date and its status.
 }
 \description{
 There is no single corrected line list, only a posterior over the true
-dates. So by default this returns \code{m} imputed line lists, as in multiple
-imputation. Each is one joint posterior draw of every person's true dates,
-so the delays within a person are consistent. Run the analysis on each
+dates. Each imputed line list is one joint posterior draw of every
+person's true dates, so the delays within a person are consistent.
+Run the analysis on each
 imputation and pool the results, for example with Rubin's rules as in
 \code{mice::pool()}.
 }

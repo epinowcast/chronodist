@@ -116,10 +116,8 @@ summarise_draws_by(
 2    1    pmiss 0.21631850 0.18494559 0.21624865 0.2483911
 ```
 
-There is no single corrected line list, only a posterior over the true
-dates. `chronodist_linelist()` returns imputed line lists, each a joint
-posterior draw of every person’s true dates. Analyse each imputation and
-pool the results, as in multiple imputation.
+`chronodist_linelist()` returns imputed line lists, each a joint
+posterior draw of the true dates.
 
 ``` r
 head(chronodist_linelist(fit, data, m = 10))

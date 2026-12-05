@@ -419,9 +419,9 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' Imputed line lists
 #'
 #' There is no single corrected line list, only a posterior over the true
-#' dates. So by default this returns `m` imputed line lists, as in multiple
-#' imputation. Each is one joint posterior draw of every person's true dates,
-#' so the delays within a person are consistent. Run the analysis on each
+#' dates. Each imputed line list is one joint posterior draw of every
+#' person's true dates, so the delays within a person are consistent.
+#' Run the analysis on each
 #' imputation and pool the results, for example with Rubin's rules as in
 #' `mice::pool()`.
 #'
@@ -436,6 +436,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #'
 #' @inheritParams chronodist_date_draws
 #' @param m Number of imputations, each from a different posterior draw.
+#'   If the fit has fewer draws, it warns and uses all of them.
 #' @param summary `"none"`, the default, for `m` imputed line lists, or
 #'   `"mode"` for a single best guess.
 #' @param ... With `summary = "mode"`, passed to [chronodist_dates()], for
@@ -461,6 +462,12 @@ chronodist_linelist <- function(fit, data, m = 10,
   }
   checkmate::assert_count(m, positive = TRUE)
   pp <- .cd_prepare(fit, data, m)
+  if (nrow(pp$index) < m) {
+    cli::cli_warn(c(
+      "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",
+      i = "Returning {nrow(pp$index)} imputations."
+    ))
+  }
   return(.cd_imputations(pp$prep, data, pp$index))
 }
 

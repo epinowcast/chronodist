@@ -241,20 +241,27 @@ Figure \@ref(fig:dates-plot) shows each likely error moved to its estimate, alon
 plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
 ```
 
-`chronodist_linelist()` returns `m` imputed line lists, stacked in long format with an `.imputation` column.
-Each is one joint posterior draw of every person's true dates.
-Events that have not happened by the observation time are left `NA`.
+`chronodist_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
+Figure \@ref(fig:linelist) shows one person's dates across the imputations.
 
-```{r linelist}
+```{r linelist, fig.cap = "One person's imputed dates in each of 10 imputed line lists.", fig.width = 6, fig.height = 3}
 imputed <- chronodist_linelist(fit, data, m = 10)
-head(imputed)
+events <- c("onset", "report", "hosp", "death")
+person <- stats::reshape(
+  imputed[imputed$id == imputed$id[1], c(".imputation", events)],
+  direction = "long", idvar = ".imputation", varying = events,
+  v.names = "date", timevar = "event", times = events
+)
+ggplot2::ggplot(
+  person, ggplot2::aes(x = date, y = .imputation, colour = event)
+) +
+  ggplot2::geom_point(na.rm = TRUE) +
+  ggplot2::labs(x = "Date", y = "Imputation", colour = "Event")
 ```
 
 ::: {.alert .alert-warning}
 **There is no single corrected line list.**
-The model gives a posterior over the true dates, not one set of dates.
 Run your analysis on each imputation and pool the results, for example with Rubin's rules as in `mice::pool()`.
-`summary = "mode"` gives a single best guess, but analyses run on it will be overconfident.
 :::
 
 # Next steps {#next}
