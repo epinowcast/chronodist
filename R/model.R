@@ -356,7 +356,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     .cd_int_array_stanvar(tabs$lagid, "cd_lagid", "cd_NB, cd_NB") +
     .cd_int_array_stanvar(tabs$tailid, "cd_tailid", "cd_NB, cd_NB + 1") +
     .cd_int_array_stanvar(ix$cfcol, "cd_cfcol", "N, cd_E") +
-    .cd_int_array_stanvar(ix$root, "cd_root", "N, 3") +
+    .cd_int_array_stanvar(ix$root, "cd_root", "N, 2") +
     .cd_int_array_stanvar(ix$basis, "cd_basis", "N, 2, 5") +
     .cd_int_array_stanvar(ix$offset, "cd_offset", "N, 2, 5") +
     .cd_int_array_stanvar(kids$kids, "cd_kids", "cd_G, cd_E") +

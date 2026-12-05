@@ -376,8 +376,8 @@
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
 #'     (unrecorded), `1` (recorded by the observation time) or `2` (recorded
 #'     after it), so above `E` means recorded;
-#'   - `root`: the first and last day the root can take and the latest
-#'     recorded date;
+#'   - `root`: `depth * D` days before the earliest recorded date, and the
+#'     latest recorded date;
 #'   - `basis` and `offset`, by child of the root (up to two) and term (five):
 #'     the basis function (`-1` for no term, `0` for a constant) and offset
 #'     of each term of the child's message to the root. Basis functions are
@@ -397,10 +397,7 @@
   rec[!obs] <- NA_integer_
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
-  reach <- st$depth[g] * D
-  tc <- max_obs + reach
-  if (real_time) tc <- pmin(tobs, tc)
-  root <- cbind(min_obs - reach, tc, max_obs)
+  root <- cbind(min_obs - st$depth[g] * D, max_obs)
   # Rows without a recorded date in the pathway are not used.
   root[!is.finite(root)] <- 0L
   ix <- list(
