@@ -672,553 +672,656 @@ $(function(){ initResizable(false); });
 <div class="line"><a id="l00994" name="l00994"></a><span class="lineno">  994</span>}</div>
 </div>
 <div class="line"><a id="l00995" name="l00995"></a><span class="lineno">  995</span> </div>
-<div class="foldopen" id="foldopen01012" data-start="{" data-end="}">
-<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga502927c18b56edd3ef883673bc7a07a4"> 1012</a></span>array[,] <span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#ga502927c18b56edd3ef883673bc7a07a4">chronodist_closed_days</a>(<span class="keywordtype">int</span> lo, <span class="keywordtype">int</span> tc, <span class="keywordtype">int</span> min_obs,</div>
-<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>                                   <span class="keywordtype">int</span> max_obs, <span class="keywordtype">int</span> tlim, <span class="keywordtype">int</span> reach,</div>
-<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>                                   <span class="keywordtype">int</span> real_time) {</div>
-<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>  array[2, 2] <span class="keywordtype">int</span> iv;</div>
-<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>  iv[1] = {max(lo, min_obs - reach), min(tc, max_obs)};</div>
-<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>  iv[2] = {1, 0};</div>
-<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>  <span class="keywordflow">if</span> (real_time) {</div>
-<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>    iv[2] = {max(lo, tlim - reach + 1), min(tc, tlim)};</div>
+<div class="foldopen" id="foldopen01011" data-start="{" data-end="}">
+<div class="line"><a id="l01011" name="l01011"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d"> 1011</a></span>vector <a class="code hl_function" href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d">chronodist_rev_seg</a>(vector f, <span class="keywordtype">int</span> i0, <span class="keywordtype">int</span> n, real lo, real hi,</div>
+<div class="line"><a id="l01012" name="l01012"></a><span class="lineno"> 1012</span>                          <span class="keywordtype">int</span> len) {</div>
+<div class="line"><a id="l01013" name="l01013"></a><span class="lineno"> 1013</span>  <span class="keywordtype">int</span> top = min(i0, len - 1);</div>
+<div class="line"><a id="l01014" name="l01014"></a><span class="lineno"> 1014</span>  <span class="keywordtype">int</span> bottom = max(i0 - n + 1, 0);</div>
+<div class="line"><a id="l01015" name="l01015"></a><span class="lineno"> 1015</span>  <span class="keywordtype">int</span> n_hi = min(n, max(0, i0 - len + 1));</div>
+<div class="line"><a id="l01016" name="l01016"></a><span class="lineno"> 1016</span>  <span class="keywordtype">int</span> n_mid = max(0, top - bottom + 1);</div>
+<div class="line"><a id="l01017" name="l01017"></a><span class="lineno"> 1017</span>  vector[n] out;</div>
+<div class="line"><a id="l01018" name="l01018"></a><span class="lineno"> 1018</span>  <span class="keywordflow">if</span> (n_hi &gt; 0) {</div>
+<div class="line"><a id="l01019" name="l01019"></a><span class="lineno"> 1019</span>    out[1:n_hi] = rep_vector(hi, n_hi);</div>
 <div class="line"><a id="l01020" name="l01020"></a><span class="lineno"> 1020</span>  }</div>
-<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>  <span class="keywordflow">if</span> (iv[1, 1] &gt; iv[1, 2]) {</div>
-<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>    iv[1] = iv[2];</div>
-<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>    iv[2] = {1, 0};</div>
-<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>  }</div>
-<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>  <span class="keywordflow">if</span> (iv[2, 1] &lt;= iv[2, 2]) {</div>
-<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>    <span class="keywordflow">if</span> (iv[2, 1] &lt; iv[1, 1]) {</div>
-<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>      array[2] <span class="keywordtype">int</span> tmp = iv[1];</div>
-<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>      iv[1] = iv[2];</div>
-<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span>      iv[2] = tmp;</div>
-<div class="line"><a id="l01030" name="l01030"></a><span class="lineno"> 1030</span>    }</div>
-<div class="line"><a id="l01031" name="l01031"></a><span class="lineno"> 1031</span>    <span class="keywordflow">if</span> (iv[2, 1] &lt;= iv[1, 2] + 1) {</div>
-<div class="line"><a id="l01032" name="l01032"></a><span class="lineno"> 1032</span>      iv[1, 2] = max(iv[1, 2], iv[2, 2]);</div>
-<div class="line"><a id="l01033" name="l01033"></a><span class="lineno"> 1033</span>      iv[2] = {1, 0};</div>
-<div class="line"><a id="l01034" name="l01034"></a><span class="lineno"> 1034</span>    }</div>
-<div class="line"><a id="l01035" name="l01035"></a><span class="lineno"> 1035</span>  }</div>
-<div class="line"><a id="l01036" name="l01036"></a><span class="lineno"> 1036</span>  <span class="keywordflow">return</span> iv;</div>
-<div class="line"><a id="l01037" name="l01037"></a><span class="lineno"> 1037</span>}</div>
+<div class="line"><a id="l01021" name="l01021"></a><span class="lineno"> 1021</span>  <span class="keywordflow">if</span> (n_mid &gt; 0) {</div>
+<div class="line"><a id="l01022" name="l01022"></a><span class="lineno"> 1022</span>    out[(n_hi + 1):(n_hi + n_mid)] = reverse(f[(bottom + 1):(top + 1)]);</div>
+<div class="line"><a id="l01023" name="l01023"></a><span class="lineno"> 1023</span>  }</div>
+<div class="line"><a id="l01024" name="l01024"></a><span class="lineno"> 1024</span>  <span class="keywordflow">if</span> (n_hi + n_mid &lt; n) {</div>
+<div class="line"><a id="l01025" name="l01025"></a><span class="lineno"> 1025</span>    out[(n_hi + n_mid + 1):n] = rep_vector(lo, n - n_hi - n_mid);</div>
+<div class="line"><a id="l01026" name="l01026"></a><span class="lineno"> 1026</span>  }</div>
+<div class="line"><a id="l01027" name="l01027"></a><span class="lineno"> 1027</span>  <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l01028" name="l01028"></a><span class="lineno"> 1028</span>}</div>
 </div>
-<div class="line"><a id="l01038" name="l01038"></a><span class="lineno"> 1038</span> </div>
-<div class="foldopen" id="foldopen01049" data-start="{" data-end="}">
-<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga33df5ee86abbb4588539fe4e9d3a71cc"> 1049</a></span>real <a class="code hl_function" href="group__chronodist.html#ga33df5ee86abbb4588539fe4e9d3a71cc">chronodist_root_wsum</a>(<span class="keywordtype">int</span> a, <span class="keywordtype">int</span> b, <span class="keywordtype">int</span> tref, <span class="keywordtype">int</span> win, real pgrowth,</div>
-<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span>                          <span class="keywordtype">int</span> growth, real lnorm) {</div>
-<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span>  <span class="keywordflow">if</span> (b &lt; a) {</div>
-<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span>    <span class="keywordflow">return</span> 0;</div>
-<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span>  }</div>
-<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span>  <span class="keywordflow">if</span> (!growth) {</div>
-<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>    <span class="keywordflow">return</span> (b - a + 1.0) / win;</div>
-<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span>  }</div>
-<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>  <span class="keywordflow">return</span> exp(</div>
-<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>    pgrowth * (a - tref) - lnorm + <a class="code hl_function" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902">chronodist_root_lnorm</a>(-pgrowth, b - a + 1)</div>
-<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span>  );</div>
-<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span>}</div>
+<div class="line"><a id="l01029" name="l01029"></a><span class="lineno"> 1029</span> </div>
+<div class="foldopen" id="foldopen01043" data-start="{" data-end="}">
+<div class="line"><a id="l01043" name="l01043"></a><span class="lineno"><a class="line" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815"> 1043</a></span>vector <a class="code hl_function" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815">chronodist_root_msg_vec</a>(<span class="keywordtype">int</span> a, <span class="keywordtype">int</span> n, <span class="keywordtype">int</span> g, array[,] <span class="keywordtype">int</span> kids,</div>
+<div class="line"><a id="l01044" name="l01044"></a><span class="lineno"> 1044</span>                               array[,] <span class="keywordtype">int</span> below, array[,] <span class="keywordtype">int</span> pair,</div>
+<div class="line"><a id="l01045" name="l01045"></a><span class="lineno"> 1045</span>                               array[,] <span class="keywordtype">int</span> pdelay, array[] <span class="keywordtype">int</span> dates,</div>
+<div class="line"><a id="l01046" name="l01046"></a><span class="lineno"> 1046</span>                               array[,] <span class="keywordtype">int</span> cfcol, <span class="keywordtype">int</span> ri, matrix cf,</div>
+<div class="line"><a id="l01047" name="l01047"></a><span class="lineno"> 1047</span>                               array[] vector pmf, array[] vector cdf,</div>
+<div class="line"><a id="l01048" name="l01048"></a><span class="lineno"> 1048</span>                               array[] vector conv, array[] vector cconv,</div>
+<div class="line"><a id="l01049" name="l01049"></a><span class="lineno"> 1049</span>                               <span class="keywordtype">int</span> D, <span class="keywordtype">int</span> tlim) {</div>
+<div class="line"><a id="l01050" name="l01050"></a><span class="lineno"> 1050</span>  <span class="keywordtype">int</span> E = size(dates);</div>
+<div class="line"><a id="l01051" name="l01051"></a><span class="lineno"> 1051</span>  <span class="keywordtype">int</span> L = 2 * D - 1;</div>
+<div class="line"><a id="l01052" name="l01052"></a><span class="lineno"> 1052</span>  vector[n] out = rep_vector(1, n);</div>
+<div class="line"><a id="l01053" name="l01053"></a><span class="lineno"> 1053</span>  <span class="keywordflow">for</span> (j in 1:E) {</div>
+<div class="line"><a id="l01054" name="l01054"></a><span class="lineno"> 1054</span>    <span class="keywordtype">int</span> e = kids[g, j];</div>
+<div class="line"><a id="l01055" name="l01055"></a><span class="lineno"> 1055</span>    <span class="keywordflow">if</span> (e == 0) {</div>
+<div class="line"><a id="l01056" name="l01056"></a><span class="lineno"> 1056</span>      <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l01057" name="l01057"></a><span class="lineno"> 1057</span>    }</div>
+<div class="line"><a id="l01058" name="l01058"></a><span class="lineno"> 1058</span>    <span class="keywordtype">int</span> k = pdelay[g, e];</div>
+<div class="line"><a id="l01059" name="l01059"></a><span class="lineno"> 1059</span>    <span class="keywordtype">int</span> x = below[g, e];</div>
+<div class="line"><a id="l01060" name="l01060"></a><span class="lineno"> 1060</span>    vector[n] f_e = <a class="code hl_function" href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d">chronodist_rev_seg</a>(cdf[k], tlim - a, n, 0, 1, D - 1);</div>
+<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span>    vector[n] m;</div>
+<div class="line"><a id="l01062" name="l01062"></a><span class="lineno"> 1062</span>    <span class="keywordflow">if</span> (x == 0) {</div>
+<div class="line"><a id="l01063" name="l01063"></a><span class="lineno"> 1063</span>      real b = cf[2, cfcol[ri, e]];</div>
+<div class="line"><a id="l01064" name="l01064"></a><span class="lineno"> 1064</span>      real c = cf[3, cfcol[ri, e]];</div>
+<div class="line"><a id="l01065" name="l01065"></a><span class="lineno"> 1065</span>      m = c + (b - c) * f_e;</div>
+<div class="line"><a id="l01066" name="l01066"></a><span class="lineno"> 1066</span>      <span class="keywordflow">if</span> (cfcol[ri, e] &gt; E) {</div>
+<div class="line"><a id="l01067" name="l01067"></a><span class="lineno"> 1067</span>        m += cf[1, cfcol[ri, e]]</div>
+<div class="line"><a id="l01068" name="l01068"></a><span class="lineno"> 1068</span>             * <a class="code hl_function" href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d">chronodist_rev_seg</a>(pmf[k], dates[e] - a, n, 0, 0, D);</div>
+<div class="line"><a id="l01069" name="l01069"></a><span class="lineno"> 1069</span>      }</div>
+<div class="line"><a id="l01070" name="l01070"></a><span class="lineno"> 1070</span>    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l01071" name="l01071"></a><span class="lineno"> 1071</span>      <span class="keywordtype">int</span> p = pair[g, e];</div>
+<div class="line"><a id="l01072" name="l01072"></a><span class="lineno"> 1072</span>      vector[n] f_ex = <a class="code hl_function" href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d">chronodist_rev_seg</a>(</div>
+<div class="line"><a id="l01073" name="l01073"></a><span class="lineno"> 1073</span>        cconv[p], tlim - a, n, 0, 1, L - 1</div>
+<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"> 1074</span>      );</div>
+<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>      real c_x = cf[3, cfcol[ri, x]];</div>
+<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>      vector[n] free = cf[2, cfcol[ri, x]] * f_ex + c_x * (f_e - f_ex);</div>
+<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span>      <span class="keywordflow">if</span> (cfcol[ri, x] &gt; E) {</div>
+<div class="line"><a id="l01078" name="l01078"></a><span class="lineno"> 1078</span>        free += cf[1, cfcol[ri, x]]</div>
+<div class="line"><a id="l01079" name="l01079"></a><span class="lineno"> 1079</span>                * <a class="code hl_function" href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d">chronodist_rev_seg</a>(conv[p], dates[x] - a, n, 0, 0, L);</div>
+<div class="line"><a id="l01080" name="l01080"></a><span class="lineno"> 1080</span>      }</div>
+<div class="line"><a id="l01081" name="l01081"></a><span class="lineno"> 1081</span>      m = cf[2, cfcol[ri, e]] * free</div>
+<div class="line"><a id="l01082" name="l01082"></a><span class="lineno"> 1082</span>          + cf[3, cfcol[ri, e]] * c_x * (1 - f_e);</div>
+<div class="line"><a id="l01083" name="l01083"></a><span class="lineno"> 1083</span>      <span class="keywordflow">if</span> (cfcol[ri, e] &gt; E) {</div>
+<div class="line"><a id="l01084" name="l01084"></a><span class="lineno"> 1084</span>        m += cf[1, cfcol[ri, e]] * <a class="code hl_function" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5">chronodist_m_pin</a>(</div>
+<div class="line"><a id="l01085" name="l01085"></a><span class="lineno"> 1085</span>          e, g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim</div>
+<div class="line"><a id="l01086" name="l01086"></a><span class="lineno"> 1086</span>        ) * <a class="code hl_function" href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d">chronodist_rev_seg</a>(pmf[k], dates[e] - a, n, 0, 0, D);</div>
+<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"> 1087</span>      }</div>
+<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span>    }</div>
+<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span>    out = out .* m;</div>
+<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span>  }</div>
+<div class="line"><a id="l01091" name="l01091"></a><span class="lineno"> 1091</span>  <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l01092" name="l01092"></a><span class="lineno"> 1092</span>}</div>
 </div>
-<div class="line"><a id="l01061" name="l01061"></a><span class="lineno"> 1061</span> </div>
-<div class="foldopen" id="foldopen01074" data-start="{" data-end="}">
-<div class="line"><a id="l01074" name="l01074"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e"> 1074</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(<span class="keywordtype">int</span> b, <span class="keywordtype">int</span> K, <span class="keywordtype">int</span> P) {</div>
-<div class="line"><a id="l01075" name="l01075"></a><span class="lineno"> 1075</span>  <span class="keywordflow">return</span> b &lt;= K || (b &gt; 2 * K &amp;&amp; b &lt;= 2 * K + P);</div>
-<div class="line"><a id="l01076" name="l01076"></a><span class="lineno"> 1076</span>}</div>
+<div class="line"><a id="l01093" name="l01093"></a><span class="lineno"> 1093</span> </div>
+<div class="foldopen" id="foldopen01110" data-start="{" data-end="}">
+<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga502927c18b56edd3ef883673bc7a07a4"> 1110</a></span>array[,] <span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#ga502927c18b56edd3ef883673bc7a07a4">chronodist_closed_days</a>(<span class="keywordtype">int</span> lo, <span class="keywordtype">int</span> tc, <span class="keywordtype">int</span> min_obs,</div>
+<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>                                   <span class="keywordtype">int</span> max_obs, <span class="keywordtype">int</span> tlim, <span class="keywordtype">int</span> reach,</div>
+<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>                                   <span class="keywordtype">int</span> real_time) {</div>
+<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>  array[2, 2] <span class="keywordtype">int</span> iv;</div>
+<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span>  iv[1] = {max(lo, min_obs - reach), min(tc, max_obs)};</div>
+<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span>  iv[2] = {1, 0};</div>
+<div class="line"><a id="l01116" name="l01116"></a><span class="lineno"> 1116</span>  <span class="keywordflow">if</span> (real_time) {</div>
+<div class="line"><a id="l01117" name="l01117"></a><span class="lineno"> 1117</span>    iv[2] = {max(lo, tlim - reach + 1), min(tc, tlim)};</div>
+<div class="line"><a id="l01118" name="l01118"></a><span class="lineno"> 1118</span>  }</div>
+<div class="line"><a id="l01119" name="l01119"></a><span class="lineno"> 1119</span>  <span class="keywordflow">if</span> (iv[1, 1] &gt; iv[1, 2]) {</div>
+<div class="line"><a id="l01120" name="l01120"></a><span class="lineno"> 1120</span>    iv[1] = iv[2];</div>
+<div class="line"><a id="l01121" name="l01121"></a><span class="lineno"> 1121</span>    iv[2] = {1, 0};</div>
+<div class="line"><a id="l01122" name="l01122"></a><span class="lineno"> 1122</span>  }</div>
+<div class="line"><a id="l01123" name="l01123"></a><span class="lineno"> 1123</span>  <span class="keywordflow">if</span> (iv[2, 1] &lt;= iv[2, 2]) {</div>
+<div class="line"><a id="l01124" name="l01124"></a><span class="lineno"> 1124</span>    <span class="keywordflow">if</span> (iv[2, 1] &lt; iv[1, 1]) {</div>
+<div class="line"><a id="l01125" name="l01125"></a><span class="lineno"> 1125</span>      array[2] <span class="keywordtype">int</span> tmp = iv[1];</div>
+<div class="line"><a id="l01126" name="l01126"></a><span class="lineno"> 1126</span>      iv[1] = iv[2];</div>
+<div class="line"><a id="l01127" name="l01127"></a><span class="lineno"> 1127</span>      iv[2] = tmp;</div>
+<div class="line"><a id="l01128" name="l01128"></a><span class="lineno"> 1128</span>    }</div>
+<div class="line"><a id="l01129" name="l01129"></a><span class="lineno"> 1129</span>    <span class="keywordflow">if</span> (iv[2, 1] &lt;= iv[1, 2] + 1) {</div>
+<div class="line"><a id="l01130" name="l01130"></a><span class="lineno"> 1130</span>      iv[1, 2] = max(iv[1, 2], iv[2, 2]);</div>
+<div class="line"><a id="l01131" name="l01131"></a><span class="lineno"> 1131</span>      iv[2] = {1, 0};</div>
+<div class="line"><a id="l01132" name="l01132"></a><span class="lineno"> 1132</span>    }</div>
+<div class="line"><a id="l01133" name="l01133"></a><span class="lineno"> 1133</span>  }</div>
+<div class="line"><a id="l01134" name="l01134"></a><span class="lineno"> 1134</span>  <span class="keywordflow">return</span> iv;</div>
+<div class="line"><a id="l01135" name="l01135"></a><span class="lineno"> 1135</span>}</div>
 </div>
-<div class="line"><a id="l01077" name="l01077"></a><span class="lineno"> 1077</span> </div>
-<div class="foldopen" id="foldopen01087" data-start="{" data-end="}">
-<div class="line"><a id="l01087" name="l01087"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c"> 1087</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(<span class="keywordtype">int</span> b, <span class="keywordtype">int</span> K, <span class="keywordtype">int</span> D) {</div>
-<div class="line"><a id="l01088" name="l01088"></a><span class="lineno"> 1088</span>  <span class="keywordflow">return</span> b &lt;= 2 * K ? D : 2 * D - 1;</div>
-<div class="line"><a id="l01089" name="l01089"></a><span class="lineno"> 1089</span>}</div>
+<div class="line"><a id="l01136" name="l01136"></a><span class="lineno"> 1136</span> </div>
+<div class="foldopen" id="foldopen01150" data-start="{" data-end="}">
+<div class="line"><a id="l01150" name="l01150"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga2d1175f67a48e1843f37a6d7ce96d9a2"> 1150</a></span>real <a class="code hl_function" href="group__chronodist.html#ga2d1175f67a48e1843f37a6d7ce96d9a2">chronodist_root_wsum</a>(<span class="keywordtype">int</span> a, <span class="keywordtype">int</span> b, <span class="keywordtype">int</span> tref, <span class="keywordtype">int</span> win, real pgrowth,</div>
+<div class="line"><a id="l01151" name="l01151"></a><span class="lineno"> 1151</span>                          <span class="keywordtype">int</span> growth, real lnorm, vector cw) {</div>
+<div class="line"><a id="l01152" name="l01152"></a><span class="lineno"> 1152</span>  <span class="keywordflow">if</span> (growth == 2) {</div>
+<div class="line"><a id="l01153" name="l01153"></a><span class="lineno"> 1153</span>    <span class="comment">// The curve&#39;s window starts on `tref` and has no weight outside it.</span></div>
+<div class="line"><a id="l01154" name="l01154"></a><span class="lineno"> 1154</span>    <span class="keywordtype">int</span> W = num_elements(cw) - 1;</div>
+<div class="line"><a id="l01155" name="l01155"></a><span class="lineno"> 1155</span>    <span class="keywordtype">int</span> a1 = max(a, tref) - tref + 1;</div>
+<div class="line"><a id="l01156" name="l01156"></a><span class="lineno"> 1156</span>    <span class="keywordtype">int</span> b1 = min(b - tref + 1, W);</div>
+<div class="line"><a id="l01157" name="l01157"></a><span class="lineno"> 1157</span>    <span class="keywordflow">return</span> b1 &lt; a1 ? 0 : cw[b1 + 1] - cw[a1];</div>
+<div class="line"><a id="l01158" name="l01158"></a><span class="lineno"> 1158</span>  }</div>
+<div class="line"><a id="l01159" name="l01159"></a><span class="lineno"> 1159</span>  <span class="keywordflow">if</span> (b &lt; a) {</div>
+<div class="line"><a id="l01160" name="l01160"></a><span class="lineno"> 1160</span>    <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l01161" name="l01161"></a><span class="lineno"> 1161</span>  }</div>
+<div class="line"><a id="l01162" name="l01162"></a><span class="lineno"> 1162</span>  <span class="keywordflow">if</span> (!growth) {</div>
+<div class="line"><a id="l01163" name="l01163"></a><span class="lineno"> 1163</span>    <span class="keywordflow">return</span> (b - a + 1.0) / win;</div>
+<div class="line"><a id="l01164" name="l01164"></a><span class="lineno"> 1164</span>  }</div>
+<div class="line"><a id="l01165" name="l01165"></a><span class="lineno"> 1165</span>  <span class="keywordflow">return</span> exp(</div>
+<div class="line"><a id="l01166" name="l01166"></a><span class="lineno"> 1166</span>    pgrowth * (a - tref) - lnorm + <a class="code hl_function" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902">chronodist_root_lnorm</a>(-pgrowth, b - a + 1)</div>
+<div class="line"><a id="l01167" name="l01167"></a><span class="lineno"> 1167</span>  );</div>
+<div class="line"><a id="l01168" name="l01168"></a><span class="lineno"> 1168</span>}</div>
 </div>
-<div class="line"><a id="l01090" name="l01090"></a><span class="lineno"> 1090</span> </div>
-<div class="foldopen" id="foldopen01100" data-start="{" data-end="}">
-<div class="line"><a id="l01100" name="l01100"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b"> 1100</a></span>vector <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(<span class="keywordtype">int</span> b, array[] vector pmf, array[] vector cdf,</div>
-<div class="line"><a id="l01101" name="l01101"></a><span class="lineno"> 1101</span>                        array[] vector conv, array[] vector cconv) {</div>
-<div class="line"><a id="l01102" name="l01102"></a><span class="lineno"> 1102</span>  <span class="keywordtype">int</span> K = size(pmf);</div>
-<div class="line"><a id="l01103" name="l01103"></a><span class="lineno"> 1103</span>  <span class="keywordtype">int</span> P = size(conv);</div>
-<div class="line"><a id="l01104" name="l01104"></a><span class="lineno"> 1104</span>  <span class="keywordflow">if</span> (b &lt;= K) {</div>
-<div class="line"><a id="l01105" name="l01105"></a><span class="lineno"> 1105</span>    <span class="keywordflow">return</span> pmf[b];</div>
-<div class="line"><a id="l01106" name="l01106"></a><span class="lineno"> 1106</span>  }</div>
-<div class="line"><a id="l01107" name="l01107"></a><span class="lineno"> 1107</span>  <span class="keywordflow">if</span> (b &lt;= 2 * K) {</div>
-<div class="line"><a id="l01108" name="l01108"></a><span class="lineno"> 1108</span>    <span class="keywordflow">return</span> cdf[b - K];</div>
-<div class="line"><a id="l01109" name="l01109"></a><span class="lineno"> 1109</span>  }</div>
-<div class="line"><a id="l01110" name="l01110"></a><span class="lineno"> 1110</span>  <span class="keywordflow">if</span> (b &lt;= 2 * K + P) {</div>
-<div class="line"><a id="l01111" name="l01111"></a><span class="lineno"> 1111</span>    <span class="keywordflow">return</span> conv[b - 2 * K];</div>
-<div class="line"><a id="l01112" name="l01112"></a><span class="lineno"> 1112</span>  }</div>
-<div class="line"><a id="l01113" name="l01113"></a><span class="lineno"> 1113</span>  <span class="keywordflow">return</span> cconv[b - 2 * K - P];</div>
-<div class="line"><a id="l01114" name="l01114"></a><span class="lineno"> 1114</span>}</div>
+<div class="line"><a id="l01169" name="l01169"></a><span class="lineno"> 1169</span> </div>
+<div class="foldopen" id="foldopen01182" data-start="{" data-end="}">
+<div class="line"><a id="l01182" name="l01182"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e"> 1182</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(<span class="keywordtype">int</span> b, <span class="keywordtype">int</span> K, <span class="keywordtype">int</span> P) {</div>
+<div class="line"><a id="l01183" name="l01183"></a><span class="lineno"> 1183</span>  <span class="keywordflow">return</span> b &lt;= K || (b &gt; 2 * K &amp;&amp; b &lt;= 2 * K + P);</div>
+<div class="line"><a id="l01184" name="l01184"></a><span class="lineno"> 1184</span>}</div>
 </div>
-<div class="line"><a id="l01115" name="l01115"></a><span class="lineno"> 1115</span> </div>
-<div class="foldopen" id="foldopen01133" data-start="{" data-end="}">
-<div class="line"><a id="l01133" name="l01133"></a><span class="lineno"><a class="line" href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf"> 1133</a></span>vector <a class="code hl_function" href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf">chronodist_lag_table</a>(vector phi, vector psi, <span class="keywordtype">int</span> psi_cdf, real rho,</div>
-<div class="line"><a id="l01134" name="l01134"></a><span class="lineno"> 1134</span>                            <span class="keywordtype">int</span> n_out) {</div>
-<div class="line"><a id="l01135" name="l01135"></a><span class="lineno"> 1135</span>  <span class="keywordtype">int</span> a = num_elements(phi);</div>
-<div class="line"><a id="l01136" name="l01136"></a><span class="lineno"> 1136</span>  <span class="keywordtype">int</span> b = num_elements(psi);</div>
-<div class="line"><a id="l01137" name="l01137"></a><span class="lineno"> 1137</span>  vector[a] wphi = phi .* exp(-rho * linspaced_vector(a, 0, a - 1));</div>
-<div class="line"><a id="l01138" name="l01138"></a><span class="lineno"> 1138</span>  vector[a] above = reverse(cumulative_sum(reverse(wphi)));</div>
-<div class="line"><a id="l01139" name="l01139"></a><span class="lineno"> 1139</span>  <span class="keywordtype">int</span> top = psi_cdf ? b - 2 : b - 1;</div>
-<div class="line"><a id="l01140" name="l01140"></a><span class="lineno"> 1140</span>  vector[n_out] out = rep_vector(0, n_out);</div>
-<div class="line"><a id="l01141" name="l01141"></a><span class="lineno"> 1141</span>  <span class="keywordflow">for</span> (j in 1:(a + b - 1)) {</div>
-<div class="line"><a id="l01142" name="l01142"></a><span class="lineno"> 1142</span>    <span class="keywordtype">int</span> delta = j - a;</div>
-<div class="line"><a id="l01143" name="l01143"></a><span class="lineno"> 1143</span>    <span class="keywordtype">int</span> u0 = max(0, -delta);</div>
-<div class="line"><a id="l01144" name="l01144"></a><span class="lineno"> 1144</span>    <span class="keywordtype">int</span> u1 = min(a - 1, top - delta);</div>
-<div class="line"><a id="l01145" name="l01145"></a><span class="lineno"> 1145</span>    <span class="keywordflow">if</span> (u0 &lt;= u1) {</div>
-<div class="line"><a id="l01146" name="l01146"></a><span class="lineno"> 1146</span>      out[j] = dot_product(</div>
-<div class="line"><a id="l01147" name="l01147"></a><span class="lineno"> 1147</span>        wphi[(u0 + 1):(u1 + 1)], psi[(u0 + delta + 1):(u1 + delta + 1)]</div>
-<div class="line"><a id="l01148" name="l01148"></a><span class="lineno"> 1148</span>      );</div>
-<div class="line"><a id="l01149" name="l01149"></a><span class="lineno"> 1149</span>    }</div>
-<div class="line"><a id="l01150" name="l01150"></a><span class="lineno"> 1150</span>    <span class="keywordflow">if</span> (psi_cdf) {</div>
-<div class="line"><a id="l01151" name="l01151"></a><span class="lineno"> 1151</span>      <span class="keywordtype">int</span> c0 = max(0, b - 1 - delta);</div>
-<div class="line"><a id="l01152" name="l01152"></a><span class="lineno"> 1152</span>      <span class="keywordflow">if</span> (c0 &lt;= a - 1) {</div>
-<div class="line"><a id="l01153" name="l01153"></a><span class="lineno"> 1153</span>        out[j] += above[c0 + 1];</div>
-<div class="line"><a id="l01154" name="l01154"></a><span class="lineno"> 1154</span>      }</div>
-<div class="line"><a id="l01155" name="l01155"></a><span class="lineno"> 1155</span>    }</div>
-<div class="line"><a id="l01156" name="l01156"></a><span class="lineno"> 1156</span>  }</div>
-<div class="line"><a id="l01157" name="l01157"></a><span class="lineno"> 1157</span>  <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l01158" name="l01158"></a><span class="lineno"> 1158</span>}</div>
+<div class="line"><a id="l01185" name="l01185"></a><span class="lineno"> 1185</span> </div>
+<div class="foldopen" id="foldopen01195" data-start="{" data-end="}">
+<div class="line"><a id="l01195" name="l01195"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c"> 1195</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(<span class="keywordtype">int</span> b, <span class="keywordtype">int</span> K, <span class="keywordtype">int</span> D) {</div>
+<div class="line"><a id="l01196" name="l01196"></a><span class="lineno"> 1196</span>  <span class="keywordflow">return</span> b &lt;= 2 * K ? D : 2 * D - 1;</div>
+<div class="line"><a id="l01197" name="l01197"></a><span class="lineno"> 1197</span>}</div>
 </div>
-<div class="line"><a id="l01159" name="l01159"></a><span class="lineno"> 1159</span> </div>
-<div class="foldopen" id="foldopen01173" data-start="{" data-end="}">
-<div class="line"><a id="l01173" name="l01173"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c"> 1173</a></span>vector <a class="code hl_function" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c">chronodist_tail_table</a>(vector g1, vector g2, <span class="keywordtype">int</span> has2, real rho,</div>
-<div class="line"><a id="l01174" name="l01174"></a><span class="lineno"> 1174</span>                             <span class="keywordtype">int</span> n_out) {</div>
-<div class="line"><a id="l01175" name="l01175"></a><span class="lineno"> 1175</span>  <span class="keywordtype">int</span> n1 = num_elements(g1);</div>
-<div class="line"><a id="l01176" name="l01176"></a><span class="lineno"> 1176</span>  <span class="keywordtype">int</span> n2 = has2 ? num_elements(g2) : 0;</div>
-<div class="line"><a id="l01177" name="l01177"></a><span class="lineno"> 1177</span>  <span class="keywordtype">int</span> lg = max(n1, n2) - 1;</div>
-<div class="line"><a id="l01178" name="l01178"></a><span class="lineno"> 1178</span>  vector[n_out] out = rep_vector(0, n_out);</div>
-<div class="line"><a id="l01179" name="l01179"></a><span class="lineno"> 1179</span>  <span class="keywordflow">for</span> (i in 1:lg) {</div>
-<div class="line"><a id="l01180" name="l01180"></a><span class="lineno"> 1180</span>    <span class="keywordtype">int</span> u = lg - i;</div>
-<div class="line"><a id="l01181" name="l01181"></a><span class="lineno"> 1181</span>    real g = u &gt;= n1 - 1 ? 1 : g1[u + 1];</div>
-<div class="line"><a id="l01182" name="l01182"></a><span class="lineno"> 1182</span>    <span class="keywordflow">if</span> (has2 &amp;&amp; u &lt; n2 - 1) {</div>
-<div class="line"><a id="l01183" name="l01183"></a><span class="lineno"> 1183</span>      g *= g2[u + 1];</div>
-<div class="line"><a id="l01184" name="l01184"></a><span class="lineno"> 1184</span>    }</div>
-<div class="line"><a id="l01185" name="l01185"></a><span class="lineno"> 1185</span>    out[u + 1] = out[u + 2] + exp(-rho * u) * g;</div>
-<div class="line"><a id="l01186" name="l01186"></a><span class="lineno"> 1186</span>  }</div>
-<div class="line"><a id="l01187" name="l01187"></a><span class="lineno"> 1187</span>  <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l01188" name="l01188"></a><span class="lineno"> 1188</span>}</div>
+<div class="line"><a id="l01198" name="l01198"></a><span class="lineno"> 1198</span> </div>
+<div class="foldopen" id="foldopen01208" data-start="{" data-end="}">
+<div class="line"><a id="l01208" name="l01208"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b"> 1208</a></span>vector <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(<span class="keywordtype">int</span> b, array[] vector pmf, array[] vector cdf,</div>
+<div class="line"><a id="l01209" name="l01209"></a><span class="lineno"> 1209</span>                        array[] vector conv, array[] vector cconv) {</div>
+<div class="line"><a id="l01210" name="l01210"></a><span class="lineno"> 1210</span>  <span class="keywordtype">int</span> K = size(pmf);</div>
+<div class="line"><a id="l01211" name="l01211"></a><span class="lineno"> 1211</span>  <span class="keywordtype">int</span> P = size(conv);</div>
+<div class="line"><a id="l01212" name="l01212"></a><span class="lineno"> 1212</span>  <span class="keywordflow">if</span> (b &lt;= K) {</div>
+<div class="line"><a id="l01213" name="l01213"></a><span class="lineno"> 1213</span>    <span class="keywordflow">return</span> pmf[b];</div>
+<div class="line"><a id="l01214" name="l01214"></a><span class="lineno"> 1214</span>  }</div>
+<div class="line"><a id="l01215" name="l01215"></a><span class="lineno"> 1215</span>  <span class="keywordflow">if</span> (b &lt;= 2 * K) {</div>
+<div class="line"><a id="l01216" name="l01216"></a><span class="lineno"> 1216</span>    <span class="keywordflow">return</span> cdf[b - K];</div>
+<div class="line"><a id="l01217" name="l01217"></a><span class="lineno"> 1217</span>  }</div>
+<div class="line"><a id="l01218" name="l01218"></a><span class="lineno"> 1218</span>  <span class="keywordflow">if</span> (b &lt;= 2 * K + P) {</div>
+<div class="line"><a id="l01219" name="l01219"></a><span class="lineno"> 1219</span>    <span class="keywordflow">return</span> conv[b - 2 * K];</div>
+<div class="line"><a id="l01220" name="l01220"></a><span class="lineno"> 1220</span>  }</div>
+<div class="line"><a id="l01221" name="l01221"></a><span class="lineno"> 1221</span>  <span class="keywordflow">return</span> cconv[b - 2 * K - P];</div>
+<div class="line"><a id="l01222" name="l01222"></a><span class="lineno"> 1222</span>}</div>
 </div>
-<div class="line"><a id="l01189" name="l01189"></a><span class="lineno"> 1189</span> </div>
-<div class="foldopen" id="foldopen01219" data-start="{" data-end="}">
-<div class="line"><a id="l01219" name="l01219"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208"> 1219</a></span>real <a class="code hl_function" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a>(<span class="keywordtype">int</span> b1, <span class="keywordtype">int</span> o1, <span class="keywordtype">int</span> b2, <span class="keywordtype">int</span> o2, <span class="keywordtype">int</span> lo, <span class="keywordtype">int</span> tc,</div>
-<div class="line"><a id="l01220" name="l01220"></a><span class="lineno"> 1220</span>                         <span class="keywordtype">int</span> tref, real rho, <span class="keywordtype">int</span> growth, real lnorm,</div>
-<div class="line"><a id="l01221" name="l01221"></a><span class="lineno"> 1221</span>                         array[] vector tab, array[,] <span class="keywordtype">int</span> lagid,</div>
-<div class="line"><a id="l01222" name="l01222"></a><span class="lineno"> 1222</span>                         array[,] <span class="keywordtype">int</span> tailid, <span class="keywordtype">int</span> K, <span class="keywordtype">int</span> P, <span class="keywordtype">int</span> D) {</div>
-<div class="line"><a id="l01223" name="l01223"></a><span class="lineno"> 1223</span>  <span class="keywordflow">if</span> (b1 == 0 &amp;&amp; b2 == 0) {</div>
-<div class="line"><a id="l01224" name="l01224"></a><span class="lineno"> 1224</span>    <span class="keywordflow">if</span> (!growth) {</div>
-<div class="line"><a id="l01225" name="l01225"></a><span class="lineno"> 1225</span>      <span class="keywordflow">return</span> (tc - lo + 1) * exp(-lnorm);</div>
-<div class="line"><a id="l01226" name="l01226"></a><span class="lineno"> 1226</span>    }</div>
-<div class="line"><a id="l01227" name="l01227"></a><span class="lineno"> 1227</span>    <span class="keywordflow">return</span> exp(</div>
-<div class="line"><a id="l01228" name="l01228"></a><span class="lineno"> 1228</span>      rho * (lo - tref) - lnorm + <a class="code hl_function" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902">chronodist_root_lnorm</a>(-rho, tc - lo + 1)</div>
-<div class="line"><a id="l01229" name="l01229"></a><span class="lineno"> 1229</span>    );</div>
-<div class="line"><a id="l01230" name="l01230"></a><span class="lineno"> 1230</span>  }</div>
-<div class="line"><a id="l01231" name="l01231"></a><span class="lineno"> 1231</span>  <span class="keywordtype">int</span> p1 = b1 &gt; 0 &amp;&amp; <a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(b1, K, P);</div>
-<div class="line"><a id="l01232" name="l01232"></a><span class="lineno"> 1232</span>  <span class="keywordtype">int</span> p2 = b2 &gt; 0 &amp;&amp; <a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(b2, K, P);</div>
-<div class="line"><a id="l01233" name="l01233"></a><span class="lineno"> 1233</span>  <span class="keywordtype">int</span> n_tab = size(tab);</div>
-<div class="line"><a id="l01234" name="l01234"></a><span class="lineno"> 1234</span>  <span class="keywordflow">if</span> (p1 || p2) {</div>
-<div class="line"><a id="l01235" name="l01235"></a><span class="lineno"> 1235</span>    <span class="keywordtype">int</span> phi = b1;</div>
-<div class="line"><a id="l01236" name="l01236"></a><span class="lineno"> 1236</span>    <span class="keywordtype">int</span> psi = b2;</div>
-<div class="line"><a id="l01237" name="l01237"></a><span class="lineno"> 1237</span>    <span class="keywordtype">int</span> o_phi = o1;</div>
-<div class="line"><a id="l01238" name="l01238"></a><span class="lineno"> 1238</span>    <span class="keywordtype">int</span> o_psi = o2;</div>
-<div class="line"><a id="l01239" name="l01239"></a><span class="lineno"> 1239</span>    <span class="keywordflow">if</span> (!p1 || (p2 &amp;&amp; b2 &lt; b1)) {</div>
-<div class="line"><a id="l01240" name="l01240"></a><span class="lineno"> 1240</span>      phi = b2;</div>
-<div class="line"><a id="l01241" name="l01241"></a><span class="lineno"> 1241</span>      psi = b1;</div>
-<div class="line"><a id="l01242" name="l01242"></a><span class="lineno"> 1242</span>      o_phi = o2;</div>
-<div class="line"><a id="l01243" name="l01243"></a><span class="lineno"> 1243</span>      o_psi = o1;</div>
-<div class="line"><a id="l01244" name="l01244"></a><span class="lineno"> 1244</span>    }</div>
-<div class="line"><a id="l01245" name="l01245"></a><span class="lineno"> 1245</span>    real value;</div>
-<div class="line"><a id="l01246" name="l01246"></a><span class="lineno"> 1246</span>    <span class="keywordflow">if</span> (psi == 0) {</div>
-<div class="line"><a id="l01247" name="l01247"></a><span class="lineno"> 1247</span>      value = tab[n_tab, phi];</div>
-<div class="line"><a id="l01248" name="l01248"></a><span class="lineno"> 1248</span>    } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l01249" name="l01249"></a><span class="lineno"> 1249</span>      <span class="keywordtype">int</span> a = <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(phi, K, D);</div>
-<div class="line"><a id="l01250" name="l01250"></a><span class="lineno"> 1250</span>      <span class="keywordtype">int</span> delta = o_psi - o_phi;</div>
-<div class="line"><a id="l01251" name="l01251"></a><span class="lineno"> 1251</span>      <span class="keywordflow">if</span> (delta &lt; 1 - a) {</div>
-<div class="line"><a id="l01252" name="l01252"></a><span class="lineno"> 1252</span>        <span class="keywordflow">return</span> 0;</div>
-<div class="line"><a id="l01253" name="l01253"></a><span class="lineno"> 1253</span>      }</div>
-<div class="line"><a id="l01254" name="l01254"></a><span class="lineno"> 1254</span>      <span class="keywordflow">if</span> (delta &gt; <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(psi, K, D) - 1) {</div>
-<div class="line"><a id="l01255" name="l01255"></a><span class="lineno"> 1255</span>        <span class="keywordflow">if</span> (<a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(psi, K, P)) {</div>
-<div class="line"><a id="l01256" name="l01256"></a><span class="lineno"> 1256</span>          <span class="keywordflow">return</span> 0;</div>
-<div class="line"><a id="l01257" name="l01257"></a><span class="lineno"> 1257</span>        }</div>
-<div class="line"><a id="l01258" name="l01258"></a><span class="lineno"> 1258</span>        value = tab[n_tab, phi];</div>
-<div class="line"><a id="l01259" name="l01259"></a><span class="lineno"> 1259</span>      } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l01260" name="l01260"></a><span class="lineno"> 1260</span>        value = tab[lagid[phi, psi], delta + a];</div>
-<div class="line"><a id="l01261" name="l01261"></a><span class="lineno"> 1261</span>      }</div>
-<div class="line"><a id="l01262" name="l01262"></a><span class="lineno"> 1262</span>    }</div>
-<div class="line"><a id="l01263" name="l01263"></a><span class="lineno"> 1263</span>    <span class="keywordflow">if</span> (!growth) {</div>
-<div class="line"><a id="l01264" name="l01264"></a><span class="lineno"> 1264</span>      <span class="keywordflow">return</span> value * exp(-lnorm);</div>
-<div class="line"><a id="l01265" name="l01265"></a><span class="lineno"> 1265</span>    }</div>
-<div class="line"><a id="l01266" name="l01266"></a><span class="lineno"> 1266</span>    <span class="keywordflow">return</span> exp(rho * (o_phi - tref) - lnorm) * value;</div>
-<div class="line"><a id="l01267" name="l01267"></a><span class="lineno"> 1267</span>  }</div>
-<div class="line"><a id="l01268" name="l01268"></a><span class="lineno"> 1268</span>  <span class="keywordtype">int</span> g1 = b1 == 0 ? b2 : (b2 == 0 ? b1 : min(b1, b2));</div>
-<div class="line"><a id="l01269" name="l01269"></a><span class="lineno"> 1269</span>  <span class="keywordtype">int</span> g2 = b1 == 0 || b2 == 0 ? 0 : max(b1, b2);</div>
-<div class="line"><a id="l01270" name="l01270"></a><span class="lineno"> 1270</span>  <span class="keywordtype">int</span> tobs = b1 == 0 ? o2 : o1;</div>
-<div class="line"><a id="l01271" name="l01271"></a><span class="lineno"> 1271</span>  <span class="keywordtype">int</span> lg = max(</div>
-<div class="line"><a id="l01272" name="l01272"></a><span class="lineno"> 1272</span>    <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(g1, K, D),</div>
-<div class="line"><a id="l01273" name="l01273"></a><span class="lineno"> 1273</span>    g2 &gt; 0 ? <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(g2, K, D) : 0</div>
-<div class="line"><a id="l01274" name="l01274"></a><span class="lineno"> 1274</span>  ) - 1;</div>
-<div class="line"><a id="l01275" name="l01275"></a><span class="lineno"> 1275</span>  <span class="keywordtype">int</span> u0 = tobs - tc;</div>
-<div class="line"><a id="l01276" name="l01276"></a><span class="lineno"> 1276</span>  <span class="keywordtype">int</span> u1 = tobs - lo;</div>
-<div class="line"><a id="l01277" name="l01277"></a><span class="lineno"> 1277</span>  <span class="keywordtype">int</span> <span class="keywordtype">id</span> = tailid[g1, g2 + 1];</div>
-<div class="line"><a id="l01278" name="l01278"></a><span class="lineno"> 1278</span>  real s = 0;</div>
-<div class="line"><a id="l01279" name="l01279"></a><span class="lineno"> 1279</span>  <span class="keywordflow">if</span> (u0 &lt; lg) {</div>
-<div class="line"><a id="l01280" name="l01280"></a><span class="lineno"> 1280</span>    s = tab[id, u0 + 1] - tab[id, min(u1 + 1, lg) + 1];</div>
-<div class="line"><a id="l01281" name="l01281"></a><span class="lineno"> 1281</span>  }</div>
-<div class="line"><a id="l01282" name="l01282"></a><span class="lineno"> 1282</span>  <span class="comment">// Days from `a` on, where the CDFs are one, sum in closed form.</span></div>
-<div class="line"><a id="l01283" name="l01283"></a><span class="lineno"> 1283</span>  <span class="keywordtype">int</span> a = max(u0, lg);</div>
-<div class="line"><a id="l01284" name="l01284"></a><span class="lineno"> 1284</span>  <span class="keywordflow">if</span> (!growth) {</div>
-<div class="line"><a id="l01285" name="l01285"></a><span class="lineno"> 1285</span>    <span class="keywordflow">return</span> (s + max(u1 - a + 1, 0)) * exp(-lnorm);</div>
-<div class="line"><a id="l01286" name="l01286"></a><span class="lineno"> 1286</span>  }</div>
-<div class="line"><a id="l01287" name="l01287"></a><span class="lineno"> 1287</span>  real lw = rho * (tobs - tref) - lnorm;</div>
-<div class="line"><a id="l01288" name="l01288"></a><span class="lineno"> 1288</span>  real out = exp(lw) * s;</div>
-<div class="line"><a id="l01289" name="l01289"></a><span class="lineno"> 1289</span>  <span class="keywordflow">if</span> (a &lt;= u1) {</div>
-<div class="line"><a id="l01290" name="l01290"></a><span class="lineno"> 1290</span>    out += exp(lw - rho * a + <a class="code hl_function" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902">chronodist_root_lnorm</a>(rho, u1 - a + 1));</div>
-<div class="line"><a id="l01291" name="l01291"></a><span class="lineno"> 1291</span>  }</div>
-<div class="line"><a id="l01292" name="l01292"></a><span class="lineno"> 1292</span>  <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l01293" name="l01293"></a><span class="lineno"> 1293</span>}</div>
+<div class="line"><a id="l01223" name="l01223"></a><span class="lineno"> 1223</span> </div>
+<div class="foldopen" id="foldopen01241" data-start="{" data-end="}">
+<div class="line"><a id="l01241" name="l01241"></a><span class="lineno"><a class="line" href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf"> 1241</a></span>vector <a class="code hl_function" href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf">chronodist_lag_table</a>(vector phi, vector psi, <span class="keywordtype">int</span> psi_cdf, real rho,</div>
+<div class="line"><a id="l01242" name="l01242"></a><span class="lineno"> 1242</span>                            <span class="keywordtype">int</span> n_out) {</div>
+<div class="line"><a id="l01243" name="l01243"></a><span class="lineno"> 1243</span>  <span class="keywordtype">int</span> a = num_elements(phi);</div>
+<div class="line"><a id="l01244" name="l01244"></a><span class="lineno"> 1244</span>  <span class="keywordtype">int</span> b = num_elements(psi);</div>
+<div class="line"><a id="l01245" name="l01245"></a><span class="lineno"> 1245</span>  vector[a] wphi = phi .* exp(-rho * linspaced_vector(a, 0, a - 1));</div>
+<div class="line"><a id="l01246" name="l01246"></a><span class="lineno"> 1246</span>  vector[a] above = reverse(cumulative_sum(reverse(wphi)));</div>
+<div class="line"><a id="l01247" name="l01247"></a><span class="lineno"> 1247</span>  <span class="keywordtype">int</span> top = psi_cdf ? b - 2 : b - 1;</div>
+<div class="line"><a id="l01248" name="l01248"></a><span class="lineno"> 1248</span>  vector[n_out] out = rep_vector(0, n_out);</div>
+<div class="line"><a id="l01249" name="l01249"></a><span class="lineno"> 1249</span>  <span class="keywordflow">for</span> (j in 1:(a + b - 1)) {</div>
+<div class="line"><a id="l01250" name="l01250"></a><span class="lineno"> 1250</span>    <span class="keywordtype">int</span> delta = j - a;</div>
+<div class="line"><a id="l01251" name="l01251"></a><span class="lineno"> 1251</span>    <span class="keywordtype">int</span> u0 = max(0, -delta);</div>
+<div class="line"><a id="l01252" name="l01252"></a><span class="lineno"> 1252</span>    <span class="keywordtype">int</span> u1 = min(a - 1, top - delta);</div>
+<div class="line"><a id="l01253" name="l01253"></a><span class="lineno"> 1253</span>    <span class="keywordflow">if</span> (u0 &lt;= u1) {</div>
+<div class="line"><a id="l01254" name="l01254"></a><span class="lineno"> 1254</span>      out[j] = dot_product(</div>
+<div class="line"><a id="l01255" name="l01255"></a><span class="lineno"> 1255</span>        wphi[(u0 + 1):(u1 + 1)], psi[(u0 + delta + 1):(u1 + delta + 1)]</div>
+<div class="line"><a id="l01256" name="l01256"></a><span class="lineno"> 1256</span>      );</div>
+<div class="line"><a id="l01257" name="l01257"></a><span class="lineno"> 1257</span>    }</div>
+<div class="line"><a id="l01258" name="l01258"></a><span class="lineno"> 1258</span>    <span class="keywordflow">if</span> (psi_cdf) {</div>
+<div class="line"><a id="l01259" name="l01259"></a><span class="lineno"> 1259</span>      <span class="keywordtype">int</span> c0 = max(0, b - 1 - delta);</div>
+<div class="line"><a id="l01260" name="l01260"></a><span class="lineno"> 1260</span>      <span class="keywordflow">if</span> (c0 &lt;= a - 1) {</div>
+<div class="line"><a id="l01261" name="l01261"></a><span class="lineno"> 1261</span>        out[j] += above[c0 + 1];</div>
+<div class="line"><a id="l01262" name="l01262"></a><span class="lineno"> 1262</span>      }</div>
+<div class="line"><a id="l01263" name="l01263"></a><span class="lineno"> 1263</span>    }</div>
+<div class="line"><a id="l01264" name="l01264"></a><span class="lineno"> 1264</span>  }</div>
+<div class="line"><a id="l01265" name="l01265"></a><span class="lineno"> 1265</span>  <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l01266" name="l01266"></a><span class="lineno"> 1266</span>}</div>
 </div>
-<div class="line"><a id="l01294" name="l01294"></a><span class="lineno"> 1294</span> </div>
-<div class="foldopen" id="foldopen01317" data-start="{" data-end="}">
-<div class="line"><a id="l01317" name="l01317"></a><span class="lineno"><a class="line" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353"> 1317</a></span>real <a class="code hl_function" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a>(<span class="keywordtype">int</span> j, <span class="keywordtype">int</span> e, <span class="keywordtype">int</span> x, array[,] <span class="keywordtype">int</span> cfcol, <span class="keywordtype">int</span> ri,</div>
-<div class="line"><a id="l01318" name="l01318"></a><span class="lineno"> 1318</span>                         matrix cf, real m_pin, <span class="keywordtype">int</span> real_time) {</div>
-<div class="line"><a id="l01319" name="l01319"></a><span class="lineno"> 1319</span>  real b_e = cf[2, cfcol[ri, e]];</div>
-<div class="line"><a id="l01320" name="l01320"></a><span class="lineno"> 1320</span>  real c_e = cf[3, cfcol[ri, e]];</div>
-<div class="line"><a id="l01321" name="l01321"></a><span class="lineno"> 1321</span>  <span class="keywordflow">if</span> (x == 0) {</div>
-<div class="line"><a id="l01322" name="l01322"></a><span class="lineno"> 1322</span>    <span class="keywordflow">if</span> (j == 1) {</div>
-<div class="line"><a id="l01323" name="l01323"></a><span class="lineno"> 1323</span>      <span class="keywordflow">return</span> cf[1, cfcol[ri, e]];</div>
-<div class="line"><a id="l01324" name="l01324"></a><span class="lineno"> 1324</span>    }</div>
-<div class="line"><a id="l01325" name="l01325"></a><span class="lineno"> 1325</span>    <span class="keywordflow">if</span> (j == 2) {</div>
-<div class="line"><a id="l01326" name="l01326"></a><span class="lineno"> 1326</span>      <span class="keywordflow">return</span> b_e - c_e;</div>
-<div class="line"><a id="l01327" name="l01327"></a><span class="lineno"> 1327</span>    }</div>
-<div class="line"><a id="l01328" name="l01328"></a><span class="lineno"> 1328</span>    <span class="keywordflow">return</span> real_time ? c_e : b_e;</div>
-<div class="line"><a id="l01329" name="l01329"></a><span class="lineno"> 1329</span>  }</div>
-<div class="line"><a id="l01330" name="l01330"></a><span class="lineno"> 1330</span>  <span class="keywordflow">if</span> (j == 1) {</div>
-<div class="line"><a id="l01331" name="l01331"></a><span class="lineno"> 1331</span>    <span class="keywordflow">return</span> cf[1, cfcol[ri, e]] * m_pin;</div>
-<div class="line"><a id="l01332" name="l01332"></a><span class="lineno"> 1332</span>  }</div>
-<div class="line"><a id="l01333" name="l01333"></a><span class="lineno"> 1333</span>  real b_x = cf[2, cfcol[ri, x]];</div>
-<div class="line"><a id="l01334" name="l01334"></a><span class="lineno"> 1334</span>  real c_x = cf[3, cfcol[ri, x]];</div>
-<div class="line"><a id="l01335" name="l01335"></a><span class="lineno"> 1335</span>  <span class="keywordflow">if</span> (j == 2) {</div>
-<div class="line"><a id="l01336" name="l01336"></a><span class="lineno"> 1336</span>    <span class="keywordflow">return</span> b_e * cf[1, cfcol[ri, x]];</div>
-<div class="line"><a id="l01337" name="l01337"></a><span class="lineno"> 1337</span>  }</div>
-<div class="line"><a id="l01338" name="l01338"></a><span class="lineno"> 1338</span>  <span class="keywordflow">if</span> (j == 3) {</div>
-<div class="line"><a id="l01339" name="l01339"></a><span class="lineno"> 1339</span>    <span class="keywordflow">return</span> b_e * (b_x - c_x);</div>
-<div class="line"><a id="l01340" name="l01340"></a><span class="lineno"> 1340</span>  }</div>
-<div class="line"><a id="l01341" name="l01341"></a><span class="lineno"> 1341</span>  <span class="keywordflow">if</span> (j == 4) {</div>
-<div class="line"><a id="l01342" name="l01342"></a><span class="lineno"> 1342</span>    <span class="keywordflow">return</span> (b_e - c_e) * c_x;</div>
-<div class="line"><a id="l01343" name="l01343"></a><span class="lineno"> 1343</span>  }</div>
-<div class="line"><a id="l01344" name="l01344"></a><span class="lineno"> 1344</span>  <span class="keywordflow">return</span> real_time ? c_e * c_x : b_e * b_x;</div>
-<div class="line"><a id="l01345" name="l01345"></a><span class="lineno"> 1345</span>}</div>
+<div class="line"><a id="l01267" name="l01267"></a><span class="lineno"> 1267</span> </div>
+<div class="foldopen" id="foldopen01281" data-start="{" data-end="}">
+<div class="line"><a id="l01281" name="l01281"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c"> 1281</a></span>vector <a class="code hl_function" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c">chronodist_tail_table</a>(vector g1, vector g2, <span class="keywordtype">int</span> has2, real rho,</div>
+<div class="line"><a id="l01282" name="l01282"></a><span class="lineno"> 1282</span>                             <span class="keywordtype">int</span> n_out) {</div>
+<div class="line"><a id="l01283" name="l01283"></a><span class="lineno"> 1283</span>  <span class="keywordtype">int</span> n1 = num_elements(g1);</div>
+<div class="line"><a id="l01284" name="l01284"></a><span class="lineno"> 1284</span>  <span class="keywordtype">int</span> n2 = has2 ? num_elements(g2) : 0;</div>
+<div class="line"><a id="l01285" name="l01285"></a><span class="lineno"> 1285</span>  <span class="keywordtype">int</span> lg = max(n1, n2) - 1;</div>
+<div class="line"><a id="l01286" name="l01286"></a><span class="lineno"> 1286</span>  vector[n_out] out = rep_vector(0, n_out);</div>
+<div class="line"><a id="l01287" name="l01287"></a><span class="lineno"> 1287</span>  <span class="keywordflow">for</span> (i in 1:lg) {</div>
+<div class="line"><a id="l01288" name="l01288"></a><span class="lineno"> 1288</span>    <span class="keywordtype">int</span> u = lg - i;</div>
+<div class="line"><a id="l01289" name="l01289"></a><span class="lineno"> 1289</span>    real g = u &gt;= n1 - 1 ? 1 : g1[u + 1];</div>
+<div class="line"><a id="l01290" name="l01290"></a><span class="lineno"> 1290</span>    <span class="keywordflow">if</span> (has2 &amp;&amp; u &lt; n2 - 1) {</div>
+<div class="line"><a id="l01291" name="l01291"></a><span class="lineno"> 1291</span>      g *= g2[u + 1];</div>
+<div class="line"><a id="l01292" name="l01292"></a><span class="lineno"> 1292</span>    }</div>
+<div class="line"><a id="l01293" name="l01293"></a><span class="lineno"> 1293</span>    out[u + 1] = out[u + 2] + exp(-rho * u) * g;</div>
+<div class="line"><a id="l01294" name="l01294"></a><span class="lineno"> 1294</span>  }</div>
+<div class="line"><a id="l01295" name="l01295"></a><span class="lineno"> 1295</span>  <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l01296" name="l01296"></a><span class="lineno"> 1296</span>}</div>
 </div>
-<div class="line"><a id="l01346" name="l01346"></a><span class="lineno"> 1346</span> </div>
-<div class="foldopen" id="foldopen01376" data-start="{" data-end="}">
-<div class="line"><a id="l01376" name="l01376"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga22d6095f48ad9bcb2110d74e416d6e26"> 1376</a></span>real <a class="code hl_function" href="group__chronodist.html#ga22d6095f48ad9bcb2110d74e416d6e26">chronodist_free_table</a>(<span class="keywordtype">int</span> g, <span class="keywordtype">int</span> n_kids, array[,] <span class="keywordtype">int</span> kids,</div>
-<div class="line"><a id="l01377" name="l01377"></a><span class="lineno"> 1377</span>                           array[,] <span class="keywordtype">int</span> below, array[,] <span class="keywordtype">int</span> cfcol,</div>
-<div class="line"><a id="l01378" name="l01378"></a><span class="lineno"> 1378</span>                           array[,,] <span class="keywordtype">int</span> basis, array[,,] <span class="keywordtype">int</span> term_offset,</div>
-<div class="line"><a id="l01379" name="l01379"></a><span class="lineno"> 1379</span>                           <span class="keywordtype">int</span> ri,</div>
-<div class="line"><a id="l01380" name="l01380"></a><span class="lineno"> 1380</span>                           matrix cf, real m1, real m2, <span class="keywordtype">int</span> real_time,</div>
-<div class="line"><a id="l01381" name="l01381"></a><span class="lineno"> 1381</span>                           <span class="keywordtype">int</span> lo, <span class="keywordtype">int</span> tc, <span class="keywordtype">int</span> tref, real rho, <span class="keywordtype">int</span> growth,</div>
-<div class="line"><a id="l01382" name="l01382"></a><span class="lineno"> 1382</span>                           real lnorm, array[] vector tab,</div>
-<div class="line"><a id="l01383" name="l01383"></a><span class="lineno"> 1383</span>                           array[,] <span class="keywordtype">int</span> lagid, array[,] <span class="keywordtype">int</span> tailid, <span class="keywordtype">int</span> K,</div>
-<div class="line"><a id="l01384" name="l01384"></a><span class="lineno"> 1384</span>                           <span class="keywordtype">int</span> P, <span class="keywordtype">int</span> D) {</div>
-<div class="line"><a id="l01385" name="l01385"></a><span class="lineno"> 1385</span>  <span class="keywordflow">if</span> (n_kids == 0) {</div>
-<div class="line"><a id="l01386" name="l01386"></a><span class="lineno"> 1386</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a>(</div>
-<div class="line"><a id="l01387" name="l01387"></a><span class="lineno"> 1387</span>      0, 0, 0, 0, lo, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K,</div>
-<div class="line"><a id="l01388" name="l01388"></a><span class="lineno"> 1388</span>      P, D</div>
-<div class="line"><a id="l01389" name="l01389"></a><span class="lineno"> 1389</span>    );</div>
-<div class="line"><a id="l01390" name="l01390"></a><span class="lineno"> 1390</span>  }</div>
-<div class="line"><a id="l01391" name="l01391"></a><span class="lineno"> 1391</span>  <span class="keywordtype">int</span> e1 = kids[g, 1];</div>
-<div class="line"><a id="l01392" name="l01392"></a><span class="lineno"> 1392</span>  <span class="keywordtype">int</span> x1 = below[g, e1];</div>
-<div class="line"><a id="l01393" name="l01393"></a><span class="lineno"> 1393</span>  real s = 0;</div>
-<div class="line"><a id="l01394" name="l01394"></a><span class="lineno"> 1394</span>  <span class="keywordflow">if</span> (n_kids == 1) {</div>
-<div class="line"><a id="l01395" name="l01395"></a><span class="lineno"> 1395</span>    <span class="keywordflow">for</span> (j in 1:5) {</div>
-<div class="line"><a id="l01396" name="l01396"></a><span class="lineno"> 1396</span>      <span class="keywordtype">int</span> b = basis[ri, 1, j];</div>
-<div class="line"><a id="l01397" name="l01397"></a><span class="lineno"> 1397</span>      <span class="keywordflow">if</span> (b &gt;= 0) {</div>
-<div class="line"><a id="l01398" name="l01398"></a><span class="lineno"> 1398</span>        s += <a class="code hl_function" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a>(j, e1, x1, cfcol, ri, cf, m1, real_time)</div>
-<div class="line"><a id="l01399" name="l01399"></a><span class="lineno"> 1399</span>             * <a class="code hl_function" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a>(</div>
-<div class="line"><a id="l01400" name="l01400"></a><span class="lineno"> 1400</span>               b, term_offset[ri, 1, j], 0, 0, lo, tc, tref, rho, growth,</div>
-<div class="line"><a id="l01401" name="l01401"></a><span class="lineno"> 1401</span>               lnorm, tab, lagid, tailid, K, P, D</div>
-<div class="line"><a id="l01402" name="l01402"></a><span class="lineno"> 1402</span>             );</div>
-<div class="line"><a id="l01403" name="l01403"></a><span class="lineno"> 1403</span>      }</div>
-<div class="line"><a id="l01404" name="l01404"></a><span class="lineno"> 1404</span>    }</div>
-<div class="line"><a id="l01405" name="l01405"></a><span class="lineno"> 1405</span>    <span class="keywordflow">return</span> s &lt; 0 ? 0 : s;</div>
-<div class="line"><a id="l01406" name="l01406"></a><span class="lineno"> 1406</span>  }</div>
-<div class="line"><a id="l01407" name="l01407"></a><span class="lineno"> 1407</span>  <span class="keywordtype">int</span> e2 = kids[g, 2];</div>
-<div class="line"><a id="l01408" name="l01408"></a><span class="lineno"> 1408</span>  <span class="keywordtype">int</span> x2 = below[g, e2];</div>
-<div class="line"><a id="l01409" name="l01409"></a><span class="lineno"> 1409</span>  <span class="keywordflow">for</span> (j in 1:5) {</div>
-<div class="line"><a id="l01410" name="l01410"></a><span class="lineno"> 1410</span>    <span class="keywordtype">int</span> b1 = basis[ri, 1, j];</div>
-<div class="line"><a id="l01411" name="l01411"></a><span class="lineno"> 1411</span>    <span class="keywordflow">if</span> (b1 &lt; 0) {</div>
-<div class="line"><a id="l01412" name="l01412"></a><span class="lineno"> 1412</span>      <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l01413" name="l01413"></a><span class="lineno"> 1413</span>    }</div>
-<div class="line"><a id="l01414" name="l01414"></a><span class="lineno"> 1414</span>    real inner = 0;</div>
-<div class="line"><a id="l01415" name="l01415"></a><span class="lineno"> 1415</span>    <span class="keywordflow">for</span> (i in 1:5) {</div>
-<div class="line"><a id="l01416" name="l01416"></a><span class="lineno"> 1416</span>      <span class="keywordtype">int</span> b2 = basis[ri, 2, i];</div>
-<div class="line"><a id="l01417" name="l01417"></a><span class="lineno"> 1417</span>      <span class="keywordflow">if</span> (b2 &gt;= 0) {</div>
-<div class="line"><a id="l01418" name="l01418"></a><span class="lineno"> 1418</span>        inner += <a class="code hl_function" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a>(i, e2, x2, cfcol, ri, cf, m2, real_time)</div>
-<div class="line"><a id="l01419" name="l01419"></a><span class="lineno"> 1419</span>                 * <a class="code hl_function" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a>(</div>
-<div class="line"><a id="l01420" name="l01420"></a><span class="lineno"> 1420</span>                   b1, term_offset[ri, 1, j], b2, term_offset[ri, 2, i], lo,</div>
-<div class="line"><a id="l01421" name="l01421"></a><span class="lineno"> 1421</span>                   tc, tref, rho, growth, lnorm, tab, lagid, tailid, K, P,</div>
-<div class="line"><a id="l01422" name="l01422"></a><span class="lineno"> 1422</span>                   D</div>
-<div class="line"><a id="l01423" name="l01423"></a><span class="lineno"> 1423</span>                 );</div>
-<div class="line"><a id="l01424" name="l01424"></a><span class="lineno"> 1424</span>      }</div>
-<div class="line"><a id="l01425" name="l01425"></a><span class="lineno"> 1425</span>    }</div>
-<div class="line"><a id="l01426" name="l01426"></a><span class="lineno"> 1426</span>    s += <a class="code hl_function" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a>(j, e1, x1, cfcol, ri, cf, m1, real_time) * inner;</div>
-<div class="line"><a id="l01427" name="l01427"></a><span class="lineno"> 1427</span>  }</div>
-<div class="line"><a id="l01428" name="l01428"></a><span class="lineno"> 1428</span>  <span class="comment">// Signed coefficients such as B - C can cancel to slightly below zero.</span></div>
-<div class="line"><a id="l01429" name="l01429"></a><span class="lineno"> 1429</span>  <span class="keywordflow">return</span> s &lt; 0 ? 0 : s;</div>
-<div class="line"><a id="l01430" name="l01430"></a><span class="lineno"> 1430</span>}</div>
+<div class="line"><a id="l01297" name="l01297"></a><span class="lineno"> 1297</span> </div>
+<div class="foldopen" id="foldopen01327" data-start="{" data-end="}">
+<div class="line"><a id="l01327" name="l01327"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208"> 1327</a></span>real <a class="code hl_function" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a>(<span class="keywordtype">int</span> b1, <span class="keywordtype">int</span> o1, <span class="keywordtype">int</span> b2, <span class="keywordtype">int</span> o2, <span class="keywordtype">int</span> lo, <span class="keywordtype">int</span> tc,</div>
+<div class="line"><a id="l01328" name="l01328"></a><span class="lineno"> 1328</span>                         <span class="keywordtype">int</span> tref, real rho, <span class="keywordtype">int</span> growth, real lnorm,</div>
+<div class="line"><a id="l01329" name="l01329"></a><span class="lineno"> 1329</span>                         array[] vector tab, array[,] <span class="keywordtype">int</span> lagid,</div>
+<div class="line"><a id="l01330" name="l01330"></a><span class="lineno"> 1330</span>                         array[,] <span class="keywordtype">int</span> tailid, <span class="keywordtype">int</span> K, <span class="keywordtype">int</span> P, <span class="keywordtype">int</span> D) {</div>
+<div class="line"><a id="l01331" name="l01331"></a><span class="lineno"> 1331</span>  <span class="keywordflow">if</span> (b1 == 0 &amp;&amp; b2 == 0) {</div>
+<div class="line"><a id="l01332" name="l01332"></a><span class="lineno"> 1332</span>    <span class="keywordflow">if</span> (!growth) {</div>
+<div class="line"><a id="l01333" name="l01333"></a><span class="lineno"> 1333</span>      <span class="keywordflow">return</span> (tc - lo + 1) * exp(-lnorm);</div>
+<div class="line"><a id="l01334" name="l01334"></a><span class="lineno"> 1334</span>    }</div>
+<div class="line"><a id="l01335" name="l01335"></a><span class="lineno"> 1335</span>    <span class="keywordflow">return</span> exp(</div>
+<div class="line"><a id="l01336" name="l01336"></a><span class="lineno"> 1336</span>      rho * (lo - tref) - lnorm + <a class="code hl_function" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902">chronodist_root_lnorm</a>(-rho, tc - lo + 1)</div>
+<div class="line"><a id="l01337" name="l01337"></a><span class="lineno"> 1337</span>    );</div>
+<div class="line"><a id="l01338" name="l01338"></a><span class="lineno"> 1338</span>  }</div>
+<div class="line"><a id="l01339" name="l01339"></a><span class="lineno"> 1339</span>  <span class="keywordtype">int</span> p1 = b1 &gt; 0 &amp;&amp; <a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(b1, K, P);</div>
+<div class="line"><a id="l01340" name="l01340"></a><span class="lineno"> 1340</span>  <span class="keywordtype">int</span> p2 = b2 &gt; 0 &amp;&amp; <a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(b2, K, P);</div>
+<div class="line"><a id="l01341" name="l01341"></a><span class="lineno"> 1341</span>  <span class="keywordtype">int</span> n_tab = size(tab);</div>
+<div class="line"><a id="l01342" name="l01342"></a><span class="lineno"> 1342</span>  <span class="keywordflow">if</span> (p1 || p2) {</div>
+<div class="line"><a id="l01343" name="l01343"></a><span class="lineno"> 1343</span>    <span class="keywordtype">int</span> phi = b1;</div>
+<div class="line"><a id="l01344" name="l01344"></a><span class="lineno"> 1344</span>    <span class="keywordtype">int</span> psi = b2;</div>
+<div class="line"><a id="l01345" name="l01345"></a><span class="lineno"> 1345</span>    <span class="keywordtype">int</span> o_phi = o1;</div>
+<div class="line"><a id="l01346" name="l01346"></a><span class="lineno"> 1346</span>    <span class="keywordtype">int</span> o_psi = o2;</div>
+<div class="line"><a id="l01347" name="l01347"></a><span class="lineno"> 1347</span>    <span class="keywordflow">if</span> (!p1 || (p2 &amp;&amp; b2 &lt; b1)) {</div>
+<div class="line"><a id="l01348" name="l01348"></a><span class="lineno"> 1348</span>      phi = b2;</div>
+<div class="line"><a id="l01349" name="l01349"></a><span class="lineno"> 1349</span>      psi = b1;</div>
+<div class="line"><a id="l01350" name="l01350"></a><span class="lineno"> 1350</span>      o_phi = o2;</div>
+<div class="line"><a id="l01351" name="l01351"></a><span class="lineno"> 1351</span>      o_psi = o1;</div>
+<div class="line"><a id="l01352" name="l01352"></a><span class="lineno"> 1352</span>    }</div>
+<div class="line"><a id="l01353" name="l01353"></a><span class="lineno"> 1353</span>    real value;</div>
+<div class="line"><a id="l01354" name="l01354"></a><span class="lineno"> 1354</span>    <span class="keywordflow">if</span> (psi == 0) {</div>
+<div class="line"><a id="l01355" name="l01355"></a><span class="lineno"> 1355</span>      value = tab[n_tab, phi];</div>
+<div class="line"><a id="l01356" name="l01356"></a><span class="lineno"> 1356</span>    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l01357" name="l01357"></a><span class="lineno"> 1357</span>      <span class="keywordtype">int</span> a = <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(phi, K, D);</div>
+<div class="line"><a id="l01358" name="l01358"></a><span class="lineno"> 1358</span>      <span class="keywordtype">int</span> delta = o_psi - o_phi;</div>
+<div class="line"><a id="l01359" name="l01359"></a><span class="lineno"> 1359</span>      <span class="keywordflow">if</span> (delta &lt; 1 - a) {</div>
+<div class="line"><a id="l01360" name="l01360"></a><span class="lineno"> 1360</span>        <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l01361" name="l01361"></a><span class="lineno"> 1361</span>      }</div>
+<div class="line"><a id="l01362" name="l01362"></a><span class="lineno"> 1362</span>      <span class="keywordflow">if</span> (delta &gt; <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(psi, K, D) - 1) {</div>
+<div class="line"><a id="l01363" name="l01363"></a><span class="lineno"> 1363</span>        <span class="keywordflow">if</span> (<a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(psi, K, P)) {</div>
+<div class="line"><a id="l01364" name="l01364"></a><span class="lineno"> 1364</span>          <span class="keywordflow">return</span> 0;</div>
+<div class="line"><a id="l01365" name="l01365"></a><span class="lineno"> 1365</span>        }</div>
+<div class="line"><a id="l01366" name="l01366"></a><span class="lineno"> 1366</span>        value = tab[n_tab, phi];</div>
+<div class="line"><a id="l01367" name="l01367"></a><span class="lineno"> 1367</span>      } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l01368" name="l01368"></a><span class="lineno"> 1368</span>        value = tab[lagid[phi, psi], delta + a];</div>
+<div class="line"><a id="l01369" name="l01369"></a><span class="lineno"> 1369</span>      }</div>
+<div class="line"><a id="l01370" name="l01370"></a><span class="lineno"> 1370</span>    }</div>
+<div class="line"><a id="l01371" name="l01371"></a><span class="lineno"> 1371</span>    <span class="keywordflow">if</span> (!growth) {</div>
+<div class="line"><a id="l01372" name="l01372"></a><span class="lineno"> 1372</span>      <span class="keywordflow">return</span> value * exp(-lnorm);</div>
+<div class="line"><a id="l01373" name="l01373"></a><span class="lineno"> 1373</span>    }</div>
+<div class="line"><a id="l01374" name="l01374"></a><span class="lineno"> 1374</span>    <span class="keywordflow">return</span> exp(rho * (o_phi - tref) - lnorm) * value;</div>
+<div class="line"><a id="l01375" name="l01375"></a><span class="lineno"> 1375</span>  }</div>
+<div class="line"><a id="l01376" name="l01376"></a><span class="lineno"> 1376</span>  <span class="keywordtype">int</span> g1 = b1 == 0 ? b2 : (b2 == 0 ? b1 : min(b1, b2));</div>
+<div class="line"><a id="l01377" name="l01377"></a><span class="lineno"> 1377</span>  <span class="keywordtype">int</span> g2 = b1 == 0 || b2 == 0 ? 0 : max(b1, b2);</div>
+<div class="line"><a id="l01378" name="l01378"></a><span class="lineno"> 1378</span>  <span class="keywordtype">int</span> tobs = b1 == 0 ? o2 : o1;</div>
+<div class="line"><a id="l01379" name="l01379"></a><span class="lineno"> 1379</span>  <span class="keywordtype">int</span> lg = max(</div>
+<div class="line"><a id="l01380" name="l01380"></a><span class="lineno"> 1380</span>    <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(g1, K, D),</div>
+<div class="line"><a id="l01381" name="l01381"></a><span class="lineno"> 1381</span>    g2 &gt; 0 ? <a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(g2, K, D) : 0</div>
+<div class="line"><a id="l01382" name="l01382"></a><span class="lineno"> 1382</span>  ) - 1;</div>
+<div class="line"><a id="l01383" name="l01383"></a><span class="lineno"> 1383</span>  <span class="keywordtype">int</span> u0 = tobs - tc;</div>
+<div class="line"><a id="l01384" name="l01384"></a><span class="lineno"> 1384</span>  <span class="keywordtype">int</span> u1 = tobs - lo;</div>
+<div class="line"><a id="l01385" name="l01385"></a><span class="lineno"> 1385</span>  <span class="keywordtype">int</span> <span class="keywordtype">id</span> = tailid[g1, g2 + 1];</div>
+<div class="line"><a id="l01386" name="l01386"></a><span class="lineno"> 1386</span>  real s = 0;</div>
+<div class="line"><a id="l01387" name="l01387"></a><span class="lineno"> 1387</span>  <span class="keywordflow">if</span> (u0 &lt; lg) {</div>
+<div class="line"><a id="l01388" name="l01388"></a><span class="lineno"> 1388</span>    s = tab[id, u0 + 1] - tab[id, min(u1 + 1, lg) + 1];</div>
+<div class="line"><a id="l01389" name="l01389"></a><span class="lineno"> 1389</span>  }</div>
+<div class="line"><a id="l01390" name="l01390"></a><span class="lineno"> 1390</span>  <span class="comment">// Days from `a` on, where the CDFs are one, sum in closed form.</span></div>
+<div class="line"><a id="l01391" name="l01391"></a><span class="lineno"> 1391</span>  <span class="keywordtype">int</span> a = max(u0, lg);</div>
+<div class="line"><a id="l01392" name="l01392"></a><span class="lineno"> 1392</span>  <span class="keywordflow">if</span> (!growth) {</div>
+<div class="line"><a id="l01393" name="l01393"></a><span class="lineno"> 1393</span>    <span class="keywordflow">return</span> (s + max(u1 - a + 1, 0)) * exp(-lnorm);</div>
+<div class="line"><a id="l01394" name="l01394"></a><span class="lineno"> 1394</span>  }</div>
+<div class="line"><a id="l01395" name="l01395"></a><span class="lineno"> 1395</span>  real lw = rho * (tobs - tref) - lnorm;</div>
+<div class="line"><a id="l01396" name="l01396"></a><span class="lineno"> 1396</span>  real out = exp(lw) * s;</div>
+<div class="line"><a id="l01397" name="l01397"></a><span class="lineno"> 1397</span>  <span class="keywordflow">if</span> (a &lt;= u1) {</div>
+<div class="line"><a id="l01398" name="l01398"></a><span class="lineno"> 1398</span>    out += exp(lw - rho * a + <a class="code hl_function" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902">chronodist_root_lnorm</a>(rho, u1 - a + 1));</div>
+<div class="line"><a id="l01399" name="l01399"></a><span class="lineno"> 1399</span>  }</div>
+<div class="line"><a id="l01400" name="l01400"></a><span class="lineno"> 1400</span>  <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l01401" name="l01401"></a><span class="lineno"> 1401</span>}</div>
 </div>
-<div class="line"><a id="l01431" name="l01431"></a><span class="lineno"> 1431</span> </div>
-<div class="foldopen" id="foldopen01458" data-start="{" data-end="}">
-<div class="line"><a id="l01458" name="l01458"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga09cbc9fd1c8932405fbd6ff6669f1e73"> 1458</a></span>real <a class="code hl_function" href="group__chronodist.html#ga09cbc9fd1c8932405fbd6ff6669f1e73">chronodist_free_window</a>(<span class="keywordtype">int</span> g, array[,] <span class="keywordtype">int</span> kids, array[,] <span class="keywordtype">int</span> below,</div>
-<div class="line"><a id="l01459" name="l01459"></a><span class="lineno"> 1459</span>                            array[,] <span class="keywordtype">int</span> pair, array[,] <span class="keywordtype">int</span> pdelay,</div>
-<div class="line"><a id="l01460" name="l01460"></a><span class="lineno"> 1460</span>                            array[] <span class="keywordtype">int</span> dates, array[,] <span class="keywordtype">int</span> cfcol, <span class="keywordtype">int</span> ri,</div>
-<div class="line"><a id="l01461" name="l01461"></a><span class="lineno"> 1461</span>                            matrix cf, array[] vector pmf,</div>
-<div class="line"><a id="l01462" name="l01462"></a><span class="lineno"> 1462</span>                            array[] vector cdf, array[] vector conv,</div>
-<div class="line"><a id="l01463" name="l01463"></a><span class="lineno"> 1463</span>                            array[] vector cconv, <span class="keywordtype">int</span> lo, <span class="keywordtype">int</span> tc,</div>
-<div class="line"><a id="l01464" name="l01464"></a><span class="lineno"> 1464</span>                            <span class="keywordtype">int</span> min_obs, <span class="keywordtype">int</span> max_obs, <span class="keywordtype">int</span> tlim, <span class="keywordtype">int</span> reach,</div>
-<div class="line"><a id="l01465" name="l01465"></a><span class="lineno"> 1465</span>                            <span class="keywordtype">int</span> real_time, <span class="keywordtype">int</span> tref, <span class="keywordtype">int</span> win, real pgrowth,</div>
-<div class="line"><a id="l01466" name="l01466"></a><span class="lineno"> 1466</span>                            <span class="keywordtype">int</span> growth, real lnorm, <span class="keywordtype">int</span> D) {</div>
-<div class="line"><a id="l01467" name="l01467"></a><span class="lineno"> 1467</span>  array[2, 2] <span class="keywordtype">int</span> iv = <a class="code hl_function" href="group__chronodist.html#ga502927c18b56edd3ef883673bc7a07a4">chronodist_closed_days</a>(</div>
-<div class="line"><a id="l01468" name="l01468"></a><span class="lineno"> 1468</span>    lo, tc, min_obs, max_obs, tlim, reach, real_time</div>
-<div class="line"><a id="l01469" name="l01469"></a><span class="lineno"> 1469</span>  );</div>
-<div class="line"><a id="l01470" name="l01470"></a><span class="lineno"> 1470</span>  real free = 0;</div>
-<div class="line"><a id="l01471" name="l01471"></a><span class="lineno"> 1471</span>  <span class="keywordtype">int</span> next = lo;</div>
-<div class="line"><a id="l01472" name="l01472"></a><span class="lineno"> 1472</span>  <span class="keywordflow">for</span> (j in 1:2) {</div>
-<div class="line"><a id="l01473" name="l01473"></a><span class="lineno"> 1473</span>    <span class="keywordflow">if</span> (iv[j, 1] &gt; iv[j, 2]) {</div>
-<div class="line"><a id="l01474" name="l01474"></a><span class="lineno"> 1474</span>      <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l01475" name="l01475"></a><span class="lineno"> 1475</span>    }</div>
-<div class="line"><a id="l01476" name="l01476"></a><span class="lineno"> 1476</span>    <span class="keywordflow">if</span> (iv[j, 1] &gt; next) {</div>
-<div class="line"><a id="l01477" name="l01477"></a><span class="lineno"> 1477</span>      free += <a class="code hl_function" href="group__chronodist.html#ga33df5ee86abbb4588539fe4e9d3a71cc">chronodist_root_wsum</a>(</div>
-<div class="line"><a id="l01478" name="l01478"></a><span class="lineno"> 1478</span>        next, iv[j, 1] - 1, tref, win, pgrowth, growth, lnorm</div>
-<div class="line"><a id="l01479" name="l01479"></a><span class="lineno"> 1479</span>      ) * <a class="code hl_function" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a">chronodist_root_msg</a>(</div>
-<div class="line"><a id="l01480" name="l01480"></a><span class="lineno"> 1480</span>        next, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,</div>
-<div class="line"><a id="l01481" name="l01481"></a><span class="lineno"> 1481</span>        conv, cconv, D, tlim</div>
-<div class="line"><a id="l01482" name="l01482"></a><span class="lineno"> 1482</span>      );</div>
-<div class="line"><a id="l01483" name="l01483"></a><span class="lineno"> 1483</span>    }</div>
-<div class="line"><a id="l01484" name="l01484"></a><span class="lineno"> 1484</span>    <span class="keywordflow">for</span> (t in iv[j, 1]:iv[j, 2]) {</div>
-<div class="line"><a id="l01485" name="l01485"></a><span class="lineno"> 1485</span>      real lw = growth ? pgrowth * (t - tref) - lnorm : -lnorm;</div>
-<div class="line"><a id="l01486" name="l01486"></a><span class="lineno"> 1486</span>      free += exp(lw) * <a class="code hl_function" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a">chronodist_root_msg</a>(</div>
-<div class="line"><a id="l01487" name="l01487"></a><span class="lineno"> 1487</span>        t, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,</div>
-<div class="line"><a id="l01488" name="l01488"></a><span class="lineno"> 1488</span>        cconv, D, tlim</div>
-<div class="line"><a id="l01489" name="l01489"></a><span class="lineno"> 1489</span>      );</div>
-<div class="line"><a id="l01490" name="l01490"></a><span class="lineno"> 1490</span>    }</div>
-<div class="line"><a id="l01491" name="l01491"></a><span class="lineno"> 1491</span>    next = iv[j, 2] + 1;</div>
-<div class="line"><a id="l01492" name="l01492"></a><span class="lineno"> 1492</span>  }</div>
-<div class="line"><a id="l01493" name="l01493"></a><span class="lineno"> 1493</span>  <span class="keywordflow">if</span> (next &lt;= tc) {</div>
-<div class="line"><a id="l01494" name="l01494"></a><span class="lineno"> 1494</span>    free += <a class="code hl_function" href="group__chronodist.html#ga33df5ee86abbb4588539fe4e9d3a71cc">chronodist_root_wsum</a>(</div>
-<div class="line"><a id="l01495" name="l01495"></a><span class="lineno"> 1495</span>      next, tc, tref, win, pgrowth, growth, lnorm</div>
-<div class="line"><a id="l01496" name="l01496"></a><span class="lineno"> 1496</span>    ) * <a class="code hl_function" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a">chronodist_root_msg</a>(</div>
-<div class="line"><a id="l01497" name="l01497"></a><span class="lineno"> 1497</span>      next, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,</div>
-<div class="line"><a id="l01498" name="l01498"></a><span class="lineno"> 1498</span>      cconv, D, tlim</div>
-<div class="line"><a id="l01499" name="l01499"></a><span class="lineno"> 1499</span>    );</div>
-<div class="line"><a id="l01500" name="l01500"></a><span class="lineno"> 1500</span>  }</div>
-<div class="line"><a id="l01501" name="l01501"></a><span class="lineno"> 1501</span>  <span class="keywordflow">return</span> free;</div>
-<div class="line"><a id="l01502" name="l01502"></a><span class="lineno"> 1502</span>}</div>
+<div class="line"><a id="l01402" name="l01402"></a><span class="lineno"> 1402</span> </div>
+<div class="foldopen" id="foldopen01425" data-start="{" data-end="}">
+<div class="line"><a id="l01425" name="l01425"></a><span class="lineno"><a class="line" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353"> 1425</a></span>real <a class="code hl_function" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a>(<span class="keywordtype">int</span> j, <span class="keywordtype">int</span> e, <span class="keywordtype">int</span> x, array[,] <span class="keywordtype">int</span> cfcol, <span class="keywordtype">int</span> ri,</div>
+<div class="line"><a id="l01426" name="l01426"></a><span class="lineno"> 1426</span>                         matrix cf, real m_pin, <span class="keywordtype">int</span> real_time) {</div>
+<div class="line"><a id="l01427" name="l01427"></a><span class="lineno"> 1427</span>  real b_e = cf[2, cfcol[ri, e]];</div>
+<div class="line"><a id="l01428" name="l01428"></a><span class="lineno"> 1428</span>  real c_e = cf[3, cfcol[ri, e]];</div>
+<div class="line"><a id="l01429" name="l01429"></a><span class="lineno"> 1429</span>  <span class="keywordflow">if</span> (x == 0) {</div>
+<div class="line"><a id="l01430" name="l01430"></a><span class="lineno"> 1430</span>    <span class="keywordflow">if</span> (j == 1) {</div>
+<div class="line"><a id="l01431" name="l01431"></a><span class="lineno"> 1431</span>      <span class="keywordflow">return</span> cf[1, cfcol[ri, e]];</div>
+<div class="line"><a id="l01432" name="l01432"></a><span class="lineno"> 1432</span>    }</div>
+<div class="line"><a id="l01433" name="l01433"></a><span class="lineno"> 1433</span>    <span class="keywordflow">if</span> (j == 2) {</div>
+<div class="line"><a id="l01434" name="l01434"></a><span class="lineno"> 1434</span>      <span class="keywordflow">return</span> b_e - c_e;</div>
+<div class="line"><a id="l01435" name="l01435"></a><span class="lineno"> 1435</span>    }</div>
+<div class="line"><a id="l01436" name="l01436"></a><span class="lineno"> 1436</span>    <span class="keywordflow">return</span> real_time ? c_e : b_e;</div>
+<div class="line"><a id="l01437" name="l01437"></a><span class="lineno"> 1437</span>  }</div>
+<div class="line"><a id="l01438" name="l01438"></a><span class="lineno"> 1438</span>  <span class="keywordflow">if</span> (j == 1) {</div>
+<div class="line"><a id="l01439" name="l01439"></a><span class="lineno"> 1439</span>    <span class="keywordflow">return</span> cf[1, cfcol[ri, e]] * m_pin;</div>
+<div class="line"><a id="l01440" name="l01440"></a><span class="lineno"> 1440</span>  }</div>
+<div class="line"><a id="l01441" name="l01441"></a><span class="lineno"> 1441</span>  real b_x = cf[2, cfcol[ri, x]];</div>
+<div class="line"><a id="l01442" name="l01442"></a><span class="lineno"> 1442</span>  real c_x = cf[3, cfcol[ri, x]];</div>
+<div class="line"><a id="l01443" name="l01443"></a><span class="lineno"> 1443</span>  <span class="keywordflow">if</span> (j == 2) {</div>
+<div class="line"><a id="l01444" name="l01444"></a><span class="lineno"> 1444</span>    <span class="keywordflow">return</span> b_e * cf[1, cfcol[ri, x]];</div>
+<div class="line"><a id="l01445" name="l01445"></a><span class="lineno"> 1445</span>  }</div>
+<div class="line"><a id="l01446" name="l01446"></a><span class="lineno"> 1446</span>  <span class="keywordflow">if</span> (j == 3) {</div>
+<div class="line"><a id="l01447" name="l01447"></a><span class="lineno"> 1447</span>    <span class="keywordflow">return</span> b_e * (b_x - c_x);</div>
+<div class="line"><a id="l01448" name="l01448"></a><span class="lineno"> 1448</span>  }</div>
+<div class="line"><a id="l01449" name="l01449"></a><span class="lineno"> 1449</span>  <span class="keywordflow">if</span> (j == 4) {</div>
+<div class="line"><a id="l01450" name="l01450"></a><span class="lineno"> 1450</span>    <span class="keywordflow">return</span> (b_e - c_e) * c_x;</div>
+<div class="line"><a id="l01451" name="l01451"></a><span class="lineno"> 1451</span>  }</div>
+<div class="line"><a id="l01452" name="l01452"></a><span class="lineno"> 1452</span>  <span class="keywordflow">return</span> real_time ? c_e * c_x : b_e * b_x;</div>
+<div class="line"><a id="l01453" name="l01453"></a><span class="lineno"> 1453</span>}</div>
 </div>
-<div class="line"><a id="l01503" name="l01503"></a><span class="lineno"> 1503</span> </div>
-<div class="foldopen" id="foldopen01557" data-start="{" data-end="}">
-<div class="line"><a id="l01557" name="l01557"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga343ee4e78469280f6396803ccd1f60b2"> 1557</a></span>real <a class="code hl_function" href="group__chronodist.html#ga343ee4e78469280f6396803ccd1f60b2">chronodist_closed_ll</a>(array[] <span class="keywordtype">int</span> dates, <span class="keywordtype">int</span> g, <span class="keywordtype">int</span> tobs, <span class="keywordtype">int</span> tref,</div>
-<div class="line"><a id="l01558" name="l01558"></a><span class="lineno"> 1558</span>                          <span class="keywordtype">int</span> win, array[,] <span class="keywordtype">int</span> cfcol, array[,] <span class="keywordtype">int</span> root,</div>
-<div class="line"><a id="l01559" name="l01559"></a><span class="lineno"> 1559</span>                          array[,,] <span class="keywordtype">int</span> basis, array[,,] <span class="keywordtype">int</span> term_offset,</div>
-<div class="line"><a id="l01560" name="l01560"></a><span class="lineno"> 1560</span>                          <span class="keywordtype">int</span> ri, matrix cf, array[] vector pmf,</div>
-<div class="line"><a id="l01561" name="l01561"></a><span class="lineno"> 1561</span>                          array[] vector cdf, array[] vector conv, array[] vector cconv,</div>
-<div class="line"><a id="l01562" name="l01562"></a><span class="lineno"> 1562</span>                          array[] vector tab, real rho, <span class="keywordtype">int</span> growth,</div>
-<div class="line"><a id="l01563" name="l01563"></a><span class="lineno"> 1563</span>                          real lnorm, <span class="keywordtype">int</span> real_time, array[,] <span class="keywordtype">int</span> order,</div>
-<div class="line"><a id="l01564" name="l01564"></a><span class="lineno"> 1564</span>                          array[] <span class="keywordtype">int</span> depth, array[,] <span class="keywordtype">int</span> kids,</div>
-<div class="line"><a id="l01565" name="l01565"></a><span class="lineno"> 1565</span>                          array[,] <span class="keywordtype">int</span> below, array[,] <span class="keywordtype">int</span> pair,</div>
-<div class="line"><a id="l01566" name="l01566"></a><span class="lineno"> 1566</span>                          array[,] <span class="keywordtype">int</span> pdelay, array[,] <span class="keywordtype">int</span> lagid,</div>
-<div class="line"><a id="l01567" name="l01567"></a><span class="lineno"> 1567</span>                          array[,] <span class="keywordtype">int</span> tailid, <span class="keywordtype">int</span> D) {</div>
-<div class="line"><a id="l01568" name="l01568"></a><span class="lineno"> 1568</span>  <span class="keywordtype">int</span> E = size(dates);</div>
-<div class="line"><a id="l01569" name="l01569"></a><span class="lineno"> 1569</span>  <span class="keywordtype">int</span> K = size(pmf);</div>
-<div class="line"><a id="l01570" name="l01570"></a><span class="lineno"> 1570</span>  <span class="keywordtype">int</span> P = size(conv);</div>
-<div class="line"><a id="l01571" name="l01571"></a><span class="lineno"> 1571</span>  <span class="keywordtype">int</span> tlim = real_time ? tobs : 1000000000;</div>
-<div class="line"><a id="l01572" name="l01572"></a><span class="lineno"> 1572</span>  <span class="keywordtype">int</span> lo = root[ri, 1];</div>
-<div class="line"><a id="l01573" name="l01573"></a><span class="lineno"> 1573</span>  <span class="keywordtype">int</span> tc = root[ri, 2];</div>
-<div class="line"><a id="l01574" name="l01574"></a><span class="lineno"> 1574</span>  <span class="comment">// The root cannot fall before the root window.</span></div>
-<div class="line"><a id="l01575" name="l01575"></a><span class="lineno"> 1575</span>  <span class="keywordtype">int</span> wstart = <a class="code hl_function" href="group__chronodist.html#ga2eeb120f7388fe32e4d3d081644a3f88">chronodist_win_start</a>(tref, win, growth);</div>
-<div class="line"><a id="l01576" name="l01576"></a><span class="lineno"> 1576</span>  <span class="keywordtype">int</span> r = order[g, 1];</div>
-<div class="line"><a id="l01577" name="l01577"></a><span class="lineno"> 1577</span>  <span class="keywordtype">int</span> n_kids = 0;</div>
-<div class="line"><a id="l01578" name="l01578"></a><span class="lineno"> 1578</span>  <span class="keywordflow">while</span> (n_kids &lt; E &amp;&amp; kids[g, n_kids + 1] &gt; 0) {</div>
-<div class="line"><a id="l01579" name="l01579"></a><span class="lineno"> 1579</span>    n_kids += 1;</div>
-<div class="line"><a id="l01580" name="l01580"></a><span class="lineno"> 1580</span>  }</div>
-<div class="line"><a id="l01581" name="l01581"></a><span class="lineno"> 1581</span>  real lik = 0;</div>
-<div class="line"><a id="l01582" name="l01582"></a><span class="lineno"> 1582</span>  <span class="keywordflow">if</span> (cfcol[ri, r] &gt; E &amp;&amp; dates[r] &lt;= tc &amp;&amp; dates[r] &gt;= wstart) {</div>
-<div class="line"><a id="l01583" name="l01583"></a><span class="lineno"> 1583</span>    lik = cf[1, cfcol[ri, r]]</div>
-<div class="line"><a id="l01584" name="l01584"></a><span class="lineno"> 1584</span>          * exp(rho * (dates[r] - tref) - lnorm)</div>
-<div class="line"><a id="l01585" name="l01585"></a><span class="lineno"> 1585</span>          * <a class="code hl_function" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a">chronodist_root_msg</a>(</div>
-<div class="line"><a id="l01586" name="l01586"></a><span class="lineno"> 1586</span>            dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,</div>
-<div class="line"><a id="l01587" name="l01587"></a><span class="lineno"> 1587</span>            cdf, conv, cconv, D, tlim</div>
-<div class="line"><a id="l01588" name="l01588"></a><span class="lineno"> 1588</span>          );</div>
-<div class="line"><a id="l01589" name="l01589"></a><span class="lineno"> 1589</span>  }</div>
-<div class="line"><a id="l01590" name="l01590"></a><span class="lineno"> 1590</span>  real free;</div>
-<div class="line"><a id="l01591" name="l01591"></a><span class="lineno"> 1591</span>  <span class="comment">// The tables sum over every day the root can reach, so a window that</span></div>
-<div class="line"><a id="l01592" name="l01592"></a><span class="lineno"> 1592</span>  <span class="comment">// starts after the first of them is summed day by day.</span></div>
-<div class="line"><a id="l01593" name="l01593"></a><span class="lineno"> 1593</span>  <span class="keywordflow">if</span> (n_kids &lt;= 2 &amp;&amp; wstart &lt;= lo) {</div>
-<div class="line"><a id="l01594" name="l01594"></a><span class="lineno"> 1594</span>    real m1 = 0;</div>
-<div class="line"><a id="l01595" name="l01595"></a><span class="lineno"> 1595</span>    real m2 = 0;</div>
-<div class="line"><a id="l01596" name="l01596"></a><span class="lineno"> 1596</span>    <span class="keywordflow">if</span> (n_kids &gt; 0) {</div>
-<div class="line"><a id="l01597" name="l01597"></a><span class="lineno"> 1597</span>      m1 = <a class="code hl_function" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5">chronodist_m_pin</a>(</div>
-<div class="line"><a id="l01598" name="l01598"></a><span class="lineno"> 1598</span>        kids[g, 1], g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim</div>
-<div class="line"><a id="l01599" name="l01599"></a><span class="lineno"> 1599</span>      );</div>
-<div class="line"><a id="l01600" name="l01600"></a><span class="lineno"> 1600</span>    }</div>
-<div class="line"><a id="l01601" name="l01601"></a><span class="lineno"> 1601</span>    <span class="keywordflow">if</span> (n_kids &gt; 1) {</div>
-<div class="line"><a id="l01602" name="l01602"></a><span class="lineno"> 1602</span>      m2 = <a class="code hl_function" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5">chronodist_m_pin</a>(</div>
-<div class="line"><a id="l01603" name="l01603"></a><span class="lineno"> 1603</span>        kids[g, 2], g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim</div>
-<div class="line"><a id="l01604" name="l01604"></a><span class="lineno"> 1604</span>      );</div>
-<div class="line"><a id="l01605" name="l01605"></a><span class="lineno"> 1605</span>    }</div>
-<div class="line"><a id="l01606" name="l01606"></a><span class="lineno"> 1606</span>    free = <a class="code hl_function" href="group__chronodist.html#ga22d6095f48ad9bcb2110d74e416d6e26">chronodist_free_table</a>(</div>
-<div class="line"><a id="l01607" name="l01607"></a><span class="lineno"> 1607</span>      g, n_kids, kids, below, cfcol, basis, term_offset, ri, cf, m1, m2,</div>
-<div class="line"><a id="l01608" name="l01608"></a><span class="lineno"> 1608</span>      real_time, lo, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K, P,</div>
-<div class="line"><a id="l01609" name="l01609"></a><span class="lineno"> 1609</span>      D</div>
-<div class="line"><a id="l01610" name="l01610"></a><span class="lineno"> 1610</span>    );</div>
-<div class="line"><a id="l01611" name="l01611"></a><span class="lineno"> 1611</span>  } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l01612" name="l01612"></a><span class="lineno"> 1612</span>    free = <a class="code hl_function" href="group__chronodist.html#ga09cbc9fd1c8932405fbd6ff6669f1e73">chronodist_free_window</a>(</div>
-<div class="line"><a id="l01613" name="l01613"></a><span class="lineno"> 1613</span>      g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,</div>
-<div class="line"><a id="l01614" name="l01614"></a><span class="lineno"> 1614</span>      cconv, max(lo, wstart), tc, lo + depth[g] * D, root[ri, 3], tlim,</div>
-<div class="line"><a id="l01615" name="l01615"></a><span class="lineno"> 1615</span>      depth[g] * (D - 1), real_time, tref, win, rho, growth, lnorm, D</div>
-<div class="line"><a id="l01616" name="l01616"></a><span class="lineno"> 1616</span>    );</div>
-<div class="line"><a id="l01617" name="l01617"></a><span class="lineno"> 1617</span>  }</div>
-<div class="line"><a id="l01618" name="l01618"></a><span class="lineno"> 1618</span>  <span class="comment">// Floored as the grid floors its messages.</span></div>
-<div class="line"><a id="l01619" name="l01619"></a><span class="lineno"> 1619</span>  <span class="keywordflow">return</span> log(lik + cf[2, cfcol[ri, r]] * free + 1e-300);</div>
-<div class="line"><a id="l01620" name="l01620"></a><span class="lineno"> 1620</span>}</div>
+<div class="line"><a id="l01454" name="l01454"></a><span class="lineno"> 1454</span> </div>
+<div class="foldopen" id="foldopen01484" data-start="{" data-end="}">
+<div class="line"><a id="l01484" name="l01484"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga22d6095f48ad9bcb2110d74e416d6e26"> 1484</a></span>real <a class="code hl_function" href="group__chronodist.html#ga22d6095f48ad9bcb2110d74e416d6e26">chronodist_free_table</a>(<span class="keywordtype">int</span> g, <span class="keywordtype">int</span> n_kids, array[,] <span class="keywordtype">int</span> kids,</div>
+<div class="line"><a id="l01485" name="l01485"></a><span class="lineno"> 1485</span>                           array[,] <span class="keywordtype">int</span> below, array[,] <span class="keywordtype">int</span> cfcol,</div>
+<div class="line"><a id="l01486" name="l01486"></a><span class="lineno"> 1486</span>                           array[,,] <span class="keywordtype">int</span> basis, array[,,] <span class="keywordtype">int</span> term_offset,</div>
+<div class="line"><a id="l01487" name="l01487"></a><span class="lineno"> 1487</span>                           <span class="keywordtype">int</span> ri,</div>
+<div class="line"><a id="l01488" name="l01488"></a><span class="lineno"> 1488</span>                           matrix cf, real m1, real m2, <span class="keywordtype">int</span> real_time,</div>
+<div class="line"><a id="l01489" name="l01489"></a><span class="lineno"> 1489</span>                           <span class="keywordtype">int</span> lo, <span class="keywordtype">int</span> tc, <span class="keywordtype">int</span> tref, real rho, <span class="keywordtype">int</span> growth,</div>
+<div class="line"><a id="l01490" name="l01490"></a><span class="lineno"> 1490</span>                           real lnorm, array[] vector tab,</div>
+<div class="line"><a id="l01491" name="l01491"></a><span class="lineno"> 1491</span>                           array[,] <span class="keywordtype">int</span> lagid, array[,] <span class="keywordtype">int</span> tailid, <span class="keywordtype">int</span> K,</div>
+<div class="line"><a id="l01492" name="l01492"></a><span class="lineno"> 1492</span>                           <span class="keywordtype">int</span> P, <span class="keywordtype">int</span> D) {</div>
+<div class="line"><a id="l01493" name="l01493"></a><span class="lineno"> 1493</span>  <span class="keywordflow">if</span> (n_kids == 0) {</div>
+<div class="line"><a id="l01494" name="l01494"></a><span class="lineno"> 1494</span>    <span class="keywordflow">return</span> <a class="code hl_function" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a>(</div>
+<div class="line"><a id="l01495" name="l01495"></a><span class="lineno"> 1495</span>      0, 0, 0, 0, lo, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K,</div>
+<div class="line"><a id="l01496" name="l01496"></a><span class="lineno"> 1496</span>      P, D</div>
+<div class="line"><a id="l01497" name="l01497"></a><span class="lineno"> 1497</span>    );</div>
+<div class="line"><a id="l01498" name="l01498"></a><span class="lineno"> 1498</span>  }</div>
+<div class="line"><a id="l01499" name="l01499"></a><span class="lineno"> 1499</span>  <span class="keywordtype">int</span> e1 = kids[g, 1];</div>
+<div class="line"><a id="l01500" name="l01500"></a><span class="lineno"> 1500</span>  <span class="keywordtype">int</span> x1 = below[g, e1];</div>
+<div class="line"><a id="l01501" name="l01501"></a><span class="lineno"> 1501</span>  real s = 0;</div>
+<div class="line"><a id="l01502" name="l01502"></a><span class="lineno"> 1502</span>  <span class="keywordflow">if</span> (n_kids == 1) {</div>
+<div class="line"><a id="l01503" name="l01503"></a><span class="lineno"> 1503</span>    <span class="keywordflow">for</span> (j in 1:5) {</div>
+<div class="line"><a id="l01504" name="l01504"></a><span class="lineno"> 1504</span>      <span class="keywordtype">int</span> b = basis[ri, 1, j];</div>
+<div class="line"><a id="l01505" name="l01505"></a><span class="lineno"> 1505</span>      <span class="keywordflow">if</span> (b &gt;= 0) {</div>
+<div class="line"><a id="l01506" name="l01506"></a><span class="lineno"> 1506</span>        s += <a class="code hl_function" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a>(j, e1, x1, cfcol, ri, cf, m1, real_time)</div>
+<div class="line"><a id="l01507" name="l01507"></a><span class="lineno"> 1507</span>             * <a class="code hl_function" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a>(</div>
+<div class="line"><a id="l01508" name="l01508"></a><span class="lineno"> 1508</span>               b, term_offset[ri, 1, j], 0, 0, lo, tc, tref, rho, growth,</div>
+<div class="line"><a id="l01509" name="l01509"></a><span class="lineno"> 1509</span>               lnorm, tab, lagid, tailid, K, P, D</div>
+<div class="line"><a id="l01510" name="l01510"></a><span class="lineno"> 1510</span>             );</div>
+<div class="line"><a id="l01511" name="l01511"></a><span class="lineno"> 1511</span>      }</div>
+<div class="line"><a id="l01512" name="l01512"></a><span class="lineno"> 1512</span>    }</div>
+<div class="line"><a id="l01513" name="l01513"></a><span class="lineno"> 1513</span>    <span class="keywordflow">return</span> s &lt; 0 ? 0 : s;</div>
+<div class="line"><a id="l01514" name="l01514"></a><span class="lineno"> 1514</span>  }</div>
+<div class="line"><a id="l01515" name="l01515"></a><span class="lineno"> 1515</span>  <span class="keywordtype">int</span> e2 = kids[g, 2];</div>
+<div class="line"><a id="l01516" name="l01516"></a><span class="lineno"> 1516</span>  <span class="keywordtype">int</span> x2 = below[g, e2];</div>
+<div class="line"><a id="l01517" name="l01517"></a><span class="lineno"> 1517</span>  <span class="keywordflow">for</span> (j in 1:5) {</div>
+<div class="line"><a id="l01518" name="l01518"></a><span class="lineno"> 1518</span>    <span class="keywordtype">int</span> b1 = basis[ri, 1, j];</div>
+<div class="line"><a id="l01519" name="l01519"></a><span class="lineno"> 1519</span>    <span class="keywordflow">if</span> (b1 &lt; 0) {</div>
+<div class="line"><a id="l01520" name="l01520"></a><span class="lineno"> 1520</span>      <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l01521" name="l01521"></a><span class="lineno"> 1521</span>    }</div>
+<div class="line"><a id="l01522" name="l01522"></a><span class="lineno"> 1522</span>    real inner = 0;</div>
+<div class="line"><a id="l01523" name="l01523"></a><span class="lineno"> 1523</span>    <span class="keywordflow">for</span> (i in 1:5) {</div>
+<div class="line"><a id="l01524" name="l01524"></a><span class="lineno"> 1524</span>      <span class="keywordtype">int</span> b2 = basis[ri, 2, i];</div>
+<div class="line"><a id="l01525" name="l01525"></a><span class="lineno"> 1525</span>      <span class="keywordflow">if</span> (b2 &gt;= 0) {</div>
+<div class="line"><a id="l01526" name="l01526"></a><span class="lineno"> 1526</span>        inner += <a class="code hl_function" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a>(i, e2, x2, cfcol, ri, cf, m2, real_time)</div>
+<div class="line"><a id="l01527" name="l01527"></a><span class="lineno"> 1527</span>                 * <a class="code hl_function" href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a>(</div>
+<div class="line"><a id="l01528" name="l01528"></a><span class="lineno"> 1528</span>                   b1, term_offset[ri, 1, j], b2, term_offset[ri, 2, i], lo,</div>
+<div class="line"><a id="l01529" name="l01529"></a><span class="lineno"> 1529</span>                   tc, tref, rho, growth, lnorm, tab, lagid, tailid, K, P,</div>
+<div class="line"><a id="l01530" name="l01530"></a><span class="lineno"> 1530</span>                   D</div>
+<div class="line"><a id="l01531" name="l01531"></a><span class="lineno"> 1531</span>                 );</div>
+<div class="line"><a id="l01532" name="l01532"></a><span class="lineno"> 1532</span>      }</div>
+<div class="line"><a id="l01533" name="l01533"></a><span class="lineno"> 1533</span>    }</div>
+<div class="line"><a id="l01534" name="l01534"></a><span class="lineno"> 1534</span>    s += <a class="code hl_function" href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a>(j, e1, x1, cfcol, ri, cf, m1, real_time) * inner;</div>
+<div class="line"><a id="l01535" name="l01535"></a><span class="lineno"> 1535</span>  }</div>
+<div class="line"><a id="l01536" name="l01536"></a><span class="lineno"> 1536</span>  <span class="comment">// Signed coefficients such as B - C can cancel to slightly below zero.</span></div>
+<div class="line"><a id="l01537" name="l01537"></a><span class="lineno"> 1537</span>  <span class="keywordflow">return</span> s &lt; 0 ? 0 : s;</div>
+<div class="line"><a id="l01538" name="l01538"></a><span class="lineno"> 1538</span>}</div>
 </div>
-<div class="line"><a id="l01621" name="l01621"></a><span class="lineno"> 1621</span> </div>
-<div class="foldopen" id="foldopen01632" data-start="{" data-end="}">
-<div class="line"><a id="l01632" name="l01632"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7"> 1632</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(<span class="keywordtype">int</span> b, array[] <span class="keywordtype">int</span> used, array[,] <span class="keywordtype">int</span> pairs) {</div>
-<div class="line"><a id="l01633" name="l01633"></a><span class="lineno"> 1633</span>  <span class="keywordtype">int</span> K = size(used);</div>
-<div class="line"><a id="l01634" name="l01634"></a><span class="lineno"> 1634</span>  <span class="keywordtype">int</span> P = size(pairs);</div>
-<div class="line"><a id="l01635" name="l01635"></a><span class="lineno"> 1635</span>  <span class="keywordflow">if</span> (b == 0) {</div>
-<div class="line"><a id="l01636" name="l01636"></a><span class="lineno"> 1636</span>    <span class="keywordflow">return</span> 1;</div>
-<div class="line"><a id="l01637" name="l01637"></a><span class="lineno"> 1637</span>  }</div>
-<div class="line"><a id="l01638" name="l01638"></a><span class="lineno"> 1638</span>  <span class="keywordflow">if</span> (b &lt;= 2 * K) {</div>
-<div class="line"><a id="l01639" name="l01639"></a><span class="lineno"> 1639</span>    <span class="keywordflow">return</span> used[b &lt;= K ? b : b - K];</div>
-<div class="line"><a id="l01640" name="l01640"></a><span class="lineno"> 1640</span>  }</div>
-<div class="line"><a id="l01641" name="l01641"></a><span class="lineno"> 1641</span>  <span class="keywordtype">int</span> p = b &lt;= 2 * K + P ? b - 2 * K : b - 2 * K - P;</div>
-<div class="line"><a id="l01642" name="l01642"></a><span class="lineno"> 1642</span>  <span class="keywordflow">return</span> used[pairs[p, 1]] &amp;&amp; used[pairs[p, 2]];</div>
-<div class="line"><a id="l01643" name="l01643"></a><span class="lineno"> 1643</span>}</div>
+<div class="line"><a id="l01539" name="l01539"></a><span class="lineno"> 1539</span> </div>
+<div class="foldopen" id="foldopen01569" data-start="{" data-end="}">
+<div class="line"><a id="l01569" name="l01569"></a><span class="lineno"><a class="line" href="group__chronodist.html#gacde30e522dd008699ceb0300916dc92f"> 1569</a></span>real <a class="code hl_function" href="group__chronodist.html#gacde30e522dd008699ceb0300916dc92f">chronodist_free_window</a>(<span class="keywordtype">int</span> g, array[,] <span class="keywordtype">int</span> kids, array[,] <span class="keywordtype">int</span> below,</div>
+<div class="line"><a id="l01570" name="l01570"></a><span class="lineno"> 1570</span>                            array[,] <span class="keywordtype">int</span> pair, array[,] <span class="keywordtype">int</span> pdelay,</div>
+<div class="line"><a id="l01571" name="l01571"></a><span class="lineno"> 1571</span>                            array[] <span class="keywordtype">int</span> dates, array[,] <span class="keywordtype">int</span> cfcol, <span class="keywordtype">int</span> ri,</div>
+<div class="line"><a id="l01572" name="l01572"></a><span class="lineno"> 1572</span>                            matrix cf, array[] vector pmf,</div>
+<div class="line"><a id="l01573" name="l01573"></a><span class="lineno"> 1573</span>                            array[] vector cdf, array[] vector conv,</div>
+<div class="line"><a id="l01574" name="l01574"></a><span class="lineno"> 1574</span>                            array[] vector cconv, <span class="keywordtype">int</span> lo, <span class="keywordtype">int</span> tc,</div>
+<div class="line"><a id="l01575" name="l01575"></a><span class="lineno"> 1575</span>                            <span class="keywordtype">int</span> min_obs, <span class="keywordtype">int</span> max_obs, <span class="keywordtype">int</span> tlim, <span class="keywordtype">int</span> reach,</div>
+<div class="line"><a id="l01576" name="l01576"></a><span class="lineno"> 1576</span>                            <span class="keywordtype">int</span> real_time, <span class="keywordtype">int</span> tref, <span class="keywordtype">int</span> win, real pgrowth,</div>
+<div class="line"><a id="l01577" name="l01577"></a><span class="lineno"> 1577</span>                            <span class="keywordtype">int</span> growth, real lnorm, vector wq, vector cw,</div>
+<div class="line"><a id="l01578" name="l01578"></a><span class="lineno"> 1578</span>                            <span class="keywordtype">int</span> D) {</div>
+<div class="line"><a id="l01579" name="l01579"></a><span class="lineno"> 1579</span>  array[2, 2] <span class="keywordtype">int</span> iv = <a class="code hl_function" href="group__chronodist.html#ga502927c18b56edd3ef883673bc7a07a4">chronodist_closed_days</a>(</div>
+<div class="line"><a id="l01580" name="l01580"></a><span class="lineno"> 1580</span>    lo, tc, min_obs, max_obs, tlim, reach, real_time</div>
+<div class="line"><a id="l01581" name="l01581"></a><span class="lineno"> 1581</span>  );</div>
+<div class="line"><a id="l01582" name="l01582"></a><span class="lineno"> 1582</span>  real free = 0;</div>
+<div class="line"><a id="l01583" name="l01583"></a><span class="lineno"> 1583</span>  <span class="keywordtype">int</span> next = lo;</div>
+<div class="line"><a id="l01584" name="l01584"></a><span class="lineno"> 1584</span>  <span class="keywordflow">for</span> (j in 1:2) {</div>
+<div class="line"><a id="l01585" name="l01585"></a><span class="lineno"> 1585</span>    <span class="keywordflow">if</span> (iv[j, 1] &gt; iv[j, 2]) {</div>
+<div class="line"><a id="l01586" name="l01586"></a><span class="lineno"> 1586</span>      <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l01587" name="l01587"></a><span class="lineno"> 1587</span>    }</div>
+<div class="line"><a id="l01588" name="l01588"></a><span class="lineno"> 1588</span>    <span class="keywordflow">if</span> (iv[j, 1] &gt; next) {</div>
+<div class="line"><a id="l01589" name="l01589"></a><span class="lineno"> 1589</span>      free += <a class="code hl_function" href="group__chronodist.html#ga2d1175f67a48e1843f37a6d7ce96d9a2">chronodist_root_wsum</a>(</div>
+<div class="line"><a id="l01590" name="l01590"></a><span class="lineno"> 1590</span>        next, iv[j, 1] - 1, tref, win, pgrowth, growth, lnorm, cw</div>
+<div class="line"><a id="l01591" name="l01591"></a><span class="lineno"> 1591</span>      ) * <a class="code hl_function" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a">chronodist_root_msg</a>(</div>
+<div class="line"><a id="l01592" name="l01592"></a><span class="lineno"> 1592</span>        next, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,</div>
+<div class="line"><a id="l01593" name="l01593"></a><span class="lineno"> 1593</span>        conv, cconv, D, tlim</div>
+<div class="line"><a id="l01594" name="l01594"></a><span class="lineno"> 1594</span>      );</div>
+<div class="line"><a id="l01595" name="l01595"></a><span class="lineno"> 1595</span>    }</div>
+<div class="line"><a id="l01596" name="l01596"></a><span class="lineno"> 1596</span>    <span class="keywordtype">int</span> n = iv[j, 2] - iv[j, 1] + 1;</div>
+<div class="line"><a id="l01597" name="l01597"></a><span class="lineno"> 1597</span>    vector[n] w;</div>
+<div class="line"><a id="l01598" name="l01598"></a><span class="lineno"> 1598</span>    <span class="keywordflow">if</span> (growth == 2) {</div>
+<div class="line"><a id="l01599" name="l01599"></a><span class="lineno"> 1599</span>      <span class="comment">// The caller keeps the root&#39;s days within the curve&#39;s window.</span></div>
+<div class="line"><a id="l01600" name="l01600"></a><span class="lineno"> 1600</span>      w = wq[(iv[j, 1] - tref + 1):(iv[j, 2] - tref + 1)];</div>
+<div class="line"><a id="l01601" name="l01601"></a><span class="lineno"> 1601</span>    } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (growth) {</div>
+<div class="line"><a id="l01602" name="l01602"></a><span class="lineno"> 1602</span>      w = exp(</div>
+<div class="line"><a id="l01603" name="l01603"></a><span class="lineno"> 1603</span>        pgrowth * linspaced_vector(n, iv[j, 1] - tref, iv[j, 2] - tref)</div>
+<div class="line"><a id="l01604" name="l01604"></a><span class="lineno"> 1604</span>        - lnorm</div>
+<div class="line"><a id="l01605" name="l01605"></a><span class="lineno"> 1605</span>      );</div>
+<div class="line"><a id="l01606" name="l01606"></a><span class="lineno"> 1606</span>    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l01607" name="l01607"></a><span class="lineno"> 1607</span>      w = rep_vector(exp(-lnorm), n);</div>
+<div class="line"><a id="l01608" name="l01608"></a><span class="lineno"> 1608</span>    }</div>
+<div class="line"><a id="l01609" name="l01609"></a><span class="lineno"> 1609</span>    free += dot_product(w, <a class="code hl_function" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815">chronodist_root_msg_vec</a>(</div>
+<div class="line"><a id="l01610" name="l01610"></a><span class="lineno"> 1610</span>      iv[j, 1], n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,</div>
+<div class="line"><a id="l01611" name="l01611"></a><span class="lineno"> 1611</span>      cdf, conv, cconv, D, tlim</div>
+<div class="line"><a id="l01612" name="l01612"></a><span class="lineno"> 1612</span>    ));</div>
+<div class="line"><a id="l01613" name="l01613"></a><span class="lineno"> 1613</span>    next = iv[j, 2] + 1;</div>
+<div class="line"><a id="l01614" name="l01614"></a><span class="lineno"> 1614</span>  }</div>
+<div class="line"><a id="l01615" name="l01615"></a><span class="lineno"> 1615</span>  <span class="keywordflow">if</span> (next &lt;= tc) {</div>
+<div class="line"><a id="l01616" name="l01616"></a><span class="lineno"> 1616</span>    free += <a class="code hl_function" href="group__chronodist.html#ga2d1175f67a48e1843f37a6d7ce96d9a2">chronodist_root_wsum</a>(</div>
+<div class="line"><a id="l01617" name="l01617"></a><span class="lineno"> 1617</span>      next, tc, tref, win, pgrowth, growth, lnorm, cw</div>
+<div class="line"><a id="l01618" name="l01618"></a><span class="lineno"> 1618</span>    ) * <a class="code hl_function" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a">chronodist_root_msg</a>(</div>
+<div class="line"><a id="l01619" name="l01619"></a><span class="lineno"> 1619</span>      next, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,</div>
+<div class="line"><a id="l01620" name="l01620"></a><span class="lineno"> 1620</span>      cconv, D, tlim</div>
+<div class="line"><a id="l01621" name="l01621"></a><span class="lineno"> 1621</span>    );</div>
+<div class="line"><a id="l01622" name="l01622"></a><span class="lineno"> 1622</span>  }</div>
+<div class="line"><a id="l01623" name="l01623"></a><span class="lineno"> 1623</span>  <span class="comment">// Messages that round slightly below zero can make the sum negative.</span></div>
+<div class="line"><a id="l01624" name="l01624"></a><span class="lineno"> 1624</span>  <span class="keywordflow">return</span> free &lt; 0 ? 0 : free;</div>
+<div class="line"><a id="l01625" name="l01625"></a><span class="lineno"> 1625</span>}</div>
 </div>
-<div class="line"><a id="l01644" name="l01644"></a><span class="lineno"> 1644</span> </div>
-<div class="foldopen" id="foldopen01654" data-start="{" data-end="}">
-<div class="line"><a id="l01654" name="l01654"></a><span class="lineno"><a class="line" href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509"> 1654</a></span>array[] <span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509">chronodist_paths_delays</a>(array[] <span class="keywordtype">int</span> gused, array[,] <span class="keywordtype">int</span> active,</div>
-<div class="line"><a id="l01655" name="l01655"></a><span class="lineno"> 1655</span>                                    array[,] <span class="keywordtype">int</span> pdelay, <span class="keywordtype">int</span> K) {</div>
-<div class="line"><a id="l01656" name="l01656"></a><span class="lineno"> 1656</span>  array[K] <span class="keywordtype">int</span> out = rep_array(0, K);</div>
-<div class="line"><a id="l01657" name="l01657"></a><span class="lineno"> 1657</span>  <span class="keywordflow">for</span> (h in 1:size(gused)) {</div>
-<div class="line"><a id="l01658" name="l01658"></a><span class="lineno"> 1658</span>    <span class="keywordflow">if</span> (gused[h]) {</div>
-<div class="line"><a id="l01659" name="l01659"></a><span class="lineno"> 1659</span>      <span class="keywordflow">for</span> (e in 1:size(active[h])) {</div>
-<div class="line"><a id="l01660" name="l01660"></a><span class="lineno"> 1660</span>        <span class="keywordflow">if</span> (active[h, e] &amp;&amp; pdelay[h, e] &gt; 0) {</div>
-<div class="line"><a id="l01661" name="l01661"></a><span class="lineno"> 1661</span>          out[pdelay[h, e]] = 1;</div>
-<div class="line"><a id="l01662" name="l01662"></a><span class="lineno"> 1662</span>        }</div>
-<div class="line"><a id="l01663" name="l01663"></a><span class="lineno"> 1663</span>      }</div>
-<div class="line"><a id="l01664" name="l01664"></a><span class="lineno"> 1664</span>    }</div>
-<div class="line"><a id="l01665" name="l01665"></a><span class="lineno"> 1665</span>  }</div>
-<div class="line"><a id="l01666" name="l01666"></a><span class="lineno"> 1666</span>  <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l01667" name="l01667"></a><span class="lineno"> 1667</span>}</div>
+<div class="line"><a id="l01626" name="l01626"></a><span class="lineno"> 1626</span> </div>
+<div class="foldopen" id="foldopen01682" data-start="{" data-end="}">
+<div class="line"><a id="l01682" name="l01682"></a><span class="lineno"><a class="line" href="group__chronodist.html#gaaf880d5ad75d2f4f1d5d5ecbbb851b78"> 1682</a></span>real <a class="code hl_function" href="group__chronodist.html#gaaf880d5ad75d2f4f1d5d5ecbbb851b78">chronodist_closed_ll</a>(array[] <span class="keywordtype">int</span> dates, <span class="keywordtype">int</span> g, <span class="keywordtype">int</span> tobs, <span class="keywordtype">int</span> tref,</div>
+<div class="line"><a id="l01683" name="l01683"></a><span class="lineno"> 1683</span>                          <span class="keywordtype">int</span> win, array[,] <span class="keywordtype">int</span> cfcol, array[,] <span class="keywordtype">int</span> root,</div>
+<div class="line"><a id="l01684" name="l01684"></a><span class="lineno"> 1684</span>                          array[,,] <span class="keywordtype">int</span> basis, array[,,] <span class="keywordtype">int</span> term_offset,</div>
+<div class="line"><a id="l01685" name="l01685"></a><span class="lineno"> 1685</span>                          <span class="keywordtype">int</span> ri, matrix cf, array[] vector pmf,</div>
+<div class="line"><a id="l01686" name="l01686"></a><span class="lineno"> 1686</span>                          array[] vector cdf, array[] vector conv, array[] vector cconv,</div>
+<div class="line"><a id="l01687" name="l01687"></a><span class="lineno"> 1687</span>                          array[] vector tab, real rho, <span class="keywordtype">int</span> growth,</div>
+<div class="line"><a id="l01688" name="l01688"></a><span class="lineno"> 1688</span>                          real lnorm, vector wq, vector cw,</div>
+<div class="line"><a id="l01689" name="l01689"></a><span class="lineno"> 1689</span>                          <span class="keywordtype">int</span> real_time, array[,] <span class="keywordtype">int</span> order,</div>
+<div class="line"><a id="l01690" name="l01690"></a><span class="lineno"> 1690</span>                          array[] <span class="keywordtype">int</span> depth, array[,] <span class="keywordtype">int</span> kids,</div>
+<div class="line"><a id="l01691" name="l01691"></a><span class="lineno"> 1691</span>                          array[,] <span class="keywordtype">int</span> below, array[,] <span class="keywordtype">int</span> pair,</div>
+<div class="line"><a id="l01692" name="l01692"></a><span class="lineno"> 1692</span>                          array[,] <span class="keywordtype">int</span> pdelay, array[,] <span class="keywordtype">int</span> lagid,</div>
+<div class="line"><a id="l01693" name="l01693"></a><span class="lineno"> 1693</span>                          array[,] <span class="keywordtype">int</span> tailid, <span class="keywordtype">int</span> D) {</div>
+<div class="line"><a id="l01694" name="l01694"></a><span class="lineno"> 1694</span>  <span class="keywordtype">int</span> E = size(dates);</div>
+<div class="line"><a id="l01695" name="l01695"></a><span class="lineno"> 1695</span>  <span class="keywordtype">int</span> K = size(pmf);</div>
+<div class="line"><a id="l01696" name="l01696"></a><span class="lineno"> 1696</span>  <span class="keywordtype">int</span> P = size(conv);</div>
+<div class="line"><a id="l01697" name="l01697"></a><span class="lineno"> 1697</span>  <span class="keywordtype">int</span> tlim = real_time ? tobs : 1000000000;</div>
+<div class="line"><a id="l01698" name="l01698"></a><span class="lineno"> 1698</span>  <span class="keywordtype">int</span> lo = root[ri, 1];</div>
+<div class="line"><a id="l01699" name="l01699"></a><span class="lineno"> 1699</span>  <span class="keywordtype">int</span> tc = root[ri, 2];</div>
+<div class="line"><a id="l01700" name="l01700"></a><span class="lineno"> 1700</span>  <span class="comment">// The root cannot fall before the root window, nor after a curve&#39;s.</span></div>
+<div class="line"><a id="l01701" name="l01701"></a><span class="lineno"> 1701</span>  <span class="keywordtype">int</span> wstart = <a class="code hl_function" href="group__chronodist.html#ga2eeb120f7388fe32e4d3d081644a3f88">chronodist_win_start</a>(tref, win, growth);</div>
+<div class="line"><a id="l01702" name="l01702"></a><span class="lineno"> 1702</span>  <span class="keywordflow">if</span> (growth == 2) {</div>
+<div class="line"><a id="l01703" name="l01703"></a><span class="lineno"> 1703</span>    <span class="keywordtype">int</span> W = num_elements(wq);</div>
+<div class="line"><a id="l01704" name="l01704"></a><span class="lineno"> 1704</span>    tc = min(tc, tref + W - 1);</div>
+<div class="line"><a id="l01705" name="l01705"></a><span class="lineno"> 1705</span>  }</div>
+<div class="line"><a id="l01706" name="l01706"></a><span class="lineno"> 1706</span>  <span class="keywordtype">int</span> r = order[g, 1];</div>
+<div class="line"><a id="l01707" name="l01707"></a><span class="lineno"> 1707</span>  <span class="keywordtype">int</span> n_kids = 0;</div>
+<div class="line"><a id="l01708" name="l01708"></a><span class="lineno"> 1708</span>  <span class="keywordflow">while</span> (n_kids &lt; E &amp;&amp; kids[g, n_kids + 1] &gt; 0) {</div>
+<div class="line"><a id="l01709" name="l01709"></a><span class="lineno"> 1709</span>    n_kids += 1;</div>
+<div class="line"><a id="l01710" name="l01710"></a><span class="lineno"> 1710</span>  }</div>
+<div class="line"><a id="l01711" name="l01711"></a><span class="lineno"> 1711</span>  real lik = 0;</div>
+<div class="line"><a id="l01712" name="l01712"></a><span class="lineno"> 1712</span>  <span class="keywordflow">if</span> (cfcol[ri, r] &gt; E &amp;&amp; dates[r] &lt;= tc &amp;&amp; dates[r] &gt;= wstart) {</div>
+<div class="line"><a id="l01713" name="l01713"></a><span class="lineno"> 1713</span>    real w = growth == 2 ? wq[dates[r] - tref + 1]</div>
+<div class="line"><a id="l01714" name="l01714"></a><span class="lineno"> 1714</span>                         : exp(rho * (dates[r] - tref) - lnorm);</div>
+<div class="line"><a id="l01715" name="l01715"></a><span class="lineno"> 1715</span>    lik = cf[1, cfcol[ri, r]] * w</div>
+<div class="line"><a id="l01716" name="l01716"></a><span class="lineno"> 1716</span>          * <a class="code hl_function" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a">chronodist_root_msg</a>(</div>
+<div class="line"><a id="l01717" name="l01717"></a><span class="lineno"> 1717</span>            dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,</div>
+<div class="line"><a id="l01718" name="l01718"></a><span class="lineno"> 1718</span>            cdf, conv, cconv, D, tlim</div>
+<div class="line"><a id="l01719" name="l01719"></a><span class="lineno"> 1719</span>          );</div>
+<div class="line"><a id="l01720" name="l01720"></a><span class="lineno"> 1720</span>  }</div>
+<div class="line"><a id="l01721" name="l01721"></a><span class="lineno"> 1721</span>  real free;</div>
+<div class="line"><a id="l01722" name="l01722"></a><span class="lineno"> 1722</span>  <span class="comment">// The tables sum over every day the root can reach, so a window that</span></div>
+<div class="line"><a id="l01723" name="l01723"></a><span class="lineno"> 1723</span>  <span class="comment">// starts after the first of them is summed day by day. A curve&#39;s weights</span></div>
+<div class="line"><a id="l01724" name="l01724"></a><span class="lineno"> 1724</span>  <span class="comment">// depend on the calendar day, so a curve is always summed day by day.</span></div>
+<div class="line"><a id="l01725" name="l01725"></a><span class="lineno"> 1725</span>  <span class="keywordflow">if</span> (growth != 2 &amp;&amp; n_kids &lt;= 2 &amp;&amp; wstart &lt;= lo) {</div>
+<div class="line"><a id="l01726" name="l01726"></a><span class="lineno"> 1726</span>    real m1 = 0;</div>
+<div class="line"><a id="l01727" name="l01727"></a><span class="lineno"> 1727</span>    real m2 = 0;</div>
+<div class="line"><a id="l01728" name="l01728"></a><span class="lineno"> 1728</span>    <span class="keywordflow">if</span> (n_kids &gt; 0) {</div>
+<div class="line"><a id="l01729" name="l01729"></a><span class="lineno"> 1729</span>      m1 = <a class="code hl_function" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5">chronodist_m_pin</a>(</div>
+<div class="line"><a id="l01730" name="l01730"></a><span class="lineno"> 1730</span>        kids[g, 1], g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim</div>
+<div class="line"><a id="l01731" name="l01731"></a><span class="lineno"> 1731</span>      );</div>
+<div class="line"><a id="l01732" name="l01732"></a><span class="lineno"> 1732</span>    }</div>
+<div class="line"><a id="l01733" name="l01733"></a><span class="lineno"> 1733</span>    <span class="keywordflow">if</span> (n_kids &gt; 1) {</div>
+<div class="line"><a id="l01734" name="l01734"></a><span class="lineno"> 1734</span>      m2 = <a class="code hl_function" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5">chronodist_m_pin</a>(</div>
+<div class="line"><a id="l01735" name="l01735"></a><span class="lineno"> 1735</span>        kids[g, 2], g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim</div>
+<div class="line"><a id="l01736" name="l01736"></a><span class="lineno"> 1736</span>      );</div>
+<div class="line"><a id="l01737" name="l01737"></a><span class="lineno"> 1737</span>    }</div>
+<div class="line"><a id="l01738" name="l01738"></a><span class="lineno"> 1738</span>    free = <a class="code hl_function" href="group__chronodist.html#ga22d6095f48ad9bcb2110d74e416d6e26">chronodist_free_table</a>(</div>
+<div class="line"><a id="l01739" name="l01739"></a><span class="lineno"> 1739</span>      g, n_kids, kids, below, cfcol, basis, term_offset, ri, cf, m1, m2,</div>
+<div class="line"><a id="l01740" name="l01740"></a><span class="lineno"> 1740</span>      real_time, lo, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K, P,</div>
+<div class="line"><a id="l01741" name="l01741"></a><span class="lineno"> 1741</span>      D</div>
+<div class="line"><a id="l01742" name="l01742"></a><span class="lineno"> 1742</span>    );</div>
+<div class="line"><a id="l01743" name="l01743"></a><span class="lineno"> 1743</span>  } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l01744" name="l01744"></a><span class="lineno"> 1744</span>    free = <a class="code hl_function" href="group__chronodist.html#gacde30e522dd008699ceb0300916dc92f">chronodist_free_window</a>(</div>
+<div class="line"><a id="l01745" name="l01745"></a><span class="lineno"> 1745</span>      g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,</div>
+<div class="line"><a id="l01746" name="l01746"></a><span class="lineno"> 1746</span>      cconv, max(lo, wstart), tc, lo + depth[g] * D, root[ri, 3], tlim,</div>
+<div class="line"><a id="l01747" name="l01747"></a><span class="lineno"> 1747</span>      depth[g] * (D - 1), real_time, tref, win, rho, growth, lnorm, wq, cw,</div>
+<div class="line"><a id="l01748" name="l01748"></a><span class="lineno"> 1748</span>      D</div>
+<div class="line"><a id="l01749" name="l01749"></a><span class="lineno"> 1749</span>    );</div>
+<div class="line"><a id="l01750" name="l01750"></a><span class="lineno"> 1750</span>  }</div>
+<div class="line"><a id="l01751" name="l01751"></a><span class="lineno"> 1751</span>  <span class="comment">// Floored as the grid floors its messages.</span></div>
+<div class="line"><a id="l01752" name="l01752"></a><span class="lineno"> 1752</span>  <span class="keywordflow">return</span> log(lik + cf[2, cfcol[ri, r]] * free + 1e-300);</div>
+<div class="line"><a id="l01753" name="l01753"></a><span class="lineno"> 1753</span>}</div>
 </div>
-<div class="line"><a id="l01668" name="l01668"></a><span class="lineno"> 1668</span> </div>
-<div class="foldopen" id="foldopen01687" data-start="{" data-end="}">
-<div class="line"><a id="l01687" name="l01687"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga3518a561830c28c246dba52cf36ed686"> 1687</a></span>array[] vector <a class="code hl_function" href="group__chronodist.html#ga3518a561830c28c246dba52cf36ed686">chronodist_tables</a>(array[] vector pmf, array[] vector cdf,</div>
-<div class="line"><a id="l01688" name="l01688"></a><span class="lineno"> 1688</span>                                 array[] vector conv, array[] vector cconv,</div>
-<div class="line"><a id="l01689" name="l01689"></a><span class="lineno"> 1689</span>                                 array[,] <span class="keywordtype">int</span> lags, array[,] <span class="keywordtype">int</span> tails,</div>
-<div class="line"><a id="l01690" name="l01690"></a><span class="lineno"> 1690</span>                                 real rho, <span class="keywordtype">int</span> D, array[] <span class="keywordtype">int</span> used,</div>
-<div class="line"><a id="l01691" name="l01691"></a><span class="lineno"> 1691</span>                                 array[,] <span class="keywordtype">int</span> pairs) {</div>
-<div class="line"><a id="l01692" name="l01692"></a><span class="lineno"> 1692</span>  <span class="keywordtype">int</span> K = size(pmf);</div>
-<div class="line"><a id="l01693" name="l01693"></a><span class="lineno"> 1693</span>  <span class="keywordtype">int</span> P = size(conv);</div>
-<div class="line"><a id="l01694" name="l01694"></a><span class="lineno"> 1694</span>  <span class="keywordtype">int</span> NL = size(lags);</div>
-<div class="line"><a id="l01695" name="l01695"></a><span class="lineno"> 1695</span>  <span class="keywordtype">int</span> NR = size(tails);</div>
-<div class="line"><a id="l01696" name="l01696"></a><span class="lineno"> 1696</span>  <span class="keywordtype">int</span> n_out = max(4 * D - 3, 2 * K + 2 * P);</div>
-<div class="line"><a id="l01697" name="l01697"></a><span class="lineno"> 1697</span>  array[NL + NR + 1] vector[n_out] out;</div>
-<div class="line"><a id="l01698" name="l01698"></a><span class="lineno"> 1698</span>  <span class="keywordflow">for</span> (l in 1:NL) {</div>
-<div class="line"><a id="l01699" name="l01699"></a><span class="lineno"> 1699</span>    <span class="keywordflow">if</span> (!<a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(lags[l, 1], used, pairs)</div>
-<div class="line"><a id="l01700" name="l01700"></a><span class="lineno"> 1700</span>        || !<a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(lags[l, 2], used, pairs)) {</div>
-<div class="line"><a id="l01701" name="l01701"></a><span class="lineno"> 1701</span>      out[l] = rep_vector(0, n_out);</div>
-<div class="line"><a id="l01702" name="l01702"></a><span class="lineno"> 1702</span>      <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l01703" name="l01703"></a><span class="lineno"> 1703</span>    }</div>
-<div class="line"><a id="l01704" name="l01704"></a><span class="lineno"> 1704</span>    out[l] = <a class="code hl_function" href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf">chronodist_lag_table</a>(</div>
-<div class="line"><a id="l01705" name="l01705"></a><span class="lineno"> 1705</span>      <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(lags[l, 1], pmf, cdf, conv, cconv),</div>
-<div class="line"><a id="l01706" name="l01706"></a><span class="lineno"> 1706</span>      <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(lags[l, 2], pmf, cdf, conv, cconv),</div>
-<div class="line"><a id="l01707" name="l01707"></a><span class="lineno"> 1707</span>      !<a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(lags[l, 2], K, P), rho, n_out</div>
-<div class="line"><a id="l01708" name="l01708"></a><span class="lineno"> 1708</span>    );</div>
-<div class="line"><a id="l01709" name="l01709"></a><span class="lineno"> 1709</span>  }</div>
-<div class="line"><a id="l01710" name="l01710"></a><span class="lineno"> 1710</span>  <span class="keywordflow">for</span> (q in 1:NR) {</div>
-<div class="line"><a id="l01711" name="l01711"></a><span class="lineno"> 1711</span>    <span class="keywordflow">if</span> (!<a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(tails[q, 1], used, pairs)</div>
-<div class="line"><a id="l01712" name="l01712"></a><span class="lineno"> 1712</span>        || !<a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(tails[q, 2], used, pairs)) {</div>
-<div class="line"><a id="l01713" name="l01713"></a><span class="lineno"> 1713</span>      out[NL + q] = rep_vector(0, n_out);</div>
-<div class="line"><a id="l01714" name="l01714"></a><span class="lineno"> 1714</span>      <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l01715" name="l01715"></a><span class="lineno"> 1715</span>    }</div>
-<div class="line"><a id="l01716" name="l01716"></a><span class="lineno"> 1716</span>    vector[<a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(tails[q, 1], K, D)] g1 = <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(</div>
-<div class="line"><a id="l01717" name="l01717"></a><span class="lineno"> 1717</span>      tails[q, 1], pmf, cdf, conv, cconv</div>
-<div class="line"><a id="l01718" name="l01718"></a><span class="lineno"> 1718</span>    );</div>
-<div class="line"><a id="l01719" name="l01719"></a><span class="lineno"> 1719</span>    <span class="keywordflow">if</span> (tails[q, 2] &gt; 0) {</div>
-<div class="line"><a id="l01720" name="l01720"></a><span class="lineno"> 1720</span>      out[NL + q] = <a class="code hl_function" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c">chronodist_tail_table</a>(</div>
-<div class="line"><a id="l01721" name="l01721"></a><span class="lineno"> 1721</span>        g1, <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(tails[q, 2], pmf, cdf, conv, cconv), 1, rho,</div>
-<div class="line"><a id="l01722" name="l01722"></a><span class="lineno"> 1722</span>        n_out</div>
-<div class="line"><a id="l01723" name="l01723"></a><span class="lineno"> 1723</span>      );</div>
-<div class="line"><a id="l01724" name="l01724"></a><span class="lineno"> 1724</span>    } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l01725" name="l01725"></a><span class="lineno"> 1725</span>      out[NL + q] = <a class="code hl_function" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c">chronodist_tail_table</a>(g1, g1, 0, rho, n_out);</div>
-<div class="line"><a id="l01726" name="l01726"></a><span class="lineno"> 1726</span>    }</div>
-<div class="line"><a id="l01727" name="l01727"></a><span class="lineno"> 1727</span>  }</div>
-<div class="line"><a id="l01728" name="l01728"></a><span class="lineno"> 1728</span>  out[NL + NR + 1] = rep_vector(0, n_out);</div>
-<div class="line"><a id="l01729" name="l01729"></a><span class="lineno"> 1729</span>  <span class="keywordflow">for</span> (b in 1:(2 * K + 2 * P)) {</div>
-<div class="line"><a id="l01730" name="l01730"></a><span class="lineno"> 1730</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(b, K, P) &amp;&amp; <a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(b, used, pairs)) {</div>
-<div class="line"><a id="l01731" name="l01731"></a><span class="lineno"> 1731</span>      vector[<a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(b, K, D)] f = <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(</div>
-<div class="line"><a id="l01732" name="l01732"></a><span class="lineno"> 1732</span>        b, pmf, cdf, conv, cconv</div>
-<div class="line"><a id="l01733" name="l01733"></a><span class="lineno"> 1733</span>      );</div>
-<div class="line"><a id="l01734" name="l01734"></a><span class="lineno"> 1734</span>      <span class="keywordtype">int</span> n = num_elements(f);</div>
-<div class="line"><a id="l01735" name="l01735"></a><span class="lineno"> 1735</span>      out[NL + NR + 1, b] = dot_product(</div>
-<div class="line"><a id="l01736" name="l01736"></a><span class="lineno"> 1736</span>        f, exp(-rho * linspaced_vector(n, 0, n - 1))</div>
-<div class="line"><a id="l01737" name="l01737"></a><span class="lineno"> 1737</span>      );</div>
-<div class="line"><a id="l01738" name="l01738"></a><span class="lineno"> 1738</span>    }</div>
-<div class="line"><a id="l01739" name="l01739"></a><span class="lineno"> 1739</span>  }</div>
-<div class="line"><a id="l01740" name="l01740"></a><span class="lineno"> 1740</span>  <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l01741" name="l01741"></a><span class="lineno"> 1741</span>}</div>
+<div class="line"><a id="l01754" name="l01754"></a><span class="lineno"> 1754</span> </div>
+<div class="foldopen" id="foldopen01765" data-start="{" data-end="}">
+<div class="line"><a id="l01765" name="l01765"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7"> 1765</a></span><span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(<span class="keywordtype">int</span> b, array[] <span class="keywordtype">int</span> used, array[,] <span class="keywordtype">int</span> pairs) {</div>
+<div class="line"><a id="l01766" name="l01766"></a><span class="lineno"> 1766</span>  <span class="keywordtype">int</span> K = size(used);</div>
+<div class="line"><a id="l01767" name="l01767"></a><span class="lineno"> 1767</span>  <span class="keywordtype">int</span> P = size(pairs);</div>
+<div class="line"><a id="l01768" name="l01768"></a><span class="lineno"> 1768</span>  <span class="keywordflow">if</span> (b == 0) {</div>
+<div class="line"><a id="l01769" name="l01769"></a><span class="lineno"> 1769</span>    <span class="keywordflow">return</span> 1;</div>
+<div class="line"><a id="l01770" name="l01770"></a><span class="lineno"> 1770</span>  }</div>
+<div class="line"><a id="l01771" name="l01771"></a><span class="lineno"> 1771</span>  <span class="keywordflow">if</span> (b &lt;= 2 * K) {</div>
+<div class="line"><a id="l01772" name="l01772"></a><span class="lineno"> 1772</span>    <span class="keywordflow">return</span> used[b &lt;= K ? b : b - K];</div>
+<div class="line"><a id="l01773" name="l01773"></a><span class="lineno"> 1773</span>  }</div>
+<div class="line"><a id="l01774" name="l01774"></a><span class="lineno"> 1774</span>  <span class="keywordtype">int</span> p = b &lt;= 2 * K + P ? b - 2 * K : b - 2 * K - P;</div>
+<div class="line"><a id="l01775" name="l01775"></a><span class="lineno"> 1775</span>  <span class="keywordflow">return</span> used[pairs[p, 1]] &amp;&amp; used[pairs[p, 2]];</div>
+<div class="line"><a id="l01776" name="l01776"></a><span class="lineno"> 1776</span>}</div>
 </div>
-<div class="line"><a id="l01742" name="l01742"></a><span class="lineno"> 1742</span> </div>
-<div class="foldopen" id="foldopen01751" data-start="{" data-end="}">
-<div class="line"><a id="l01751" name="l01751"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f"> 1751</a></span>array[] vector <a class="code hl_function" href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f">chronodist_pair_pmf</a>(vector p1, vector p2) {</div>
-<div class="line"><a id="l01752" name="l01752"></a><span class="lineno"> 1752</span>  <span class="keywordtype">int</span> D = num_elements(p1);</div>
-<div class="line"><a id="l01753" name="l01753"></a><span class="lineno"> 1753</span>  array[2] vector[2 * D - 1] out;</div>
-<div class="line"><a id="l01754" name="l01754"></a><span class="lineno"> 1754</span>  out[1] = rep_vector(0, 2 * D - 1);</div>
-<div class="line"><a id="l01755" name="l01755"></a><span class="lineno"> 1755</span>  <span class="keywordflow">for</span> (v in 1:D) {</div>
-<div class="line"><a id="l01756" name="l01756"></a><span class="lineno"> 1756</span>    out[1][v:(v + D - 1)] += p1[v] * p2;</div>
-<div class="line"><a id="l01757" name="l01757"></a><span class="lineno"> 1757</span>  }</div>
-<div class="line"><a id="l01758" name="l01758"></a><span class="lineno"> 1758</span>  out[2] = cumulative_sum(out[1]);</div>
-<div class="line"><a id="l01759" name="l01759"></a><span class="lineno"> 1759</span>  <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l01760" name="l01760"></a><span class="lineno"> 1760</span>}</div>
+<div class="line"><a id="l01777" name="l01777"></a><span class="lineno"> 1777</span> </div>
+<div class="foldopen" id="foldopen01787" data-start="{" data-end="}">
+<div class="line"><a id="l01787" name="l01787"></a><span class="lineno"><a class="line" href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509"> 1787</a></span>array[] <span class="keywordtype">int</span> <a class="code hl_function" href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509">chronodist_paths_delays</a>(array[] <span class="keywordtype">int</span> gused, array[,] <span class="keywordtype">int</span> active,</div>
+<div class="line"><a id="l01788" name="l01788"></a><span class="lineno"> 1788</span>                                    array[,] <span class="keywordtype">int</span> pdelay, <span class="keywordtype">int</span> K) {</div>
+<div class="line"><a id="l01789" name="l01789"></a><span class="lineno"> 1789</span>  array[K] <span class="keywordtype">int</span> out = rep_array(0, K);</div>
+<div class="line"><a id="l01790" name="l01790"></a><span class="lineno"> 1790</span>  <span class="keywordflow">for</span> (h in 1:size(gused)) {</div>
+<div class="line"><a id="l01791" name="l01791"></a><span class="lineno"> 1791</span>    <span class="keywordflow">if</span> (gused[h]) {</div>
+<div class="line"><a id="l01792" name="l01792"></a><span class="lineno"> 1792</span>      <span class="keywordflow">for</span> (e in 1:size(active[h])) {</div>
+<div class="line"><a id="l01793" name="l01793"></a><span class="lineno"> 1793</span>        <span class="keywordflow">if</span> (active[h, e] &amp;&amp; pdelay[h, e] &gt; 0) {</div>
+<div class="line"><a id="l01794" name="l01794"></a><span class="lineno"> 1794</span>          out[pdelay[h, e]] = 1;</div>
+<div class="line"><a id="l01795" name="l01795"></a><span class="lineno"> 1795</span>        }</div>
+<div class="line"><a id="l01796" name="l01796"></a><span class="lineno"> 1796</span>      }</div>
+<div class="line"><a id="l01797" name="l01797"></a><span class="lineno"> 1797</span>    }</div>
+<div class="line"><a id="l01798" name="l01798"></a><span class="lineno"> 1798</span>  }</div>
+<div class="line"><a id="l01799" name="l01799"></a><span class="lineno"> 1799</span>  <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l01800" name="l01800"></a><span class="lineno"> 1800</span>}</div>
+</div>
+<div class="line"><a id="l01801" name="l01801"></a><span class="lineno"> 1801</span> </div>
+<div class="foldopen" id="foldopen01820" data-start="{" data-end="}">
+<div class="line"><a id="l01820" name="l01820"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga3518a561830c28c246dba52cf36ed686"> 1820</a></span>array[] vector <a class="code hl_function" href="group__chronodist.html#ga3518a561830c28c246dba52cf36ed686">chronodist_tables</a>(array[] vector pmf, array[] vector cdf,</div>
+<div class="line"><a id="l01821" name="l01821"></a><span class="lineno"> 1821</span>                                 array[] vector conv, array[] vector cconv,</div>
+<div class="line"><a id="l01822" name="l01822"></a><span class="lineno"> 1822</span>                                 array[,] <span class="keywordtype">int</span> lags, array[,] <span class="keywordtype">int</span> tails,</div>
+<div class="line"><a id="l01823" name="l01823"></a><span class="lineno"> 1823</span>                                 real rho, <span class="keywordtype">int</span> D, array[] <span class="keywordtype">int</span> used,</div>
+<div class="line"><a id="l01824" name="l01824"></a><span class="lineno"> 1824</span>                                 array[,] <span class="keywordtype">int</span> pairs) {</div>
+<div class="line"><a id="l01825" name="l01825"></a><span class="lineno"> 1825</span>  <span class="keywordtype">int</span> K = size(pmf);</div>
+<div class="line"><a id="l01826" name="l01826"></a><span class="lineno"> 1826</span>  <span class="keywordtype">int</span> P = size(conv);</div>
+<div class="line"><a id="l01827" name="l01827"></a><span class="lineno"> 1827</span>  <span class="keywordtype">int</span> NL = size(lags);</div>
+<div class="line"><a id="l01828" name="l01828"></a><span class="lineno"> 1828</span>  <span class="keywordtype">int</span> NR = size(tails);</div>
+<div class="line"><a id="l01829" name="l01829"></a><span class="lineno"> 1829</span>  <span class="keywordtype">int</span> n_out = max(4 * D - 3, 2 * K + 2 * P);</div>
+<div class="line"><a id="l01830" name="l01830"></a><span class="lineno"> 1830</span>  array[NL + NR + 1] vector[n_out] out;</div>
+<div class="line"><a id="l01831" name="l01831"></a><span class="lineno"> 1831</span>  <span class="keywordflow">for</span> (l in 1:NL) {</div>
+<div class="line"><a id="l01832" name="l01832"></a><span class="lineno"> 1832</span>    <span class="keywordflow">if</span> (!<a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(lags[l, 1], used, pairs)</div>
+<div class="line"><a id="l01833" name="l01833"></a><span class="lineno"> 1833</span>        || !<a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(lags[l, 2], used, pairs)) {</div>
+<div class="line"><a id="l01834" name="l01834"></a><span class="lineno"> 1834</span>      out[l] = rep_vector(0, n_out);</div>
+<div class="line"><a id="l01835" name="l01835"></a><span class="lineno"> 1835</span>      <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l01836" name="l01836"></a><span class="lineno"> 1836</span>    }</div>
+<div class="line"><a id="l01837" name="l01837"></a><span class="lineno"> 1837</span>    out[l] = <a class="code hl_function" href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf">chronodist_lag_table</a>(</div>
+<div class="line"><a id="l01838" name="l01838"></a><span class="lineno"> 1838</span>      <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(lags[l, 1], pmf, cdf, conv, cconv),</div>
+<div class="line"><a id="l01839" name="l01839"></a><span class="lineno"> 1839</span>      <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(lags[l, 2], pmf, cdf, conv, cconv),</div>
+<div class="line"><a id="l01840" name="l01840"></a><span class="lineno"> 1840</span>      !<a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(lags[l, 2], K, P), rho, n_out</div>
+<div class="line"><a id="l01841" name="l01841"></a><span class="lineno"> 1841</span>    );</div>
+<div class="line"><a id="l01842" name="l01842"></a><span class="lineno"> 1842</span>  }</div>
+<div class="line"><a id="l01843" name="l01843"></a><span class="lineno"> 1843</span>  <span class="keywordflow">for</span> (q in 1:NR) {</div>
+<div class="line"><a id="l01844" name="l01844"></a><span class="lineno"> 1844</span>    <span class="keywordflow">if</span> (!<a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(tails[q, 1], used, pairs)</div>
+<div class="line"><a id="l01845" name="l01845"></a><span class="lineno"> 1845</span>        || !<a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(tails[q, 2], used, pairs)) {</div>
+<div class="line"><a id="l01846" name="l01846"></a><span class="lineno"> 1846</span>      out[NL + q] = rep_vector(0, n_out);</div>
+<div class="line"><a id="l01847" name="l01847"></a><span class="lineno"> 1847</span>      <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l01848" name="l01848"></a><span class="lineno"> 1848</span>    }</div>
+<div class="line"><a id="l01849" name="l01849"></a><span class="lineno"> 1849</span>    vector[<a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(tails[q, 1], K, D)] g1 = <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(</div>
+<div class="line"><a id="l01850" name="l01850"></a><span class="lineno"> 1850</span>      tails[q, 1], pmf, cdf, conv, cconv</div>
+<div class="line"><a id="l01851" name="l01851"></a><span class="lineno"> 1851</span>    );</div>
+<div class="line"><a id="l01852" name="l01852"></a><span class="lineno"> 1852</span>    <span class="keywordflow">if</span> (tails[q, 2] &gt; 0) {</div>
+<div class="line"><a id="l01853" name="l01853"></a><span class="lineno"> 1853</span>      out[NL + q] = <a class="code hl_function" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c">chronodist_tail_table</a>(</div>
+<div class="line"><a id="l01854" name="l01854"></a><span class="lineno"> 1854</span>        g1, <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(tails[q, 2], pmf, cdf, conv, cconv), 1, rho,</div>
+<div class="line"><a id="l01855" name="l01855"></a><span class="lineno"> 1855</span>        n_out</div>
+<div class="line"><a id="l01856" name="l01856"></a><span class="lineno"> 1856</span>      );</div>
+<div class="line"><a id="l01857" name="l01857"></a><span class="lineno"> 1857</span>    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l01858" name="l01858"></a><span class="lineno"> 1858</span>      out[NL + q] = <a class="code hl_function" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c">chronodist_tail_table</a>(g1, g1, 0, rho, n_out);</div>
+<div class="line"><a id="l01859" name="l01859"></a><span class="lineno"> 1859</span>    }</div>
+<div class="line"><a id="l01860" name="l01860"></a><span class="lineno"> 1860</span>  }</div>
+<div class="line"><a id="l01861" name="l01861"></a><span class="lineno"> 1861</span>  out[NL + NR + 1] = rep_vector(0, n_out);</div>
+<div class="line"><a id="l01862" name="l01862"></a><span class="lineno"> 1862</span>  <span class="keywordflow">for</span> (b in 1:(2 * K + 2 * P)) {</div>
+<div class="line"><a id="l01863" name="l01863"></a><span class="lineno"> 1863</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a>(b, K, P) &amp;&amp; <a class="code hl_function" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a>(b, used, pairs)) {</div>
+<div class="line"><a id="l01864" name="l01864"></a><span class="lineno"> 1864</span>      vector[<a class="code hl_function" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a>(b, K, D)] f = <a class="code hl_function" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a>(</div>
+<div class="line"><a id="l01865" name="l01865"></a><span class="lineno"> 1865</span>        b, pmf, cdf, conv, cconv</div>
+<div class="line"><a id="l01866" name="l01866"></a><span class="lineno"> 1866</span>      );</div>
+<div class="line"><a id="l01867" name="l01867"></a><span class="lineno"> 1867</span>      <span class="keywordtype">int</span> n = num_elements(f);</div>
+<div class="line"><a id="l01868" name="l01868"></a><span class="lineno"> 1868</span>      out[NL + NR + 1, b] = dot_product(</div>
+<div class="line"><a id="l01869" name="l01869"></a><span class="lineno"> 1869</span>        f, exp(-rho * linspaced_vector(n, 0, n - 1))</div>
+<div class="line"><a id="l01870" name="l01870"></a><span class="lineno"> 1870</span>      );</div>
+<div class="line"><a id="l01871" name="l01871"></a><span class="lineno"> 1871</span>    }</div>
+<div class="line"><a id="l01872" name="l01872"></a><span class="lineno"> 1872</span>  }</div>
+<div class="line"><a id="l01873" name="l01873"></a><span class="lineno"> 1873</span>  <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l01874" name="l01874"></a><span class="lineno"> 1874</span>}</div>
+</div>
+<div class="line"><a id="l01875" name="l01875"></a><span class="lineno"> 1875</span> </div>
+<div class="foldopen" id="foldopen01884" data-start="{" data-end="}">
+<div class="line"><a id="l01884" name="l01884"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f"> 1884</a></span>array[] vector <a class="code hl_function" href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f">chronodist_pair_pmf</a>(vector p1, vector p2) {</div>
+<div class="line"><a id="l01885" name="l01885"></a><span class="lineno"> 1885</span>  <span class="keywordtype">int</span> D = num_elements(p1);</div>
+<div class="line"><a id="l01886" name="l01886"></a><span class="lineno"> 1886</span>  array[2] vector[2 * D - 1] out;</div>
+<div class="line"><a id="l01887" name="l01887"></a><span class="lineno"> 1887</span>  out[1] = rep_vector(0, 2 * D - 1);</div>
+<div class="line"><a id="l01888" name="l01888"></a><span class="lineno"> 1888</span>  <span class="keywordflow">for</span> (v in 1:D) {</div>
+<div class="line"><a id="l01889" name="l01889"></a><span class="lineno"> 1889</span>    out[1][v:(v + D - 1)] += p1[v] * p2;</div>
+<div class="line"><a id="l01890" name="l01890"></a><span class="lineno"> 1890</span>  }</div>
+<div class="line"><a id="l01891" name="l01891"></a><span class="lineno"> 1891</span>  out[2] = cumulative_sum(out[1]);</div>
+<div class="line"><a id="l01892" name="l01892"></a><span class="lineno"> 1892</span>  <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l01893" name="l01893"></a><span class="lineno"> 1893</span>}</div>
 </div>
 <div class="ttc" id="agroup__chronodist_html_ga0169ec50e1a83c555decc55f67acb724"><div class="ttname"><a href="group__chronodist.html#ga0169ec50e1a83c555decc55f67acb724">chronodist_ll</a></div><div class="ttdeci">real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win, array[] vector pmf, array[] vector cdf, real perror, vector pmiss, real pgrowth, int growth, vector lq, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, int D, real log_nerr, int entry)</div><div class="ttdef"><b>Definition</b> <a href="#l00702">chronodist_functions.stan:702</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga087eb27ecfd15de38c9286619060a518"><div class="ttname"><a href="group__chronodist.html#ga087eb27ecfd15de38c9286619060a518">chronodist_root_lw</a></div><div class="ttdeci">vector chronodist_root_lw(int win, real pgrowth, int growth, vector lq)</div><div class="ttdef"><b>Definition</b> <a href="#l00173">chronodist_functions.stan:173</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga09cbc9fd1c8932405fbd6ff6669f1e73"><div class="ttname"><a href="group__chronodist.html#ga09cbc9fd1c8932405fbd6ff6669f1e73">chronodist_free_window</a></div><div class="ttdeci">real chronodist_free_window(int g, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[] int dates, array[,] int cfcol, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, int lo, int tc, int min_obs, int max_obs, int tlim, int reach, int real_time, int tref, int win, real pgrowth, int growth, real lnorm, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01458">chronodist_functions.stan:1458</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga0b8303a57eed9cce44ef0772226accfe"><div class="ttname"><a href="group__chronodist.html#ga0b8303a57eed9cce44ef0772226accfe">chronodist_dcdf</a></div><div class="ttdeci">real chronodist_dcdf(vector cdf, int x, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l00049">chronodist_functions.stan:49</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga171b162a7c842d08acd5c5d9f65b183c"><div class="ttname"><a href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c">chronodist_tail_table</a></div><div class="ttdeci">vector chronodist_tail_table(vector g1, vector g2, int has2, real rho, int n_out)</div><div class="ttdef"><b>Definition</b> <a href="#l01173">chronodist_functions.stan:1173</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga171b162a7c842d08acd5c5d9f65b183c"><div class="ttname"><a href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c">chronodist_tail_table</a></div><div class="ttdeci">vector chronodist_tail_table(vector g1, vector g2, int has2, real rho, int n_out)</div><div class="ttdef"><b>Definition</b> <a href="#l01281">chronodist_functions.stan:1281</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga1c60c6e420760606e426ae21e3e65c3f"><div class="ttname"><a href="group__chronodist.html#ga1c60c6e420760606e426ae21e3e65c3f">chronodist_grid</a></div><div class="ttdeci">array[] int chronodist_grid(array[] int dates, array[] int obs, int depth, int D, int tobs, int real_time)</div><div class="ttdef"><b>Definition</b> <a href="#l00221">chronodist_functions.stan:221</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga1d5da9dbacd7831c0aea96b07a56f94e"><div class="ttname"><a href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a></div><div class="ttdeci">int chronodist_is_pmf(int b, int K, int P)</div><div class="ttdef"><b>Definition</b> <a href="#l01074">chronodist_functions.stan:1074</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga22cb2d6c3dd43d6da3776a5c75f24c2f"><div class="ttname"><a href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f">chronodist_pair_pmf</a></div><div class="ttdeci">array[] vector chronodist_pair_pmf(vector p1, vector p2)</div><div class="ttdef"><b>Definition</b> <a href="#l01751">chronodist_functions.stan:1751</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga22d6095f48ad9bcb2110d74e416d6e26"><div class="ttname"><a href="group__chronodist.html#ga22d6095f48ad9bcb2110d74e416d6e26">chronodist_free_table</a></div><div class="ttdeci">real chronodist_free_table(int g, int n_kids, array[,] int kids, array[,] int below, array[,] int cfcol, array[,,] int basis, array[,,] int term_offset, int ri, matrix cf, real m1, real m2, int real_time, int lo, int tc, int tref, real rho, int growth, real lnorm, array[] vector tab, array[,] int lagid, array[,] int tailid, int K, int P, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01376">chronodist_functions.stan:1376</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga1d5da9dbacd7831c0aea96b07a56f94e"><div class="ttname"><a href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e">chronodist_is_pmf</a></div><div class="ttdeci">int chronodist_is_pmf(int b, int K, int P)</div><div class="ttdef"><b>Definition</b> <a href="#l01182">chronodist_functions.stan:1182</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga22cb2d6c3dd43d6da3776a5c75f24c2f"><div class="ttname"><a href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f">chronodist_pair_pmf</a></div><div class="ttdeci">array[] vector chronodist_pair_pmf(vector p1, vector p2)</div><div class="ttdef"><b>Definition</b> <a href="#l01884">chronodist_functions.stan:1884</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga22d6095f48ad9bcb2110d74e416d6e26"><div class="ttname"><a href="group__chronodist.html#ga22d6095f48ad9bcb2110d74e416d6e26">chronodist_free_table</a></div><div class="ttdeci">real chronodist_free_table(int g, int n_kids, array[,] int kids, array[,] int below, array[,] int cfcol, array[,,] int basis, array[,,] int term_offset, int ri, matrix cf, real m1, real m2, int real_time, int lo, int tc, int tref, real rho, int growth, real lnorm, array[] vector tab, array[,] int lagid, array[,] int tailid, int K, int P, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01484">chronodist_functions.stan:1484</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga263f1dd59d95ddc7d933e15b282be0e4"><div class="ttname"><a href="group__chronodist.html#ga263f1dd59d95ddc7d933e15b282be0e4">chronodist_recorded</a></div><div class="ttdeci">array[] int chronodist_recorded(array[] int dates, array[] int active)</div><div class="ttdef"><b>Definition</b> <a href="#l00196">chronodist_functions.stan:196</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga27e97ce66e07cbcef33e1f206d40dfbe"><div class="ttname"><a href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe">chronodist_leaf_fill</a></div><div class="ttdeci">vector chronodist_leaf_fill(vector msg, int from, int to, int lo, int date, vector pmf, vector cdf, int D, int tlim, real perror, real log_kept, real log_err)</div><div class="ttdef"><b>Definition</b> <a href="#l00302">chronodist_functions.stan:302</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga2d1175f67a48e1843f37a6d7ce96d9a2"><div class="ttname"><a href="group__chronodist.html#ga2d1175f67a48e1843f37a6d7ce96d9a2">chronodist_root_wsum</a></div><div class="ttdeci">real chronodist_root_wsum(int a, int b, int tref, int win, real pgrowth, int growth, real lnorm, vector cw)</div><div class="ttdef"><b>Definition</b> <a href="#l01150">chronodist_functions.stan:1150</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga2eeb120f7388fe32e4d3d081644a3f88"><div class="ttname"><a href="group__chronodist.html#ga2eeb120f7388fe32e4d3d081644a3f88">chronodist_win_start</a></div><div class="ttdeci">int chronodist_win_start(int tref, int win, int growth)</div><div class="ttdef"><b>Definition</b> <a href="#l00631">chronodist_functions.stan:631</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga33df5ee86abbb4588539fe4e9d3a71cc"><div class="ttname"><a href="group__chronodist.html#ga33df5ee86abbb4588539fe4e9d3a71cc">chronodist_root_wsum</a></div><div class="ttdeci">real chronodist_root_wsum(int a, int b, int tref, int win, real pgrowth, int growth, real lnorm)</div><div class="ttdef"><b>Definition</b> <a href="#l01049">chronodist_functions.stan:1049</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga343ee4e78469280f6396803ccd1f60b2"><div class="ttname"><a href="group__chronodist.html#ga343ee4e78469280f6396803ccd1f60b2">chronodist_closed_ll</a></div><div class="ttdeci">real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref, int win, array[,] int cfcol, array[,] int root, array[,,] int basis, array[,,] int term_offset, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[] vector tab, real rho, int growth, real lnorm, int real_time, array[,] int order, array[] int depth, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[,] int lagid, array[,] int tailid, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01557">chronodist_functions.stan:1557</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga3518a561830c28c246dba52cf36ed686"><div class="ttname"><a href="group__chronodist.html#ga3518a561830c28c246dba52cf36ed686">chronodist_tables</a></div><div class="ttdeci">array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[,] int lags, array[,] int tails, real rho, int D, array[] int used, array[,] int pairs)</div><div class="ttdef"><b>Definition</b> <a href="#l01687">chronodist_functions.stan:1687</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga327cc9f374caf1f489f6fb53f655eb0d"><div class="ttname"><a href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d">chronodist_rev_seg</a></div><div class="ttdeci">vector chronodist_rev_seg(vector f, int i0, int n, real lo, real hi, int len)</div><div class="ttdef"><b>Definition</b> <a href="#l01011">chronodist_functions.stan:1011</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga3518a561830c28c246dba52cf36ed686"><div class="ttname"><a href="group__chronodist.html#ga3518a561830c28c246dba52cf36ed686">chronodist_tables</a></div><div class="ttdeci">array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[,] int lags, array[,] int tails, real rho, int D, array[] int used, array[,] int pairs)</div><div class="ttdef"><b>Definition</b> <a href="#l01820">chronodist_functions.stan:1820</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga412e6f3a81ce4ed982af08e8bab4940f"><div class="ttname"><a href="group__chronodist.html#ga412e6f3a81ce4ed982af08e8bab4940f">chronodist_convolve</a></div><div class="ttdeci">vector chronodist_convolve(vector b, vector pmf)</div><div class="ttdef"><b>Definition</b> <a href="#l00579">chronodist_functions.stan:579</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga47243b23adeede3c50bd3b1cfeee621f"><div class="ttname"><a href="group__chronodist.html#ga47243b23adeede3c50bd3b1cfeee621f">chronodist_none_recorded</a></div><div class="ttdeci">real chronodist_none_recorded(array[] vector pmf, array[] int parent, array[] int pdelay, array[] int order, int entry, int depth, int win, real pgrowth, int growth, vector lq, vector pmiss, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l00477">chronodist_functions.stan:477</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga4a198f74d57c801eeb447ab1dd98473c"><div class="ttname"><a href="group__chronodist.html#ga4a198f74d57c801eeb447ab1dd98473c">chronodist_path_at</a></div><div class="ttdeci">real chronodist_path_at(int s, int h, int x, array[] int dates, array[,] int cfcol, int ri, matrix cf, vector pmf_h, vector cdf_h, vector conv, vector cconv, real m_pin, int D, int tlim)</div><div class="ttdef"><b>Definition</b> <a href="#l00883">chronodist_functions.stan:883</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga502927c18b56edd3ef883673bc7a07a4"><div class="ttname"><a href="group__chronodist.html#ga502927c18b56edd3ef883673bc7a07a4">chronodist_closed_days</a></div><div class="ttdeci">array[,] int chronodist_closed_days(int lo, int tc, int min_obs, int max_obs, int tlim, int reach, int real_time)</div><div class="ttdef"><b>Definition</b> <a href="#l01012">chronodist_functions.stan:1012</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga5fc5214a436e8fa5be38cc477e0f1ad7"><div class="ttname"><a href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a></div><div class="ttdeci">int chronodist_basis_used(int b, array[] int used, array[,] int pairs)</div><div class="ttdef"><b>Definition</b> <a href="#l01632">chronodist_functions.stan:1632</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga502927c18b56edd3ef883673bc7a07a4"><div class="ttname"><a href="group__chronodist.html#ga502927c18b56edd3ef883673bc7a07a4">chronodist_closed_days</a></div><div class="ttdeci">array[,] int chronodist_closed_days(int lo, int tc, int min_obs, int max_obs, int tlim, int reach, int real_time)</div><div class="ttdef"><b>Definition</b> <a href="#l01110">chronodist_functions.stan:1110</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga5fc5214a436e8fa5be38cc477e0f1ad7"><div class="ttname"><a href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7">chronodist_basis_used</a></div><div class="ttdeci">int chronodist_basis_used(int b, array[] int used, array[,] int pairs)</div><div class="ttdef"><b>Definition</b> <a href="#l01765">chronodist_functions.stan:1765</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga600393e0152581ffecccff19fec9d9da"><div class="ttname"><a href="group__chronodist.html#ga600393e0152581ffecccff19fec9d9da">chronodist_leaf_msg</a></div><div class="ttdeci">vector chronodist_leaf_msg(int n, int lo, int date, int obs, vector pmf, vector cdf, int D, int tlim, real perror, real pmiss, int real_time, real log_kept, real log_err)</div><div class="ttdef"><b>Definition</b> <a href="#l00335">chronodist_functions.stan:335</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga614263f0c1a84d043efa96d33e1b0208"><div class="ttname"><a href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a></div><div class="ttdeci">real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc, int tref, real rho, int growth, real lnorm, array[] vector tab, array[,] int lagid, array[,] int tailid, int K, int P, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01219">chronodist_functions.stan:1219</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga614263f0c1a84d043efa96d33e1b0208"><div class="ttname"><a href="group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208">chronodist_term_sum</a></div><div class="ttdeci">real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc, int tref, real rho, int growth, real lnorm, array[] vector tab, array[,] int lagid, array[,] int tailid, int K, int P, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01327">chronodist_functions.stan:1327</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga6206e51f747b579cb0a620d773ee64ab"><div class="ttname"><a href="group__chronodist.html#ga6206e51f747b579cb0a620d773ee64ab">chronodist_entry_lnorm</a></div><div class="ttdeci">real chronodist_entry_lnorm(array[] vector pmf, array[] int parent, array[] int pdelay, int entry, int depth, int win, real pgrowth, int growth, vector lq, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l00413">chronodist_functions.stan:413</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga6416e0cfd5c0a24b6657f3e08e06012a"><div class="ttname"><a href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a">chronodist_root_msg</a></div><div class="ttdeci">real chronodist_root_msg(int s, int g, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[] int dates, array[,] int cfcol, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, int D, int tlim)</div><div class="ttdef"><b>Definition</b> <a href="#l00963">chronodist_functions.stan:963</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga76ae1c671e95ad1c5ec5c0d6239cee2e"><div class="ttname"><a href="group__chronodist.html#ga76ae1c671e95ad1c5ec5c0d6239cee2e">chronodist_root_prior</a></div><div class="ttdeci">vector chronodist_root_prior(int n, int lo, int tref, int win, real pgrowth, int growth, vector lq)</div><div class="ttdef"><b>Definition</b> <a href="#l00652">chronodist_functions.stan:652</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga81192c32ad85f332ed384eac0c816a4b"><div class="ttname"><a href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a></div><div class="ttdeci">vector chronodist_basis(int b, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv)</div><div class="ttdef"><b>Definition</b> <a href="#l01100">chronodist_functions.stan:1100</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga81192c32ad85f332ed384eac0c816a4b"><div class="ttname"><a href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b">chronodist_basis</a></div><div class="ttdeci">vector chronodist_basis(int b, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv)</div><div class="ttdef"><b>Definition</b> <a href="#l01208">chronodist_functions.stan:1208</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga8357d364f9097377d15f1f331729309b"><div class="ttname"><a href="group__chronodist.html#ga8357d364f9097377d15f1f331729309b">chronodist_cf_kinds</a></div><div class="ttdeci">matrix chronodist_cf_kinds(real perror, vector pmiss, int real_time, real log_nerr, int entry)</div><div class="ttdef"><b>Definition</b> <a href="#l00795">chronodist_functions.stan:795</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga87a180961193cbb3f7e3e54a50afc00f"><div class="ttname"><a href="group__chronodist.html#ga87a180961193cbb3f7e3e54a50afc00f">chronodist_leaf_at</a></div><div class="ttdeci">real chronodist_leaf_at(int u, int x, array[] int dates, array[,] int cfcol, int ri, matrix cf, vector pmf, vector cdf, int D, int tlim)</div><div class="ttdef"><b>Definition</b> <a href="#l00834">chronodist_functions.stan:834</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga89c7cc8c5d3b933cf7a872ae71d0acfd"><div class="ttname"><a href="group__chronodist.html#ga89c7cc8c5d3b933cf7a872ae71d0acfd">chronodist_log_cdf_diff</a></div><div class="ttdeci">real chronodist_log_cdf_diff(real log_hi, real log_lo)</div><div class="ttdef"><b>Definition</b> <a href="#l00088">chronodist_functions.stan:88</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga8af2d5b6be9f9ca99044e7d707ae8e6c"><div class="ttname"><a href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a></div><div class="ttdeci">int chronodist_basis_len(int b, int K, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01087">chronodist_functions.stan:1087</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga8af2d5b6be9f9ca99044e7d707ae8e6c"><div class="ttname"><a href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c">chronodist_basis_len</a></div><div class="ttdeci">int chronodist_basis_len(int b, int K, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01195">chronodist_functions.stan:1195</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gaa1e7cf28550257e8d30f16a71f49f815"><div class="ttname"><a href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815">chronodist_root_msg_vec</a></div><div class="ttdeci">vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[] int dates, array[,] int cfcol, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, int D, int tlim)</div><div class="ttdef"><b>Definition</b> <a href="#l01043">chronodist_functions.stan:1043</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gaa807ffd4e8c42ab639a718c8094b2525"><div class="ttname"><a href="group__chronodist.html#gaa807ffd4e8c42ab639a718c8094b2525">chronodist_dpmf</a></div><div class="ttdeci">real chronodist_dpmf(vector pmf, int x, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l00068">chronodist_functions.stan:68</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_gab13c814a639d75bdd92be340b45a3adf"><div class="ttname"><a href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf">chronodist_lag_table</a></div><div class="ttdeci">vector chronodist_lag_table(vector phi, vector psi, int psi_cdf, real rho, int n_out)</div><div class="ttdef"><b>Definition</b> <a href="#l01133">chronodist_functions.stan:1133</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gaaf880d5ad75d2f4f1d5d5ecbbb851b78"><div class="ttname"><a href="group__chronodist.html#gaaf880d5ad75d2f4f1d5d5ecbbb851b78">chronodist_closed_ll</a></div><div class="ttdeci">real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref, int win, array[,] int cfcol, array[,] int root, array[,,] int basis, array[,,] int term_offset, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[] vector tab, real rho, int growth, real lnorm, vector wq, vector cw, int real_time, array[,] int order, array[] int depth, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[,] int lagid, array[,] int tailid, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01682">chronodist_functions.stan:1682</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gab13c814a639d75bdd92be340b45a3adf"><div class="ttname"><a href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf">chronodist_lag_table</a></div><div class="ttdeci">vector chronodist_lag_table(vector phi, vector psi, int psi_cdf, real rho, int n_out)</div><div class="ttdef"><b>Definition</b> <a href="#l01241">chronodist_functions.stan:1241</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gab745df463e50deaf1d4352597d0f0e45"><div class="ttname"><a href="group__chronodist.html#gab745df463e50deaf1d4352597d0f0e45">chronodist_cond_lnorm</a></div><div class="ttdeci">real chronodist_cond_lnorm(array[] vector pmf, array[] int parent, array[] int pdelay, array[] int order, int entry, int depth, int win, real pgrowth, int growth, vector lq, vector pmiss, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l00543">chronodist_functions.stan:543</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gac416f0b0d2454a7962b093d0f4ec6ec3"><div class="ttname"><a href="group__chronodist.html#gac416f0b0d2454a7962b093d0f4ec6ec3">chronodist_evidence</a></div><div class="ttdeci">vector chronodist_evidence(int n, int lo, int date, int obs, real log_kept, real log_err, real log_ok, real log_miss)</div><div class="ttdef"><b>Definition</b> <a href="#l00275">chronodist_functions.stan:275</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gac858e7a4adc75f0dce85b482f0bd9cb5"><div class="ttname"><a href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5">chronodist_m_pin</a></div><div class="ttdeci">real chronodist_m_pin(int e, int g, array[,] int below, array[,] int pdelay, array[] int dates, array[,] int cfcol, int ri, matrix cf, array[] vector pmf, array[] vector cdf, int D, int tlim)</div><div class="ttdef"><b>Definition</b> <a href="#l00928">chronodist_functions.stan:928</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_gacee1a23184a6b57dc2179106b1b22353"><div class="ttname"><a href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a></div><div class="ttdeci">real chronodist_kid_coef(int j, int e, int x, array[,] int cfcol, int ri, matrix cf, real m_pin, int real_time)</div><div class="ttdef"><b>Definition</b> <a href="#l01317">chronodist_functions.stan:1317</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gacde30e522dd008699ceb0300916dc92f"><div class="ttname"><a href="group__chronodist.html#gacde30e522dd008699ceb0300916dc92f">chronodist_free_window</a></div><div class="ttdeci">real chronodist_free_window(int g, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[] int dates, array[,] int cfcol, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, int lo, int tc, int min_obs, int max_obs, int tlim, int reach, int real_time, int tref, int win, real pgrowth, int growth, real lnorm, vector wq, vector cw, int D)</div><div class="ttdef"><b>Definition</b> <a href="#l01569">chronodist_functions.stan:1569</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gacee1a23184a6b57dc2179106b1b22353"><div class="ttname"><a href="group__chronodist.html#gacee1a23184a6b57dc2179106b1b22353">chronodist_kid_coef</a></div><div class="ttdeci">real chronodist_kid_coef(int j, int e, int x, array[,] int cfcol, int ri, matrix cf, real m_pin, int real_time)</div><div class="ttdef"><b>Definition</b> <a href="#l01425">chronodist_functions.stan:1425</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gad68db3176be0a2e26c208cbe5bd47e71"><div class="ttname"><a href="group__chronodist.html#gad68db3176be0a2e26c208cbe5bd47e71">chronodist_delay_pmf</a></div><div class="ttdeci">vector chronodist_delay_pmf(data int D, data int dist_id, array[] real params, data int primary_id, array[] real primary_params)</div><div class="ttdef"><b>Definition</b> <a href="#l00112">chronodist_functions.stan:112</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gad6c6a9aa6d39721297f4c5c80206c902"><div class="ttname"><a href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902">chronodist_root_lnorm</a></div><div class="ttdeci">real chronodist_root_lnorm(real r, int win)</div><div class="ttdef"><b>Definition</b> <a href="#l00142">chronodist_functions.stan:142</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gadc7dbe4a2fec38a49fcb161aebcb383d"><div class="ttname"><a href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d">chronodist_inner_msg</a></div><div class="ttdeci">vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D, int sub_obs)</div><div class="ttdef"><b>Definition</b> <a href="#l00605">chronodist_functions.stan:605</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_gae80fdf54055e70d3f2f1dc37c57c9509"><div class="ttname"><a href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509">chronodist_paths_delays</a></div><div class="ttdeci">array[] int chronodist_paths_delays(array[] int gused, array[,] int active, array[,] int pdelay, int K)</div><div class="ttdef"><b>Definition</b> <a href="#l01654">chronodist_functions.stan:1654</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gae80fdf54055e70d3f2f1dc37c57c9509"><div class="ttname"><a href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509">chronodist_paths_delays</a></div><div class="ttdeci">array[] int chronodist_paths_delays(array[] int gused, array[,] int active, array[,] int pdelay, int K)</div><div class="ttdef"><b>Definition</b> <a href="#l01787">chronodist_functions.stan:1787</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gae8fe5a21f59722b90f3f3f4cfaa19f95"><div class="ttname"><a href="group__chronodist.html#gae8fe5a21f59722b90f3f3f4cfaa19f95">chronodist_entry_leaf_msg</a></div><div class="ttdeci">vector chronodist_entry_leaf_msg(int n, int lo, vector cdf, int D, int tlim, real pmiss)</div><div class="ttdef"><b>Definition</b> <a href="#l00380">chronodist_functions.stan:380</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gaf226515c6e7ad2fcb7c9fccf76405ece"><div class="ttname"><a href="group__chronodist.html#gaf226515c6e7ad2fcb7c9fccf76405ece">chronodist_subtrees</a></div><div class="ttdeci">array[,] int chronodist_subtrees(array[] int obs, array[] int parent, array[] int order)</div><div class="ttdef"><b>Definition</b> <a href="#l00245">chronodist_functions.stan:245</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
