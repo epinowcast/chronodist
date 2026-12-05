@@ -55,9 +55,10 @@ line list
 
 Plots of the delays, probabilities and corrected dates
 
+- [`plot(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
+  [`autoplot(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
+  : Plot posterior delay draws
 - [`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
   : Plot corrected dates against recorded dates
-- [`plot_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_delays.md)
-  : Plot the posterior delay distributions
 - [`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
   : Plot the error and missingness probabilities

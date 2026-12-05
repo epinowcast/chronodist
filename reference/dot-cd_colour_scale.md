@@ -1,6 +1,6 @@
-# Colour and fill scale, as in `epidist`
+# Colour and fill scale, from `epidist`
 
-Colour and fill scale, as in `epidist`
+Colour and fill scale, from `epidist`
 
 ## Usage
 

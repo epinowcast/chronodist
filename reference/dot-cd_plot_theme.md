@@ -1,6 +1,6 @@
-# Plot theme, as in `epidist`
+# Plot theme, from `epidist`
 
-Plot theme, as in `epidist`
+Plot theme, from `epidist`
 
 ## Usage
 

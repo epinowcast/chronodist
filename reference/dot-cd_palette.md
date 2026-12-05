@@ -1,6 +1,6 @@
-# Colour palette, as in `epidist`
+# Colour palette, from `epidist`
 
-Colour palette, as in `epidist`
+Colour palette, from `epidist`
 
 ## Usage
 

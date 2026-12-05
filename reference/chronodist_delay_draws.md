@@ -41,7 +41,10 @@ A data frame with columns `.row` (the row of `newdata`), `.chain`,
 `.iteration`, `.draw`, `delay`, `from`, `to`, `pathway`, `family`, the
 delay's distributional parameters in the family's own names (for example
 `mu` and `sigma`), `mean`, `sd` and any quantiles. Parameters a delay's
-family does not have are `NA`.
+family does not have are `NA`. It has the `chronodist_delay_draws`
+class, which gives it
+[plot()](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
+and `autoplot()` methods.
 
 ## Details
 
@@ -87,11 +90,11 @@ head(draws)
 #> 5    1      1         78    78 onset to report onset report     all lognormal
 #> 6    1      1         84    84 onset to report onset report     all lognormal
 #>          mu     sigma     mean       sd
-#> 1 1.1790828 0.7496747 4.306342 3.739826
-#> 2 0.9592566 0.7394426 3.430288 2.926165
-#> 3 1.2760786 0.7524052 4.754708 4.148897
-#> 4 1.0190131 0.6752987 3.479982 2.645233
-#> 5 0.9468240 0.6794417 3.246717 2.486815
-#> 6 0.8088843 0.7927412 3.074381 2.875296
+#> 1 1.0000283 0.5667875 3.192015 1.964704
+#> 2 1.0670798 0.6342962 3.554611 2.501666
+#> 3 1.1010098 0.6865838 3.806494 2.953975
+#> 4 1.0716297 0.6575416 3.624840 2.665900
+#> 5 0.9622723 0.6225209 3.177321 2.185989
+#> 6 0.9675715 0.5939074 3.139095 2.041476
 # }
 ```

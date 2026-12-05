@@ -2,13 +2,12 @@
 
 Uses
 [`epidist::add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html),
-which records the family. An exponential delay becomes a gamma with
-shape one, which `epidist` has a closed form for.
+which records the family.
 
 ## Usage
 
 ``` r
-.cd_as_delay_draws(d)
+.cd_as_delay_draws(d, by = NULL)
 ```
 
 ## Arguments
@@ -16,6 +15,10 @@ shape one, which `epidist` has a closed form for.
 - d:
 
   Draws of one delay.
+
+- by:
+
+  Columns to keep for colouring, or `NULL`.
 
 ## Value
 
