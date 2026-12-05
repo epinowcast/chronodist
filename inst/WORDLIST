@@ -4,6 +4,7 @@ CMD
 Charniga
 CmdStan
 Codecov
+Colour
 Garske
 Generalised
 Heterogeneities
@@ -17,6 +18,7 @@ Quickstart
 README
 Rebecca
 Summarise
+Summarises
 al
 allcontributors
 analysed
@@ -26,6 +28,9 @@ brms’
 cdf
 chronofix
 chronofix’
+colour
+coloured
+colours
 convolved
 convolves
 discretised
@@ -40,10 +45,10 @@ ev
 factorises
 frac
 generalised
+grey
 hD
 hospitalisation
 hospitalised
-initialisation
 le
 lfloor
 licence
@@ -71,5 +76,7 @@ sd
 seabbs
 summarise
 summarised
+summarises
+th
 toolchain
 untruncated
