@@ -47,7 +47,8 @@ test_that("as_epidist_chronodist_model() checks its inputs", {
   )
   expect_error(
     as_epidist_chronodist_model(
-      ll, delays, obs_time = as.Date("2025-01-06"), primary = "uniform"
+      ll, delays,
+      obs_time = as.Date("2025-01-06"), primary = "uniform"
     ),
     "on or before"
   )
@@ -60,11 +61,13 @@ test_that("as_epidist_chronodist_model() checks its inputs", {
     death = as.Date("2025-01-09"), grp = "a", stringsAsFactors = FALSE
   )
   expect_error(as_epidist_chronodist_model(
-    ll2, grouped, primary = "uniform"
+    ll2, grouped,
+    primary = "uniform"
   ), "pathway")
   expect_error(
     as_epidist_chronodist_model(
-      ll2, grouped, pathway = "grp", primary = "uniform"
+      ll2, grouped,
+      pathway = "grp", primary = "uniform"
     ),
     "not in their pathway"
   )
@@ -263,7 +266,8 @@ test_that("an entry event sets the root window and is checked", {
   )
   expect_error(
     as_epidist_chronodist_model(
-      ll, delays, entry = "hosp", primary = "uniform"
+      ll, delays,
+      entry = "hosp", primary = "uniform"
     ),
     "obs_time"
   )
@@ -301,7 +305,8 @@ test_that("obs_time sets the observation model", {
   expect_identical(rt$cd_tobs, c(9L, 8L))
   expect_null(attr(rt, "type"))
   retro <- as_epidist_chronodist_model(
-    ll, delays, max_delay = 5, primary = "uniform"
+    ll, delays,
+    max_delay = 5, primary = "uniform"
   )
   expect_false(attr(retro, "real_time"))
   expect_false(any(startsWith(.cd_dpar_spec(retro)$dpars, "pmiss")))
@@ -321,7 +326,8 @@ test_that("obs_time sets the observation model", {
   expect_identical(retro$cd_tobs, far$cd_tobs)
   expect_error(
     as_epidist_chronodist_model(
-      ll, delays, type = "retrospective", primary = "uniform"
+      ll, delays,
+      type = "retrospective", primary = "uniform"
     ),
     "unused argument"
   )
@@ -356,14 +362,16 @@ test_that("obs_time can name a column of per-row extraction dates", {
   ll$extracted[1] <- as.Date("2025-01-02")
   expect_error(
     as_epidist_chronodist_model(
-      ll, delays, obs_time = "extracted", primary = "uniform"
+      ll, delays,
+      obs_time = "extracted", primary = "uniform"
     ),
     "on or before"
   )
   ll$extracted[1] <- NA
   expect_error(
     as_epidist_chronodist_model(
-      ll, delays, obs_time = "extracted", primary = "uniform"
+      ll, delays,
+      obs_time = "extracted", primary = "uniform"
     )
   )
 })
@@ -395,7 +403,8 @@ test_that("rows with no recorded date do not set the observation time", {
   )
   d <- suppressMessages(
     as_epidist_chronodist_model(
-      ll, delays, obs_time = "extracted", primary = "uniform"
+      ll, delays,
+      obs_time = "extracted", primary = "uniform"
     )
   )
   expect_identical(nrow(d), 1L)
