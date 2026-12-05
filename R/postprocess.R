@@ -348,9 +348,9 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #'   (`p_error`), the probability the event has happened by the observation
 #'   time (`p_happened`, one without `obs_time`), the posterior mode and 95%
 #'   interval of the true date, and a `status`. In a real-time fit the true
-#'   date of an unrecorded event is summarised over the draws in which it has happened
-#'   by the observation time, so an imputed date is never after it. It is
-#'   `NA` if the event has not happened in any draw.
+#'   date of an unrecorded event is summarised over the draws in which it has
+#'   happened by the observation time, so an imputed date is never after it.
+#'   It is `NA` if the event has not happened in any draw.
 #' @family postprocess
 #' @export
 chronodist_dates <- function(fit, data, ndraws = 100,
