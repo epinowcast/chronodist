@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{.cd_plot_theme}
 \alias{.cd_plot_theme}
-\title{Plot theme, as in \code{epidist}}
+\title{Plot theme, from \code{epidist}}
 \usage{
 .cd_plot_theme()
 }
@@ -10,6 +10,6 @@
 A \code{ggplot2} theme.
 }
 \description{
-Plot theme, as in \code{epidist}
+Plot theme, from \code{epidist}
 }
 \keyword{internal}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{.cd_palette}
 \alias{.cd_palette}
-\title{Colour palette, as in \code{epidist}}
+\title{Colour palette, from \code{epidist}}
 \usage{
 .cd_palette()
 }
@@ -10,6 +10,6 @@
 A character vector of colours.
 }
 \description{
-Colour palette, as in \code{epidist}
+Colour palette, from \code{epidist}
 }
 \keyword{internal}

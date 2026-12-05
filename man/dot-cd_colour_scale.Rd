@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot.R
 \name{.cd_colour_scale}
 \alias{.cd_colour_scale}
-\title{Colour and fill scale, as in \code{epidist}}
+\title{Colour and fill scale, from \code{epidist}}
 \usage{
 .cd_colour_scale(n)
 }
@@ -13,6 +13,6 @@
 A \code{ggplot2} scale.
 }
 \description{
-Colour and fill scale, as in \code{epidist}
+Colour and fill scale, from \code{epidist}
 }
 \keyword{internal}

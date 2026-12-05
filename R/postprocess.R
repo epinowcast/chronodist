@@ -21,7 +21,9 @@
 #'   `.chain`, `.iteration`, `.draw`, `delay`, `from`, `to`, `pathway`,
 #'   `family`, the delay's distributional parameters in the family's own
 #'   names (for example `mu` and `sigma`), `mean`, `sd` and any quantiles.
-#'   Parameters a delay's family does not have are `NA`.
+#'   Parameters a delay's family does not have are `NA`. It has the
+#'   `chronodist_delay_draws` class, which gives it
+#'   [plot()][plot.chronodist_delay_draws] and `autoplot()` methods.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -79,7 +81,7 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
     })
     return(.cd_add_summaries(do.call(rbind, by_row), fam, probs))
   })
-  return(.cd_rbind_fill(out))
+  return(.cd_new_delay_draws(.cd_rbind_fill(out)))
 }
 
 #' Add delay summaries with `epidist`
