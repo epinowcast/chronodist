@@ -535,6 +535,78 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
   }
 })
 
+test_that("the lpmf matches R with strata of different pathways", {
+  # Interleaved rows in three strata, each with its own parameters and
+  # pathways, so each stratum builds only the delays its pathways use.
+  fns <- ebola_fns()
+  d <- function(x) {
+    return(as.Date("2014-08-01") + x)
+  }
+  ll <- data.frame(
+    stringsAsFactors = FALSE,
+    pathway = c(
+      "hospitalised-dead", "community-alive", "hospitalised-dead",
+      "community-dead", "community-alive"
+    ),
+    onset = d(c(0, 0, 3, 1, NA)),
+    case_report = d(c(2, 4, NA, 5, 7)),
+    hospitalisation = d(c(3, NA, 6, NA, NA)),
+    outcome_report = d(c(11, NA, 20, 9, NA))
+  )
+  D <- 60L
+  cd_data <- as_epidist_chronodist_model(
+    ll, ebola_delays(),
+    pathway = "pathway", obs_time = d(40), max_delay = D
+  )
+  st <- attr(cd_data, "structure")
+  nerr <- attr(cd_data, "n_err_days")
+  stratum <- c(1L, 2L, 1L, 3L, 2L)
+  w <- c(1, 2, 1, 3, 1)
+  mu <- rbind(c(1.2, 1.5, 2.1, 2.4), c(1.4, 1.6, 2, 2.2), c(1.1, 1.7, 2.3, 2))
+  shape <- rbind(c(3, 2, 2.5, 4), c(5, 1.5, 2, 3), c(2, 3, 1.5, 6))
+  perror <- c(0.05, 0.1, 0.2)
+  pmiss <- c(0.2, 0.3, 0.1)
+  dcols <- paste0("cd_d", seq_along(st$events))
+  expected <- sum(vapply(seq_len(nrow(cd_data)), function(i) {
+    s <- stratum[i]
+    pars <- list(
+      pmf = lapply(1:4, function(k) {
+        return(.cd_pmf("gamma", list(mu[s, k], shape[s, k]), D))
+      }),
+      perror = perror[s], pmiss = pmiss[s]
+    )
+    dates <- as.integer(unlist(cd_data[i, dcols]))
+    dates[dates == -100000L] <- NA
+    up <- .cd_upward(
+      dates, cd_data$cd_pathway[i], cd_data$cd_tobs[i], cd_data$cd_tref[i],
+      cd_data$cd_win[i], pars, st, D, nerr
+    )
+    return(w[i] * up$loglik)
+  }, numeric(1)))
+  by_row <- function(x) {
+    return(x[stratum])
+  }
+  args <- list(cd_data$y)
+  for (k in 1:4) {
+    args <- c(args, list(by_row(mu[, k]), by_row(shape[, k])))
+  }
+  args <- c(
+    args, list(by_row(perror), by_row(pmiss)),
+    list(cd_data$cd_pathway, cd_data$cd_tobs, cd_data$cd_tref, cd_data$cd_win),
+    lapply(dcols, function(x) cd_data[[x]]),
+    list(
+      stratum, w, rows(st$active), rows(st$parent), rows(st$pdelay),
+      rows(st$order), st$depth, c(1L, 2L, 4L), D, log(nerr), 0L,
+      rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
+      .cd_pairs(st)$closed,
+      tab_arg(st, 4L, "lags"), tab_arg(st, 4L, "tails"),
+      tab_arg(st, 4L, "lagid"), tab_arg(st, 4L, "tailid"), numeric(0)
+    )
+  )
+  lp <- do.call(fns$chronodist_lpmf, args)
+  expect_equal(lp, expected, tolerance = 1e-10)
+})
+
 # The closed-form Stan likelihood of one individual for draw `s` of `pars`,
 # with the delay CDFs, pair pmfs and tables built as the lpmf builds them.
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
@@ -553,7 +625,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
   rho <- if (growth) pars$pgrowth[s] else 0
   tab <- fns$chronodist_tables(
     pmf, lapply(pmf, cumsum), conv, lapply(conv, cumsum), rows(tb$lags),
-    rows(tb$tails), rho, D
+    rows(tb$tails), rho, D, rep(1L, length(pmf)), rows(pp$pairs)
   )
   pm <- if (!in_rt) {
     rep(-1, length(dates))

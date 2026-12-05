@@ -1495,6 +1495,74 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
 }
 
 /**
+  * Whether every delay of a closed-form basis function is used
+  *
+  * @param b Basis function, numbered as in chronodist_is_pmf(), or 0 for a
+  *   constant.
+  * @param used Whether each delay is used.
+  * @param pairs The two delays of each pair.
+  * @return 1 if every delay the basis function is built from is used.
+  * @ingroup chronodist
+  */
+int chronodist_basis_used(int b, array[] int used, array[,] int pairs) {
+  int K = size(used);
+  int P = size(pairs);
+  if (b == 0) {
+    return 1;
+  }
+  if (b <= 2 * K) {
+    return used[b <= K ? b : b - K];
+  }
+  int p = b <= 2 * K + P ? b - 2 * K : b - 2 * K - P;
+  return used[pairs[p, 1]] && used[pairs[p, 2]];
+}
+
+/**
+  * Pathways of the rows in one stratum
+  *
+  * @param stratum Stratum of each row.
+  * @param s The stratum.
+  * @param g Pathway of each row.
+  * @param G Number of pathways.
+  * @return 1 for each pathway with a row in stratum `s`, 0 otherwise.
+  * @ingroup chronodist
+  */
+array[] int chronodist_stratum_paths(array[] int stratum, int s,
+                                     array[] int g, int G) {
+  array[G] int out = rep_array(0, G);
+  for (i in 1:size(stratum)) {
+    if (stratum[i] == s) {
+      out[g[i]] = 1;
+    }
+  }
+  return out;
+}
+
+/**
+  * Delays used by a set of pathways
+  *
+  * @param gused Whether each pathway is used.
+  * @param active,pdelay Pathway tree structure.
+  * @param K Number of delays.
+  * @return 1 for each delay into an event of a used pathway, 0 otherwise.
+  * @ingroup chronodist
+  */
+array[] int chronodist_paths_delays(array[] int gused, array[,] int active,
+                                    array[,] int pdelay, int K) {
+  array[K] int out = rep_array(0, K);
+  for (h in 1:size(gused)) {
+    if (gused[h]) {
+      for (e in 1:size(active[h])) {
+        if (active[h, e] && pdelay[h, e] > 0) {
+          out[pdelay[h, e]] = 1;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
   * Closed-form tables for one stratum
   *
   * @param pmf,cdf Delay pmfs and CDFs.
@@ -1504,6 +1572,9 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
   *   tables for.
   * @param rho Growth rate of the root prior, 0 for a flat prior.
   * @param D Maximum delay.
+  * @param used Whether each delay is used by the stratum. Tables of basis
+  *   functions of unused delays are left at zero.
+  * @param pairs The two delays of each pair.
   * @return The lag tables, then the tail tables, each padded to 4 D - 3
   *   days, then a vector whose first entries are the growth-weighted mass
   *   of each pmf basis function (0 for CDFs).
@@ -1512,7 +1583,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
 array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf,
                                  array[] vector conv, array[] vector cconv,
                                  array[,] int lags, array[,] int tails,
-                                 real rho, int D) {
+                                 real rho, int D, array[] int used,
+                                 array[,] int pairs) {
   int K = size(pmf);
   int P = size(conv);
   int NL = size(lags);
@@ -1520,6 +1592,11 @@ array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf,
   int n_out = max(4 * D - 3, 2 * K + 2 * P);
   array[NL + NR + 1] vector[n_out] out;
   for (l in 1:NL) {
+    if (!chronodist_basis_used(lags[l, 1], used, pairs)
+        || !chronodist_basis_used(lags[l, 2], used, pairs)) {
+      out[l] = rep_vector(0, n_out);
+      continue;
+    }
     out[l] = chronodist_lag_table(
       chronodist_basis(lags[l, 1], pmf, cdf, conv, cconv),
       chronodist_basis(lags[l, 2], pmf, cdf, conv, cconv),
@@ -1527,6 +1604,11 @@ array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf,
     );
   }
   for (q in 1:NR) {
+    if (!chronodist_basis_used(tails[q, 1], used, pairs)
+        || !chronodist_basis_used(tails[q, 2], used, pairs)) {
+      out[NL + q] = rep_vector(0, n_out);
+      continue;
+    }
     vector[chronodist_basis_len(tails[q, 1], K, D)] g1 = chronodist_basis(
       tails[q, 1], pmf, cdf, conv, cconv
     );
@@ -1541,7 +1623,7 @@ array[] vector chronodist_tables(array[] vector pmf, array[] vector cdf,
   }
   out[NL + NR + 1] = rep_vector(0, n_out);
   for (b in 1:(2 * K + 2 * P)) {
-    if (chronodist_is_pmf(b, K, P)) {
+    if (chronodist_is_pmf(b, K, P) && chronodist_basis_used(b, used, pairs)) {
       vector[chronodist_basis_len(b, K, D)] f = chronodist_basis(
         b, pmf, cdf, conv, cconv
       );
