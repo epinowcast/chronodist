@@ -129,7 +129,7 @@ We fit `chronofix` with the same delay families and the same range of dates.
 Each fit runs one chain on one core.
 
 ```{r fit-chronodist}
-fit_chronodist <- function(sim, primary) {
+fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1)) {
   model_data <- as_epidist_chronodist_model(
     sim$observed, delays,
     obs_time = obs_time, date_min = date_min, max_delay = 30,
@@ -137,7 +137,7 @@ fit_chronodist <- function(sim, primary) {
   )
   fit <- epidist::epidist(
     model_data,
-    formula = brms::bf(mu ~ 1), family = Gamma(link = "log"),
+    formula = formula, family = Gamma(link = "log"),
     backend = "cmdstanr", chains = 1, cores = 1, seed = 1, refresh = 0
   )
   dd <- chronodist_delay_draws(fit)
@@ -246,13 +246,20 @@ fit_expgrowth <- lapply(sims, fit_chronodist, primary = "expgrowth")
 fit_curve <- lapply(sims, fit_chronodist, primary = "curve")
 ```
 
+```{r fit-curve-k, cache = TRUE}
+wiggly <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15))
+fit_curve_k <- list(
+  peaked = fit_chronodist(sims$peaked, "curve", formula = wiggly)
+)
+```
+
 ```{r fit-cf, cache = TRUE}
 fit_cf <- lapply(sims, fit_chronofix)
 ```
 
 ```{r fit-all}
-models <- c("uniform", "expgrowth", "curve", "chronofix")
-by_model <- list(fit_uniform, fit_expgrowth, fit_curve, fit_cf)
+models <- c("uniform", "expgrowth", "curve", "curve, k = 15", "chronofix")
+by_model <- list(fit_uniform, fit_expgrowth, fit_curve, fit_curve_k, fit_cf)
 fits <- lapply(names(sims), function(p) {
   return(stats::setNames(lapply(by_model, `[[`, p), models))
 })
@@ -348,7 +355,7 @@ Around the peak of the peaked line list the root curve is `r b("peaked", "curve"
 
 The bars show the share of true onsets on each day and the line the fitted root curve, with its 90% interval.
 
-```{r curve-plot, fig.height = 3}
+```{r curve-plot, fig.height = 3.5}
 root <- collect("curve")
 days <- seq(date_min, obs_time, by = "day")
 onsets <- do.call(rbind, lapply(names(sims), function(p) {
@@ -359,18 +366,22 @@ onsets$phase <- factor(onsets$phase, names(growth))
 ggplot(onsets, aes(x = date)) +
   geom_col(aes(y = share), fill = "grey80", width = 1) +
   geom_ribbon(
-    data = root, aes(ymin = lower, ymax = upper),
-    fill = "#6a4ce2", alpha = 0.3
+    data = root, aes(ymin = lower, ymax = upper, fill = model),
+    alpha = 0.3
   ) +
-  geom_line(data = root, aes(y = median), colour = "#6a4ce2") +
+  geom_line(data = root, aes(y = median, colour = model)) +
   facet_wrap(~phase, nrow = 1) +
-  labs(x = NULL, y = "Share of onsets per day") +
-  theme_minimal()
+  labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
 ```
 
 ```{r curve-numbers, include = FALSE}
 in_peak <- function(d) d$phase == "peaked" & abs(d$date - peak) <= 3
-pk_fit <- sum(root$median[in_peak(root)])
+# Share of onsets in the week around the peak, by curve.
+pk_fit <- tapply(
+  root$median[in_peak(root)], as.character(root$model[in_peak(root)]), sum
+)
 pk_true <- sum(onsets$share[in_peak(onsets)])
 ```
 
@@ -384,6 +395,9 @@ For the limits of the root curve, see the [model vignette](model.html#limitation
 conv <- do.call(rbind, lapply(names(fits), function(p) {
   return(do.call(rbind, lapply(models, function(m) {
     f <- fits[[p]][[m]]
+    if (is.null(f)) {
+      return(NULL)
+    }
     return(data.frame(
       phase = p, model = m, seconds = f$seconds, rhat = f$rhat, ess = f$ess,
       divergent = f$divergent
