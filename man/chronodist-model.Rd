@@ -9,8 +9,9 @@ individual as an \code{\link[epidist:epidist]{epidist::epidist()}} model type. T
 \code{chronofix}. True event dates are linked by delays on a tree. A recorded
 date is wrong with probability \code{perror}, in which case it is uniform over
 the possible dates. Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them on a daily grid,
-so the model can be fitted by \code{brms} with Hamiltonian Monte Carlo.
+dates and error indicators, the likelihood sums over them, in closed form
+for trees of depth one or two and on a daily grid otherwise, so the model
+can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 }
 \details{
 The distributional parameters are, for each delay, its location and second
