@@ -19,11 +19,11 @@
 #' its posterior given the recorded dates. The later true dates are then
 #' simulated forward from the delays, as in [simulate_chronodist()]. In a
 #' real-time fit an event is recorded if it has happened by the observation
-#' time and is not missing, which has probability `1 - pmiss`. A
-#' retrospective fit does not model missingness, so the recorded pattern is
-#' kept and the replicated response equals the observed one. Replicates can
-#' be zero, although an individual with no recorded date is not in a line
-#' list.
+#' time and is not missing, which has probability `1 - pmiss`. As the
+#' likelihood is conditioned on at least one recorded date, so are the
+#' replicates. A retrospective fit does not model missingness, so the
+#' recorded pattern is kept and the replicated response equals the observed
+#' one.
 #'
 #' @param i Row of the fitted data.
 #' @param prep A `brmsprep` object.
@@ -65,13 +65,13 @@ NULL
 #' dates forward from the delays and records each event that has happened
 #' by the observation time with probability `1 - pmiss`. A recorded date is
 #' wrong with probability `perror`, in which case it is uniform over the
-#' `nerr` days ending at `err_end`. With an `entry` event, draws whose entry
-#' event is after the observation time are redrawn, up to `max_tries`
-#' times, so that every replicate is in the line list.
+#' `nerr` days ending at `err_end`. Draws with no recorded date, or whose
+#' entry event is after the observation time, are redrawn, up to
+#' `max_tries` times, so that every replicate is in the line list.
 #'
 #' @inheritParams .cd_upward
-#' @param max_tries Maximum number of times a draw is redrawn so that its
-#'   entry event is by the observation time. Draws still after it are kept.
+#' @param max_tries Maximum number of times a draw is redrawn so that it is
+#'   in the line list. Draws still outside it are kept.
 #' @param err_end Last day, relative to the anchor, an erroneous date can
 #'   take. Defaults to `tobs`, which is only right when `tobs` is not
 #'   capped (see [as_epidist_chronodist_model()]).
@@ -101,26 +101,38 @@ NULL
     }
     return(true)
   }
-  true <- draw_true(seq_len(n_s))
   # The prepared observation time is capped where it no longer affects the
   # likelihood. Past the cap every event has happened.
   obs <- !is.na(dates)
   cap <- max(dates[obs]) + (st$depth[g] + 1L) * D
   tlim <- if (tobs >= cap) Inf else tobs
-  if (entry > 0L && is.finite(tlim)) {
-    for (attempt in seq_len(max_tries)) {
-      late <- which(true[, entry] > tlim)
-      if (length(late) == 0) break
-      true[late, ] <- draw_true(late)
-    }
-  }
-  happened <- !is.na(true) & true <= tlim
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
-  if (is.null(pmiss)) pmiss <- 0
-  recorded <- happened & matrix(stats::runif(n_s * n_e) >= pmiss, n_s, n_e)
+  if (is.null(pmiss)) pmiss <- matrix(0, n_s, n_e)
+  draw_recorded <- function(ss) {
+    true <- draw_true(ss)
+    happened <- !is.na(true) & true <= tlim
+    recorded <- happened &
+      matrix(stats::runif(length(ss) * n_e) >= pmiss[ss, ], length(ss), n_e)
+    return(list(true = true, recorded = recorded))
+  }
+  # Only individuals whose entry event has happened and who have a recorded
+  # date are in the line list.
+  out_of_list <- function(x) {
+    late <- if (entry > 0L) x$true[, entry] > tlim else FALSE
+    return(late | rowSums(x$recorded) == 0)
+  }
+  x <- draw_recorded(seq_len(n_s))
+  for (attempt in seq_len(max_tries)) {
+    redo <- which(out_of_list(x))
+    if (length(redo) == 0) break
+    y <- draw_recorded(redo)
+    x$true[redo, ] <- y$true
+    x$recorded[redo, ] <- y$recorded
+  }
+  recorded <- x$recorded
   error <- recorded &
     matrix(stats::runif(n_s * n_e) < pars$perror, n_s, n_e)
-  out <- ifelse(recorded, true, NA_integer_)
+  out <- ifelse(recorded, x$true, NA_integer_)
   n_err <- sum(error)
   if (n_err > 0) {
     out[error] <- err_end - sample.int(nerr, n_err, replace = TRUE) + 1L
