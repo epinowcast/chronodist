@@ -9,46 +9,40 @@
 #' the observation time relative to the same anchor. Individuals with no
 #' recorded date are dropped, as they cannot appear in a line list.
 #'
-#' Whether `obs_time` is given sets the observation model, as the
-#' observation time does in the `epidist` marginal model.
+#' Whether `obs_time` is given sets the observation model.
 #'
-#' With `obs_time` given an event with no recorded date is either missing,
-#' with probability `pmiss`, or has not happened yet by `obs_time`. Recorded
-#' dates, correct or not, must be on or before `obs_time`. This corrects the
-#' right truncation of every delay. Truncation has no effect on individuals
-#' whose dates are long before `obs_time`, so the same model suits a line
-#' list extracted during an outbreak or long after it. The line
-#' list is assumed to include individuals whose root event (for example
-#' onset) has happened. A line list defined by a later event, such as a
-#' hospital line list entered at admission, is also truncated on that
-#' event. Give it as `entry` and each individual's likelihood is divided by
-#' the probability that their entry event happened by `obs_time`. That
-#' probability averages over a root event prior spanning `date_min` to
-#' `obs_time` (flat, or growing with `primary = "expgrowth"`), so set
-#' `date_min` to the start of the outbreak or of reporting. As individuals
-#' with no recorded date are dropped, each likelihood is also
-#' conditioned on at least one recorded date. It is divided by the
-#' probability, under the same root prior, that the entry event happened by
-#' `obs_time` and at least one date is recorded.
+#' With `obs_time`:
+#' - An unrecorded event is missing, with probability `pmiss`, or has not
+#'   happened by `obs_time`.
+#' - Recorded dates must be on or before `obs_time`.
+#' - This corrects the right truncation of every delay.
+#' - Truncation has no effect on individuals long before `obs_time`.
+#' - Each likelihood is conditioned on at least one recorded date.
+#' - With `entry`, each likelihood is also conditioned on the entry event
+#'   having happened by `obs_time`. Use it for a line list defined by a later
+#'   event, such as hospital admission.
+#' - These conditions average over a root event prior from `date_min` to
+#'   `obs_time`. Set `date_min` to the start of the outbreak or of reporting.
 #'
-#' With `obs_time = NULL` (the default) every event in an individual's
-#' pathway is assumed to have happened, and every unrecorded date is treated
-#' as missing at random, as in `chronofix`. There is no truncation and no
-#' `pmiss`. Erroneous dates can fall up to the latest recorded date. `entry`
-#' and `pmiss_by_event` need `obs_time`.
+#' With `obs_time = NULL` (the default):
+#' - Every event is assumed to have happened.
+#' - Unrecorded dates are missing at random, as in `chronofix`.
+#' - There is no truncation and no `pmiss`.
+#' - Erroneous dates fall up to the latest recorded date.
+#' - `entry` and `pmiss_by_event` are not available.
 #'
 #' By default one `pmiss` applies to every event. With `pmiss_by_event = TRUE`
 #' each event gets its own missingness probability, named `pmiss` followed
 #' by the lower case letters of the event name (for example `pmissonset` and
 #' `pmissdeath`). Each takes its own formula, such as `pmissdeath ~ site`.
 #'
-#' Each model type has default priors for its extra parameters, set by
-#' [epidist::epidist_model_prior()]. The error probability `perror` has a
-#' `normal(-3, 1.5)` prior on its logit intercept in both types. In real time
-#' each missingness probability has a `normal(-2, 1.5)` prior on its logit
-#' intercept. With `primary = "expgrowth"` the growth rate `pgrowth` has a
-#' `normal(0, 0.1)` prior on its intercept. Change any of them with the
-#' `prior` argument of [epidist::epidist()].
+#' Default priors for the extra parameters are set by
+#' [epidist::epidist_model_prior()], with and without `obs_time`. The error
+#' probability `perror` has a `normal(-3, 1.5)` prior on its logit intercept.
+#' With `obs_time` each missingness probability has a `normal(-2, 1.5)` prior
+#' on its logit intercept. With `primary = "expgrowth"` the growth rate
+#' `pgrowth` has a `normal(0, 0.1)` prior on its intercept. Change any of
+#' them with the `prior` argument of [epidist::epidist()].
 #'
 #' @param data A data frame with one row per individual.
 #' @param delays A [chronodist_delays()] object.
@@ -148,8 +142,10 @@ as_epidist_chronodist_model <- function(data, delays,
     )
   }
   keep <- n_obs > 0
-  row_obs <- .cd_obs_time(obs_time, data, date_mat)
-  if (any(date_mat > row_obs, na.rm = TRUE)) {
+  row_obs <- .cd_obs_time(
+    obs_time, data[keep, , drop = FALSE], date_mat[keep, , drop = FALSE]
+  )
+  if (any(date_mat[keep, , drop = FALSE] > row_obs, na.rm = TRUE)) {
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
   }
   obs_time <- max(row_obs)
@@ -162,16 +158,11 @@ as_epidist_chronodist_model <- function(data, delays,
   out <- data[keep, setdiff(names(data), events), drop = FALSE]
   date_mat <- date_mat[keep, , drop = FALSE]
   g <- g[keep]
-  row_obs <- row_obs[keep]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
   max_rel <- apply(rel, 1, max, na.rm = TRUE)
   depth <- st$depth[g]
-  # Beyond this every true date the likelihood sums over is before the
-  # observation time, so it makes no difference. Capping it lets rows with
-  # the same pattern be aggregated, and keeps their sum over the root's
-  # date in constant runs.
-  no_trunc <- max_rel + 2L * depth * max_delay
+  no_trunc <- .cd_tobs_cap(max_rel, depth, max_delay)
   tobs <- row_obs - anchor
   out$.anchor <- as.Date(anchor)
   out$.obs_time <- as.Date(row_obs)
@@ -204,6 +195,22 @@ as_epidist_chronodist_model <- function(data, delays,
   class(out) <- c("epidist_chronodist_model", "data.frame")
   epidist::assert_epidist(out)
   return(out)
+}
+
+#' Cap on the observation time of a row
+#'
+#' Past this every true date the likelihood sums over is before the
+#' observation time, so truncation has no effect. Capping it lets rows with
+#' the same pattern be aggregated, and keeps their sum over the root's date
+#' in constant runs.
+#'
+#' @param max_rel Latest recorded date relative to the anchor.
+#' @param depth Depth of the pathway.
+#' @param D Maximum delay.
+#' @return The cap, relative to the anchor.
+#' @keywords internal
+.cd_tobs_cap <- function(max_rel, depth, D) {
+  return(max_rel + 2L * depth * D)
 }
 
 #' Observation time of each row of a line list

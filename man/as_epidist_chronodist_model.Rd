@@ -68,46 +68,44 @@ Dates are stored relative to each individual's earliest recorded date, and
 the observation time relative to the same anchor. Individuals with no
 recorded date are dropped, as they cannot appear in a line list.
 
-Whether \code{obs_time} is given sets the observation model, as the
-observation time does in the \code{epidist} marginal model.
+Whether \code{obs_time} is given sets the observation model.
 
-With \code{obs_time} given an event with no recorded date is either missing,
-with probability \code{pmiss}, or has not happened yet by \code{obs_time}. Recorded
-dates, correct or not, must be on or before \code{obs_time}. This corrects the
-right truncation of every delay. Truncation has no effect on individuals
-whose dates are long before \code{obs_time}, so the same model suits a line
-list extracted during an outbreak or long after it. The line
-list is assumed to include individuals whose root event (for example
-onset) has happened. A line list defined by a later event, such as a
-hospital line list entered at admission, is also truncated on that
-event. Give it as \code{entry} and each individual's likelihood is divided by
-the probability that their entry event happened by \code{obs_time}. That
-probability averages over a root event prior spanning \code{date_min} to
-\code{obs_time} (flat, or growing with \code{primary = "expgrowth"}), so set
-\code{date_min} to the start of the outbreak or of reporting. As individuals
-with no recorded date are dropped, each likelihood is also
-conditioned on at least one recorded date. It is divided by the
-probability, under the same root prior, that the entry event happened by
-\code{obs_time} and at least one date is recorded.
+With \code{obs_time}:
+\itemize{
+\item An unrecorded event is missing, with probability \code{pmiss}, or has not
+happened by \code{obs_time}.
+\item Recorded dates must be on or before \code{obs_time}.
+\item This corrects the right truncation of every delay.
+\item Truncation has no effect on individuals long before \code{obs_time}.
+\item Each likelihood is conditioned on at least one recorded date.
+\item With \code{entry}, each likelihood is also conditioned on the entry event
+having happened by \code{obs_time}. Use it for a line list defined by a later
+event, such as hospital admission.
+\item These conditions average over a root event prior from \code{date_min} to
+\code{obs_time}. Set \code{date_min} to the start of the outbreak or of reporting.
+}
 
-With \code{obs_time = NULL} (the default) every event in an individual's
-pathway is assumed to have happened, and every unrecorded date is treated
-as missing at random, as in \code{chronofix}. There is no truncation and no
-\code{pmiss}. Erroneous dates can fall up to the latest recorded date. \code{entry}
-and \code{pmiss_by_event} need \code{obs_time}.
+With \code{obs_time = NULL} (the default):
+\itemize{
+\item Every event is assumed to have happened.
+\item Unrecorded dates are missing at random, as in \code{chronofix}.
+\item There is no truncation and no \code{pmiss}.
+\item Erroneous dates fall up to the latest recorded date.
+\item \code{entry} and \code{pmiss_by_event} are not available.
+}
 
 By default one \code{pmiss} applies to every event. With \code{pmiss_by_event = TRUE}
 each event gets its own missingness probability, named \code{pmiss} followed
 by the lower case letters of the event name (for example \code{pmissonset} and
 \code{pmissdeath}). Each takes its own formula, such as \code{pmissdeath ~ site}.
 
-Each model type has default priors for its extra parameters, set by
-\code{\link[epidist:epidist_model_prior]{epidist::epidist_model_prior()}}. The error probability \code{perror} has a
-\code{normal(-3, 1.5)} prior on its logit intercept in both types. In real time
-each missingness probability has a \code{normal(-2, 1.5)} prior on its logit
-intercept. With \code{primary = "expgrowth"} the growth rate \code{pgrowth} has a
-\code{normal(0, 0.1)} prior on its intercept. Change any of them with the
-\code{prior} argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
+Default priors for the extra parameters are set by
+\code{\link[epidist:epidist_model_prior]{epidist::epidist_model_prior()}}, with and without \code{obs_time}. The error
+probability \code{perror} has a \code{normal(-3, 1.5)} prior on its logit intercept.
+With \code{obs_time} each missingness probability has a \code{normal(-2, 1.5)} prior
+on its logit intercept. With \code{primary = "expgrowth"} the growth rate
+\code{pgrowth} has a \code{normal(0, 0.1)} prior on its intercept. Change any of
+them with the \code{prior} argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
 }
 \examples{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))

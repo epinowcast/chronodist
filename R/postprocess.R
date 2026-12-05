@@ -117,8 +117,9 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #' @return A data frame with one row per individual and event in their
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
-#'   time (`p_happened`), the posterior mode and 95% interval of the true
-#'   date, and a `status`. In a real-time fit the true date of an
+#'   time (`p_happened`, one without `obs_time`), the posterior mode and 95%
+#'   interval of the true date, and a `status`. In a real-time fit the true
+#'   date of an
 #'   unrecorded event is summarised over the draws in which it has happened
 #'   by the observation time, so an imputed date is never after it. It is
 #'   `NA` if the event has not happened in any draw.
@@ -157,7 +158,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
       event = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
       p_error = colMeans(smp$error[, ev, drop = FALSE]),
-      p_happened = colMeans(true_ev <= tobs_abs),
+      p_happened = .cd_p_happened(true_ev, tobs_abs, isTRUE(info$real_time)),
       stringsAsFactors = FALSE
     )
     summ <- .cd_true_summary(
@@ -171,6 +172,20 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   rownames(out) <- NULL
   out$status <- .cd_status(out, thresholds, isTRUE(attr(data, "real_time")))
   return(out)
+}
+
+#' Probability that each event has happened by the observation time
+#' @param true_ev A draw by event matrix of true dates.
+#' @param tobs Observation time on the same scale.
+#' @param real_time Whether the fit has an observation time.
+#' @return One probability per event. Without an observation time every
+#'   event is assumed to have happened, so each is one.
+#' @keywords internal
+.cd_p_happened <- function(true_ev, tobs, real_time) {
+  if (!real_time) {
+    return(rep(1, ncol(true_ev)))
+  }
+  return(colMeans(true_ev <= tobs))
 }
 
 #' Status of each date, following `chronofix_linelist()`
