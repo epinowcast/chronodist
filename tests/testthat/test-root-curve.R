@@ -142,6 +142,24 @@ test_that("the default root curve has a normal(0, 1) prior on its sd", {
   expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 1)", fixed = TRUE)
 })
 
+test_that("users can change the root curve's basis size and sd prior", {
+  data <- curve_data(primary = "curve")
+  expect_gt(attr(data, "cd_W"), 8L)
+  sdata <- epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8)),
+    family = brms::lognormal(), fn = brms::make_standata
+  )
+  expect_identical(ncol(sdata$Zs_lroot_1_1), 6L)
+  code <- epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    prior = brms::prior(normal(0, 2), class = "sds", dpar = "lroot"),
+    fn = brms::make_stancode
+  )
+  expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 2)", fixed = TRUE)
+})
+
 test_that("the root curve takes only smooths of the day of the window", {
   data <- curve_data(primary = "curve")
   data$site <- c("a", "b", "a")
