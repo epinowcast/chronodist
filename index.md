@@ -92,19 +92,19 @@ used to simulate the data.
 ``` r
 summarise_draws_by(chronodist_delay_draws(fit), by = "delay")
             delay variable estimate     q2.5      q50    q97.5
-1   hosp to death     mean 8.181029 7.046684 8.118325 9.660543
-2   hosp to death       sd 3.974163 2.721790 3.845265 5.791188
-3   onset to hosp     mean 4.069710 3.629867 4.058870 4.626308
-4   onset to hosp       sd 2.084029 1.541076 2.038566 2.850276
-5 onset to report     mean 2.805187 2.552085 2.791684 3.099065
-6 onset to report       sd 1.762100 1.399928 1.741131 2.189235
+1   hosp to death     mean 8.104898 7.063926 8.042580 9.511153
+2   hosp to death       sd 3.893248 2.710215 3.780093 5.703341
+3   onset to hosp     mean 4.054552 3.624112 4.035879 4.562944
+4   onset to hosp       sd 2.071932 1.584101 2.029094 2.851208
+5 onset to report     mean 2.816066 2.540066 2.811372 3.166975
+6 onset to report       sd 1.770522 1.415475 1.741279 2.279939
 summarise_draws_by(
   chronodist_prob_draws(fit),
   vars = c("perror", "pmiss"), by = ".row"
 )[1:2, ]
-  .row variable   estimate       q2.5        q50     q97.5
-1    1   perror 0.04523796 0.02686331 0.04462592 0.0654612
-2    1    pmiss 0.21631850 0.18494559 0.21624865 0.2483911
+  .row variable   estimate      q2.5        q50      q97.5
+1    1   perror 0.04512915 0.0284823 0.04457067 0.06583413
+2    1    pmiss 0.23839521 0.2021752 0.23857640 0.27613195
 ```
 
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
@@ -112,8 +112,21 @@ returns imputed line lists, each a joint posterior draw of the true
 dates.
 
 ``` r
-
 head(chronodist_linelist(fit, data, m = 10))
+  .imputation .chain .iteration .draw id   pathway      onset     report
+1           1      1        167   167  1 community 2025-02-19 2025-02-24
+2           1      1        167   167  2  hospital 2025-02-14 2025-02-15
+3           1      1        167   167  3  hospital 2025-02-04 2025-02-08
+4           1      1        167   167  4  hospital 2025-01-10 2025-01-12
+5           1      1        167   167  5  hospital 2025-02-22 2025-02-24
+6           1      1        167   167  6 community 2025-01-11 2025-01-13
+        hosp      death
+1       <NA>       <NA>
+2 2025-02-20 2025-03-01
+3 2025-02-14 2025-02-22
+4 2025-01-14 2025-01-22
+5 2025-02-24 2025-02-27
+6       <NA>       <NA>
 ```
 
 The [getting started
