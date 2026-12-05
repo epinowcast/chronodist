@@ -154,7 +154,9 @@
 #' @keywords internal
 .cd_root_lnorm <- function(rho, win) {
   return(vapply(rho, function(x) {
-    return(log(sum(exp(-x * seq(0, win - 1)))))
+    # The largest weight is factored out so the sum cannot overflow.
+    lw <- -x * seq(0, win - 1)
+    return(max(lw) + log(sum(exp(lw - max(lw)))))
   }, numeric(1)))
 }
 

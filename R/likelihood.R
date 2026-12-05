@@ -103,10 +103,7 @@
     matrix(1 / win, n_s, n)
   } else {
     rho <- pars$pgrowth
-    lnorm <- vapply(rho, function(x) {
-      return(log(sum(exp(-x * seq(0, win - 1)))))
-    }, numeric(1))
-    exp(outer(rho, days - tref) - lnorm)
+    exp(outer(rho, days - tref) - .cd_root_lnorm(rho, win))
   }
   root_prior[, days > tc] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
@@ -185,8 +182,7 @@
   w <- if (is.null(pars$pgrowth)) {
     matrix(1 / win, n_s, win)
   } else {
-    lw <- -outer(pars$pgrowth, u)
-    exp(lw - log(rowSums(exp(lw))))
+    exp(-outer(pars$pgrowth, u) - .cd_root_lnorm(pars$pgrowth, win))
   }
   hr <- h[[ord[1]]]
   # Beyond the last computed day the root's h is constant.
@@ -226,8 +222,7 @@
     w <- if (is.null(pars$pgrowth)) {
       rep(1 / win, win)
     } else {
-      lw <- -pars$pgrowth[s] * u
-      exp(lw - log(sum(exp(lw))))
+      exp(-pars$pgrowth[s] * u - .cd_root_lnorm(pars$pgrowth[s], win))
     }
     return(log(sum(w * f)))
   }, numeric(1)))
