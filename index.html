@@ -123,7 +123,7 @@ Installing the package
 <p>Replace <code>main</code> with the commit or tag you need.</p>
 </details><details><summary>
 Installing CmdStan (optional)
-</summary><p><code>chronodist</code> fits its models with <code>brms</code> through <code>epidist</code>. We recommend the <code>cmdstanr</code> backend, which needs <a href="https://mc-stan.org/users/interfaces/cmdstan" class="external-link">CmdStan</a> and a working C++ toolchain. See the <a href="https://mc-stan.org/cmdstanr/articles/cmdstanr.html" class="external-link"><em>Getting started with <code>cmdstanr</code></em></a> vignette for details. The brief version is:</p>
+</summary><p><code>chronodist</code> fits its models with <code>brms</code> through <code>epidist</code>. The default <code>rstan</code> backend needs no further setup. The faster <code>cmdstanr</code> backend needs <a href="https://mc-stan.org/users/interfaces/cmdstan" class="external-link">CmdStan</a> and a working C++ toolchain. See the <a href="https://mc-stan.org/cmdstanr/articles/cmdstanr.html" class="external-link"><em>Getting started with <code>cmdstanr</code></em></a> vignette for details. The brief version is:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
 <span>  <span class="st">"cmdstanr"</span>,</span>
@@ -142,7 +142,20 @@ Organisation website
 </details><details><summary>
 Community forum
 </summary><p>The <a href="https://community.epinowcast.org/" class="external-link">epinowcast community forum</a> has areas for <a href="https://community.epinowcast.org/c/interface/15" class="external-link">questions and answers</a> and <a href="https://community.epinowcast.org/c/projects/11" class="external-link">new methods and tools</a>.</p>
-</details>
+</details><details><summary>
+Related packages
+</summary><ul>
+<li>
+<a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> estimates delays from line lists without date errors. <code>chronodist</code> extends it.</li>
+<li>
+<a href="https://primarycensored.epinowcast.org/" class="external-link"><code>primarycensored</code></a> provides the censored delay distributions <code>chronodist</code> uses.</li>
+<li>
+<a href="https://github.com/epiforecasts/cfrnow" class="external-link"><code>cfrnow</code></a> estimates the case fatality risk in real time with <code>epidist</code>.</li>
+<li>
+<a href="https://package.epinowcast.org/" class="external-link"><code>epinowcast</code></a> and <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> nowcast incidence and estimate reproduction numbers from counts.</li>
+<li>
+<a href="https://epiaware.org/" class="external-link">EpiAware</a> builds composable models in Julia, for when you need more flexibility than these packages give.</li>
+</ul></details>
 </div>
 <div class="section level2">
 <h2 id="contributing">Contributing<a class="anchor" aria-label="anchor" href="#contributing"></a>
