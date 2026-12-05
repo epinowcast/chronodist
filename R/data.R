@@ -32,9 +32,8 @@
 #' by the lower case letters of the event name (for example `pmissonset` and
 #' `pmissdeath`). Each takes its own formula, such as `pmissdeath ~ site`.
 #'
-#' In real time, with `primary = "expgrowth"` or with a root curve, the root
-#' event falls in the *root window*, from `date_min` to the latest
-#' `obs_time`.
+#' The root event falls in the *root window*, from `date_min` to the
+#' observation time, or to the latest recorded date without `obs_time`.
 #'
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter

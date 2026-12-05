@@ -226,13 +226,13 @@ test_that("the R likelihoods sum to one over line list records", {
         anchor <- min(y, na.rm = TRUE)
         tobs <- win - 1L - anchor
         tref <- if (growth) tobs else -anchor
-        args <- list(
+        row_args <- list(
           y - anchor, 1L, tobs, tref, win, pars, toy$st, D, win,
           entry = entry
         )
-        return(c(
-          exp(do.call(.cd_upward, args)$loglik), exp(do.call(.cd_closed, args))
-        ))
+        return(exp(c(
+          do.call(.cd_upward, row_args)$loglik, do.call(.cd_closed, row_args)
+        )))
       }, numeric(4))
       expect_equal(rowSums(lik), rep(1, 4),
         tolerance = 1e-10, label = paste(growth, entry)

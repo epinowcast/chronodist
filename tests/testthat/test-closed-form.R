@@ -190,8 +190,8 @@ test_that("each row's closed-form indices are built once in R", {
   rt <- .cd_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, TRUE, 3L)
   # Each event's column of evidence coefficients, by whether it is recorded.
   expect_identical(rt$cfcol[1, ], c(5L, 2L, 7L, 8L))
-  # The root's first and last day and the latest record.
-  expect_identical(rt$root[1, ], c(-8L, 8L, 5L))
+  # The first day a delay reaches the root from a record, and the latest record.
+  expect_identical(rt$root[1, ], c(-8L, 5L))
   # Basis functions and offsets of the terms of each child's message.
   expect_identical(rt$basis[1, 1, ], c(1L, 4L, 0L, -1L, -1L))
   expect_identical(rt$offset[1, 1, ], c(2L, 8L, 0L, 0L, 0L))
@@ -199,7 +199,7 @@ test_that("each row's closed-form indices are built once in R", {
   expect_identical(rt$offset[1, 2, ], c(0L, 5L, 8L, 8L, 0L))
   retro <- .cd_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, FALSE, 3L)
   expect_identical(retro$cfcol[2, ], c(5L, 6L, 3L, 4L))
-  expect_identical(retro$root[2, ], c(-8L, 9L, 1L))
+  expect_identical(retro$root[2, ], c(-8L, 1L))
   expect_identical(retro$basis[2, 1, ], c(-1L, -1L, 0L, -1L, -1L))
   expect_identical(retro$offset[2, 1, ], rep(0L, 5))
   expect_identical(retro$basis[2, 2, ], c(2L, -1L, -1L, -1L, 0L))
