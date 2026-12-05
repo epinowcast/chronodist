@@ -32,7 +32,7 @@ saveRDS(ebola, file.path(cache, "bench-sample.rds"))
 if (which %in% c("both", "chronodist")) {
   data <- as_epidist_chronodist_model(
     ebola, cd_delays(),
-    pathway = "pathway", max_delay = max_delay, type = "retrospective",
+    pathway = "pathway", max_delay = max_delay,
     id = "row_id"
   )
   fit <- cd_fit_timed(data, chains, warmup = 1000, sampling = draws, seed)
