@@ -170,11 +170,13 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   )
   agg <- agg[c(by_cols, "n")]
   # Rows sharing covariates share every distributional parameter, so the
-  # delay distributions are computed once per stratum.
-  key <- if (length(covs) == 0) {
+  # delay distributions are computed once per stratum. In real time the
+  # normaliser also depends on the row's observation window.
+  key_cols <- c(covs, if (isTRUE(attr(data, "real_time"))) "cd_win")
+  key <- if (length(key_cols) == 0) {
     rep("1", nrow(agg))
   } else {
-    do.call(paste, c(agg[covs], sep = "\r"))
+    do.call(paste, c(agg[key_cols], sep = "\r"))
   }
   # Rows are sorted by stratum, so a threaded slice touches few strata.
   ord <- order(match(key, unique(key)))

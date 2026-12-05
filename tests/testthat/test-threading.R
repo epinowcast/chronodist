@@ -15,13 +15,13 @@ test_that("a threaded fit matches the unthreaded log density", {
     obs_time = as.Date("2025-02-20")
   )
   obs <- sim$observed
-  # Duplicate rows, so some aggregated rows have weights above one.
-  obs <- rbind(obs, obs[1:10, ])
   # Several strata, so slices cut across them.
   obs$grp <- rep_len(c("a", "b", "c"), nrow(obs))
   # Per-row observation times, so rows differ in their normaliser.
   last <- do.call(pmax, c(obs[c("onset", "report", "hosp")], na.rm = TRUE))
   obs$obs <- pmax(last, as.Date("2025-02-10"))
+  # Duplicate rows, so some aggregated rows have weights above one.
+  obs <- rbind(obs, obs[1:10, ])
   data <- suppressMessages(as_epidist_chronodist_model(
     obs, delays,
     obs_time = "obs", max_delay = 15

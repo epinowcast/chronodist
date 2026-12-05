@@ -243,7 +243,8 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #'
 #' @inheritParams chronodist_delay_draws
 #' @param data The `epidist_chronodist_model` the model was fitted to, with
-#'   one row per individual.
+#'   one row per individual. `fit$data` is aggregated to unique patterns, so
+#'   pass the data from [as_epidist_chronodist_model()] instead.
 #' @param ndraws Number of posterior draws to use.
 #' @return A data frame with one row per individual, event in their group
 #'   and draw. Columns are `.row`, `id`, `pathway`, `event`, `.chain`,
