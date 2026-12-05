@@ -1,6 +1,6 @@
 # Changelog
 
-## chronodist 0.0.0.9000
+## chronodist 0.1.0
 
 This is the first version of `chronodist`. It estimates the delays
 between events in an outbreak line list while allowing for dates that
