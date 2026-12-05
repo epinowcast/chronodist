@@ -42,8 +42,7 @@ line list
 - [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
   : Summarise the true dates of each individual
 - [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  : Posterior draws of each delay's parameters, mean and standard
-  deviation
+  : Posterior draws of each delay
 - [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
   : Imputed line lists
 - [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)

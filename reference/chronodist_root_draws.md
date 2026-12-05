@@ -39,3 +39,32 @@ Other postprocess:
 [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
 [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
+
+## Examples
+
+``` r
+# \dontrun{
+delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_chronodist(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+#> Compiling Stan program...
+#> Start sampling
+head(chronodist_root_draws(fit, ndraws = 20))
+#>   .chain .iteration .draw       date        prior
+#> 1      1         10    10 2024-12-02 9.708346e-05
+#> 2      1         95    95 2024-12-02 5.771756e-04
+#> 3      1        150   150 2024-12-02 1.216852e-04
+#> 4      1        245   245 2024-12-02 4.021597e-04
+#> 5      1        265   265 2024-12-02 6.667087e-04
+#> 6      1        409   409 2024-12-02 8.353118e-04
+# }
+```

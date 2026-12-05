@@ -54,6 +54,10 @@ pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
 
 This also installs `epidist`, `brms` and `primarycensored`.
 
+On x86-64 Linux, `RcppEigen` 0.5 can stop the default `rstan` backend
+from compiling models. If it does, install `RcppEigen` 0.3.4.0.2 with
+`pak::pak("RcppEigen@0.3.4.0.2")` or use the `cmdstanr` backend below.
+
 You can install a specific commit or tag in the same way, for example to
 try an unreleased feature.
 
@@ -84,6 +88,11 @@ cmdstanr::install_cmdstan()
 
 CmdStan only needs installing once per machine.
 
+On x86-64 Linux, `rstan` can fail to compile the model with `RcppEigen`
+0.5 ([rstan#1204](https://github.com/stan-dev/rstan/issues/1204)). If it
+does, install the older `RcppEigen` with
+`pak::pak("RcppEigen@0.3.4.0.2")` or use `backend = "cmdstanr"`.
+
 ## Resources
 
 Organisation website
@@ -111,7 +120,7 @@ Related packages
   [`EpiNow2`](https://epiforecasts.io/EpiNow2/) nowcast incidence and
   estimate reproduction numbers from counts.
 - [EpiAware](https://epiaware.org/) builds composable models in Julia,
-  for when you need more flexibility than these packages give.
+  for much more flexibility.
 
 ## Contributing
 
@@ -131,7 +140,7 @@ instead.
 
 ### Code of Conduct
 
-Please note that `chronodist` is released with a [Contributor Code of
+`chronodist` is released with a [Contributor Code of
 Conduct](https://github.com/epinowcast/.github/blob/main/CODE_OF_CONDUCT.md).
 By contributing to this project, you agree to abide by its terms.
 

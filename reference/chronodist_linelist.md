@@ -9,7 +9,7 @@ Rubin's rules as in `mice::pool()`.
 ## Usage
 
 ``` r
-chronodist_linelist(fit, data, m = 10, summary = c("none", "mode"), ...)
+chronodist_linelist(fit, data, m = 10, summary = c("none", "median"), ...)
 ```
 
 ## Arguments
@@ -35,12 +35,12 @@ chronodist_linelist(fit, data, m = 10, summary = c("none", "mode"), ...)
 
 - summary:
 
-  `"none"`, the default, for `m` imputed line lists, or `"mode"` for a
+  `"none"`, the default, for `m` imputed line lists, or `"median"` for a
   single best guess.
 
 - ...:
 
-  With `summary = "mode"`, passed to
+  With `summary = "median"`, passed to
   [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
   for example `ndraws`.
 
@@ -48,8 +48,8 @@ chronodist_linelist(fit, data, m = 10, summary = c("none", "mode"), ...)
 
 By default a data frame in long format with one row per imputation and
 person. Columns are `.imputation`, `.chain`, `.iteration`, `.draw`,
-`id`, `pathway` and one date column per event. With `summary = "mode"` a
-data frame with one row per person and, for each event, the corrected
+`id`, `pathway` and one date column per event. With `summary = "median"`
+a data frame with one row per person and, for each event, the corrected
 date and its status.
 
 ## Details
@@ -57,10 +57,10 @@ date and its status.
 In a real-time fit an unrecorded event that has not happened by the
 observation time in a draw stays `NA` in that imputation.
 
-`summary = "mode"` instead returns a single best guess in the style of
+`summary = "median"` instead returns a single best guess in the style of
 `chronofix_linelist()`. Recorded dates are kept unless they are highly
-likely errors, in which case the most likely true date replaces them.
-Missing dates are imputed with the most likely true date when the event
+likely errors, in which case the posterior median true date replaces
+them. Missing dates are imputed with the posterior median when the event
 has probably happened. This understates the uncertainty, so it warns.
 
 ## See also
@@ -103,10 +103,10 @@ head(chronodist_linelist(fit, data, m = 5))
 #> 1 2025-01-25
 #> 2 2025-01-26
 #> 3 2025-02-21
-#> 4 2025-01-28
+#> 4 2025-01-25
 #> 5 2025-01-05
 #> 6 2025-01-03
-chronodist_linelist(fit, data, summary = "mode")
+chronodist_linelist(fit, data, summary = "median")
 #> Warning: A single best-guess line list understates the uncertainty in the corrected and
 #> imputed dates.
 #> ℹ Use the default imputations and pool results over them.
@@ -114,9 +114,9 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 1     1     all 2025-01-20             Correct 2025-01-21             Correct
 #> 4     2     all 2025-01-20             Correct 2025-01-23             Correct
 #> 7     3     all 2025-02-16             Correct 2025-02-19             Correct
-#> 10    4     all 2025-01-10             Correct 2025-01-12     Imputed missing
+#> 10    4     all 2025-01-10      Possible error 2025-01-13     Imputed missing
 #> 13    5     all 2025-01-03             Correct 2025-01-07             Correct
-#> 16    6     all 2025-01-01             Correct 2025-01-03 Highly likely error
+#> 16    6     all 2025-01-01             Correct 2025-01-04 Highly likely error
 #> 19    7     all 2025-02-26             Correct 2025-02-28             Correct
 #> 22    8     all 2025-02-25             Correct 2025-02-27             Correct
 #> 25    9     all 2025-01-13             Correct 2025-01-21             Correct
@@ -134,7 +134,7 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 61   21     all 2025-01-18             Correct 2025-01-21             Correct
 #> 64   22     all 2025-02-01             Correct 2025-02-05             Correct
 #> 67   23     all 2025-01-14             Correct 2025-01-17             Correct
-#> 70   24     all 2025-01-19             Correct 2025-01-21     Imputed missing
+#> 70   24     all 2025-01-19             Correct 2025-01-22     Imputed missing
 #> 73   25     all 2025-02-05             Correct 2025-02-08     Imputed missing
 #> 76   26     all 2025-01-11      Possible error 2025-01-04        Likely error
 #> 79   27     all 2025-01-03             Correct 2025-01-05 Highly likely error
@@ -144,12 +144,12 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 91   31     all 2025-02-22     Imputed missing 2025-02-24             Correct
 #> 94   32     all 2025-02-18             Correct 2025-02-20             Correct
 #> 97   33     all 2025-01-24             Correct 2025-01-29             Correct
-#> 100  34     all 2025-01-06             Correct 2025-01-08     Imputed missing
-#> 103  35     all 2025-01-10             Correct 2025-01-12     Imputed missing
+#> 100  34     all 2025-01-06             Correct 2025-01-09     Imputed missing
+#> 103  35     all 2025-01-10             Correct 2025-01-13     Imputed missing
 #> 106  36     all 2025-01-25             Correct 2025-01-28             Correct
 #> 109  37     all 2025-01-21     Imputed missing 2025-01-22      Possible error
 #> 112  38     all 2025-01-17             Correct 2025-01-20             Correct
-#> 115  39     all 2025-01-15      Possible error 2025-01-17     Imputed missing
+#> 115  39     all 2025-01-15      Possible error 2025-01-18     Imputed missing
 #> 118  40     all 2025-01-06             Correct 2025-01-08             Correct
 #> 121  41     all 2025-01-07             Correct 2025-01-12             Correct
 #> 124  42     all 2025-02-20             Correct 2025-02-25             Correct
@@ -157,21 +157,21 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 130  44     all 2025-01-17             Correct 2025-01-20             Correct
 #> 133  45     all 2025-02-26     Imputed missing 2025-03-02             Correct
 #> 136  46     all 2025-02-17     Imputed missing 2025-02-19             Correct
-#> 139  47     all 2025-01-03             Correct 2025-01-05     Imputed missing
+#> 139  47     all 2025-01-03             Correct 2025-01-06     Imputed missing
 #> 142  48     all 2025-02-21             Correct 2025-02-24             Correct
 #> 145  49     all 2025-02-21             Correct 2025-02-23 Highly likely error
 #> 148  50     all 2025-01-20             Correct 2025-01-23             Correct
-#> 151  51     all 2025-01-16     Imputed missing 2025-01-18             Correct
-#> 154  52     all 2025-01-03     Imputed missing 2025-01-05      Possible error
+#> 151  51     all 2025-01-15     Imputed missing 2025-01-18             Correct
+#> 154  52     all 2025-01-03     Imputed missing 2025-01-05             Correct
 #> 157  53     all 2025-02-28      Possible error 2025-02-28      Possible error
-#> 160  54     all 2025-02-05     Imputed missing 2025-02-08             Correct
+#> 160  54     all 2025-02-04     Imputed missing 2025-02-08             Correct
 #> 163  55     all 2025-02-21             Correct 2025-02-22             Correct
 #> 166  56     all 2025-02-01             Correct 2025-02-03             Correct
 #> 169  57     all 2025-02-02             Correct 2025-02-04             Correct
 #> 172  58     all 2025-01-02             Correct 2025-01-05     Imputed missing
 #> 175  59     all 2025-02-27             Correct 2025-02-28             Correct
-#> 178  60     all 2025-02-11             Correct 2025-02-13     Imputed missing
-#> 181  61     all 2025-02-17             Correct 2025-02-19     Imputed missing
+#> 178  60     all 2025-02-11             Correct 2025-02-14     Imputed missing
+#> 181  61     all 2025-02-17             Correct 2025-02-20     Imputed missing
 #> 184  62     all 2025-02-22 Highly likely error 2025-02-24             Correct
 #> 187  63     all 2025-01-01             Correct 2025-01-04             Correct
 #> 190  64     all 2025-02-24             Correct 2025-03-02             Correct
@@ -184,7 +184,7 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 211  71     all 2025-01-03             Correct 2025-01-10             Correct
 #> 214  72     all 2025-01-07             Correct 2025-01-08             Correct
 #> 217  73     all 2025-02-14             Correct 2025-02-15             Correct
-#> 220  74     all 2025-01-28             Correct 2025-01-30     Imputed missing
+#> 220  74     all 2025-01-28             Correct 2025-01-31     Imputed missing
 #> 223  75     all 2025-01-08     Imputed missing 2025-01-10             Correct
 #> 226  76     all 2025-01-15             Correct 2025-01-26      Possible error
 #> 229  77     all 2025-01-22             Correct 2025-01-26             Correct
@@ -194,15 +194,15 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 241  81     all 2025-02-16             Correct 2025-02-19     Imputed missing
 #> 244  82     all 2025-02-24             Correct 2025-02-27     Imputed missing
 #> 247  83     all 2025-02-27             Correct 2025-03-02             Correct
-#> 250  84     all 2025-01-09             Correct 2025-01-11     Imputed missing
+#> 250  84     all 2025-01-09             Correct 2025-01-12     Imputed missing
 #> 253  85     all 2025-01-24     Imputed missing 2025-01-26             Correct
-#> 256  86     all 2025-02-10     Imputed missing 2025-02-14     Imputed missing
-#> 259  87     all 2025-01-13     Imputed missing 2025-01-14     Imputed missing
+#> 256  86     all 2025-02-10     Imputed missing 2025-02-13     Imputed missing
+#> 259  87     all 2025-01-13     Imputed missing 2025-01-15     Imputed missing
 #> 262  88     all 2025-01-23             Correct 2025-01-25             Correct
 #> 265  89     all 2025-01-29             Correct 2025-02-04             Correct
 #> 268  90     all 2025-02-14             Correct 2025-02-16             Correct
 #> 271  91     all 2025-01-24             Correct 2025-01-29             Correct
-#> 274  92     all 2025-01-30             Correct 2025-02-01     Imputed missing
+#> 274  92     all 2025-01-30             Correct 2025-02-02     Imputed missing
 #> 277  93     all 2025-01-02             Correct 2025-01-04             Correct
 #> 280  94     all 2025-02-08             Correct 2025-02-14             Correct
 #> 283  95     all 2025-02-05             Correct 2025-02-08             Correct
@@ -212,24 +212,24 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 295  99     all 2025-01-16     Imputed missing 2025-01-18      Possible error
 #> 298 100     all 2025-02-27             Correct 2025-03-02             Correct
 #>           hosp         hosp_status
-#> 1   2025-01-23     Imputed missing
+#> 1   2025-01-24     Imputed missing
 #> 4   2025-01-26             Correct
 #> 7   2025-02-21             Correct
-#> 10  2025-01-14     Imputed missing
+#> 10  2025-01-15     Imputed missing
 #> 13  2025-01-05             Correct
 #> 16  2025-01-03             Correct
 #> 19  2025-03-04             Correct
-#> 22  2025-02-28 Highly likely error
+#> 22  2025-03-02 Highly likely error
 #> 25  2025-01-18             Correct
 #> 28  2025-02-27             Correct
 #> 31  2025-01-07             Correct
 #> 34  2025-02-25             Correct
 #> 37  2025-02-07             Correct
-#> 40  2025-03-05     Imputed missing
+#> 40  2025-03-06     Imputed missing
 #> 43  2025-01-30             Correct
 #> 46  2025-02-10             Correct
 #> 49  2025-02-08             Correct
-#> 52  2025-01-28 Highly likely error
+#> 52  2025-01-29 Highly likely error
 #> 55  2025-02-05             Correct
 #> 58  2025-02-27             Correct
 #> 61  2025-01-23             Correct
@@ -238,15 +238,15 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 70  2025-01-23             Correct
 #> 73  2025-02-08             Correct
 #> 76  2025-01-14     Imputed missing
-#> 79  2025-01-12             Correct
+#> 79  2025-01-12      Possible error
 #> 82  2025-02-21             Correct
 #> 85  2025-01-29             Correct
 #> 88  2025-01-22             Correct
 #> 91  2025-02-27             Correct
-#> 94  2025-02-21     Imputed missing
-#> 97  2025-01-28     Imputed missing
-#> 100 2025-01-09     Imputed missing
-#> 103 2025-01-13     Imputed missing
+#> 94  2025-02-22     Imputed missing
+#> 97  2025-01-29     Imputed missing
+#> 100 2025-01-10     Imputed missing
+#> 103 2025-01-14     Imputed missing
 #> 106 2025-01-31             Correct
 #> 109 2025-02-03      Possible error
 #> 112 2025-01-20             Correct
@@ -264,13 +264,13 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 148 2025-01-25             Correct
 #> 151 2025-01-19             Correct
 #> 154 2025-01-13             Correct
-#> 157 2025-03-03     Imputed missing
+#> 157 2025-03-04     Imputed missing
 #> 160 2025-02-07             Correct
 #> 163 2025-02-24             Correct
 #> 166 2025-02-05             Correct
 #> 169 2025-02-07             Correct
-#> 172 2025-01-05     Imputed missing
-#> 175 2025-03-02     Imputed missing
+#> 172 2025-01-06     Imputed missing
+#> 175 2025-03-03     Imputed missing
 #> 178 2025-02-13             Correct
 #> 181 2025-02-25             Correct
 #> 184 2025-02-28             Correct
@@ -280,7 +280,7 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 196 2025-01-11             Correct
 #> 199 2025-02-04             Correct
 #> 202 2025-02-13             Correct
-#> 205 2025-01-24 Highly likely error
+#> 205 2025-01-26 Highly likely error
 #> 208 2025-01-08             Correct
 #> 211 2025-01-07             Correct
 #> 214 2025-01-11             Correct
@@ -295,10 +295,10 @@ chronodist_linelist(fit, data, summary = "mode")
 #> 241 2025-02-22             Correct
 #> 244 2025-03-01             Correct
 #> 247 2025-03-03     Imputed missing
-#> 250 2025-01-14     Imputed missing
+#> 250 2025-01-13     Imputed missing
 #> 253 2025-01-29             Correct
-#> 256 2025-02-14             Correct
-#> 259 2025-01-16      Possible error
+#> 256 2025-02-14      Possible error
+#> 259 2025-01-16             Correct
 #> 262 2025-01-25             Correct
 #> 265 2025-02-05             Correct
 #> 268 2025-02-17             Correct

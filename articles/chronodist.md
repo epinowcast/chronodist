@@ -13,10 +13,8 @@ study](https://samabbott.co.uk/chronodist/articles/ebola.html). It is
 fitted as an `epidist` ([Howes et al. 2026](#ref-epidist)) model with
 `brms` ([Bürkner 2017](#ref-brms)), so every delay, the error
 probability and the missingness probability can take a `brms` formula.
-See
-[`vignette("model")`](https://samabbott.co.uk/chronodist/articles/model.md)
-for the likelihood. For related packages, see the
-[README](https://samabbott.co.uk/chronodist/#related-packages).
+For related packages, see the
+[README](https://samabbott.co.uk/chronodist/#resources).
 
 This vignette is for people fitting `chronodist` for the first time. It
 simulates a line list, fits the model and checks the estimates against
@@ -26,7 +24,7 @@ instead.
 
 You will need:
 
-- `chronodist` and `ggplot2` installed;
+- `chronodist`, `ggplot2`, `ggdist` and `dplyr` installed;
 - a few minutes for the model to fit.
 
 Code
@@ -125,11 +123,10 @@ converts the line list into an `epidist` model object. We give the
 pathway column, the date the line list was extracted and the maximum
 delay.
 
-**Give `obs_time` if you know when the line list was extracted.**
-Unrecorded events may then not have happened yet, which corrects right
-truncation and adds `pmiss`. It can also name a column of per-row
-extraction dates. Without `obs_time` unrecorded dates are missing at
-random.
+Give `obs_time` if you know when the line list was extracted. Unrecorded
+events may then not have happened yet, which corrects right truncation
+and adds `pmiss`. It can also name a column of per-row extraction dates.
+Without `obs_time` unrecorded dates are missing at random.
 
 Code
 
@@ -143,7 +140,9 @@ data <- as_epidist_chronodist_model(
 ```
 
 By default the date of each person’s first event follows a smooth curve
-over time, estimated with the delays.
+over time, estimated with the delays. The [model
+vignette](https://samabbott.co.uk/chronodist/articles/model.html#root)
+explains the curve and how to make it more flexible.
 
 Individuals with the same pathway, relative dates and covariates are
 aggregated into one row with a weight. This speeds up the fit and has no
@@ -175,8 +174,11 @@ fit <- epidist::epidist(
 The fit takes a few minutes, and its sampler output is hidden here.
 
 `backend = "cmdstanr"` gives faster fits. It needs CmdStan, as described
-in the README. Either backend can thread within chains with
-`threads = brms::threading()`.
+in the [README](https://samabbott.co.uk/chronodist/#installation). If
+`rstan` fails to compile the model on x86-64 Linux, see the same
+section. Either backend can thread within chains with
+`threads = brms::threading()`. On x86-64 Linux, `rstan` with `RcppEigen`
+0.5 can fail to compile the model. The README gives the workaround.
 
 Code
 
@@ -200,33 +202,33 @@ summary(fit)
 #> 
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     2.81      0.65     1.56     4.20 1.00      665
+#> sds(lroot_sroot_day_1)     2.81      0.64     1.69     4.16 1.00      902
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      464
+#> sds(lroot_sroot_day_1)      718
 #> 
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.96      0.05     0.87     1.06 1.01     1320
-#> sigma_Intercept             -0.48      0.07    -0.62    -0.33 1.00     1486
-#> muonsethosp_Intercept        1.37      0.06     1.24     1.48 1.01     1647
-#> sigmaonsethosp_Intercept    -0.67      0.09    -0.85    -0.48 1.00     1854
-#> muhospdeath_Intercept        1.92      0.05     1.82     2.02 1.00     1818
-#> sigmahospdeath_Intercept    -0.83      0.10    -1.01    -0.63 1.00     1632
-#> perror_Intercept            -3.26      0.23    -3.76    -2.85 1.01     1077
-#> pmiss_Intercept             -1.22      0.10    -1.41    -1.04 1.00     1163
+#> Intercept                    0.96      0.05     0.84     1.07 1.00     1113
+#> sigma_Intercept             -0.47      0.07    -0.61    -0.33 1.00     1114
+#> muonsethosp_Intercept        1.37      0.06     1.25     1.48 1.01     1262
+#> sigmaonsethosp_Intercept    -0.68      0.09    -0.86    -0.48 1.00     1274
+#> muhospdeath_Intercept        1.92      0.05     1.82     2.03 1.00     1395
+#> sigmahospdeath_Intercept    -0.83      0.10    -1.03    -0.63 1.00     1327
+#> perror_Intercept            -3.26      0.23    -3.74    -2.83 1.00      867
+#> pmiss_Intercept             -1.23      0.10    -1.43    -1.04 1.01      863
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1           21.71      5.82    11.76    34.91 1.00      587
+#> lroot_sroot_day_1           21.58      6.06    10.93    35.70 1.00      598
 #>                          Tail_ESS
-#> Intercept                     780
-#> sigma_Intercept               741
-#> muonsethosp_Intercept         715
-#> sigmaonsethosp_Intercept      742
-#> muhospdeath_Intercept         880
-#> sigmahospdeath_Intercept      651
-#> perror_Intercept              765
-#> pmiss_Intercept               700
+#> Intercept                     717
+#> sigma_Intercept               799
+#> muonsethosp_Intercept         652
+#> sigmaonsethosp_Intercept      722
+#> muhospdeath_Intercept         772
+#> sigmahospdeath_Intercept      695
+#> perror_Intercept              552
+#> pmiss_Intercept               602
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             556
+#> lroot_sroot_day_1             580
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -290,9 +292,9 @@ ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr> 
-#> 1 hosp to dea…  7.50       6.74       8.48  3.38     2.66     4.66   0.95 median
-#> 2 onset to ho…  4.47       3.97       5.09  2.42     1.89     3.31   0.95 median
-#> 3 onset to re…  3.17       2.87       3.58  2.16     1.74     2.84   0.95 median
+#> 1 hosp to dea…  7.49       6.76       8.53  3.39     2.65     4.65   0.95 median
+#> 2 onset to ho…  4.47       3.94       5.05  2.41     1.86     3.30   0.95 median
+#> 3 onset to re…  3.16       2.81       3.59  2.17     1.74     2.83   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -328,7 +330,10 @@ interval.
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
 samples each person’s true dates for a set of posterior draws. It
 returns the probability each recorded date is wrong, the probability
-each event has happened and an estimate of each true date.
+each event has happened, and the posterior median and 95% interval of
+each true date.
+[`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
+returns the draws themselves.
 
 Code
 
@@ -338,18 +343,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.94 2025-02-18 2025-02-16
+#> 2    1  1 hospital   hosp       <NA>      NA       0.92 2025-02-18 2025-02-15
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.41 2025-02-24 2025-02-20
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-29
-#> 6    2  2 hospital   hosp 2025-01-08    0.11       1.00 2025-01-08 2025-01-08
-#>        upper           status
-#> 1 2025-02-14          Correct
-#> 2 2025-02-26  Imputed missing
-#> 3 2025-02-18          Correct
-#> 4 2025-03-01 Not yet happened
-#> 5 2025-02-22  Imputed missing
-#> 6 2025-02-25   Possible error
+#> 4    1  1 hospital  death       <NA>      NA       0.51 2025-02-24 2025-02-20
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-30
+#> 6    2  2 hospital   hosp 2025-01-08    0.14       1.00 2025-01-08 2025-01-08
+#>        upper          status
+#> 1 2025-02-14         Correct
+#> 2 2025-02-26 Imputed missing
+#> 3 2025-02-18         Correct
+#> 4 2025-03-01 Imputed missing
+#> 5 2025-02-25 Imputed missing
+#> 6 2025-02-27  Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -429,7 +434,7 @@ lists.](chronodist_files/figure-html/linelist-1.png)
 
 Figure 6.2: One person’s imputed dates in each of 10 imputed line lists.
 
-**There is no single corrected line list.** Run your analysis on each
+There is no single corrected line list. Run your analysis on each
 imputation and pool the results, for example with Rubin’s rules as in
 `mice::pool()`.
 

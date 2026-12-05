@@ -17,9 +17,10 @@ The distributional parameters are, for each delay, its location and
 second parameter (see
 [`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)),
 `perror` (logit link), `pmiss` (logit link, real-time fits only, or one
-`pmiss<event>` per event with `pmiss_by_event = TRUE`) and `pgrowth`
-(identity link, with `primary = "expgrowth"`). Each takes a `brms`
-formula, for example `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
+`pmiss<event>` per event with `pmiss_by_event = TRUE`), `pgrowth`
+(identity link, with `primary = "expgrowth"`) and `lroot`, the log root
+curve (with `primary = "curve"`). Each takes a `brms` formula, for
+example `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
 
 Every delay is discretised to daily dates with the double censored
 distributions of `primarycensored`, truncated at `max_delay`. Chaining

@@ -22,3 +22,17 @@ A logical.
 
 Other chronodist_model:
 [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+
+## Examples
+
+``` r
+delays <- chronodist_delays("onset", "report")
+ll <- data.frame(
+  onset = as.Date(c("2025-01-01", "2025-01-03")),
+  report = as.Date(c("2025-01-04", "2025-01-06"))
+)
+is_epidist_chronodist_model(as_epidist_chronodist_model(ll, delays))
+#> [1] TRUE
+is_epidist_chronodist_model(ll)
+#> [1] FALSE
+```

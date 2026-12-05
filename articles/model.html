@@ -106,9 +106,6 @@ The true dates could instead be sampled as continuous latent times, as the <code
 Summing them out as well is a choice made for speed.
 It leaves only the model parameters to sample, and it lets people with the same pattern of dates share one likelihood term.
 The model is fitted through <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>.</p>
-<p>The page first defines the model (Sections <a href="#overview">1</a> to <a href="#likelihood">5</a>).
-It then explains how the likelihood is computed (Section <a href="#computation">6</a>), the priors, and how the true dates are recovered after fitting.
-Section <a href="#chronofix">9</a> compares the model with <code>chronofix</code>, and Section <a href="#limitations">10</a> lists its assumptions.</p>
 <div class="section level2" number="1">
 <h2 id="overview">
 <span class="header-section-number">1</span> Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
@@ -121,14 +118,10 @@ Figure 1.1: The model for one person. A: events are linked by delays on a tree w
 </div>
 <p>Figure <a href="#fig:schematic">1.1</a> shows the pieces of the model.</p>
 <ul>
-<li>
-<strong>Events and delays.</strong> The events that can happen to a person, such as onset, report, hospital admission and death, are linked by delays. The delays form a tree. One <em>root</em> event starts it, and every other event follows exactly one earlier event, its <em>parent</em>.</li>
-<li>
-<strong>True dates.</strong> Each event has a true date. A child’s true date is its parent’s true date plus a delay drawn from that delay’s distribution.</li>
-<li>
-<strong>Recorded dates.</strong> The line list holds what was written down. A recorded date is either correct or wrong. A wrong date can fall on any day in a fixed range.</li>
-<li>
-<strong>Unrecorded events.</strong> An event with no recorded date is either missing or, in real time, has not happened yet.</li>
+<li>The events that can happen to a person, such as onset, report, hospital admission and death, are linked by delays. The delays form a tree. One <em>root</em> event starts it, and every other event follows exactly one earlier event, its <em>parent</em>.</li>
+<li>Each event has a true date. A child’s true date is its parent’s true date plus a delay drawn from that delay’s distribution.</li>
+<li>The line list holds the recorded dates. A recorded date is either correct or wrong. A wrong date can fall on any day in a fixed range.</li>
+<li>An event with no recorded date is either missing or, in real time, has not happened yet.</li>
 </ul>
 <p>The model asks which delay distributions and error and missingness probabilities best explain what was recorded for everyone in the line list.
 It adds up the probability of the recorded dates over every possible set of true dates.</p>
@@ -247,45 +240,60 @@ Their likelihood then differs from this one only by the <span class="math inline
 </div>
 </div>
 <div class="section level3" number="4.3">
-<h3 id="the-root-event">
-<span class="header-section-number">4.3</span> The root event<a class="anchor" aria-label="anchor" href="#the-root-event"></a>
+<h3 id="root">
+<span class="header-section-number">4.3</span> The root event<a class="anchor" aria-label="anchor" href="#root"></a>
 </h3>
 <p>The root event’s date has a prior <span class="math inline">\(q(t_r)\)</span>.
-By default it is a curve over calendar time, described below.
-With <code>primary = "uniform"</code> it is flat, the prior of <code>chronofix</code>.
-With <code>primary = "expgrowth"</code> it follows exponential growth,
+The <code>primary</code> argument of <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code> sets it.</p>
+<ul>
+<li>
+<code>"curve"</code>, the default, is a smooth curve over calendar time, estimated with the delays.</li>
+<li>
+<code>"uniform"</code> is flat, the prior of <code>chronofix</code>.</li>
+<li>
+<code>"expgrowth"</code> follows exponential growth at rate <span class="math inline">\(\rho\)</span> (<code>pgrowth</code>).</li>
+<li>A data frame of <code>date</code> and <code>incidence</code> gives a fixed curve, for example one estimated by <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> or <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.</li>
+</ul>
+<p>The prior is zero outside the <em>root window</em>, the <span class="math inline">\(W\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
+Without <code>obs_time</code>, <span class="math inline">\(T\)</span> is the latest recorded date and a flat prior has no window.
+With exponential growth,
 <span class="math display">\[
-q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)},
-\]</span>
-over the <span class="math inline">\(W\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
-In real time the root event must have happened by <span class="math inline">\(T\)</span>, so <span class="math inline">\(q(t_r) = 0\)</span> for <span class="math inline">\(t_r &gt; T\)</span>.
-In real time, with growth or with a curve, the root event cannot fall before <code>date_min</code> either.</p>
+q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)}.
+\]</span></p>
 <p>Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
-The default, <code>primary = "curve"</code>, is a curve over calendar time, shared by everyone,
+The default curve can.
+It is shared by everyone,
 <span class="math display">\[
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 \]</span>
-where the sum runs over the <span class="math inline">\(W\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
-The log curve <span class="math inline">\(\eta\)</span> is the parameter <code>lroot</code>, a smooth in <code>root_day</code>, the day counted from <code>date_min</code>.
-The default is <code>lroot ~ s(root_day, k = 5)</code>, with fewer basis functions when the window is shorter than five days.
-The standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
-A window of one or two days is too short for a curve, so the prior is then flat.
-A curve estimated elsewhere, for example by <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> or <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>, can be given instead as a data frame of <code>date</code> and <code>incidence</code>.
-It is then fixed.</p>
+where the sum runs over the root window.
+The log curve <span class="math inline">\(\eta\)</span> is the distributional parameter <code>lroot</code>, a smooth in <code>root_day</code>, the day counted from <code>date_min</code>.
+Its default formula is <code>lroot ~ s(root_day, k = min(5, W))</code>, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
+A window of one or two days is too short for a curve, so the prior is then flat.</p>
+<p>This default is a middle ground.
+It lets the growth rate change over the window, but not quickly.
+When an outbreak changes faster than that, raise <code>k</code>, loosen the prior on the standard deviation, or both.
+Pass them to <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> as its <code>formula</code> and <code>prior</code>.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">formula</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">lroot</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">root_day</span>, k <span class="op">=</span> <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">prior</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"sds"</span>, dpar <span class="op">=</span> <span class="st">"lroot"</span><span class="op">)</span></span></code></pre></div>
+</details><p>The <code>lroot</code> formula takes any <code>brms</code> smooth of <code>root_day</code> alone.
+More basis functions follow sharper changes, but fit more slowly and give a noisier curve.</p>
 <div class="figure">
 <span style="display:block;" id="fig:root-curve-bias"></span>
 <img src="figures/chronodist-root-curve-bias.png" alt="Mean error in imputed missing onsets by the day of each person's earliest recorded date. Simulated outbreak that rises then falls, analysed in real time with 40% of onsets missing, over 8 replicates. The root curve here was a random walk on the growth rate rather than the default smooth." width="80%"><p class="caption">
 Figure 4.1: Mean error in imputed missing onsets by the day of each person’s earliest recorded date. Simulated outbreak that rises then falls, analysed in real time with 40% of onsets missing, over 8 replicates. The root curve here was a random walk on the growth rate rather than the default smooth.
 </p>
 </div>
-<p>Figure <a href="#fig:root-curve-bias">4.1</a> shows why this matters.
+<p>Figure <a href="#fig:root-curve-bias">4.1</a> shows why the root prior matters.
 A flat or growth prior pulls imputed onsets early while cases rise and late once they fall.
 A curve removes most of that bias.</p>
 <p>The curve needs no case counts.
 Root events of the people who would be in the line list form a point process with intensity proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
 This is the likelihood in Section <a href="#likelihood">5</a>, with the normalisation in Equation <a href="#eq:entry">(4.4)</a> taken over the curve.
-Only the shape of <span class="math inline">\(\eta\)</span> enters, so its level is fixed.</p>
+Only the shape of <span class="math inline">\(\eta\)</span> enters, so its level is fixed.
+Section <a href="#limitations">10</a> sets out what the curve can and cannot do.</p>
 </div>
 <div class="section level3" number="4.4">
 <h3 id="entry">
@@ -349,8 +357,8 @@ It samples the true times, and it also samples the error indicators.</p>
 <span class="header-section-number">6</span> Computation<a class="anchor" aria-label="anchor" href="#computation"></a>
 </h2>
 <p>Equation <a href="#eq:lik">(5.1)</a> is a sum over every combination of true dates.
-This section explains how <code>chronodist</code> computes it exactly and quickly.
-None of it changes the model.</p>
+<code>chronodist</code> computes it exactly.
+Nothing in this section changes the model.</p>
 <div class="section level3" number="6.1">
 <h3 id="messages">
 <span class="header-section-number">6.1</span> Message passing<a class="anchor" aria-label="anchor" href="#messages"></a>
@@ -417,8 +425,8 @@ This changes nothing in the likelihood, but people with the same pattern of date
 <li>Rows are aggregated.
 Individuals with the same pathway, relative dates, covariates and truncation share a row with a weight <span class="math inline">\(n\)</span>.
 The likelihood of a row is <span class="math inline">\(n \log L_i\)</span>.
-The observation time is capped at <span class="math inline">\(\max_e y_e + 2 h D\)</span>, as beyond that it has no effect.
-This lets more rows be aggregated.</li>
+Each row’s observation time is capped at <span class="math inline">\(\max_e y_e + 2 h D\)</span> days after its earliest recorded date.
+Truncation has no effect beyond that, so the cap leaves the likelihood unchanged and lets more rows be aggregated.</li>
 <li>Delay pmfs are built once per stratum.
 A <em>stratum</em> is a set of rows with the same covariates, and so the same distributional parameters.
 Each delay’s pmf in Equation <a href="#eq:pmf">(3.1)</a> is computed once per stratum rather than once per row.
@@ -440,6 +448,8 @@ They also compare the R version with a brute-force sum over every combination of
 The intercept of the error probability has a <span class="math inline">\(\text{Normal}(-3, 1.5)\)</span> prior on the logit scale.
 The intercept of the missingness probability has a <span class="math inline">\(\text{Normal}(-2, 1.5)\)</span> prior on the logit scale.
 The growth rate has a <span class="math inline">\(\text{Normal}(0, 0.1)\)</span> prior.
+The standard deviation of the root curve’s smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
+The curve’s intercept is fixed at zero, as only its shape enters the likelihood.
 Any of these can be changed through the <code>prior</code> argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
 </div>
 <div class="section level2" number="8">
@@ -455,9 +465,9 @@ Any of these can be changed through the <code>prior</code> argument of <code><a 
 <li>A recorded date is an error if it differs from the drawn true date.
 If they match it is still an error with probability <span class="math inline">\((\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}\)</span>.</li>
 </ol>
-<p>Averaging over draws gives three things.
-These are the probability each recorded date is wrong, a posterior for every true date and, in real time, the probability that an unrecorded event has happened.
+<p><code><a href="../reference/chronodist_date_draws.html">chronodist_date_draws()</a></code> returns these draws.
 <code><a href="../reference/chronodist_linelist.html">chronodist_linelist()</a></code> returns each draw as an imputed line list.
+<code><a href="../reference/chronodist_dates.html">chronodist_dates()</a></code> summarises them as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and, in real time, the probability that an unrecorded event has happened.
 Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in <code>chronofix</code>.</p>
 </div>
 <div class="section level2" number="9">
@@ -480,7 +490,7 @@ Each group of people, such as those who died and those who recovered, has its ow
 <h3 id="strengths-and-limitations-of-chronofix">
 <span class="header-section-number">9.2</span> Strengths and limitations of chronofix<a class="anchor" aria-label="anchor" href="#strengths-and-limitations-of-chronofix"></a>
 </h3>
-<p><code>chronofix</code> has clear strengths.</p>
+<p><code>chronofix</code> has these strengths.</p>
 <ul>
 <li>It models the true dates, wrong dates and missing dates of a person jointly, so each date is checked against all the others.</li>
 <li>True times are continuous, so there is no daily approximation within a chain of delays.</li>
@@ -488,48 +498,20 @@ Each group of people, such as those who died and those who recovered, has its ow
 </ul>
 <p>It also makes assumptions that can bias its estimates.</p>
 <ul>
-<li>
-<strong>No right truncation.</strong> Every event in a group is assumed to have happened. During an outbreak, people with long delays have often not reached their later events yet. Treating those events as missing at random leaves the long delays out, so every delay looks too short. The bias is largest for the delays furthest down the tree, such as hospital admission to death.</li>
-<li>
-<strong>A flat prior on the first event.</strong> There is no term for the date of the root event, so a missing onset is equally likely on any day of the date range. During growth, recent onsets are more common than early ones. A flat prior then pushes imputed onsets too early, which makes delays from onset too long. In decline the bias runs the other way.</li>
-<li>
-<strong>The error range.</strong> A wrong date is uniform over the date range, other than the true day. By default that range runs from 30 days before the earliest recorded date to 30 days after the latest. The width of the range sets how likely any one wrong date is. A wider range makes each wrong date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error. The range also lets true and wrong dates fall after the line list was extracted, which cannot happen.</li>
-<li>
-<strong>One error and one delay model per group.</strong> There are no covariates. Differences by place, time or age need separate groups, and groups share no information.</li>
-<li>
-<strong>Cost.</strong> Every latent date and indicator has to be updated at each step, so the cost grows with the size of the line list.</li>
+<li>No right truncation. Every event in a group is assumed to have happened. During an outbreak, people with long delays have often not reached their later events yet. Treating those events as missing at random leaves the long delays out, so every delay looks too short. The bias is largest for the delays furthest down the tree, such as hospital admission to death.</li>
+<li>A flat prior on the first event. There is no term for the date of the root event, so a missing onset is equally likely on any day of the date range. During growth, recent onsets are more common than early ones. A flat prior then pushes imputed onsets too early, which makes delays from onset too long. In decline the bias runs the other way.</li>
+<li>The error range. A wrong date is uniform over the date range, other than the true day. By default that range runs from 30 days before the earliest recorded date to 30 days after the latest. The width of the range sets how likely any one wrong date is. A wider range makes each wrong date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error. The range also lets true and wrong dates fall after the line list was extracted, which cannot happen.</li>
+<li>One error and one delay model per group. There are no covariates. Differences by place, time or age need separate groups, and groups share no information.</li>
+<li>Cost. Every latent date and indicator has to be updated at each step, so the cost grows with the size of the line list.</li>
 </ul>
 </div>
 <div class="section level3" number="9.3">
-<h3 id="what-chronodist-keeps">
-<span class="header-section-number">9.3</span> What chronodist keeps<a class="anchor" aria-label="anchor" href="#what-chronodist-keeps"></a>
-</h3>
-<ul>
-<li>Events are linked by a tree of delays within each group or pathway, with one parent per event.</li>
-<li>A recorded date is correct with one probability, and otherwise uniform over a range of dates.</li>
-<li>Without <code>obs_time</code>, unrecorded dates are missing at random and every event in the pathway is assumed to have happened.</li>
-<li>Gamma and lognormal delays are available.</li>
-<li>The outputs are the same.
-These are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and a corrected line list.</li>
-</ul>
-</div>
-<div class="section level3" number="9.4">
 <h3 id="what-chronodist-changes">
-<span class="header-section-number">9.4</span> What chronodist changes<a class="anchor" aria-label="anchor" href="#what-chronodist-changes"></a>
+<span class="header-section-number">9.3</span> What chronodist changes<a class="anchor" aria-label="anchor" href="#what-chronodist-changes"></a>
 </h3>
-<ul>
-<li>
-<strong>The true dates are summed out.</strong> Only the model parameters are sampled, with Hamiltonian Monte Carlo in Stan. People with the same pattern of dates share one likelihood term. The true dates are recovered after fitting (Section <a href="#postprocess">8</a>).</li>
-<li>
-<strong>Real-time truncation.</strong> An unrecorded event can be missing or not yet happened. A missingness probability tells the two apart, which corrects right truncation in every delay. A line list defined by a later event can be corrected for truncation on that event.</li>
-<li>
-<strong>Formulas in place of groups.</strong> A delay is shared across the pathways it applies to. Differences between pathways, or by any other covariate, go in a <code>brms</code> formula. This allows partial pooling, and covariates on the error and missingness probabilities too.</li>
-<li>
-<strong>A prior on the root date.</strong> By default an unrecorded root date follows a curve over calendar time estimated from the line list, rather than a flat prior. It can also follow exponential growth.</li>
-<li>
-<strong>The error range ends at the observation time.</strong> No recorded date, wrong or not, can fall after the line list was extracted.</li>
-</ul>
-<p>The table sets out the differences side by side.</p>
+<p><code>chronodist</code> keeps the tree of delays, the uniform error model and the outputs of <code>chronofix</code>.
+The outputs are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and imputed line lists.
+The table sets out what differs.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -611,13 +593,6 @@ These are the probability that each recorded date is wrong, a posterior for ever
 In real time a pathway must not encode an outcome that has not happened yet.</li>
 <li>The line list is defined by its root event, or by one entry event given as <code>entry</code>.
 The entry probability uses the root prior, so it is only as good as that prior and the choice of <code>date_min</code>.</li>
-<li>A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
-Missing root dates are then imputed with some bias.
-The default root curve follows it, with three caveats.
-Its last week or two is a nowcast, so it is uncertain.
-It is the curve of line-listed onsets, not of all infections.
-Fits are slower than with a flat prior.
-For nowcasts of incidence from counts, use <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> or <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a>.</li>
 <li>Missingness does not depend on how long ago the event happened.
 In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
 The model reads such a date as missing at random, not as a date still to be recorded.</li>
@@ -626,6 +601,31 @@ Real errors often fall near the true date, such as typos and swapped day and mon
 <li>Individuals with no recorded date are dropped, and in real time the likelihood is conditioned on at least one recorded date.
 The probability of that uses the root prior over <code>date_min</code> to <span class="math inline">\(T\)</span>, as entry conditioning does.</li>
 </ul>
+<div class="section level3" number="10.1">
+<h3 id="root-limitations">
+<span class="header-section-number">10.1</span> The root curve<a class="anchor" aria-label="anchor" href="#root-limitations"></a>
+</h3>
+<p>A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
+Missing root dates are then imputed with bias, as in Figure <a href="#fig:root-curve-bias">4.1</a>.
+The default curve follows a rise and fall, but it has limits of its own.</p>
+<ul>
+<li>It is a smooth of the log daily number of line-listed root events.
+It has no renewal process, no reproduction number and no link to infections.</li>
+<li>The default, <code>k = min(5, W)</code> with a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior on the standard deviation, lets the growth rate change, but not quickly.
+It smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.
+Raise <code>k</code> or loosen the prior when the outbreak changes faster (Section <a href="#root">4.3</a>).</li>
+<li>The basis functions spread over the whole root window.
+The same <code>k</code> therefore gives a smoother curve over a longer window.</li>
+<li>Near <span class="math inline">\(T\)</span> the curve is a nowcast from the line list alone.
+Recent root events are mostly not yet in the line list, so the last week or two of the curve is uncertain and leans on the smooth’s trend.
+The start of the window, before the earliest recorded date, is also informed by little data.</li>
+<li>A fixed curve is treated as known, with no uncertainty.</li>
+<li>Fits are slower than with a flat prior.</li>
+</ul>
+<p>The curve’s job is to impute root dates and correct the delays.
+For incidence itself, renewal models such as <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> and nowcasting models such as <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> use case counts and a model of transmission, and are the better tool.</p>
+<!-- Results from the growth-rate article go here: bias in imputed root dates and delays by growth rate, near the peak and near the observation time, for each root prior. -->
+</div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

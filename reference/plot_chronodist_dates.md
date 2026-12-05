@@ -1,11 +1,12 @@
 # Plot corrected dates against recorded dates
 
 A timeline of the corrected line list, with one row per individual and
-points coloured by event. Recorded dates kept as they are are filled
-circles. A likely error is a grey cross at its recorded date with an
-arrow to its estimate. Imputed dates are triangles. Estimates have thin
-95% intervals. Events that have probably not happened yet are open
-triangles at the observation time, when it is given.
+points coloured by event. Recorded dates that are kept are filled
+circles. A likely error is a grey cross at its recorded date, with an
+arrow to the posterior median of its true date. Imputed dates are
+triangles. Medians have thin 95% intervals. Events that have probably
+not happened yet are open triangles at the observation time, when it is
+given.
 
 ## Usage
 
@@ -59,6 +60,7 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
+#> Aggregated 100 individuals to 99 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 plot_chronodist_dates(chronodist_dates(fit, data))

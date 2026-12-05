@@ -1,4 +1,4 @@
-# Posterior draws of each delay's parameters, mean and standard deviation
+# Posterior draws of each delay
 
 Evaluates every delay's distributional parameters for the rows of
 `newdata`. The mean, standard deviation and any quantiles of each
@@ -90,11 +90,11 @@ head(draws)
 #> 5    1      1         78    78 onset to report onset report     all lognormal
 #> 6    1      1         84    84 onset to report onset report     all lognormal
 #>          mu     sigma     mean       sd
-#> 1 0.9120932 0.7195956 3.225223 2.656380
-#> 2 0.9361861 0.6778259 3.208842 2.450513
-#> 3 0.9823381 0.7366675 3.503203 2.973826
-#> 4 1.1981929 0.6973757 4.226437 3.344876
-#> 5 1.0532765 0.8220724 4.019582 3.949862
-#> 6 1.0458289 0.6742909 3.572134 2.710236
+#> 1 0.9727084 0.5861422 3.140838 2.011024
+#> 2 0.9503871 0.6967582 3.297363 2.606673
+#> 3 1.0599970 0.5486909 3.355255 1.988658
+#> 4 1.0864884 0.6534908 3.669346 2.678195
+#> 5 0.9160452 0.5532210 2.912675 1.742877
+#> 6 1.0650715 0.6915135 3.684618 2.885208
 # }
 ```

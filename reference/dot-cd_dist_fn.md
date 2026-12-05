@@ -5,7 +5,9 @@ Takes the distribution function from `primarycensored` with
 `primarycensored` has no R function for the generalised gamma, so it
 comes from `flexsurv`, in the Prentice form
 [`epidist::gengamma()`](https://epidist.epinowcast.org/reference/gengamma.html)
-uses.
+uses. `epidist` has the same lookup internally; this and
+[`.cd_native()`](https://samabbott.co.uk/chronodist/reference/dot-cd_native.md)
+can go once it exports it (epinowcast/epidist#832).
 
 ## Usage
 

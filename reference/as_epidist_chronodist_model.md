@@ -139,18 +139,24 @@ root event falls in the *root window*, from `date_min` to the latest
 By default (`primary = "curve"`) the root's date follows a curve over
 the root window. The log of the curve is the distributional parameter
 `lroot`, a smooth in `root_day`, the day of the window counted from
-zero. Its default formula is `lroot ~ s(root_day, k = 5)`, with `k` cut
-to the number of days in a shorter window, and a `normal(0, 1)` prior on
-the smooth's standard deviation (`sds`). A window of one or two days is
-too short for a curve, so the prior is then flat, as with
-`primary = "uniform"`. The `lroot` formula takes any `brms` smooth in
-`root_day` alone, such as `lroot ~ s(root_day, k = 20)`. The curve is
-normalised over the window, so only its shape is estimated. A fixed
-curve, for example from `epinowcast` or `EpiNow2`, can be given instead
-as a data frame with columns `date` and `incidence` covering every day
-of the window. A smooth curve adds one row per day of the window, with
-no individuals, to the data `brms` sees. They add nothing to the
-likelihood but are counted by `loo()` and shown by `pp_check()`.
+zero. Its default formula is `lroot ~ s(root_day, k = min(5, W))`, where
+`W` is the number of days in the window, with a `normal(0, 1)` prior on
+the smooth's standard deviation (`sds`). This lets the growth rate
+change over the window, but not quickly. For an outbreak that changes
+faster, raise `k` through the `formula` of
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html),
+for example `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen
+the prior with
+`brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
+formula takes any `brms` smooth in `root_day` alone. A window of one or
+two days is too short for a curve, so the prior is then flat, as with
+`primary = "uniform"`. The curve is normalised over the window, so only
+its shape is estimated. A fixed curve, for example from `epinowcast` or
+`EpiNow2`, can be given instead as a data frame with columns `date` and
+`incidence` covering every day of the window. A smooth curve adds one
+row per day of the window, with no individuals, to the data `brms` sees.
+They add nothing to the likelihood but are counted by `loo()` and shown
+by `pp_check()`.
 
 See the default priors with
 [`epidist::epidist_prior()`](https://epidist.epinowcast.org/reference/epidist_prior.html)
