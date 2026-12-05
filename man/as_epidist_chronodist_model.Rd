@@ -109,13 +109,17 @@ event falls in the \emph{root window}, from \code{date_min} to the latest
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 \code{lroot}, a smooth in \code{root_day}, the day of the window counted from zero.
-Its default formula is \code{lroot ~ s(root_day, k = 5)}, with \code{k} cut to the
-number of days in a shorter window, and a \code{normal(0, 1)} prior on the
-smooth's standard deviation (\code{sds}). A window of one or two days
-is too short for a curve, so the prior is then flat, as with
-\code{primary = "uniform"}. The \code{lroot} formula takes any \code{brms} smooth in
-\code{root_day} alone, such as \code{lroot ~ s(root_day, k = 20)}. The curve is
-normalised over the window, so only its shape is estimated. A fixed curve,
+Its default formula is \code{lroot ~ s(root_day, k = min(5, W))}, where \code{W} is
+the number of days in the window, with a \code{normal(0, 1)} prior on the
+smooth's standard deviation (\code{sds}). This lets the growth rate change
+over the window, but not quickly. For an outbreak that changes faster,
+raise \code{k} through the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}}, for example
+\code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
+\code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
+formula takes any \code{brms} smooth in \code{root_day} alone. A window of one or
+two days is too short for a curve, so the prior is then flat, as with
+\code{primary = "uniform"}. The curve is normalised over the window, so only
+its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead as a data
 frame with columns \code{date} and \code{incidence} covering every day of the
 window. A smooth curve adds one row per day of the window, with no

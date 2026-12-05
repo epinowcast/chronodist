@@ -43,8 +43,8 @@ Pathways only say which events can happen to an individual. Individuals
 who are never hospitalised, for example, have no hospitalisation event and
 their outcome follows onset directly. A delay that applies to several
 pathways has one set of parameters. Differences between pathways, or any
-other covariate, go in the \code{brms} formula of the delay's parameters, e.g.
-\code{muhd ~ pathway}. This replaces the separate per-group delays of
+other covariate, go in the \code{brms} formula of the delay's parameters, for
+example \code{muhd ~ pathway}. This replaces the separate per-group delays of
 \code{chronofix}.
 
 Each delay gets its own distributional parameters, named after the delay.

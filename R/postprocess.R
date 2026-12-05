@@ -1,4 +1,4 @@
-#' Posterior draws of each delay's parameters, mean and standard deviation
+#' Posterior draws of each delay
 #'
 #' Evaluates every delay's distributional parameters for the rows of
 #' `newdata`. The mean, standard deviation and any quantiles of each
@@ -363,9 +363,10 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
 #'   time (`p_happened`, one without `obs_time`), the posterior median
-#'   (`estimate`) and 95% interval of the true date, and a `status`. In a real-time fit the true
-#'   date of an unrecorded event is summarised over the draws in which it has
-#'   happened by the observation time, so an imputed date is never after it.
+#'   (`estimate`) and 95% interval of the true date, and a `status`. In a
+#'   real-time fit the true date of an unrecorded event is summarised over
+#'   the draws in which it has happened by the observation time, so an
+#'   imputed date is never after it.
 #'   It is `NA` if the event has not happened in any draw.
 #' @family postprocess
 #' @examples
@@ -653,6 +654,22 @@ chronodist_linelist <- function(fit, data, m = 10,
 #'   `date` and `prior`, the probability of the root falling on that date.
 #'   Each draw's `prior` sums to one over the root window.
 #' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_root_draws(fit, ndraws = 20))
+#' }
 #' @export
 chronodist_root_draws <- function(fit, ndraws = NULL) {
   info <- .cd_fit_data(fit)

@@ -93,7 +93,7 @@ The [epinowcast community forum](https://community.epinowcast.org/) has areas fo
 - [`primarycensored`](https://primarycensored.epinowcast.org/) provides the censored delay distributions `chronodist` uses.
 - [`cfrnow`](https://github.com/epiforecasts/cfrnow) estimates the case fatality risk in real time with `epidist`.
 - [`epinowcast`](https://package.epinowcast.org/) and [`EpiNow2`](https://epiforecasts.io/EpiNow2/) nowcast incidence and estimate reproduction numbers from counts.
-- [EpiAware](https://epiaware.org/) builds composable models in Julia, for when you need more flexibility than these packages give.
+- [EpiAware](https://epiaware.org/) builds composable models in Julia, for much more flexibility.
 
 </details>
 
@@ -110,7 +110,7 @@ If you have a question, please ask on the [forum](https://community.epinowcast.o
 
 ### Code of Conduct
 
-Please note that `chronodist` is released with a [Contributor Code of Conduct](https://github.com/epinowcast/.github/blob/main/CODE_OF_CONDUCT.md).
+`chronodist` is released with a [Contributor Code of Conduct](https://github.com/epinowcast/.github/blob/main/CODE_OF_CONDUCT.md).
 By contributing to this project, you agree to abide by its terms.
 
 ## Citation

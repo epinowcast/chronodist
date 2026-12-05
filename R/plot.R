@@ -213,11 +213,12 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 #' Plot corrected dates against recorded dates
 #'
 #' A timeline of the corrected line list, with one row per individual and
-#' points coloured by event. Recorded dates kept as they are are filled
-#' circles. A likely error is a grey cross at its recorded date with an
-#' arrow to its estimate. Imputed dates are triangles. Estimates have thin
-#' 95% intervals. Events that have probably not happened yet are open
-#' triangles at the observation time, when it is given.
+#' points coloured by event. Recorded dates that are kept are filled
+#' circles. A likely error is a grey cross at its recorded date, with an
+#' arrow to the posterior median of its true date. Imputed dates are
+#' triangles. Medians have thin 95% intervals. Events that have probably
+#' not happened yet are open triangles at the observation time, when it is
+#' given.
 #'
 #' @param dates Output of [chronodist_dates()].
 #' @param ids Individuals to show. Defaults to those with a likely error.
