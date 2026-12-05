@@ -22,7 +22,7 @@
 #'   having happened by `obs_time`. Use it for a line list defined by a later
 #'   event, such as hospital admission.
 #' - These conditions average over a root event prior from `date_min` to
-#'   `obs_time`. Set `date_min` to the start of the outbreak or of reporting.
+#'   `obs_time`.
 #'
 #' With `obs_time = NULL` (the default):
 #' - Every event is assumed to have happened.
@@ -38,8 +38,8 @@
 #'
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' `obs_time`, whenever the fit has one: in real time, with
-#' `primary = "expgrowth"` or with a root curve. Set `date_min` to the start
-#' of the outbreak or of reporting, as roots cannot fall before it.
+#' `primary = "expgrowth"` or with a root curve. Roots cannot fall before
+#' `date_min`.
 #'
 #' With `primary = "curve"` the root's date follows a curve over the root
 #' window. The log of the curve is the distributional parameter `lroot`, a
@@ -75,7 +75,9 @@
 #'   missing at random. See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
-#'   recorded date. Erroneous dates are uniform over
+#'   recorded date less the tree's depth times `max_delay`, the furthest a
+#'   root can fall before a recorded date. This widens the range of wrong
+#'   dates beyond the recorded dates. Erroneous dates are uniform over
 #'   `date_min` to the latest `obs_time`, or to the latest recorded date
 #'   when `obs_time` is `NULL`.
 #' @param max_delay Maximum length of every delay in days. Delays are
@@ -178,8 +180,10 @@ as_epidist_chronodist_model <- function(data, delays,
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
   }
   obs_time <- max(row_obs)
+  # By default the window starts as far before the earliest recorded date
+  # as a root can fall, so no root is cut off.
   date_min <- if (is.null(date_min)) {
-    min(date_mat, na.rm = TRUE)
+    min(date_mat, na.rm = TRUE) - max(st$depth) * as.integer(max_delay)
   } else {
     as.integer(as.Date(date_min))
   }

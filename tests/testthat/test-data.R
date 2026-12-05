@@ -24,7 +24,8 @@ test_that("as_epidist_chronodist_model() stores relative dates", {
   expect_identical(d$cd_d3, c(-100000L, 0L))
   expect_identical(d$cd_tobs, c(9L, 5L))
   expect_identical(d$age, c(10, 20))
-  expect_identical(attr(d, "n_err_days"), 10L)
+  # Wrong dates start a tree's depth of max_delay before the earliest date.
+  expect_identical(attr(d, "n_err_days"), 15L)
 })
 
 test_that("as_epidist_chronodist_model() caps distant observation times", {
@@ -91,7 +92,8 @@ test_that("transforming the data aggregates identical patterns", {
   # the second can fall a day before its onset and that of the first cannot.
   early <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-03-01"), max_delay = 5
+    obs_time = as.Date("2025-03-01"), date_min = as.Date("2025-01-01"),
+    max_delay = 5
   )
   expect_identical(early$cd_tref, c(0L, -1L, 0L))
   expect_identical(d$cd_tref, rep(-5L, 3))
@@ -227,7 +229,9 @@ test_that("an entry event sets the root window and is checked", {
   expect_null(attr(plain, "entry"))
   # The root window spans date_min to obs_time in every real-time fit, as
   # the probability of a recorded date averages over it.
-  expect_identical(plain$cd_win, c(8L, 8L))
+  # By default it starts a tree's depth of max_delay before the earliest
+  # recorded date.
+  expect_identical(plain$cd_win, c(8L + 2L * 30L, 8L + 2L * 30L))
   retro <- as_epidist_chronodist_model(ll, delays)
   expect_identical(retro$cd_win, c(1L, 1L))
   expect_error(
@@ -282,7 +286,7 @@ test_that("obs_time sets the observation model", {
   expect_identical(
     as.integer(attr(retro, "obs_time")), as.integer(as.Date("2025-01-04"))
   )
-  expect_identical(attr(retro, "n_err_days"), 4L)
+  expect_identical(attr(retro, "n_err_days"), 4L + 5L)
   # Without truncation the observation time is the cap used when it is far
   # past every date.
   far <- as_epidist_chronodist_model(
@@ -312,11 +316,11 @@ test_that("obs_time can name a column of per-row extraction dates", {
   expect_identical(d$cd_tobs, c(4L, 8L))
   expect_identical(as.integer(d$.obs_time), as.integer(ll$extracted))
   # The root window is per row; erroneous dates end at the latest extraction.
-  expect_identical(d$cd_win, c(5L, 10L))
+  expect_identical(d$cd_win, c(10L, 15L))
   expect_identical(
     as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-10"))
   )
-  expect_identical(attr(d, "n_err_days"), 10L)
+  expect_identical(attr(d, "n_err_days"), 15L)
   one <- as_epidist_chronodist_model(
     ll[2, ], delays,
     obs_time = as.Date("2025-01-10"), max_delay = 5
@@ -365,7 +369,7 @@ test_that("rows with no recorded date do not set the observation time", {
   expect_identical(
     as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-05"))
   )
-  expect_identical(attr(d, "n_err_days"), 5L)
+  expect_identical(attr(d, "n_err_days"), 5L + 30L)
 })
 
 test_that("the default date_min keeps the full root support", {

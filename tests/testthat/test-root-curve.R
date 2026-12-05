@@ -74,14 +74,14 @@ curve_data <- function(...) {
 
 test_that("a root curve spans date_min to obs_time", {
   data <- curve_data(primary = "curve")
-  # The window starts on date_min, by default the earliest recorded date.
-  expect_identical(
-    as.numeric(attr(data, "date_min")), as.numeric(as.Date("2025-01-01"))
-  )
-  expect_identical(attr(data, "cd_W"), 10L)
+  # The window starts on date_min, by default a tree's depth of max_delay
+  # before the earliest recorded date.
+  start <- as.Date("2025-01-01") - 2 * 5
+  expect_identical(as.numeric(attr(data, "date_min")), as.numeric(start))
+  expect_identical(attr(data, "cd_W"), 20L)
   anchor <- as.integer(data$.anchor)
-  expect_identical(data$cd_tref, as.integer(as.Date("2025-01-01")) - anchor)
-  expect_identical(data$cd_win, rep(10L, 3))
+  expect_identical(data$cd_tref, as.integer(start) - anchor)
+  expect_identical(data$cd_win, rep(20L, 3))
   expect_identical(data$root_day, rep(0L, 3))
   given <- curve_data(primary = "curve", date_min = as.Date("2024-12-20"))
   expect_identical(attr(given, "cd_W"), 22L)
@@ -134,7 +134,7 @@ test_that("the root curve takes only smooths of the day of the window", {
 test_that("a fixed root curve is taken from an incidence curve", {
   days <- seq(as.Date("2024-12-30"), as.Date("2025-01-12"), by = "day")
   inc <- data.frame(date = days, incidence = exp(0.1 * seq_along(days)))
-  data <- curve_data(primary = inc)
+  data <- curve_data(primary = inc, date_min = as.Date("2025-01-01"))
   expect_identical(attr(data, "primary"), "curve")
   lq <- attr(data, "root_lq")
   expect_length(lq, 10L)
@@ -149,9 +149,10 @@ test_that("a fixed root curve is taken from an incidence curve", {
   )
   expect_identical(sdata$N, 3L)
   expect_equal(as.numeric(sdata$cd_lq), lq, tolerance = 1e-12)
-  expect_error(curve_data(primary = inc[-5, ]), "every day")
+  start <- as.Date("2025-01-01")
+  expect_error(curve_data(primary = inc[-5, ], date_min = start), "every day")
   inc$incidence[3] <- 0
-  expect_error(curve_data(primary = inc), "positive")
+  expect_error(curve_data(primary = inc, date_min = start), "positive")
 })
 
 test_that("log_lik reads the smooth root curve from the window rows", {
@@ -179,7 +180,7 @@ test_that("log_lik reads the smooth root curve from the window rows", {
 test_that("log_lik uses a fixed root curve", {
   days <- seq(as.Date("2025-01-01"), as.Date("2025-01-10"), by = "day")
   inc <- data.frame(date = days, incidence = exp(0.2 * seq_along(days)))
-  data <- curve_data(primary = inc)
+  data <- curve_data(primary = inc, date_min = as.Date("2025-01-01"))
   prep <- mock_prep(data, toy_dpars())
   pars <- .cd_row_pars(prep, 1L, attributes(data)[.cd_attrs()])
   expect_equal(

@@ -35,7 +35,9 @@ missing at random. See Details.}
 
 \item{date_min}{The earliest date an erroneous date can take, and the
 first day of the root window (see Details). Defaults to the earliest
-recorded date. Erroneous dates are uniform over
+recorded date less the tree's depth times \code{max_delay}, the furthest a
+root can fall before a recorded date. This widens the range of wrong
+dates beyond the recorded dates. Erroneous dates are uniform over
 \code{date_min} to the latest \code{obs_time}, or to the latest recorded date
 when \code{obs_time} is \code{NULL}.}
 
@@ -86,7 +88,7 @@ happened by \code{obs_time}.
 having happened by \code{obs_time}. Use it for a line list defined by a later
 event, such as hospital admission.
 \item These conditions average over a root event prior from \code{date_min} to
-\code{obs_time}. Set \code{date_min} to the start of the outbreak or of reporting.
+\code{obs_time}.
 }
 
 With \code{obs_time = NULL} (the default):
@@ -105,8 +107,8 @@ by the lower case letters of the event name (for example \code{pmissonset} and
 
 The root event falls in the \emph{root window}, from \code{date_min} to the latest
 \code{obs_time}, whenever the fit has one: in real time, with
-\code{primary = "expgrowth"} or with a root curve. Set \code{date_min} to the start
-of the outbreak or of reporting, as roots cannot fall before it.
+\code{primary = "expgrowth"} or with a root curve. Roots cannot fall before
+\code{date_min}.
 
 With \code{primary = "curve"} the root's date follows a curve over the root
 window. The log of the curve is the distributional parameter \code{lroot}, a
