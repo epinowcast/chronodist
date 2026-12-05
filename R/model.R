@@ -297,10 +297,10 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' @return A list with the covariates of each delay.
 #' @keywords internal
 .cd_delay_vars <- function(data, formula, covs) {
-  terms <- brms::brmsterms(formula)$dpars
+  bterms <- brms::brmsterms(formula)$dpars
   vars_of <- function(dpars) {
     out <- lapply(dpars, function(dp) {
-      bt <- terms[[dp]]
+      bt <- bterms[[dp]]
       if (is.null(bt)) {
         return(character(0))
       }
