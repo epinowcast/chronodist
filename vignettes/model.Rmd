@@ -188,17 +188,26 @@ q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)},
 $$
 over the $W$ days from `date_min` to $T$.
 In real time the root event must have happened by $T$, so $q(t_r) = 0$ for $t_r > T$.
+In real time, with growth or with a curve, the root event cannot fall before `date_min` either.
 
 Neither can follow an outbreak that rises and then falls.
 With `primary = "curve"` the prior is a curve over calendar time, shared by everyone,
 $$
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 $$
-where the sum runs over the *root window*, the days the root event can fall on.
-The log curve $\eta$ is the parameter `lroot`, with a `brms` formula in `root_day`, the day of the window.
-The default is a smooth, `lroot ~ s(root_day)`.
-The window ends at $T$ and starts at `date_min`, or a tree's depth of `max_delay` before the earliest recorded date when `date_min` is not given.
-The prior is zero outside the window.
+where the sum runs over the $W$ days from `date_min` to $T$.
+The log curve $\eta$ is the parameter `lroot`, a smooth in `root_day`, the day counted from `date_min`.
+The default is `lroot ~ s(root_day)`.
+A curve estimated elsewhere, for example by `epinowcast` [@epinowcast] or `EpiNow2` [@epinow2], can be given instead as a data frame of `date` and `incidence`.
+It is then fixed.
+
+```{r root-curve-bias, echo = FALSE, fig.cap = "Mean error in imputed missing onsets by the day of each person's earliest recorded date. Simulated outbreak that rises then falls, analysed in real time with 40% of onsets missing, over 8 replicates. The root curve here was a random walk on the growth rate rather than the default smooth.", out.width = "80%"}
+knitr::include_graphics(file.path("figures", "chronodist-root-curve-bias.png"))
+```
+
+Figure \@ref(fig:root-curve-bias) shows why this matters.
+A flat or growth prior pulls imputed onsets early while cases rise and late once they fall.
+A curve removes most of that bias.
 
 The curve needs no case counts.
 Root events of the people who would be in the line list form a point process with intensity proportional to $\exp\{\eta(t)\}$.
@@ -443,24 +452,13 @@ The table sets out the differences side by side.
 
 # Limitations and risks of the root curve {#risks}
 
-The root curve removes most of the bias in imputed onsets when the outbreak changes shape.
-It does not remove their uncertainty, and it brings risks of its own.
-
-- **Recent onsets are uncertain.** Near the observation time few people have reached their later events, so the curve there rests on the delays, the missingness and the smoothing. Read the last week or two of the curve, and the onsets imputed there, with care.
-- **It is the curve of line-listed onsets.** It is not the curve of infections. Changes in who gets line-listed are absorbed, unless they depend on the delays or the pathway, for example a switch to testing only in hospital. Then fit pathways or periods separately.
-- **Missingness is assumed not to depend on time.** If onsets are filled in later, recent onsets look more often missing and the curve near the observation time is too low. Use `pmiss ~ s(week)` with a week from a recorded date, or a later extraction.
-- **One curve for everyone.** If the mix of pathways or covariates changes over time, the shared curve is wrong for some of them.
-- **The window matters.** Set `date_min` to the start of the outbreak or of reporting. Wrong dates are also uniform from `date_min`.
-- **Smoothing can miss a sharp change.** Raise `k` in `s(root_day, k = ...)` when the outbreak changes quickly, and check the fitted curve with `chronodist_root_draws()`.
-- **It is slower.** Every individual uses the grid likelihood rather than the closed forms, and people aggregate only with others whose earliest date is the same day.
-- **Report date effects are left out.** Day of week and holiday effects on reporting are not modelled.
-
-The root curve does the same job as the expectation model of `epinowcast` [@epinowcast].
-The delays play the part of its reference date model, and `pmiss` that of its missing reference date model.
-`epinowcast` also models day-of-week and other report date effects, and overdispersed daily counts.
-`chronodist` also models wrong dates, several linked delays and pathways.
-
-Use `epinowcast` or `EpiNow2` [@epinow2] instead when the goal is the incidence curve or the reproduction number rather than the delays, when the data are counts rather than a line list, or when the line list is large and each record holds one delay.
-Use `chronodist` with a root curve when individual records hold several dates that may be wrong or missing.
+- **Recent onsets are uncertain.** Near $T$ few people have reached their later events, so the end of the curve rests on the delays and the smoothing. Read the last week or two with care.
+- **It is the curve of line-listed onsets, not of infections.** A change in who gets line-listed, such as testing only in hospital, changes the curve.
+- **Missingness is assumed not to change over time.** If onsets are filled in later, recent onsets look missing more often and the end of the curve is too low.
+- **One curve for everyone.** If the mix of pathways or covariates changes over time, the curve is wrong for some of them.
+- **The window matters.** Roots cannot fall before `date_min`, which by default is the earliest recorded date. Set it to the start of the outbreak or of reporting.
+- **Smoothing can miss a sharp change.** Raise `k` in `s(root_day, k = ...)` and check the curve with `chronodist_root_draws()`.
+- **Fits are slower** than with a flat or growth prior.
+- **Use `epinowcast` or `EpiNow2` for the curve itself.** They model counts, reporting effects and the reproduction number. Their curve can be passed in as a fixed root curve.
 
 # References {-}
