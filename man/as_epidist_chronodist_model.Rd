@@ -87,7 +87,11 @@ event. Give it as \code{entry} and each individual's likelihood is divided by
 the probability that their entry event happened by \code{obs_time}. That
 probability averages over a root event prior spanning \code{date_min} to
 \code{obs_time} (flat, or growing with \code{primary = "expgrowth"}), so set
-\code{date_min} to the start of the outbreak or of reporting.
+\code{date_min} to the start of the outbreak or of reporting. As individuals
+with no recorded date are dropped, each real-time likelihood is also
+conditioned on at least one recorded date. It is divided by the
+probability, under the same root prior, that the entry event happened by
+\code{obs_time} and at least one date is recorded.
 
 With \code{type = "retrospective"} every event in an individual's pathway is
 assumed to have happened, and every unrecorded date is treated as missing

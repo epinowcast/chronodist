@@ -11,8 +11,9 @@
 
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by
-\code{tobs}, and the likelihood is divided by the probability that it has
-(see \code{\link[=.cd_entry_lnorm]{.cd_entry_lnorm()}}).}
+\code{tobs}. In real time the likelihood is divided by the probability that
+it has and that at least one date is recorded (see
+\code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}).}
 
 \item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
 }

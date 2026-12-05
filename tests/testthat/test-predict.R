@@ -50,7 +50,7 @@ test_that("posterior_predict replicates the number of recorded dates", {
   for (i in seq_len(nrow(data))) {
     yrep <- fam$posterior_predict(i, prep)
     expect_length(yrep, ndraws)
-    expect_true(all(yrep %in% 0:4))
+    expect_true(all(yrep %in% 1:4))
   }
 })
 
@@ -143,4 +143,23 @@ test_that("replicates have entered the line list by the observation time", {
   expect_lt(mean(!is.na(free[, hosp])), 0.9)
   expect_false(anyNA(entered[, hosp]))
   expect_true(all(entered[, hosp] <= 1L))
+})
+
+test_that("replicates have at least one recorded date", {
+  toy <- toy_structure()
+  st <- toy$st
+  D <- 6L
+  ndraws <- 4000
+  pars <- toy_pars(D, n = ndraws)
+  pars$perror <- rep(1e-6, ndraws)
+  pars$pmiss <- rep(0.8, ndraws)
+  ev <- c("onset", "report", "hosp", "death")
+  dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
+  set.seed(7)
+  # far from the observation time every event has happened, so the number
+  # recorded is binomial given that it is at least one
+  rep_dates <- .cd_replicate(dates, 1L, 100L, 0L, 1L, pars, st, D, 30L)
+  n_rec <- rowSums(!is.na(rep_dates))
+  expect_true(all(n_rec >= 1))
+  expect_equal(mean(n_rec), 4 * 0.2 / (1 - 0.8^4), tolerance = 0.05)
 })

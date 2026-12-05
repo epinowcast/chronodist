@@ -1,0 +1,174 @@
+# Every line list record of the toy tree on a window of `win` days: each
+# event unrecorded or recorded on one of the days, with at least one date
+# recorded.
+all_records <- function(st, win) {
+  recs <- expand.grid(
+    rep(list(c(NA, seq_len(win) - 1L)), length(st$events))
+  )
+  recs <- as.matrix(recs)
+  return(recs[rowSums(!is.na(recs)) > 0, , drop = FALSE])
+}
+
+test_that("the generative oracle sums to one over every record", {
+  toy <- toy_structure()
+  D <- 3L
+  win <- 4L
+  pars <- toy_pars(D, growth = TRUE)
+  recs <- as.matrix(expand.grid(
+    rep(list(c(NA, seq_len(win) - 1L)), length(toy$st$events))
+  ))
+  hosp <- match("hosp", toy$st$events)
+  total <- sum(exp(apply(
+    recs, 1, brute_record_loglik,
+    g = 1L, pars = pars, st = toy$st, D = D, win = win, entry = hosp
+  )))
+  expect_equal(
+    total, exp(brute_entry_lnorm(1L, hosp, pars, toy$st, D, win)),
+    tolerance = 1e-10
+  )
+})
+
+test_that("the conditioned likelihood sums to one over line list records", {
+  toy <- toy_structure()
+  D <- 3L
+  win <- 4L
+  recs <- all_records(toy$st, win)
+  ev <- toy$st$events
+  for (per_event in c(FALSE, TRUE)) {
+    for (growth in c(FALSE, TRUE)) {
+      pars <- toy_pars(D, growth = growth)
+      if (per_event) {
+        pars$pmiss <- toy_pmiss_event()[
+          , match(ev, c("onset", "report", "hosp", "death"))
+        ]
+      }
+      for (entry in c(0L, match(c("hosp", "death"), ev))) {
+        lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win)
+        for (s in 1:2) {
+          total <- sum(exp(apply(
+            recs, 1, brute_record_loglik,
+            g = 1L, pars = pars, st = toy$st, D = D, win = win,
+            s = s, entry = entry
+          ) - lnorm[s]))
+          expect_equal(total, 1,
+            tolerance = 1e-10,
+            label = paste(per_event, growth, entry, s)
+          )
+        }
+      }
+    }
+  }
+})
+
+test_that("the normaliser matches brute-force enumeration", {
+  set.seed(20)
+  toy <- toy_structure()
+  D <- 4L
+  ev <- toy$st$events
+  for (win in c(1L, 3L, 6L, 25L)) {
+    for (growth in c(FALSE, TRUE)) {
+      for (per_event in c(FALSE, TRUE)) {
+        pars <- random_pars(D, TRUE, growth, per_event, length(ev))
+        for (entry in c(0L, match(c("report", "hosp", "death"), ev))) {
+          lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win)
+          for (s in 1:2) {
+            expect_equal(
+              lnorm[s],
+              brute_cond_lnorm(1L, entry, pars, toy$st, D, win, s),
+              tolerance = 1e-10,
+              label = paste(win, growth, per_event, entry, s)
+            )
+          }
+        }
+      }
+    }
+  }
+})
+
+test_that("retrospective fits are not conditioned on a recorded date", {
+  toy <- toy_structure()
+  D <- 4L
+  pars <- toy_pars(D, real_time = FALSE)
+  expect_identical(.cd_cond_lnorm(pars, 1L, 0L, toy$st, D, 10L), c(0, 0))
+})
+
+test_that("the R likelihood is the conditioned record probability", {
+  # The root window starts well before every record, so the grid of the R
+  # likelihood never reaches before it. The grid only spans days near the
+  # recorded dates, so it leaves out true dates far from them, which only
+  # wrong dates allow. With no errors the two must agree exactly.
+  toy <- toy_structure()
+  D <- 3L
+  win <- 14L
+  ev <- c("onset", "report", "hosp", "death")
+  records <- list(
+    c(8L, 10L, 9L, 12L), c(NA, 9L, NA, NA), c(7L, NA, 9L, NA),
+    c(NA, NA, 11L, 13L)
+  )
+  for (growth in c(FALSE, TRUE)) {
+    pars <- toy_pars(D, growth = growth)
+    pars$perror <- c(0, 0)
+    for (entry in c(0L, match(c("hosp", "death"), toy$st$events))) {
+      for (y in records) {
+        y <- y[match(toy$st$events, ev)]
+        anchor <- min(y, na.rm = TRUE)
+        tobs <- win - 1L - anchor
+        up <- .cd_upward(
+          y - anchor, 1L, tobs, tobs, win, pars, toy$st, D, win,
+          entry = entry
+        )
+        for (s in 1:2) {
+          expected <- brute_record_loglik(
+            y, 1L, pars, toy$st, D, win,
+            s = s, entry = entry
+          ) - brute_cond_lnorm(1L, entry, pars, toy$st, D, win, s)
+          expect_equal(up$loglik[s], expected,
+            tolerance = 1e-10,
+            label = paste(growth, entry, toString(y), s)
+          )
+        }
+      }
+    }
+  }
+})
+
+test_that("conditioning removes the downward bias in pmiss", {
+  set.seed(20)
+  delays <- chronodist_delays("onset", "report")
+  start <- as.Date("2025-01-01")
+  end <- as.Date("2025-02-15")
+  sim <- simulate_chronodist(
+    3000, delays,
+    mean = 3, sd = 1.5, start = start, end = end,
+    prop_missing = 0.3, prob_error = 0, obs_time = end, max_delay = 10
+  )
+  d <- as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_time = end, date_min = start, max_delay = 10
+  )
+  st <- attr(d, "structure")
+  D <- 10L
+  grid <- seq(0.15, 0.4, by = 0.01)
+  n_s <- length(grid)
+  pmf <- .cd_pmf(
+    "lognormal", list(log(3) - log(1.25) / 2, sqrt(log(1.25))), D
+  )
+  pars <- list(
+    pmf = list(pmf[rep(1, n_s), ]), perror = rep(1e-6, n_s), pmiss = grid
+  )
+  keys <- unique(d[c("cd_d1", "cd_d2", "cd_tobs", "cd_win")])
+  n <- table(do.call(paste, d[names(keys)]))[do.call(paste, keys)]
+  cond <- uncond <- 0
+  for (i in seq_len(nrow(keys))) {
+    dates <- c(keys$cd_d1[i], keys$cd_d2[i])
+    dates[dates == -100000L] <- NA
+    up <- .cd_upward(
+      dates, 1L, keys$cd_tobs[i], 0L, keys$cd_win[i], pars, st, D,
+      attr(d, "n_err_days")
+    )
+    cond <- cond + n[[i]] * up$loglik
+    uncond <- uncond + n[[i]] * (up$loglik + up$lnorm)
+  }
+  expect_lt(abs(grid[which.max(cond)] - 0.3), 0.03)
+  expect_lt(grid[which.max(uncond)], 0.27)
+})

@@ -46,9 +46,12 @@
 #' @param nerr Number of days an erroneous date can take.
 #' @param entry Index of the event that puts an individual in the line list,
 #'   or `0` for the root. An unrecorded entry event must have happened by
-#'   `tobs`, and the likelihood is divided by the probability that it has
-#'   (see [.cd_entry_lnorm()]).
-#' @return A list with the log-likelihood per draw, the grid and the beliefs.
+#'   `tobs`. In real time the likelihood is divided by the probability that
+#'   it has and that at least one date is recorded (see
+#'   [.cd_cond_lnorm()]).
+#' @return A list with the log-likelihood per draw, the log normalising
+#'   constant it was divided by (see [.cd_cond_lnorm()]), the grid and the
+#'   beliefs.
 #' @keywords internal
 .cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
                        entry = 0L) {
@@ -107,12 +110,88 @@
   }
   root_prior[, days > tc] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
+  lnorm <- .cd_cond_lnorm(pars, g, entry, st, D, win)
   return(list(
-    loglik = log(rowSums(bel[[r]])) -
-      .cd_entry_lnorm(pars, g, entry, st, D, win),
+    loglik = log(rowSums(bel[[r]])) - lnorm, lnorm = lnorm,
     grid = days, bel = bel, order = ord,
     obs = obs
   ))
+}
+
+#' Log probability that an individual is in the line list
+#'
+#' The normalising constant of the likelihood of one individual. In real
+#' time an individual is in the line list only if their entry event has
+#' happened by the observation time and at least one of their dates is
+#' recorded. Its probability is that of entry (see [.cd_entry_lnorm()])
+#' less that of entry with nothing recorded (see [.cd_none_recorded()]).
+#' Both average over the root prior, so they depend on the delays, the
+#' missingness and the growth rate only, and are the same for every
+#' individual in a stratum and pathway. Outside real time unrecorded dates
+#' are missing at random, so the recorded pattern carries no information
+#' and only entry is conditioned on.
+#'
+#' @inheritParams .cd_upward
+#' @return The log probability for each draw.
+#' @keywords internal
+.cd_cond_lnorm <- function(pars, g, entry, st, D, win) {
+  lentry <- .cd_entry_lnorm(pars, g, entry, st, D, win)
+  if (is.null(pars$pmiss)) {
+    return(lentry)
+  }
+  return(log(exp(lentry) - .cd_none_recorded(pars, g, entry, st, D, win)))
+}
+
+#' Probability of entry with no date recorded
+#'
+#' The upward pass of the likelihood with every date unrecorded, on days
+#' before the observation time rather than on calendar days. Let `h_e(x)`
+#' be the probability that nothing at or below event `e` is recorded, and
+#' that the entry event has happened if it is there, given that `e` falls
+#' `x` days before the observation time. An event that has happened is
+#' unrecorded with probability `pmiss`, so `h_e(x)` is `pmiss` times the
+#' messages from the children of `e` for `x >= 0`. After the observation
+#' time nothing below `e` has happened, so `h_e(x)` is `0` if the entry
+#' event is at or below `e` and `1` otherwise. Past `depth * (D - 1)` days
+#' every event has happened and `h` at the root no longer changes.
+#'
+#' @inheritParams .cd_upward
+#' @return The probability for each draw, averaged over the root falling
+#'   `0` to `win - 1` days before the observation time.
+#' @keywords internal
+.cd_none_recorded <- function(pars, g, entry, st, D, win) {
+  n_s <- length(pars$perror)
+  pm <- .cd_pmiss_matrix(pars$pmiss, n_s, ncol(st$active))
+  ord <- st$order[g, st$order[g, ] > 0]
+  L <- min(win, st$depth[g] * (D - 1L) + 1L)
+  h <- lapply(seq_len(ncol(st$active)), function(e) {
+    return(matrix(pm[, e], n_s, L))
+  })
+  after <- as.numeric(seq_len(ncol(st$active)) != entry)
+  for (e in rev(ord[-1])) {
+    pmf <- pars$pmf[[st$pdelay[g, e]]]
+    msg <- matrix(0, n_s, L)
+    for (x in seq_len(L) - 1L) {
+      d <- 0:min(x, D - 1L)
+      msg[, x + 1] <- rowSums(pmf[, d + 1, drop = FALSE] *
+        h[[e]][, x - d + 1, drop = FALSE]) +
+        after[e] * (1 - rowSums(pmf[, d + 1, drop = FALSE]))
+    }
+    p <- st$parent[g, e]
+    h[[p]] <- h[[p]] * msg
+    after[p] <- after[p] * after[e]
+  }
+  u <- seq_len(win) - 1
+  w <- if (is.null(pars$pgrowth)) {
+    matrix(1 / win, n_s, win)
+  } else {
+    lw <- -outer(pars$pgrowth, u)
+    exp(lw - log(rowSums(exp(lw))))
+  }
+  hr <- h[[ord[1]]]
+  # Beyond the last computed day the root's h is constant.
+  w_late <- rowSums(w[, -seq_len(L), drop = FALSE])
+  return(rowSums(w[, seq_len(L), drop = FALSE] * hr) + w_late * hr[, L])
 }
 
 #' Log probability that the entry event has happened by the observation time

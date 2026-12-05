@@ -133,7 +133,7 @@ test_that("the likelihood recovers per-event missingness", {
       dates <- unlist(d[i, cols], use.names = FALSE)
       dates[dates == -100000L] <- NA
       return(.cd_upward(
-        dates, d$cd_pathway[i], d$cd_tobs[i], 0L, 1L, pars, st, D,
+        dates, d$cd_pathway[i], d$cd_tobs[i], 0L, d$cd_win[i], pars, st, D,
         attr(d, "n_err_days")
       )$loglik)
     }, numeric(1))))

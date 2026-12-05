@@ -24,7 +24,11 @@
 #' the probability that their entry event happened by `obs_time`. That
 #' probability averages over a root event prior spanning `date_min` to
 #' `obs_time` (flat, or growing with `primary = "expgrowth"`), so set
-#' `date_min` to the start of the outbreak or of reporting.
+#' `date_min` to the start of the outbreak or of reporting. As individuals
+#' with no recorded date are dropped, each real-time likelihood is also
+#' conditioned on at least one recorded date. It is divided by the
+#' probability, under the same root prior, that the entry event happened by
+#' `obs_time` and at least one date is recorded.
 #'
 #' With `type = "retrospective"` every event in an individual's pathway is
 #' assumed to have happened, and every unrecorded date is treated as missing
@@ -180,7 +184,7 @@ as_epidist_chronodist_model <- function(data, delays,
   out$cd_tobs <- as.integer(if (real_time) pmin(tobs, no_trunc) else no_trunc)
   growth <- primary == "expgrowth"
   out$cd_tref <- if (growth) as.integer(tobs) else 0L
-  has_window <- growth || !is.null(entry)
+  has_window <- growth || real_time
   out$cd_win <- if (has_window) as.integer(obs_time - date_min + 1L) else 1L
   rel[is.na(rel)] <- .missing_date
   for (e in seq_along(events)) {
