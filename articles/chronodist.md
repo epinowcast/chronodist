@@ -150,9 +150,8 @@ effect on the likelihood.
 We fit with
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
 The family must match the first delay. Every distributional parameter
-defaults to an intercept, so `mu ~ 1` is enough here. We use the
-`cmdstanr` backend here because it compiles faster. The default `rstan`
-backend of `brms` also works and needs no CmdStan.
+defaults to an intercept, so `mu ~ 1` is enough here. We use the default
+`rstan` backend of `brms`, which needs no further setup.
 
 We run two short chains to keep this article quick. For an analysis, run
 more chains and iterations, and check the diagnostics.
@@ -165,7 +164,6 @@ fit <- epidist::epidist(
   data,
   formula = mu ~ 1,
   family = brms::lognormal(),
-  backend = "cmdstanr",
   chains = 2, cores = 2, iter = 1000, refresh = 0
 )
 ```
@@ -197,25 +195,25 @@ summary(fit)
 #> 
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.96      0.05     0.86     1.07 1.00     1688
-#> sigma_Intercept             -0.47      0.07    -0.62    -0.32 1.00     1419
-#> muonsethosp_Intercept        1.37      0.06     1.26     1.48 1.00     1407
-#> sigmaonsethosp_Intercept    -0.67      0.10    -0.88    -0.48 1.01     2053
-#> muhospdeath_Intercept        1.93      0.05     1.83     2.03 1.01     1350
-#> sigmahospdeath_Intercept    -0.84      0.10    -1.01    -0.65 1.00     1489
-#> perror_Intercept            -3.27      0.25    -3.78    -2.83 1.01     1775
-#> pmiss_Intercept             -1.25      0.09    -1.43    -1.07 1.01     1730
+#> Intercept                    0.96      0.06     0.85     1.07 1.00     1645
+#> sigma_Intercept             -0.47      0.07    -0.61    -0.34 1.01     1329
+#> muonsethosp_Intercept        1.37      0.06     1.26     1.49 1.00     1621
+#> sigmaonsethosp_Intercept    -0.67      0.10    -0.85    -0.47 1.00     1058
+#> muhospdeath_Intercept        1.93      0.06     1.81     2.04 1.00     1738
+#> sigmahospdeath_Intercept    -0.84      0.09    -1.01    -0.65 1.00     1681
+#> perror_Intercept            -3.28      0.22    -3.74    -2.85 1.00     1801
+#> pmiss_Intercept             -1.25      0.10    -1.45    -1.04 1.00     1516
 #>                          Tail_ESS
-#> Intercept                     910
-#> sigma_Intercept               850
-#> muonsethosp_Intercept         575
-#> sigmaonsethosp_Intercept      774
-#> muhospdeath_Intercept         620
-#> sigmahospdeath_Intercept      858
-#> perror_Intercept              580
-#> pmiss_Intercept               651
+#> Intercept                     694
+#> sigma_Intercept               684
+#> muonsethosp_Intercept         767
+#> sigmaonsethosp_Intercept      530
+#> muhospdeath_Intercept         579
+#> sigmahospdeath_Intercept      740
+#> perror_Intercept              738
+#> pmiss_Intercept               586
 #> 
-#> Draws were sampled using sample(hmc). For each parameter, Bulk_ESS
+#> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
 #> scale reduction factor on split chains (at convergence, Rhat = 1).
 ```
@@ -274,9 +272,9 @@ ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr> 
-#> 1 hosp to dea…  7.52       6.81       8.55  3.39     2.67     4.54   0.95 median
-#> 2 onset to ho…  4.48       3.99       5.14  2.43     1.84     3.33   0.95 median
-#> 3 onset to re…  3.19       2.85       3.62  2.19     1.71     2.90   0.95 median
+#> 1 hosp to dea…  7.53       6.71       8.62  3.42     2.62     4.64   0.95 median
+#> 2 onset to ho…  4.50       4.03       5.13  2.45     1.89     3.37   0.95 median
+#> 3 onset to re…  3.18       2.82       3.61  2.18     1.76     2.83   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -322,18 +320,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.95 2025-02-17 2025-02-15
+#> 2    1  1 hospital   hosp       <NA>      NA       0.95 2025-02-18 2025-02-15
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.52 2025-02-24 2025-02-19
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-06 2024-12-26
-#> 6    2  2 hospital   hosp 2025-01-08    0.04       1.00 2025-01-08 2025-01-08
+#> 4    1  1 hospital  death       <NA>      NA       0.52 2025-02-23 2025-02-20
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-29
+#> 6    2  2 hospital   hosp 2025-01-08    0.08       1.00 2025-01-08 2025-01-08
 #>        upper          status
 #> 1 2025-02-14         Correct
 #> 2 2025-02-26 Imputed missing
 #> 3 2025-02-18         Correct
-#> 4 2025-03-01 Imputed missing
-#> 5 2025-01-07 Imputed missing
-#> 6 2025-01-08         Correct
+#> 4 2025-02-28 Imputed missing
+#> 5 2025-02-13 Imputed missing
+#> 6 2025-02-20  Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -357,8 +355,8 @@ check <- check[!is.na(check$recorded), ]
 flagged <- check$p_error >= 0.5
 ```
 
-Of the 31 simulated errors, 16 are flagged with an error probability of
-at least 0.5. So are 4 of the 595 correct dates. Errors that land close
+Of the 31 simulated errors, 14 are flagged with an error probability of
+at least 0.5. So are 5 of the 595 correct dates. Errors that land close
 to the true date are hard to detect, as they fit the delays almost as
 well.
 

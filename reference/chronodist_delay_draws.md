@@ -75,22 +75,24 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 100 individuals to 63 unique patterns.
+#> Aggregated 100 individuals to 68 unique patterns.
 #> Compiling Stan program...
-#> Error in compileCode(f, code, language = language, verbose = verbose): el, BaseRNG>::T(stan::mcmc::dense_e_point&) [with Model = model1d0a42a349cf__namespace::model1d0a42a349cf_; BaseRNG = boost::random::additive_combine_engine<boost::random::linear_congruential_engine<unsigned int, 40014, 0, 2147483563>, boost::random::linear_congruential_engine<unsigned int, 40692, 0, 2147483399> >]’
-#>    22 |     return 0.5 * z.p.transpose() * z.inv_e_metric_ * z.p;
-#>       |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~
-#> /home/runner/work/_temp/Library/StanHeaders/include/src/stan/mcmc/hmc/hamiltonians/dense_e_metric.hpp:21:10:   required from here
-#>    21 |   double T(dense_e_point& z) {
-#>       |          ^
-#> /home/runner/work/_temp/Library/RcppEigen/include/Eigen/src/Core/DenseCoeffsBase.h:62:7: warning: ignoring attributes on template argument ‘Eigen::internal::packet_traits<double>::type’ {aka ‘__m256d’} [-Wignored-attributes]
-#>    62 |       PacketReturnType;
-#>       |       ^~~~~~~~~~~~~~~~
-#> make: *** [/opt/R/4.6.2/lib/R/etc/Makeconf:199: file1d0a374fe9dc.o] Error 1
-#> Error in sink(type = "output"): invalid connection
+#> Start sampling
 draws <- chronodist_delay_draws(fit, ndraws = 100)
-#> Error: object 'fit' not found
 head(draws)
-#> Error: object 'draws' not found
+#>   .row .chain .iteration .draw           delay  from     to pathway    family
+#> 1    1      1         14    14 onset to report onset report     all lognormal
+#> 2    1      1         34    34 onset to report onset report     all lognormal
+#> 3    1      1         49    49 onset to report onset report     all lognormal
+#> 4    1      1         52    52 onset to report onset report     all lognormal
+#> 5    1      1         78    78 onset to report onset report     all lognormal
+#> 6    1      1         84    84 onset to report onset report     all lognormal
+#>          mu     sigma     mean       sd
+#> 1 1.1164690 0.6617359 3.801578 2.817893
+#> 2 1.0973579 0.6731440 3.758122 2.845316
+#> 3 0.9536626 0.7337536 3.396888 2.868819
+#> 4 0.9833582 0.5128572 3.049170 1.672480
+#> 5 1.0160077 0.4904219 3.115110 1.624351
+#> 6 1.0894863 0.6584532 3.692363 2.720199
 # }
 ```

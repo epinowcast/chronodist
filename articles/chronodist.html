@@ -208,8 +208,7 @@ This speeds up the fit and has no effect on the likelihood.</p>
 <p>We fit with <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.
 The family must match the first delay.
 Every distributional parameter defaults to an intercept, so <code>mu ~ 1</code> is enough here.
-We use the <code>cmdstanr</code> backend here because it compiles faster.
-The default <code>rstan</code> backend of <code>brms</code> also works and needs no CmdStan.</p>
+We use the default <code>rstan</code> backend of <code>brms</code>, which needs no further setup.</p>
 <div class="alert alert-primary">
 <p>We run two short chains to keep this article quick.
 For an analysis, run more chains and iterations, and check the diagnostics.</p>
@@ -219,7 +218,6 @@ For an analysis, run more chains and iterations, and check the diagnostics.</p>
 <span>  <span class="va">data</span>,</span>
 <span>  formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  backend <span class="op">=</span> <span class="st">"cmdstanr"</span>,</span>
 <span>  chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, refresh <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><p>The fit takes a few minutes, and its sampler output is hidden here.</p>
@@ -246,25 +244,25 @@ Either backend can thread within chains with <code>threads = brms::threading()</
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; Intercept                    0.96      0.05     0.86     1.07 1.00     1688</span></span>
-<span><span class="co">#&gt; sigma_Intercept             -0.47      0.07    -0.62    -0.32 1.00     1419</span></span>
-<span><span class="co">#&gt; muonsethosp_Intercept        1.37      0.06     1.26     1.48 1.00     1407</span></span>
-<span><span class="co">#&gt; sigmaonsethosp_Intercept    -0.67      0.10    -0.88    -0.48 1.01     2053</span></span>
-<span><span class="co">#&gt; muhospdeath_Intercept        1.93      0.05     1.83     2.03 1.01     1350</span></span>
-<span><span class="co">#&gt; sigmahospdeath_Intercept    -0.84      0.10    -1.01    -0.65 1.00     1489</span></span>
-<span><span class="co">#&gt; perror_Intercept            -3.27      0.25    -3.78    -2.83 1.01     1775</span></span>
-<span><span class="co">#&gt; pmiss_Intercept             -1.25      0.09    -1.43    -1.07 1.01     1730</span></span>
+<span><span class="co">#&gt; Intercept                    0.96      0.06     0.85     1.07 1.00     1645</span></span>
+<span><span class="co">#&gt; sigma_Intercept             -0.47      0.07    -0.61    -0.34 1.01     1329</span></span>
+<span><span class="co">#&gt; muonsethosp_Intercept        1.37      0.06     1.26     1.49 1.00     1621</span></span>
+<span><span class="co">#&gt; sigmaonsethosp_Intercept    -0.67      0.10    -0.85    -0.47 1.00     1058</span></span>
+<span><span class="co">#&gt; muhospdeath_Intercept        1.93      0.06     1.81     2.04 1.00     1738</span></span>
+<span><span class="co">#&gt; sigmahospdeath_Intercept    -0.84      0.09    -1.01    -0.65 1.00     1681</span></span>
+<span><span class="co">#&gt; perror_Intercept            -3.28      0.22    -3.74    -2.85 1.00     1801</span></span>
+<span><span class="co">#&gt; pmiss_Intercept             -1.25      0.10    -1.45    -1.04 1.00     1516</span></span>
 <span><span class="co">#&gt;                          Tail_ESS</span></span>
-<span><span class="co">#&gt; Intercept                     910</span></span>
-<span><span class="co">#&gt; sigma_Intercept               850</span></span>
-<span><span class="co">#&gt; muonsethosp_Intercept         575</span></span>
-<span><span class="co">#&gt; sigmaonsethosp_Intercept      774</span></span>
-<span><span class="co">#&gt; muhospdeath_Intercept         620</span></span>
-<span><span class="co">#&gt; sigmahospdeath_Intercept      858</span></span>
-<span><span class="co">#&gt; perror_Intercept              580</span></span>
-<span><span class="co">#&gt; pmiss_Intercept               651</span></span>
+<span><span class="co">#&gt; Intercept                     694</span></span>
+<span><span class="co">#&gt; sigma_Intercept               684</span></span>
+<span><span class="co">#&gt; muonsethosp_Intercept         767</span></span>
+<span><span class="co">#&gt; sigmaonsethosp_Intercept      530</span></span>
+<span><span class="co">#&gt; muhospdeath_Intercept         579</span></span>
+<span><span class="co">#&gt; sigmahospdeath_Intercept      740</span></span>
+<span><span class="co">#&gt; perror_Intercept              738</span></span>
+<span><span class="co">#&gt; pmiss_Intercept               586</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Draws were sampled using sample(hmc). For each parameter, Bulk_ESS</span></span>
+<span><span class="co">#&gt; Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
 <span><span class="co">#&gt; scale reduction factor on split chains (at convergence, Rhat = 1).</span></span></code></pre></div>
 </details><p>The parameters of the second and third delays are suffixed with their names, <code>onsethosp</code> and <code>hospdeath</code>.
@@ -296,9 +294,9 @@ So <code>ggdist</code> and <code>tidybayes</code> summaries work on them directl
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 10</span></span></span>
 <span><span class="co">#&gt;   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> hosp to dea…  7.52       6.81       8.55  3.39     2.67     4.54   0.95 median</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> onset to ho…  4.48       3.99       5.14  2.43     1.84     3.33   0.95 median</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> onset to re…  3.19       2.85       3.62  2.19     1.71     2.90   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> hosp to dea…  7.53       6.71       8.62  3.42     2.62     4.64   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> onset to ho…  4.50       4.03       5.13  2.45     1.89     3.37   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> onset to re…  3.18       2.82       3.61  2.18     1.76     2.83   0.95 median</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: .interval &lt;chr&gt;</span></span></span></code></pre></div>
 </details><p><code><a href="../reference/chronodist_prob_draws.html">chronodist_prob_draws()</a></code> gives draws of the error and missingness probabilities.
 <code><a href="../reference/plot_chronodist_probs.html">plot_chronodist_probs()</a></code> shows their 50% and 90% credible intervals with <code>ggdist</code>.
@@ -325,18 +323,18 @@ It returns the probability each recorded date is wrong, the probability each eve
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   .row id  pathway  event   recorded p_error p_happened   estimate      lower</span></span>
 <span><span class="co">#&gt; 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14</span></span>
-<span><span class="co">#&gt; 2    1  1 hospital   hosp       &lt;NA&gt;      NA       0.95 2025-02-17 2025-02-15</span></span>
+<span><span class="co">#&gt; 2    1  1 hospital   hosp       &lt;NA&gt;      NA       0.95 2025-02-18 2025-02-15</span></span>
 <span><span class="co">#&gt; 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18</span></span>
-<span><span class="co">#&gt; 4    1  1 hospital  death       &lt;NA&gt;      NA       0.52 2025-02-24 2025-02-19</span></span>
-<span><span class="co">#&gt; 5    2  2 hospital  onset       &lt;NA&gt;      NA       1.00 2025-01-06 2024-12-26</span></span>
-<span><span class="co">#&gt; 6    2  2 hospital   hosp 2025-01-08    0.04       1.00 2025-01-08 2025-01-08</span></span>
+<span><span class="co">#&gt; 4    1  1 hospital  death       &lt;NA&gt;      NA       0.52 2025-02-23 2025-02-20</span></span>
+<span><span class="co">#&gt; 5    2  2 hospital  onset       &lt;NA&gt;      NA       1.00 2025-01-05 2024-12-29</span></span>
+<span><span class="co">#&gt; 6    2  2 hospital   hosp 2025-01-08    0.08       1.00 2025-01-08 2025-01-08</span></span>
 <span><span class="co">#&gt;        upper          status</span></span>
 <span><span class="co">#&gt; 1 2025-02-14         Correct</span></span>
 <span><span class="co">#&gt; 2 2025-02-26 Imputed missing</span></span>
 <span><span class="co">#&gt; 3 2025-02-18         Correct</span></span>
-<span><span class="co">#&gt; 4 2025-03-01 Imputed missing</span></span>
-<span><span class="co">#&gt; 5 2025-01-07 Imputed missing</span></span>
-<span><span class="co">#&gt; 6 2025-01-08         Correct</span></span></code></pre></div>
+<span><span class="co">#&gt; 4 2025-02-28 Imputed missing</span></span>
+<span><span class="co">#&gt; 5 2025-02-13 Imputed missing</span></span>
+<span><span class="co">#&gt; 6 2025-02-20  Possible error</span></span></code></pre></div>
 </details><p><em>Not yet happened</em> marks unrecorded events that probably had not happened by the observation time, rather than being missing.</p>
 <p>We can check the flags against the errors we simulated.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
@@ -350,8 +348,8 @@ It returns the probability each recorded date is wrong, the probability each eve
 <span><span class="va">check</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">sim_err</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span>, <span class="st">"error"</span><span class="op">)</span><span class="op">]</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">check</span> <span class="op">&lt;-</span> <span class="va">check</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">check</span><span class="op">$</span><span class="va">recorded</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">flagged</span> <span class="op">&lt;-</span> <span class="va">check</span><span class="op">$</span><span class="va">p_error</span> <span class="op">&gt;=</span> <span class="fl">0.5</span></span></code></pre></div>
-</details><p>Of the 31 simulated errors, 16 are flagged with an error probability of at least 0.5.
-So are 4 of the 595 correct dates.
+</details><p>Of the 31 simulated errors, 14 are flagged with an error probability of at least 0.5.
+So are 5 of the 595 correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.</p>
 <p><code><a href="../reference/plot_chronodist_dates.html">plot_chronodist_dates()</a></code> plots the corrected dates of people with a likely error.
 Figure <a href="#fig:dates-plot">6.1</a> shows each likely error moved to its estimate, alongside the person’s other dates.</p>

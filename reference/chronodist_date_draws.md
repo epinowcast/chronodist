@@ -69,18 +69,14 @@ fit <- epidist::epidist(
 )
 #> Aggregated 100 individuals to 65 unique patterns.
 #> Compiling Stan program...
-#> Error in compileCode(f, code, language = language, verbose = verbose): el, BaseRNG>::T(stan::mcmc::dense_e_point&) [with Model = model1d0a70af21ec__namespace::model1d0a70af21ec_; BaseRNG = boost::random::additive_combine_engine<boost::random::linear_congruential_engine<unsigned int, 40014, 0, 2147483563>, boost::random::linear_congruential_engine<unsigned int, 40692, 0, 2147483399> >]’
-#>    22 |     return 0.5 * z.p.transpose() * z.inv_e_metric_ * z.p;
-#>       |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~
-#> /home/runner/work/_temp/Library/StanHeaders/include/src/stan/mcmc/hmc/hamiltonians/dense_e_metric.hpp:21:10:   required from here
-#>    21 |   double T(dense_e_point& z) {
-#>       |          ^
-#> /home/runner/work/_temp/Library/RcppEigen/include/Eigen/src/Core/DenseCoeffsBase.h:62:7: warning: ignoring attributes on template argument ‘Eigen::internal::packet_traits<double>::type’ {aka ‘__m256d’} [-Wignored-attributes]
-#>    62 |       PacketReturnType;
-#>       |       ^~~~~~~~~~~~~~~~
-#> make: *** [/opt/R/4.6.2/lib/R/etc/Makeconf:199: file1d0a5dbc258f.o] Error 1
-#> Error in sink(type = "output"): invalid connection
+#> Start sampling
 head(chronodist_date_draws(fit, data, ndraws = 20))
-#> Error: object 'fit' not found
+#>   .row id pathway event .chain .iteration .draw   recorded       date error
+#> 1    1  1     all onset      1         43    43 2025-01-06 2025-01-06 FALSE
+#> 2    1  1     all onset      1        335   335 2025-01-06 2025-01-06 FALSE
+#> 3    1  1     all onset      1        434   434 2025-01-06 2025-01-06 FALSE
+#> 4    1  1     all onset      1        454   454 2025-01-06 2025-01-06 FALSE
+#> 5    1  1     all onset      1        559   559 2025-01-06 2025-01-06 FALSE
+#> 6    1  1     all onset      1        693   693 2025-01-06 2025-01-06 FALSE
 # }
 ```
