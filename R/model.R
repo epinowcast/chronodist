@@ -51,7 +51,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
       "cd_srow", "cd_D", "cd_log_nerr", "cd_entry", "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
-      "primary_params"
+      "primary_params",
+      if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
     loop = FALSE,
     log_lik = .cd_log_lik,
@@ -69,7 +70,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   return(c(
     "delays", "structure", "obs_time", "date_min", "n_err_days",
     "max_delay", "real_time", "primary", "pmiss_by_event",
-    "entry"
+    "entry", "cd_W", "root_lq"
   ))
 }
 
@@ -96,6 +97,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     dpars <- c(dpars, "pgrowth")
     links <- c(links, "identity")
   }
+  if (.cd_smooth_curve(data)) {
+    dpars <- c(dpars, "lroot")
+    links <- c(links, "identity")
+  }
   lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
   ub <- rep(NA_real_, length(dpars))
   prob <- dpars %in% c("perror", pmiss)
@@ -105,6 +110,18 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars,
     pmiss = pmiss
   ))
+}
+
+#' Whether a `chronodist` model has a smooth root curve
+#' @param data An `epidist_chronodist_model`.
+#' @return `TRUE` with `primary = "curve"`, and `FALSE` otherwise or for a
+#'   fixed root curve.
+#' @keywords internal
+.cd_smooth_curve <- function(data) {
+  return(
+    identical(attr(data, "primary"), "curve") &&
+      is.null(attr(data, "root_lq"))
+  )
 }
 
 #' Missingness dpar names of a `chronodist` model
@@ -146,7 +163,40 @@ epidist_formula_model.epidist_chronodist_model <- function(data, formula,
   lhs <- stats::as.formula(
     paste0("y | vreal(n) + vint(", vint, ") ~ .")
   )
-  return(stats::update(formula, lhs))
+  formula <- stats::update(formula, lhs)
+  if (.cd_smooth_curve(data)) {
+    if (is.null(formula$pforms$lroot)) {
+      formula <- formula + brms::lf(lroot ~ s(root_day))
+    }
+    .cd_check_curve_formula(formula$pforms$lroot)
+  }
+  return(formula)
+}
+
+#' Check the formula of a smooth root curve
+#'
+#' The curve is computed once on the days of its window from the smooths'
+#' basis (see [.cd_stan_lq()]), so it takes only smooths of `root_day`.
+#' @param f The `lroot` formula.
+#' @return `NULL`, invisibly. Errors otherwise.
+#' @keywords internal
+.cd_check_curve_formula <- function(f) {
+  extra <- setdiff(all.vars(f), c("lroot", "root_day"))
+  if (length(extra) > 0) {
+    cli::cli_abort(c(
+      "The root curve {.code lroot} can only depend on {.code root_day}.",
+      x = "It uses {.val {extra}}."
+    ))
+  }
+  smooths <- attr(stats::terms(f), "term.labels")
+  if (length(smooths) == 0 || !all(grepl("^(s|t2)\\(", smooths))) {
+    cli::cli_abort(c(
+      "The root curve {.code lroot} must be made of smooths, such as
+      {.code s(root_day)}.",
+      x = "It has {.val {smooths}}."
+    ))
+  }
+  return(invisible(NULL))
 }
 
 #' @method epidist_transform_data_model epidist_chronodist_model
@@ -164,6 +214,9 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   by_cols <- unique(
     c("y", setdiff(.cd_vint_cols(data), "cd_stratum"), covs)
   )
+  # The root curve is shared by every row, so the day of its window does
+  # not split rows into strata.
+  covs <- setdiff(covs, "root_day")
   agg <- stats::aggregate(
     data["n"],
     by = data[by_cols], FUN = sum, drop = TRUE
@@ -185,14 +238,18 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   rownames(agg) <- NULL
   agg$cd_stratum <- match(key, unique(key))
   attr(agg, "cd_srow") <- match(unique(key), key)
+  if (.cd_smooth_curve(data)) {
+    agg <- rbind(agg, .cd_window_rows(agg, attr(data, "cd_W")))
+  }
   attrs <- attributes(data)
   for (a in setdiff(names(attrs), c("names", "row.names", "class"))) {
     attr(agg, a) <- attrs[[a]]
   }
   class(agg) <- class(data)
-  if (nrow(agg) < nrow(data)) {
+  n_agg <- sum(agg$n > 0)
+  if (n_agg < nrow(data)) {
     cli::cli_inform(
-      "Aggregated {nrow(data)} individuals to {nrow(agg)} unique patterns."
+      "Aggregated {nrow(data)} individuals to {n_agg} unique patterns."
     )
   }
   return(agg)
@@ -217,6 +274,13 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
     prior <- c(prior, list(brms::prior_string(
       "normal(0, 0.1)",
       class = "Intercept", dpar = "pgrowth"
+    )))
+  }
+  if ("lroot" %in% spec$dpars) {
+    # The curve is normalised over its window, so its level has no effect.
+    prior <- c(prior, list(brms::prior_string(
+      "constant(0)",
+      class = "Intercept", dpar = "lroot"
     )))
   }
   return(Reduce(`+`, prior))
@@ -284,7 +348,59 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       block = "model", position = "start",
       scode = "int start = 1;\n  int end = N;"
     )
+  if (identical(attr(data, "primary"), "curve")) {
+    sv <- sv + .cd_stan_lq(data, formula)
+  }
   return(sv)
+}
+
+#' The root curve as Stan code
+#'
+#' The log root curve `cd_lq`, normalised over the root window, is computed
+#' once per log density evaluation and passed to every slice of the
+#' likelihood, so it works with `reduce_sum` threading. A fixed curve is
+#' data. A smooth curve is the `lroot` smooths on the rows that hold the
+#' days of the window, from the basis `brms` builds for them. Its
+#' intercept is left out, as normalising removes it.
+#' @param data An `epidist_chronodist_model` after
+#'   [epidist::epidist_transform_data()].
+#' @param formula The model formula.
+#' @return A `stanvars` object.
+#' @keywords internal
+.cd_stan_lq <- function(data, formula) {
+  W <- attr(data, "cd_W")
+  sv <- brms::stanvar(x = W, name = "cd_W", scode = "int cd_W;")
+  if (!.cd_smooth_curve(data)) {
+    return(sv + brms::stanvar(
+      x = as.array(attr(data, "root_lq")), name = "cd_lq",
+      scode = "vector[cd_W] cd_lq;", pll_args = "data vector cd_lq"
+    ))
+  }
+  rows <- which(data$n == 0)
+  rows <- rows[order(data$root_day[rows])]
+  # The smooth terms and their blocks, as brms numbers them.
+  f <- stats::update(formula$pforms$lroot, .cd_y ~ .)
+  gdata <- data.frame(root_day = data$root_day[rows], .cd_y = 0)
+  blocks <- sub(
+    "^Zs_", "",
+    grep("^Zs_[0-9]+_[0-9]+$", names(brms::make_standata(f, gdata)),
+      value = TRUE
+    )
+  )
+  lp <- paste(
+    c(
+      "Xs_lroot[cd_grid] * bs_lroot",
+      sprintf("Zs_lroot_%s[cd_grid] * s_lroot_%s", blocks, blocks)
+    ),
+    collapse = " + "
+  )
+  return(sv +
+    .cd_int_array_stanvar(as.array(rows), "cd_grid", "cd_W") +
+    brms::stanvar(
+      block = "tparameters", position = "end",
+      scode = sprintf("  vector[cd_W] cd_lq = log_softmax(%s);", lp),
+      pll_args = "vector cd_lq"
+    ))
 }
 
 #' An integer array `stanvar` that `reduce_sum` threading can pass on
@@ -357,6 +473,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   n_e <- length(attr(data, "structure")$events)
   n_k <- nrow(delays)
   growth <- identical(attr(data, "primary"), "expgrowth")
+  root_curve <- identical(attr(data, "primary"), "curve")
+  # The code of the root prior: flat, growth or a root curve.
+  root_code <- if (root_curve) 2L else as.integer(growth)
   primary <- if (growth) "2, {pgrowth[i]}" else "1, primary_params"
   pmf <- vapply(seq_len(n_k), function(k) {
     fam <- delays$family[[k]]
@@ -393,9 +512,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     sprintf(
       paste(
         "          lnorm[h] = chronodist_cond_lnorm(pmf, parent[h],",
-        "pdelay[h], order[h], entry, depth[h], win[i], %s, %d, pm, D);"
+        "pdelay[h], order[h], entry, depth[h], win[i], %s, %d, lq,",
+        "pm, D);"
       ),
-      if (growth) "pgrowth[i]" else "0", as.integer(growth)
+      if (growth) "pgrowth[i]" else "0", root_code
     ),
     "        }",
     "      }",
@@ -421,7 +541,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    data array[,] int pairs, data array[,] int pair,",
       "    data array[] int closed, data array[,] int lags,",
       "    data array[,] int tails, data array[,] int lagid,",
-      "    data array[,] int tailid, array[] real primary_params) {",
+      sprintf(
+        "    data array[,] int tailid, array[] real primary_params%s) {",
+        if (root_curve) ", vector lq" else ""
+      ),
       "  int N = size(y);",
       "  int S = size(srow);",
       "  int G = size(depth);",
@@ -438,6 +561,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       sprintf("  array[%d] int di;", n_e),
       sprintf("  vector[%d] pm;", n_e),
       "  real tgt = 0;",
+      if (!root_curve) "  vector[1] lq = rep_vector(0, 1);",
       "  for (s in 1:S) {",
       "    array[G] int gused = chronodist_stratum_paths(stratum, s, g, G);",
       "    if (max(gused) == 0) {",
@@ -496,6 +620,13 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      if (stratum[i] != s) {",
         "        continue;",
         "      }",
+        if (root_curve) {
+          c(
+            "      if (w[i] == 0) {",
+            "        continue;",
+            "      }"
+          )
+        },
         # Filled element by element: whole-array assignments allocate and
         # check sizes once per row.
         sprintf("      di[%d] = %s[i];", seq_len(n_e), dates),
@@ -504,7 +635,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         ),
         sprintf("      real pg = %s;", if (growth) "pgrowth[i]" else "0"),
         "      real lp;",
-        "      if (closed[g[i]]) {",
+        # The closed forms sum the root prior analytically, which a root
+        # curve does not allow.
+        sprintf("      if (%sclosed[g[i]]) {", if (root_curve) "0 && " else ""),
         "        lp = chronodist_closed_ll(di, g[i], tobs[i], tref[i],",
         "          win[i], pmf, cdf, conv, cconv, tab, perror[i], pm, pg,",
         sprintf(
@@ -515,8 +648,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      } else {",
         "        lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i], pmf,",
         sprintf(
-          "          perror[i], pm, pg, %d, active, parent, pdelay, order,",
-          as.integer(growth)
+          "          perror[i], pm, pg, %d, lq, active, parent, pdelay, order,",
+          root_code
         ),
         "          depth, D, log_nerr, entry);",
         "      }",
@@ -542,4 +675,23 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     return(rep("-1", n_e))
   }
   return(paste0(rep_len(pmiss, n_e), "[i]"))
+}
+
+#' Rows that hold the days of the root window
+#'
+#' One row per day of the root window, with `root_day` from `0` and a
+#' weight `n` of zero, so they add nothing to the likelihood. `brms` builds
+#' the basis of the smooth root curve `lroot` on these rows. Every other
+#' column is copied from the first row, so the rows fall in its stratum and
+#' pathway.
+#' @param data Rows of an `epidist_chronodist_model`.
+#' @param W Number of days in the root window.
+#' @return A data frame with `W` rows and the columns of `data`.
+#' @keywords internal
+.cd_window_rows <- function(data, W) {
+  out <- data[rep(1L, W), , drop = FALSE]
+  out$root_day <- seq_len(W) - 1L
+  out$n <- 0
+  rownames(out) <- NULL
+  return(out)
 }
