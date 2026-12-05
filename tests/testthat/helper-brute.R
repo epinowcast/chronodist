@@ -28,7 +28,12 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1,
   }
   lik <- rep(1, nrow(combos))
   t_r <- combos[[as.character(r)]]
-  if (is.null(pars$pgrowth)) {
+  if (!is.null(pars$lroot)) {
+    at <- t_r - tref + 1
+    inside <- at >= 1 & at <= ncol(pars$lroot)
+    at <- pmax(1, pmin(at, ncol(pars$lroot)))
+    lik <- lik * ifelse(inside, exp(pars$lroot[s, at]), 0)
+  } else if (is.null(pars$pgrowth)) {
     lik <- lik / win
   } else {
     rho <- pars$pgrowth[s]
@@ -83,6 +88,9 @@ brute_paths <- function(g, pars, st, D, s = 1) {
 # Root prior weight on the root falling `u` days before `tobs`.
 brute_root_weights <- function(pars, win, s = 1) {
   u <- 0:(win - 1)
+  if (!is.null(pars$lroot)) {
+    return(exp(pars$lroot[s, win - u]))
+  }
   if (is.null(pars$pgrowth)) {
     return(rep(1 / win, win))
   }
@@ -166,8 +174,9 @@ brute_entry_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
     ks <- c(ks, st$pdelay[g, e])
     e <- st$parent[g, e]
   }
+  w <- brute_root_weights(pars, win, s)
   if (length(ks) == 0) {
-    return(0)
+    return(log(sum(w)))
   }
   lags <- expand.grid(rep(list(0:(D - 1)), length(ks)))
   p <- rep(1, nrow(lags))
@@ -176,11 +185,6 @@ brute_entry_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
   }
   total <- rowSums(lags)
   u <- 0:(win - 1)
-  w <- if (is.null(pars$pgrowth)) {
-    rep(1 / win, win)
-  } else {
-    exp(-pars$pgrowth[s] * u) / sum(exp(-pars$pgrowth[s] * u))
-  }
   return(log(sum(w * vapply(u, function(x) sum(p[total <= x]), numeric(1)))))
 }
 
@@ -258,4 +262,10 @@ random_pars <- function(D, real_time, growth, per_event, n_e) {
     pars$pmiss <- matrix(stats::runif(2 * n_e, 0.05, 0.6), 2, n_e)
   }
   return(pars)
+}
+
+# A random root curve: log weights over `W` days, normalised per draw.
+toy_lroot <- function(W, n = 2) {
+  x <- matrix(stats::rnorm(n * W, sd = 0.7), n, W)
+  return(x - log(rowSums(exp(x))))
 }
