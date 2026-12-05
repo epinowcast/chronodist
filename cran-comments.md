@@ -1,6 +1,6 @@
 ## Test environments
 
-- local macOS (aarch64), R 4.6, `R CMD check --as-cran` with the remote incoming checks
+- local macOS, R 4.6, `R CMD check --as-cran` with the remote incoming checks
 - GitHub Actions: ubuntu-latest (devel, release, oldrel-1), macOS-latest (release), windows-latest (release)
 - GitHub Actions: `R CMD check --as-cran` on ubuntu-latest (release)
 
@@ -23,5 +23,4 @@ Availability using Additional_repositories specification:
 This is a new submission.
 'cmdstanr' is suggested for an optional backend and is only used by tests that are skipped on CRAN.
 
-The examples that fit a model are wrapped in `\donttest{}` because they compile a Stan model, which takes about a minute each.
-Tests that compile or fit Stan models are skipped on CRAN.
+The examples that fit a model are wrapped in `\dontrun{}` because they compile a Stan model.

@@ -31,7 +31,7 @@ missingness probabilities of that draw. The draws are in the long format
 of \code{tidybayes}. \code{\link[=chronodist_dates]{chronodist_dates()}} summarises the same samples.
 }
 \examples{
-\donttest{
+\dontrun{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,

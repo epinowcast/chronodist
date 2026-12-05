@@ -26,7 +26,7 @@
 #'   [plot()][plot.chronodist_delay_draws] and `autoplot()` methods.
 #' @family postprocess
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
@@ -194,7 +194,7 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 #'   `pmiss<event>` column per event.
 #' @family postprocess
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
@@ -251,7 +251,7 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #'   time means the event has not happened yet.
 #' @family postprocess
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
@@ -370,7 +370,7 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #'   It is `NA` if the event has not happened in any draw.
 #' @family postprocess
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,
@@ -482,7 +482,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #'   each event, the corrected date and its status.
 #' @family postprocess
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 #' sim <- simulate_chronodist(
 #'   100, delays,

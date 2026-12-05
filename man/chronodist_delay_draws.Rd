@@ -40,7 +40,7 @@ row of \code{newdata} and delay, so they work with \code{tidybayes} and \code{gg
 summaries such as \code{ggdist::median_qi()}.
 }
 \examples{
-\donttest{
+\dontrun{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,

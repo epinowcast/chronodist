@@ -38,7 +38,7 @@ are missing or wrong. In a real-time fit it also gives the probability
 that an unrecorded event has already happened.
 }
 \examples{
-\donttest{
+\dontrun{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,

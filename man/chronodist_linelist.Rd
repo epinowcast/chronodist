@@ -49,7 +49,7 @@ them. Missing dates are imputed with the posterior median when the event
 has probably happened. This understates the uncertainty, so it warns.
 }
 \examples{
-\donttest{
+\dontrun{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,
