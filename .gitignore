@@ -19,6 +19,7 @@ test_*.png
 /doc/
 /Meta/
 vignettes/**_cache/
+vignettes/articles/cache/
 vignettes/*_files/
 *.pdf
 .vscode/
