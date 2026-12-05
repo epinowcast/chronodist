@@ -8,7 +8,10 @@ in the line list for each pathway, `chronodist_cond_lnorm()`, which does
 not depend on a row's dates or observation time. Every row's recorded
 dates are passed to `chronodist_closed_ll()` where its pathway allows,
 and to the grid likelihood `chronodist_ll()` otherwise, less that log
-probability, and weighted by how many individuals share them.
+probability, and weighted by how many individuals share them. What the
+closed form needs from each row's dates is built once in R
+([`.cd_row_index()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_index.md)),
+so each row only looks it up.
 
 ## Usage
 

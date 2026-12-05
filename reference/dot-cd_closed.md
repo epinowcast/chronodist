@@ -73,3 +73,9 @@ accepts.
 
 The log-likelihood for each draw. An impossible row gives `-Inf` here,
 but about -690 in Stan, which floors the likelihood at 1e-300.
+
+## Details
+
+The model uses the Stan version, `chronodist_closed_ll()`. This R
+version is the reference the tests check it and the brute-force sums
+against.
