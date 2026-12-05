@@ -27,6 +27,13 @@ stan_fns <- function(data) {
   return(stan_cache$fns)
 }
 
+# The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
+stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, ...) {
+  return(fns$chronodist_ll(
+    dates, g, tobs, tref, win, pmf, lapply(pmf, cumsum), ...
+  ))
+}
+
 rows <- function(m) {
   return(lapply(seq_len(nrow(m)), function(i) {
     return(m[i, ])
@@ -62,6 +69,17 @@ idx_args <- function(dates, g, tobs, st, D, n_k, real_time = TRUE) {
 }
 
 # The same for a prepared data set.
+# Each stratum's rows and pathways, as Stan data.
+data_strata_args <- function(data) {
+  s <- .cd_strata(data)
+  return(list(rows(s$range), rows(s$paths)))
+}
+
+# Rows `1:n` as one stratum using every pathway, as Stan data.
+one_stratum <- function(n, n_g) {
+  return(list(list(c(1L, n)), list(rep(1L, n_g))))
+}
+
 data_idx_args <- function(data) {
   kids <- .cd_kids(attr(data, "structure"))
   return(c(
@@ -94,7 +112,7 @@ test_that("the Stan likelihood matches the R likelihood", {
       )
       sd <- dates
       sd[is.na(sd)] <- -100000L
-      ll_stan <- fns$chronodist_ll(
+      ll_stan <- stan_ll(fns,
         sd, 1L, x$tobs, 0L, 1L,
         lapply(pars$pmf, function(m) m[1, ]),
         pars$perror, rep(if (rt) pars$pmiss else -1, 4), 0, 0L, numeric(1),
@@ -129,6 +147,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   ix <- idx_args(
     rbind(dates, dates), c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L
   )
+  os <- one_stratum(2L, nrow(toy$st$active))
   lp <- fns$chronodist_lpmf(
     c(4L, 4L), rep(0.8, 2), rep(0.5, 2), rep(2, 2), rep(2, 2), rep(2.5, 2),
     rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),
@@ -136,7 +155,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), 0L,
+    rows(toy$st$order), toy$st$depth, os[[1]], os[[2]], D, log(30), 0L,
     rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
@@ -153,6 +172,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D, 30,
     entry = entry
   )
+  os <- one_stratum(2L, nrow(toy$st$active))
   lp <- fns$chronodist_lpmf(
     c(4L, 4L), rep(0.8, 2), rep(0.5, 2), rep(2, 2), rep(2, 2), rep(2.5, 2),
     rep(1.5, 2), rep(pars$perror, 2), rep(pars$pmiss, 2),
@@ -160,7 +180,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     rep(dates[1], 2), rep(dates[2], 2), rep(dates[3], 2), rep(dates[4], 2),
     c(1L, 1L), c(1, 2),
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D, log(30), entry,
+    rows(toy$st$order), toy$st$depth, os[[1]], os[[2]], D, log(30), entry,
     rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
@@ -205,11 +225,12 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   dates <- c(0L, 2L)[match(st$events, c("onset", "report"))]
   up <- .cd_upward(dates, 1L, 10L, 0L, 1L, pars, st, D, 30)
   ix <- idx_args(matrix(dates, 1), 1L, 10L, st, D, 1L)
+  os <- one_stratum(1L, nrow(st$active))
   lp <- mod$functions$chronodist_lpmf(
     1L, mu, sigma, Q, pars$perror, pars$pmiss,
     1L, 10L, 0L, 1L, dates[1], dates[2], 1L, 1,
     rows(st$active), rows(st$parent), rows(st$pdelay), rows(st$order),
-    st$depth, 1L, D, log(30), 0L,
+    st$depth, os[[1]], os[[2]], D, log(30), 0L,
     rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
     .cd_pairs(st)$closed,
     tab_arg(st, 1L, "lags"), tab_arg(st, 1L, "tails"),
@@ -240,6 +261,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
     N <- nrow(data)
     d <- function(e) data[[paste0("cd_d", e)]]
     ix <- data_idx_args(data)
+    ss <- data_strata_args(data)
     lp <- fns$chronodist_lpmf(
       data$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
       rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
@@ -247,7 +269,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
       d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-      rows(toy$st$order), toy$st$depth, 1L, D,
+      rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], D,
       log(attr(data, "n_err_days")), .cd_entry_index(data),
       rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
       .cd_pairs(toy$st)$closed,
@@ -286,6 +308,7 @@ test_that("strata keep per-row observation times apart in real time", {
   N <- nrow(agg)
   d <- function(e) agg[[paste0("cd_d", e)]]
   ix <- data_idx_args(agg)
+  ss <- data_strata_args(agg)
   lp <- fns$chronodist_lpmf(
     agg$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
     rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
@@ -293,7 +316,7 @@ test_that("strata keep per-row observation times apart in real time", {
     agg$cd_pathway, agg$cd_tobs, agg$cd_tref, agg$cd_win,
     d(1), d(2), d(3), d(4), agg$cd_stratum, agg$n,
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, .cd_srow(agg), D,
+    rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], D,
     log(attr(agg, "n_err_days")), .cd_entry_index(agg),
     rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
     .cd_pairs(toy$st)$closed,
@@ -355,7 +378,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
       up <- .cd_upward(dates, 1L, tobs, tref, win, pars, st, D, nerr)
       sd <- dates
       sd[is.na(sd)] <- -100000L
-      ll_stan <- fns$chronodist_ll(
+      ll_stan <- stan_ll(fns,
         sd, 1L, tobs, tref, win, lapply(pmf, function(m) m[1, ]),
         pars$perror, rep(pars$pmiss, length(st$events)),
         if (growth) pars$pgrowth else 0,
@@ -395,7 +418,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
     )
     sd <- dates
     sd[is.na(sd)] <- -100000L
-    ll_stan <- fns$chronodist_ll(
+    ll_stan <- stan_ll(fns,
       sd, 1L, x$tobs, 0L, 1L,
       lapply(pars$pmf, function(m) m[1, ]),
       pars$perror, pars$pmiss[1, ], 0, 0L, numeric(1),
@@ -442,7 +465,7 @@ test_that("the Stan likelihood matches R with an entry event", {
         )
         sd <- dates
         sd[is.na(sd)] <- -100000L
-        ll_stan <- fns$chronodist_ll(
+        ll_stan <- stan_ll(fns,
           sd, 1L, x$tobs, x$tobs, win,
           lapply(pars$pmf, function(m) m[1, ]),
           pars$perror, rep(pars$pmiss, 4), pg, as.integer(growth),
@@ -554,11 +577,12 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
   sd <- dates
   sd[is.na(sd)] <- -100000L
   ix <- idx_args(matrix(sd, 1), g, tobs, st, D, 4L)
+  os <- one_stratum(1L, nrow(st$active))
   lp <- fns$chronodist_lpmf(
     2L, mu[1], shape[1], mu[2], shape[2], mu[3], shape[3], mu[4], shape[4],
     pars$perror, pars$pmiss, g, tobs, 0L, 1L, sd[1], sd[2], sd[3], sd[4],
     1L, 1, rows(st$active), rows(st$parent), rows(st$pdelay),
-    rows(st$order), st$depth, 1L, D, log(nerr), 0L,
+    rows(st$order), st$depth, os[[1]], os[[2]], D, log(nerr), 0L,
     rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
     .cd_pairs(st)$closed,
     tab_arg(st, 4L, "lags"), tab_arg(st, 4L, "tails"),
@@ -611,7 +635,7 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
         ))
       })
       ll_stan <- vapply(seq_len(nrow(cd_data)), function(i) {
-        return(fns$chronodist_ll(
+        return(stan_ll(fns,
           as.integer(unlist(cd_data[i, dcols])), cd_data$cd_pathway[i],
           cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1,
           rep(if (rt) 0.2 else -1, length(st$events)), 0, 0L, numeric(1),
@@ -730,11 +754,15 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
     lapply(dcols, function(x) cd_data[[x]]),
     list(stratum, w)
   )
+  sdata <- cd_data
+  sdata$cd_stratum <- stratum
+  attr(sdata, "cd_srow") <- match(sort(unique(stratum)), stratum)
+  ss <- data_strata_args(sdata)
   # Data the lpmf takes whole, as brms passes it with and without threading.
   data_args <- c(
     list(
       rows(st$active), rows(st$parent), rows(st$pdelay),
-      rows(st$order), st$depth, match(sort(unique(stratum)), stratum), max_d,
+      rows(st$order), st$depth, ss[[1]], ss[[2]], max_d,
       log(nerr), entry,
       rows(.cd_pairs(st)$pairs), rows(.cd_pairs(st)$index),
       .cd_pairs(st)$closed,
@@ -766,7 +794,7 @@ stan_gamma_pmf <- function(fns, mu, shape, D, pgrowth = NULL) {
 
 strata_pars <- function() {
   return(list(
-    stratum = c(1L, 2L, 1L, 3L, 2L), w = c(1, 2, 1, 3, 1),
+    stratum = c(1L, 1L, 2L, 2L, 3L), w = c(1, 2, 1, 3, 1),
     mu = rbind(c(1.2, 1.5, 2.1, 2.4), c(1.4, 1.6, 2, 2.2), c(1.1, 1.7, 2.3, 2)),
     shape = rbind(c(3, 2, 2.5, 4), c(5, 1.5, 2, 3), c(2, 3, 1.5, 6)),
     perror = c(0.05, 0.1, 0.2), pmiss = c(0.2, 0.3, 0.1)
@@ -1378,7 +1406,7 @@ test_that("the Stan likelihood matches R with a root curve", {
         )
         sd <- dates
         sd[is.na(sd)] <- -100000L
-        ll_stan <- fns$chronodist_ll(
+        ll_stan <- stan_ll(fns,
           sd, 1L, x$tobs, tref, win,
           lapply(pars$pmf, function(m) m[1, ]),
           pars$perror, pm, 0, 2L, as.vector(lq),
@@ -1417,7 +1445,7 @@ test_that("the Stan likelihoods give no weight before date_min", {
         brute_cond_lnorm(1L, 0L, pars, st, D, win)
       sd <- dates
       sd[is.na(sd)] <- -100000L
-      ll_stan <- fns$chronodist_ll(
+      ll_stan <- stan_ll(fns,
         sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
         pars$perror, rep(pars$pmiss, 4), if (growth) pars$pgrowth else 0,
         as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
@@ -1459,6 +1487,7 @@ test_that("the lpmf with a root curve matches log_lik", {
   N <- nrow(data)
   d <- function(e) data[[paste0("cd_d", e)]]
   pp <- .cd_pairs(toy$st)
+  ss <- data_strata_args(data)
   lp <- do.call(fns$chronodist_lpmf, c(list(
     data$y, rep(dp$mu, N), rep(dp$sigma, N), rep(dp$muoh, N),
     rep(dp$shapeoh, N), rep(dp$muhd, N), rep(dp$shapehd, N),
@@ -1466,7 +1495,7 @@ test_that("the lpmf with a root curve matches log_lik", {
     data$cd_pathway, data$cd_tobs, data$cd_tref, data$cd_win,
     d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
-    rows(toy$st$order), toy$st$depth, 1L, D,
+    rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], D,
     log(attr(data, "n_err_days")), .cd_entry_index(data),
     rows(pp$pairs), rows(pp$index), pp$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),

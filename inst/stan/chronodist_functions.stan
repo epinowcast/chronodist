@@ -700,7 +700,8 @@ vector chronodist_root_prior(int n, int lo, int tref, int win, real pgrowth,
   * @ingroup chronodist
   */
 real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
-                   array[] vector pmf, real perror, vector pmiss,
+                   array[] vector pmf, array[] vector cdf, real perror,
+                   vector pmiss,
                    real pgrowth, int growth, vector lq,
                    array[,] int active, array[,] int parent,
                    array[,] int pdelay, array[,] int order,
@@ -742,21 +743,20 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
       continue;
     }
     int k = pdelay[g, e];
-    vector[D] cdf = cumulative_sum(pmf[k]);
     if (sub[1, e]) {
       vector[n] bel = incoming[e] + chronodist_evidence(
         n, lo, dates[e], obs[e], log_kept[e], log_err, log_ok, log_miss[e]
       );
       incoming[parent[g, e]] += chronodist_inner_msg(
-        bel, pmf[k], cdf, D, sub[2, e]
+        bel, pmf[k], cdf[k], D, sub[2, e]
       );
     } else if (e == entry && !obs[e]) {
       incoming[parent[g, e]] += chronodist_entry_leaf_msg(
-        n, lo, cdf, D, tlim, pmiss[e]
+        n, lo, cdf[k], D, tlim, pmiss[e]
       );
     } else {
       incoming[parent[g, e]] += chronodist_leaf_msg(
-        n, lo, dates[e], obs[e], pmf[k], cdf, D, tlim, perror,
+        n, lo, dates[e], obs[e], pmf[k], cdf[k], D, tlim, perror,
         pmiss[e], real_time, log_kept[e], log_err
       );
     }
@@ -1640,27 +1640,6 @@ int chronodist_basis_used(int b, array[] int used, array[,] int pairs) {
   }
   int p = b <= 2 * K + P ? b - 2 * K : b - 2 * K - P;
   return used[pairs[p, 1]] && used[pairs[p, 2]];
-}
-
-/**
-  * Pathways of the rows in one stratum
-  *
-  * @param stratum Stratum of each row.
-  * @param s The stratum.
-  * @param g Pathway of each row.
-  * @param G Number of pathways.
-  * @return 1 for each pathway with a row in stratum `s`, 0 otherwise.
-  * @ingroup chronodist
-  */
-array[] int chronodist_stratum_paths(array[] int stratum, int s,
-                                     array[] int g, int G) {
-  array[G] int out = rep_array(0, G);
-  for (i in 1:size(stratum)) {
-    if (stratum[i] == s) {
-      out[g[i]] = 1;
-    }
-  }
-  return out;
 }
 
 /**

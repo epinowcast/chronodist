@@ -49,7 +49,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     vars = c(
       paste0("vint", seq_len(5 + n_e), "[start:end]"), "vreal1[start:end]",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
-      "cd_srow", "cd_D", "cd_log_nerr", "cd_entry", "cd_pairs", "cd_pair",
+      "cd_srange", "cd_spaths", "cd_D", "cd_log_nerr", "cd_entry",
+      "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
       "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_kids",
       "cd_below", "start", "primary_params",
@@ -300,6 +301,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   )
   n_b <- nrow(tabs$lagid)
   ix <- .cd_data_index(data)
+  strata <- .cd_strata(data)
   kids <- .cd_kids(st)
   sv <- brms::stanvar(
     block = "functions",
@@ -317,7 +319,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     brms::stanvar(
       x = length(.cd_srow(data)), name = "cd_S", scode = "int cd_S;"
     ) +
-    .cd_int_array_stanvar(as.array(.cd_srow(data)), "cd_srow", "cd_S") +
+    .cd_int_array_stanvar(strata$range, "cd_srange", "cd_S, 2") +
+    .cd_int_array_stanvar(strata$paths, "cd_spaths", "cd_S, cd_G") +
     brms::stanvar(
       x = attr(data, "max_delay"), name = "cd_D", scode = "int cd_D;"
     ) +
@@ -451,6 +454,37 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   return(as.integer(srow))
 }
 
+#' Rows and pathways of each stratum
+#'
+#' Rows are sorted by stratum, so the rows of a stratum that hold
+#' individuals are a block. The root window rows, which hold none, are left
+#' out.
+#' @param data An `epidist_chronodist_model`.
+#' @return A list with `range`, a matrix of each stratum's first and last
+#'   row (`1` and `0` for a stratum with no such rows), and `paths`, a strata
+#'   by pathways matrix with `1` for each pathway with a row in the stratum.
+#' @keywords internal
+.cd_strata <- function(data) {
+  n_s <- length(.cd_srow(data))
+  n_g <- nrow(attr(data, "structure")$active)
+  stratum <- data$cd_stratum
+  if (is.null(stratum)) stratum <- rep(1L, nrow(data))
+  n <- data$n
+  if (is.null(n)) n <- rep(1, nrow(data))
+  rng <- matrix(c(1L, 0L), n_s, 2, byrow = TRUE)
+  paths <- matrix(0L, n_s, n_g)
+  for (s in seq_len(n_s)) {
+    i <- which(stratum == s & n > 0)
+    if (length(i) == 0) next
+    if (any(diff(i) != 1L)) {
+      cli::cli_abort("The rows of a stratum must be contiguous.")
+    }
+    rng[s, ] <- c(min(i), max(i))
+    paths[s, unique(data$cd_pathway[i])] <- 1L
+  }
+  return(list(range = rng, paths = paths))
+}
+
 #' The `chronodist` lpmf for a given data set
 #'
 #' A vectorised lpmf. Each delay's daily pmf and CDF are built with
@@ -544,7 +578,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       ),
       "    array[] int stratum, data array[] real w,",
       "    array[,] int active, array[,] int parent, array[,] int pdelay,",
-      "    array[,] int order, array[] int depth, array[] int srow,",
+      "    array[,] int order, array[] int depth,",
+      "    data array[,] int srange, data array[,] int spaths,",
       "    data int D, data real log_nerr, data int entry,",
       "    data array[,] int pairs, data array[,] int pair,",
       "    data array[] int closed, data array[,] int lags,",
@@ -558,7 +593,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         if (root_curve) ", vector lq" else ""
       ),
       "  int N = size(y);",
-      "  int S = size(srow);",
+      "  int S = size(srange);",
+      "  int last = start + N - 1;",
       "  int G = size(depth);",
       "  int P = size(pairs);",
       "  int NT = size(lags) + size(tails) + 1;",
@@ -577,15 +613,17 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  real lwin;",
       "  real tgt = 0;",
       if (!root_curve) "  vector[1] lq = rep_vector(0, 1);",
+      # Rows are sorted by stratum, so each stratum's rows in this slice are
+      # a block.
       "  for (s in 1:S) {",
-      "    array[G] int gused = chronodist_stratum_paths(stratum, s, g, G);",
-      "    if (max(gused) == 0) {",
+      # Ternaries rather than max() and min(), which do not compile for the
+      # slice bounds `reduce_sum` passes.
+      "    int r = (srange[s, 1] > start ? srange[s, 1] : start) - start + 1;",
+      "    int r_hi = (srange[s, 2] < last ? srange[s, 2] : last) - start + 1;",
+      "    if (r > r_hi) {",
       "      continue;",
       "    }",
-      "    int r = 1;",
-      "    while (stratum[r] != s) {",
-      "      r += 1;",
-      "    }",
+      "    array[G] int gused = spaths[s];",
       sprintf(
         "    array[%d] int used = chronodist_paths_delays(gused, active,", n_k
       ),
@@ -649,10 +687,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    lnorm = rep_array(0, G);",
       if (real_time) stage("cd_lnorm", lnorm_code),
       stage("cd_rows", c(
-        "    for (i in r:N) {",
-        "      if (stratum[i] != s) {",
-        "        continue;",
-        "      }",
+        "    for (i in r:r_hi) {",
         if (root_curve) {
           c(
             "      if (w[i] == 0) {",
@@ -676,12 +711,12 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         ),
         "          pdelay, lagid, tailid, D);",
         "      } else {",
-        "        lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i], pmf,",
+        "        lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i],",
         sprintf(
-          "          perror[i], pm, rho, %d, lq, active, parent, pdelay,",
+          "          pmf, cdf, perror[i], pm, rho, %d, lq, active, parent,",
           root_code
         ),
-        "          order, depth, D, log_nerr, entry);",
+        "          pdelay, order, depth, D, log_nerr, entry);",
         "      }",
         "      tgt += w[i] * (lp - lnorm[g[i]]);",
         "    }"
