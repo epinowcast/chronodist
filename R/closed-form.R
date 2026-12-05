@@ -283,3 +283,40 @@
   lik <- lik + ctx$cf$B[, r] * free
   return(log(lik) - .cd_entry_lnorm(pars, g, entry, st, D, win))
 }
+
+#' Pairs of delays in sequence used by the closed-form likelihood
+#'
+#' An event below the root with a leaf below it needs the pmf of its own
+#' delay followed by the leaf's. Each distinct pair is built once per
+#' stratum in Stan.
+#'
+#' @param st The tree structure from [.delay_structure()].
+#' @return A list with `pairs`, a matrix of delay index pairs with at least
+#'   one row, `index`, a pathway by event matrix of each event's pair (`0`
+#'   for none), and `closed`, whether each pathway uses the closed form.
+#' @keywords internal
+.cd_pairs <- function(st) {
+  n_g <- nrow(st$parent)
+  closed <- vapply(seq_len(n_g), .cd_closed_ok, logical(1), st = st)
+  index <- matrix(0L, n_g, ncol(st$parent))
+  seq_pairs <- matrix(0L, 0, 2)
+  for (g in which(closed)) {
+    ord <- st$order[g, st$order[g, ] > 0]
+    for (x in ord[-1]) {
+      h <- st$parent[g, x]
+      if (st$parent[g, h] == 0L) next
+      key <- c(st$pdelay[g, h], st$pdelay[g, x])
+      p <- which(seq_pairs[, 1] == key[1] & seq_pairs[, 2] == key[2])
+      if (length(p) == 0) {
+        seq_pairs <- rbind(seq_pairs, key)
+        p <- nrow(seq_pairs)
+      }
+      index[g, h] <- p
+    }
+  }
+  # Stan data cannot hold an empty matrix here, so a dummy pair stands in.
+  if (nrow(seq_pairs) == 0) seq_pairs <- matrix(1L, 1, 2)
+  return(list(
+    pairs = unname(seq_pairs), index = index, closed = as.integer(closed)
+  ))
+}
