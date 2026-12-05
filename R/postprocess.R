@@ -307,18 +307,19 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
   max_delay <- attr(data, "max_delay")
   nerr <- attr(data, "n_err_days")
   info <- attributes(data)[.cd_attrs()]
-  date_cols <- paste0("cd_d", seq_along(st$events))
+  date_mat <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
+  date_mat[date_mat == .missing_date] <- NA
+  entry <- .cd_entry_index(data)
   cache <- new.env()
   out <- vector("list", nrow(data))
   for (i in seq_len(nrow(data))) {
     pars <- .cd_row_pars(prep, i, info, cache)
-    dates <- unlist(data[i, date_cols], use.names = FALSE)
-    dates[dates == .missing_date] <- NA
+    dates <- unname(date_mat[i, ])
     g <- data$cd_pathway[i]
     up <- .cd_upward(
       dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
       st, max_delay, nerr,
-      entry = .cd_entry_index(data)
+      entry = entry
     )
     smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
     anchor <- as.integer(data$.anchor[i])
@@ -615,7 +616,7 @@ chronodist_linelist <- function(fit, data, m = 10,
     if (length(x) == 0) {
       next
     }
-    out$estimate[e] <- .mode(x)
+    out$estimate[e] <- .cd_mode(x)
     qs <- stats::quantile(x, c(0.025, 0.975), type = 1, names = FALSE)
     out$lower[e] <- qs[1]
     out$upper[e] <- qs[2]
@@ -627,17 +628,9 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' @param x A vector.
 #' @return The most frequent value of `x`, the first on ties.
 #' @keywords internal
-.mode <- function(x) {
+.cd_mode <- function(x) {
   u <- unique(x)
   return(u[which.max(tabulate(match(x, u)))])
-}
-
-#' Key for a vector of numbers, used to cache delay pmfs
-#' @param x A numeric vector.
-#' @return A string.
-#' @keywords internal
-digest_vec <- function(x) {
-  return(paste(signif(x, 10), collapse = ","))
 }
 
 #' Get a distributional parameter as a vector of draws

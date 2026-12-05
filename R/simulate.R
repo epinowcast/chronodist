@@ -65,7 +65,7 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   )
   checkmate::assert_number(prob_error, lower = 0, upper = 1)
   st <- .delay_structure(delays)
-  prop_missing <- .sim_per_event(prop_missing, st$events, "prop_missing")
+  prop_missing <- .cd_per_event(prop_missing, st$events, "prop_missing")
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))
   days <- start:end
@@ -144,7 +144,7 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
 #' @param arg Argument name, for errors.
 #' @return A vector with one value per event, in event order.
 #' @keywords internal
-.sim_per_event <- function(x, events, arg) {
+.cd_per_event <- function(x, events, arg) {
   if (length(x) == 1) {
     return(rep(x, length(events)))
   }
