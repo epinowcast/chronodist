@@ -53,7 +53,7 @@ test_that(".cd_delay_draws() returns long draws with epidist summaries", {
   prep <- mock_prep(data, dp)
   idx <- .cd_draw_index(1:3, nchains = 1, niterations = 3)
   out <- .cd_delay_draws(prep, data, idx, rows = 1:2)
-  expect_s3_class(out, "data.frame")
+  expect_s3_class(out, "chronodist_delay_draws")
   expect_identical(nrow(out), 3L * 2L * 3L)
   expect_identical(
     names(out)[1:9],

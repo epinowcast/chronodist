@@ -1,7 +1,7 @@
 skip_if_not_installed("ggplot2")
 
 mock_delay_draws <- function(n = 20) {
-  withr::local_seed(1)
+  set.seed(1)
   out <- data.frame(
     .row = 1L, .chain = 1L, .iteration = seq_len(n), .draw = seq_len(n),
     delay = rep(c("onset to report", "onset to hosp"), each = n),
@@ -13,11 +13,11 @@ mock_delay_draws <- function(n = 20) {
     shape = c(rep(NA, n), stats::rnorm(n, 4, 0.2)),
     stringsAsFactors = FALSE
   )
-  return(out)
+  return(.cd_new_delay_draws(out))
 }
 
 mock_prob_draws <- function(n = 50) {
-  withr::local_seed(2)
+  set.seed(2)
   return(data.frame(
     .row = 1L, .chain = 1L, .iteration = seq_len(n), .draw = seq_len(n),
     perror = stats::runif(n, 0, 0.1), pmiss = stats::runif(n, 0.1, 0.3)
@@ -41,8 +41,8 @@ mock_dates <- function() {
   ))
 }
 
-test_that("plot_chronodist_delays() draws densities per delay", {
-  p <- plot_chronodist_delays(mock_delay_draws())
+test_that("autoplot() draws delay densities per delay", {
+  p <- ggplot2::autoplot(mock_delay_draws(), type = "delay")
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)
   expect_length(built$data, 2)
@@ -50,25 +50,31 @@ test_that("plot_chronodist_delays() draws densities per delay", {
   expect_true(all(built$data[[2]]$y >= 0))
 })
 
-test_that("plot_chronodist_delays() overlays the true density per panel", {
+test_that("autoplot() overlays the true density per panel", {
   true_values <- data.frame(
     delay = c("onset to report", "onset to hosp"), mean = c(3, 4),
     sd = c(2, 2), stringsAsFactors = FALSE
   )
-  p <- plot_chronodist_delays(mock_delay_draws(), true_values = true_values)
+  p <- ggplot2::autoplot(
+    mock_delay_draws(),
+    type = "delay", true_values = true_values
+  )
   built <- ggplot2::ggplot_build(p)
-  expect_length(built$data, 3)
-  expect_true(all(built$data[[3]]$linetype == "dashed"))
-  expect_length(unique(built$data[[3]]$PANEL), 2L)
+  truth <- do.call(rbind, lapply(built$data[-(1:2)], function(d) {
+    return(d[c("PANEL", "linetype")])
+  }))
+  expect_true(all(truth$linetype == "dashed"))
+  expect_length(unique(truth$PANEL), 2L)
 })
 
-test_that("plot_chronodist_delays() errors without delay parameters", {
+test_that("autoplot() errors without delay parameters", {
   expect_error(
-    plot_chronodist_delays(
-      data.frame(
+    ggplot2::autoplot(
+      .cd_new_delay_draws(data.frame(
         delay = "a", family = "lognormal", .draw = 1,
         stringsAsFactors = FALSE
-      )
+      )),
+      type = "delay"
     ),
     "mu"
   )
@@ -86,7 +92,7 @@ test_that("plots take real draws from several rows of newdata", {
   true_values <- data.frame(
     delay = "onset to report", mean = 3, sd = 2, stringsAsFactors = FALSE
   )
-  p <- plot_chronodist_delays(draws, true_values = true_values)
+  p <- plot(draws, type = "delay", true_values = true_values)
   built <- ggplot2::ggplot_build(p)
   expect_length(unique(built$data[[1]]$PANEL), 3L)
   expect_length(unique(built$data[[1]]$fill), 2L)
@@ -152,4 +158,157 @@ test_that(".cd_plot_status() collapses statuses", {
       "Not yet happened"
     )
   )
+})
+
+test_that("subsetting delay draws keeps their class", {
+  draws <- .cd_new_delay_draws(mock_delay_draws())
+  expect_s3_class(
+    draws[draws$delay == "onset to hosp", ],
+    "chronodist_delay_draws"
+  )
+})
+
+test_that("autoplot() draws each delay in its own panel", {
+  draws <- .cd_new_delay_draws(mock_delay_draws())
+  p <- ggplot2::autoplot(draws, type = "delay")
+  expect_s3_class(p, "ggplot")
+  built <- ggplot2::ggplot_build(p)
+  expect_length(unique(built$data[[1]]$PANEL), 2L)
+  expect_identical(
+    levels(p$data$.facet), c(
+      "onset to report (community, hospital)",
+      "onset to hosp (hospital)"
+    )
+  )
+  expect_s3_class(plot(draws, type = "delay"), "ggplot")
+})
+
+test_that("autoplot() plots parameters by delay with true values", {
+  draws <- .cd_new_delay_draws(mock_delay_draws())
+  true_values <- data.frame(
+    delay = c("onset to report", "onset to hosp"), mean = c(3, 4),
+    sd = c(2, 2), stringsAsFactors = FALSE
+  )
+  p <- ggplot2::autoplot(draws, true_values = true_values)
+  built <- ggplot2::ggplot_build(p)
+  # mu and sigma for the lognormal and mu and shape for the gamma, with
+  # the mean and sd of each, all with their true values
+  expect_length(unique(built$data[[1]]$PANEL), 8L)
+  expect_length(built$data, 2L)
+  expect_identical(nrow(built$data[[2]]), 8L)
+  expect_length(unique(built$data[[2]]$PANEL), 8L)
+  expect_equal(
+    p$layers[[2]]$data$value,
+    c(log(3) - log(1 + 4 / 9) / 2, sqrt(log(1 + 4 / 9)), 3, 2, 4, 4, 4, 2),
+    tolerance = 1e-12
+  )
+})
+
+test_that("autoplot() keeps only the delays with true values", {
+  draws <- .cd_new_delay_draws(mock_delay_draws())
+  true_values <- data.frame(
+    delay = "onset to hosp", mean = 4, sd = 2, stringsAsFactors = FALSE
+  )
+  p <- ggplot2::autoplot(draws, type = "delay", true_values = true_values)
+  built <- ggplot2::ggplot_build(p)
+  dashed <- Filter(function(d) {
+    return(all(d$linetype == "dashed"))
+  }, built$data)
+  expect_length(dashed, 1L)
+  expect_length(unique(dashed[[1]]$PANEL), 1L)
+})
+
+test_that("delay plots use epidist's style and draw the true density", {
+  draws <- .cd_new_delay_draws(mock_delay_draws())
+  true_values <- data.frame(
+    delay = "onset to hosp", mean = 4, sd = 2, stringsAsFactors = FALSE
+  )
+  p <- ggplot2::autoplot(draws, type = "delay", true_values = true_values)
+  expect_identical(p$theme$legend.position, "bottom")
+  expect_identical(p$layers[[1]]$aes_params$fill, .cd_palette()[1])
+  truth <- p$layers[[3]]
+  expect_identical(truth$aes_params$linetype, "dashed")
+  expect_identical(truth$aes_params$colour, "grey30")
+  expect_identical(
+    as.character(unique(truth$data$.facet)),
+    "onset to hosp (hospital)"
+  )
+  expect_equal(
+    truth$data$density,
+    stats::dgamma(truth$data$delay, shape = 4, rate = 1),
+    tolerance = 1e-8
+  )
+  # The posterior median density of each delay is evaluated up to the
+  # median of its 99th percentile
+  ln <- p$data[p$data$.facet == "onset to report (community, hospital)", ]
+  d <- mock_delay_draws()[1:20, ]
+  expect_equal(
+    max(ln$delay),
+    stats::median(stats::qlnorm(0.99, d$mu, d$sigma)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    ln$density,
+    vapply(ln$delay, function(x) {
+      return(stats::median(stats::dlnorm(x, d$mu, d$sigma)))
+    }, numeric(1)),
+    tolerance = 1e-8
+  )
+})
+
+test_that("delay plots draw one line per draw and colour strata", {
+  draws <- mock_delay_draws()
+  two <- draws
+  two$.row <- 2L
+  draws <- .cd_new_delay_draws(rbind(draws, two))
+  p <- ggplot2::autoplot(draws, type = "delay", ndraws = 5)
+  expect_identical(p$labels$colour, ".row")
+  # 5 draws per row and delay, each on the grid
+  expect_identical(nrow(p$data), 2L * 2L * 5L * 101L)
+  pp <- ggplot2::autoplot(draws)
+  expect_identical(pp$labels$fill, ".row")
+  expect_no_error(ggplot2::ggplot_build(pp))
+})
+
+test_that("an exponential delay plots only its mean parameter", {
+  draws <- .cd_new_delay_draws(data.frame(
+    .row = 1L, .draw = 1:20, delay = "a to b", family = "exponential",
+    mu = stats::rnorm(20, 3, 0.1), mean = 3, sd = 3,
+    stringsAsFactors = FALSE
+  ))
+  p <- ggplot2::autoplot(draws)
+  expect_identical(
+    sort(unique(as.character(p$data$parameter))),
+    c("mean", "mu", "sd")
+  )
+  pd <- ggplot2::autoplot(draws, type = "delay")
+  expect_no_error(ggplot2::ggplot_build(pd))
+})
+
+test_that("autoplot() ignores unused arguments, as epidist does", {
+  expect_no_error(ggplot2::autoplot(mock_delay_draws(), colour = "red"))
+})
+
+test_that("autoplot() warns when it cannot draw a true delay", {
+  skip_if_not_installed("flexsurv")
+  draws <- .cd_new_delay_draws(data.frame(
+    .row = 1L, .draw = 1:20, delay = "a to b", family = "gengamma",
+    mu = stats::rnorm(20, 1, 0.05), sigma = 0.5, Q = 0.5,
+    stringsAsFactors = FALSE
+  ))
+  true_values <- data.frame(
+    delay = "a to b", mean = 3, sd = 2, stringsAsFactors = FALSE
+  )
+  expect_warning(
+    ggplot2::autoplot(draws, type = "delay", true_values = true_values),
+    "gengamma"
+  )
+})
+
+test_that("the plot style comes from epidist when it exports it", {
+  expect_null(.cd_epidist_style("not_an_epidist_function"))
+  expect_identical(.cd_plot_theme()$legend.position, "bottom")
+  expect_identical(.cd_palette()[1:2], c("#56B4E9", "#009E73"))
+  expect_s3_class(.cd_colour_scale(3), "ScaleDiscrete")
+  expect_s3_class(.cd_colour_scale(10), "ScaleDiscrete")
 })
