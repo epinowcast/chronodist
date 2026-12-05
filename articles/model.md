@@ -153,11 +153,10 @@ lies in the range, an erroneous date can fall on it.
 
 ### 4.2 Missing dates and real-time truncation
 
-With `type = "real_time"`, the default, an unrecorded event is either
-missing or has not happened yet. An event that has happened by \\T\\ is
-unrecorded with probability \\\mu\\ (`pmiss`). An event after \\T\\
-cannot be recorded. Recorded dates, correct or not, are on or before
-\\T\\.
+With `obs_time` given, an unrecorded event is either missing or has not
+happened yet. An event that has happened by \\T\\ is unrecorded with
+probability \\\mu\\ (`pmiss`). An event after \\T\\ cannot be recorded.
+Recorded dates, correct or not, are on or before \\T\\.
 
 By default one \\\mu\\ applies to every event. With
 `pmiss_by_event = TRUE` each event \\e\\ has its own \\\mu_e\\, and each
@@ -172,11 +171,14 @@ recorded event, \\ \ell_e(t) = \mathbb{1}(t \le T)\\ (1 - \mu)
 The second term corrects for right truncation. It applies to every delay
 in the tree, not only the first.
 
-With `type = "retrospective"` every event is assumed to have happened.
-Unrecorded dates are missing at random and \\\mu\\ is dropped. Then
-\\\ell_e(t) = (1 - \epsilon)\\ \mathbb{1}(y_e = t) + \epsilon / N\\ for
-a recorded event and \\\ell_e(t) = 1\\ otherwise. This matches
-`chronofix`.
+With `obs_time = NULL`, the default, every event is assumed to have
+happened. Unrecorded dates are missing at random and \\\mu\\ is dropped.
+Then \\\ell_e(t) = (1 - \epsilon)\\ \mathbb{1}(y_e = t) + \epsilon / N\\
+for a recorded event and \\\ell_e(t) = 1\\ otherwise. This matches
+`chronofix`. \\N\\ then ends at the latest recorded date. For an
+individual whose dates are long before \\T\\, every \\\mathbb{1}(t \le
+T)\\ is one. Their likelihood then differs from this one only by the
+\\\mu\\ terms.
 
 ### 4.3 The root event
 
@@ -202,7 +204,7 @@ F\_{\text{path}}(u), \tag{4.4} \\ where \\F\_{\text{path}}\\ is the cdf
 of the sum of the delays on the path from the root to the entry event.
 The root prior spans `date_min` to \\T\\, so `date_min` should be set to
 the start of the outbreak or of reporting. Entry conditioning needs
-`type = "real_time"`.
+`obs_time`.
 
 ## 5 The likelihood
 
@@ -431,8 +433,8 @@ It also makes assumptions that can bias its estimates.
   with one parent per event.
 - A recorded date is correct with one probability, and otherwise uniform
   over a range of dates.
-- With `type = "retrospective"`, unrecorded dates are missing at random
-  and every event in the pathway is assumed to have happened.
+- Without `obs_time`, unrecorded dates are missing at random and every
+  event in the pathway is assumed to have happened.
 - Gamma and lognormal delays are available.
 - The outputs are the same. These are the probability that each recorded
   date is wrong, a posterior for every true date, error flags at the

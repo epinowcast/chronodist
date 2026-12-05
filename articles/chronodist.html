@@ -185,24 +185,20 @@ The simulation also returns the true dates and which recorded dates are wrong.</
 <span class="header-section-number">3</span> Prepare the data<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
 <p><code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code> converts the line list into an <code>epidist</code> model object.
-We give the model type, the pathway column and the maximum delay.
-By default the observation time is the latest recorded date.</p>
+We give the pathway column, the date the line list was extracted and the maximum delay.</p>
 <div class="alert alert-primary">
-<p><strong>Choose the model type with <code>type</code>.</strong>
-Use <code>type = "real_time"</code>, the default, for a line list extracted during an outbreak.
-An unrecorded event is then either missing or has not happened yet by <code>obs_time</code>, which corrects the right truncation of every delay.
-It adds the missingness probability <code>pmiss</code>, and allows <code>entry</code> and <code>pmiss_by_event</code>.
-Use <code>type = "retrospective"</code> once every event has had time to happen.
-Unrecorded dates are then missing at random, as in <code>chronofix</code>, and there is no <code>pmiss</code>.
-Each type sets default priors for its extra parameters, listed in <code><a href="../reference/as_epidist_chronodist_model.html">?as_epidist_chronodist_model</a></code>.</p>
+<p><strong>Give <code>obs_time</code> if you know when the line list was extracted.</strong>
+Unrecorded events may then not have happened yet, which corrects right truncation and adds <code>pmiss</code>.
+It can also name a column of per-row extraction dates.
+Without <code>obs_time</code> unrecorded dates are missing at random, as in <code>chronofix</code>.</p>
 </div>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span>
-<span>  type <span class="op">=</span> <span class="st">"real_time"</span>, pathway <span class="op">=</span> <span class="st">"pathway"</span>,</span>
+<span>  pathway <span class="op">=</span> <span class="st">"pathway"</span>,</span>
 <span>  obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, max_delay <span class="op">=</span> <span class="fl">25</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><p>The line list was extracted while the outbreak was ongoing, so we use the real-time model.</p>
+</details><p>The line list was extracted while the outbreak was ongoing, so some events have not happened yet.</p>
 <div class="alert alert-primary">
 <p>Individuals with the same pathway, relative dates and covariates are aggregated into one row with a weight.
 This speeds up the fit and has no effect on the likelihood.</p>
@@ -416,7 +412,7 @@ For downstream inference, use the probabilities and intervals from <code><a href
 <ul>
 <li>See <code><a href="../articles/model.html">vignette("model")</a></code> for the likelihood and how it compares with <code>chronofix</code>.</li>
 <li>Any distributional parameter takes a <code>brms</code> formula, for example <code>brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)</code>.</li>
-<li>With <code>type = "retrospective"</code> unrecorded dates are treated as missing at random, as in <code>chronofix</code>.</li>
+<li>Without <code>obs_time</code> unrecorded dates are treated as missing at random, as in <code>chronofix</code>.</li>
 <li>For a line list defined by a later event, such as hospital admission, give that event as <code>entry</code> in <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>.</li>
 <li>See the <a href="https://samabbott.co.uk/chronodist/articles/ebola.html">Ebola case study</a> for a fit to real data alongside <code>chronofix</code>.</li>
 </ul>

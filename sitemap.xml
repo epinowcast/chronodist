@@ -40,6 +40,8 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_get_dpar.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_lookup.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_none_recorded.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_obs_time.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_p_happened.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pairs.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pmf.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pmiss_dpars.html</loc></url>
@@ -60,6 +62,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_pmiss.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_status.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_tables.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_tobs_cap.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_true_summary.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_upward.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_vint_cols.html</loc></url>

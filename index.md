@@ -76,7 +76,8 @@ sim <- simulate_chronodist(
 )
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
-  pathway = "pathway", max_delay = 25, id = "id"
+  pathway = "pathway", obs_time = as.Date("2025-03-01"), max_delay = 25,
+  id = "id"
 )
 fit <- epidist::epidist(
   data,

@@ -195,9 +195,9 @@ same date pattern then share one likelihood evaluation.</p>
 distributions of <a href="https://primarycensored.epinowcast.org/" class="external-link">primarycensored</a>,
 truncated at 60 days. <code>chronofix</code> uses continuous delays with
 no upper limit.</li>
-<li>The comparison fits are retrospective
-(<code>type = "retrospective"</code>), as in <code>chronofix</code>.
-Unrecorded dates are treated as missing at random.</li>
+<li>The comparison fits are retrospective (no <code>obs_time</code>), as
+in <code>chronofix</code>. Unrecorded dates are treated as missing at
+random.</li>
 <li>chronofix-analysis puts gamma priors on each delay’s mean and shape.
 <code>chronodist</code> uses normal priors on the log mean
 (<code>normal(2, 1)</code>) and log shape (<code>normal(1, 1)</code>).
@@ -595,10 +595,9 @@ at random sees only the delays that have already ended, so it estimates
 them too short. This is <em>right truncation</em>: the observed delays
 are cut off at the time the data were extracted. The
 <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting
-started vignette</a> explains it for a single delay. With
-<code>type = "real_time"</code> <code>chronodist</code> treats an
-unrecorded date as either missing or not yet happened, for every delay
-at once.</p>
+started vignette</a> explains it for a single delay. Given
+<code>obs_time</code>, <code>chronodist</code> treats an unrecorded date
+as either missing or not yet happened, for every delay at once.</p>
 <p>Here the line list is cut at 15 September 2014, near the peak of
 onsets in these data. Cases with no date by then are dropped and later
 dates are removed. A random sample of 501 of the remaining cases is

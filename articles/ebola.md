@@ -123,8 +123,8 @@ Other differences are smaller.
 - `chronodist` uses the double censored daily delay distributions of
   [primarycensored](https://primarycensored.epinowcast.org/), truncated
   at 60 days. `chronofix` uses continuous delays with no upper limit.
-- The comparison fits are retrospective (`type = "retrospective"`), as
-  in `chronofix`. Unrecorded dates are treated as missing at random.
+- The comparison fits are retrospective (no `obs_time`), as in
+  `chronofix`. Unrecorded dates are treated as missing at random.
 - chronofix-analysis puts gamma priors on each delay’s mean and shape.
   `chronodist` uses normal priors on the log mean (`normal(2, 1)`) and
   log shape (`normal(1, 1)`). The `epidist`
@@ -396,7 +396,7 @@ random sees only the delays that have already ended, so it estimates
 them too short. This is *right truncation*: the observed delays are cut
 off at the time the data were extracted. The `epidist` [getting started
 vignette](https://epidist.epinowcast.org/articles/epidist.html) explains
-it for a single delay. With `type = "real_time"` `chronodist` treats an
+it for a single delay. Given `obs_time`, `chronodist` treats an
 unrecorded date as either missing or not yet happened, for every delay
 at once.
 

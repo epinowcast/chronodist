@@ -10,7 +10,6 @@ event into an `epidist_chronodist_model` object for
 as_epidist_chronodist_model(
   data,
   delays,
-  type = c("real_time", "retrospective"),
   pathway = NULL,
   obs_time = NULL,
   date_min = NULL,
@@ -34,13 +33,6 @@ as_epidist_chronodist_model(
   [`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
   object.
 
-- type:
-
-  The observation model. `"real_time"` (the default) for a line list
-  extracted during an outbreak, in which unrecorded events may not have
-  happened yet. `"retrospective"` for a line list in which every event
-  has happened, so unrecorded dates are missing at random. See Details.
-
 - pathway:
 
   Optional name of a column giving each individual's pathway. Its values
@@ -50,14 +42,17 @@ as_epidist_chronodist_model(
 
 - obs_time:
 
-  The date the line list was extracted. Defaults to the latest recorded
-  date. In real time it truncates every event.
+  The date the line list was extracted, or the name of a column of
+  per-row extraction dates. It truncates every event and adds `pmiss`.
+  `NULL` (the default) for no truncation, with unrecorded dates missing
+  at random. See Details.
 
 - date_min:
 
   The earliest date an erroneous date can take. Defaults to the earliest
-  recorded date. Erroneous dates are uniform over `date_min` to
-  `obs_time`.
+  recorded date. Erroneous dates are uniform over `date_min` to the
+  latest `obs_time`, or to the latest recorded date when `obs_time` is
+  `NULL`.
 
 - max_delay:
 
@@ -67,13 +62,13 @@ as_epidist_chronodist_model(
 - pmiss_by_event:
 
   Logical. Whether each event has its own missingness probability rather
-  than one shared by every event. Real time only.
+  than one shared by every event. Needs `obs_time`.
 
 - entry:
 
   Optional name of the event that puts an individual in the line list.
   It must be in every pathway. `NULL` (the default) or the root event
-  means the line list is defined by the root event. Real time only.
+  means the line list is defined by the root event. Needs `obs_time`.
 
 - primary:
 
@@ -88,8 +83,7 @@ as_epidist_chronodist_model(
 
 ## Value
 
-A data frame of class `epidist_chronodist_model`. Its `type` attribute
-holds the model type.
+A data frame of class `epidist_chronodist_model`.
 
 ## Details
 
@@ -97,33 +91,40 @@ Dates are stored relative to each individual's earliest recorded date,
 and the observation time relative to the same anchor. Individuals with
 no recorded date are dropped, as they cannot appear in a line list.
 
-`type` chooses the observation model, in the way the choice of
-`as_epidist_*_model()` function chooses the model in `epidist`.
+Whether `obs_time` is given sets the observation model.
 
-With `type = "real_time"` (the default) an event with no recorded date
-is either missing, with probability `pmiss`, or has not happened yet by
-`obs_time`. Recorded dates, correct or not, must be on or before
-`obs_time`. This corrects the right truncation of every delay. Use it
-for a line list extracted during an outbreak. The line list is assumed
-to include individuals whose root event (for example onset) has
-happened. A line list defined by a later event, such as a hospital line
-list entered at admission, is also truncated on that event. Give it as
-`entry` and each individual's likelihood is divided by the probability
-that their entry event happened by `obs_time`. That probability averages
-over a root event prior spanning `date_min` to `obs_time` (flat, or
-growing with `primary = "expgrowth"`), so set `date_min` to the start of
-the outbreak or of reporting. As individuals with no recorded date are
-dropped, each real-time likelihood is also conditioned on at least one
-recorded date. It is divided by the probability, under the same root
-prior, that the entry event happened by `obs_time` and at least one date
-is recorded.
+With `obs_time`:
 
-With `type = "retrospective"` every event in an individual's pathway is
-assumed to have happened, and every unrecorded date is treated as
-missing at random, as in `chronofix`. There is no `pmiss`, and
-`obs_time` only bounds the dates an erroneous date can take. Use it for
-a line list extracted after every event has had time to happen. `entry`
-and `pmiss_by_event` are real time only.
+- An unrecorded event is missing, with probability `pmiss`, or has not
+  happened by `obs_time`.
+
+- Recorded dates must be on or before `obs_time`.
+
+- This corrects the right truncation of every delay.
+
+- Truncation has no effect on individuals long before `obs_time`.
+
+- Each likelihood is conditioned on at least one recorded date.
+
+- With `entry`, each likelihood is also conditioned on the entry event
+  having happened by `obs_time`. Use it for a line list defined by a
+  later event, such as hospital admission.
+
+- These conditions average over a root event prior from `date_min` to
+  `obs_time`. Set `date_min` to the start of the outbreak or of
+  reporting.
+
+With `obs_time = NULL` (the default):
+
+- Every event is assumed to have happened.
+
+- Unrecorded dates are missing at random, as in `chronofix`.
+
+- There is no truncation and no `pmiss`.
+
+- Erroneous dates fall up to the latest recorded date.
+
+- `entry` and `pmiss_by_event` are not available.
 
 By default one `pmiss` applies to every event. With
 `pmiss_by_event = TRUE` each event gets its own missingness probability,
@@ -131,13 +132,14 @@ named `pmiss` followed by the lower case letters of the event name (for
 example `pmissonset` and `pmissdeath`). Each takes its own formula, such
 as `pmissdeath ~ site`.
 
-Each model type has default priors for its extra parameters, set by
-[`epidist::epidist_model_prior()`](https://epidist.epinowcast.org/reference/epidist_model_prior.html).
-The error probability `perror` has a `normal(-3, 1.5)` prior on its
-logit intercept in both types. In real time each missingness probability
-has a `normal(-2, 1.5)` prior on its logit intercept. With
-`primary = "expgrowth"` the growth rate `pgrowth` has a `normal(0, 0.1)`
-prior on its intercept. Change any of them with the `prior` argument of
+Default priors for the extra parameters are set by
+[`epidist::epidist_model_prior()`](https://epidist.epinowcast.org/reference/epidist_model_prior.html),
+with and without `obs_time`. The error probability `perror` has a
+`normal(-3, 1.5)` prior on its logit intercept. With `obs_time` each
+missingness probability has a `normal(-2, 1.5)` prior on its logit
+intercept. With `primary = "expgrowth"` the growth rate `pgrowth` has a
+`normal(0, 0.1)` prior on its intercept. Change any of them with the
+`prior` argument of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
 
 ## See also
@@ -154,20 +156,20 @@ ll <- data.frame(
   report = as.Date(c("2025-01-04", "2025-01-06")),
   hosp = as.Date(c(NA, "2025-01-05"))
 )
-# Real time: unrecorded events may not have happened by obs_time
+# With obs_time: unrecorded events may not have happened by then
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
-#>      .anchor cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3 cd_stratum
-#> 1 2025-01-01          1       9       0     10       0     3 -100000          1
-#> 2 2025-01-05          1       5       0     10 -100000     1       0          1
-#>   y n
-#> 1 2 1
-#> 2 2 1
-# Retrospective: every event has happened
-as_epidist_chronodist_model(ll, delays, type = "retrospective")
-#>      .anchor cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3 cd_stratum
-#> 1 2025-01-01          1      63       0      1       0     3 -100000          1
-#> 2 2025-01-05          1      61       0      1 -100000     1       0          1
-#>   y n
-#> 1 2 1
-#> 2 2 1
+#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3
+#> 1 2025-01-01 2025-01-10          1       9       0     10       0     3 -100000
+#> 2 2025-01-05 2025-01-10          1       5       0     10 -100000     1       0
+#>   cd_stratum y n
+#> 1          1 2 1
+#> 2          1 2 1
+# Without: every event has happened and unrecorded dates are missing
+as_epidist_chronodist_model(ll, delays)
+#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win   cd_d1 cd_d2   cd_d3
+#> 1 2025-01-01 2025-01-06          1      63       0      1       0     3 -100000
+#> 2 2025-01-05 2025-01-06          1      61       0      1 -100000     1       0
+#>   cd_stratum y n
+#> 1          1 2 1
+#> 2          1 2 1
 ```
