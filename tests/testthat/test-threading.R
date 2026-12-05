@@ -5,12 +5,13 @@ skip_if(
   "CmdStan not installed"
 )
 
-# Compile a model, with or without threading.
+# Compile a model, with or without threading. It is compiled again even if
+# another test built the same code, as that build lacks the model methods.
 compile_model <- function(code, threads) {
   return(cmdstanr::cmdstan_model(
     cmdstanr::write_stan_file(code),
     cpp_options = if (threads) list(stan_threads = TRUE) else list(),
-    compile_model_methods = TRUE, quiet = TRUE
+    compile_model_methods = TRUE, force_recompile = TRUE, quiet = TRUE
   ))
 }
 
