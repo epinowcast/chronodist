@@ -72,7 +72,39 @@ test_that("delay families come from epidist", {
   pr <- .delay_priors(d)
   expect_true(all(c("", "muonsethosp", "sigmaonsethosp", "Qonsethosp") %in%
     pr$dpar))
-  expect_error(chronodist_delays("a", "b", family = "nope"), "Unknown")
+  expect_error(
+    chronodist_delays("a", "b", family = "nope"), "not a supported family"
+  )
+})
+
+test_that("family names are resolved by epidist", {
+  skip_if_not_installed("flexsurv")
+  d <- chronodist_delays(
+    c("onset", "onset", "onset"), c("report", "hosp", "death"),
+    family = c("gamma", "gengamma", "exponential")
+  )
+  expect_identical(d$dist, c("gamma", "gengamma", "exponential"))
+  expect_identical(d$family[[1]]$link, "log")
+  expect_identical(
+    d$family[[2]]$param, epidist::epidist_family(NULL, "gengamma")$param
+  )
+})
+
+test_that("stats families and family functions keep every link", {
+  links <- function(d) {
+    return(lapply(d$family, function(f) c(f$link, f$other_links)))
+  }
+  ref <- chronodist_delays(
+    c("onset", "onset"), c("report", "hosp"),
+    family = list(brms::brmsfamily("gamma", link = "log"), brms::lognormal())
+  )
+  d <- chronodist_delays(
+    c("onset", "onset"), c("report", "hosp"),
+    family = list(Gamma(link = "log"), brms::lognormal)
+  )
+  expect_identical(d$dist, c("gamma", "lognormal"))
+  expect_identical(links(d), links(ref))
+  expect_identical(links(d), list(c("log", "log"), c("identity", "log")))
 })
 
 test_that("as_chronodist_delays() shares delays across chronofix groups", {

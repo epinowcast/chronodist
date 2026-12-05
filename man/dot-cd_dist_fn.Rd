@@ -18,6 +18,8 @@ A function.
 Takes the distribution function from \code{primarycensored} with
 \code{\link[primarycensored:pcd_dist_name]{primarycensored::pcd_dist_name()}}. \code{primarycensored} has no R function
 for the generalised gamma, so it comes from \code{flexsurv}, in the Prentice
-form \code{\link[epidist:gengamma]{epidist::gengamma()}} uses.
+form \code{\link[epidist:gengamma]{epidist::gengamma()}} uses. \code{epidist} has the same lookup
+internally; this and \code{\link[=.cd_native]{.cd_native()}} can go once it exports it
+(epinowcast/epidist#832).
 }
 \keyword{internal}

@@ -131,21 +131,24 @@ as_chronodist_delays <- function(delay_map) {
 #'
 #' Uses [epidist::epidist_family()] to give the family its `epidist`
 #' distributional parameters, links and Stan parameterisation.
+#'
+#' A family name or a `stats` family is first built with
+#' [brms::brmsfamily()], as `epidist` does not yet give the other
+#' parameters of such a family their default links
+#' (epinowcast/epidist#831).
 #' @param family A family object, family function or name.
 #' @return An `epidist` family.
 #' @keywords internal
 .cd_family <- function(family) {
-  if (is.character(family)) {
-    family <- switch(family,
-      lognormal = brms::lognormal(),
-      gamma = brms::brmsfamily("gamma", link = "log"),
-      weibull = brms::weibull(),
-      exponential = brms::exponential(),
-      gengamma = epidist::gengamma(),
-      cli::cli_abort("Unknown delay family {.val {family}}.")
-    )
+  if (is.function(family)) {
+    family <- family()
   }
-  if (!is.null(family$param)) {
+  if (is.character(family) && !identical(family, "gengamma")) {
+    family <- brms::brmsfamily(family)
+  } else if (inherits(family, "family") && !inherits(family, "brmsfamily")) {
+    family <- brms::brmsfamily(family$family, link = family$link)
+  }
+  if (is.list(family) && !is.null(family$param)) {
     return(family)
   }
   fam <- epidist::epidist_family(NULL, family)
@@ -226,7 +229,9 @@ as_chronodist_delays <- function(delay_map) {
 #' Takes the distribution function from `primarycensored` with
 #' [primarycensored::pcd_dist_name()]. `primarycensored` has no R function
 #' for the generalised gamma, so it comes from `flexsurv`, in the Prentice
-#' form [epidist::gengamma()] uses.
+#' form [epidist::gengamma()] uses. `epidist` has the same lookup
+#' internally; this and [.cd_native()] can go once it exports it
+#' (epinowcast/epidist#832).
 #' @param family Family name.
 #' @param type One of `"p"`, `"d"`, `"q"` or `"r"`.
 #' @return A function.
