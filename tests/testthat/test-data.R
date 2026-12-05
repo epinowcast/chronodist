@@ -200,7 +200,8 @@ test_that("strata share each delay's pmf by that delay's covariates", {
   # Every row is its own stratum, but the first delay varies only by age
   # and the second by nothing.
   agg <- agg_of(
-    brms::bf(mu ~ age, perror ~ site + age), primary = "uniform"
+    brms::bf(mu ~ age, perror ~ site + age),
+    primary = "uniform"
   )
   pmf <- .cd_strata(agg)$pmf
   expect_identical(dim(pmf), c(5L, 2L))
@@ -211,7 +212,8 @@ test_that("strata share each delay's pmf by that delay's covariates", {
   expect_false(is.unsorted(pmf[, 1]))
   # With growth the pmfs depend on the growth rate too.
   agg <- agg_of(
-    brms::bf(mu ~ 1, pgrowth ~ site), primary = "expgrowth"
+    brms::bf(mu ~ 1, pgrowth ~ site),
+    primary = "expgrowth"
   )
   pmf <- .cd_strata(agg)$pmf
   site <- agg$site[attr(agg, "cd_srow")]
