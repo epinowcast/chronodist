@@ -4,12 +4,14 @@
 \alias{.cd_row_summary}
 \title{Summarise one row's true dates}
 \usage{
-.cd_row_summary(s, real_time)
+.cd_row_summary(s, real_time, estimate = "median")
 }
 \arguments{
 \item{s}{One row's samples, as passed to \code{fun} by \code{\link[=.cd_date_rows]{.cd_date_rows()}}.}
 
 \item{real_time}{Logical, whether the fit is in real time.}
+
+\item{estimate}{\code{"median"} or \code{"mode"}, as in \code{\link[=chronodist_dates]{chronodist_dates()}}.}
 }
 \value{
 A data frame as returned by \code{\link[=chronodist_dates]{chronodist_dates()}}, without

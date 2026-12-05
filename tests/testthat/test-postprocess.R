@@ -10,9 +10,23 @@ test_that(".cd_true_summary() keeps imputed real-time dates by tobs", {
   expect_identical(rt$estimate[1], 5)
   retro <- .cd_true_summary(
     true_ev, c(FALSE, TRUE),
-    tobs = 10, real_time = FALSE
+    tobs = 10, real_time = FALSE, estimate = "mode"
   )
   expect_identical(retro$estimate[2], 11)
+})
+
+test_that(".cd_true_summary() gives the median by default and the mode", {
+  # A right-skewed posterior: the mode is below the median.
+  true_ev <- cbind(c(rep(3, 4), 4, 5, 6, 7, 8))
+  med <- .cd_true_summary(true_ev, TRUE, tobs = 20, real_time = FALSE)
+  mode <- .cd_true_summary(
+    true_ev, TRUE,
+    tobs = 20, real_time = FALSE, estimate = "mode"
+  )
+  expect_identical(med$estimate, 4)
+  expect_identical(mode$estimate, 3)
+  expect_identical(med$lower, mode$lower)
+  expect_identical(med$upper, mode$upper)
 })
 
 test_that(".cd_true_summary() gives NA when an event never happens", {
@@ -312,10 +326,10 @@ test_that("chronodist_linelist() warns on a single best guess", {
     }
   )
   expect_warning(
-    chronodist_linelist(NULL, data, summary = "mode"),
+    chronodist_linelist(NULL, data, summary = "best"),
     "understates the uncertainty"
   )
-  out <- suppressWarnings(chronodist_linelist(NULL, data, summary = "mode"))
+  out <- suppressWarnings(chronodist_linelist(NULL, data, summary = "best"))
   expect_identical(nrow(out), nrow(data))
   expect_true("onset_status" %in% names(out))
 })

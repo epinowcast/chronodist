@@ -2,9 +2,9 @@
 % Please edit documentation in R/postprocess.R
 \name{.cd_true_summary}
 \alias{.cd_true_summary}
-\title{Posterior mode and 95\% interval of each event's true date}
+\title{Estimate and 95\% interval of each event's true date}
 \usage{
-.cd_true_summary(true_ev, unrecorded, tobs, real_time)
+.cd_true_summary(true_ev, unrecorded, tobs, real_time, estimate = "median")
 }
 \arguments{
 \item{true_ev}{Matrix of true date draws, draws by events.}
@@ -14,6 +14,8 @@
 \item{tobs}{Observation time on the same scale as \code{true_ev}.}
 
 \item{real_time}{Logical, whether the fit is in real time.}
+
+\item{estimate}{\code{"median"} or \code{"mode"}, as in \code{\link[=chronodist_dates]{chronodist_dates()}}.}
 }
 \value{
 A list of numeric vectors \code{estimate}, \code{lower} and \code{upper}.

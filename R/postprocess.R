@@ -414,10 +414,14 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' @inheritParams chronodist_date_draws
 #' @param thresholds Posterior error probabilities above which a recorded
 #'   date is a possible, likely and highly likely error, as in `chronofix`.
+#' @param estimate How to summarise each true date. `"median"`, the default,
+#'   is the posterior median. `"mode"` is the most common day, as in
+#'   `chronofix`. The delay back from a later event to a missing onset is
+#'   right skewed, so the mode places missing onsets too late.
 #' @return A data frame with one row per individual and event in their
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
-#'   time (`p_happened`, one without `obs_time`), the posterior mode and 95%
+#'   time (`p_happened`, one without `obs_time`), the `estimate` and 95%
 #'   interval of the true date, and a `status`. In a real-time fit the true
 #'   date of an unrecorded event is summarised over the draws in which it has
 #'   happened by the observation time, so an imputed date is never after it.
@@ -442,13 +446,15 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' }
 #' @export
 chronodist_dates <- function(fit, data, ndraws = 100,
-                             thresholds = c(0.05, 0.5, 0.95)) {
+                             thresholds = c(0.05, 0.5, 0.95),
+                             estimate = c("median", "mode")) {
   checkmate::assert_class(data, "epidist_chronodist_model")
+  estimate <- match.arg(estimate)
   data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(fit, data, ndraws)
   real_time <- isTRUE(attr(data, "real_time"))
   out <- .cd_date_rows(pp$prep, data, function(s) {
-    return(.cd_row_summary(s, real_time))
+    return(.cd_row_summary(s, real_time, estimate))
   })
   out$status <- .cd_status(out, thresholds, real_time)
   return(out)
@@ -457,11 +463,14 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' Summarise one row's true dates
 #' @inheritParams .cd_row_draws
 #' @param real_time Logical, whether the fit is in real time.
+#' @param estimate `"median"` or `"mode"`, as in [chronodist_dates()].
 #' @return A data frame as returned by [chronodist_dates()], without
 #'   `status`.
 #' @keywords internal
-.cd_row_summary <- function(s, real_time) {
-  summ <- .cd_true_summary(s$true, is.na(s$recorded), s$tobs, real_time)
+.cd_row_summary <- function(s, real_time, estimate = "median") {
+  summ <- .cd_true_summary(
+    s$true, is.na(s$recorded), s$tobs, real_time, estimate
+  )
   return(data.frame(
     .row = s$row, id = s$id, pathway = s$pathway, event = s$events,
     recorded = s$recorded, p_error = colMeans(s$error),
@@ -517,23 +526,23 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' In a real-time fit an unrecorded event that has not happened by the
 #' observation time in a draw stays `NA` in that imputation.
 #'
-#' `summary = "mode"` instead returns a single best guess in the style of
+#' `summary = "best"` instead returns a single best guess in the style of
 #' `chronofix_linelist()`. Recorded dates are kept unless they are highly
-#' likely errors, in which case the most likely true date replaces them.
-#' Missing dates are imputed with the most likely true date when the event
+#' likely errors, in which case the estimated true date replaces them.
+#' Missing dates are imputed with the estimated true date when the event
 #' has probably happened. This understates the uncertainty, so it warns.
 #'
 #' @inheritParams chronodist_date_draws
 #' @param m Number of imputations, each from a different posterior draw.
 #'   If the fit has fewer draws, it warns and uses all of them.
 #' @param summary `"none"`, the default, for `m` imputed line lists, or
-#'   `"mode"` for a single best guess.
-#' @param ... With `summary = "mode"`, passed to [chronodist_dates()], for
-#'   example `ndraws`.
+#'   `"best"` for a single best guess.
+#' @param ... With `summary = "best"`, passed to [chronodist_dates()], for
+#'   example `ndraws` or `estimate`.
 #' @return By default a data frame in long format with one row per
 #'   imputation and person. Columns are `.imputation`, `.chain`,
 #'   `.iteration`, `.draw`, `id`, `pathway` and one date column per event.
-#'   With `summary = "mode"` a data frame with one row per person and, for
+#'   With `summary = "best"` a data frame with one row per person and, for
 #'   each event, the corrected date and its status.
 #' @family postprocess
 #' @examples
@@ -556,17 +565,17 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' }
 #' @export
 chronodist_linelist <- function(fit, data, m = 10,
-                                summary = c("none", "mode"), ...) {
+                                summary = c("none", "best"), ...) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   summary <- match.arg(summary)
-  if (summary == "mode") {
+  if (summary == "best") {
     cli::cli_warn(c(
       "A single best-guess line list understates the uncertainty in the
        corrected and imputed dates.",
       i = "Use the default imputations and pool results over them."
     ))
-    return(.cd_mode_linelist(chronodist_dates(fit, data, ...)))
+    return(.cd_best_linelist(chronodist_dates(fit, data, ...)))
   }
   checkmate::assert_count(m, positive = TRUE)
   pp <- .cd_prepare(fit, data, m)
@@ -617,9 +626,9 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' A single best-guess line list
 #' @param dates Output of [chronodist_dates()].
 #' @return A data frame as returned by `chronodist_linelist(summary =
-#'   "mode")`.
+#'   "best")`.
 #' @keywords internal
-.cd_mode_linelist <- function(dates) {
+.cd_best_linelist <- function(dates) {
   to_fix <- dates$status %in% c("Highly likely error", "Imputed missing")
   dates$corrected <- dates$recorded
   dates$corrected[to_fix] <- dates$estimate[to_fix]
@@ -635,7 +644,7 @@ chronodist_linelist <- function(fit, data, m = 10,
   return(out)
 }
 
-#' Posterior mode and 95% interval of each event's true date
+#' Estimate and 95% interval of each event's true date
 #'
 #' For an unrecorded event in a real-time fit the summary is over the draws
 #' in which the event has happened by the observation time, as that is the
@@ -644,9 +653,11 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' @param unrecorded Logical, whether each event is unrecorded.
 #' @param tobs Observation time on the same scale as `true_ev`.
 #' @param real_time Logical, whether the fit is in real time.
+#' @param estimate `"median"` or `"mode"`, as in [chronodist_dates()].
 #' @return A list of numeric vectors `estimate`, `lower` and `upper`.
 #' @keywords internal
-.cd_true_summary <- function(true_ev, unrecorded, tobs, real_time) {
+.cd_true_summary <- function(true_ev, unrecorded, tobs, real_time,
+                             estimate = "median") {
   n_ev <- ncol(true_ev)
   out <- list(
     estimate = rep(NA_real_, n_ev), lower = rep(NA_real_, n_ev),
@@ -660,10 +671,10 @@ chronodist_linelist <- function(fit, data, m = 10,
     if (length(x) == 0) {
       next
     }
-    out$estimate[e] <- .mode(x)
-    qs <- stats::quantile(x, c(0.025, 0.975), type = 1, names = FALSE)
+    qs <- stats::quantile(x, c(0.025, 0.5, 0.975), type = 1, names = FALSE)
+    out$estimate[e] <- if (estimate == "mode") .mode(x) else qs[2]
     out$lower[e] <- qs[1]
-    out$upper[e] <- qs[2]
+    out$upper[e] <- qs[3]
   }
   return(out)
 }

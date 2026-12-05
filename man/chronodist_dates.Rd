@@ -4,7 +4,13 @@
 \alias{chronodist_dates}
 \title{Summarise the true dates of each individual}
 \usage{
-chronodist_dates(fit, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
+chronodist_dates(
+  fit,
+  data,
+  ndraws = 100,
+  thresholds = c(0.05, 0.5, 0.95),
+  estimate = c("median", "mode")
+)
 }
 \arguments{
 \item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
@@ -18,12 +24,17 @@ pass the data from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodi
 
 \item{thresholds}{Posterior error probabilities above which a recorded
 date is a possible, likely and highly likely error, as in \code{chronofix}.}
+
+\item{estimate}{How to summarise each true date. \code{"median"}, the default,
+is the posterior median. \code{"mode"} is the most common day, as in
+\code{chronofix}. The delay back from a later event to a missing onset is
+right skewed, so the mode places missing onsets too late.}
 }
 \value{
 A data frame with one row per individual and event in their
 group, giving the recorded date, the posterior probability it is wrong
 (\code{p_error}), the probability the event has happened by the observation
-time (\code{p_happened}, one without \code{obs_time}), the posterior mode and 95\%
+time (\code{p_happened}, one without \code{obs_time}), the \code{estimate} and 95\%
 interval of the true date, and a \code{status}. In a real-time fit the true
 date of an unrecorded event is summarised over the draws in which it has
 happened by the observation time, so an imputed date is never after it.
