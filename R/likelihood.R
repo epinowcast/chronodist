@@ -35,12 +35,16 @@
 #' @param dates Integer vector of recorded dates relative to the anchor,
 #'   `NA` where unrecorded.
 #' @param g Group index.
-#' @param tobs,tref,win Observation time, growth reference time and root
-#'   window, as in the prepared data.
+#' @param tobs,tref,win Observation time, reference time of the root prior
+#'   and root window, as in the prepared data. `tref` is the observation
+#'   time under a growth prior and the first day of the window under a root
+#'   curve.
 #' @param pars A list with `pmf` (a list of draw by day matrices, one per
 #'   delay), `perror`, `pmiss` (`NULL` when not in real time; a vector of
-#'   draws, or a draw by event matrix for per-event missingness) and `pgrowth`
-#'   (`NULL` without a growth prior).
+#'   draws, or a draw by event matrix for per-event missingness), `pgrowth`
+#'   (`NULL` without a growth prior) and `lroot` (`NULL` without a root
+#'   curve; otherwise a draw by day matrix of the log root prior over the
+#'   root window, normalised over it).
 #' @param st The tree structure from [.delay_structure()].
 #' @param D Maximum delay.
 #' @param nerr Number of days an erroneous date can take.
@@ -99,12 +103,7 @@
     incoming[[p]] <- incoming[[p]] * msg
   }
   r <- ord[1]
-  root_prior <- if (is.null(pars$pgrowth)) {
-    matrix(1 / win, n_s, n)
-  } else {
-    rho <- pars$pgrowth
-    exp(outer(rho, days - tref) - .cd_root_lnorm(rho, win))
-  }
+  root_prior <- .cd_root_prior(days, tref, win, pars)
   root_prior[, days > tc] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
   lnorm <- .cd_cond_lnorm(pars, g, entry, st, D, win)
@@ -113,6 +112,53 @@
     grid = days, bel = bel, order = ord,
     obs = obs
   ))
+}
+
+#' Root event prior on a grid of days
+#'
+#' Flat over the root window, exponential growth at rate `pgrowth`, or the
+#' root curve `lroot`, the log prior of each day of the root window with
+#' the window starting on day `tref`. The curve gives no mass outside its
+#' window.
+#'
+#' @inheritParams .cd_upward
+#' @param days Days relative to the anchor.
+#' @return A draw by day matrix of prior probabilities.
+#' @keywords internal
+.cd_root_prior <- function(days, tref, win, pars) {
+  n_s <- length(pars$perror)
+  if (!is.null(pars$lroot)) {
+    at <- days - tref + 1L
+    inside <- at >= 1L & at <= ncol(pars$lroot)
+    out <- matrix(0, n_s, length(days))
+    out[, inside] <- exp(pars$lroot[, at[inside], drop = FALSE])
+    return(out)
+  }
+  if (is.null(pars$pgrowth)) {
+    return(matrix(1 / win, n_s, length(days)))
+  }
+  rho <- pars$pgrowth
+  return(exp(outer(rho, days - tref) - .cd_root_lnorm(rho, win)))
+}
+
+#' Root prior weight on each day before the observation time
+#'
+#' @inheritParams .cd_upward
+#' @return A draw by day matrix of the prior weight of the root falling
+#'   `0` to `win - 1` days before the observation time. The weights sum to
+#'   one except under a root curve whose window ends after the observation
+#'   time.
+#' @keywords internal
+.cd_root_weights <- function(pars, win) {
+  n_s <- length(pars$perror)
+  u <- seq_len(win) - 1
+  if (!is.null(pars$lroot)) {
+    return(exp(pars$lroot[, win - u, drop = FALSE]))
+  }
+  if (is.null(pars$pgrowth)) {
+    return(matrix(1 / win, n_s, win))
+  }
+  return(exp(-outer(pars$pgrowth, u) - .cd_root_lnorm(pars$pgrowth, win)))
 }
 
 #' Log probability that an individual is in the line list
@@ -178,12 +224,7 @@
     h[[p]] <- h[[p]] * msg
     after[p] <- after[p] * after[e]
   }
-  u <- seq_len(win) - 1
-  w <- if (is.null(pars$pgrowth)) {
-    matrix(1 / win, n_s, win)
-  } else {
-    exp(-outer(pars$pgrowth, u) - .cd_root_lnorm(pars$pgrowth, win))
-  }
+  w <- .cd_root_weights(pars, win)
   hr <- h[[ord[1]]]
   # Beyond the last computed day the root's h is constant.
   w_late <- rowSums(w[, -seq_len(L), drop = FALSE])
@@ -207,8 +248,14 @@
 .cd_entry_lnorm <- function(pars, g, entry, st, D, win) {
   n_s <- length(pars$perror)
   ks <- .cd_entry_path(g, entry, st)
+  w_all <- .cd_root_weights(pars, win)
   if (length(ks) == 0) {
-    return(rep(0, n_s))
+    # Only a root curve in real time can give the days up to the
+    # observation time less than full mass.
+    if (is.null(pars$lroot) || is.null(pars$pmiss)) {
+      return(rep(0, n_s))
+    }
+    return(log(rowSums(w_all)))
   }
   u <- seq_len(win) - 1
   return(vapply(seq_len(n_s), function(s) {
@@ -219,12 +266,7 @@
     cdf <- cumsum(path)
     f <- cdf[pmin(u + 1, length(cdf))]
     f[u + 1 > length(cdf)] <- 1
-    w <- if (is.null(pars$pgrowth)) {
-      rep(1 / win, win)
-    } else {
-      exp(-pars$pgrowth[s] * u - .cd_root_lnorm(pars$pgrowth[s], win))
-    }
-    return(log(sum(w * f)))
+    return(log(sum(w_all[s, ] * f)))
   }, numeric(1)))
 }
 
