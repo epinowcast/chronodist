@@ -12,6 +12,11 @@
   take a `brms` formula.
 - Unrecorded events can be either missing or not yet happened, which
   corrects real-time right truncation across every delay.
+- [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+  takes the model type as one argument, `type = "real_time"` (the
+  default) or `type = "retrospective"`, in place of `real_time`. The
+  getting started vignette explains the choice and the reference page
+  lists each type’s default priors.
 - Delays can follow any family `epidist` and `primarycensored` support.
 - For pathways of depth one or two in which every event below the root
   has at most one child, the likelihood is summed in closed form from

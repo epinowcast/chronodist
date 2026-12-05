@@ -223,7 +223,7 @@ So when the true date lies in the range, an erroneous date can fall on it.</p>
 <h3 id="missing-dates-and-real-time-truncation">
 <span class="header-section-number">4.2</span> Missing dates and real-time truncation<a class="anchor" aria-label="anchor" href="#missing-dates-and-real-time-truncation"></a>
 </h3>
-<p>With <code>real_time = TRUE</code>, the default, an unrecorded event is either missing or has not happened yet.
+<p>With <code>type = "real_time"</code>, the default, an unrecorded event is either missing or has not happened yet.
 An event that has happened by <span class="math inline">\(T\)</span> is unrecorded with probability <span class="math inline">\(\mu\)</span> (<code>pmiss</code>).
 An event after <span class="math inline">\(T\)</span> cannot be recorded.
 Recorded dates, correct or not, are on or before <span class="math inline">\(T\)</span>.</p>
@@ -241,7 +241,7 @@ For an unrecorded event,
 The second term corrects for right truncation.
 It applies to every delay in the tree, not only the first.</p>
 <div class="alert alert-primary">
-<p>With <code>real_time = FALSE</code> every event is assumed to have happened.
+<p>With <code>type = "retrospective"</code> every event is assumed to have happened.
 Unrecorded dates are missing at random and <span class="math inline">\(\mu\)</span> is dropped.
 Then <span class="math inline">\(\ell_e(t) = (1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\)</span> for a recorded event and <span class="math inline">\(\ell_e(t) = 1\)</span> otherwise.
 This matches <code>chronofix</code>.</p>
@@ -275,7 +275,7 @@ Each individual’s likelihood is then divided by the probability that their ent
 \]</span>
 where <span class="math inline">\(F_{\text{path}}\)</span> is the cdf of the sum of the delays on the path from the root to the entry event.
 The root prior spans <code>date_min</code> to <span class="math inline">\(T\)</span>, so <code>date_min</code> should be set to the start of the outbreak or of reporting.
-Entry conditioning needs <code>real_time = TRUE</code>.</p>
+Entry conditioning needs <code>type = "real_time"</code>.</p>
 </div>
 </div>
 <div class="section level2" number="5">
@@ -476,7 +476,7 @@ Each group of people, such as those who died and those who recovered, has its ow
 <ul>
 <li>Events are linked by a tree of delays within each group or pathway, with one parent per event.</li>
 <li>A recorded date is correct with one probability, and otherwise uniform over a range of dates.</li>
-<li>With <code>real_time = FALSE</code>, unrecorded dates are missing at random and every event in the pathway is assumed to have happened.</li>
+<li>With <code>type = "retrospective"</code>, unrecorded dates are missing at random and every event in the pathway is assumed to have happened.</li>
 <li>Gamma and lognormal delays are available.</li>
 <li>The outputs are the same.
 These are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and a corrected line list.</li>

@@ -196,7 +196,7 @@ distributions of <a href="https://primarycensored.epinowcast.org/" class="extern
 truncated at 60 days. <code>chronofix</code> uses continuous delays with
 no upper limit.</li>
 <li>The comparison fits are retrospective
-(<code>real_time = FALSE</code>), as in <code>chronofix</code>.
+(<code>type = "retrospective"</code>), as in <code>chronofix</code>.
 Unrecorded dates are treated as missing at random.</li>
 <li>chronofix-analysis puts gamma priors on each delay’s mean and shape.
 <code>chronodist</code> uses normal priors on the log mean
@@ -596,7 +596,7 @@ them too short. This is <em>right truncation</em>: the observed delays
 are cut off at the time the data were extracted. The
 <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting
 started vignette</a> explains it for a single delay. With
-<code>real_time = TRUE</code> <code>chronodist</code> treats an
+<code>type = "real_time"</code> <code>chronodist</code> treats an
 unrecorded date as either missing or not yet happened, for every delay
 at once.</p>
 <p>Here the line list is cut at 15 September 2014, near the peak of

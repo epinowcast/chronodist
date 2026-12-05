@@ -123,9 +123,20 @@ About one in twenty recorded dates is wrong, as simulated.
 ## 3 Prepare the data
 
 [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
-converts the line list into an `epidist` model object. We give the
-pathway column and the maximum delay. By default the observation time is
-the latest recorded date, and the line list is treated as real time.
+converts the line list into an `epidist` model object. We give the model
+type, the pathway column and the maximum delay. By default the
+observation time is the latest recorded date.
+
+**Choose the model type with `type`.** Use `type = "real_time"`, the
+default, for a line list extracted during an outbreak. An unrecorded
+event is then either missing or has not happened yet by `obs_time`,
+which corrects the right truncation of every delay. It adds the
+missingness probability `pmiss`, and allows `entry` and
+`pmiss_by_event`. Use `type = "retrospective"` once every event has had
+time to happen. Unrecorded dates are then missing at random, as in
+`chronofix`, and there is no `pmiss`. Each type sets default priors for
+its extra parameters, listed in
+[`?as_epidist_chronodist_model`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
 
 Code
 
@@ -133,10 +144,13 @@ Code
 
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
-  pathway = "pathway", obs_time = as.Date("2025-03-01"), max_delay = 25,
-  id = "id"
+  type = "real_time", pathway = "pathway",
+  obs_time = as.Date("2025-03-01"), max_delay = 25, id = "id"
 )
 ```
+
+The line list was extracted while the outbreak was ongoing, so we use
+the real-time model.
 
 Individuals with the same pathway, relative dates and covariates are
 aggregated into one row with a weight. This speeds up the fit and has no
@@ -414,8 +428,8 @@ from.
   for the likelihood and how it compares with `chronofix`.
 - Any distributional parameter takes a `brms` formula, for example
   `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
-- With `real_time = FALSE` unrecorded dates are treated as missing at
-  random, as in `chronofix`.
+- With `type = "retrospective"` unrecorded dates are treated as missing
+  at random, as in `chronofix`.
 - For a line list defined by a later event, such as hospital admission,
   give that event as `entry` in
   [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
