@@ -15,11 +15,15 @@ knitr::opts_chunk$set(
 )
 ```
 
-When a person's onset date is missing, it is imputed back from their later dates.
-Where it lands depends on the *root-date prior*, the prior on the date of the first event in each person's tree.
-A flat prior, which `chronofix` also uses, assumes onsets are equally likely on every day.
-This article simulates line lists with growing, flat and declining incidence and shows what each prior does to imputed onsets and delay estimates.
-For the model, see the [model vignette](model.html).
+When a person's onset date is missing, `chronodist` imputes it from their later dates.
+Where the imputed onset lands depends on the prior on the date of the first event, the [root date](model.html#root).
+The default prior is a smooth curve over calendar time, `lroot ~ s(root_day, k = 5)`, estimated with the delays.
+It lets the growth rate change over time, but not quickly.
+A flat prior, which `chronofix` uses, assumes onsets are as likely on every day.
+
+Here we simulate line lists that grow, stay flat, decline, or rise to a peak and fall.
+We fit the default curve, a flat prior, an exponential growth prior and `chronofix`, and compare the imputed onsets with the truth.
+We then raise `k` for the line list with a peak.
 For a fit to real data, see the [Ebola article](ebola.html).
 
 ::: {.alert .alert-info}
@@ -103,8 +107,10 @@ simulate_phase <- function(r, seed) {
 sims <- Map(simulate_phase, growth, seq_along(growth))
 ```
 
-Selecting on report date gives each line list a smooth edge in onsets rather than a sharp one.
-Each person is also labelled by when their first date was recorded, to look at bias near the peak and the end.
+Each line list keeps people reported in the 60 days, as a line list of reported cases does.
+This cuts off long delays at the end of a growing epidemic and at the start of a declining one.
+None of the fits model this selection, so all of them share its bias in the delays.
+Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 
 ```{r onset-helper}
 # Average error of imputed onsets in each draw, overall and by window, from
@@ -124,7 +130,7 @@ onset_error <- function(err, when) {
 
 # Fits
 
-We fit `chronodist` with each root-date prior: flat (`"uniform"`), exponential growth at an estimated rate (`"expgrowth"`) and the default smooth curve (`"curve"`).
+We fit `chronodist` with each root-date prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth at an estimated rate (`"expgrowth"`).
 We fit `chronofix` with the same delay families and the same range of dates.
 Each fit runs one chain on one core.
 
@@ -246,6 +252,9 @@ fit_expgrowth <- lapply(sims, fit_chronodist, primary = "expgrowth")
 fit_curve <- lapply(sims, fit_chronodist, primary = "curve")
 ```
 
+To let the curve change faster, give `lroot` its own formula with a larger `k`.
+We do this for the line list with a peak, where the growth rate turns from 10% to -10% a day.
+
 ```{r fit-curve-k, cache = TRUE}
 wiggly <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15))
 fit_curve_k <- list(
@@ -312,12 +321,15 @@ pick <- function(q, p, m) {
 
 The dashed lines are the true values.
 `chronofix` does not estimate the missingness probability.
-In the growing line list, the flat prior estimates a mean onset to report delay of `r pick("onset to report", "growing", "uniform")` days in `chronodist` and `r pick("onset to report", "growing", "chronofix")` days in `chronofix`, against a truth of 5.
-The root curve estimates `r pick("onset to report", "growing", "curve")` days.
+All the models give similar delays, missingness and error probabilities.
+The mean onset to report delay is short in growth and long in decline for all of them, for example `r pick("onset to report", "growing", "curve")` and `r pick("onset to report", "declining", "curve")` days with the default curve, against a truth of 5.
+This comes from selecting people by report date, not from the root prior.
 
 # Imputed onsets
 
-The figure shows the average error of the imputed onsets in each posterior draw, in days, for everyone and by when each person's first date was recorded.
+The figure shows the average error of the imputed onsets in each posterior draw, in days.
+A negative error means the imputed onset is too early.
+The panels split people by when their first date was recorded.
 
 ```{r onset-plot, fig.height = 5}
 onset <- collect("onset")
@@ -346,14 +358,20 @@ bi <- function(p, m, w = "all") {
 }
 ```
 
-With a flat prior, the average error of imputed onsets in growth is `r bi("growing", "uniform")` days in `chronodist` and `r bi("growing", "chronofix")` in `chronofix`, with 90% intervals.
-In decline it is `r bi("declining", "uniform")` and `r bi("declining", "chronofix")` days.
-The root curve gives `r bi("growing", "curve")` and `r bi("declining", "curve")` days.
-Around the peak of the peaked line list the root curve is `r b("peaked", "curve", "middle two weeks")` days out, and in its last two weeks `r b("peaked", "curve", "last two weeks")` days.
+Over everyone, the default curve puts imputed onsets `r bi("growing", "curve")` days from the truth in growth, `r bi("flat", "curve")` when flat and `r bi("declining", "curve")` in decline, with 90% intervals.
+With a flat prior `chronodist` gives `r bi("growing", "uniform")`, `r bi("flat", "uniform")` and `r bi("declining", "uniform")` days.
+`chronofix` gives `r bi("growing", "chronofix")`, `r bi("flat", "chronofix")` and `r bi("declining", "chronofix")` days.
+Its imputed onsets are too early in growth and too late in decline, as a flat prior predicts.
+
+The bias is largest for people first recorded early in a growing line list.
+Their onsets are imputed `r -b("growing", "uniform", "first two weeks")` days too early with a flat prior, `r -b("growing", "chronofix", "first two weeks")` with `chronofix` and `r -b("growing", "curve", "first two weeks")` with the default curve.
+In the last two weeks of the declining line list every model imputes onsets too late, by `r b("declining", "curve", "last two weeks")` days with the default curve.
+With the peak, the default curve is `r b("peaked", "curve")` days out over everyone and `r b("peaked", "curve", "middle two weeks")` days out for people first recorded near the peak.
 
 # The fitted root curve
 
-The bars show the share of true onsets on each day and the line the fitted root curve, with its 90% interval.
+The bars show the share of true onsets on each day.
+The lines show the fitted root curves, with 90% intervals.
 
 ```{r curve-plot, fig.height = 3.5}
 root <- collect("curve")
@@ -385,8 +403,11 @@ pk_fit <- tapply(
 pk_true <- sum(onsets$share[in_peak(onsets)])
 ```
 
-The curve smooths the peak.
-In the week around it the fitted curve holds `r round(100 * pk_fit)`% of onsets, against `r round(100 * pk_true)`% of the true onsets.
+The default curve follows growth, decline and a flat epidemic.
+It smooths the peak.
+In the week around the peak it holds `r round(100 * pk_fit[["curve"]])`% of onsets, against `r round(100 * pk_true)`% of the true onsets.
+With `k = 15` it holds `r round(100 * pk_fit[["curve, k = 15"]])`%.
+Raising `k` moved the imputed onsets little here, `r b("peaked", "curve, k = 15")` days against `r b("peaked", "curve")` over everyone.
 For the limits of the root curve, see the [model vignette](model.html#limitations).
 
 # Computation
@@ -407,13 +428,15 @@ conv <- do.call(rbind, lapply(names(fits), function(p) {
 secs <- tapply(conv$seconds, conv$model, mean)
 ```
 
-On average a `chronodist` fit sampled in `r round(secs[["uniform"]])` seconds with the flat prior, `r round(secs[["expgrowth"]])` with growth and `r round(secs[["curve"]])` with the root curve.
-A `chronofix` fit ran in `r round(secs[["chronofix"]] / 60)` minutes.
+On average a `chronodist` fit took `r round(secs[["curve"]])` seconds with the default curve, `r round(secs[["uniform"]])` with a flat prior and `r round(secs[["expgrowth"]])` with growth.
+The curve with `k = 15` took `r round(secs[["curve, k = 15"]])` seconds.
+A `chronofix` fit took `r round(secs[["chronofix"]] / 60)` minutes.
 Across all fits the largest R-hat was `r round(max(conv$rhat), 3)` and the smallest bulk effective sample size was `r round(min(conv$ess))`.
-The `chronodist` fits had `r sum(conv$divergent)` divergent transitions between them.
+The `chronodist` fits had `r sum(conv$divergent)` divergent transitions.
 
 # Summary
 
-- In a growing or declining epidemic, a flat root-date prior shifts imputed onsets and biases the delays that start at onset.
-- `chronofix` shows the same bias, as it also assumes a flat prior.
-- A root curve (`primary = "curve"`) removes most of it without needing case counts.
+- A flat root prior imputes onsets too early in growth, in `chronodist` and in `chronofix`. In decline `chronofix` imputes them too late.
+- The default curve removes most of this bias when the growth rate changes slowly.
+- It smooths a sharp peak. Raise `k` in the `lroot` formula when the growth rate changes fast, at the cost of a slower fit.
+- Selecting people by report date biases the delays whatever the root prior.

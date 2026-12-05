@@ -322,7 +322,8 @@ gap <- tapply(-imputed$onset, imputed$model, mean)
 
 On average the imputed onset falls `r round(gap[["chronodist"]], 1)`, `r round(gap[["chronodist, flat prior"]], 1)` and `r round(gap[["chronofix"]], 1)` days before the first recorded date.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
-The [growth-rate article](growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows and too late while it falls.
+The [growth-rate article](growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows.
+It also shows `chronofix` placing them too late while incidence falls.
 
 # Speed
 
