@@ -47,6 +47,7 @@ Suggests:
     loo,
     posterior,
     rmarkdown,
+    rstan,
     testthat (>= 3.0.0),
     tidybayes,
     tidyr
