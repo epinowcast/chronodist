@@ -31,10 +31,15 @@ if (pkg == "summary") {
   files <- list.files(cache, "^scale-.*\\.rds$", full.names = TRUE)
   runs <- lapply(files, function(f) {
     r <- readRDS(f)
+    # Older chronofix runs stored burn-in and kept steps under other names,
+    # and older chronodist runs split their iterations evenly.
+    warmup <- c(r[["warmup"]], r[["burnin"]], r[["iterations"]] / 2)[1]
+    sampling <- c(r[["sampling"]], r[["kept"]], r[["iterations"]] / 2)[1]
     return(data.frame(
       stringsAsFactors = FALSE,
       package = r$model, n = r$n, ess_per_s = r$ess_per_s,
-      min_ess_bulk = r$min_ess_bulk, sampling_s = r$sampling_s
+      min_ess_bulk = r$min_ess_bulk, sampling_s = r$sampling_s,
+      warmup = warmup, sampling = sampling
     ))
   })
   scaling <- do.call(rbind, runs)
@@ -74,7 +79,11 @@ if (pkg == "chronodist") {
     "chronofix", draws, per_step * burnin,
     per_step * max(draws$.iteration), steps
   )
+  warmup <- burnin
+  sampling <- max(draws$.iteration)
 }
+res$warmup <- warmup
+res$sampling <- sampling
 res$n <- nrow(ebola)
 saveRDS(res, file.path(cache, paste0("scale-", pkg, "-", n, ".rds")))
 print(res)

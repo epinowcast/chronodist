@@ -102,9 +102,20 @@ if (all(file.exists(file.path(cache, c(rt_files, cov_files))))) {
     ratio = exp(country$.value)
   )
 
+  # Divergent transitions of every fit.
+  fits <- c(rt, stats::setNames(cov, paste(names(cov), "with covariates")))
+  divergent <- do.call(rbind, lapply(names(fits), function(nm) {
+    np <- brms::nuts_params(fits[[nm]], pars = "divergent__")
+    return(data.frame(
+      stringsAsFactors = FALSE,
+      fit = nm, divergent = sum(np$Value), transitions = nrow(np)
+    ))
+  }))
   meta <- list(
     trunc = attr(rt[[1]], "cd_trunc"),
-    n_cases = nrow(attr(rt[[1]], "cd_data"))
+    n_cases = nrow(attr(rt[[1]], "cd_data")),
+    max_delay = attr(attr(rt[[1]], "cd_data"), "max_delay"),
+    divergent = divergent
   )
   saveRDS(
     list(

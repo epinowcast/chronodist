@@ -26,6 +26,11 @@ library(tidybayes)
 res <- readRDS("ebola-results.rds")
 scaling <- readRDS("ebola-scaling.rds")
 meta <- res$meta
+# Readable labels for event, delay and pathway names.
+label <- function(x) {
+  x <- gsub("-", ", ", gsub("_", " ", x, fixed = TRUE), fixed = TRUE)
+  return(paste0(toupper(substring(x, 1, 1)), substring(x, 2)))
+}
 ```
 
 # Data and model
@@ -66,6 +71,8 @@ Both fits are retrospective: unrecorded dates are treated as missing at random.
 
 ```{r delay-plot, fig.height = 7}
 full <- subset(res$draws, fit == "full" & delay != "error probability")
+full$delay <- label(full$delay)
+full$pathway <- label(full$pathway)
 ggplot(full, aes(x = mean, y = pathway, colour = model)) +
   stat_pointinterval(position = position_dodge(width = 0.5)) +
   facet_wrap(~delay, ncol = 1, scales = "free") +
@@ -101,6 +108,7 @@ Both packages give the posterior probability that each recorded date is wrong.
 
 ```{r flags-plot, fig.height = 3.5}
 f <- res$flags
+f$event <- label(f$event)
 ggplot(f, aes(x = p_error_cf, y = p_error_cd)) +
   geom_abline(linetype = "dashed", colour = "grey50") +
   geom_point(alpha = 0.4) +
@@ -119,11 +127,18 @@ Of `r nrow(f)` recorded dates, `chronodist` flags `r sum(likely_cd)` and `chrono
 
 # Speed
 
+```{r steps, include = FALSE}
+cd_runs <- subset(scaling, package == "chronodist")
+cf_runs <- subset(scaling, package == "chronofix")
+cf_steps <- cf_runs$warmup + cf_runs$sampling
+short <- cf_runs$n[cf_steps < max(cf_steps)]
+```
+
 We measure speed as the smallest bulk effective sample size (ESS) over every delay's mean and standard deviation and the error probability, divided by the sampling time.
 Each package ran one chain on one core, one fit after another, so that the comparison is on a single core.
 In normal use `chronodist` runs its chains in parallel.
-`chronodist` ran 500 warmup and 500 sampling iterations.
-`chronofix` ran 2000 steps without thinning, or fewer for the largest line lists, and kept the second half.
+`chronodist` ran `r max(cd_runs$warmup)` warmup and `r max(cd_runs$sampling)` sampling iterations.
+`chronofix` ran `r max(cf_steps)` steps without thinning and kept the second half.
 Other jobs were running on the machine, so the timings are a rough guide.
 
 ```{r scaling-plot, fig.height = 4}
@@ -149,6 +164,7 @@ both <- merge(
 ratio <- both$ess_per_s.x / both$ess_per_s.y
 ```
 
+The `chronofix` runs for `r knitr::combine_words(short)` cases were shorter (`r knitr::combine_words(cf_steps[cf_runs$n %in% short])` steps), so their ESS per second is less certain.
 Across these sizes `chronodist` gave `r round(min(ratio))` to `r round(max(ratio))` times the ESS per second of `chronofix`.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` evaluates each unique date pattern once per gradient, and the number of patterns grows more slowly.

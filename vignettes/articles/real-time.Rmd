@@ -27,11 +27,25 @@ library(ggplot2)
 library(tidybayes)
 res <- readRDS("real-time-results.rds")
 meta <- res$meta
+# Readable labels for delay and pathway names, and for each fit.
+label <- function(x) {
+  x <- gsub("-", ", ", gsub("_", " ", x, fixed = TRUE), fixed = TRUE)
+  return(paste0(toupper(substring(x, 1, 1)), substring(x, 2)))
+}
+fit_label <- c(
+  "final data" = "Final data (reference)", "real time" = "Cut, real time",
+  retrospective = "Cut, retrospective"
+)
+fit_colour <- scale_colour_manual(
+  values = stats::setNames(c("#F8766D", "#00BA38", "#619CFF"), fit_label),
+  aesthetics = c("colour", "fill")
+)
+div <- meta$divergent
 ```
 
 # The line list in real time
 
-The line list is cut at `r format(meta$trunc, "%d %B %Y")`, near the peak of onsets.
+The line list is cut at `r format(meta$trunc, "%d %B %Y")`.
 Cases with no date by then are dropped and later dates are removed.
 A random sample of `r meta$n_cases` of the remaining cases is fitted with and without `obs_time`.
 
@@ -47,15 +61,12 @@ The reference is a retrospective fit to the same cases in the final data, with t
 
 ```{r realtime-plot, fig.height = 7}
 rt <- subset(res$draws, delay != "error probability")
-rt$fit <- factor(
-  rt$fit,
-  levels = c("final data", "real time", "retrospective"),
-  labels = c(
-    "Final data (reference)", "Cut, real time", "Cut, retrospective"
-  )
-)
+rt$fit <- factor(fit_label[rt$fit], levels = fit_label)
+rt$delay <- label(rt$delay)
+rt$pathway <- label(rt$pathway)
 ggplot(rt, aes(x = mean, y = pathway, colour = fit)) +
   stat_pointinterval(position = position_dodge(width = 0.6)) +
+  fit_colour +
   facet_wrap(~delay, ncol = 1, scales = "free") +
   scale_y_discrete(limits = rev) +
   labs(x = "Mean delay (days)", y = NULL, colour = NULL) +
@@ -63,9 +74,18 @@ ggplot(rt, aes(x = mean, y = pathway, colour = fit)) +
   theme(legend.position = "bottom")
 ```
 
+```{r death-delay, include = FALSE}
+death <- subset(
+  res$draws, delay == "onset to outcome_report" & pathway == "community-dead"
+)
+death <- round(tapply(death$mean, death$fit, stats::median))
+```
+
 The retrospective fit to the cut line list gives shorter delays than the reference, most clearly for onset to hospitalisation and, for deaths, hospitalisation to outcome report.
-The real-time fit is closer to the reference for these delays, though it overshoots hospitalisation to outcome report for survivors.
-Few community deaths had an outcome report by the cut, so their onset to outcome report delay is long and uncertain in real time.
+The real-time fit is closer to the reference for onset to hospitalisation and most other delays, though it overshoots hospitalisation to outcome report for survivors.
+It does much worse for onset to outcome report in community deaths, with a median mean delay of `r death[["real time"]]` days against `r death[["final data"]]` in the reference.
+Few community deaths had an outcome report by the cut, so the data say little about this delay in real time.
+These three fits had `r sum(div$divergent[!grepl("with covariates", div$fit, fixed = TRUE)])` divergent transitions between them.
 
 # Delays that change over time and by country
 
@@ -83,9 +103,16 @@ formula <- bf(
 ```
 
 ```{r week-plot, fig.height = 4}
-ggplot(res$week, aes(x = week, y = mean, fill = fit, colour = fit)) +
+wk <- res$week
+wk$fit <- factor(fit_label[wk$fit], levels = fit_label)
+ggplot(wk, aes(x = week, y = mean, fill = fit, colour = fit)) +
   stat_lineribbon(.width = c(0.5, 0.9), alpha = 0.3) +
+  fit_colour +
   geom_vline(xintercept = meta$trunc, linetype = "dashed") +
+  annotate(
+    "text",
+    x = meta$trunc, y = Inf, label = "Cut", hjust = 1.2, vjust = 1.5
+  ) +
   labs(
     x = "Week of first recorded date",
     y = "Mean onset to hospitalisation (days)",
@@ -95,9 +122,26 @@ ggplot(res$week, aes(x = week, y = mean, fill = fit, colour = fit)) +
   theme(legend.position = "bottom")
 ```
 
-The figure shows the mean delay for a hospitalised survivor in Guinea, with 50% and 90% intervals, up to the cut (dashed line).
-In the weeks before the cut the retrospective fit gives shorter delays, because recent cases with long delays had not been admitted yet.
-The real-time fit does not fall off there, though it is uncertain.
+```{r week-summary, include = FALSE}
+wk_med <- aggregate(mean ~ fit + week, res$week, stats::median)
+last <- wk_med[wk_med$week == max(wk_med$week), ]
+last <- stats::setNames(round(last$mean, 1), last$fit)
+rt_med <- wk_med[wk_med$fit == "real time", ]
+low <- round(min(rt_med$mean), 1)
+low_month <- format(rt_med$week[which.min(rt_med$mean)], "%B")
+cov_div <- div[grepl("with covariates", div$fit, fixed = TRUE), ]
+cov_div <- stats::setNames(
+  paste(cov_div$divergent, "of", cov_div$transitions),
+  sub(" with covariates", "", cov_div$fit, fixed = TRUE)
+)
+```
+
+The figure shows the mean delay for a hospitalised survivor in Guinea, with 50% and 90% intervals, up to the cut.
+No final-data reference is shown, as that fit did not include these covariates.
+In the last week before the cut the retrospective fit gives a median of `r last[["retrospective"]]` days.
+This is what we expect when recent cases with long delays have not been admitted yet.
+The real-time fit instead rises from `r low` days in `r low_month` to `r last[["real time"]]` days, with wide intervals, so these data cannot say whether the delay grew.
+The retrospective fit had `r cov_div[["retrospective"]]` divergent transitions and the real-time fit `r cov_div[["real time"]]`, so the retrospective curve may be less reliable and the comparison is a rough guide.
 
 ```{r country-plot, fig.height = 2.5}
 ggplot(res$country, aes(x = ratio, y = country)) +
