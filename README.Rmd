@@ -56,7 +56,8 @@ To learn more about `chronodist` we recommend reading the vignettes in this orde
 <details><summary>Installing CmdStan (optional)</summary>
 
 `chronodist` fits its models with `brms` through `epidist`.
-We recommend the `cmdstanr` backend, which needs [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a working C++ toolchain.
+The default `rstan` backend needs no further setup.
+The faster `cmdstanr` backend needs [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a working C++ toolchain.
 See the [_Getting started with `cmdstanr`_](https://mc-stan.org/cmdstanr/articles/cmdstanr.html) vignette for details.
 The brief version is:
 
