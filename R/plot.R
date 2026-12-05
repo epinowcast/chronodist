@@ -19,6 +19,22 @@
 #'   of each delay's 99th percentile.
 #' @return A `ggplot` object.
 #' @family plot
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data, formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' plot_chronodist_delays(chronodist_delay_draws(fit))
+#' }
 #' @export
 plot_chronodist_delays <- function(draws, true_values = NULL, by = NULL,
                                    ndraws = NULL, probs = c(0.05, 0.95),
@@ -88,6 +104,22 @@ plot_chronodist_delays <- function(draws, true_values = NULL, by = NULL,
 #' @param .width Widths of the credible intervals, as in `ggdist`.
 #' @return A `ggplot` object.
 #' @family plot
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data, formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' plot_chronodist_probs(chronodist_prob_draws(fit))
+#' }
 #' @export
 plot_chronodist_probs <- function(draws, true_values = NULL,
                                   .width = c(0.5, 0.9)) {
@@ -170,6 +202,22 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 #' @param obs_time Optional observation time, drawn as a dashed line.
 #' @return A `ggplot` object.
 #' @family plot
+#' @examples
+#' \dontrun{
+#' # Fitting compiles a Stan model, so this is not run on CRAN.
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data, formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' plot_chronodist_dates(chronodist_dates(fit, data))
+#' }
 #' @export
 plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
                                   obs_time = NULL) {

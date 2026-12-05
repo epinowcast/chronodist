@@ -41,6 +41,23 @@ panel per delay and pathway. Each panel is drawn by \code{epidist}'s
 \code{autoplot()} method for delay draws (\code{type = "delay"}), so it has the
 same style and arguments as other \code{epidist} models.
 }
+\examples{
+\dontrun{
+# Fitting compiles a Stan model, so this is not run on CRAN.
+delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_chronodist(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data, formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+plot_chronodist_delays(chronodist_delay_draws(fit))
+}
+}
 \seealso{
 Other plot:
 \code{\link[=plot_chronodist_dates]{plot_chronodist_dates()}},

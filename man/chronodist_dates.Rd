@@ -36,6 +36,23 @@ date is wrong and a posterior for every true date, including those that
 are missing or wrong. In a real-time fit it also gives the probability
 that an unrecorded event has already happened.
 }
+\examples{
+\dontrun{
+# Fitting compiles a Stan model, so this is not run on CRAN.
+delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_chronodist(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_chronodist_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data, formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+head(chronodist_dates(fit, data))
+}
+}
 \seealso{
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},

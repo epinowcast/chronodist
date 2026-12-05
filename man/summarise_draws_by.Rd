@@ -27,6 +27,14 @@ A data frame with the mean and quantiles of each variable.
 \description{
 Summarise draws of delays or other quantities
 }
+\examples{
+draws <- data.frame(
+  delay = rep(c("onset_report", "onset_hosp"), each = 100),
+  mean = c(rnorm(100, 3, 0.2), rnorm(100, 5, 0.3)),
+  sd = c(rnorm(100, 2, 0.1), rnorm(100, 3, 0.2))
+)
+summarise_draws_by(draws, by = "delay")
+}
 \seealso{
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
