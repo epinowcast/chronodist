@@ -2,7 +2,8 @@
 % Please edit documentation in R/data.R
 \name{.cd_default_max_delay}
 \alias{.cd_default_max_delay}
-\title{Default maximum delay from the recorded delays}
+\title{Default maximum delay from the recorded delays, as described in
+\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}}
 \usage{
 .cd_default_max_delay(date_mat, g, st, obs_time_threshold)
 }
@@ -21,9 +22,7 @@ recorded delay.}
 The maximum delay, an integer.
 }
 \description{
-Follows \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}, which treats observation
-times more than \code{obs_time_threshold} times the longest delay as having
-no truncation. Wrong dates make the longest recorded delay too long, so
-the 95th percentile of each delay stands in for it.
+Default maximum delay from the recorded delays, as described in
+\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}
 }
 \keyword{internal}

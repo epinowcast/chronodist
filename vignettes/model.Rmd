@@ -262,8 +262,9 @@ Section \@ref(limitations) sets out what the curve can and cannot do.
 
 ## Entry to the line list {#entry}
 
-By default an individual is in the line list once their root event has happened.
-Many line lists are defined by a later event instead.
+By default an individual enters the line list at their first recorded date.
+This suits a line list that adds events as they are reported.
+Many line lists are defined by one event instead.
 For example, a hospital line list holds people once they have been admitted.
 Such a line list is truncated on its entry event as well.
 

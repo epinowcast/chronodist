@@ -14,7 +14,7 @@ test_that("the default max_delay is set from the recorded delays", {
   expect_identical(attr(d, "max_delay"), as.integer(ceiling(2 * q) + 1))
   expect_message(
     as_epidist_chronodist_model(ll, delays),
-    "max_delay"
+    "max_delay. of 11 days, 2 times the longest recorded delay"
   )
 })
 
@@ -76,6 +76,20 @@ test_that("delays into the same event are kept apart", {
     as_epidist_chronodist_model(ll, delays, pathway = "pathway")
   )
   expect_identical(attr(d, "max_delay"), 41L)
+})
+
+test_that("obs_time_threshold must be finite and at least one", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- max_delay_linelist()
+  expect_no_error(suppressMessages(
+    as_epidist_chronodist_model(ll, delays, obs_time_threshold = 1)
+  ))
+  for (bad in c(0.5, Inf)) {
+    expect_error(
+      as_epidist_chronodist_model(ll, delays, obs_time_threshold = bad),
+      "obs_time_threshold"
+    )
+  }
 })
 
 test_that("a given max_delay is used as it is", {
