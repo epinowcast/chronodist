@@ -4,9 +4,9 @@
 #' them as `chronofix` does. Each daily delay is drawn with
 #' [primarycensored::rpcens()] as the likelihood assumes: the earlier event
 #' is uniform within its day, or follows [primarycensored::rexpgrowth()] at
-#' rate `growth`, and the delay is truncated at `max_delay`. Each date that
-#' has happened by `obs_time` is missing with probability `prop_missing` and
-#' otherwise wrong with probability `prob_error`, in which case it is
+#' rate `pgrowth`, and the delay is truncated at `max_delay`. Each date that
+#' has happened by `obs_time` is missing with probability `pmiss` and
+#' otherwise wrong with probability `perror`, in which case it is
 #' replaced by a uniformly drawn date between `date_min` and `obs_time`.
 #' As in the model, the drawn date may be the true date.
 #' Events after `obs_time` have not happened yet and are not recorded.
@@ -20,13 +20,13 @@
 #' @param family The family of every delay, as in [epidist::epidist()], or
 #'   the output of [chronodist_family()] to give some delays their own.
 #' @param start,end First and last possible dates of the root event.
-#' @param growth Daily exponential growth rate of root events. It is also the
+#' @param pgrowth Daily exponential growth rate of root events. It is also the
 #'   growth rate of each delay's primary event within its day, as with
 #'   `primary = "expgrowth"` in [as_epidist_chronodist_model()].
 #' @param pathway_probs Probabilities of each pathway in `delays`.
 #'   Defaults to equal.
-#' @param prop_missing,prob_error Probability a date is missing, and that a
-#'   recorded date is wrong. `prop_missing` may also give one probability
+#' @param pmiss,perror Probability a date is missing, and that a recorded
+#'   date is wrong, as in the model. `pmiss` may also give one probability
 #'   per event, named by event or in the event order of `delays`.
 #' @param obs_time The date the line list is extracted. Defaults to the
 #'   latest true date, so every event has happened.
@@ -54,8 +54,8 @@
 #' head(sim$observed)
 simulate_chronodist <- function(n, delays, mean, sd,
                                 family = brms::lognormal(), start, end,
-                                growth = 0, pathway_probs = NULL,
-                                prop_missing = 0.2, prob_error = 0.05,
+                                pgrowth = 0, pathway_probs = NULL,
+                                pmiss = 0.2, perror = 0.05,
                                 obs_time = NULL, date_min = start,
                                 entry = NULL, max_delay = 30) {
   checkmate::assert_count(n, positive = TRUE)
@@ -64,17 +64,17 @@ simulate_chronodist <- function(n, delays, mean, sd,
   checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
   checkmate::assert_numeric(sd, lower = 0, len = nrow(delays))
   checkmate::assert_numeric(
-    prop_missing,
+    pmiss,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
-  checkmate::assert_number(prob_error, lower = 0, upper = 1)
+  checkmate::assert_number(perror, lower = 0, upper = 1)
   st <- .cd_delay_structure(delays)
   delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
-  prop_missing <- .cd_per_event(prop_missing, st$events, "prop_missing")
+  pmiss <- .cd_per_event(pmiss, st$events, "pmiss")
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))
   days <- start:end
-  w <- exp(growth * (days - start))
+  w <- exp(pgrowth * (days - start))
   root_day <- days[sample.int(length(days), n, replace = TRUE, prob = w)]
   if (is.null(pathway_probs)) {
     pathway_probs <- rep(1, length(st$pathways))
@@ -94,7 +94,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
       k <- st$pdelay[gi, e]
       true_day[rows, e] <- true_day[rows, st$parent[gi, e]] +
         .cd_rdelay(
-          length(rows), delays$dist[k], mean[k], sd[k], max_delay, growth
+          length(rows), delays$dist[k], mean[k], sd[k], max_delay, pgrowth
         )
     }
   }
@@ -107,9 +107,9 @@ simulate_chronodist <- function(n, delays, mean, sd,
   happened <- !is.na(true_day) & true_day <= obs_time
   recorded <- happened &
     matrix(
-      stats::runif(n * n_e) >= rep(prop_missing, each = n), n, n_e
+      stats::runif(n * n_e) >= rep(pmiss, each = n), n, n_e
     )
-  error <- recorded & matrix(stats::runif(n * n_e) < prob_error, n, n_e)
+  error <- recorded & matrix(stats::runif(n * n_e) < perror, n, n_e)
   observed <- ifelse(recorded, true_day, NA_real_)
   # As in the model, a wrong date is uniform over every day and may fall on
   # the true day.

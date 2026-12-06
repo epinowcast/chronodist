@@ -103,9 +103,9 @@ simulate_phase <- function(r, seed) {
         n, delays,
         mean = truth[1:2], sd = c(3, 4), family = Gamma(link = "log"),
         start = from, end = to,
-        growth = rate,
-        prop_missing = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        prob_error = 0.05, obs_time = obs_time, date_min = date_min,
+        pgrowth = rate,
+        pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
+        perror = 0.05, obs_time = obs_time, date_min = date_min,
         max_delay = 30
       ))
     }
