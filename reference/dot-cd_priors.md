@@ -12,7 +12,5 @@ each parameter. They are listed in
 
 ## Value
 
-A named list of prior strings: `delay_mu` and `delay_other` for delay
-parameters without an `epidist` family prior, `perror`, `pmiss` (each
-missingness probability), `pgrowth` and `lroot_sds` (the standard
-deviation of the root curve smooth).
+A named list of prior strings: `delay_mu`, `delay_other`, `perror`,
+`pmiss`, `pgrowth` and `lroot_sds`.

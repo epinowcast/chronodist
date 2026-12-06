@@ -8,12 +8,12 @@ a primary event window and a secondary event window of one day, and
 truncation at `max_delay`. The primary event is uniform within its day,
 or follows
 [`primarycensored::rexpgrowth()`](https://primarycensored.epinowcast.org/reference/expgrowth.html)
-when `growth` is not zero.
+when `pgrowth` is not zero.
 
 ## Usage
 
 ``` r
-.cd_rdelay(n, family, mean, sd, max_delay = Inf, growth = 0)
+.cd_rdelay(n, family, mean, sd, max_delay = Inf, pgrowth = 0)
 ```
 
 ## Arguments
@@ -34,7 +34,7 @@ when `growth` is not zero.
 
   Delays are truncated to `0` to `max_delay - 1` days.
 
-- growth:
+- pgrowth:
 
   Exponential growth rate of the primary event within its day.
 

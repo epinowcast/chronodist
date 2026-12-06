@@ -62,7 +62,7 @@
 <h2 class="pkg-version" data-toc-text="0.1.0" id="chronodist-010">chronodist 0.1.0<a class="anchor" aria-label="anchor" href="#chronodist-010"></a></h2>
 <p>This is the first version of <code>chronodist</code>. It estimates the delays between events in an outbreak line list while allowing for dates that are wrong, missing or not yet recorded.</p>
 <p><code>chronodist</code> follows the model of <a href="https://github.com/epic-ic/chronofix" class="external-link"><code>chronofix</code></a> by Knock and Nash, and keeps its model of true dates, errors and missing dates. Compared with <code>chronofix</code> it:</p>
-<ul><li>gives the date of each person’s first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates and the delays when cases are growing or falling;</li>
+<ul><li>gives the date of each person’s first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling;</li>
 <li>sums out the true dates rather than sampling them, so fits are faster and the gap grows with the size of the line list;</li>
 <li>is an <a href="https://epidist.epinowcast.org/" class="external-link"><code>epidist</code></a> model type fitted with <code>brms</code>, so every delay, the error probability and the missingness probability take a formula. A delay can vary over time, by place or with any covariate, with smooths or random effects;</li>
 <li>corrects for events that have not happened yet, so it can be used during an outbreak;</li>

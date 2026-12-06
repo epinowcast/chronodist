@@ -12,8 +12,8 @@ and keeps its model of true dates, errors and missing dates. Compared
 with `chronofix` it:
 
 - gives the date of each person’s first event a smooth curve over time
-  rather than a flat prior, which reduces bias in the imputed dates and
-  the delays when cases are growing or falling;
+  rather than a flat prior, which reduces bias in the imputed dates when
+  cases are growing or falling;
 - sums out the true dates rather than sampling them, so fits are faster
   and the gap grows with the size of the line list;
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted
