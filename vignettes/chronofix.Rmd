@@ -74,7 +74,7 @@ Each group of people, such as those who died and those who recovered, has its ow
 
 `chronodist` keeps the tree of delays, the uniform error model and the outputs of `chronofix`.
 The outputs are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and imputed line lists.
-`as_chronodist_delays()` converts a `chronofix` delay map.
+We can use `as_chronodist_delays()` to convert a `chronofix` delay map to a format that `chronodist` can use.
 
 # Where chronodist differs {#differs}
 
@@ -190,7 +190,7 @@ The [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits
 | Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
 | Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, per event by default or shared. It is needed to tell missing events from those that have not happened. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
-| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. `as_chronodist_delays()` converts a `chronofix` delay map. |
+| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. `as_chronodist_delays()` converts a `chronofix` delay map to a format `chronodist` can use. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
 | Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
 | Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
