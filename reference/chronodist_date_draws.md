@@ -56,7 +56,7 @@ Other postprocess:
 ## Examples
 
 ``` r
-# \dontrun{
+if (FALSE) { # \dontrun{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,
@@ -69,15 +69,6 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Compiling Stan program...
-#> Start sampling
 head(chronodist_date_draws(fit, data, ndraws = 20))
-#>   .row id pathway event .chain .iteration .draw   recorded       date error
-#> 1    1  1     all onset     NA         NA     1 2025-01-06 2025-01-06 FALSE
-#> 2    1  1     all onset     NA         NA     2 2025-01-06 2025-01-06 FALSE
-#> 3    1  1     all onset     NA         NA     3 2025-01-06 2025-01-06 FALSE
-#> 4    1  1     all onset     NA         NA     4 2025-01-06 2025-01-06 FALSE
-#> 5    1  1     all onset     NA         NA     5 2025-01-06 2025-01-06 FALSE
-#> 6    1  1     all onset     NA         NA     6 2025-01-06 2025-01-06 FALSE
-# }
+} # }
 ```

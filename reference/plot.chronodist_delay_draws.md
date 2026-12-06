@@ -71,7 +71,7 @@ Other plot:
 ## Examples
 
 ``` r
-# \dontrun{
+if (FALSE) { # \dontrun{
 # Fitting compiles a Stan model, so this is not run on CRAN.
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
@@ -85,13 +85,8 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 98 individuals to 96 unique patterns.
-#> Compiling Stan program...
-#> Start sampling
 draws <- chronodist_delay_draws(fit)
 plot(draws)
-
 plot(draws, type = "delay")
-
-# }
+} # }
 ```

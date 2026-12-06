@@ -23,13 +23,14 @@ Ebola line list analysed in
 - The three fits agree on most delays. For community deaths,
   `chronodist` puts the mean onset to outcome report at 12 days (90%
   interval 9 to 17) in both its fits, against 16 (10 to 27) in
-  `chronofix`, because it treats delays over 60 days as errors.
+  `chronofix`, because it gives delays over 60 days zero probability and
+  so treats them as errors.
 - On this line list the root prior barely moves imputed onsets. On
-  average they fall 3.3 to 3.9 days before the first recorded date in
+  average they fall 3.2 to 3.6 days before the first recorded date in
   all three fits.
-- The `chronodist` approximation of `chronofix` is the fastest, with 19
-  to 173 times the ESS per second of `chronofix`. The default root curve
-  costs more but still gives 1 to 7 times.
+- The `chronodist` approximation of `chronofix` is the fastest, with 37
+  to 243 times the ESS per second of `chronofix`. The default root curve
+  costs more but still gives 2 to 9 times.
 
 ### 1.3 What might I need to know before starting
 
@@ -221,6 +222,8 @@ fit_chronofix <- function(cases) {
 }
 ```
 
+Click to expand for code to fit chronodist
+
 Code
 
 ``` r
@@ -292,28 +295,37 @@ Code
 p_delays
 ```
 
-![plot of chunk delay-plot](figures/ebola-delay-plot-1.png)
+![Posterior median and 66% and 95% credible intervals of the mean and
+standard deviation of each delay, by pathway and
+fit.](figures/ebola-delay-plot-1.png)
 
-plot of chunk delay-plot
+Figure 4.1: Posterior median and 66% and 95% credible intervals of the
+mean and standard deviation of each delay, by pathway and fit.
 
-The figure shows the posterior median and 66% and 95% intervals of each
-delay’s mean and standard deviation. The fits differ most for onset to
-outcome report in community deaths, where some recorded delays are
-several months long. `chronodist` truncates delays at 60 days, so it
-explains these as errors, while `chronofix` lengthens the delay. The
-posterior median and 90% interval of the mean of this delay are 12 (9 to
-17) days with the defaults, 12 (9 to 17) in our approximation of
-`chronofix` and 16 (10 to 27) in `chronofix`. The median probability
-that a recorded date is wrong is 0.015, 0.016 and 0.014 in the three
-fits. With `obs_time = Inf` an unrecorded date is missing. The default
-fit puts the median probability that each event is unrecorded at 0.043
-onset, 0.24 hospitalisation, 0.094 case report, 0.22 outcome report.
-`chronofix` does not model missingness.
+The fits differ most for onset to outcome report in community deaths
+(Figure [4.1](#fig:delay-plot)). In the full line list, 31 of the 394
+community deaths with both dates recorded have this delay over 60 days,
+and the longest is 191 days. `chronodist` gives delays over `max_delay`,
+60 days here, zero probability, so it has to explain these as wrong
+dates. `chronofix` has no maximum delay, so it can explain some of them
+with a longer delay instead. The line list cannot tell us whether these
+are late deaths or late reports. The posterior median and 90% interval
+of the mean of this delay are 12 (9 to 17) days with the defaults, 12 (9
+to 17) in our approximation of `chronofix` and 16 (10 to 27) in
+`chronofix`. The posterior median probability that a recorded date is
+wrong is 0.015 (90% interval 0.011 to 0.021), 0.016 (90% interval 0.011
+to 0.022) and 0.014 (90% interval 0.0086 to 0.02) in the three fits.
+With `obs_time = Inf` an unrecorded date is missing. The default fit
+puts the median probability that each event is unrecorded at 0.042 (90%
+interval 0.029 to 0.059) for onset, 0.24 (90% interval 0.2 to 0.27) for
+hospitalisation, 0.094 (90% interval 0.075 to 0.11) for case report,
+0.22 (90% interval 0.19 to 0.25) for outcome report. `chronofix` does
+not model missingness.
 
 ## 5 Flagged errors and imputed onsets
 
 Each fit gives the posterior probability that each recorded date is
-wrong.
+wrong (Figure [5.1](#fig:flags-plot)).
 
 Click to expand for code to plot the flagged dates
 
@@ -352,16 +364,19 @@ Code
 p_flags
 ```
 
-![plot of chunk flags-plot](figures/ebola-flags-plot-1.png)
+![Probability that each recorded date is wrong in each chronodist fit
+against chronofix, by event. The dashed line marks equal
+probabilities.](figures/ebola-flags-plot-1.png)
 
-plot of chunk flags-plot
+Figure 5.1: Probability that each recorded date is wrong in each
+chronodist fit against chronofix, by event. The dashed line marks equal
+probabilities.
 
-At a probability of at least 0.5, the fits flag 22, 23 and 17 of 1643
+At a probability of at least 0.5, the fits flag 21, 24 and 17 of 1643
 recorded dates.
 
-The next figure shows, for each case with no onset date, the posterior
-mean of its imputed onset over draws, as days before the case’s first
-recorded date.
+Figure [5.2](#fig:onset-plot) shows the imputed onsets of cases with no
+onset date.
 
 Click to expand for code to plot the imputed onsets
 
@@ -376,13 +391,15 @@ no_onset <- cases |>
 cf_onset <- fits$chronofix$augmented_data$estimated_dates[
   as.character(no_onset$row_id), "onset",
 ]
-cd_onset <- purrr::map(fits[1:2], \(f) {
+cd_draws <- purrr::map(fits[1:2], \(f) {
   out <- chronodist_date_draws(f, attr(f, "data"), ndraws = 200) |>
     filter(event == "onset", is.na(recorded)) |>
-    summarise(onset = mean(as.numeric(date)), .by = id) |>
-    transmute(row_id = as.integer(id), onset)
+    transmute(row_id = as.integer(id), .draw, onset = as.numeric(date))
   return(out)
 })
+cd_onset <- purrr::map(
+  cd_draws, \(d) summarise(d, onset = mean(onset), .by = row_id)
+)
 imputed <- c(
   list(chronofix = data.frame(
     row_id = no_onset$row_id, onset = rowMeans(cf_onset)
@@ -411,12 +428,17 @@ Code
 p_onset
 ```
 
-![plot of chunk onset-plot](figures/ebola-onset-plot-1.png)
+![Days from the imputed onset to the first recorded date for each case
+with no onset date, against that first date. Each point is the posterior
+mean over draws.](figures/ebola-onset-plot-1.png)
 
-plot of chunk onset-plot
+Figure 5.2: Days from the imputed onset to the first recorded date for
+each case with no onset date, against that first date. Each point is the
+posterior mean over draws.
 
-On average the imputed onset falls 3.9, 3.7 and 3.3 days before the
-first recorded date. The flat prior assumes onsets are as likely on
+On average the imputed onset falls 3.6 (90% interval 2.4 to 5.2), 3.5
+(90% interval 2 to 5.1) and 3.2 (90% interval 1.7 to 6.4) days before
+the first recorded date. The flat prior assumes onsets are as likely on
 every day, while the root curve follows the rise and fall of the
 epidemic. The [growth-rate
 article](https://samabbott.co.uk/chronodist/articles/growth-rates.md)
@@ -431,13 +453,16 @@ vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitation
 We measure speed as the smallest bulk effective sample size (ESS) of the
 delay parameters, divided by the wall time of sampling with two chains
 in parallel, warm-up included. For `chronodist` this leaves out
-compiling the model. We fit all three to 250, 500, 1000, and 2000 cases.
+compiling the model. We fit all three to 250, 500, and 1000 cases
+(Figure [6.1](#fig:scaling-plot)).
+
+Click to expand for code to fit each size
 
 Code
 
 ``` r
 
-scaling <- purrr::map(c(250, 1000, 2000), \(n) {
+scaling <- purrr::map(c(250, 1000), \(n) {
   sampled <- sample_cases(n)
   fits <- list(
     "chronodist, defaults" = fit_chronodist(sampled),
@@ -511,14 +536,18 @@ Code
 p_speed
 ```
 
-![plot of chunk scaling-plot](figures/ebola-scaling-plot-1.png)
+![Run time and smallest bulk ESS per second of the delay parameters of
+each fit, by the number of cases. Both axes are on the log
+scale.](figures/ebola-scaling-plot-1.png)
 
-plot of chunk scaling-plot
+Figure 6.1: Run time and smallest bulk ESS per second of the delay
+parameters of each fit, by the number of cases. Both axes are on the log
+scale.
 
-With 500 cases the fits took 185, 13 and 440 seconds. Across these sizes
-the default `chronodist` gave 1 to 7 times the ESS per second of
-`chronofix`, and our approximation of `chronofix` 19 to 173 times. The
-two `chronodist` fits to 500 cases had a largest R-hat of 1.011 and 0
+With 500 cases the fits took 319, 15 and 974 seconds. Across these sizes
+the default `chronodist` gave 2 to 9 times the ESS per second of
+`chronofix`, and our approximation of `chronofix` 37 to 243 times. The
+two `chronodist` fits to 500 cases had a largest R-hat of 1.014 and 0
 divergent transitions. `chronofix` updates every case’s dates at each
 step, so its cost grows with the number of cases. `chronodist` sums over
 the dates of each unique pattern of recorded dates, and the number of
@@ -538,6 +567,8 @@ the two-month period of each case’s first recorded date. Each distinct
 value of a covariate adds a set of delay distributions to compute, so
 coarse periods keep the fit fast.
 
+Click to expand for code to add periods and set the priors
+
 Code
 
 ``` r
@@ -549,6 +580,18 @@ cov_cases <- cases |>
     period = as.numeric(recorded - min(recorded)) %/% 56,
     country = factor(country)
   )
+# Country effects are contrasts with Guinea, so centre them on no change.
+cov_prior <- c(prior, prior(normal(0, 0.5),
+  class = "b", dpar = "muhosp", coef = "countryLiberia"
+), prior(normal(0, 0.5),
+  class = "b", dpar = "muhosp", coef = "countrySierraLeone"
+))
+```
+
+Code
+
+``` r
+
 cov_formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
   muhosp ~ 0 + outcome + country + s(period, k = 4), shapehosp ~ 0 + outcome,
@@ -556,12 +599,6 @@ cov_formula <- bf(
   mudeath ~ 1, shapedeath ~ 1,
   perror ~ 1
 )
-# Country effects are contrasts with Guinea, so centre them on no change.
-cov_prior <- c(prior, prior(normal(0, 0.5),
-  class = "b", dpar = "muhosp", coef = "countryLiberia"
-), prior(normal(0, 0.5),
-  class = "b", dpar = "muhosp", coef = "countrySierraLeone"
-))
 cov_data <- as_epidist_chronodist_model(
   cov_cases, delays,
   pathway = "pathway", obs_time = Inf, max_delay = 60, id = "row_id"
@@ -611,14 +648,18 @@ Code
 p_covariates
 ```
 
-![plot of chunk covariates-plot](figures/ebola-covariates-plot-1.png)
+![Mean onset to hospitalisation delay of hospitalised cases who
+survived, by country and two-month period, with 90% credible
+intervals.](figures/ebola-covariates-plot-1.png)
 
-plot of chunk covariates-plot
+Figure 7.1: Mean onset to hospitalisation delay of hospitalised cases
+who survived, by country and two-month period, with 90% credible
+intervals.
 
-The figure shows the mean delay for hospitalised cases who survived,
-with its 90% interval. The fit had a largest R-hat of 1.009 and 2
-divergent transitions. The same `brms` formulas work in `chronodist` as
-in `epidist`.
+Figure [7.1](#fig:covariates-plot) shows the mean delay for hospitalised
+cases who survived. The fit had a largest R-hat of 1.012 and 3 divergent
+transitions. The same `brms` formulas work in `chronodist` as in
+`epidist`.
 
 ## 8 Going further
 

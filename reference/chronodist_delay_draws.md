@@ -71,7 +71,7 @@ Other postprocess:
 ## Examples
 
 ``` r
-# \dontrun{
+if (FALSE) { # \dontrun{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,
@@ -84,23 +84,7 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Compiling Stan program...
-#> Start sampling
 draws <- chronodist_delay_draws(fit, ndraws = 100)
 head(draws)
-#>   .row .chain .iteration .draw           delay  from     to delay_pathways
-#> 1    1     NA         NA     1 onset to report onset report            all
-#> 2    1     NA         NA     2 onset to report onset report            all
-#> 3    1     NA         NA     3 onset to report onset report            all
-#> 4    1     NA         NA     4 onset to report onset report            all
-#> 5    1     NA         NA     5 onset to report onset report            all
-#> 6    1     NA         NA     6 onset to report onset report            all
-#>      family        mu     sigma     mean       sd
-#> 1 lognormal 0.9275049 0.6285494 3.080346 2.144095
-#> 2 lognormal 1.0122185 0.5946555 3.283881 2.138831
-#> 3 lognormal 1.0043562 0.6274098 3.324029 2.308637
-#> 4 lognormal 0.7875745 0.5605728 2.572030 1.562856
-#> 5 lognormal 0.8380513 0.6922818 2.937851 2.303675
-#> 6 lognormal 1.0776814 0.7644408 3.934824 3.505882
-# }
+} # }
 ```

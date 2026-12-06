@@ -63,7 +63,7 @@ Other postprocess:
 ## Examples
 
 ``` r
-# \dontrun{
+if (FALSE) { # \dontrun{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
 sim <- simulate_chronodist(
   100, delays,
@@ -76,23 +76,6 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 97 individuals to 95 unique patterns.
-#> Compiling Stan program...
-#> Start sampling
 head(chronodist_dates(fit, data))
-#>   .row id pathway  event   recorded p_error p_happened   estimate      lower
-#> 1    1  1     all  onset 2025-01-03    0.01          1 2025-01-03 2025-01-03
-#> 2    1  1     all report 2025-01-06    0.00          1 2025-01-06 2025-01-06
-#> 3    1  1     all   hosp 2025-01-08    0.00          1 2025-01-08 2025-01-08
-#> 4    2  2     all  onset 2025-01-28    0.00          1 2025-01-28 2025-01-28
-#> 5    2  2     all report 2025-01-30    0.00          1 2025-01-30 2025-01-30
-#> 6    2  2     all   hosp 2025-02-02    0.01          1 2025-02-02 2025-02-02
-#>        upper  status
-#> 1 2025-01-03 Correct
-#> 2 2025-01-06 Correct
-#> 3 2025-01-08 Correct
-#> 4 2025-01-28 Correct
-#> 5 2025-01-30 Correct
-#> 6 2025-02-02 Correct
-# }
+} # }
 ```

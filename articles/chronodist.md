@@ -112,7 +112,7 @@ Code
 ``` r
 
 colSums(sim$error[c("onset", "report", "hosp", "death")], na.rm = TRUE)
-#>  onset report   hosp  death 
+#>  onset report   hosp  death
 #>      8      9      8      6
 ```
 
@@ -188,9 +188,9 @@ Code
 ``` r
 
 summary(fit)
-#>  Family: chronodist 
-#>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmissonset = logit; pmisshosp = logit; pmissreport = logit; pmissdeath = logit 
-#> Formula: y | vreal(n) + vint(cd_pathway, cd_tobs, cd_tref, cd_win, cd_d1, cd_d2, cd_d3, cd_d4, cd_stratum) ~ 1 
+#>  Family: chronodist
+#>   Links: mu = identity; lroot = identity; sigma = log; muonsethosp = identity; sigmaonsethosp = log; muhospdeath = identity; sigmahospdeath = log; perror = logit; pmissonset = logit; pmisshosp = logit; pmissreport = logit; pmissdeath = logit
+#> Formula: y | vreal(n) + vint(cd_pathway, cd_tobs, cd_tref, cd_win, cd_d1, cd_d2, cd_d3, cd_d4, cd_stratum) ~ 1
 #>          lroot ~ s(root_day, k = 5)
 #>          sigma ~ 1
 #>          muonsethosp ~ 1
@@ -202,46 +202,46 @@ summary(fit)
 #>          pmisshosp ~ 1
 #>          pmissreport ~ 1
 #>          pmissdeath ~ 1
-#>    Data: transformed_data (Number of observations: 356) 
+#>    Data: transformed_data (Number of observations: 356)
 #>   Draws: 2 chains, each with iter = 1000; warmup = 500; thin = 1;
 #>          total post-warmup draws = 1000
-#> 
+#>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     2.85      0.64     1.67     4.23 1.00      845
+#> sds(lroot_sroot_day_1)     2.85      0.59     1.78     4.03 1.00      853
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      684
-#> 
+#> sds(lroot_sroot_day_1)      786
+#>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.96      0.06     0.86     1.07 1.01     1691
-#> sigma_Intercept             -0.42      0.07    -0.56    -0.27 1.00     1499
-#> muonsethosp_Intercept        1.36      0.06     1.24     1.48 1.00     1615
-#> sigmaonsethosp_Intercept    -0.68      0.09    -0.84    -0.51 1.00     2241
-#> muhospdeath_Intercept        1.94      0.06     1.82     2.06 1.01     1750
-#> sigmahospdeath_Intercept    -0.80      0.10    -0.99    -0.60 1.00     1047
-#> perror_Intercept            -3.40      0.24    -3.90    -2.94 1.00     1908
-#> pmissonset_Intercept        -1.24      0.15    -1.54    -0.97 1.00     1643
-#> pmisshosp_Intercept         -1.20      0.22    -1.62    -0.81 1.00     1760
-#> pmissreport_Intercept       -1.21      0.16    -1.52    -0.90 1.00     2029
-#> pmissdeath_Intercept        -1.45      0.25    -1.97    -1.00 1.00     1210
+#> Intercept                    0.96      0.06     0.84     1.08 1.00     1743
+#> sigma_Intercept             -0.42      0.07    -0.56    -0.27 1.00     1554
+#> muonsethosp_Intercept        1.36      0.06     1.24     1.47 1.00     1647
+#> sigmaonsethosp_Intercept    -0.68      0.09    -0.86    -0.48 1.00     2336
+#> muhospdeath_Intercept        1.94      0.05     1.84     2.05 1.00     1638
+#> sigmahospdeath_Intercept    -0.81      0.10    -0.99    -0.61 1.00     1331
+#> perror_Intercept            -3.39      0.24    -3.87    -2.94 1.00     1382
+#> pmissonset_Intercept        -1.25      0.15    -1.53    -0.97 1.00     1835
+#> pmisshosp_Intercept         -1.20      0.23    -1.65    -0.79 1.01     1631
+#> pmissreport_Intercept       -1.21      0.16    -1.51    -0.90 1.00     1060
+#> pmissdeath_Intercept        -1.48      0.27    -2.03    -0.99 1.00     1730
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1           22.51      5.80    12.19    35.35 1.00      757
+#> lroot_sroot_day_1           22.57      5.84    12.42    34.97 1.01      592
 #>                          Tail_ESS
-#> Intercept                     498
-#> sigma_Intercept               709
-#> muonsethosp_Intercept         487
-#> sigmaonsethosp_Intercept      733
-#> muhospdeath_Intercept         621
-#> sigmahospdeath_Intercept      580
-#> perror_Intercept              628
-#> pmissonset_Intercept          500
-#> pmisshosp_Intercept           611
-#> pmissreport_Intercept         543
-#> pmissdeath_Intercept          724
+#> Intercept                     557
+#> sigma_Intercept               785
+#> muonsethosp_Intercept         739
+#> sigmaonsethosp_Intercept      731
+#> muhospdeath_Intercept         614
+#> sigmahospdeath_Intercept      680
+#> perror_Intercept              748
+#> pmissonset_Intercept          748
+#> pmisshosp_Intercept           596
+#> pmissreport_Intercept         720
+#> pmissdeath_Intercept          763
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             703
-#> 
+#> lroot_sroot_day_1             563
+#>
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
 #> scale reduction factor on split chains (at convergence, Rhat = 1).
@@ -284,7 +284,7 @@ plot(draws, type = "delay", true_values = truth)
 
 ![Posterior density of each continuous delay, with its median and 90%
 credible interval. The dashed lines show the delays used to simulate the
-data.](chronodist_files/figure-html/delay-plot-1.png)
+data.](figures/chronodist-delay-plot-1.png)
 
 Figure 5.1: Posterior density of each continuous delay, with its median
 and 90% credible interval. The dashed lines show the delays used to
@@ -304,10 +304,10 @@ Code
 ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
-#>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr> 
-#> 1 hosp to dea…  7.69       6.80       8.88  3.60     2.76     5.11   0.95 median
-#> 2 onset to ho…  4.45       3.95       5.03  2.41     1.89     3.16   0.95 median
-#> 3 onset to re…  3.25       2.89       3.76  2.39     1.88     3.17   0.95 median
+#>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
+#> 1 hosp to dea…  7.66       6.89       8.76  3.56     2.80     4.86   0.95 median
+#> 2 onset to ho…  4.45       3.97       5.04  2.41     1.89     3.27   0.95 median
+#> 3 onset to re…  3.26       2.88       3.73  2.39     1.88     3.18   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -333,7 +333,7 @@ plot_chronodist_probs(probs, true_values = truth_probs)
 ![Posterior median and 50% and 90% credible intervals of the probability
 that a recorded date is wrong and that a date is missing. The hollow
 points show the values used to simulate the
-data.](chronodist_files/figure-html/prob-plot-1.png)
+data.](figures/chronodist-prob-plot-1.png)
 
 Figure 5.2: Posterior median and 50% and 90% credible intervals of the
 probability that a recorded date is wrong and that a date is missing.
@@ -359,19 +359,19 @@ Code
 dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
-#> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.97 2025-02-19 2025-02-15
+#> 1    1  1 hospital  onset 2025-02-14    0.01       1.00 2025-02-14 2025-02-14
+#> 2    1  1 hospital   hosp       <NA>      NA       0.96 2025-02-19 2025-02-16
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.52 2025-02-25 2025-02-20
+#> 4    1  1 hospital  death       <NA>      NA       0.40 2025-02-24 2025-02-20
 #> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-30
-#> 6    2  2 hospital   hosp 2025-01-08    0.16       1.00 2025-01-08 2025-01-08
-#>        upper          status
-#> 1 2025-02-14         Correct
-#> 2 2025-02-25 Imputed missing
-#> 3 2025-02-18         Correct
-#> 4 2025-03-01 Imputed missing
-#> 5 2025-02-26 Imputed missing
-#> 6 2025-03-01  Possible error
+#> 6    2  2 hospital   hosp 2025-01-08    0.11       1.00 2025-01-08 2025-01-08
+#>        upper           status
+#> 1 2025-02-14          Correct
+#> 2 2025-02-27  Imputed missing
+#> 3 2025-02-18          Correct
+#> 4 2025-02-28 Not yet happened
+#> 5 2025-02-20  Imputed missing
+#> 6 2025-02-24   Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -418,7 +418,7 @@ plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
 recorded dates, with arrows to their estimates. Estimates and imputed
 dates have thin 95% intervals. Open triangles mark events that have
 probably not happened by the observation time, the dashed
-line.](chronodist_files/figure-html/dates-plot-1.png)
+line.](figures/chronodist-dates-plot-1.png)
 
 Figure 6.1: Dates of people with a likely error. Grey crosses are likely
 wrong recorded dates, with arrows to their estimates. Estimates and
@@ -464,7 +464,7 @@ p_linelist
 ```
 
 ![One person's imputed dates in each of 10 imputed line
-lists.](chronodist_files/figure-html/linelist-1.png)
+lists.](figures/chronodist-linelist-1.png)
 
 Figure 6.2: One person’s imputed dates in each of 10 imputed line lists.
 
@@ -578,7 +578,7 @@ p_delays_check
 
 ![Days between each pair of recorded dates in the line list (thick line)
 and in 50 replicated line lists (thin lines). Wrong dates give the
-tails.](chronodist_files/figure-html/delays-check-1.png)
+tails.](figures/chronodist-delays-check-1.png)
 
 Figure 7.1: Days between each pair of recorded dates in the line list
 (thick line) and in 50 replicated line lists (thin lines). Wrong dates
@@ -596,7 +596,7 @@ p_missing_check
 
 ![Share of each event's dates that are recorded, among people whose
 pathway includes it. Crosses show the line list and intervals the 50
-replicates.](chronodist_files/figure-html/missing-check-1.png)
+replicates.](figures/chronodist-missing-check-1.png)
 
 Figure 7.2: Share of each event’s dates that are recorded, among people
 whose pathway includes it. Crosses show the line list and intervals the

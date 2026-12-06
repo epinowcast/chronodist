@@ -308,5 +308,6 @@ Plots of the delays, probabilities and corrected dates
 - [Real-time delays: Ebola partway through the
   epidemic](https://samabbott.co.uk/chronodist/articles/real-time.md):
 
-  How well real-time estimates recover the retrospective delays, cutting
-  the West African Ebola line list at several dates
+  How well fits to the data available at each date recover the delays
+  from the final data, with and without the right truncation adjustment,
+  on the West African Ebola line list

@@ -158,8 +158,11 @@ Onset to report has a mean of 5 days and onset to hospitalisation a mean of 8.
 <code class="sourceCode R"><span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</details><details><summary>
+Click to expand for code to simulate the line lists
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"onset to report"</span> <span class="op">=</span> <span class="fl">5</span>, <span class="st">"onset to hosp"</span> <span class="op">=</span> <span class="fl">8</span>, <span class="st">"missing onset"</span> <span class="op">=</span> <span class="fl">0.7</span>,</span>
 <span>  error <span class="op">=</span> <span class="fl">0.05</span></span>
 <span><span class="op">)</span></span>
@@ -174,9 +177,7 @@ Onset to report has a mean of 5 days and onset to hospitalisation a mean of 8.
 <span>  growing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.1</span><span class="op">)</span>, flat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span>, declining <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.1</span>, <span class="op">-</span><span class="fl">0.1</span><span class="op">)</span>,</span>
 <span>  peaked <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="op">-</span><span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><details><summary>
-Click to expand for code to simulate the line lists
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">simulate_phase</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">r</span>, <span class="va">seed</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="va">seed</span><span class="op">)</span></span>
 <span>  <span class="co"># Split onsets between the two sides of the peak by their incidence.</span></span>
@@ -237,7 +238,7 @@ We fit <code>chronofix</code> with the same delay families and the same range of
 Each fit runs two chains in parallel.</p>
 <details><summary>
 Click to expand for code to summarise each fit
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Average error of imputed onsets in each draw, overall and by window, from</span></span>
 <span><span class="co"># a people by draws matrix of errors.</span></span>
 <span><span class="va">onset_error</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">err</span>, <span class="va">when</span><span class="op">)</span> <span class="op">{</span></span>
@@ -272,8 +273,14 @@ Click to expand for code to summarise each fit
 <span>    <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">.draw</span>, values_from <span class="op">=</span> <span class="va">error</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span></span>
 <span>  <span class="va">root</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
+<span>  <span class="va">peak_share</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="va">primary</span> <span class="op">==</span> <span class="st">"curve"</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">root</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_root_draws.html">chronodist_root_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">400</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="va">root_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_root_draws.html">chronodist_root_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">400</span><span class="op">)</span></span>
+<span>    <span class="co"># Share of root dates in the week around the peak, in each draw.</span></span>
+<span>    <span class="va">peak_share</span> <span class="op">&lt;-</span> <span class="va">root_draws</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">date</span> <span class="op">-</span> <span class="va">peak</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>share <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">prior</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">.draw</span><span class="op">)</span></span>
+<span>    <span class="va">root</span> <span class="op">&lt;-</span> <span class="va">root_draws</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
 <span>        lower <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">prior</span>, <span class="fl">0.05</span><span class="op">)</span>,</span>
 <span>        median <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">prior</span><span class="op">)</span>,</span>
@@ -290,6 +297,7 @@ Click to expand for code to summarise each fit
 <span>    estimates <span class="op">=</span> <span class="va">estimates</span>,</span>
 <span>    onset <span class="op">=</span> <span class="fu">onset_error</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">err</span>, <span class="op">-</span><span class="va">id</span><span class="op">)</span><span class="op">)</span>, <span class="va">sim</span><span class="op">$</span><span class="va">when</span><span class="op">[</span><span class="va">err</span><span class="op">$</span><span class="va">id</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>    curve <span class="op">=</span> <span class="va">root</span>,</span>
+<span>    peak_share <span class="op">=</span> <span class="va">peak_share</span>,</span>
 <span>    <span class="co"># Wall time of sampling, with the chains in parallel.</span></span>
 <span>    seconds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu">rstan</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/rstan/reference/stanfit-class.html" class="external-link">get_elapsed_time</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    rhat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">conv</span><span class="op">$</span><span class="va">rhat</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
@@ -297,7 +305,9 @@ Click to expand for code to summarise each fit
 <span>    divergent <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/bayesplot/reference/bayesplot-extractors.html" class="external-link">nuts_params</a></span><span class="op">(</span><span class="va">fit</span>, pars <span class="op">=</span> <span class="st">"divergent__"</span><span class="op">)</span><span class="op">$</span><span class="va">Value</span><span class="op">)</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+</details></details><details><summary>
+Click to expand for code to fit chronodist
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_chronodist</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">primary</span>, <span class="va">formula</span> <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
 <span>    <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span>
@@ -312,9 +322,9 @@ Click to expand for code to summarise each fit
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">summarise_fit</span><span class="op">(</span><span class="va">fit</span>, <span class="va">model_data</span>, <span class="va">sim</span>, <span class="va">primary</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details><details><summary>
+</details></details><details><summary>
 Click to expand for code to fit chronofix
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_chronofix</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">events</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"report"</span>, <span class="st">"hosp"</span><span class="op">)</span></span>
 <span>  <span class="va">cf_data</span> <span class="op">&lt;-</span> <span class="va">sim</span><span class="op">$</span><span class="va">observed</span> <span class="op">|&gt;</span></span>
@@ -369,24 +379,24 @@ Click to expand for code to fit chronofix
 <span>    ess <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">conv</span><span class="op">$</span><span class="va">ess_bulk</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, divergent <span class="op">=</span> <span class="fl">0</span></span>
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_uniform</span> <span class="op">&lt;-</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_chronodist</span>, primary <span class="op">=</span> <span class="st">"uniform"</span><span class="op">)</span></span></code></pre></div>
-</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_expgrowth</span> <span class="op">&lt;-</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_chronodist</span>, primary <span class="op">=</span> <span class="st">"expgrowth"</span><span class="op">)</span></span></code></pre></div>
 </details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_expgrowth</span> <span class="op">&lt;-</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_chronodist</span>, primary <span class="op">=</span> <span class="st">"expgrowth"</span><span class="op">)</span></span></code></pre></div>
+</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_curve</span> <span class="op">&lt;-</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_chronodist</span>, primary <span class="op">=</span> <span class="st">"curve"</span><span class="op">)</span></span></code></pre></div>
 </details><p>To let the curve change faster, give <code>lroot</code> its own formula with a larger <code>k</code>.
 We do this for the line list with a peak, where the growth rate turns from 10% to -10% a day.</p>
-<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">wiggly</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">lroot</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">root_day</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit_curve_k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  peaked <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">sims</span><span class="op">$</span><span class="va">peaked</span>, <span class="st">"curve"</span>, formula <span class="op">=</span> <span class="va">wiggly</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_cf</span> <span class="op">&lt;-</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_chronofix</span><span class="op">)</span></span></code></pre></div>
 </details><details><summary>
 Click to expand for code to combine the fits
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">models</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uniform"</span>, <span class="st">"expgrowth"</span>, <span class="st">"curve"</span>, <span class="st">"curve, k = 15"</span>, <span class="st">"chronofix"</span><span class="op">)</span></span>
 <span><span class="va">by_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="va">fit_uniform</span>, <span class="va">fit_expgrowth</span>, <span class="va">fit_curve</span>, <span class="va">fit_curve_k</span>, <span class="va">fit_cf</span></span>
@@ -410,7 +420,7 @@ Click to expand for code to combine the fits
 </h2>
 <details><summary>
 Click to expand for code to plot the estimates
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">est</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="st">"estimates"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>quantity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">quantity</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">truth</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">p_estimates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">est</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">value</span>, y <span class="op">=</span> <span class="va">phase</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -426,27 +436,27 @@ Click to expand for code to plot the estimates
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Posterior estimate"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_estimates</span></span></code></pre></div>
-</details><div class="float">
-<img src="figures/growth-rates-estimates-plot-1.png" alt="plot of chunk estimates-plot"><div class="figcaption">plot of chunk estimates-plot</div>
+</details><div class="figure">
+<span style="display:block;" id="fig:estimates-plot"></span>
+<img src="figures/growth-rates-estimates-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of each mean delay, the probability that an onset is missing and the error probability, by line list and fit. The dashed lines are the true values."><p class="caption">
+Figure 4.1: Posterior median and 66% and 95% credible intervals of each mean delay, the probability that an onset is missing and the error probability, by line list and fit. The dashed lines are the true values.
+</p>
 </div>
-<p>The dashed lines are the true values.
-<code>chronofix</code> does not estimate the missingness probability.
-All the models give similar delays, missingness and error probabilities.
-The mean onset to report delay is short in growth and long in decline for all of them, for example 4.3 and 6.2 days with the default curve, against a truth of 5.
+<p><code>chronofix</code> does not estimate the missingness probability.
+All the models give similar delays, missingness and error probabilities (Figure <a href="#fig:estimates-plot">4.1</a>).
+The mean onset to report delay is short in growth and long in decline for all of them, for example 4.3 (90% interval 4 to 4.7) and 6.2 (90% interval 5.8 to 6.7) days with the default curve, against a truth of 5.
 This comes from selecting people by report date, not from the root prior.</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="imputed-onsets">
 <span class="header-section-number">5</span> Imputed onsets<a class="anchor" aria-label="anchor" href="#imputed-onsets"></a>
 </h2>
-<p>The figure shows the average error of the imputed onsets in each posterior draw, in days.
-A negative error means the imputed onset is too early.
-The panels split people by when their first date was recorded.</p>
+<p>Figure <a href="#fig:onset-plot">5.1</a> compares the imputed onsets with the truth.</p>
 <details><summary>
 Click to expand for code to plot the imputed onsets
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">onset</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="st">"onset"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>window <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">window</span>, <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">window</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">p_onset</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">onset</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">error</span>, y <span class="op">=</span> <span class="va">phase</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -457,33 +467,35 @@ Click to expand for code to plot the imputed onsets
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Error of imputed onsets (days)"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_onset</span></span></code></pre></div>
-</details><div class="float">
-<img src="figures/growth-rates-onset-plot-1.png" alt="plot of chunk onset-plot"><div class="figcaption">plot of chunk onset-plot</div>
+</details><div class="figure">
+<span style="display:block;" id="fig:onset-plot"></span>
+<img src="figures/growth-rates-onset-plot-1.png" alt="Average error of the imputed onsets in each posterior draw, in days, by line list and fit. A negative error means the imputed onset is too early. Panels split people by when their first date was recorded."><p class="caption">
+Figure 5.1: Average error of the imputed onsets in each posterior draw, in days, by line list and fit. A negative error means the imputed onset is too early. Panels split people by when their first date was recorded.
+</p>
 </div>
-<p>Over everyone, the default curve puts imputed onsets -0.2 (-0.6 to 0.2) days from the truth in growth, -0.2 (-1 to 0.5) when flat and -0.3 (-0.9 to 0.3) in decline, with 90% intervals.
-With a flat prior <code>chronodist</code> gives -1.1 (-2 to -0.4), -0.2 (-1.1 to 0.6) and 0.6 (-0.2 to 1.5) days.
+<p>Over everyone, the default curve puts imputed onsets -0.2 (-0.6 to 0.2) days from the truth in growth, -0.3 (-0.9 to 0.4) when flat and -0.3 (-0.8 to 0.2) in decline, with 90% intervals.
+With a flat prior <code>chronodist</code> gives -1.2 (-2 to -0.5), -0.3 (-1.1 to 0.6) and 0.7 (-0.2 to 1.6) days.
 <code>chronofix</code> gives -0.7 (-1.5 to 0.1), 0.2 (-0.7 to 1) and 1.2 (0.4 to 2) days.
 Its imputed onsets are too early in growth and too late in decline, as a flat prior predicts.</p>
 <p>The bias is largest for people first recorded early in a growing line list.
-Their onsets are imputed 15.6 days too early with a flat prior, 15.4 with <code>chronofix</code>.
-The default curve is 0.4 days out.
+Their onsets are imputed 15.4 (3.7 to 29.9) days too early with a flat prior, 15.4 (2.8 to 29.8) with <code>chronofix</code>.
+The default curve is 0.4 (-2.2 to 3) days out.
 Only 2 people were first recorded in the last two weeks of the declining line list, so the numbers there are noisy.
-For them a flat prior imputes onsets 25.8 days too late and <code>chronofix</code> 26.3 days too late.
-The default curve gives -10.5 (-30 to 16.7) days, too early on average and very uncertain.
+For them a flat prior imputes onsets 25.9 (21 to 31) days too late and <code>chronofix</code> 26.3 (20.2 to 31.2) days too late.
+The default curve gives -9.6 (-27.5 to 20.5) days, too early on average and very uncertain.
 With so few onsets near the observation time, the curve there leans on its trend.
-With the peak, the default curve is -0.5 days out over everyone and -0.2 days out for people first recorded near the peak.</p>
+With the peak, the default curve is -0.5 (-1 to 0) days out over everyone and -0.2 (-0.7 to 0.4) days out for people first recorded near the peak.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="the-fitted-root-curve">
 <span class="header-section-number">6</span> The fitted root curve<a class="anchor" aria-label="anchor" href="#the-fitted-root-curve"></a>
 </h2>
-<p>The bars show the share of true onsets on each day.
-The lines show the fitted root curves, with 90% intervals.</p>
+<p>Figure <a href="#fig:curve-plot">6.1</a> compares the fitted root curves with the true onsets.</p>
 <details><summary>
 Click to expand for code to plot the root curves
-</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">root</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="st">"curve"</span><span class="op">)</span></span>
 <span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="va">date_min</span>, <span class="va">obs_time</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
 <span><span class="va">onsets</span> <span class="op">&lt;-</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, \<span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>date <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">onset</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -503,16 +515,19 @@ Click to expand for code to plot the root curves
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Share of onsets per day"</span>, fill <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_curve</span></span></code></pre></div>
-</details><div class="float">
-<img src="figures/growth-rates-curve-plot-1.png" alt="plot of chunk curve-plot"><div class="figcaption">plot of chunk curve-plot</div>
+</details><div class="figure">
+<span style="display:block;" id="fig:curve-plot"></span>
+<img src="figures/growth-rates-curve-plot-1.png" alt="Share of true onsets on each day (bars) and the fitted root curves with 90% credible intervals (lines), by line list."><p class="caption">
+Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves with 90% credible intervals (lines), by line list.
+</p>
 </div>
 <p>The default curve follows growth, decline and a flat epidemic.
 It smooths the peak.
-In the week around the peak it holds 24% of onsets, against 32% of the true onsets.
-With <code>k = 15</code> it holds 27%.
-Raising <code>k</code> moved the imputed onsets little here, -0.5 days against -0.5 over everyone.
+In the week around the peak it holds 24% (90% interval 23% to 26%) of onsets, against 32% of the true onsets.
+With <code>k = 15</code> it holds 27% (90% interval 25% to 30%).
+Raising <code>k</code> moved the imputed onsets little here, -0.5 (-1 to 0.1) days against -0.5 (-1 to 0) over everyone.
 For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
 </div>
 <div class="section level2" number="7">
@@ -520,10 +535,10 @@ For the limits of the root curve, see the <a href="model.html#root-limitations">
 <span class="header-section-number">7</span> Computation<a class="anchor" aria-label="anchor" href="#computation"></a>
 </h2>
 <p>Times are the wall time of sampling with two chains in parallel.
-On average a <code>chronodist</code> fit took 195 seconds with the default curve, 14 with a flat prior and 155 with growth.
-The curve with <code>k = 15</code> took 559 seconds.
-A <code>chronofix</code> fit took 16 minutes.
-Across all fits the largest R-hat of the main parameters (the <code>b_</code> coefficients in <code>chronodist</code>, the delay means and error probability in <code>chronofix</code>) was 1.008 and the smallest bulk effective sample size was 1150.
+On average a <code>chronodist</code> fit took 111 seconds with the default curve, 11 with a flat prior and 138 with growth.
+The curve with <code>k = 15</code> took 208 seconds.
+A <code>chronofix</code> fit took 18 minutes.
+Across all fits the largest R-hat of the main parameters (the <code>b_</code> coefficients in <code>chronodist</code>, the delay means and error probability in <code>chronofix</code>) was 1.006 and the smallest bulk effective sample size was 1150.
 The <code>chronodist</code> fits had 0 divergent transitions.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
