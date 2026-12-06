@@ -16,7 +16,8 @@
   nerr,
   err_end = .cd_win_start(tref, win, pars) + win - 1L,
   entry = 0L,
-  max_tries = 100L
+  max_tries = 100L,
+  copies = 1L
 )
 }
 \arguments{
@@ -54,10 +55,15 @@ that at least one date is recorded (see \code{\link[=.cd_cond_lnorm]{.cd_cond_ln
 
 \item{max_tries}{Maximum number of times a draw is redrawn so that it is
 in the line list. Draws still outside it are kept.}
+
+\item{copies}{Number of individuals with these recorded dates. Each is
+replicated independently for every draw.}
 }
 \value{
-A draw by event matrix of replicated recorded dates relative to
-the anchor, \code{NA} where unrecorded.
+A matrix of replicated recorded dates relative to the anchor,
+\code{NA} where unrecorded, with one row per copy and draw (draws vary
+fastest) and one column per event. Its \code{error} attribute is a logical
+matrix of the same shape, \code{TRUE} where the replicated date is wrong.
 }
 \description{
 Draws the true root date from its posterior, simulates the later true

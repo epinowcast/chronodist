@@ -10,6 +10,6 @@ Compared with `chronofix` it:
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted with `brms`, so every delay, the error probability and the missingness probability take a formula;
 - corrects for events that have not happened yet when `obs_time` is given, so it can be used during an outbreak;
 - supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support;
-- returns draws and plots in the style of `epidist` and `tidybayes`.
+- returns draws and plots in the style of `epidist` and `tidybayes`, including posterior predictive draws of the recorded dates.
 
 See the [model vignette](https://samabbott.co.uk/chronodist/articles/model.html) for how the two compare, including the limitations of both.

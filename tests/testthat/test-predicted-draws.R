@@ -13,7 +13,7 @@ ppc_draws <- function(data, dpars, strata = NULL) {
   return(.cd_predicted_draws(prep, data, idx, strata = strata))
 }
 
-test_that(".cd_predicted_draws() returns one row per individual, event and draw", {
+test_that(".cd_predicted_draws() gives a row per individual, event, draw", {
   data <- ppc_data()
   data$n <- c(1, 3, 2)
   withr::local_seed(11)
@@ -25,7 +25,7 @@ test_that(".cd_predicted_draws() returns one row per individual, event and draw"
   # Every row is expanded by its count, and each individual has every event
   # of their pathway in every draw.
   expect_identical(nrow(out), 6L * 10L * 4L)
-  expect_identical(length(unique(out$.individual)), 6L)
+  expect_length(unique(out$.individual), 6L)
   per_row <- tapply(out$.individual, out$.row, function(x) {
     return(length(unique(x)))
   })
@@ -57,7 +57,7 @@ test_that("replicated dates are not after the observation time", {
   out <- ppc_draws(data, dp)
   expect_lte(max(out$.prediction, na.rm = TRUE), as.Date("2025-01-10"))
   # Wrong dates fall in the window from date_min to the observation time.
-  wrong <- out$.prediction[out$error %in% TRUE]
+  wrong <- out$.prediction[!is.na(out$error) & out$error]
   expect_gte(min(wrong), attr(data, "date_min"))
   expect_gt(length(unique(wrong)), 5L)
 })
@@ -83,11 +83,12 @@ test_that("replicated errors match perror in expectation", {
   ndraws <- 3000
   dp <- toy_dpars(n = ndraws)
   dp$perror <- rep(0.2, ndraws)
-  dp$pmiss <- rep(1e-6, ndraws)
+  dp$pmiss <- rep(0.3, ndraws)
   withr::local_seed(15)
   out <- ppc_draws(data, dp)
-  expect_false(anyNA(out$.prediction))
-  expect_equal(mean(out$error), 0.2, tolerance = 0.02)
+  # Whether a recorded date is wrong does not depend on what else is
+  # recorded, so the share of wrong dates is perror.
+  expect_equal(mean(out$error, na.rm = TRUE), 0.2, tolerance = 0.02)
 })
 
 test_that("truncation leaves later events unrecorded", {
@@ -103,7 +104,8 @@ test_that("truncation leaves later events unrecorded", {
   out <- ppc_draws(data, dp)
   death <- out[out$.row == 3 & out$event == "death", ]
   expect_gt(mean(is.na(death$.prediction)), 0.2)
-  expect_lte(max(out$.prediction[out$.row == 3], na.rm = TRUE),
+  expect_lte(
+    max(out$.prediction[out$.row == 3], na.rm = TRUE),
     as.Date("2025-01-04")
   )
 })
@@ -129,7 +131,7 @@ test_that("chronodist_predicted_draws() expands the fitted rows", {
     epidist::epidist_transform_data_model(rbind(data, data), fam, form)
   )
   object <- list(data = agg, formula = form, family = fam)
-  ndraws <- 5
+  ndraws <- 5L
   local_mocked_bindings(
     .cd_prepare = function(fit, newdata, ndraws) {
       idx <- .cd_draw_index(seq_len(ndraws), nchains = 1, niterations = 5)
@@ -142,7 +144,7 @@ test_that("chronodist_predicted_draws() expands the fitted rows", {
   withr::local_seed(17)
   out <- chronodist_predicted_draws(object, ndraws = ndraws)
   # Six individuals in three patterns of two.
-  expect_identical(length(unique(out$.individual)), 6L)
+  expect_length(unique(out$.individual), 6L)
   expect_identical(nrow(out), 6L * ndraws * 4L)
   expect_setequal(
     unique(out$recorded[out$event == "onset"]),
