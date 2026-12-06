@@ -114,8 +114,7 @@ colSums(sim$error[events], na.rm = TRUE)
 # Prepare the data {#data}
 
 `as_epidist_chronodist_model()` converts the line list into an `epidist` model object.
-We give the pathway column, the date the line list was extracted and the maximum delay.
-The simulation truncates every delay at 25 days, which holds more than 99% of the longest delay, so we use the same `max_delay`.
+We give the pathway column and the date the line list was extracted.
 
 ::: {.alert .alert-primary}
 An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
@@ -133,9 +132,11 @@ Setting it lower makes the fit faster, but delays longer than `max_delay - 1` da
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
   pathway = "pathway",
-  obs_time = as.Date("2025-03-01"), max_delay = 25, id = "id"
+  obs_time = as.Date("2025-03-01"), id = "id"
 )
 ```
+
+Here the default `max_delay` is `r attr(data, "max_delay")` days.
 
 By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
 The [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root) explains the curve and how to make it more flexible.
