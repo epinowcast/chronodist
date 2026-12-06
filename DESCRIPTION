@@ -51,6 +51,7 @@ Suggests:
     knitr,
     loo,
     posterior,
+    purrr,
     RcppEigen,
     rmarkdown,
     rstan,

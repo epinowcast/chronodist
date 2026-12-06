@@ -46,6 +46,7 @@ articles:
   contents:
   - model
   - articles/chronofix
+  - articles/growth-rates
 - title: Case studies
   navbar: ~
   contents:
