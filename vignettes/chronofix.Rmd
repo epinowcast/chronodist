@@ -177,9 +177,12 @@ In `chronodist` a wrong date is uniform from `date_min` to the observation time.
 By default `date_min` is a tree's depth of `max_delay` before the earliest recorded date.
 A wrong date can fall on the true day, and true dates are not bounded by the range.
 
-Neither range is right for every line list, and both set how readily a date is called wrong.
-The `chronodist` range ends at the observation time, so no date falls after extraction.
-Its default start depends on `max_delay`, so a longer maximum delay widens it.
+The `chronodist` range follows from the line list rather than a fixed margin.
+It ends at the observation time, so no date falls after extraction.
+It starts far enough back that any root that could lead to a recorded date is in it.
+The start can be set with `date_min`, and the end row by row with `obs_time`.
+As in `chronofix`, the width of the range sets how readily a date is called wrong.
+The default start moves back as `max_delay` grows, so a longer maximum delay makes each wrong date a little less likely.
 
 ## Groups and covariates {#covariates}
 
