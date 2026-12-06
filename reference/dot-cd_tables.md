@@ -22,7 +22,7 @@ every CDF term is one, so without near rows no CDF tables are needed.
 - st:
 
   The tree structure from
-  [`.delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-delay_structure.md).
+  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
 
 - n_k:
 

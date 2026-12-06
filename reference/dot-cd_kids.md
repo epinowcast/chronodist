@@ -13,7 +13,7 @@ Children of the root of each pathway
 - st:
 
   The tree structure from
-  [`.delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-delay_structure.md).
+  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
 
 ## Value
 

@@ -44,9 +44,12 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_data_index.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_date_rows.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_default_newdata.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_delay_dpars.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_delay_draws.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_delay_families.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_delay_label.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_delay_priors.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_delay_truth.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_delay_vars.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_dist_fn.html</loc></url>
@@ -71,6 +74,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_kids.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_lookup.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_median_linelist.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_name_key.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_native.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_new_delay_draws.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_none_recorded.html</loc></url>
@@ -90,6 +94,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_prob_draws.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_prob_label.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_rbind_fill.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_rdelay.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_replicate.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_root_curve.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_root_lnorm.html</loc></url>
@@ -112,6 +117,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_functions.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_lpmf.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_lq.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_stan_sentinels.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_status.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_status_shapes.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_strata.html</loc></url>
@@ -124,10 +130,6 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_win_start.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_window_rows.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_with_strata.html</loc></url>
-<url><loc>https://samabbott.co.uk/chronodist/reference/dot-delay_dpars.html</loc></url>
-<url><loc>https://samabbott.co.uk/chronodist/reference/dot-delay_priors.html</loc></url>
-<url><loc>https://samabbott.co.uk/chronodist/reference/dot-delay_structure.html</loc></url>
-<url><loc>https://samabbott.co.uk/chronodist/reference/dot-rdelay.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/index.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.html</loc></url>

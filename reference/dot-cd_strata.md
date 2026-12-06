@@ -14,7 +14,8 @@ out.
 
 - data:
 
-  An `epidist_chronodist_model`.
+  An `epidist_chronodist_model` after
+  [`epidist::epidist_transform_data_model()`](https://epidist.epinowcast.org/reference/epidist_transform_data_model.html).
 
 ## Value
 

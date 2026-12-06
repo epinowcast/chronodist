@@ -20,7 +20,7 @@ pattern.
 - dates:
 
   Integer matrix of recorded dates, one row per row of data and one
-  column per event, `-100000` or `NA` where unrecorded.
+  column per event, `.cd_missing_date` or `NA` where unrecorded.
 
 - g:
 
@@ -33,7 +33,7 @@ pattern.
 - st:
 
   The tree structure from
-  [`.delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-delay_structure.md).
+  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
 
 - D:
 

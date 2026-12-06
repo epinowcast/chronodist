@@ -2,11 +2,7 @@
 
 The window runs from `date_min` to the observation time. Under a growth
 prior `tref` is the observation time, so the window starts `win - 1`
-days before it. Otherwise `tref` is the first day of the window. Where
-the window starts before any root the likelihood can reach, `tref` is
-set no later than that (see
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)),
-so rows with the same dates share it.
+days before it. Otherwise `tref` is the first day of the window.
 
 ## Usage
 
