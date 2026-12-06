@@ -524,3 +524,32 @@ The curve with `k = 15` took `r round(secs[["curve, k = 15"]])` seconds.
 A `chronofix` fit took `r round(secs[["chronofix"]] / 60)` minutes.
 Across all fits the largest R-hat of the main parameters (the `b_` coefficients in `chronodist`, the delay means and error probability in `chronofix`) was `r round(max(conv$rhat), 3)` and the smallest bulk effective sample size was `r round(min(conv$ess))`.
 The `chronodist` fits had `r sum(conv$divergent)` divergent transitions.
+
+```{r model-figure, include = FALSE}
+# Redraw the root curve bias figure in the model vignette from these fits.
+bias_models <- c(
+  uniform = "Flat", expgrowth = "Growth", curve = "Default curve",
+  chronofix = "chronofix"
+)
+p_bias <- onset |>
+  filter(phase == "peaked", model %in% names(bias_models)) |>
+  mutate(model = factor(bias_models[as.character(model)], bias_models)) |>
+  ggplot(aes(x = error, y = window, colour = model)) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50") +
+  stat_summary(
+    fun = mean,
+    fun.min = \(e) stats::quantile(e, 0.05),
+    fun.max = \(e) stats::quantile(e, 0.95),
+    position = position_dodge(width = 0.6)
+  ) +
+  labs(
+    x = "Error of imputed onsets (days)", y = "First recorded",
+    colour = NULL
+  ) +
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
+ggsave(
+  file.path("..", "figures", "chronodist-root-curve-bias.png"), p_bias,
+  width = 7, height = 3.5, dpi = 150
+)
+```

@@ -85,4 +85,5 @@ jobs:
           add-paths: |
             vignettes/articles/*.Rmd
             vignettes/articles/figures
+            vignettes/figures/chronodist-root-curve-bias.png
           token: ${{ secrets.GITHUB_TOKEN }}
