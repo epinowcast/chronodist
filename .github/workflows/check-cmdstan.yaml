@@ -70,7 +70,7 @@ jobs:
 
       - name: Check model syntax
         run: |
-          check <- function(delays, ...) {
+          check <- function(delays, family = brms::lognormal(), ...) {
             ll <- data.frame(
               onset = as.Date(c("2025-01-01", NA)),
               report = as.Date(c("2025-01-04", "2025-01-06")),
@@ -78,7 +78,7 @@ jobs:
             )
             d <- chronodist::as_epidist_chronodist_model(ll, delays, ...)
             stancode <- epidist::epidist(
-              data = d, family = delays$family[[1]], fn = brms::make_stancode
+              data = d, family = family, fn = brms::make_stancode
             )
             mod <- cmdstanr::cmdstan_model(
               stan_file = cmdstanr::write_stan_file(stancode), compile = FALSE
@@ -97,8 +97,10 @@ jobs:
           ))
           check(
             chronodist::chronodist_delays(
-              c("onset", "onset"), c("report", "hosp"),
-              family = c("gamma", "weibull")
+              c("onset", "onset"), c("report", "hosp")
+            ),
+            family = chronodist::chronodist_family(
+              epidist::Gamma(link = "log"), onsethosp = brms::weibull()
             ),
             primary = "expgrowth"
           )
