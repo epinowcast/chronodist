@@ -173,7 +173,7 @@ fit_cd <- function(data, formula) {
     formula = formula, family = Gamma(link = "log"), prior = prior,
     backend = "cmdstanr", chains = 2, cores = 2, warmup = 500,
     iter = 1000, seed = 101, refresh = 0,
-    show_messages = FALSE, show_exceptions = FALSE
+    silent = 2
   ))
 }
 ```
@@ -187,7 +187,7 @@ if (nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))) {
       formula = formula, family = Gamma(link = "log"), prior = prior,
       backend = "cmdstanr", chains = 1, cores = 1, warmup = 250,
       iter = 500, seed = 101, refresh = 0,
-      show_messages = FALSE, show_exceptions = FALSE
+      silent = 2
     ))
   }
 }
