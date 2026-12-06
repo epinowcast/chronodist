@@ -523,8 +523,8 @@ as_chronodist_delays <- function(delay_map) {
   x <- .cd_limits(x, st)
   return(vapply(seq_len(nrow(st$order)), function(g) {
     ord <- st$order[g, st$order[g, ] > 0]
-    # A root-only pathway keeps the span of one delay, as `depth` counts it
-    # as one, so its grid and window match those before per-delay limits.
+    # A root-only pathway spans one delay, as `depth` counts it as one, so
+    # its grid and window match those of `depth`.
     if (length(ord) == 1L) {
       return(max(x))
     }
