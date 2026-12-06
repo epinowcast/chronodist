@@ -208,8 +208,8 @@ Functions</h2></td></tr>
 <tr class="separator:ga22cb2d6c3dd43d6da3776a5c75f24c2f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Description</h2>
-<p>One individual's recorded event dates are explained by true dates on a tree of delays. A recorded date is correct with probability 1 - perror and otherwise uniform over the <code>nerr</code> days a date can take. A recorded event must have happened by the observation time and is recorded with probability 1 - pmiss, which may differ by event. An unrecorded event is missing or has not happened yet. An observation time of 1000000000 stands for none, so every event has happened.</p>
-<p>The true dates are summed out by passing messages from the leaves of the tree to its root. For trees of depth one or two in which every event below the root has at most one child, <a class="el" href="#ga5a303f779f7c76c23107937234830ce1">chronodist_closed_ll()</a> does this in closed form from tables built once per stratum. Other trees use a daily grid in <a class="el" href="#ga0169ec50e1a83c555decc55f67acb724">chronodist_ll()</a>. Dates are relative to the earliest recorded date and -100000 marks a missing one.</p>
+<p>One individual's recorded event dates are explained by true dates on a tree of delays. A recorded date is correct with probability 1 - perror and otherwise uniform over the <code>nerr</code> days a date can take. A recorded event must have happened by the observation time and is recorded with probability 1 - pmiss, which may differ by event. An unrecorded event is missing or has not happened yet. An observation time of chronodist_inf_time() stands for none, so every event has happened.</p>
+<p>The true dates are summed out by passing messages from the leaves of the tree to its root. For trees of depth one or two in which every event below the root has at most one child, <a class="el" href="#ga5a303f779f7c76c23107937234830ce1">chronodist_closed_ll()</a> does this in closed form from tables built once per stratum. Other trees use a daily grid in <a class="el" href="#ga0169ec50e1a83c555decc55f67acb724">chronodist_ll()</a>. Dates are relative to the earliest recorded date and chronodist_missing_date() marks a missing one.</p>
 <p>Sources:</p><ul>
 <li>The observation model (true dates on a tree of delays, a recorded date that is correct or uniformly wrong, missing dates) is that of chronofix by Ed Knock and Rebecca Nash (MIT licence, <a href="https://github.com/epic-ic/chronofix">https://github.com/epic-ic/chronofix</a>). chronofix samples the true dates and error indicators by MCMC. Here they are summed out instead, and right truncation by the observation time is new.</li>
 <li>Summing out the dates leaf to root is the sum-product algorithm on a tree (Pearl 1988, Probabilistic Reasoning in Intelligent Systems; Kschischang, Frey and Loeliger 2001, doi:10.1109/18.910572).</li>
@@ -728,9 +728,9 @@ Here is the caller graph for this function:</div>
 <p>The same likelihood as <a class="el" href="#ga0169ec50e1a83c555decc55f67acb724">chronodist_ll()</a> for trees of depth one or two in which every event below the root has at most one child. Each event's evidence is expanded into a pinned date and a free date before or after the observation time (<a class="el" href="#ga86b68a6cdfb4c2a6410d218f81d2945d">chronodist_cf_kinds()</a>), so the sum over every date below the root takes a few lookups in delay pmfs and CDFs and in those of pairs of delays in sequence, built once per stratum. A pinned root takes one more lookup per child. For a free root with at most two children, each pair of message terms sums over the root's date to one entry of a table built once per stratum (<a class="el" href="#ga9ec407e7308fca4ca037ea092b44583b">chronodist_free_table()</a>). With more children the root's date is summed day by day where the messages vary (<a class="el" href="#gacfea2a48bcbda2bce130dbd52fa9bebf">chronodist_free_window()</a>). The root falls anywhere in its window, up to <code>tcut</code>, as a wrong date lets it fall far from every record. Where the window starts less than <code>depth * D</code> days before the earliest recorded date, the root's date is summed day by day. Everything that depends only on the row's dates (which dates are recorded, the root's days and the terms of each message) is in row indices built once in R.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">dates</td><td>Recorded dates relative to the earliest, -100000 if missing. </td></tr>
+    <tr><td class="paramname">dates</td><td>Recorded dates relative to the earliest, chronodist_missing_date() if missing. </td></tr>
     <tr><td class="paramname">g</td><td>Pathway index. </td></tr>
-    <tr><td class="paramname">tobs</td><td>Observation time relative to the same anchor, 1000000000 for none. </td></tr>
+    <tr><td class="paramname">tobs</td><td>Observation time relative to the same anchor, chronodist_inf_time() for none. </td></tr>
     <tr><td class="paramname">tcut</td><td>Last day of the root's window summed here. A row far from its observation time sums its roots up to <code>depth * (D - 1)</code> days before it here, with no observation time, and the later roots in <code>tail</code>. </td></tr>
     <tr><td class="paramname">tref,win</td><td>Growth reference time and root window. </td></tr>
     <tr><td class="paramname">cfcol</td><td>Evidence coefficient column of each event by row, built in R. Above the number of events means a recorded date. </td></tr>
@@ -758,7 +758,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood, before normalising by the probability of entry. It is floored at 1e-300, so an impossible row gives about -690 rather than -inf. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01993">1993</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01994">1994</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2986,7 +2986,7 @@ Here is the caller graph for this function:</div>
 <p>Log-likelihood of one individual's recorded dates</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">dates</td><td>Recorded dates relative to the earliest, -100000 if missing. </td></tr>
+    <tr><td class="paramname">dates</td><td>Recorded dates relative to the earliest, chronodist_missing_date() if missing. </td></tr>
     <tr><td class="paramname">g</td><td>Pathway index. </td></tr>
     <tr><td class="paramname">tobs</td><td>Observation time relative to the same anchor. </td></tr>
     <tr><td class="paramname">tref,win</td><td>Growth reference time and root window. </td></tr>
@@ -3004,7 +3004,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00774">774</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00775">775</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3511,7 +3511,7 @@ Here is the caller graph for this function:</div>
 <p>Which events of a pathway have a recorded date</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">dates</td><td>Recorded dates, -100000 if missing. </td></tr>
+    <tr><td class="paramname">dates</td><td>Recorded dates, chronodist_missing_date() if missing. </td></tr>
     <tr><td class="paramname">active</td><td>Whether each event is in the individual's pathway. </td></tr>
   </table>
   </dd>
