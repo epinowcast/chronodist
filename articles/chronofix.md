@@ -193,9 +193,11 @@ Every delay parameter and the error, missingness and growth parameters
 take a `brms` formula, including random effects.
 
 Shared delays and formulas let groups borrow strength and let delays
-vary with covariates. They also mean more choices to make and check. The
-`chronofix` set-up is simpler to explain, and separate groups cannot
-bias one another.
+vary with covariates. The [Ebola covariates
+article](https://samabbott.co.uk/chronodist/articles/ebola-covariates.html)
+fits a delay that changes over time and by country. They also mean more
+choices to make and check. The `chronofix` set-up is simpler to explain,
+and separate groups cannot bias one another.
 
 ## 6 A chronofix-like model in chronodist
 

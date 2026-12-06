@@ -105,7 +105,9 @@ Each delay \\k\\ has a continuous distribution with density \\f_k\\. Its
 family can be any that both `epidist` and `primarycensored` ([Abbott,
 Brand, et al. 2026](#ref-primarycensored)) support. These are the
 lognormal, gamma, Weibull, exponential and generalised gamma. The
-`family` of `epidist()` is shared by every delay, and
+`family` of
+[`epidist()`](https://epidist.epinowcast.org/reference/epidist.html) is
+shared by every delay, and
 [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
 gives some delays a different family. Each of its parameters takes a
 `brms` formula.

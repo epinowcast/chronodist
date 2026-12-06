@@ -57,6 +57,7 @@
     <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola line list compared with chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays during the Ebola epidemic</a></li>
   </ul>
 </li>
@@ -262,6 +263,7 @@ Differences by place, time or age need separate groups, and groups share no info
 <p>In <code>chronodist</code> a delay is shared across the pathways it applies to.
 Every delay parameter and the error, missingness and growth parameters take a <code>brms</code> formula, including random effects.</p>
 <p>Shared delays and formulas let groups borrow strength and let delays vary with covariates.
+The <a href="https://samabbott.co.uk/chronodist/articles/ebola-covariates.html">Ebola covariates article</a> fits a delay that changes over time and by country.
 They also mean more choices to make and check.
 The <code>chronofix</code> set-up is simpler to explain, and separate groups cannot bias one another.</p>
 </div>

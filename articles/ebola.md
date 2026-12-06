@@ -15,8 +15,7 @@ Ebola line list analysed in
     approximation of `chronofix`.
 4.  Fit `chronofix` with the settings of chronofix-analysis, for its own
     estimates.
-5.  Compare delays, flagged dates, imputed onsets and speed, then fit
-    delays over time and by country.
+5.  Compare delays, flagged dates, imputed onsets and speed.
 
 ### 1.2 What you will learn
 
@@ -557,112 +556,12 @@ patterns grows more slowly. The gain has more than one source.
 usually gives more effective samples per step. We have not separated the
 two, but we expect most of the gain comes from summing out the dates.
 
-## 7 Delays over time and by country
+## 7 Going further
 
-Any delay parameter takes a `brms` formula. Here the log mean of onset
-to hospitalisation has a smooth over time and an effect for each
-country, as in the `epidist` [Ebola
-vignette](https://epidist.epinowcast.org/articles/ebola.html). Time is
-the two-month period of each case’s first recorded date. Each distinct
-value of a covariate adds a set of delay distributions to compute, so
-coarse periods keep the fit fast.
-
-Click to expand for code to add periods and set the priors
-
-Code
-
-``` r
-
-# Two-month periods keep the number of delay strata small.
-recorded <- first_recorded(cases)
-cov_cases <- cases |>
-  mutate(
-    period = as.numeric(recorded - min(recorded)) %/% 56,
-    country = factor(country)
-  )
-# Country effects are contrasts with Guinea, so centre them on no change.
-cov_prior <- c(prior, prior(normal(0, 0.5),
-  class = "b", dpar = "muhosp", coef = "countryLiberia"
-), prior(normal(0, 0.5),
-  class = "b", dpar = "muhosp", coef = "countrySierraLeone"
-))
-```
-
-Code
-
-``` r
-
-cov_formula <- bf(
-  mu ~ 0 + pathway, shape ~ 0 + pathway,
-  muhosp ~ 0 + outcome + country + s(period, k = 4), shapehosp ~ 0 + outcome,
-  muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
-  mudeath ~ 1, shapedeath ~ 1,
-  perror ~ 1
-)
-cov_data <- as_epidist_chronodist_model(
-  cov_cases, delays,
-  pathway = "pathway", obs_time = Inf, max_delay = 60, id = "row_id"
-)
-cov_fit <- epidist::epidist(
-  cov_data,
-  formula = cov_formula, family = Gamma(link = "log"), prior = cov_prior,
-  backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 1,
-  refresh = 0, silent = 2
-)
-```
-
-Click to expand for code to plot the delays over time
-
-Code
-
-``` r
-
-periods <- seq(0, max(cov_cases$period))
-countries <- levels(cov_cases$country)
-nd <- cov_data |>
-  filter(pathway == "hospitalised-alive") |>
-  slice(rep(1, length(periods) * length(countries))) |>
-  mutate(
-    period = rep(periods, length(countries)),
-    country = factor(rep(countries, each = length(periods)), countries)
-  )
-dd <- chronodist_delay_draws(cov_fit, newdata = nd, ndraws = 200) |>
-  filter(delay == "onset to hospitalisation") |>
-  mutate(date = min(recorded) + 56 * period)
-p_covariates <- ggplot(
-  dd, aes(x = date, y = mean, fill = country, colour = country)
-) +
-  stat_lineribbon(.width = 0.9, alpha = 0.3) +
-  labs(
-    x = "Start of two-month period of first recorded date",
-    y = "Mean onset to hospitalisation (days)", fill = NULL, colour = NULL
-  ) +
-  epidist::scale_colour_epidist() +
-  epidist::theme_epidist()
-```
-
-Code
-
-``` r
-
-p_covariates
-```
-
-![Mean onset to hospitalisation delay of hospitalised cases who
-survived, by country and two-month period, with 90% credible
-intervals.](figures/ebola-covariates-plot-1.png)
-
-Figure 7.1: Mean onset to hospitalisation delay of hospitalised cases
-who survived, by country and two-month period, with 90% credible
-intervals.
-
-Figure [7.1](#fig:covariates-plot) shows the mean delay for hospitalised
-cases who survived. The fit had a largest R-hat of 1.012 and 3 divergent
-transitions. The same `brms` formulas work in `chronodist` as in
-`epidist`.
-
-## 8 Going further
-
+- The [Ebola covariates
+  article](https://samabbott.co.uk/chronodist/articles/ebola-covariates.md)
+  for onset to hospitalisation over time and by country on this line
+  list.
 - The `epidist` [Ebola
   vignette](https://epidist.epinowcast.org/articles/ebola.html) for more
   on covariates such as sex and location, and delays that change over
@@ -684,7 +583,7 @@ transitions. The same `brms` formulas work in `chronodist` as in
   vignette](https://epidist.epinowcast.org/articles/approx-inference.html)
   for fitting questions and faster fits.
 
-## 9 Acknowledgements
+## 8 Acknowledgements
 
 The data are from Garske et al. (2017), the WHO Ebola Response Team and
 the ministries of health of Guinea, Liberia and Sierra Leone who
@@ -694,7 +593,7 @@ settings are those of
 licence) and [chronofix](https://github.com/epic-ic/chronofix) by Ed
 Knock and Rebecca Nash.
 
-## 10 References
+## 9 References
 
 - Garske T, et al. (2017). Heterogeneities in the case fatality ratio in
   the West African Ebola outbreak 2013-2016. *Philosophical Transactions

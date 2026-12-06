@@ -57,6 +57,7 @@
     <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola line list compared with chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays during the Ebola epidemic</a></li>
   </ul>
 </li>
@@ -256,7 +257,7 @@ Click to expand for code to summarise each fit
 <span></span>
 <span><span class="va">summarise_fit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">model_data</span>, <span class="va">sim</span>, <span class="va">primary</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">delay_means</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">delay</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">truth</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">delay</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">truth</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>quantity <span class="op">=</span> <span class="va">delay</span>, value <span class="op">=</span> <span class="va">mean</span><span class="op">)</span></span>
 <span>  <span class="va">probs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_prob_draws.html">chronodist_prob_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>`missing onset` <span class="op">=</span> <span class="va">pmissonset</span>, error <span class="op">=</span> <span class="va">perror</span><span class="op">)</span> <span class="op">|&gt;</span></span>

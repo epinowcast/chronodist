@@ -57,6 +57,7 @@
     <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola line list compared with chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays during the Ebola epidemic</a></li>
   </ul>
 </li>
@@ -194,7 +195,7 @@ Differences between pathways go in the <code>brms</code> formula of the delay’
 <p>Each delay <span class="math inline">\(k\)</span> has a continuous distribution with density <span class="math inline">\(f_k\)</span>.
 Its family can be any that both <code>epidist</code> and <code>primarycensored</code> <span class="citation">(<a href="#ref-primarycensored">Abbott, Brand, et al. 2026</a>)</span> support.
 These are the lognormal, gamma, Weibull, exponential and generalised gamma.
-The <code>family</code> of <code>epidist()</code> is shared by every delay, and <code><a href="../reference/chronodist_family.html">chronodist_family()</a></code> gives some delays a different family.
+The <code>family</code> of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist()</a></code> is shared by every delay, and <code><a href="../reference/chronodist_family.html">chronodist_family()</a></code> gives some delays a different family.
 Each of its parameters takes a <code>brms</code> formula.</p>
 <p>Dates are recorded to the day, so the model uses a daily version of each delay.
 Let <span class="math inline">\(p_k(d)\)</span> be the probability that the child event falls <span class="math inline">\(d\)</span> days after the day of its parent:

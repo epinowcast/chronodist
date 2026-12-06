@@ -35,6 +35,12 @@
   Delay estimates, flagged date errors and speed on the West African
   Ebola line list
 
+- [Ebola: delays over time and by
+  country](https://samabbott.co.uk/chronodist/articles/ebola-covariates.md):
+
+  A delay that changes with calendar time and differs between countries,
+  fitted with brms formulas on the West African Ebola line list
+
 - [Real-time delays: Ebola partway through the
   epidemic](https://samabbott.co.uk/chronodist/articles/real-time.md):
 
