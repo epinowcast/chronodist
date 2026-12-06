@@ -129,11 +129,13 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
     list(
       stratum = data$cd_stratum, w = data$n,
       active = rows(st$active), parent = rows(st$parent),
-      pdelay = rows(st$pdelay), order = rows(st$order), depth = st$depth
+      pdelay = rows(st$pdelay), order = rows(st$order), depth = st$depth,
+      reach = .cd_path_limit(st, attr(data, "max_delay") - 1L)
     ),
     strata,
     list(
-      D = attr(data, "max_delay"), NF = nf(st),
+      D = max(attr(data, "max_delay")),
+      Dk = as.array(unname(attr(data, "max_delay"))), NF = nf(st),
       entry = .cd_entry_index(attr(data, "entry"), st),
       pairs = rows(pp$pairs), pair = rows(pp$index), closed = pp$closed,
       lags = rows(tabs$lags), tails = rows(tabs$tails),

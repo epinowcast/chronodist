@@ -62,7 +62,7 @@ test_that("the Stan likelihood matches the R likelihood", {
         pars$perror, rep(pars$pmiss, 4), 0, 0L, numeric(1),
         rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
         rows(toy$st$order),
-        toy$st$depth, D, 0L
+        toy$st$depth, toy$st$depth * (D - 1L), D, 0L
       )
       expect_equal(ll_stan, up$loglik + up$lnorm,
         tolerance = 1e-10,
@@ -266,7 +266,8 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
             if (growth) pars$pgrowth else 0,
             as.integer(growth), numeric(1),
             rows(st$active), rows(st$parent), rows(st$pdelay),
-            rows(st$order), st$depth, D, 0L
+            rows(st$order), st$depth,
+            st$depth * (D - 1L), D, 0L
           )
           expect_equal(ll_stan, up$loglik + up$lnorm,
             tolerance = 1e-10,
@@ -309,7 +310,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
       pars$perror, pars$pmiss[1, ], 0, 0L, numeric(1),
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order),
-      toy$st$depth, D, 0L
+      toy$st$depth, toy$st$depth * (D - 1L), D, 0L
     )
     expect_equal(ll_stan, up$loglik + up$lnorm,
       tolerance = 1e-10, label = case
@@ -338,7 +339,8 @@ test_that("the Stan likelihood matches R with an entry event", {
     for (entry in match(c("hosp", "report", "death"), toy$st$events)) {
       lnorm <- fns$chronodist_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
-        toy$st$pdelay[1, ], toy$st$order[1, ], entry, toy$st$depth[1], win,
+        toy$st$pdelay[1, ], toy$st$order[1, ], entry,
+        toy$st$depth[1] * (D - 1L), win,
         pg, as.integer(growth), numeric(1), rep(pars$pmiss, 4), D
       )
       for (case in names(toy_cases())) {
@@ -358,7 +360,7 @@ test_that("the Stan likelihood matches R with an entry event", {
           numeric(1), rows(toy$st$active), rows(toy$st$parent),
           rows(toy$st$pdelay),
           rows(toy$st$order),
-          toy$st$depth, D, entry
+          toy$st$depth, toy$st$depth * (D - 1L), D, entry
         )
         expect_equal(ll_stan - lnorm, up$loglik,
           tolerance = 1e-10,
@@ -565,7 +567,8 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
           cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1,
           rep(0.2, length(st$events)), 0, 0L, numeric(1),
           rows(st$active), rows(st$parent), rows(st$pdelay),
-          rows(st$order), st$depth, D, 0L
+          rows(st$order), st$depth,
+          st$depth * (D - 1L), D, 0L
         ))
       }, numeric(1))
       expect_true(all(is.finite(ll_stan)), label = paste(toString(p), rt))
@@ -1113,12 +1116,13 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   if (rix$late > 0L && tobs > tcut) {
     tails <- fns$chronodist_late_tail(
       pmf, st$parent[g, ], st$pdelay[g, ], st$order[g, ], st$active[g, ],
-      ix[[1]], 1L, cf, entry, st$depth[g], win, rho, prior, lq, D
+      ix[[1]], 1L, cf, entry, st$depth[g] * (D - 1L), win, rho, prior, lq, D
     )
     # The lpmf builds the same tail from the unpinned terms.
     r <- st$order[g, 1]
     closed <- fns$chronodist_late_tail_closed(
-      kfree, cf[2, ix[[1]][[1]][r]], st$depth[g], win, rho, prior, lq, D
+      kfree, cf[2, ix[[1]][[1]][r]], st$depth[g] * (D - 1L), win, rho, prior,
+      lq, D
     )
     expect_equal(closed, tails, tolerance = 1e-12)
     late_tail <- tails[tobs - tcut]
@@ -1130,7 +1134,8 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
     prior, lnorm, lq, as.array(wq),
     c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
-    rows(kids$kids), rows(kids$below), rows(pp$index), rows(st$pdelay),
+    st$depth * (D - 1L), rows(kids$kids), rows(kids$below), rows(pp$index),
+    rows(st$pdelay),
     rows(tb$lagid), rows(tb$tailid), late_tail, kfree, D
   ))
 }
@@ -1492,7 +1497,7 @@ test_that("the Stan normaliser matches R", {
       }
       lnorm <- fns$chronodist_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), st$parent[1, ],
-        st$pdelay[1, ], st$order[1, ], entry, st$depth[1], win,
+        st$pdelay[1, ], st$order[1, ], entry, st$depth[1] * (D - 1L), win,
         if (growth) pars$pgrowth[1] else 0, as.integer(growth), numeric(1),
         pm, D
       )
@@ -1650,7 +1655,8 @@ test_that("the Stan likelihood matches R with a root curve", {
         lnorm <- if (rt) {
           fns$chronodist_cond_lnorm(
             lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
-            toy$st$pdelay[1, ], toy$st$order[1, ], entry, toy$st$depth[1],
+            toy$st$pdelay[1, ], toy$st$order[1, ], entry,
+            toy$st$depth[1] * (D - 1L),
             win, 0, 2L, as.vector(lq), pm, D
           )
         } else {
@@ -1665,7 +1671,7 @@ test_that("the Stan likelihood matches R with a root curve", {
           pars$perror, pm, 0, 2L, as.vector(lq),
           rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
           rows(toy$st$order),
-          toy$st$depth, D, entry
+          toy$st$depth, toy$st$depth * (D - 1L), D, entry
         )
         expect_equal(ll_stan - lnorm, up$loglik,
           tolerance = 1e-10,
@@ -1699,7 +1705,8 @@ test_that("the Stan likelihoods give no weight before date_min", {
         sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
         pars$perror, rep(pars$pmiss, 4), if (growth) pars$pgrowth else 0,
         as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
-        rows(st$pdelay), rows(st$order), st$depth, D, 0L
+        rows(st$pdelay), rows(st$order), st$depth,
+        st$depth * (D - 1L), D, 0L
       )
       cf <- stan_closed(fns, dates, 1L, tobs, tref, win, pars, st, D)
       label <- paste(growth, toString(y))
