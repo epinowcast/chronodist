@@ -199,7 +199,6 @@ These are retrospective line lists, and the fits are not set up for real-time us
 This section defines functions to fit and summarise each model in Table \@ref(tab:fits), then fits them.
 We fit `chronodist` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
 We fit `chronofix` with the same delay families and the same range of dates.
-We set `max_delay = 30` to match the cap on each delay in the simulation, far above the true means of 5 and 8 days.
 Each fit runs two chains in parallel.
 
 <details><summary>Click to expand for code to summarise each fit</summary>
@@ -278,8 +277,8 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
                            dmin = date_min) {
   model_data <- as_epidist_chronodist_model(
     sim$observed, delays,
-    obs_time = obs_time, date_min = dmin, max_delay = 30,
-    pmiss_by_event = TRUE, primary = primary, id = "id"
+    obs_time = obs_time, date_min = dmin, pmiss_by_event = TRUE,
+    primary = primary, id = "id"
   )
   fit <- epidist(
     model_data,
@@ -292,6 +291,25 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
 ```
 
 </details>
+
+```{r default-limits, include = FALSE}
+# The default max_delay of each delay in each line list.
+limits <- sims |>
+  map(\(s) {
+    model_data <- as_epidist_chronodist_model(
+      s$observed, delays,
+      obs_time = obs_time, id = "id"
+    )
+    return(attr(model_data, "max_delay"))
+  }) |>
+  bind_rows()
+limit_range <- function(d) {
+  return(paste(range(limits[[d]]), collapse = " to "))
+}
+```
+
+The `chronodist` fits use the default `max_delay` of each delay, set from the recorded delays.
+Across the line lists it is `r limit_range("report")` days for onset to report and `r limit_range("hosp")` days for onset to hospitalisation.
 
 <details><summary>Click to expand for code to fit chronofix</summary>
 
@@ -607,13 +625,14 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 This section refits one line list with the default range of wrong dates.
 
 ```{r date-min-default, include = FALSE}
-recorded <- sims$growing$observed[c("onset", "report", "hosp")]
-dmin_default <- min(do.call(c, map(recorded, min, na.rm = TRUE))) - 30
+dmin_default <- sims$growing$observed |>
+  as_epidist_chronodist_model(delays, obs_time = obs_time, id = "id") |>
+  attr("date_min")
 ```
 
 `date_min` is the first day a wrong date can fall on and the first day of the root window (see the [model vignette](model.html#errors)).
 The fits above start it 30 days before the first onset day, on `r format(date_min)`.
-The default is the earliest recorded date less the depth of the tree times `max_delay`, here `r format(dmin_default)`.
+The default is set from the `max_delay` of each delay (see [`as_epidist_chronodist_model()`](../reference/as_epidist_chronodist_model.html)), here `r format(dmin_default)`.
 We refit the growing line list with the default curve and the default `date_min`.
 
 ```{r fit-date-min, cache = TRUE, results = "hide"}
