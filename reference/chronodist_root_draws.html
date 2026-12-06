@@ -123,17 +123,17 @@ Each draw's <code>prior</code> sums to one over the root window.</p>
 <span class="r-in"><span>  formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, refresh <span class="op">=</span> <span class="fl">0</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Aggregated 98 individuals to 94 unique patterns.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Aggregated 98 individuals to 97 unique patterns.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Compiling Stan program...</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Start sampling</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_root_draws</span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .chain .iteration .draw       date        prior</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1        170   170 2024-12-02 2.054824e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      1        198   198 2024-12-02 3.167434e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      1        220   220 2024-12-02 6.989870e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      1        290   290 2024-12-02 2.511990e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      1        415   415 2024-12-02 1.863273e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      1        491   491 2024-12-02 6.849015e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1        170   170 2024-12-02 0.0005293710</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      1        355   355 2024-12-02 0.0002335310</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      1        786   786 2024-12-02 0.0001251907</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      1        866   866 2024-12-02 0.0004071313</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      1        925   925 2024-12-02 0.0010490844</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      1        971   971 2024-12-02 0.0002995648</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

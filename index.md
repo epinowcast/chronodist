@@ -30,7 +30,9 @@ smooth latent incidence curve, rather than the flat prior of
 ‘chronofix’, which reduces bias in the imputed dates and the delays when
 cases are growing or falling. Right truncation at the observation time
 is accounted for across every delay, and the censored delay
-distributions come from ‘primarycensored’, following Park et al. (2024)
+distributions come from ‘primarycensored’ (Abbott et al. 2026)
+[doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
+building on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
 and Charniga et al. (2024)
 [doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520).

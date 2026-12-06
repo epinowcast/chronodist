@@ -87,14 +87,14 @@ fit <- epidist::epidist(
 #> Start sampling
 head(chronodist_predicted_draws(fit, ndraws = 20))
 #>   .row .individual pathway event .chain .iteration .draw   recorded .prediction
-#> 1    1           1     all onset      1         64    64 2025-01-10  2025-01-10
+#> 1    1           1     all onset      1         64    64 2025-01-10        <NA>
 #> 2    1           1     all onset      1        155   155 2025-01-10        <NA>
 #> 3    1           1     all onset      1        219   219 2025-01-10  2025-01-10
 #> 4    1           1     all onset      1        299   299 2025-01-10  2025-01-10
 #> 5    1           1     all onset      1        357   357 2025-01-10  2025-01-10
 #> 6    1           1     all onset      1        431   431 2025-01-10        <NA>
 #>   error
-#> 1 FALSE
+#> 1    NA
 #> 2    NA
 #> 3 FALSE
 #> 4 FALSE
