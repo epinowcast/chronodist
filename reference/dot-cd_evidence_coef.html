@@ -69,7 +69,7 @@ observation time.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_evidence_coef</span><span class="op">(</span><span class="va">dates</span>, <span class="va">obs</span>, <span class="va">pars</span>, <span class="va">nerr</span>, <span class="va">tlim</span>, <span class="va">entry</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_evidence_coef</span><span class="op">(</span><span class="va">dates</span>, <span class="va">obs</span>, <span class="va">pars</span>, <span class="va">win</span>, <span class="va">tlim</span>, <span class="va">entry</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -92,10 +92,6 @@ for per-event missingness), <code>pgrowth</code>
 (<code>NULL</code> without a growth prior) and <code>lroot</code> (<code>NULL</code> without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).</p></dd>
-
-
-<dt id="arg-nerr">nerr<a class="anchor" aria-label="anchor" href="#arg-nerr"></a></dt>
-<dd><p>Number of days an erroneous date can take.</p></dd>
 
 
 <dt id="arg-tlim">tlim<a class="anchor" aria-label="anchor" href="#arg-tlim"></a></dt>

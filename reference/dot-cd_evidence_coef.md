@@ -7,7 +7,7 @@ observation time.
 ## Usage
 
 ``` r
-.cd_evidence_coef(dates, obs, pars, nerr, tlim, entry)
+.cd_evidence_coef(dates, obs, pars, win, tlim, entry)
 ```
 
 ## Arguments
@@ -28,10 +28,6 @@ observation time.
   per-event missingness), `pgrowth` (`NULL` without a growth prior) and
   `lroot` (`NULL` without a root curve; otherwise a draw by day matrix
   of the log root prior over the root window, normalised over it).
-
-- nerr:
-
-  Number of days an erroneous date can take.
 
 - tlim:
 

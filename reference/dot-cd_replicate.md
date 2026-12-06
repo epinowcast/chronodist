@@ -4,7 +4,7 @@ Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability `1 - pmiss`. A recorded date is
 wrong with probability `perror`, in which case it is uniform over the
-`nerr` days ending at `err_end`. Draws with no recorded date, or whose
+`win` days ending at `err_end`. Draws with no recorded date, or whose
 entry event is after the observation time, are redrawn, up to
 `max_tries` times, so that every replicate is in the line list.
 
@@ -20,8 +20,7 @@ entry event is after the observation time, are redrawn, up to
   pars,
   st,
   D,
-  nerr,
-  err_end = .cd_win_start(tref, win, pars) + win - 1L,
+  err_end = tref + win - 1L,
   entry = 0L,
   max_tries = 100L,
   copies = 1L
@@ -41,12 +40,10 @@ entry event is after the observation time, are redrawn, up to
 
 - tobs, tref, win:
 
-  Observation time, reference time of the root prior and number of days
-  in the root window, as in the prepared data. `tobs` is `Inf`, or at
-  least `.cd_inf_time`, for no truncation. `tref` is the observation
-  time under a growth prior and the first day of the window otherwise
-  (see
-  [`.cd_win_start()`](https://samabbott.co.uk/chronodist/reference/dot-cd_win_start.md)).
+  Observation time, first day of the root window and number of days in
+  it, as in the prepared data. `tobs` is `Inf`, or at least
+  `.cd_inf_time`, for no truncation. A wrong date is uniform over the
+  `win` days of the window.
 
 - pars:
 
@@ -64,10 +61,6 @@ entry event is after the observation time, are redrawn, up to
 - D:
 
   Maximum delay.
-
-- nerr:
-
-  Number of days an erroneous date can take.
 
 - err_end:
 

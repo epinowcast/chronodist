@@ -1,6 +1,8 @@
 # Weight of the root prior on given days
 
-Weight of the root prior on given days
+The root prior is flat over the root window, grows at rate `pgrowth`
+towards its last day, or follows the root curve `lroot`, the log prior
+of each day of the window. It is zero outside the window.
 
 ## Usage
 
@@ -12,7 +14,7 @@ Weight of the root prior on given days
 
 - t:
 
-  Root dates.
+  Days relative to the anchor.
 
 - pars:
 
@@ -24,4 +26,4 @@ Weight of the root prior on given days
 
 ## Value
 
-A draw by date matrix.
+A draw by day matrix of prior probabilities.

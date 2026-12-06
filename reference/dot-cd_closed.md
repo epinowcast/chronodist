@@ -17,7 +17,7 @@ accepts.
 ## Usage
 
 ``` r
-.cd_closed(dates, g, tobs, tref, win, pars, st, D, nerr, entry = 0L)
+.cd_closed(dates, g, tobs, tref, win, pars, st, D, entry = 0L)
 ```
 
 ## Arguments
@@ -33,12 +33,10 @@ accepts.
 
 - tobs, tref, win:
 
-  Observation time, reference time of the root prior and number of days
-  in the root window, as in the prepared data. `tobs` is `Inf`, or at
-  least `.cd_inf_time`, for no truncation. `tref` is the observation
-  time under a growth prior and the first day of the window otherwise
-  (see
-  [`.cd_win_start()`](https://samabbott.co.uk/chronodist/reference/dot-cd_win_start.md)).
+  Observation time, first day of the root window and number of days in
+  it, as in the prepared data. `tobs` is `Inf`, or at least
+  `.cd_inf_time`, for no truncation. A wrong date is uniform over the
+  `win` days of the window.
 
 - pars:
 
@@ -56,10 +54,6 @@ accepts.
 - D:
 
   Maximum delay.
-
-- nerr:
-
-  Number of days an erroneous date can take.
 
 - entry:
 

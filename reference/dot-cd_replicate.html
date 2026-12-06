@@ -9,13 +9,13 @@
 dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss. A recorded date is
 wrong with probability perror, in which case it is uniform over the
-nerr days ending at err_end. Draws with no recorded date, or whose
+win days ending at err_end. Draws with no recorded date, or whose
 entry event is after the observation time, are redrawn, up to
 max_tries times, so that every replicate is in the line list."><meta property="og:description" content="Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss. A recorded date is
 wrong with probability perror, in which case it is uniform over the
-nerr days ending at err_end. Draws with no recorded date, or whose
+win days ending at err_end. Draws with no recorded date, or whose
 entry event is after the observation time, are redrawn, up to
 max_tries times, so that every replicate is in the line list."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -74,7 +74,7 @@ max_tries times, so that every replicate is in the line list."><meta property="o
 dates forward from the delays and records each event that has happened
 by the observation time with probability <code>1 - pmiss</code>. A recorded date is
 wrong with probability <code>perror</code>, in which case it is uniform over the
-<code>nerr</code> days ending at <code>err_end</code>. Draws with no recorded date, or whose
+<code>win</code> days ending at <code>err_end</code>. Draws with no recorded date, or whose
 entry event is after the observation time, are redrawn, up to
 <code>max_tries</code> times, so that every replicate is in the line list.</p>
     </div>
@@ -90,8 +90,7 @@ entry event is after the observation time, are redrawn, up to
 <span>  <span class="va">pars</span>,</span>
 <span>  <span class="va">st</span>,</span>
 <span>  <span class="va">D</span>,</span>
-<span>  <span class="va">nerr</span>,</span>
-<span>  err_end <span class="op">=</span> <span class="fu"><a href="dot-cd_win_start.html">.cd_win_start</a></span><span class="op">(</span><span class="va">tref</span>, <span class="va">win</span>, <span class="va">pars</span><span class="op">)</span> <span class="op">+</span> <span class="va">win</span> <span class="op">-</span> <span class="fl">1L</span>,</span>
+<span>  err_end <span class="op">=</span> <span class="va">tref</span> <span class="op">+</span> <span class="va">win</span> <span class="op">-</span> <span class="fl">1L</span>,</span>
 <span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  max_tries <span class="op">=</span> <span class="fl">100L</span>,</span>
 <span>  copies <span class="op">=</span> <span class="fl">1L</span></span>
@@ -112,11 +111,10 @@ entry event is after the observation time, are redrawn, up to
 
 
 <dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
-<dd><p>Observation time, reference time of the root prior
-and number of days in the root window, as in the prepared data. <code>tobs</code>
-is <code>Inf</code>, or at least <code>.cd_inf_time</code>, for no truncation. <code>tref</code>
-is the observation time under a growth prior and the first day of the
-window otherwise (see <code><a href="dot-cd_win_start.html">.cd_win_start()</a></code>).</p></dd>
+<dd><p>Observation time, first day of the root window and
+number of days in it, as in the prepared data. <code>tobs</code> is <code>Inf</code>, or at
+least <code>.cd_inf_time</code>, for no truncation. A wrong date is uniform over
+the <code>win</code> days of the window.</p></dd>
 
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
@@ -134,10 +132,6 @@ root window, normalised over it).</p></dd>
 
 <dt id="arg-d">D<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
 <dd><p>Maximum delay.</p></dd>
-
-
-<dt id="arg-nerr">nerr<a class="anchor" aria-label="anchor" href="#arg-nerr"></a></dt>
-<dd><p>Number of days an erroneous date can take.</p></dd>
 
 
 <dt id="arg-err-end">err_end<a class="anchor" aria-label="anchor" href="#arg-err-end"></a></dt>

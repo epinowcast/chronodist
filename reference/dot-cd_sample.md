@@ -6,7 +6,7 @@ Forward filtering, backward sampling from the beliefs of
 ## Usage
 
 ``` r
-.cd_sample(dates, g, pars, st, D, nerr, up)
+.cd_sample(dates, g, pars, st, D, win, up)
 ```
 
 ## Arguments
@@ -36,10 +36,6 @@ Forward filtering, backward sampling from the beliefs of
 - D:
 
   Maximum delay.
-
-- nerr:
-
-  Number of days an erroneous date can take.
 
 - up:
 

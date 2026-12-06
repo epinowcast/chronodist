@@ -6,7 +6,7 @@ with `.cd_missing_date` where unrecorded.
 ## Usage
 
 ``` r
-.cd_model_columns(data, date_mat, g, win, primary, smooth)
+.cd_model_columns(data, date_mat, g, win, smooth)
 ```
 
 ## Arguments
@@ -28,10 +28,6 @@ with `.cd_missing_date` where unrecorded.
 
   The root window from
   [`.cd_root_window()`](https://samabbott.co.uk/chronodist/reference/dot-cd_root_window.md).
-
-- primary:
-
-  The resolved `primary`.
 
 - smooth:
 
