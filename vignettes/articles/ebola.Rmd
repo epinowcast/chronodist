@@ -467,6 +467,10 @@ Across these sizes the default `chronodist` gave 1 to 7 times the ESS per second
 The two `chronodist` fits to 500 cases had a largest R-hat of 1.011 and 0 divergent transitions.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates, and the number of patterns grows more slowly.
+The gain has more than one source.
+`chronofix` uses Gibbs and Metropolis-Hastings updates written in R.
+`chronodist` uses the No-U-Turn sampler in compiled Stan code, which usually gives more effective samples per step.
+We have not separated the two, but we expect most of the gain comes from summing out the dates.
 
 # Delays over time and by country
 
