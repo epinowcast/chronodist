@@ -68,10 +68,13 @@ stan_index <- function(ix) {
 }
 
 # The closed-form row and pathway indices the lpmf takes, as Stan data.
+# Rows built by hand need not have a root window that ends at their
+# observation time, which looking up the late roots assumes, so they sum
+# every root.
 idx_args <- function(dates, g, tobs, st, D, n_k) {
   kids <- .cd_kids(st)
   return(c(
-    stan_index(.cd_row_index(dates, g, tobs, st, D, n_k)),
+    stan_index(.cd_row_index(dates, g, tobs, st, D, n_k, split = FALSE)),
     list(rows(kids$kids), rows(kids$below))
   ))
 }
@@ -101,7 +104,7 @@ data_idx_args <- function(data, near_only = FALSE) {
       dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
       nrow(attr(data, "delays")),
       far = ifelse(.cd_is_inf(data$cd_tobs), ix$far, 0L),
-      split = rep(FALSE, nrow(data))
+      split = FALSE
     )
   }
   return(c(
@@ -1065,8 +1068,6 @@ test_that("far rows take a fast path with the same lpmf", {
   p <- strata_pars()
   s <- p$stratum
   first <- d(0)
-  # A window starting on the earliest record is summed day by day, so its
-  # near rows look their late roots up.
   for (primary in c("uniform", "expgrowth", "late start")) {
     cd_data <- as_epidist_chronodist_model(
       ll, ebola_delays(),
@@ -1077,12 +1078,7 @@ test_that("far rows take a fast path with the same lpmf", {
     )
     ix <- .cd_data_index(cd_data)
     expect_identical(ix$far > 0L, c(TRUE, FALSE, TRUE, TRUE, FALSE))
-    expect_identical(
-      ix$late > 0L, c(
-        TRUE, primary == "late start", FALSE, TRUE,
-        primary == "late start"
-      )
-    )
+    expect_identical(ix$late > 0L, !.cd_is_inf(cd_data$cd_tobs))
     growth <- primary == "expgrowth"
     fns <- if (growth) ebola_growth_fns() else ebola_fns()
     pgrowth <- if (growth) c(0.05, -0.1, 0.02)[s]

@@ -366,9 +366,11 @@
 #' @param pairs Output of [.cd_pairs()].
 #' @param far Output of [.cd_row_far()]. Rows far from their observation
 #'   time are indexed as if it were infinite.
-#' @param split Whether each row near its observation time sums its roots
-#'   up to its latest recorded date and looks the later roots up (see
-#'   [.cd_row_split()]).
+#' @param split Whether rows near their observation time sum their roots
+#'   up to their latest recorded date and look the later roots up. `FALSE`
+#'   sums every root of a near row, which the tests use as the reference.
+#'   The lookup assumes each row's root window ends at its observation
+#'   time, as [as_epidist_chronodist_model()] builds it.
 #' @return A list of integer arrays, each with one row per row of data:
 #'   - `cfcol`, by event: the column of the event's evidence coefficients in
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
@@ -381,14 +383,18 @@
 #'     of each term of the child's message to the root. Basis functions are
 #'     numbered as in [.cd_tables()];
 #'   - `far`: as `far`;
-#'   - `late`: the pathway and recorded pattern of each row that looks up
-#'     the likelihood of its roots after its latest recorded date, or after
-#'     `depth * (D - 1)` days before its observation time if far, and `0`
-#'     for every other row.
+#'   - `late`: the pathway and recorded pattern of each row with a finite
+#'     observation time, and `0` for every other row. A root after a row's
+#'     latest recorded date, or after `depth * (D - 1)` days before its
+#'     observation time if far, makes every record wrong. So the likelihood
+#'     of those roots depends only on the pathway, the pattern and how far
+#'     the observation time is from the cut. The Stan likelihood builds it
+#'     once per stratum, pathway and pattern and looks each row's value up.
+#'     A row without an observation time sums every root, as none is cut.
 #' @keywords internal
 .cd_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .cd_pairs(st),
                           far = .cd_row_far(dates, g, tobs, st, D),
-                          split = FALSE) {
+                          split = TRUE) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -410,7 +416,7 @@
     basis = array(-1L, c(n, 2L, 5L)), offset = array(0L, c(n, 2L, 5L)),
     far = as.integer(far),
     late = as.integer(ifelse(
-      (!near & !.cd_is_inf(tobs)) | (near & split),
+      !.cd_is_inf(tobs) & (!near | split),
       .cd_row_pattern(dates, g, st), 0L
     ))
   )
@@ -458,45 +464,8 @@
   dates <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
   return(.cd_row_index(
     dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
-    nrow(attr(data, "delays")),
-    split = .cd_row_split(data, dates)
+    nrow(attr(data, "delays"))
   ))
-}
-
-#' Rows near their observation time that sum their root day by day
-#'
-#' A root after a row's latest recorded date makes every record wrong, so
-#' the likelihood of those roots depends only on the pathway, the recorded
-#' pattern and the observation time. A near row summed day by day
-#' therefore sums its roots only up to its latest recorded date and looks
-#' the later ones up, which the Stan likelihood builds once per stratum,
-#' pathway and pattern. A row the closed-form tables sum costs the same
-#' whatever its window, so it is not split. The tables are used without a
-#' root curve, with at most two children of the root, and when the window
-#' starts no later than `depth * D` days before the earliest recorded date.
-#'
-#' @param data An `epidist_chronodist_model`.
-#' @param dates The recorded dates of each row, as in [.cd_row_index()].
-#' @return A logical vector, one per row.
-#' @keywords internal
-.cd_row_split <- function(data, dates) {
-  st <- attr(data, "structure")
-  if (identical(attr(data, "primary"), "curve")) {
-    return(rep(TRUE, nrow(data)))
-  }
-  g <- data$cd_pathway
-  n_kids <- rowSums(.cd_kids(st)$kids > 0L)[g]
-  obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .missing_date
-  rec <- dates
-  rec[!obs] <- NA_integer_
-  min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
-  wstart <- data$cd_tref
-  if (identical(attr(data, "primary"), "expgrowth")) {
-    wstart <- wstart - data$cd_win + 1L
-  }
-  reach_lo <- min_obs - st$depth[g] * attr(data, "max_delay")
-  return(n_kids > 2L | wstart > reach_lo)
 }
 
 #' Rows far from their observation time

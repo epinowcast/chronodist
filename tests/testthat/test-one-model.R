@@ -178,7 +178,7 @@ test_that("late roots are looked up for far rows and split near rows", {
   expect_identical(ix$late, c(key[1:2], 0L, 0L))
 })
 
-test_that("near rows are split only where they sum the root day by day", {
+test_that("every row with an observation time looks up its late roots", {
   toy <- toy_structure()
   ll <- toy_linelist()
   late <- function(...) {
@@ -187,15 +187,12 @@ test_that("near rows are split only where they sum the root day by day", {
       max_delay = 6L, ...
     )
     ix <- .cd_data_index(cd_data)
-    near <- ix$far == 0L
-    expect_true(any(near))
+    expect_true(any(ix$far == 0L))
     expect_length(ix$late, nrow(cd_data))
-    return(ix$late[near] > 0L)
+    return(ix$late > 0L)
   }
-  # A curve's weights depend on the calendar day, so it is always summed
-  # day by day. Without one, the tables sum a window that starts before any
-  # root the records reach.
+  # The split does not depend on the root prior or its window.
   expect_true(all(late()))
-  expect_false(any(late(primary = "uniform")))
+  expect_true(all(late(primary = "uniform")))
   expect_true(all(late(primary = "uniform", date_min = as.Date("2025-01-01"))))
 })

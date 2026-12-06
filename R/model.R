@@ -861,8 +861,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      real lp;",
         "      int ri = start + i - 1;",
         "      if (closed[g[i]]) {",
-        # A far row sums its early roots with no observation time. A split
-        # near row sums its roots up to its latest record. Both look up the
+        # A far row sums its early roots with no observation time. A near
+        # row sums its roots up to its latest record. Both look up the
         # later roots, which make every record wrong.
         "        int fk = far[ri];",
         "        int lk = late[ri];",
