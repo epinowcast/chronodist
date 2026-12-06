@@ -578,13 +578,12 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 }
 
 #' Stratum representative rows
-#' @param data An `epidist_chronodist_model`.
+#' @param data An `epidist_chronodist_model` after
+#'   [epidist::epidist_transform_data_model()].
 #' @return The first row of each stratum.
 #' @keywords internal
 .cd_srow <- function(data) {
-  srow <- attr(data, "cd_srow")
-  if (is.null(srow)) srow <- 1L
-  return(as.integer(srow))
+  return(as.integer(attr(data, "cd_srow")))
 }
 
 #' Rows, pathways and delay pmfs of each stratum
@@ -592,7 +591,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #' Rows are sorted by stratum, so the rows of a stratum that hold
 #' individuals are a block. The root window rows, which hold none, are left
 #' out.
-#' @param data An `epidist_chronodist_model`.
+#' @param data An `epidist_chronodist_model` after
+#'   [epidist::epidist_transform_data_model()].
 #' @return A list with `range`, a matrix of each stratum's first and last
 #'   row (`1` and `0` for a stratum with no such rows), `paths`, a strata
 #'   by pathways matrix with `1` for each pathway with a row in the stratum,
@@ -602,18 +602,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 .cd_strata <- function(data) {
   n_s <- length(.cd_srow(data))
   n_g <- nrow(attr(data, "structure")$active)
-  pmf <- attr(data, "cd_spmf")
-  if (is.null(pmf)) {
-    pmf <- matrix(seq_len(n_s), n_s, nrow(attr(data, "delays")))
-  }
-  stratum <- data$cd_stratum
-  if (is.null(stratum)) stratum <- rep(1L, nrow(data))
-  n <- data$n
-  if (is.null(n)) n <- rep(1, nrow(data))
   rng <- matrix(c(1L, 0L), n_s, 2, byrow = TRUE)
   paths <- matrix(0L, n_s, n_g)
   for (s in seq_len(n_s)) {
-    i <- which(stratum == s & n > 0)
+    i <- which(data$cd_stratum == s & data$n > 0)
     if (length(i) == 0) next
     if (any(diff(i) != 1L)) {
       cli::cli_abort("The rows of a stratum must be contiguous.")
@@ -621,7 +613,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     rng[s, ] <- c(min(i), max(i))
     paths[s, unique(data$cd_pathway[i])] <- 1L
   }
-  return(list(range = rng, paths = paths, pmf = pmf))
+  return(list(range = rng, paths = paths, pmf = attr(data, "cd_spmf")))
 }
 
 #' The `chronodist` lpmf for a given data set
