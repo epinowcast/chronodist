@@ -122,7 +122,11 @@ This is the double censored probability mass function of
 each. The parent’s time within its day is uniform by default. With
 `primary = "expgrowth"` it follows exponential growth at rate \\\rho\\
 (`pgrowth`). The pmf is truncated at the maximum delay \\D\\
-(`max_delay`) and normalised over \\0, \dots, D - 1\\.
+(`max_delay`) and normalised over \\0, \dots, D - 1\\. By default \\D\\
+is twice the longest recorded delay, as `epidist`’s marginal model
+treats observation times beyond that as untruncated. The longest
+recorded delay is taken as the 95th percentile of each delay, so that a
+few wrong dates do not set it.
 
 ### 4.1 Several delays
 
@@ -205,7 +209,11 @@ recorded event, \\ \ell_e(t) = \mathbb{1}(t \le T)\\ (1 - \mu)
 The second term corrects for right truncation. It applies to every delay
 in the tree, not only the first. For a row whose dates are all long
 before \\T\\, as for the early case in Figure [5.2](#fig:obs-time), no
-event can fall after \\T\\, so the second term drops out.
+event can fall after \\T\\, so the second term drops out. As delays are
+at most \\D - 1\\ days, this holds for any row whose latest recorded
+date is at least the tree’s depth times \\D - 1\\ days before \\T\\,
+unless all its dates are wrong. So the earlier part of a real-time line
+list needs no `obs_time = Inf` to skip the truncation correction.
 
 A pathway with one event cannot inform \\\mu\\, as its one date is
 always recorded. There the prior on \\\mu\\ alone sets it.

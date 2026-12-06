@@ -13,7 +13,8 @@ as_epidist_chronodist_model(
   pathway = NULL,
   obs_time = NULL,
   date_min = NULL,
-  max_delay = 30,
+  max_delay = NULL,
+  obs_time_threshold = 2,
   pmiss_by_event = TRUE,
   entry = NULL,
   primary = c("curve", "uniform", "expgrowth"),
@@ -61,7 +62,14 @@ as_epidist_chronodist_model(
 - max_delay:
 
   Maximum length of every delay in days. Delays are truncated to `0` to
-  `max_delay - 1` days.
+  `max_delay - 1` days. `NULL` (the default) sets it from the recorded
+  delays (see Details).
+
+- obs_time_threshold:
+
+  Ratio of the default `max_delay` to the longest recorded delay, as in
+  [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
+  Default is 2. Not used when `max_delay` is given.
 
 - pmiss_by_event:
 
@@ -116,6 +124,16 @@ By default it is the latest recorded date.
   defined by a later event, such as hospital admission.
 
 - Use `obs_time = Inf` to fit without truncation.
+
+By default `max_delay` is `obs_time_threshold` times the longest
+recorded delay, plus one day, as
+[`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html)
+treats observation times beyond that as having no truncation. The
+longest recorded delay is the largest 95th percentile of the delays
+between recorded dates, one per delay, so that a few wrong dates do not
+set it. Delays longer than `max_delay - 1` days are read as wrong dates,
+so raise `max_delay` if a delay may have a longer tail, and lower it to
+fit faster.
 
 Rows whose latest recorded date is at least the tree's depth times
 `max_delay - 1` days before their observation time cannot be truncated
@@ -192,25 +210,34 @@ ll <- data.frame(
 )
 # Observed up to the latest recorded date
 as_epidist_chronodist_model(ll, delays)
+#> ℹ Using a `max_delay` of 7 days, 2 times the longest recorded delay (the
+#>   largest 95th percentile of each delay).
+#>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
-#> 1 2025-01-01 2025-01-06          1       5     -30     36        0       0
-#> 2 2025-01-05 2025-01-06          1       1     -34     36        0 -100000
+#> 1 2025-01-01 2025-01-06          1       5      -7     13        0       0
+#> 2 2025-01-05 2025-01-06          1       1     -11     13        0 -100000
 #>   cd_d2   cd_d3 cd_stratum y n
 #> 1     3 -100000          1 2 1
 #> 2     1       0          1 2 1
 # Observed up to a later date
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
+#> ℹ Using a `max_delay` of 7 days, 2 times the longest recorded delay (the
+#>   largest 95th percentile of each delay).
+#>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
-#> 1 2025-01-01 2025-01-10          1       9     -30     40        0       0
-#> 2 2025-01-05 2025-01-10          1       5     -34     40        0 -100000
+#> 1 2025-01-01 2025-01-10          1       9      -7     17        0       0
+#> 2 2025-01-05 2025-01-10          1       5     -11     17        0 -100000
 #>   cd_d2   cd_d3 cd_stratum y n
 #> 1     3 -100000          1 2 1
 #> 2     1       0          1 2 1
 # No right truncation
 as_epidist_chronodist_model(ll, delays, obs_time = Inf)
+#> ℹ Using a `max_delay` of 7 days, 2 times the longest recorded delay (the
+#>   largest 95th percentile of each delay).
+#>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.
 #>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win root_day   cd_d1
-#> 1 2025-01-01       Inf          1 1000000000     -30     36        0       0
-#> 2 2025-01-05       Inf          1 1000000000     -34     36        0 -100000
+#> 1 2025-01-01       Inf          1 1000000000      -7     13        0       0
+#> 2 2025-01-05       Inf          1 1000000000     -11     13        0 -100000
 #>   cd_d2   cd_d3 cd_stratum y n
 #> 1     3 -100000          1 2 1
 #> 2     1       0          1 2 1

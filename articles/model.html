@@ -205,7 +205,9 @@ where <span class="math inline">\(t^*\)</span> are the continuous event times.</
 <p>This is the double censored probability mass function of <code>primarycensored</code>, with a primary and a secondary window of one day each.
 The parent’s time within its day is uniform by default.
 With <code>primary = "expgrowth"</code> it follows exponential growth at rate <span class="math inline">\(\rho\)</span> (<code>pgrowth</code>).
-The pmf is truncated at the maximum delay <span class="math inline">\(D\)</span> (<code>max_delay</code>) and normalised over <span class="math inline">\(0, \dots, D - 1\)</span>.</p>
+The pmf is truncated at the maximum delay <span class="math inline">\(D\)</span> (<code>max_delay</code>) and normalised over <span class="math inline">\(0, \dots, D - 1\)</span>.
+By default <span class="math inline">\(D\)</span> is twice the longest recorded delay, as <code>epidist</code>’s marginal model treats observation times beyond that as untruncated.
+The longest recorded delay is taken as the 95th percentile of each delay, so that a few wrong dates do not set it.</p>
 <div class="section level3" number="4.1">
 <h3 id="several-delays">
 <span class="header-section-number">4.1</span> Several delays<a class="anchor" aria-label="anchor" href="#several-delays"></a>
@@ -282,7 +284,9 @@ For an unrecorded event,
 \]</span>
 The second term corrects for right truncation.
 It applies to every delay in the tree, not only the first.
-For a row whose dates are all long before <span class="math inline">\(T\)</span>, as for the early case in Figure <a href="#fig:obs-time">5.2</a>, no event can fall after <span class="math inline">\(T\)</span>, so the second term drops out.</p>
+For a row whose dates are all long before <span class="math inline">\(T\)</span>, as for the early case in Figure <a href="#fig:obs-time">5.2</a>, no event can fall after <span class="math inline">\(T\)</span>, so the second term drops out.
+As delays are at most <span class="math inline">\(D - 1\)</span> days, this holds for any row whose latest recorded date is at least the tree’s depth times <span class="math inline">\(D - 1\)</span> days before <span class="math inline">\(T\)</span>, unless all its dates are wrong.
+So the earlier part of a real-time line list needs no <code>obs_time = Inf</code> to skip the truncation correction.</p>
 <p>A pathway with one event cannot inform <span class="math inline">\(\mu\)</span>, as its one date is always recorded.
 There the prior on <span class="math inline">\(\mu\)</span> alone sets it.</p>
 <div class="alert alert-primary">
