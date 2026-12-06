@@ -266,8 +266,10 @@ Figure 5.2: The observation time. For an early case every event has happened by 
 An event that has happened by <span class="math inline">\(T\)</span> is unrecorded with probability <span class="math inline">\(\mu\)</span> (<code>pmiss</code>).
 An event after <span class="math inline">\(T\)</span> cannot be recorded.
 Recorded dates, correct or not, are on or before <span class="math inline">\(T\)</span>.</p>
-<p>By default one <span class="math inline">\(\mu\)</span> applies to every event.
-With <code>pmiss_by_event = TRUE</code> each event <span class="math inline">\(e\)</span> has its own <span class="math inline">\(\mu_e\)</span>, and each takes its own formula.</p>
+<p>By default each event <span class="math inline">\(e\)</span> has its own <span class="math inline">\(\mu_e\)</span>, and each takes its own formula.
+Events are often missing at very different rates.
+One shared <span class="math inline">\(\mu\)</span> would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
+<code>pmiss_by_event = FALSE</code> uses one <span class="math inline">\(\mu\)</span> for every event.</p>
 <p>Each event <span class="math inline">\(e\)</span> has an <em>evidence</em> function <span class="math inline">\(\ell_e(t)\)</span>, the probability of what was recorded for it given its true date <span class="math inline">\(t\)</span>.
 For a recorded event,
 <span class="math display" id="eq:ev-obs">\[

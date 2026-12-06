@@ -187,9 +187,11 @@ that has happened by \\T\\ is unrecorded with probability \\\mu\\
 (`pmiss`). An event after \\T\\ cannot be recorded. Recorded dates,
 correct or not, are on or before \\T\\.
 
-By default one \\\mu\\ applies to every event. With
-`pmiss_by_event = TRUE` each event \\e\\ has its own \\\mu_e\\, and each
-takes its own formula.
+By default each event \\e\\ has its own \\\mu_e\\, and each takes its
+own formula. Events are often missing at very different rates. One
+shared \\\mu\\ would read the extra unrecorded dates of the most often
+missing event as not yet happened, and so lengthen the delays into it.
+`pmiss_by_event = FALSE` uses one \\\mu\\ for every event.
 
 Each event \\e\\ has an *evidence* function \\\ell_e(t)\\, the
 probability of what was recorded for it given its true date \\t\\. For a

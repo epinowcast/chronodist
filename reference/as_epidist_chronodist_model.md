@@ -14,7 +14,7 @@ as_epidist_chronodist_model(
   obs_time = NULL,
   date_min = NULL,
   max_delay = 30,
-  pmiss_by_event = FALSE,
+  pmiss_by_event = TRUE,
   entry = NULL,
   primary = c("curve", "uniform", "expgrowth"),
   id = NULL
@@ -65,8 +65,8 @@ as_epidist_chronodist_model(
 
 - pmiss_by_event:
 
-  Logical. Whether each event has its own missingness probability rather
-  than one shared by every event.
+  Logical. Whether each event has its own missingness probability (the
+  default) rather than one shared by every event.
 
 - entry:
 
@@ -122,12 +122,15 @@ Rows whose latest recorded date is at least the tree's depth times
 unless every recorded date is wrong. Their likelihood is computed on a
 cheaper path that gives the same value.
 
-By default one `pmiss` applies to every event. With
-`pmiss_by_event = TRUE` each event gets its own missingness probability,
-named `pmiss` followed by the lower case letters of the event name (for
-example `pmissonset` and `pmissdeath`). Each takes its own formula, such
-as `pmissdeath ~ site`. A pathway with a single event cannot inform
-`pmiss`, so its prior alone sets it there.
+By default each event has its own missingness probability, named `pmiss`
+followed by the lower case letters of the event name (for example
+`pmissonset` and `pmissdeath`). Each takes its own formula, such as
+`pmissdeath ~ site`. Events are often missing at very different rates,
+and a shared `pmiss` then reads the extra unrecorded dates of the most
+often missing event as not yet happened, which lengthens the delays into
+it. `pmiss_by_event = FALSE` uses one `pmiss` for every event. A pathway
+with a single event cannot inform `pmiss`, so its prior alone sets it
+there.
 
 The root event falls in the *root window*, from `date_min` to the latest
 finite observation time, or to the latest recorded date if that is

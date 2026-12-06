@@ -73,7 +73,7 @@ event into an <code>epidist_chronodist_model</code> object for <code><a href="ht
 <span>  obs_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_min <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_delay <span class="op">=</span> <span class="fl">30</span>,</span>
-<span>  pmiss_by_event <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  pmiss_by_event <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  entry <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  primary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"curve"</span>, <span class="st">"uniform"</span>, <span class="st">"expgrowth"</span><span class="op">)</span>,</span>
 <span>  id <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -124,7 +124,7 @@ truncated to <code>0</code> to <code>max_delay - 1</code> days.</p></dd>
 
 <dt id="arg-pmiss-by-event">pmiss_by_event<a class="anchor" aria-label="anchor" href="#arg-pmiss-by-event"></a></dt>
 <dd><p>Logical. Whether each event has its own missingness
-probability rather than one shared by every event.</p></dd>
+probability (the default) rather than one shared by every event.</p></dd>
 
 
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
@@ -171,10 +171,13 @@ by a later event, such as hospital admission.</p></li>
 <code>max_delay - 1</code> days before their observation time cannot be truncated
 unless every recorded date is wrong. Their likelihood is computed on a
 cheaper path that gives the same value.</p>
-<p>By default one <code>pmiss</code> applies to every event. With <code>pmiss_by_event = TRUE</code>
-each event gets its own missingness probability, named <code>pmiss</code> followed
-by the lower case letters of the event name (for example <code>pmissonset</code> and
-<code>pmissdeath</code>). Each takes its own formula, such as <code>pmissdeath ~ site</code>.
+<p>By default each event has its own missingness probability, named <code>pmiss</code>
+followed by the lower case letters of the event name (for example
+<code>pmissonset</code> and <code>pmissdeath</code>). Each takes its own formula, such as
+<code>pmissdeath ~ site</code>. Events are often missing at very different rates, and
+a shared <code>pmiss</code> then reads the extra unrecorded dates of the most often
+missing event as not yet happened, which lengthens the delays into it.
+<code>pmiss_by_event = FALSE</code> uses one <code>pmiss</code> for every event.
 A pathway with a single event cannot inform <code>pmiss</code>, so its prior alone
 sets it there.</p>
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
