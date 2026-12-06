@@ -16,9 +16,8 @@ probability and the missingness probability can take a `brms` formula.
 For related packages, see the
 [README](https://samabbott.co.uk/chronodist/#resources).
 
-This vignette is for people fitting `chronodist` for the first time. It
-simulates a line list, fits the model and checks the estimates against
-the truth. For the maths behind the model, read
+It simulates a line list, fits the model and checks the estimates
+against the truth. For the maths behind the model, read
 [`vignette("model")`](https://samabbott.co.uk/chronodist/articles/model.md)
 instead.
 

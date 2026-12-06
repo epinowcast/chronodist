@@ -34,8 +34,7 @@ chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
 
 ### 1.4 Packages
 
-This page fits no models. Its one code example uses `brms` ([Bürkner
-2017](#ref-brms)).
+Its one code example uses `brms` ([Bürkner 2017](#ref-brms)).
 
 ## 2 Overview
 
@@ -146,13 +145,12 @@ Branches are independent given their parent’s date. The report date and
 the hospital admission date both depend on the onset date, but not on
 each other.
 
-When an event in the middle of a chain has no recorded date, its true
-day is summed over but its time within that day is not. Each delay is
-applied from the start of the day. Two delays that are each half a day
-long can then add up to zero or one day, but not to a fraction of a day.
-This slightly blurs the total delay through that event. The effect is
-small when delays are several days long, and grows as delays approach a
-day.
+An event in the middle of a chain has one time within its day. That time
+ends the delay into the event and starts the delay out of it. Each
+delay’s pmf integrates over the time within the day on its own, so the
+two delays do not share it. This slightly widens the total delay through
+that event, whether or not its date is recorded. The effect is small
+when delays are several days long, and grows as delays approach a day.
 
 ## 5 The observation model
 
@@ -266,6 +264,15 @@ The prior is zero outside the *root window*, the \\W\\ days from
 `date_min` to \\T\\. With exponential growth, \\ q(t_r) =
 \frac{\exp\\\rho (t_r - T)\\}{\sum\_{j = 0}^{W - 1} \exp(-\rho j)}. \\
 
+The prior matters because a missing root date is imputed back from a
+later recorded date. Looking back from a later event gives the backward
+delay, which differs from the forward delay of the model when incidence
+changes: it is shorter while cases grow and longer while they fall
+([Britton and Scalia Tomba 2019](#ref-britton2019estimation); [Park et
+al. 2021](#ref-park2021forward), [2024](#ref-park2024estimating)). A
+flat prior treats the two as the same, which biases the imputed root
+dates and the delays.
+
 Neither a flat nor a growth prior can follow an outbreak that rises and
 then falls. The default curve can (Figure [5.3](#fig:root-curve)A). It
 is shared by everyone, \\ q(t) = \frac{\exp\\\eta(t)\\}{\sum\_{s}
@@ -361,21 +368,31 @@ censoring and truncation.
   integrates the exact times out using the censored delay distributions
   of `primarycensored`, and aggregates identical observations.
 
-`chronodist` takes the marginal route. This choice is separate from
-building on `epidist`, which has both models. We marginalise because it
-is faster in most settings. Within each day it uses the
-`primarycensored` pmf in Equation [(4.1)](#eq:pmf), as the marginal
-model does. It also sums over which day each event fell on, because a
-recorded date may be wrong or missing. For one delay with both dates
-recorded and no errors, each person’s term is the `primarycensored` pmf
-of their delay, as in the marginal model.
+`chronodist` takes the marginal route. This is a modelling choice,
+separate from using Stan or building on `epidist`. Stan could fit a
+latent version of this model, and `epidist` has both. For a single delay
+the latent model does better than the marginal model in very few
+settings, and the marginal model is faster in most. Within each day it
+uses the `primarycensored` pmf in Equation [(4.1)](#eq:pmf), as the
+marginal model does. It also sums over which day each event fell on,
+because a recorded date may be wrong or missing. For one delay with both
+dates recorded and no errors, each person’s term is the
+`primarycensored` pmf of their delay, as in the marginal model.
 
-Right truncation is handled differently. The `epidist` models divide
-each delay by the probability that it ended by \\T\\, given its primary
-event. `chronodist` instead keeps people whose later events have not
-happened, as unrecorded events (Equation [(5.3)](#eq:ev-miss)). The term
-\\\mathbb{1}(t \> T)\\ in that equation lets those events fall after
-\\T\\, which corrects the delays leading to them.
+Right truncation is handled differently, because a row means something
+different. An `epidist` row is a delay that has ended, so it is only in
+the data if its secondary event happened by \\T\\. The `epidist` models
+therefore divide each delay by the probability that it ended by \\T\\,
+given its primary event. A `chronodist` row is a person, who is in the
+line list whether or not their later events have happened. Those events
+are kept as unrecorded events (Equation [(5.3)](#eq:ev-miss)), and the
+term \\\mathbb{1}(t \> T)\\ in that equation lets them fall after \\T\\,
+which corrects the delays leading to them. This is right censoring, and
+it uses the information that an event had not happened by \\T\\.
+Division by a probability, as in `epidist`, enters only through `entry`.
+When the line list is defined by a later event, each row is divided by
+the probability that its entry event happened by \\T\\. With one delay
+and its secondary event as `entry`, this gives the `epidist` correction.
 
 `chronofix` is the latent model’s counterpart. It samples the true
 times, and it also samples the error indicators.
@@ -386,8 +403,23 @@ If you use `chronodist`, please also cite `primarycensored` and
 ## 7 Computation
 
 Equation [(6.1)](#eq:lik) is a sum over every combination of true dates.
-`chronodist` computes it exactly. Nothing in this section changes the
-model.
+`chronodist` computes it exactly by passing messages up the tree (Figure
+[7.1](#fig:messages)). Each event sends its parent a message that
+summarises everything recorded at or below it. The events play three
+roles.
+
+- A *leaf* has no children, like report and death in Figure
+  [7.1](#fig:messages). Its message has a closed form (Section
+  [7.3](#leaves)).
+- An *inner event* has a parent and children, like hospital admission.
+  Its message is a convolution of its delay with its children’s messages
+  (Section [7.4](#convolution)).
+- The *root* has no parent, like onset. It combines its children’s
+  messages with the root prior (Equation [(7.2)](#eq:root)).
+
+Each message is computed over a grid of days near the recorded dates
+(Section [7.2](#grid)). Work that does not change between individuals is
+done once (Section [7.5](#sharing)).
 
 ### 7.1 Message passing
 
@@ -413,10 +445,11 @@ m\_{c}(s). \tag{7.2} \\ This is the sum-product algorithm on a tree.
 
 ### 7.2 The grid
 
-The root can fall on any day of the root window. Near the recorded dates
-the sums run over a daily grid. The grid runs from \\\min_e y_e - hD\\
-to \\\max_e y_e + hD\\, where \\h\\ is the depth of the pathway’s tree.
-It stops at \\T\\.
+The messages in Figure [7.1](#fig:messages) are functions of the
+parent’s day. The root can fall on any day of the root window. Near the
+recorded dates the sums run over a daily grid. The grid runs from
+\\\min_e y_e - hD\\ to \\\max_e y_e + hD\\, where \\h\\ is the depth of
+the pathway’s tree. It stops at \\T\\.
 
 A root before the grid or after the latest recorded date makes every
 recorded date wrong. Before the grid every event has happened, so the
@@ -431,13 +464,15 @@ one minus the delay’s cdf.
 
 ### 7.3 Leaves in closed form
 
-For a leaf, the message in Equation [(7.1)](#eq:msg) has a closed form.
-Let \\F_k\\ be the cdf of \\p_k\\. For a recorded leaf, \\ m_e(s) = (1 -
-\mu) \left\[(1 - \epsilon)\\ p\_{k}(y_e - s) + \frac{\epsilon}{N}
-F\_{k}(T - s)\right\]. \\ For an unrecorded leaf, \\ m_e(s) = \mu
-F\_{k}(T - s) + 1 - F\_{k}(T - s). \\ With `obs_time = Inf`, \\F_k(T -
-s)\\ is replaced by one. These messages are constant except within \\D\\
-days of \\y_e\\ or of \\T\\, so only those days are computed.
+A leaf, like report or death in Figure [7.1](#fig:messages), has no
+children. The product over children in Equation [(7.1)](#eq:msg) is then
+empty, and the sum over \\d\\ has a closed form. Let \\F_k\\ be the cdf
+of \\p_k\\. For a recorded leaf, \\ m_e(s) = (1 - \mu) \left\[(1 -
+\epsilon)\\ p\_{k}(y_e - s) + \frac{\epsilon}{N} F\_{k}(T - s)\right\].
+\\ For an unrecorded leaf, \\ m_e(s) = \mu F\_{k}(T - s) + 1 -
+F\_{k}(T - s). \\ With `obs_time = Inf`, \\F_k(T - s)\\ is replaced by
+one. These messages are constant except within \\D\\ days of \\y_e\\ or
+of \\T\\, so only those days are computed.
 
 A row whose dates all fall long before \\T\\ takes a cheaper path with
 the same value. Its roots up to \\h(D - 1)\\ days before \\T\\ see no
@@ -448,9 +483,14 @@ computed once per draw for each such pattern.
 
 ### 7.4 Inner events
 
-Inner events use the full convolution in Equation [(7.1)](#eq:msg). Each
-day is one dot product of the delay pmf with the child’s belief. The
-belief is first scaled by its maximum to avoid underflow.
+An inner event, like hospital admission in Figure [7.1](#fig:messages),
+has children. Its message has no closed form, so it is computed with the
+full convolution in Equation [(7.1)](#eq:msg). Call \\b_e(t) = \ell_e(t)
+\prod\_{c \in \mathcal{C}(e)} m_c(t)\\ the event’s *belief*, the
+evidence for it falling on day \\t\\ from its own date and from
+everything below it. For each parent day \\s\\, the message is one dot
+product of the delay pmf with the belief on days \\s\\ to \\s + D - 1\\.
+The belief is first scaled by its maximum to avoid underflow.
 
 This follows the dot-product convolution `convolve_with_rev_pmf()` in
 [`EpiNow2`](https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan)
@@ -462,7 +502,6 @@ is needed.
 ### 7.5 Sharing work across individuals
 
 Dates are stored relative to each individual’s earliest recorded date.
-This changes nothing in the likelihood and keeps each row’s grid short.
 
 1.  Rows are aggregated. Individuals with the same pathway, dates,
     covariates and observation time share a row with a weight \\n\\. The
@@ -538,21 +577,24 @@ likely and highly likely errors at error probabilities of 0.05, 0.5 and
   uses the root prior over `date_min` to \\T\\, as entry conditioning
   does.
 
-### 10.1 The root curve
+### 10.1 The root prior
 
-A flat or exponential growth prior on the root date cannot follow an
-outbreak that rises and then falls. Missing root dates are then imputed
-with bias. The default curve follows a rise and fall, but it has limits
-of its own.
+A root prior that does not match the incidence of root events biases the
+imputed root dates and the delays (Section [5.3](#root)). Each choice of
+prior has its own limits.
 
-- It is a smooth of the log daily number of line-listed root events. It
-  has no renewal process, no reproduction number and no link to
-  infections.
-- The default, `k = 3` with a \\\text{Normal}(0, 1)\\ prior on the
-  standard deviation, lets the growth rate change, but slowly. It
-  smooths sharp peaks and fast changes in growth, so imputed root dates
-  near a sharp peak are pulled towards its flanks. Raise `k` or loosen
-  the prior when the outbreak changes faster (Section [5.3](#root)).
+- A flat prior assumes constant incidence, and an exponential growth
+  prior a constant growth rate. Neither can follow an outbreak that
+  rises and then falls.
+- A fixed curve is treated as known, with no uncertainty.
+- The estimated curve is a smooth of the log daily number of line-listed
+  root events. It has no renewal process, no reproduction number and no
+  link to infections.
+- How fast its growth rate can change is set by `k` and the prior on the
+  standard deviation of the smooth. With few basis functions it smooths
+  sharp peaks and fast changes in growth, so imputed root dates near a
+  sharp peak are pulled towards its flanks. Raise `k` or loosen the
+  prior when the outbreak changes faster (Section [5.3](#root)).
 - The basis functions spread over the whole root window. The same `k`
   therefore gives a smoother curve over a longer window.
 - Near \\T\\ the curve is a nowcast from the line list alone. Recent
@@ -565,8 +607,7 @@ of its own.
   two can trade off. For example, a curve that peaks later with shorter
   delays can fit the later dates almost as well. Rows with both a root
   date and later dates limit this.
-- A fixed curve is treated as known, with no uncertainty.
-- Fits are slower than with a flat prior.
+- Fits with the estimated curve are slower than with a flat prior.
 
 The curve’s job is to impute root dates and correct the delays. For
 incidence itself, renewal models such as
@@ -597,6 +638,10 @@ Abbott, Sam, Adrian Lison, Sebastian Funk, et al. 2024. *Epinowcast:
 Flexible Hierarchical Nowcasting*.
 <https://doi.org/10.5281/zenodo.5637165>.
 
+Britton, Tom, and Gianpaolo Scalia Tomba. 2019. “Estimation in Emerging
+Epidemics: Biases and Remedies.” *Journal of the Royal Society
+Interface* 16 (150): 20180670. <https://doi.org/10.1098/rsif.2018.0670>.
+
 Bürkner, Paul-Christian. 2017. “brms: An R Package for Bayesian
 Multilevel Models Using Stan.” *Journal of Statistical Software* 80 (1):
 1–28. <https://doi.org/10.18637/jss.v080.i01>.
@@ -608,6 +653,11 @@ Epidemiological Delay Distributions with ’Brms’*.
 Knock, Ed, and Rebecca Nash. 2026. *Chronofix: Probabilistic Line List
 Date Correction and Delay Estimation*.
 <https://github.com/epic-ic/chronofix>.
+
+Park, Sang Woo et al. 2021. “Forward-Looking Serial Intervals Correctly
+Link Epidemic Growth to Reproduction Numbers.” *Proceedings of the
+National Academy of Sciences* 118 (2): e2011548118.
+<https://doi.org/10.1073/pnas.2011548118>.
 
 Park, Sang Woo et al. 2024. “Estimating Epidemiological Delay
 Distributions for Infectious Diseases.” *medRxiv*, ahead of print.

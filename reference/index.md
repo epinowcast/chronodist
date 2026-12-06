@@ -42,18 +42,29 @@ line list
 
 - [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
   : Posterior draws of the true dates of each individual
+
 - [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
   : Summarise the true dates of each individual
+
 - [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
   : Posterior draws of each delay
+
 - [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
   : Imputed line lists
+
 - [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
   : Posterior predictive draws of the recorded dates
+
 - [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
   : Posterior draws of the error and missingness probabilities
+
 - [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md)
   : Posterior draws of the root curve
+
+- [`epidist_delay_family(`*`<chronodist_family>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_delay_family.chronodist_family.md)
+  :
+
+  The delay family of the first delay of a `chronodist` fit
 
 ## Plotting
 

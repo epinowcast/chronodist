@@ -136,8 +136,7 @@ For how this model differs from <code>chronofix</code> <span class="citation">(<
 <h3 id="packages">
 <span class="header-section-number">1.4</span> Packages<a class="anchor" aria-label="anchor" href="#packages"></a>
 </h3>
-<p>This page fits no models.
-Its one code example uses <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>.</p>
+<p>Its one code example uses <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>.</p>
 </div>
 </div>
 <div class="section level2" number="2">
@@ -222,10 +221,10 @@ A missing or wrong hospital admission date is therefore handled by trying every 
 <p>Branches are independent given their parent’s date.
 The report date and the hospital admission date both depend on the onset date, but not on each other.</p>
 <div class="alert alert-warning">
-<p>When an event in the middle of a chain has no recorded date, its true day is summed over but its time within that day is not.
-Each delay is applied from the start of the day.
-Two delays that are each half a day long can then add up to zero or one day, but not to a fraction of a day.
-This slightly blurs the total delay through that event.
+<p>An event in the middle of a chain has one time within its day.
+That time ends the delay into the event and starts the delay out of it.
+Each delay’s pmf integrates over the time within the day on its own, so the two delays do not share it.
+This slightly widens the total delay through that event, whether or not its date is recorded.
 The effect is small when delays are several days long, and grows as delays approach a day.</p>
 </div>
 </div>
@@ -323,6 +322,9 @@ With exponential growth,
 <span class="math display">\[
 q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)}.
 \]</span></p>
+<p>The prior matters because a missing root date is imputed back from a later recorded date.
+Looking back from a later event gives the backward delay, which differs from the forward delay of the model when incidence changes: it is shorter while cases grow and longer while they fall <span class="citation">(<a href="#ref-britton2019estimation">Britton and Scalia Tomba 2019</a>; <a href="#ref-park2021forward"><span class="nocase">Park et al.</span> 2021</a>, <a href="#ref-park2024estimating">2024</a>)</span>.
+A flat prior treats the two as the same, which biases the imputed root dates and the delays.</p>
 <p>Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
 The default curve can (Figure <a href="#fig:root-curve">5.3</a>A).
 It is shared by everyone,
@@ -396,15 +398,21 @@ With <code>obs_time = Inf</code> it is one less the probability that every event
 <li>The <a href="https://epidist.epinowcast.org/articles/model.html#the-marginal-model" class="external-link">marginal model</a> integrates the exact times out using the censored delay distributions of <code>primarycensored</code>, and aggregates identical observations.</li>
 </ul>
 <p><code>chronodist</code> takes the marginal route.
-This choice is separate from building on <code>epidist</code>, which has both models.
-We marginalise because it is faster in most settings.
+This is a modelling choice, separate from using Stan or building on <code>epidist</code>.
+Stan could fit a latent version of this model, and <code>epidist</code> has both.
+For a single delay the latent model does better than the marginal model in very few settings, and the marginal model is faster in most.
 Within each day it uses the <code>primarycensored</code> pmf in Equation <a href="#eq:pmf">(4.1)</a>, as the marginal model does.
 It also sums over which day each event fell on, because a recorded date may be wrong or missing.
 For one delay with both dates recorded and no errors, each person’s term is the <code>primarycensored</code> pmf of their delay, as in the marginal model.</p>
-<p>Right truncation is handled differently.
-The <code>epidist</code> models divide each delay by the probability that it ended by <span class="math inline">\(T\)</span>, given its primary event.
-<code>chronodist</code> instead keeps people whose later events have not happened, as unrecorded events (Equation <a href="#eq:ev-miss">(5.3)</a>).
-The term <span class="math inline">\(\mathbb{1}(t &gt; T)\)</span> in that equation lets those events fall after <span class="math inline">\(T\)</span>, which corrects the delays leading to them.</p>
+<p>Right truncation is handled differently, because a row means something different.
+An <code>epidist</code> row is a delay that has ended, so it is only in the data if its secondary event happened by <span class="math inline">\(T\)</span>.
+The <code>epidist</code> models therefore divide each delay by the probability that it ended by <span class="math inline">\(T\)</span>, given its primary event.
+A <code>chronodist</code> row is a person, who is in the line list whether or not their later events have happened.
+Those events are kept as unrecorded events (Equation <a href="#eq:ev-miss">(5.3)</a>), and the term <span class="math inline">\(\mathbb{1}(t &gt; T)\)</span> in that equation lets them fall after <span class="math inline">\(T\)</span>, which corrects the delays leading to them.
+This is right censoring, and it uses the information that an event had not happened by <span class="math inline">\(T\)</span>.
+Division by a probability, as in <code>epidist</code>, enters only through <code>entry</code>.
+When the line list is defined by a later event, each row is divided by the probability that its entry event happened by <span class="math inline">\(T\)</span>.
+With one delay and its secondary event as <code>entry</code>, this gives the <code>epidist</code> correction.</p>
 <p><code>chronofix</code> is the latent model’s counterpart.
 It samples the true times, and it also samples the error indicators.</p>
 <div class="alert alert-primary">
@@ -417,8 +425,19 @@ It samples the true times, and it also samples the error indicators.</p>
 <span class="header-section-number">7</span> Computation<a class="anchor" aria-label="anchor" href="#computation"></a>
 </h2>
 <p>Equation <a href="#eq:lik">(6.1)</a> is a sum over every combination of true dates.
-<code>chronodist</code> computes it exactly.
-Nothing in this section changes the model.</p>
+<code>chronodist</code> computes it exactly by passing messages up the tree (Figure <a href="#fig:messages">7.1</a>).
+Each event sends its parent a message that summarises everything recorded at or below it.
+The events play three roles.</p>
+<ul>
+<li>A <em>leaf</em> has no children, like report and death in Figure <a href="#fig:messages">7.1</a>.
+Its message has a closed form (Section <a href="#leaves">7.3</a>).</li>
+<li>An <em>inner event</em> has a parent and children, like hospital admission.
+Its message is a convolution of its delay with its children’s messages (Section <a href="#convolution">7.4</a>).</li>
+<li>The <em>root</em> has no parent, like onset.
+It combines its children’s messages with the root prior (Equation <a href="#eq:root">(7.2)</a>).</li>
+</ul>
+<p>Each message is computed over a grid of days near the recorded dates (Section <a href="#grid">7.2</a>).
+Work that does not change between individuals is done once (Section <a href="#sharing">7.5</a>).</p>
 <div class="section level3" number="7.1">
 <h3 id="messages">
 <span class="header-section-number">7.1</span> Message passing<a class="anchor" aria-label="anchor" href="#messages"></a>
@@ -445,7 +464,8 @@ This is the sum-product algorithm on a tree.</p>
 <h3 id="grid">
 <span class="header-section-number">7.2</span> The grid<a class="anchor" aria-label="anchor" href="#grid"></a>
 </h3>
-<p>The root can fall on any day of the root window.
+<p>The messages in Figure <a href="#fig:messages">7.1</a> are functions of the parent’s day.
+The root can fall on any day of the root window.
 Near the recorded dates the sums run over a daily grid.
 The grid runs from <span class="math inline">\(\min_e y_e - hD\)</span> to <span class="math inline">\(\max_e y_e + hD\)</span>, where <span class="math inline">\(h\)</span> is the depth of the pathway’s tree.
 It stops at <span class="math inline">\(T\)</span>.</p>
@@ -460,7 +480,8 @@ That mass is added to the message in closed form, as one minus the delay’s cdf
 <h3 id="leaves">
 <span class="header-section-number">7.3</span> Leaves in closed form<a class="anchor" aria-label="anchor" href="#leaves"></a>
 </h3>
-<p>For a leaf, the message in Equation <a href="#eq:msg">(7.1)</a> has a closed form.
+<p>A leaf, like report or death in Figure <a href="#fig:messages">7.1</a>, has no children.
+The product over children in Equation <a href="#eq:msg">(7.1)</a> is then empty, and the sum over <span class="math inline">\(d\)</span> has a closed form.
 Let <span class="math inline">\(F_k\)</span> be the cdf of <span class="math inline">\(p_k\)</span>.
 For a recorded leaf,
 <span class="math display">\[
@@ -481,8 +502,10 @@ It is computed once per draw for each such pattern.</p>
 <h3 id="convolution">
 <span class="header-section-number">7.4</span> Inner events<a class="anchor" aria-label="anchor" href="#convolution"></a>
 </h3>
-<p>Inner events use the full convolution in Equation <a href="#eq:msg">(7.1)</a>.
-Each day is one dot product of the delay pmf with the child’s belief.
+<p>An inner event, like hospital admission in Figure <a href="#fig:messages">7.1</a>, has children.
+Its message has no closed form, so it is computed with the full convolution in Equation <a href="#eq:msg">(7.1)</a>.
+Call <span class="math inline">\(b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)\)</span> the event’s <em>belief</em>, the evidence for it falling on day <span class="math inline">\(t\)</span> from its own date and from everything below it.
+For each parent day <span class="math inline">\(s\)</span>, the message is one dot product of the delay pmf with the belief on days <span class="math inline">\(s\)</span> to <span class="math inline">\(s + D - 1\)</span>.
 The belief is first scaled by its maximum to avoid underflow.</p>
 <p>This follows the dot-product convolution <code>convolve_with_rev_pmf()</code> in <a href="https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan" class="external-link"><code>EpiNow2</code></a> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.
 <code>EpiNow2</code> convolves forward in time with a reversed pmf.
@@ -492,8 +515,7 @@ Here the message runs back from a child’s date to its parent’s, so the forwa
 <h3 id="sharing">
 <span class="header-section-number">7.5</span> Sharing work across individuals<a class="anchor" aria-label="anchor" href="#sharing"></a>
 </h3>
-<p>Dates are stored relative to each individual’s earliest recorded date.
-This changes nothing in the likelihood and keeps each row’s grid short.</p>
+<p>Dates are stored relative to each individual’s earliest recorded date.</p>
 <ol style="list-style-type: decimal">
 <li>Rows are aggregated.
 Individuals with the same pathway, dates, covariates and observation time share a row with a weight <span class="math inline">\(n\)</span>.
@@ -560,16 +582,18 @@ The probability of that uses the root prior over <code>date_min</code> to <span 
 </ul>
 <div class="section level3" number="10.1">
 <h3 id="root-limitations">
-<span class="header-section-number">10.1</span> The root curve<a class="anchor" aria-label="anchor" href="#root-limitations"></a>
+<span class="header-section-number">10.1</span> The root prior<a class="anchor" aria-label="anchor" href="#root-limitations"></a>
 </h3>
-<p>A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
-Missing root dates are then imputed with bias.
-The default curve follows a rise and fall, but it has limits of its own.</p>
+<p>A root prior that does not match the incidence of root events biases the imputed root dates and the delays (Section <a href="#root">5.3</a>).
+Each choice of prior has its own limits.</p>
 <ul>
-<li>It is a smooth of the log daily number of line-listed root events.
+<li>A flat prior assumes constant incidence, and an exponential growth prior a constant growth rate.
+Neither can follow an outbreak that rises and then falls.</li>
+<li>A fixed curve is treated as known, with no uncertainty.</li>
+<li>The estimated curve is a smooth of the log daily number of line-listed root events.
 It has no renewal process, no reproduction number and no link to infections.</li>
-<li>The default, <code>k = 3</code> with a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior on the standard deviation, lets the growth rate change, but slowly.
-It smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.
+<li>How fast its growth rate can change is set by <code>k</code> and the prior on the standard deviation of the smooth.
+With few basis functions it smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.
 Raise <code>k</code> or loosen the prior when the outbreak changes faster (Section <a href="#root">5.3</a>).</li>
 <li>The basis functions spread over the whole root window.
 The same <code>k</code> therefore gives a smoother curve over a longer window.</li>
@@ -580,8 +604,7 @@ The start of the window, before the earliest recorded date, is also informed by 
 The curve then rests on the later recorded dates and the delays, so the two can trade off.
 For example, a curve that peaks later with shorter delays can fit the later dates almost as well.
 Rows with both a root date and later dates limit this.</li>
-<li>A fixed curve is treated as known, with no uncertainty.</li>
-<li>Fits are slower than with a flat prior.</li>
+<li>Fits with the estimated curve are slower than with a flat prior.</li>
 </ul>
 <p>The curve’s job is to impute root dates and correct the delays.
 For incidence itself, renewal models such as <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> and nowcasting models such as <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> use case counts and a model of transmission, and are the better tool.
@@ -604,6 +627,9 @@ Abbott, Sam, Joel Hellewell, Katharine Sherratt, et al. 2026. <em>EpiNow2: Estim
 <div id="ref-epinowcast" class="csl-entry">
 Abbott, Sam, Adrian Lison, Sebastian Funk, et al. 2024. <em>Epinowcast: Flexible Hierarchical Nowcasting</em>. <a href="https://doi.org/10.5281/zenodo.5637165" class="external-link">https://doi.org/10.5281/zenodo.5637165</a>.
 </div>
+<div id="ref-britton2019estimation" class="csl-entry">
+Britton, Tom, and Gianpaolo Scalia Tomba. 2019. <span>“Estimation in Emerging Epidemics: Biases and Remedies.”</span> <em>Journal of the Royal Society Interface</em> 16 (150): 20180670. <a href="https://doi.org/10.1098/rsif.2018.0670" class="external-link">https://doi.org/10.1098/rsif.2018.0670</a>.
+</div>
 <div id="ref-brms" class="csl-entry">
 Bürkner, Paul-Christian. 2017. <span>“<span class="nocase">brms</span>: An <span>R</span> Package for <span>Bayesian</span> Multilevel Models Using <span>Stan</span>.”</span> <em>Journal of Statistical Software</em> 80 (1): 1–28. <a href="https://doi.org/10.18637/jss.v080.i01" class="external-link">https://doi.org/10.18637/jss.v080.i01</a>.
 </div>
@@ -612,6 +638,9 @@ Howes, Adam, Sang Woo Park, and Sam Abbott. 2026. <em>Epidist: Estimate Epidemio
 </div>
 <div id="ref-chronofix" class="csl-entry">
 Knock, Ed, and Rebecca Nash. 2026. <em>Chronofix: Probabilistic Line List Date Correction and Delay Estimation</em>. <a href="https://github.com/epic-ic/chronofix" class="external-link">https://github.com/epic-ic/chronofix</a>.
+</div>
+<div id="ref-park2021forward" class="csl-entry">
+<span class="nocase">Park, Sang Woo et al.</span> 2021. <span>“Forward-Looking Serial Intervals Correctly Link Epidemic Growth to Reproduction Numbers.”</span> <em>Proceedings of the National Academy of Sciences</em> 118 (2): e2011548118. <a href="https://doi.org/10.1073/pnas.2011548118" class="external-link">https://doi.org/10.1073/pnas.2011548118</a>.
 </div>
 <div id="ref-park2024estimating" class="csl-entry">
 <span class="nocase">Park, Sang Woo et al.</span> 2024. <span>“Estimating Epidemiological Delay Distributions for Infectious Diseases.”</span> <em>medRxiv</em>, ahead of print. <a href="https://doi.org/10.1101/2024.01.12.24301247" class="external-link">https://doi.org/10.1101/2024.01.12.24301247</a>.

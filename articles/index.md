@@ -18,8 +18,8 @@
 - [chronodist and
   chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.md):
 
-  What chronodist keeps from chronofix, where it differs, and the
-  trade-off of each choice
+  What chronodist keeps from chronofix, where it differs, and what each
+  choice costs
 
 - [Epidemic phase and the root-date
   prior](https://samabbott.co.uk/chronodist/articles/growth-rates.md):

@@ -22,15 +22,16 @@ corrects line list dates by sampling the true dates, following the
 latent variable approach of Ward et al. (2022)
 [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153).
 Here the true dates and error indicators are marginalised out, which is
-faster than sampling them in most settings. Separately, the model is a
-custom family for ‘epidist’, so it is fitted with ‘brms’ and every
-delay, the error probability and the missingness probability can take a
-‘brms’ formula. The date of the first event in each row is given a
-smooth latent incidence curve, rather than the flat prior of
-‘chronofix’, which reduces bias in the imputed dates and the delays when
-cases are growing or falling. Right truncation at the observation time
-is accounted for across every delay, and the censored delay
-distributions come from ‘primarycensored’ (Abbott et al. 2026)
+faster than sampling them in most settings. The model has also been
+implemented as a custom family for ‘epidist’, so it is fitted with
+‘brms’ and every delay, the error probability and the missingness
+probability can take a ‘brms’ formula. We also add a model for the date
+of the first event in each row, with the default being a smooth latent
+incidence curve rather than the flat prior of ‘chronofix’. This reduces
+bias in the imputed dates and the delays in both retrospective and
+real-time settings. We also account for right truncation, meaning that
+our approach can be used in real-time outbreak settings. The censored
+delay distributions come from ‘primarycensored’ (Abbott et al. 2026)
 [doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
 building on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
@@ -243,18 +244,29 @@ line list
 
 - [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
   : Posterior draws of the true dates of each individual
+
 - [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
   : Summarise the true dates of each individual
+
 - [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
   : Posterior draws of each delay
+
 - [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
   : Imputed line lists
+
 - [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
   : Posterior predictive draws of the recorded dates
+
 - [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
   : Posterior draws of the error and missingness probabilities
+
 - [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md)
   : Posterior draws of the root curve
+
+- [`epidist_delay_family(`*`<chronodist_family>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_delay_family.chronodist_family.md)
+  :
+
+  The delay family of the first delay of a `chronodist` fit
 
 ## Plotting
 
@@ -288,8 +300,8 @@ Plots of the delays, probabilities and corrected dates
 - [chronodist and
   chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.md):
 
-  What chronodist keeps from chronofix, where it differs, and the
-  trade-off of each choice
+  What chronodist keeps from chronofix, where it differs, and what each
+  choice costs
 
 - [Epidemic phase and the root-date
   prior](https://samabbott.co.uk/chronodist/articles/growth-rates.md):
