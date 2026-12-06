@@ -357,7 +357,7 @@ test_that("every row has an observation time", {
     ll, delays,
     obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   )
-  expect_true("pmiss" %in% .cd_dpar_spec(rt)$dpars)
+  expect_true("pmissonset" %in% .cd_dpar_spec(rt)$dpars)
   expect_identical(rt$cd_tobs, c(9L, 8L))
   expect_null(attr(rt, "type"))
   retro <- as_epidist_chronodist_model(
@@ -365,8 +365,10 @@ test_that("every row has an observation time", {
     max_delay = 5, primary = "uniform"
   )
   # By default the observation time is the latest recorded date.
-  expect_true("pmiss" %in% .cd_dpar_spec(retro)$dpars)
-  expect_true("pmiss" %in% epidist::epidist_model_prior(retro, NULL)$dpar)
+  expect_true("pmissonset" %in% .cd_dpar_spec(retro)$dpars)
+  expect_true(
+    "pmissonset" %in% epidist::epidist_model_prior(retro, NULL)$dpar
+  )
   expect_identical(retro$cd_win, c(9L, 9L))
   expect_identical(
     as.integer(attr(retro, "obs_time")), as.integer(as.Date("2025-01-04"))
@@ -434,10 +436,10 @@ test_that("each model type has default priors for its parameters", {
     obs_time = as.Date("2025-01-10"), primary = "expgrowth"
   )
   prior <- epidist::epidist_model_prior(rt, NULL)
-  expect_true(all(c("perror", "pmiss", "pgrowth") %in% prior$dpar))
+  expect_true(all(c("perror", "pmissonset", "pgrowth") %in% prior$dpar))
   retro <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
   prior <- epidist::epidist_model_prior(retro, NULL)
-  expect_true(all(c("perror", "pmiss") %in% prior$dpar))
+  expect_true(all(c("perror", "pmissonset") %in% prior$dpar))
 })
 
 test_that("rows with no recorded date do not set the observation time", {

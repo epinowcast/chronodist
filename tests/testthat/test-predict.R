@@ -3,7 +3,7 @@ toy_data <- function(truncated = TRUE, D = 6L) {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
     max_delay = D, obs_time = if (truncated) as.Date("2025-01-10") else Inf,
-    primary = "uniform"
+    pmiss_by_event = FALSE, primary = "uniform"
   ))
 }
 

@@ -47,14 +47,17 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
   spec <- .cd_dpar_spec(d)
   expect_identical(
     spec$dpars,
-    c("mu", "sigma", "muoh", "shapeoh", "muhd", "shapehd", "perror", "pmiss")
+    c(
+      "mu", "sigma", "muoh", "shapeoh", "muhd", "shapehd", "perror",
+      "pmissonset", "pmisshosp", "pmissreport", "pmissdeath"
+    )
   )
   d2 <- as_epidist_chronodist_model(
     ll, toy$delays,
     max_delay = 10, primary = "expgrowth"
   )
   spec2 <- .cd_dpar_spec(d2)
-  expect_true("pmiss" %in% spec2$dpars)
+  expect_true("pmissonset" %in% spec2$dpars)
   expect_true("pgrowth" %in% spec2$dpars)
 })
 

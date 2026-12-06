@@ -101,7 +101,7 @@ test_that("the observation time defaults to the latest recorded date", {
     as.numeric(attr(data, "obs_time")), as.numeric(as.Date(latest))
   )
   expect_identical(data$cd_tobs, given$cd_tobs)
-  expect_true("pmiss" %in% .cd_dpar_spec(data)$dpars)
+  expect_true("pmissonset" %in% .cd_dpar_spec(data)$dpars)
   # One observation time gives every row the same range of wrong dates,
   # from date_min to that time.
   n_err <- as.integer(latest - as.integer(attr(data, "date_min"))) + 1L

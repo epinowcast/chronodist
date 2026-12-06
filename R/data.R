@@ -26,10 +26,13 @@
 #' unless every recorded date is wrong. Their likelihood is computed on a
 #' cheaper path that gives the same value.
 #'
-#' By default one `pmiss` applies to every event. With `pmiss_by_event = TRUE`
-#' each event gets its own missingness probability, named `pmiss` followed
-#' by the lower case letters of the event name (for example `pmissonset` and
-#' `pmissdeath`). Each takes its own formula, such as `pmissdeath ~ site`.
+#' By default each event has its own missingness probability, named `pmiss`
+#' followed by the lower case letters of the event name (for example
+#' `pmissonset` and `pmissdeath`). Each takes its own formula, such as
+#' `pmissdeath ~ site`. Events are often missing at very different rates, and
+#' a shared `pmiss` then reads the extra unrecorded dates of the most often
+#' missing event as not yet happened, which lengthens the delays into it.
+#' `pmiss_by_event = FALSE` uses one `pmiss` for every event.
 #' A pathway with a single event cannot inform `pmiss`, so its prior alone
 #' sets it there.
 #'
@@ -83,7 +86,7 @@
 #'   list. It must be in every pathway. `NULL` (the default) or the root
 #'   event means the line list is defined by the root event.
 #' @param pmiss_by_event Logical. Whether each event has its own missingness
-#'   probability rather than one shared by every event.
+#'   probability (the default) rather than one shared by every event.
 #' @param primary The distribution of each primary event within its day, and
 #'   the prior on the date of the root event. `"curve"` (the default) is
 #'   uniform within the day, with a smooth root curve over calendar time as
@@ -112,7 +115,7 @@
 as_epidist_chronodist_model <- function(data, delays,
                                         pathway = NULL, obs_time = NULL,
                                         date_min = NULL, max_delay = 30,
-                                        pmiss_by_event = FALSE, entry = NULL,
+                                        pmiss_by_event = TRUE, entry = NULL,
                                         primary = c(
                                           "curve", "uniform", "expgrowth"
                                         ),
