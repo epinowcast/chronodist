@@ -143,12 +143,18 @@ real chronodist_root_lnorm(real r, int win) {
   */
 vector chronodist_root_lw(int a, int n, int tref, int win, real rho,
                           int root_prior, real lnorm, vector lq) {
-  vector[n] lw = rep_vector(negative_infinity(), n);
   // Days `j0` to `j1` of the run are in the window.
   int j0 = max(1, tref - a + 1);
   int j1 = min(n, tref + win - a);
   if (j1 < j0) {
-    return lw;
+    return rep_vector(negative_infinity(), n);
+  }
+  vector[n] lw;
+  if (j0 > 1) {
+    lw[1:(j0 - 1)] = rep_vector(negative_infinity(), j0 - 1);
+  }
+  if (j1 < n) {
+    lw[(j1 + 1):n] = rep_vector(negative_infinity(), n - j1);
   }
   if (root_prior == 2) {
     lw[j0:j1] = lq[(a + j0 - tref):(a + j1 - tref)];
@@ -1993,9 +1999,12 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
   }
   real lik = 0;
   if (cfcol[ri, r] > E && dates[r] <= tc && dates[r] >= wstart) {
-    real w = exp(chronodist_root_lw(
-      dates[r], 1, tref, win, rho, root_prior, lnorm, lq
-    )[1]);
+    // A root curve's weights are cached in `wq`.
+    real w = root_prior == 2
+               ? wq[dates[r] - tref + 1]
+               : exp(chronodist_root_lw(
+                   dates[r], 1, tref, win, rho, root_prior, lnorm, lq
+                 )[1]);
     lik = cf[1, cfcol[ri, r]] * w
           * chronodist_root_msg(
             dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
