@@ -143,7 +143,7 @@ fit_cd <- function(data, formula) {
   return(epidist::epidist(
     data,
     formula = formula, family = Gamma(link = "log"), prior = prior,
-    backend = "cmdstanr", chains = 1, cores = 1, warmup = 500,
+    backend = "cmdstanr", chains = 2, cores = 2, warmup = 500,
     iter = 1000, seed = 101, refresh = 0
   ))
 }
@@ -167,30 +167,70 @@ for (model in c("static", "monthly")) {
     model = model, cut = NA, fit = fit_cd(data, formula)
   )
 }
-#> Running MCMC with 1 chain...
+#> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 23.3 seconds.
-#> Running MCMC with 1 chain...
+#> Chain 1 finished in 208.6 seconds.
+#> Chain 2 finished in 210.6 seconds.
 #>
-#> Chain 1 finished in 32.1 seconds.
-#> Running MCMC with 1 chain...
+#> Both chains finished successfully.
+#> Mean chain execution time: 209.6 seconds.
+#> Total execution time: 210.9 seconds.
+#> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 35.5 seconds.
-#> Running MCMC with 1 chain...
+#> Chain 2 finished in 356.2 seconds.
+#> Chain 1 finished in 455.4 seconds.
 #>
-#> Chain 1 finished in 19.0 seconds.
-#> Running MCMC with 1 chain...
+#> Both chains finished successfully.
+#> Mean chain execution time: 405.8 seconds.
+#> Total execution time: 455.7 seconds.
+#> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 279.8 seconds.
-#> Running MCMC with 1 chain...
+#> Chain 2 finished in 670.4 seconds.
+#> Chain 1 finished in 815.2 seconds.
 #>
-#> Chain 1 finished in 458.0 seconds.
-#> Running MCMC with 1 chain...
+#> Both chains finished successfully.
+#> Mean chain execution time: 742.8 seconds.
+#> Total execution time: 815.6 seconds.
+#> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 550.4 seconds.
-#> Running MCMC with 1 chain...
+#> Chain 2 finished in 568.2 seconds.
+#> Chain 1 finished in 633.4 seconds.
 #>
-#> Chain 1 finished in 344.2 seconds.
+#> Both chains finished successfully.
+#> Mean chain execution time: 600.8 seconds.
+#> Total execution time: 633.7 seconds.
+#> Running MCMC with 2 parallel chains...
+#>
+#> Chain 1 finished in 545.5 seconds.
+#> Chain 2 finished in 546.5 seconds.
+#>
+#> Both chains finished successfully.
+#> Mean chain execution time: 546.0 seconds.
+#> Total execution time: 546.9 seconds.
+#> Running MCMC with 2 parallel chains...
+#>
+#> Chain 1 finished in 860.2 seconds.
+#> Chain 2 finished in 871.1 seconds.
+#>
+#> Both chains finished successfully.
+#> Mean chain execution time: 865.6 seconds.
+#> Total execution time: 871.6 seconds.
+#> Running MCMC with 2 parallel chains...
+#>
+#> Chain 2 finished in 1090.0 seconds.
+#> Chain 1 finished in 1098.5 seconds.
+#>
+#> Both chains finished successfully.
+#> Mean chain execution time: 1094.2 seconds.
+#> Total execution time: 1099.0 seconds.
+#> Running MCMC with 2 parallel chains...
+#>
+#> Chain 1 finished in 887.6 seconds.
+#> Chain 2 finished in 993.4 seconds.
+#>
+#> Both chains finished successfully.
+#> Mean chain execution time: 940.5 seconds.
+#> Total execution time: 993.8 seconds.
 ```
 
 ## Real-time against retrospective estimates

@@ -200,33 +200,33 @@ summary(fit)
 #> 
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     2.81      0.59     1.69     3.95 1.00      996
+#> sds(lroot_sroot_day_1)     2.82      0.61     1.74     4.03 1.00      792
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      594
+#> sds(lroot_sroot_day_1)      662
 #> 
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.96      0.05     0.86     1.06 1.00     1782
-#> sigma_Intercept             -0.42      0.07    -0.56    -0.28 1.00     1863
-#> muonsethosp_Intercept        1.36      0.06     1.25     1.47 1.00     1394
-#> sigmaonsethosp_Intercept    -0.68      0.09    -0.85    -0.49 1.00     1664
-#> muhospdeath_Intercept        1.93      0.06     1.82     2.04 1.00     1446
-#> sigmahospdeath_Intercept    -0.81      0.09    -0.99    -0.64 1.00     1420
-#> perror_Intercept            -3.40      0.26    -3.93    -2.91 1.01     1460
-#> pmiss_Intercept             -1.23      0.09    -1.41    -1.07 1.00     1123
+#> Intercept                    0.96      0.06     0.87     1.07 1.00     1435
+#> sigma_Intercept             -0.42      0.07    -0.55    -0.29 1.00     1440
+#> muonsethosp_Intercept        1.36      0.06     1.25     1.48 1.00     1365
+#> sigmaonsethosp_Intercept    -0.68      0.09    -0.86    -0.50 1.00     1211
+#> muhospdeath_Intercept        1.93      0.05     1.83     2.04 1.00     1148
+#> sigmahospdeath_Intercept    -0.81      0.10    -1.00    -0.62 1.00     1231
+#> perror_Intercept            -3.40      0.23    -3.90    -2.96 1.00     1279
+#> pmiss_Intercept             -1.23      0.10    -1.43    -1.05 1.00     1230
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1           21.95      5.62    12.72    33.84 1.00      735
+#> lroot_sroot_day_1           22.15      5.49    12.49    34.08 1.00      647
 #>                          Tail_ESS
-#> Intercept                     645
-#> sigma_Intercept               827
-#> muonsethosp_Intercept         581
-#> sigmaonsethosp_Intercept      833
-#> muhospdeath_Intercept         792
-#> sigmahospdeath_Intercept      720
-#> perror_Intercept              562
-#> pmiss_Intercept               694
+#> Intercept                     762
+#> sigma_Intercept               584
+#> muonsethosp_Intercept         565
+#> sigmaonsethosp_Intercept      799
+#> muhospdeath_Intercept         662
+#> sigmahospdeath_Intercept      584
+#> perror_Intercept              740
+#> pmiss_Intercept               745
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             712
+#> lroot_sroot_day_1             648
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -290,9 +290,9 @@ ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr> 
-#> 1 hosp to dea…  7.62       6.80       8.62  3.54     2.75     4.71   0.95 median
-#> 2 onset to ho…  4.44       3.96       5.00  2.39     1.88     3.24   0.95 median
-#> 3 onset to re…  3.26       2.90       3.69  2.37     1.89     3.15   0.95 median
+#> 1 hosp to dea…  7.63       6.84       8.63  3.52     2.74     4.72   0.95 median
+#> 2 onset to ho…  4.44       3.95       5.08  2.39     1.86     3.23   0.95 median
+#> 3 onset to re…  3.27       2.91       3.70  2.40     1.88     3.13   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -341,18 +341,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.97 2025-02-18 2025-02-15
+#> 2    1  1 hospital   hosp       <NA>      NA       0.95 2025-02-18 2025-02-16
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.49 2025-02-24 2025-02-21
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-29
-#> 6    2  2 hospital   hosp 2025-01-08    0.11       1.00 2025-01-08 2025-01-08
+#> 4    1  1 hospital  death       <NA>      NA       0.42 2025-02-25 2025-02-19
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-30
+#> 6    2  2 hospital   hosp 2025-01-08    0.13       1.00 2025-01-08 2025-01-08
 #>        upper           status
 #> 1 2025-02-14          Correct
-#> 2 2025-02-26  Imputed missing
+#> 2 2025-02-25  Imputed missing
 #> 3 2025-02-18          Correct
-#> 4 2025-03-01 Not yet happened
-#> 5 2025-02-25  Imputed missing
-#> 6 2025-02-28   Possible error
+#> 4 2025-02-28 Not yet happened
+#> 5 2025-02-26  Imputed missing
+#> 6 2025-03-01   Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
