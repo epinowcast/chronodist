@@ -211,8 +211,6 @@ simulate_chronodist <- function(n, delays, mean, sd,
       "{.fn simulate_chronodist} does not simulate {.val {family}} delays."
     )
   }
-  return(list(
-    rdist = .cd_dist_fn(family, "r"),
-    args = .cd_native(family, dpars)
-  ))
+  delay_dist <- epidist::epidist_family_dist(family)
+  return(list(rdist = delay_dist$r, args = delay_dist$args(dpars)))
 }
