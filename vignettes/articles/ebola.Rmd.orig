@@ -27,10 +27,10 @@ knitr::opts_chunk$set(
 ```{r run-setup, ref.label = c("packages", "data", "model"), include = FALSE}
 ```
 
-```{r stored-chronofix, child = "../chunks/_cache-fits.Rmd"}
+```{r stored-chronofix, child = "../chunks/_stored-fits.Rmd"}
 ```
 
-```{r run-fits, ref.label = c("fit-chronofix", "cache-chronofix-fits", "fit-chronodist", "fit", "scaling"), include = FALSE, cache = TRUE}
+```{r run-fits, ref.label = c("fit-chronofix", "stored-chronofix-fits", "fit-chronodist", "fit", "scaling"), include = FALSE, cache = TRUE}
 ```
 
 ```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "flags-prep", "flags-agree", "onset-prep", "onset-numbers", "speed", "ratio", "summary-table-prep"), include = FALSE}
@@ -218,6 +218,7 @@ first_recorded <- function(cases, cols = events) {
 }
 
 fit_chronofix <- function(cases) {
+  chains <- 2
   cf_data <- cases |>
     transmute(row_id, group = pathway, across(all_of(events), as.character)) |>
     chronofix::chronofix_prepare_data(id = "row_id")
@@ -235,7 +236,7 @@ fit_chronofix <- function(cases) {
   )
   control <- chronofix::chronofix_mcmc_control(
     n_steps = 6000, burnin = 2000, thinning_factor = 8, date_buffer = 15,
-    n_chains = 2, parallel = TRUE, n_workers = 2
+    n_chains = chains, parallel = TRUE, n_workers = chains
   )
   hyper <- chronofix::chronofix_hyperparameters(
     gamma_shape_prior_shape = 1, gamma_shape_prior_rate = 0.1,
@@ -246,15 +247,45 @@ fit_chronofix <- function(cases) {
   fit <- chronofix::chronofix_mcmc(cf_data, delay_map, hyper,
     control = control
   )
-  attr(fit, "seconds") <- as.numeric(
-    difftime(Sys.time(), started, units = "secs")
+  seconds <- as.numeric(difftime(Sys.time(), started, units = "secs"))
+  # Keep only what the comparisons use, so the summary is small: all draws
+  # of the parameters the article reports, each recorded date's probability
+  # of being wrong and the imputed onsets of cases with no onset date.
+  pars <- fit$pars[
+    grepl("^delay[0-9]+_(mean|shape)$|^prob_error$", rownames(fit$pars)),
+  ]
+  # Draws of both chains, one after the other.
+  ess <- as_tibble(t(pars)) |>
+    select(starts_with("delay")) |>
+    map_dbl(\(x) posterior::ess_bulk(matrix(x, ncol = chains)))
+  p_error <- rowMeans(fit$augmented_data$error_indicators, dims = 2) |>
+    as_tibble(rownames = "id") |>
+    pivot_longer(-id, names_to = "event", values_to = "p_error_cf")
+  # Draws of each imputed onset, as days since 1970-01-01.
+  onset_draws <- fit$augmented_data$estimated_dates[, "onset", ] |>
+    as_tibble(rownames = "row_id", .name_repair = "unique_quiet") |>
+    pivot_longer(-row_id, names_to = ".draw", values_to = "onset") |>
+    mutate(
+      row_id = as.integer(row_id), .draw = match(.draw, unique(.draw)),
+      onset = as.numeric(onset)
+    ) |>
+    semi_join(filter(cases, is.na(onset)), by = "row_id")
+  out <- structure(
+    list(
+      pars = pars, ess = ess, delay_map = fit$delay_map,
+      p_error = p_error, onset_draws = onset_draws
+    ),
+    class = "chronofix_summary", seconds = seconds
   )
-  return(fit)
+  return(out)
 }
 ```
 
-```{r cache-chronofix-fits, eval = FALSE, include = FALSE}
-fit_chronofix <- cache_fits(fit_chronofix, extra = list(hosp, events))
+```{r stored-chronofix-fits, eval = FALSE, include = FALSE}
+fit_chronofix <- stored_fits(
+  fit_chronofix, file.path("chronofix", "ebola"),
+  extra = list(hosp, events)
+)
 ```
 
 </details>
@@ -308,7 +339,7 @@ applies <- tibble(
 # Draws of each delay's mean and sd by pathway, for the pathways it applies
 # to.
 delay_draws <- function(fit) {
-  if (inherits(fit, "chronofix_mcmc_samples")) {
+  if (inherits(fit, "chronofix_summary")) {
     pars <- as_tibble(t(fit$pars)) |>
       mutate(.draw = row_number()) |>
       pivot_longer(
@@ -398,12 +429,7 @@ This section compares which recorded dates each fit flags as wrong, then the ons
 <details><summary>Click to expand for code to plot the flagged dates</summary>
 
 ```{r flags-prep, eval = FALSE}
-cf_error <- rowMeans(
-  fits$chronofix$augmented_data$error_indicators,
-  dims = 2
-) |>
-  as_tibble(rownames = "id") |>
-  pivot_longer(-id, names_to = "event", values_to = "p_error_cf")
+cf_error <- fits$chronofix$p_error
 flags <- map(fits[1:2], \(f) {
   out <- chronodist_dates(f, attr(f, "data"), ndraws = 200) |>
     filter(!is.na(recorded)) |>
@@ -459,14 +485,7 @@ no_onset <- cases |>
   filter(is.na(onset)) |>
   select(row_id, first)
 # Draws of each imputed onset, as days since 1970-01-01.
-cf_draws <- fits$chronofix$augmented_data$estimated_dates[, "onset", ] |>
-  as_tibble(rownames = "row_id", .name_repair = "unique_quiet") |>
-  pivot_longer(-row_id, names_to = ".draw", values_to = "onset") |>
-  mutate(
-    row_id = as.integer(row_id), .draw = match(.draw, unique(.draw)),
-    onset = as.numeric(onset)
-  ) |>
-  semi_join(no_onset, by = "row_id")
+cf_draws <- semi_join(fits$chronofix$onset_draws, no_onset, by = "row_id")
 onset_draws <- c(
   list(chronofix = cf_draws),
   map(fits[1:2], \(f) {
@@ -549,11 +568,8 @@ scaling <- map(c(250, 1000), \(n) {
 
 ```{r speed, eval = FALSE}
 ess_per_second <- function(fit) {
-  if (inherits(fit, "chronofix_mcmc_samples")) {
-    # Draws of both chains, one after the other.
-    ess <- as_tibble(t(fit$pars)) |>
-      select(matches("^delay[0-9]+_(mean|shape)$")) |>
-      map_dbl(\(x) posterior::ess_bulk(matrix(x, ncol = 2)))
+  if (inherits(fit, "chronofix_summary")) {
+    ess <- fit$ess
   } else {
     d <- posterior::as_draws_df(fit)
     ess <- posterior::summarise_draws(

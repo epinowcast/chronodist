@@ -330,12 +330,12 @@ fit_chronofix <- function(sim) {
 }
 ```
 
-```{r cache-chronofix, child = "../chunks/_cache-fits.Rmd"}
+```{r stored-chronofix, child = "../chunks/_stored-fits.Rmd"}
 ```
 
-```{r cache-chronofix-fits, include = FALSE}
-fit_chronofix <- cache_fits(
-  fit_chronofix,
+```{r stored-chronofix-fits, include = FALSE}
+fit_chronofix <- stored_fits(
+  fit_chronofix, file.path("chronofix", "growth-rates"),
   extra = list(date_min, obs_time, deparse(onset_error))
 )
 ```

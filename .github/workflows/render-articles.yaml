@@ -7,9 +7,9 @@
 # without fitting anything.
 #
 # Each file is knitted in its own job, so the slowest file sets the run time.
-# `chronofix` fits do not depend on chronodist, so they are kept in the
-# Actions cache and refitted only when their data, their code or chronofix
-# change. Set `CHRONOFIX_CACHE` to a folder to do the same locally.
+# `chronofix` fits do not depend on chronodist, so their summaries are kept
+# as assets of the `chronofix-fits` release, named `<name>--<key>.rds`. They
+# are refitted only when their data, their code or chronofix change.
 #
 # The action runs when:
 # - an `.Rmd.orig` or this workflow changes on main
@@ -48,10 +48,23 @@ name: render-articles
 jobs:
   list:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       files: ${{ steps.list.outputs.files }}
     steps:
       - uses: actions/checkout@v7
+
+      # A prerelease that is never latest, so it stays out of the package
+      # releases.
+      - name: Make sure the chronofix-fits release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view chronofix-fits > /dev/null 2>&1 ||
+            gh release create chronofix-fits --prerelease --latest=false \
+              --title "chronofix fits" \
+              --notes "Summaries of the chronofix fits used by the articles. Written by the render-articles workflow."
 
       - name: List files to knit
         id: list
@@ -77,9 +90,11 @@ jobs:
       fail-fast: false
       matrix:
         file: ${{ fromJSON(needs.list.outputs.files) }}
+    permissions:
+      contents: write
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      CHRONOFIX_CACHE: ${{ github.workspace }}/vignettes/articles/cache/chronofix
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
 
@@ -105,22 +120,29 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
 
-      # Fits are stored by a hash of what they depend on, so a stale fit is
-      # never read. The newest cache for the file is restored.
-      - name: Restore chronofix fits
-        uses: actions/cache/restore@v4
-        with:
-          path: vignettes/articles/cache/chronofix
-          key: chronofix-${{ matrix.file.name }}-${{ github.run_id }}
-          restore-keys: chronofix-${{ matrix.file.name }}-
+      # Summaries are stored by a hash of what they depend on, so a stale
+      # one is never read.
+      - name: Download chronofix summaries
+        env:
+          FILE: ${{ matrix.file.path }}
+          NAME: ${{ matrix.file.name }}
+        run: |
+          dir="$(dirname "$FILE")/chronofix/$NAME"
+          mkdir -p "$dir"
+          gh release download chronofix-fits --pattern "$NAME--*.rds" \
+            --dir "$RUNNER_TEMP/fits" || true
+          for f in "$RUNNER_TEMP"/fits/"$NAME"--*.rds; do
+            [ -e "$f" ] || continue
+            mv "$f" "$dir/${f##*--}"
+          done
+          ls "$dir"
 
       - name: Knit
+        id: knit
         env:
           FILE: ${{ matrix.file.path }}
         run: |
           file <- Sys.getenv("FILE")
-          # Fits used by this knit are touched, so the rest can be pruned.
-          started <- Sys.time()
           setwd(dirname(file))
           # Outside a bookdown render knitr writes a plain markdown image,
           # with no chunk label, so \@ref(fig:label) resolves to "??". This
@@ -131,18 +153,30 @@ jobs:
           # knitr leaves trailing whitespace in printed output, which the
           # pre-commit hooks reject.
           writeLines(sub("[ \t]+$", "", readLines(out)), out)
-          cache <- Sys.getenv("CHRONOFIX_CACHE")
-          old <- list.files(cache, full.names = TRUE)
-          unlink(old[file.mtime(old) < started])
         shell: Rscript {0}
 
-      # Saved even when the knit fails, so the next run reuses finished fits.
-      - name: Save chronofix fits
-        if: always() && hashFiles('vignettes/articles/cache/chronofix/**') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: vignettes/articles/cache/chronofix
-          key: chronofix-${{ matrix.file.name }}-${{ hashFiles('vignettes/articles/cache/chronofix/**') }}
+      # Uploaded even when the knit fails, so the next run reuses finished
+      # fits. Only summaries the release does not have yet are uploaded.
+      - name: Upload new chronofix summaries
+        if: always() && steps.knit.outcome != 'skipped'
+        env:
+          FILE: ${{ matrix.file.path }}
+          NAME: ${{ matrix.file.name }}
+        run: |
+          dir="$(dirname "$FILE")/chronofix/$NAME"
+          existing=$(
+            gh release view chronofix-fits --json assets --jq '.assets[].name'
+          )
+          mkdir -p "$RUNNER_TEMP/upload"
+          for f in "$dir"/*.rds; do
+            [ -e "$f" ] || continue
+            asset="$NAME--$(basename "$f")"
+            case "$existing" in
+              *"$asset"*) continue ;;
+            esac
+            cp "$f" "$RUNNER_TEMP/upload/$asset"
+            gh release upload chronofix-fits "$RUNNER_TEMP/upload/$asset"
+          done
 
       - name: Bundle the knitted output
         env:
