@@ -179,9 +179,10 @@ line list, such as hospital admission. It must be in every pathway.
 
 
 <dt id="arg-max-delay">max_delay<a class="anchor" aria-label="anchor" href="#arg-max-delay"></a></dt>
-<dd><p>Maximum length of every delay in days. Delays are
-truncated to <code>0</code> to <code>max_delay - 1</code> days, as in
-<code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>. <code>Inf</code> leaves them untruncated.</p></dd>
+<dd><p>Maximum length of each delay in days, one number or one
+per delay named by delay, as in <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>. Delays
+are truncated to <code>0</code> to <code>max_delay - 1</code> days. <code>Inf</code> leaves a delay
+untruncated, for every delay or for some.</p></dd>
 
 </dl></div>
     <div class="section level2">

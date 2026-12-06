@@ -194,8 +194,9 @@ It can also name a column of per-row extraction dates.
 Use <code>obs_time = Inf</code> to fit without truncation, so that unrecorded dates are missing only.</p>
 </div>
 <div class="alert alert-primary">
-<p>By default <code>max_delay</code> is set from the recorded delays, as <code><a href="../reference/as_epidist_chronodist_model.html">?as_epidist_chronodist_model</a></code> describes, and a message reports it.
-Setting it lower makes the fit faster, but delays longer than <code>max_delay - 1</code> days are then read as wrong dates.</p>
+<p>By default each delay gets its own <code>max_delay</code>, set from its recorded delays as <code><a href="../reference/as_epidist_chronodist_model.html">?as_epidist_chronodist_model</a></code> describes, and a message reports each value.
+Give one number for every delay, or a vector named by delay.
+Setting a value lower makes the fit faster, but delays longer than it less one day are then read as wrong dates.</p>
 </div>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>

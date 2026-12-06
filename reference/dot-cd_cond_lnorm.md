@@ -46,7 +46,8 @@ happened, so the probability is that of at least one recorded date.
 
 - D:
 
-  Maximum delay.
+  Maximum delay, one for every delay or one per delay. Each pmf in
+  `pars` covers the largest.
 
 ## Value
 

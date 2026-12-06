@@ -35,7 +35,8 @@ Forward filtering, backward sampling from the beliefs of
 
 - D:
 
-  Maximum delay.
+  Maximum delay, one for every delay or one per delay. Each pmf in
+  `pars` covers the largest.
 
 - up:
 

@@ -100,10 +100,11 @@ simulate_chronodist(
 
 - max_delay:
 
-  Maximum length of every delay in days. Delays are truncated to `0` to
-  `max_delay - 1` days, as in
+  Maximum length of each delay in days, one number or one per delay
+  named by delay, as in
   [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
-  `Inf` leaves them untruncated.
+  Delays are truncated to `0` to `max_delay - 1` days. `Inf` leaves a
+  delay untruncated, for every delay or for some.
 
 ## Value
 

@@ -199,15 +199,16 @@ Each of its parameters takes a <code>brms</code> formula.</p>
 <p>Dates are recorded to the day, so the model uses a daily version of each delay.
 Let <span class="math inline">\(p_k(d)\)</span> be the probability that the child event falls <span class="math inline">\(d\)</span> days after the day of its parent:
 <span class="math display" id="eq:pmf">\[
-p_k(d) = \Pr\left(\lfloor t^*_e \rfloor - \lfloor t^*_{\pi(e)} \rfloor = d\right), \quad d = 0, \dots, D - 1, \tag{4.1}
+p_k(d) = \Pr\left(\lfloor t^*_e \rfloor - \lfloor t^*_{\pi(e)} \rfloor = d\right), \quad d = 0, \dots, D_k - 1, \tag{4.1}
 \]</span>
 where <span class="math inline">\(t^*\)</span> are the continuous event times.</p>
 <p>This is the double censored probability mass function of <code>primarycensored</code>, with a primary and a secondary window of one day each.
 The parent’s time within its day is uniform by default.
 With <code>primary = "expgrowth"</code> it follows exponential growth at rate <span class="math inline">\(\rho\)</span> (<code>pgrowth</code>).
-The pmf is truncated at the maximum delay <span class="math inline">\(D\)</span> (<code>max_delay</code>) and normalised over <span class="math inline">\(0, \dots, D - 1\)</span>.
-By default <span class="math inline">\(D\)</span> is twice the longest recorded delay, as <code>epidist</code>’s marginal model treats observation times beyond that as untruncated.
-The longest recorded delay is taken as the 95th percentile of each delay, so that a few wrong dates do not set it.</p>
+Each delay has its own maximum <span class="math inline">\(D_k\)</span> (<code>max_delay</code>), and its pmf is truncated and normalised over <span class="math inline">\(0, \dots, D_k - 1\)</span>.
+By default <span class="math inline">\(D_k\)</span> is twice the delay’s longest recorded value, as <code>epidist</code>’s marginal model treats observation times beyond that as untruncated.
+The longest recorded value is taken as the delay’s 95th percentile, so that a few wrong dates do not set it.
+Short delays then stay cheap to compute when another delay is long.</p>
 <div class="section level3" number="4.1">
 <h3 id="several-delays">
 <span class="header-section-number">4.1</span> Several delays<a class="anchor" aria-label="anchor" href="#several-delays"></a>
@@ -247,7 +248,7 @@ Figure 5.1: The error model for one recorded date. With probability <span class=
 </div>
 <p>A recorded date is correct with probability <span class="math inline">\(1 - \epsilon\)</span> (<code>perror</code>).
 Otherwise it is uniform over the <span class="math inline">\(N\)</span> days from <code>date_min</code> to the observation time <span class="math inline">\(T\)</span>, so <span class="math inline">\(N\)</span> is set row by row (Figure <a href="#fig:errors">5.1</a>).
-By default <code>date_min</code> is the earliest recorded date less the tree’s depth times <code>max_delay</code>, the furthest a root can fall before a recorded date.
+By default <code>date_min</code> is the earliest recorded date less the longest sum of maximum delays along a path, the furthest a root can fall before a recorded date.
 Given a true date <span class="math inline">\(t\)</span> and that the event is recorded, the probability of the recorded date <span class="math inline">\(y\)</span> is
 <span class="math display" id="eq:error">\[
 \Pr(y \mid t) = (1 - \epsilon)\, \mathbb{1}(y = t) + \frac{\epsilon}{N}. \tag{5.1}
@@ -285,7 +286,8 @@ For an unrecorded event,
 The second term corrects for right truncation.
 It applies to every delay in the tree, not only the first.
 For a row whose dates are all long before <span class="math inline">\(T\)</span>, as for the early case in Figure <a href="#fig:obs-time">5.2</a>, no event can fall after <span class="math inline">\(T\)</span>, so the second term drops out.
-As delays are at most <span class="math inline">\(D - 1\)</span> days, this holds for any row whose latest recorded date is at least the tree’s depth times <span class="math inline">\(D - 1\)</span> days before <span class="math inline">\(T\)</span>, unless all its dates are wrong.
+Let the <em>reach</em> <span class="math inline">\(h\)</span> be the longest sum of <span class="math inline">\(D_k - 1\)</span> along a path of the pathway, the latest an event can fall after the root.
+This holds for any row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span>, unless all its dates are wrong.
 So the earlier part of a real-time line list needs no <code>obs_time = Inf</code> to skip the truncation correction.</p>
 <p>A pathway with one event cannot inform <span class="math inline">\(\mu\)</span>, as its one date is always recorded.
 There the prior on <span class="math inline">\(\mu\)</span> alone sets it.</p>
@@ -425,7 +427,7 @@ Figure 7.1: Message passing for the pathway in the overview. Each event sends it
 A <em>message</em> <span class="math inline">\(m_e(s)\)</span> is the probability of everything recorded at or below event <span class="math inline">\(e\)</span>, given that its parent falls on day <span class="math inline">\(s\)</span>.
 Messages are passed from each event to its parent, starting at the leaves (Figure <a href="#fig:messages">7.1</a>):
 <span class="math display" id="eq:msg">\[
-m_{e}(s) = \sum_{d = 0}^{D - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). \tag{7.1}
+m_{e}(s) = \sum_{d = 0}^{D_{k(e)} - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). \tag{7.1}
 \]</span>
 The likelihood is then a sum over the root’s date:
 <span class="math display" id="eq:root">\[
@@ -440,7 +442,7 @@ This is the sum-product algorithm on a tree.</p>
 <p>The messages in Figure <a href="#fig:messages">7.1</a> are functions of the parent’s day.
 The root can fall on any day of the root window.
 Near the recorded dates the sums run over a daily grid.
-The grid runs from <span class="math inline">\(\min_e y_e - hD\)</span> to <span class="math inline">\(\max_e y_e + hD\)</span>, where <span class="math inline">\(h\)</span> is the depth of the pathway’s tree.
+The grid runs from <span class="math inline">\(\min_e y_e - h - d\)</span> to <span class="math inline">\(\max_e y_e + h + d\)</span>, where <span class="math inline">\(h\)</span> is the pathway’s reach (Section <a href="#missing">5.2</a>) and <span class="math inline">\(d\)</span> the depth of its tree.
 It stops at <span class="math inline">\(T\)</span>.</p>
 <p>A root before the grid or after the latest recorded date makes every recorded date wrong.
 Before the grid every event has happened, so the root’s message is a constant.
@@ -465,9 +467,10 @@ For an unrecorded leaf,
 m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
 \]</span>
 With <code>obs_time = Inf</code>, <span class="math inline">\(F_k(T - s)\)</span> is replaced by one.
-These messages are constant except within <span class="math inline">\(D\)</span> days of <span class="math inline">\(y_e\)</span> or of <span class="math inline">\(T\)</span>, so only those days are computed.</p>
-<p>A row whose dates all fall long before <span class="math inline">\(T\)</span> takes a cheaper path with the same value.
-Its roots up to <span class="math inline">\(h(D - 1)\)</span> days before <span class="math inline">\(T\)</span> see no truncation, so their messages are those for <code>obs_time = Inf</code> times the <span class="math inline">\(\mu\)</span> terms.
+These messages are constant except within <span class="math inline">\(D_k\)</span> days of <span class="math inline">\(y_e\)</span> or of <span class="math inline">\(T\)</span>, so only those days are computed.</p>
+<p>As in <code>epidist</code>, a row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> is treated as not truncated, and a message reports how many rows this applies to.
+Because each delay is capped at <span class="math inline">\(D_k - 1\)</span> days, this gives the same value at lower cost.
+Its roots up to <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> see no truncation, so their messages are those for <code>obs_time = Inf</code> times the <span class="math inline">\(\mu\)</span> terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
 It is computed once per draw for each such pattern.</p>
 </div>

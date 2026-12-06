@@ -169,7 +169,7 @@ Table <a href="#tab:compare">2.1</a> compares the two models feature by feature.
 <tr class="odd">
 <td>Wrong dates</td>
 <td>Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range.</td>
-<td>Uniform over every day from <code>date_min</code> to the observation time. By default this runs from a tree’s depth of <code>max_delay</code> before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range.</td>
+<td>Uniform over every day from <code>date_min</code> to the observation time. By default this runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range.</td>
 </tr>
 <tr class="even">
 <td>Right truncation</td>
@@ -341,7 +341,7 @@ The width of the range sets how likely any one wrong date is.
 A wider range makes each wrong date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
 The range also lets true and wrong dates fall after the line list was extracted, which cannot happen.</p>
 <p>In <code>chronodist</code> a wrong date is uniform from <code>date_min</code> to the observation time.
-By default <code>date_min</code> is a tree’s depth of <code>max_delay</code> before the earliest recorded date.
+By default <code>date_min</code> is the longest sum of maximum delays along a path before the earliest recorded date.
 A wrong date can fall on the true day, and true dates are not bounded by the range.</p>
 <p>The <code>chronodist</code> range follows from the line list rather than a fixed margin.
 It ends at the observation time, so no date falls after extraction.

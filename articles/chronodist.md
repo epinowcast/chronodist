@@ -130,11 +130,13 @@ list was extracted, otherwise it is the latest recorded date. It can
 also name a column of per-row extraction dates. Use `obs_time = Inf` to
 fit without truncation, so that unrecorded dates are missing only.
 
-By default `max_delay` is set from the recorded delays, as
+By default each delay gets its own `max_delay`, set from its recorded
+delays as
 [`?as_epidist_chronodist_model`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
-describes, and a message reports it. Setting it lower makes the fit
-faster, but delays longer than `max_delay - 1` days are then read as
-wrong dates.
+describes, and a message reports each value. Give one number for every
+delay, or a vector named by delay. Setting a value lower makes the fit
+faster, but delays longer than it less one day are then read as wrong
+dates.
 
 Code
 

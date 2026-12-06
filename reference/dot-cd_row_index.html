@@ -106,7 +106,7 @@ one column per event, <code>.cd_missing_date</code> or <code>NA</code> where unr
 
 
 <dt id="arg-d">D<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>Maximum delay.</p></dd>
+<dd><p>Maximum delay, one for every delay or one per delay.</p></dd>
 
 
 <dt id="arg-n-k">n_k<a class="anchor" aria-label="anchor" href="#arg-n-k"></a></dt>
@@ -144,8 +144,8 @@ numbered as in <code><a href="dot-cd_tables.html">.cd_tables()</a></code>;</p></
 <li><p><code>far</code>: as <code>far</code>;</p></li>
 <li><p><code>late</code>: the pathway and recorded pattern of each row with a finite
 observation time, and <code>0</code> for every other row. A root after a row's
-latest recorded date, or after <code>depth * (D - 1)</code> days before its
-observation time if far, makes every record wrong. So the likelihood
+latest recorded date, or after its reach (see <code><a href="dot-cd_row_far.html">.cd_row_far()</a></code>) before
+its observation time if far, makes every record wrong. So the likelihood
 of those roots depends only on the pathway, the pattern and how far
 the observation time is from the cut. The Stan likelihood builds it
 once per stratum, pathway and pattern and looks each row's value up.

@@ -53,24 +53,28 @@ as_epidist_chronodist_model(
 
   The earliest date an erroneous date can take, and the first day of the
   root window (see Details). Defaults to the earliest recorded date less
-  the tree's depth times `max_delay`, the furthest a root can fall
-  before a recorded date. This widens the range of wrong dates beyond
-  the recorded dates. Erroneous dates are uniform over `date_min` to the
-  row's observation time, or to the end of the root window when that is
-  `Inf`.
+  the longest sum of maximum delays along a path, the furthest a root
+  can fall before a recorded date. This widens the range of wrong dates
+  beyond the recorded dates. Erroneous dates are uniform over `date_min`
+  to the row's observation time, or to the end of the root window when
+  that is `Inf`.
 
 - max_delay:
 
-  Maximum length of every delay in days. Delays are truncated to `0` to
-  `max_delay - 1` days. `NULL` (the default) sets it from the recorded
-  delays (see Details).
+  Maximum length of each delay in days. A delay is truncated to `0` to
+  `max_delay - 1` days. One number for every delay, or a vector named by
+  the delay names of `delays` with one for each. `NULL` (the default)
+  sets each from its recorded delays. It also sets when a row is treated
+  as not truncated (see Details).
 
 - obs_time_threshold:
 
-  Ratio of the default `max_delay` to the longest recorded delay, as in
+  Ratio of the default `max_delay` of each delay to its longest recorded
+  value, as in
   [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
-  Must be finite and at least 1. Default is 2. Not used when `max_delay`
-  is given.
+  Must be finite and at least 1. Default is 2. Through the default
+  `max_delay` it also sets when a row is treated as not truncated (see
+  Details). Not used when `max_delay` is given.
 
 - pmiss_by_event:
 
@@ -129,20 +133,30 @@ By default it is the latest recorded date.
 
 - Use `obs_time = Inf` to fit without truncation.
 
-By default `max_delay` is `obs_time_threshold` times the longest
-recorded delay, plus one day, as
+Each delay has its own maximum. By default it is `obs_time_threshold`
+times the delay's longest recorded value, plus one day, as
 [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html)
 treats observation times beyond that as having no truncation. The
-longest recorded delay is the largest 95th percentile of the delays
-between recorded dates, one per delay, so that a few wrong dates do not
-set it. Delays longer than `max_delay - 1` days are read as wrong dates,
-so raise `max_delay` if a delay may have a longer tail, and lower it to
-fit faster.
+longest recorded value is the 95th percentile of the delay between
+recorded dates, so that a few wrong dates do not set it. A delay with no
+recorded pair of dates takes the largest maximum of the others. This
+default is a heuristic from the recorded delays. In real time the
+recorded delays are truncated, so the default is shorter than the true
+delays need. Delays longer than their maximum less one day are read as
+wrong dates. So set `max_delay` for any delay you expect to be longer
+than the line list shows. A value for each delay lets you raise one
+delay without slowing the others. Lower a value to fit faster.
 
-Rows whose latest recorded date is at least the tree's depth times
-`max_delay - 1` days before their observation time cannot be truncated
-unless every recorded date is wrong. Their likelihood is computed on a
-cheaper path that gives the same value.
+As in
+[`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html),
+a row is treated as not truncated when its observation time is at least
+its pathway's reach after its latest recorded date. The reach is the
+longest sum along a path of each delay's `max_delay` less one day. A
+message reports how many rows this applies to. Unlike `epidist`,
+`obs_time_threshold` scales each delay's 95th percentile rather than the
+longest delay, and each delay is also capped at its `max_delay` because
+the likelihood sums over a daily grid. So treating these rows as not
+truncated does not change the likelihood.
 
 By default each event has its own missingness probability, named `pmiss`
 followed by the lower case letters of the event name (for example
@@ -214,8 +228,10 @@ ll <- data.frame(
 )
 # Observed up to the latest recorded date
 as_epidist_chronodist_model(ll, delays)
-#> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give
-#> `max_delay` to change it, and lower it to fit faster.
+#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
+#> delays. Give `max_delay` to change them, and lower them to fit faster.
+#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
+#>   others.
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
 #> 1 2025-01-01 2025-01-06          1       5      -7     13        0       0
 #> 2 2025-01-05 2025-01-06          1       1     -11     13        0 -100000
@@ -224,8 +240,15 @@ as_epidist_chronodist_model(ll, delays)
 #> 2     1       0          1 2 1
 # Observed up to a later date
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
-#> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give
-#> `max_delay` to change it, and lower it to fit faster.
+#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
+#> delays. Give `max_delay` to change them, and lower them to fit faster.
+#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
+#>   others.
+#> ℹ Treating 1 row as not truncated, as their observation time is at least their
+#>   pathway's reach after their latest recorded date.
+#> ℹ This does not change the likelihood, as no delay is longer than its
+#>   `max_delay`.
+#> ℹ Raise `max_delay` to treat fewer rows this way.
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
 #> 1 2025-01-01 2025-01-10          1       9      -7     17        0       0
 #> 2 2025-01-05 2025-01-10          1       5     -11     17        0 -100000
@@ -234,8 +257,10 @@ as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 #> 2     1       0          1 2 1
 # No right truncation
 as_epidist_chronodist_model(ll, delays, obs_time = Inf)
-#> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give
-#> `max_delay` to change it, and lower it to fit faster.
+#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
+#> delays. Give `max_delay` to change them, and lower them to fit faster.
+#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
+#>   others.
 #>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win root_day   cd_d1
 #> 1 2025-01-01       Inf          1 1000000000      -7     13        0       0
 #> 2 2025-01-05       Inf          1 1000000000     -11     13        0 -100000

@@ -5,7 +5,7 @@ Daily delay pmfs for a set of draws
 ## Usage
 
 ``` r
-.cd_pmf(family, dpars, D, pgrowth = NULL)
+.cd_pmf(family, dpars, D, width = D, pgrowth = NULL)
 ```
 
 ## Arguments
@@ -22,6 +22,10 @@ Daily delay pmfs for a set of draws
 
   Maximum delay. The pmf covers `0` to `D - 1` days.
 
+- width:
+
+  Number of days returned. Days from `D` on are zero.
+
 - pgrowth:
 
   Optional vector of growth rates for an exponential growth primary
@@ -29,4 +33,4 @@ Daily delay pmfs for a set of draws
 
 ## Value
 
-A matrix with one row per draw and `D` columns.
+A matrix with one row per draw and `width` columns.

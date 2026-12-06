@@ -114,19 +114,20 @@ Dates are recorded to the day, so the model uses a daily version of each
 delay. Let \\p_k(d)\\ be the probability that the child event falls
 \\d\\ days after the day of its parent: \\ p_k(d) = \Pr\left(\lfloor
 t^\*\_e \rfloor - \lfloor t^\*\_{\pi(e)} \rfloor = d\right), \quad d =
-0, \dots, D - 1, \tag{4.1} \\ where \\t^\*\\ are the continuous event
+0, \dots, D_k - 1, \tag{4.1} \\ where \\t^\*\\ are the continuous event
 times.
 
 This is the double censored probability mass function of
 `primarycensored`, with a primary and a secondary window of one day
 each. The parent’s time within its day is uniform by default. With
 `primary = "expgrowth"` it follows exponential growth at rate \\\rho\\
-(`pgrowth`). The pmf is truncated at the maximum delay \\D\\
-(`max_delay`) and normalised over \\0, \dots, D - 1\\. By default \\D\\
-is twice the longest recorded delay, as `epidist`’s marginal model
-treats observation times beyond that as untruncated. The longest
-recorded delay is taken as the 95th percentile of each delay, so that a
-few wrong dates do not set it.
+(`pgrowth`). Each delay has its own maximum \\D_k\\ (`max_delay`), and
+its pmf is truncated and normalised over \\0, \dots, D_k - 1\\. By
+default \\D_k\\ is twice the delay’s longest recorded value, as
+`epidist`’s marginal model treats observation times beyond that as
+untruncated. The longest recorded value is taken as the delay’s 95th
+percentile, so that a few wrong dates do not set it. Short delays then
+stay cheap to compute when another delay is long.
 
 ### 4.1 Several delays
 
@@ -170,12 +171,12 @@ A recorded date is correct with probability \\1 - \epsilon\\ (`perror`).
 Otherwise it is uniform over the \\N\\ days from `date_min` to the
 observation time \\T\\, so \\N\\ is set row by row (Figure
 [5.1](#fig:errors)). By default `date_min` is the earliest recorded date
-less the tree’s depth times `max_delay`, the furthest a root can fall
-before a recorded date. Given a true date \\t\\ and that the event is
-recorded, the probability of the recorded date \\y\\ is \\ \Pr(y \mid t)
-= (1 - \epsilon)\\ \mathbb{1}(y = t) + \frac{\epsilon}{N}. \tag{5.1} \\
-The second term applies whatever the true date is. So when the true date
-lies in the range, an erroneous date can fall on it.
+less the longest sum of maximum delays along a path, the furthest a root
+can fall before a recorded date. Given a true date \\t\\ and that the
+event is recorded, the probability of the recorded date \\y\\ is \\
+\Pr(y \mid t) = (1 - \epsilon)\\ \mathbb{1}(y = t) + \frac{\epsilon}{N}.
+\tag{5.1} \\ The second term applies whatever the true date is. So when
+the true date lies in the range, an erroneous date can fall on it.
 
 ### 5.2 Missing dates and the observation time
 
@@ -208,9 +209,10 @@ recorded event, \\ \ell_e(t) = \mathbb{1}(t \le T)\\ (1 - \mu)
 The second term corrects for right truncation. It applies to every delay
 in the tree, not only the first. For a row whose dates are all long
 before \\T\\, as for the early case in Figure [5.2](#fig:obs-time), no
-event can fall after \\T\\, so the second term drops out. As delays are
-at most \\D - 1\\ days, this holds for any row whose latest recorded
-date is at least the tree’s depth times \\D - 1\\ days before \\T\\,
+event can fall after \\T\\, so the second term drops out. Let the
+*reach* \\h\\ be the longest sum of \\D_k - 1\\ along a path of the
+pathway, the latest an event can fall after the root. This holds for any
+row whose latest recorded date is at least \\h\\ days before \\T\\,
 unless all its dates are wrong. So the earlier part of a real-time line
 list needs no `obs_time = Inf` to skip the truncation correction.
 
@@ -396,7 +398,7 @@ The sum over true dates factorises along the tree. A *message*
 \\m_e(s)\\ is the probability of everything recorded at or below event
 \\e\\, given that its parent falls on day \\s\\. Messages are passed
 from each event to its parent, starting at the leaves (Figure
-[7.1](#fig:messages)): \\ m\_{e}(s) = \sum\_{d = 0}^{D - 1}
+[7.1](#fig:messages)): \\ m\_{e}(s) = \sum\_{d = 0}^{D\_{k(e)} - 1}
 p\_{k(e)}(d)\\ \ell_e(s + d) \prod\_{c \in \mathcal{C}(e)} m\_{c}(s +
 d). \tag{7.1} \\ The likelihood is then a sum over the root’s date: \\
 L_i = \sum\_{s} q(s)\\ \ell_r(s) \prod\_{c \in \mathcal{C}(r)}
@@ -407,8 +409,9 @@ m\_{c}(s). \tag{7.2} \\ This is the sum-product algorithm on a tree.
 The messages in Figure [7.1](#fig:messages) are functions of the
 parent’s day. The root can fall on any day of the root window. Near the
 recorded dates the sums run over a daily grid. The grid runs from
-\\\min_e y_e - hD\\ to \\\max_e y_e + hD\\, where \\h\\ is the depth of
-the pathway’s tree. It stops at \\T\\.
+\\\min_e y_e - h - d\\ to \\\max_e y_e + h + d\\, where \\h\\ is the
+pathway’s reach (Section [5.2](#missing)) and \\d\\ the depth of its
+tree. It stops at \\T\\.
 
 A root before the grid or after the latest recorded date makes every
 recorded date wrong. Before the grid every event has happened, so the
@@ -430,15 +433,17 @@ of \\p_k\\. For a recorded leaf, \\ m_e(s) = (1 - \mu) \left\[(1 -
 \epsilon)\\ p\_{k}(y_e - s) + \frac{\epsilon}{N} F\_{k}(T - s)\right\].
 \\ For an unrecorded leaf, \\ m_e(s) = \mu F\_{k}(T - s) + 1 -
 F\_{k}(T - s). \\ With `obs_time = Inf`, \\F_k(T - s)\\ is replaced by
-one. These messages are constant except within \\D\\ days of \\y_e\\ or
-of \\T\\, so only those days are computed.
+one. These messages are constant except within \\D_k\\ days of \\y_e\\
+or of \\T\\, so only those days are computed.
 
-A row whose dates all fall long before \\T\\ takes a cheaper path with
-the same value. Its roots up to \\h(D - 1)\\ days before \\T\\ see no
-truncation, so their messages are those for `obs_time = Inf` times the
-\\\mu\\ terms. For later roots every recorded date is wrong, so their
-sum depends only on the pathway and which events are recorded. It is
-computed once per draw for each such pattern.
+As in `epidist`, a row whose latest recorded date is at least \\h\\ days
+before \\T\\ is treated as not truncated, and a message reports how many
+rows this applies to. Because each delay is capped at \\D_k - 1\\ days,
+this gives the same value at lower cost. Its roots up to \\h\\ days
+before \\T\\ see no truncation, so their messages are those for
+`obs_time = Inf` times the \\\mu\\ terms. For later roots every recorded
+date is wrong, so their sum depends only on the pathway and which events
+are recorded. It is computed once per draw for each such pattern.
 
 ### 7.4 Inner events
 

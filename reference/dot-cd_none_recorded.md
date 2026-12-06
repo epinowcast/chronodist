@@ -8,8 +8,9 @@ that the entry event has happened if it is there, given that `e` falls
 unrecorded with probability `pmiss`, so `h_e(x)` is `pmiss` times the
 messages from the children of `e` for `x >= 0`. After the observation
 time nothing below `e` has happened, so `h_e(x)` is `0` if the entry
-event is at or below `e` and `1` otherwise. Past `depth * (D - 1)` days
-every event has happened and `h` at the root no longer changes.
+event is at or below `e` and `1` otherwise. Past the longest path of
+maximum delays less one day every event has happened, and `h` at the
+root no longer changes.
 
 ## Usage
 
@@ -46,7 +47,8 @@ every event has happened and `h` at the root no longer changes.
 
 - D:
 
-  Maximum delay.
+  Maximum delay, one for every delay or one per delay. Each pmf in
+  `pars` covers the largest.
 
 ## Value
 

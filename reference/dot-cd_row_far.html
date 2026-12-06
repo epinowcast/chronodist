@@ -5,18 +5,20 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Rows far from their observation time — .cd_row_far"><meta name="description" content="A row is far when its latest recorded date is at least depth * (D - 1)
-days before its observation time, or that time is infinite. Every event
-below a root up to depth * (D - 1) days before the observation time
-has happened by then. A later root makes every recorded date wrong. So
-a far row's likelihood is a sum over earlier roots without truncation,
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Rows far from their observation time — .cd_row_far"><meta name="description" content="A row's reach is the latest an event can fall after its root (see
+.cd_reach()). A row is far when its latest recorded date is at least
+its reach before its observation time, or that time is infinite. Every
+event below a root up to the reach before the observation time has
+happened by then. A later root makes every recorded date wrong. So a far
+row's likelihood is a sum over earlier roots without truncation,
 plus a term that depends only on which events are recorded. The Stan
 likelihood builds that term once per stratum, pathway and recorded
-pattern."><meta property="og:description" content="A row is far when its latest recorded date is at least depth * (D - 1)
-days before its observation time, or that time is infinite. Every event
-below a root up to depth * (D - 1) days before the observation time
-has happened by then. A later root makes every recorded date wrong. So
-a far row's likelihood is a sum over earlier roots without truncation,
+pattern."><meta property="og:description" content="A row's reach is the latest an event can fall after its root (see
+.cd_reach()). A row is far when its latest recorded date is at least
+its reach before its observation time, or that time is infinite. Every
+event below a root up to the reach before the observation time has
+happened by then. A later root makes every recorded date wrong. So a far
+row's likelihood is a sum over earlier roots without truncation,
 plus a term that depends only on which events are recorded. The Stan
 likelihood builds that term once per stratum, pathway and recorded
 pattern."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
@@ -74,11 +76,12 @@ pattern."><meta property="og:image" content="https://samabbott.co.uk/chronodist/
     </div>
 
     <div class="ref-description section level2">
-    <p>A row is far when its latest recorded date is at least <code>depth * (D - 1)</code>
-days before its observation time, or that time is infinite. Every event
-below a root up to <code>depth * (D - 1)</code> days before the observation time
-has happened by then. A later root makes every recorded date wrong. So
-a far row's likelihood is a sum over earlier roots without truncation,
+    <p>A row's reach is the latest an event can fall after its root (see
+<code><a href="dot-cd_reach.html">.cd_reach()</a></code>). A row is far when its latest recorded date is at least
+its reach before its observation time, or that time is infinite. Every
+event below a root up to the reach before the observation time has
+happened by then. A later root makes every recorded date wrong. So a far
+row's likelihood is a sum over earlier roots without truncation,
 plus a term that depends only on which events are recorded. The Stan
 likelihood builds that term once per stratum, pathway and recorded
 pattern.</p>
@@ -111,7 +114,7 @@ one column per event, <code>.cd_missing_date</code> or <code>NA</code> where unr
 
 
 <dt id="arg-d">D<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>Maximum delay.</p></dd>
+<dd><p>Maximum delay, one for every delay or one per delay.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -7,7 +7,7 @@ constant. Those runs are summed in closed form.
 ## Usage
 
 ``` r
-.cd_closed_days(lo, tc, min_obs, max_obs, tlim, depth, D, near)
+.cd_closed_days(lo, tc, min_obs, max_obs, tlim, reach, near)
 ```
 
 ## Arguments
@@ -24,13 +24,10 @@ constant. Those runs are summed in closed form.
 
   Observation time.
 
-- depth:
+- reach:
 
-  Depth of the tree.
-
-- D:
-
-  Maximum delay.
+  Latest an event can fall after the root, from
+  [`.cd_reach()`](https://samabbott.co.uk/chronodist/reference/dot-cd_reach.md).
 
 - near:
 

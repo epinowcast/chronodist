@@ -71,7 +71,7 @@ constant. Those runs are summed in closed form.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_closed_days</span><span class="op">(</span><span class="va">lo</span>, <span class="va">tc</span>, <span class="va">min_obs</span>, <span class="va">max_obs</span>, <span class="va">tlim</span>, <span class="va">depth</span>, <span class="va">D</span>, <span class="va">near</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_closed_days</span><span class="op">(</span><span class="va">lo</span>, <span class="va">tc</span>, <span class="va">min_obs</span>, <span class="va">max_obs</span>, <span class="va">tlim</span>, <span class="va">reach</span>, <span class="va">near</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -90,12 +90,9 @@ constant. Those runs are summed in closed form.</p>
 <dd><p>Observation time.</p></dd>
 
 
-<dt id="arg-depth">depth<a class="anchor" aria-label="anchor" href="#arg-depth"></a></dt>
-<dd><p>Depth of the tree.</p></dd>
-
-
-<dt id="arg-d">D<a class="anchor" aria-label="anchor" href="#arg-d"></a></dt>
-<dd><p>Maximum delay.</p></dd>
+<dt id="arg-reach">reach<a class="anchor" aria-label="anchor" href="#arg-reach"></a></dt>
+<dd><p>Latest an event can fall after the root, from
+<code><a href="dot-cd_reach.html">.cd_reach()</a></code>.</p></dd>
 
 
 <dt id="arg-near">near<a class="anchor" aria-label="anchor" href="#arg-near"></a></dt>

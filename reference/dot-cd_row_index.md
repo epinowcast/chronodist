@@ -42,7 +42,7 @@ in epidist's marginal model, Stan then only looks these up.
 
 - D:
 
-  Maximum delay.
+  Maximum delay, one for every delay or one per delay.
 
 - n_k:
 
@@ -90,9 +90,11 @@ A list of integer arrays, each with one row per row of data:
 
 - `late`: the pathway and recorded pattern of each row with a finite
   observation time, and `0` for every other row. A root after a row's
-  latest recorded date, or after `depth * (D - 1)` days before its
-  observation time if far, makes every record wrong. So the likelihood
-  of those roots depends only on the pathway, the pattern and how far
-  the observation time is from the cut. The Stan likelihood builds it
-  once per stratum, pathway and pattern and looks each row's value up. A
-  row without an observation time sums every root, as none is cut.
+  latest recorded date, or after its reach (see
+  [`.cd_row_far()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_far.md))
+  before its observation time if far, makes every record wrong. So the
+  likelihood of those roots depends only on the pathway, the pattern and
+  how far the observation time is from the cut. The Stan likelihood
+  builds it once per stratum, pathway and pattern and looks each row's
+  value up. A row without an observation time sums every root, as none
+  is cut.

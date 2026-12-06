@@ -32,8 +32,8 @@ ll <- data.frame(
   report = as.Date(c("2025-01-04", "2025-01-06"))
 )
 is_epidist_chronodist_model(as_epidist_chronodist_model(ll, delays))
-#> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give
-#> `max_delay` to change it, and lower it to fit faster.
+#> Using `max_delay` of onsetreport = 7 days, set from the recorded delays. Give
+#> `max_delay` to change them, and lower them to fit faster.
 #> [1] TRUE
 is_epidist_chronodist_model(ll)
 #> [1] FALSE

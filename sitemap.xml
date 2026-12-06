@@ -39,6 +39,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_check_curve_formula.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_check_entry.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_check_ggplot2.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_check_max_delay.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_child_msg.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_closed.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_closed_days.html</loc></url>
@@ -82,6 +83,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_is_inf.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_key.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_kids.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_limits.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_long_rows.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_lookup.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_median_linelist.html</loc></url>
@@ -94,6 +96,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_order_strata.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pairs.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_panel_truth.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_path_limit.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_pcd_stan_functions.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_per_event.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_plot_status.html</loc></url>
@@ -111,6 +114,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_prob_label.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_rbind_fill.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_rdelay.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_reach.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_replicate.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_resolve_pathway.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_root_curve.html</loc></url>

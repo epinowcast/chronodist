@@ -60,7 +60,8 @@ entry event is after the observation time, are redrawn, up to
 
 - D:
 
-  Maximum delay.
+  Maximum delay, one for every delay or one per delay. Each pmf in
+  `pars` covers the largest.
 
 - err_end:
 

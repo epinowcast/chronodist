@@ -1,12 +1,12 @@
-# Default maximum delay from the recorded delays, as described in [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+# Default maximum delay of each delay from the recorded delays
 
-Default maximum delay from the recorded delays, as described in
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+As described in
+[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
 
 ## Usage
 
 ``` r
-.cd_default_max_delay(date_mat, g, st, obs_time_threshold)
+.cd_default_max_delay(date_mat, g, st, obs_time_threshold, names)
 ```
 
 ## Arguments
@@ -26,8 +26,13 @@ Default maximum delay from the recorded delays, as described in
 
 - obs_time_threshold:
 
-  Ratio of the maximum delay to the longest recorded delay.
+  Ratio of the maximum delay to the longest recorded value of each
+  delay.
+
+- names:
+
+  The delay names.
 
 ## Value
 
-The maximum delay, an integer.
+A named integer vector with one maximum delay per delay.

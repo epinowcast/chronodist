@@ -49,7 +49,7 @@ Figure [2.1](#fig:side-by-side) shows one person in each model. Table
 |----|----|----|
 | Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
 | Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
-| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from a tree’s depth of `max_delay` before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
+| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
 | Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
 | Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, per event by default or shared. It is needed to tell missing events from those that have not happened, near the observation time. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
@@ -231,9 +231,9 @@ rather than an error. The range also lets true and wrong dates fall
 after the line list was extracted, which cannot happen.
 
 In `chronodist` a wrong date is uniform from `date_min` to the
-observation time. By default `date_min` is a tree’s depth of `max_delay`
-before the earliest recorded date. A wrong date can fall on the true
-day, and true dates are not bounded by the range.
+observation time. By default `date_min` is the longest sum of maximum
+delays along a path before the earliest recorded date. A wrong date can
+fall on the true day, and true dates are not bounded by the range.
 
 The `chronodist` range follows from the line list rather than a fixed
 margin. It ends at the observation time, so no date falls after
