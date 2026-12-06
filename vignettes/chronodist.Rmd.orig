@@ -29,7 +29,7 @@ knitr::opts_chunk$set(
 
 Line lists record several dates for each person, such as symptom onset, report, hospital admission and death.
 Some of these dates are missing and some are wrong.
-During an outbreak, some events have not happened yet.
+During an outbreak, some events have not happened yet, which is called right truncation.
 `chronodist` estimates the delays between events while allowing for all three.
 It also gives the probability that each recorded date is wrong and a posterior for every true date.
 
@@ -40,7 +40,7 @@ For related packages, see the [README](https://samabbott.co.uk/chronodist/#resou
 :::
 
 It simulates a line list, fits the model and checks the estimates against the truth.
-For the maths behind the model, read `vignette("model")` instead.
+The [model schematic](https://samabbott.co.uk/chronodist/articles/model.html#overview) shows these pieces for one person, and `vignette("model")` gives the maths.
 
 You will need:
 
@@ -57,10 +57,9 @@ library(ggdist)
 set.seed(101)
 ```
 
-Setting a seed makes the simulated line list reproducible.
-
 # Specify the delays {#delays}
 
+This section sets out the events, pathways and delays.
 We consider two pathways.
 In the community pathway people have an onset and a report.
 In the hospital pathway they also have a hospital admission and a death.
@@ -80,6 +79,7 @@ If it differed between pathways we would say so in its formula, for example `mu 
 
 # Simulate a line list {#simulate}
 
+This section simulates a line list with errors, missing dates and right truncation.
 `simulate_chronodist()` draws true event dates and then records them with errors and missing dates.
 Each date is missing with probability 0.2 and wrong with probability 0.05.
 A wrong date is uniform over the outbreak.
@@ -106,15 +106,18 @@ Some dates are missing and, in the hospital pathway, some later events have not 
 The simulation also returns the true dates and which recorded dates are wrong.
 
 ```{r sim-errors}
+events <- c("onset", "report", "hosp", "death")
 colSums(sim$error[c("onset", "report", "hosp", "death")], na.rm = TRUE)
 ```
 
-About one in twenty recorded dates is wrong, as simulated.
+`r sum(sim$error[events], na.rm = TRUE)` of the `r sum(!is.na(sim$error[events]))` recorded dates are wrong, about one in twenty as simulated.
 
 # Prepare the data {#data}
 
+This section converts the line list for fitting and sets when it was extracted.
 `as_epidist_chronodist_model()` converts the line list into an `epidist` model object.
 We give the pathway column, the date the line list was extracted and the maximum delay.
+The simulation truncates every delay at 25 days, which holds more than 99% of the longest delay, so we use the same `max_delay`.
 
 ::: {.alert .alert-primary}
 An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
@@ -146,6 +149,7 @@ This speeds up the fit and has no effect on the likelihood.
 
 # Fit the model {#fit}
 
+This section fits the model and checks that the chains agree.
 We fit with `epidist()`.
 Its family is shared by every delay, so every delay here is lognormal.
 `chronodist_family()` gives some delays a different family.
@@ -166,8 +170,6 @@ fit <- epidist(
 )
 ```
 
-The fit takes a few minutes, and its sampler output is hidden here.
-
 ::: {.alert .alert-primary}
 `backend = "cmdstanr"` gives faster fits.
 It needs CmdStan, as described in the [README](https://samabbott.co.uk/chronodist/#installation).
@@ -184,6 +186,7 @@ The largest R-hat is close to one, so the chains agree.
 
 # Delays {#delay-estimates}
 
+This section compares the estimated delays and the error and missingness probabilities with the values used to simulate the data.
 `chronodist_delay_draws()` gives draws of each delay's parameters, mean and standard deviation.
 The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
 
@@ -199,7 +202,21 @@ Figure \@ref(fig:delay-plot) compares them with the delays used to simulate the 
 plot(draws, type = "delay", true_values = truth)
 ```
 
-Where the model recovers a delay, its dashed line lies within the interval.
+```{r delay-numbers, include = FALSE}
+mean_summ <- draws |>
+  group_by(delay) |>
+  summarise(
+    median = median(mean),
+    lower = quantile(mean, 0.05), upper = quantile(mean, 0.95)
+  ) |>
+  left_join(rename(truth, true = mean), by = "delay")
+n_covered <- sum(mean_summ$lower <= mean_summ$true &
+  mean_summ$upper >= mean_summ$true)
+hd <- filter(mean_summ, delay == "hosp to death")
+```
+
+The 90% interval of the mean covers the true mean for `r n_covered` of the three delays (Figure \@ref(fig:delay-plot)).
+For hospitalisation to death the mean is `r sprintf("%.1f (90%% interval %.1f to %.1f)", hd$median, hd$lower, hd$upper)` days, against a true `r hd$true`.
 
 The draws are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
 So `ggdist` and `tidybayes` summaries work on them directly.
@@ -223,10 +240,11 @@ truth_probs <- c(
 plot_chronodist_probs(probs, true_values = truth_probs)
 ```
 
-Where the model recovers a probability, its hollow point lies within the interval.
+The probability that a recorded date is wrong is `r sprintf("%.3f (90%% interval %.3f to %.3f)", median(probs$perror), quantile(probs$perror, 0.05), quantile(probs$perror, 0.95))`, against a true 0.05 (Figure \@ref(fig:prob-plot)).
 
 # Correct the dates {#dates}
 
+This section estimates each person's true dates, checks the error flags against the simulated errors and draws imputed line lists.
 `chronodist_dates()` samples each person's true dates for a set of posterior draws.
 It returns the probability each recorded date is wrong, the probability each event has happened, and the posterior median and 95% interval of each true date.
 `chronodist_date_draws()` returns the draws themselves.
@@ -270,6 +288,8 @@ Figure \@ref(fig:dates-plot) shows each likely error moved to its estimate, alon
 plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
 ```
 
+Figure \@ref(fig:dates-plot) shows the `r n_distinct(dates$id[dates$status %in% c("Likely error", "Highly likely error")])` people with at least one likely error.
+
 `chronodist_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
 Figure \@ref(fig:linelist) shows one person's dates across the imputations.
 
@@ -297,6 +317,16 @@ p_linelist <- ggplot(person, aes(x = date, y = .imputation, colour = event)) +
 p_linelist
 ```
 
+```{r linelist-numbers, include = FALSE}
+person_events <- person |>
+  filter(!is.na(date)) |>
+  group_by(event) |>
+  summarise(fixed = n_distinct(date) == 1)
+n_fixed <- sum(person_events$fixed)
+```
+
+`r n_fixed` of this person's `r nrow(person_events)` events have the same date in all 10 imputations, and the others vary (Figure \@ref(fig:linelist)).
+
 ::: {.alert .alert-warning}
 There is no single corrected line list.
 Run your analysis on each imputation and pool the results, for example with Rubin's rules as in `mice::pool()`.
@@ -304,6 +334,7 @@ Run your analysis on each imputation and pool the results, for example with Rubi
 
 # Check the model {#check}
 
+This section replicates the line list from the fit and compares its delays and recorded shares with the line list.
 `chronodist_predicted_draws()` replicates every person's recorded dates for a set of posterior draws.
 It is the line list version of `tidybayes::add_predicted_draws()`, which `epidist` uses for [posterior predictive checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
 Replicated dates can be missing, wrong or not yet happened, so comparing them with the line list checks the whole model.
@@ -393,13 +424,28 @@ p_missing_check <- ggplot(check_missing, aes(x = share, y = event)) +
 p_delays_check
 ```
 
-The recorded delays lie among the replicates, so the model reproduces them (Figure \@ref(fig:delays-check)).
+```{r check-numbers, include = FALSE}
+hd_check <- check_delays |>
+  filter(delay == "hosp to death") |>
+  group_by(data, .draw) |>
+  summarise(median = median(days), .groups = "drop")
+hd_rec <- filter(hd_check, data == "Recorded")$median
+hd_rep <- quantile(filter(hd_check, data == "Replicated")$median, c(0.05, 0.95))
+death_check <- filter(check_missing, event == "death")
+death_rec <- filter(death_check, data == "Recorded")$share
+death_rep <- quantile(
+  filter(death_check, data == "Replicated")$share, c(0.05, 0.95)
+)
+```
+
+The median recorded delay from hospitalisation to death is `r hd_rec` days, and the replicates give `r hd_rep[1]` to `r hd_rep[2]` days (90% interval, Figure \@ref(fig:delays-check)).
 
 ```{r missing-check, fig.cap = "Share of each event's dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates.", fig.width = 6, fig.height = 3}
 p_missing_check
 ```
 
-Later events are recorded less often because some have not happened by 1 March, and the replicates show the same pattern (Figure \@ref(fig:missing-check)).
+Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
+Deaths are recorded for `r sprintf("%.0f%%", 100 * death_rec)` of people in the hospital pathway, and the replicates give `r sprintf("%.0f%% to %.0f%%", 100 * death_rep[1], 100 * death_rep[2])` (90% interval).
 
 # Next steps {#next}
 
