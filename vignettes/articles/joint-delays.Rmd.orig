@@ -58,10 +58,14 @@ library(tidybayes)
 
 # One delay {#one-delay}
 
+This section fits one delay simulated by each package, then compares the estimates.
+
 `chronodist` fits a tree of delays as an `epidist` model [@epidist].
-With one delay it uses the double censored and truncated pmf of `primarycensored` [@primarycensored], as the `epidist` marginal model does.
-It adds a model for wrong and missing dates and a prior on the onset date.
-With no wrong or missing dates the two models should agree.
+Both models marginalise over the unknown times of each event within its day, using the double censored and truncated pmf of `primarycensored` [@primarycensored].
+In `epidist` this is the marginal model.
+`chronodist` is strictly more general.
+With one delay, both dates recorded and no errors, each person's term is that of the `epidist` marginal model.
+It corrects right truncation by keeping people whose later events have not happened yet, rather than by dividing by the probability that the delay has ended, as the [model vignette](model.html#epidist-models) sets out.
 
 ## Simulated with epidist {#epidist-sim}
 
@@ -115,26 +119,7 @@ chronodist_data <- epidist_obs |>
   )
 ```
 
-Both are fitted with `epidist()`, with a lognormal delay.
-
-```{r epidist-sim-fit, results = "hide"}
-epidist_sim_fits <- list(
-  epidist = epidist(
-    epidist_data,
-    family = lognormal(), backend = "cmdstanr", chains = 2, cores = 2,
-    seed = 101, refresh = 0, silent = 2
-  ),
-  chronodist = epidist(
-    chronodist_data,
-    family = lognormal(), backend = "cmdstanr", chains = 2, cores = 2,
-    seed = 101, refresh = 0, silent = 2
-  )
-)
-```
-
-The other fits in this article use the same settings.
-
-<details><summary>Click to expand for code to fit with the same settings</summary>
+Every fit in this article calls `epidist()` with a lognormal delay and the same settings.
 
 ```{r fit-delay}
 fit_delay <- function(data) {
@@ -147,7 +132,13 @@ fit_delay <- function(data) {
 }
 ```
 
-</details>
+```{r epidist-sim-fit, results = "hide"}
+epidist_sim_fits <- list(
+  epidist = epidist_data,
+  chronodist = chronodist_data
+) |>
+  map(fit_delay)
+```
 
 ## Simulated with chronodist {#chronodist-sim}
 
@@ -187,9 +178,10 @@ chronodist_data_cd <- as_epidist_chronodist_model(
 
 ```{r chronodist-sim-fit, results = "hide"}
 chronodist_sim_fits <- list(
-  epidist = fit_delay(epidist_data_cd),
-  chronodist = fit_delay(chronodist_data_cd)
-)
+  epidist = epidist_data_cd,
+  chronodist = chronodist_data_cd
+) |>
+  map(fit_delay)
 ```
 
 ## The estimates {#one-delay-estimates}
@@ -218,30 +210,36 @@ collect_fits <- function(fits) {
     bind_rows(.id = "model")
   return(out)
 }
+long_summaries <- function(x) {
+  out <- x |>
+    pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
+    mutate(summary = if_else(summary == "mean", "Mean", "Standard deviation"))
+  return(out)
+}
+plot_delay_summaries <- function(draws, truth, facets) {
+  p <- ggplot(draws, aes(x = value, y = model)) +
+    geom_vline(
+      data = truth, aes(xintercept = value),
+      linetype = "dashed", colour = "grey50"
+    ) +
+    stat_pointinterval(aes(colour = model), .width = c(0.66, 0.95)) +
+    facet_wrap(facets, scales = "free_x", nrow = 2) +
+    scale_colour_epidist() +
+    labs(x = "Delay (days)", y = NULL) +
+    theme_epidist() +
+    theme(legend.position = "none")
+  return(p)
+}
 one_delay_draws <- list(
   "Simulated with epidist" = collect_fits(epidist_sim_fits),
   "Simulated with chronodist" = collect_fits(chronodist_sim_fits)
 ) |>
   bind_rows(.id = "simulation") |>
-  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
-  mutate(
-    simulation = factor(simulation, unique(simulation)),
-    summary = if_else(summary == "mean", "Mean", "Standard deviation")
-  )
-one_delay_truth <- truth |>
-  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
-  mutate(summary = if_else(summary == "mean", "Mean", "Standard deviation"))
-p_one_delay <- ggplot(one_delay_draws, aes(x = value, y = model)) +
-  geom_vline(
-    data = one_delay_truth, aes(xintercept = value),
-    linetype = "dashed", colour = "grey50"
-  ) +
-  stat_pointinterval(aes(colour = model), .width = c(0.66, 0.95)) +
-  facet_grid(simulation ~ summary, scales = "free_x") +
-  scale_colour_epidist() +
-  labs(x = "Delay (days)", y = NULL) +
-  theme_epidist() +
-  theme(legend.position = "none")
+  long_summaries() |>
+  mutate(simulation = factor(simulation, unique(simulation)))
+p_one_delay <- plot_delay_summaries(
+  one_delay_draws, long_summaries(truth), vars(simulation, summary)
+)
 ```
 
 </details>
@@ -262,10 +260,13 @@ one_delay_text <- function(sim, m) {
 ```
 
 On the `epidist` simulation the mean delay is `r one_delay_text("Simulated with epidist", "epidist")` days with `epidist` and `r one_delay_text("Simulated with epidist", "chronodist")` with `chronodist` (Figure \@ref(fig:one-delay)).
-On the `chronodist` simulation it is `r one_delay_text("Simulated with chronodist", "epidist")` and `r one_delay_text("Simulated with chronodist", "chronodist")`.
+On the `chronodist` simulation it is `r one_delay_text("Simulated with chronodist", "epidist")` days with `epidist` and `r one_delay_text("Simulated with chronodist", "chronodist")` with `chronodist`.
 The true mean is `r round(truth$mean, 1)` days.
 
 # A chain of delays {#chain}
+
+This section simulates a chain of three events with missing and wrong dates, fits each delay with `epidist` and the chain with `chronodist`, and compares the estimates.
+The [model schematic](model.html#several-delays) shows how a chain links its delays.
 
 The models differ when a line list records several dates per person.
 `epidist` fits one delay at a time from the people with both of its dates.
@@ -274,8 +275,11 @@ It also gives each recorded date a probability of being wrong [@chronofix].
 
 We simulate 600 people with an onset, a hospital admission and a death.
 Onset to hospitalisation has a mean of 5 days and hospitalisation to death a mean of 10 days.
-Each date is missing with probability 0.3 and wrong with probability 0.05.
-All events have happened, so there is no truncation.
+Each date, including the onset, is missing with probability 0.3 and wrong with probability 0.05.
+People with no recorded date are not in the line list.
+All events have happened, so there is no truncation, and the `chronodist` fit sets `obs_time = Inf`.
+This fit is not set up for a line list extracted during an outbreak; the [real-time article](real-time.html) covers that case.
+The simulation truncates each delay at 40 days, which holds more than 99.9% of hospitalisation to death, and the `chronodist` fit uses the same `max_delay`.
 
 ```{r chain-delays}
 chain_delays <- chronodist_delays(
@@ -326,7 +330,6 @@ chain_pairs <- list(
   "onset to hosp" = pair_data("onset", "hosp"),
   "hosp to death" = pair_data("hosp", "death")
 )
-map_int(chain_pairs, nrow)
 ```
 
 </details>
@@ -353,28 +356,14 @@ chain_draws <- bind_rows(
 ) |>
   ungroup() |>
   select(model, .draw, delay, mean, sd) |>
-  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
-  mutate(
-    delay = factor(delay, chain_truth$delay),
-    summary = if_else(summary == "mean", "Mean", "Standard deviation")
-  )
+  long_summaries() |>
+  mutate(delay = factor(delay, chain_truth$delay))
 chain_truth_long <- chain_truth |>
-  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
-  mutate(
-    delay = factor(delay, chain_truth$delay),
-    summary = if_else(summary == "mean", "Mean", "Standard deviation")
-  )
-p_chain <- ggplot(chain_draws, aes(x = value, y = model)) +
-  geom_vline(
-    data = chain_truth_long, aes(xintercept = value),
-    linetype = "dashed", colour = "grey50"
-  ) +
-  stat_pointinterval(aes(colour = model), .width = c(0.66, 0.95)) +
-  facet_grid(delay ~ summary, scales = "free_x") +
-  scale_colour_epidist() +
-  labs(x = "Delay (days)", y = NULL) +
-  theme_epidist() +
-  theme(legend.position = "none")
+  long_summaries() |>
+  mutate(delay = factor(delay, chain_truth$delay))
+p_chain <- plot_delay_summaries(
+  chain_draws, chain_truth_long, vars(delay, summary)
+)
 ```
 
 </details>
@@ -398,19 +387,22 @@ n_pairs <- map_int(chain_pairs, nrow)
 Each `epidist` fit uses `r n_pairs[["onset to hosp"]]` and `r n_pairs[["hosp to death"]]` of the `r nrow(chain_obs)` people.
 `chronodist` uses every recorded date.
 The mean of hospitalisation to death is `r chain_text("epidist", "hosp to death")` days with `epidist` and `r chain_text("chronodist", "hosp to death")` with `chronodist`, against a true 10 (Figure \@ref(fig:chain)).
-Its standard deviation is `r chain_text("epidist", "hosp to death", "Standard deviation")` and `r chain_text("chronodist", "hosp to death", "Standard deviation")` days, against a true 5.
-Wrong dates that stay in the `epidist` pairs give long or short delays, which widen the estimated distribution.
+Its standard deviation is `r chain_text("epidist", "hosp to death", "Standard deviation")` days with `epidist` and `r chain_text("chronodist", "hosp to death", "Standard deviation")` with `chronodist`, against a true 5.
 
 # When to model delays jointly {#when}
 
-- With one delay and few wrong dates, `epidist` is the simpler choice and gives the same estimates.
-- With several dates per person, where some are missing or wrong, `chronodist` uses every recorded date and gives each one a probability of being wrong.
-- Both correct right truncation. `chronodist` does so for every delay in the tree at once.
+- With one delay and no wrong or missing dates, the two models gave similar estimates on both simulations (Figure \@ref(fig:one-delay)), so `epidist` is the simpler choice.
+  `chronodist` gives the same per-person terms there and extends them to trees of delays and to wrong and missing dates.
+- With a chain of dates where some are missing or wrong, `chronodist` used every recorded date and gave each one a probability of being wrong (Figure \@ref(fig:chain)).
+- Both corrected right truncation of one delay in these simulations. The [real-time article](real-time.html) shows `chronodist` correcting it across a tree of delays.
 - Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 - @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
 
 # Limits
 
-- Each comparison uses one simulated line list.
+- Each comparison uses one simulated line list and one seed.
+- The chain has no truncation.
+- For `epidist` we drop pairs with a negative delay rather than model them.
+- Every delay is lognormal, in the simulations and in the fits.
 
 # References {-}
