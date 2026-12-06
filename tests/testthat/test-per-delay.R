@@ -130,3 +130,18 @@ test_that("date_min uses the longest sum of limits along a path", {
   expect_identical(.cd_path_limit(toy$st, toy_limits), 9L)
   expect_identical(.cd_path_limit(toy$st, toy_limits - 1L), 7L)
 })
+
+test_that("simulate_chronodist() takes Inf for some delays only", {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  set.seed(3)
+  sim <- simulate_chronodist(
+    2000, delays,
+    mean = c(20, 20), sd = c(10, 10),
+    start = as.Date("2025-01-01"), end = as.Date("2025-01-02"),
+    pmiss = 0, perror = 0,
+    max_delay = c(onsetreport = 5, onsethosp = Inf)
+  )
+  d <- sim$true
+  expect_lte(max(d$report - d$onset), 4)
+  expect_gt(max(d$hosp - d$onset), 4)
+})
