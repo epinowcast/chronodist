@@ -8,10 +8,6 @@ output:
     number_sections: true
 pkgdown:
   as_is: true
-vignette: >
-  %\VignetteIndexEntry{Ebola: comparing chronodist with chronofix}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 
@@ -36,7 +32,7 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 
 ## What might I need to know before starting
 
-Read the [getting started article](https://samabbott.co.uk/chronodist/articles/chronodist.html) and [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
+Read the [getting started article](chronodist.html) and [chronodist and chronofix](chronofix.html).
 
 ## Packages used in this article
 
@@ -385,9 +381,9 @@ p_onset
 
 On average the imputed onset falls 3.9, 3.7 and 3.3 days before the first recorded date.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
-The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows.
+The [growth-rate article](growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows.
 It also shows `chronofix` placing them too late while incidence falls.
-For the limits of the root curve, see the [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
+For the limits of the root curve, see the [model vignette](model.html#root-limitations).
 
 # Speed
 
@@ -570,10 +566,10 @@ The same `brms` formulas work in `chronodist` as in `epidist`.
 # Going further
 
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
-- [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html) for how the two models differ.
-- The [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for fits to the data available at each date, with right truncation.
-- The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rates.html) for a flat prior on onset dates against the default curve.
-- The [model vignette](https://samabbott.co.uk/chronodist/articles/model.html) for the likelihood.
+- [chronodist and chronofix](chronofix.html) for how the two models differ.
+- The [real-time article](real-time.html) for fits to the data available at each date, with right truncation.
+- The [growth-rate article](growth-rates.html) for a flat prior on onset dates against the default curve.
+- The [model vignette](model.html) for the likelihood.
 - The `epidist` [FAQ](https://epidist.epinowcast.org/articles/faq.html) and [approximate inference vignette](https://epidist.epinowcast.org/articles/approx-inference.html) for fitting questions and faster fits.
 
 # Acknowledgements

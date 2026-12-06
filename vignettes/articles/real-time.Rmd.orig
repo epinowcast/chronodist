@@ -8,10 +8,6 @@ output:
     number_sections: true
 pkgdown:
   as_is: true
-vignette: >
-  %\VignetteIndexEntry{Real-time delays: Ebola partway through the epidemic}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
@@ -30,7 +26,7 @@ knitr::opts_chunk$set(
 
 ## What are we going to do in this article
 
-1. Cut the West African Ebola line list of the [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) at three dates in 2014.
+1. Cut the West African Ebola line list of the [Ebola article](ebola.html) at three dates in 2014.
 2. Fit each cut without the right truncation adjustment, and with it.
 3. Fit the final data of the same cases as the reference.
 4. Compare the estimates, and their bias against the reference, for a model with static delays and one where a delay changes over time.
@@ -43,9 +39,9 @@ knitr::opts_chunk$set(
 
 ## What might I need to know before starting
 
-- The [getting started article](https://samabbott.co.uk/chronodist/articles/chronodist.html) and the [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#observation).
+- The [getting started article](chronodist.html) and the [model vignette](../articles/model.html#observation).
 - The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html), which explains right truncation for a single delay.
-- The [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html), which uses the same data and delays.
+- The [Ebola article](ebola.html), which uses the same data and delays.
 
 ## Packages used in this article
 
@@ -125,7 +121,7 @@ map_int(cuts, \(cut) nrow(cut_linelist(ebola, cut)))
 
 # Models
 
-The delays are those of the [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html#data-and-model).
+The delays are those of the [Ebola article](ebola.html#data-and-model).
 
 ```{r delays}
 hosp <- c("hospitalised-alive", "hospitalised-dead")

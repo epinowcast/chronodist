@@ -8,10 +8,6 @@ output:
     number_sections: true
 pkgdown:
   as_is: true
-vignette: >
-  %\VignetteIndexEntry{Real-time delays: Ebola partway through the epidemic}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
 ---
 
 
@@ -22,7 +18,7 @@ This is right truncation.
 Given the date the line list was extracted, `obs_time`, `chronodist` treats an unrecorded date as either missing or not yet happened, for every delay at once.
 The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html) explains right truncation for a single delay.
 
-This article cuts the West African Ebola line list of the [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) at several dates.
+This article cuts the West African Ebola line list of the [Ebola article](ebola.html) at several dates.
 It fits each cut in real time and asks how well the estimates recover those from the final data.
 
 
@@ -94,7 +90,7 @@ sapply(cuts, function(cut) nrow(cut_linelist(ebola, cut)))
 
 # Models
 
-The delays are those of the [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html#data-and-model).
+The delays are those of the [Ebola article](ebola.html#data-and-model).
 
 
 ``` r

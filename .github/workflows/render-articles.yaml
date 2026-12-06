@@ -1,23 +1,24 @@
-# Rebuilds the precompiled vignettes and opens a pull request with them.
+# Rebuilds the precompiled articles and opens a pull request with them.
 #
-# Every vignette that fits a model is written as `vignettes/<name>.Rmd.orig`.
-# This workflow knits each one to `<name>.Rmd`, with its figures in
-# `vignettes/figures/`, so the package build and pkgdown render the stored
-# output without fitting anything. `R CMD check` never fits a model.
+# Articles whose fits are too slow for the pkgdown job are written as
+# `vignettes/articles/<name>.Rmd.orig`. This workflow knits each one to
+# `<name>.Rmd`, with its figures in `vignettes/articles/figures/`, so pkgdown
+# renders the stored output without fitting anything. Articles are left out
+# of the package build, so CRAN never fits a model.
 #
 # The action runs when:
-# - a `.Rmd.orig` or this workflow changes on main
+# - an `.Rmd.orig` or this workflow changes on main
 # - it is run manually. On a branch other than main the knitted output is
 #   committed back to that branch, so a pull request can carry it.
 # - on the first day of each month, to catch changes in chronodist or its
 #   dependencies
-# To knit a vignette locally run the R code in the "Knit vignettes" step from
+# To knit an article locally run the R code in the "Knit articles" step from
 # the package root.
 on:
   push:
     branches: [main]
     paths:
-      - 'vignettes/*.Rmd.orig'
+      - 'vignettes/articles/*.Rmd.orig'
       - .github/workflows/render-articles.yaml
   schedule:
     - cron: '0 6 1 * *'
@@ -62,9 +63,9 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
 
-      - name: Knit vignettes
+      - name: Knit articles
         run: |
-          setwd("vignettes")
+          setwd(file.path("vignettes", "articles"))
           # Outside a bookdown render knitr writes a plain markdown image,
           # with no chunk label, so \@ref(fig:label) resolves to "??". This
           # makes knitr write the labelled figure that bookdown numbers.
@@ -83,17 +84,17 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: peter-evans/create-pull-request@v8
         with:
-          commit-message: "docs: rebuild precompiled vignettes"
-          title: "docs: rebuild precompiled vignettes"
+          commit-message: "docs: rebuild precompiled articles"
+          title: "docs: rebuild precompiled articles"
           body: |
-            Automated rebuild of the precompiled vignettes from their
+            Automated rebuild of the precompiled articles from their
             `.Rmd.orig` sources.
-          branch: rebuild-precompiled-vignettes
+          branch: rebuild-precompiled-articles
           reviewers: seabbs
           labels: "documentation"
           add-paths: |
-            vignettes/*.Rmd
-            vignettes/figures
+            vignettes/articles/*.Rmd
+            vignettes/articles/figures
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Commit to branch
@@ -101,7 +102,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vignettes/*.Rmd vignettes/figures
+          git add vignettes/articles/*.Rmd vignettes/articles/figures
           git diff --cached --quiet && exit 0
-          git commit -m "docs: rebuild precompiled vignettes"
+          git commit -m "docs: rebuild precompiled articles"
           git push
