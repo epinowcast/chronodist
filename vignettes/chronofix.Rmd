@@ -167,7 +167,7 @@ There an unrecorded event may be missing or not yet happened, and `chronodist` u
 It assumes this probability does not depend on how long ago the event happened.
 Rows whose dates are all long before the observation time have no events that could fall after it, so the missingness model does not affect their delays.
 For a line list analysed after the outbreak, `obs_time = Inf` gives the same assumption as `chronofix` and needs no missingness model to separate the two.
-The [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) shows how well real-time fits recover the final estimates.
+The [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) shows how well real-time fits recover the true delays of a simulated outbreak.
 
 ## The root prior {#root}
 
