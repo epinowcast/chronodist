@@ -12,7 +12,7 @@ event.}
 
 \item{g}{Pathway of each row.}
 
-\item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
 \item{obs_time_threshold}{Ratio of the maximum delay to the longest
 recorded delay.}

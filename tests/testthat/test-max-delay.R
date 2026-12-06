@@ -108,7 +108,7 @@ test_that("the default max_delay takes earlier rows off the truncated path", {
   delays <- chronodist_delays("onset", "report")
   ll <- max_delay_linelist()
   obs <- as.Date("2025-03-01")
-  st <- .delay_structure(delays)
+  st <- .cd_delay_structure(delays)
   n_far <- function(data) {
     dates <- as.matrix(data[c("cd_d1", "cd_d2")])
     far <- .cd_row_far(

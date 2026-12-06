@@ -359,7 +359,7 @@ as_epidist_chronodist_model <- function(data, delays,
 #' @param date_mat Matrix of recorded dates as integers, one column per
 #'   event.
 #' @param g Pathway of each row.
-#' @param st The tree structure from [.delay_structure()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @param obs_time_threshold Ratio of the maximum delay to the longest
 #'   recorded delay.
 #' @return The maximum delay, an integer.
