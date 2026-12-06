@@ -63,14 +63,29 @@ Every exported function appears in the reference index.
     `git blame` and the pull request hold that.
 14. Release notes go in `NEWS.md` under the development version, one bullet per user-facing change, with the pull request linked.
 
+## Articles
+
+15. Each section opens with a short overview of what follows.
+    Comparison tables go in the page overview and the detail sections cite them.
+16. Every figure is cited in the text with one or two sentences that say what it shows, with numbers inline.
+17. Every model is named wherever its numbers are given.
+    Report the default fit and the simpler setup side by side.
+    `chronodist` fitted with the assumptions of `chronofix` is "chronodist, chronofix settings", never an approximation.
+18. Where `chronodist` is strictly more general than an alternative, say so.
+    Do not balance a comparison that the numbers do not balance.
+19. No filler or hedging sentences, and keep paragraphs short.
+20. Use the default `max_delay` and print its values inline.
+    Do not set a lower one because of how a simulation was built.
+21. Plots of several delays use free scales.
+
 ## Code
 
-15. Every exported function has roxygen documentation with `@param`, `@return`, `@family` where it fits, and an `@examples` section that runs.
+22. Every exported function has roxygen documentation with `@param`, `@return`, `@family` where it fits, and an `@examples` section that runs.
     Wrap examples that need CmdStan or a model fit in `@examplesIf` rather than `\dontrun{}`.
-16. Code passes `lintr::lint_package()` with the repository's `.lintr`.
+23. Code passes `lintr::lint_package()` with the repository's `.lintr`.
     Keep lines under 80 characters.
-17. Internal helpers start with `.cd_` and carry `@keywords internal`.
-18. The Stan likelihood and its R reference (`.cd_upward()`) change together.
+24. Internal helpers start with `.cd_` and carry `@keywords internal`.
+25. The Stan likelihood and its R reference (`.cd_upward()`) change together.
     Every change to one is covered by a test that they agree.
 
 ## Compute
