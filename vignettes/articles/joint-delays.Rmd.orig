@@ -125,7 +125,7 @@ fit_delay <- function(data) {
   fit <- epidist(
     data,
     family = lognormal(), backend = "cmdstanr", chains = 2, cores = 2,
-    seed = 101, refresh = 0, silent = 2
+    warmup = 500, iter = 1000, seed = 101, refresh = 0, silent = 2
   )
   return(fit)
 }
