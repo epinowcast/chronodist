@@ -155,16 +155,19 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   pmiss <- .cd_pmiss_names(data)
   dpars <- c(dpars, pmiss)
   links <- c(links, rep("logit", length(pmiss)))
-  if (identical(attr(data, "primary"), "expgrowth")) {
-    dpars <- c(dpars, "pgrowth")
-    links <- c(links, "identity")
-  }
+  primary <- epidist::epidist_primary(.cd_primary_name(data))
+  lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
+  ub <- rep(NA_real_, length(dpars))
+  dpars <- c(dpars, primary$dpars)
+  links <- c(links, primary$links)
+  lb <- c(lb, as.numeric(lapply(primary$bounds, `[[`, "lb")))
+  ub <- c(ub, as.numeric(lapply(primary$bounds, `[[`, "ub")))
   if (.cd_smooth_curve(data)) {
     dpars <- c(dpars, "lroot")
     links <- c(links, "identity")
+    lb <- c(lb, NA_real_)
+    ub <- c(ub, NA_real_)
   }
-  lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
-  ub <- rep(NA_real_, length(dpars))
   prob <- dpars %in% c("perror", pmiss)
   lb[prob] <- 0
   ub[prob] <- 1
@@ -393,10 +396,10 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     })
     return(unique(unlist(out)))
   }
-  growth <- if (identical(attr(data, "primary"), "expgrowth")) "pgrowth"
+  primary <- epidist::epidist_primary(.cd_primary_name(data))
   spec <- .cd_dpar_spec(data)
   return(lapply(spec$delay, function(dpars) {
-    return(vars_of(c(dpars, growth)))
+    return(vars_of(c(dpars, primary$dpars)))
   }))
 }
 
@@ -417,7 +420,7 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   }
   if ("pgrowth" %in% spec$dpars) {
     prior <- c(prior, list(brms::prior_string(
-      "normal(0, 0.1)",
+      "normal(0, 0.25)",
       class = "Intercept", dpar = "pgrowth"
     )))
   }
@@ -709,7 +712,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   root_curve <- identical(attr(data, "primary"), "curve")
   # The code of the root prior: flat, growth or a root curve.
   root_code <- if (root_curve) 2L else as.integer(growth)
-  primary <- if (growth) "2, {pgrowth[i]}" else "1, primary_params"
+  primary <- epidist::epidist_primary_stancode(
+    .cd_primary_name(data),
+    index = "i"
+  )
   pmf <- vapply(seq_len(n_k), function(k) {
     fam <- delays$family[[k]]
     # `primarycensored` may take a different parameterisation from the

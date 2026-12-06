@@ -56,3 +56,15 @@ delays_family <- function(delays) {
   overrides <- stats::setNames(as.list(delays$dist[-1]), delays$name[-1])
   return(do.call(chronodist_family, c(list(delays$dist[1]), overrides)))
 }
+
+# The draw index of `n` draws from `nchains` chains of equal length, as
+# `epidist::epidist_draw_index()` gives for every draw of a fit.
+toy_index <- function(n, nchains = 1) {
+  draws <- seq_len(n)
+  niter <- as.integer(n %/% nchains)
+  return(data.frame(
+    .chain = (draws - 1L) %/% niter + 1L,
+    .iteration = (draws - 1L) %% niter + 1L,
+    .draw = draws
+  ))
+}

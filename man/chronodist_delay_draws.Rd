@@ -15,7 +15,8 @@ per stratum of the variables in the model's formulas, from
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
 left out, as the curve is shared by every row.}
 
-\item{ndraws}{Number of posterior draws. \code{NULL} uses all of them.}
+\item{ndraws}{Number of posterior draws. \code{NULL} uses all of them. With a
+subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 
 \item{probs}{Optional quantiles of each delay to add, passed to
 \code{\link[epidist:add_summaries]{epidist::add_summaries()}}. A column \code{q50} holds the median, for

@@ -9,7 +9,7 @@
 \arguments{
 \item{s}{One row's samples, as passed to \code{fun} by \code{\link[=.cd_date_rows]{.cd_date_rows()}}.}
 
-\item{index}{Output of \code{\link[=.cd_draw_index]{.cd_draw_index()}} for the draws.}
+\item{index}{The \code{index} of \code{\link[=.cd_prepare]{.cd_prepare()}} for the draws.}
 }
 \value{
 A data frame as returned by \code{\link[=chronodist_date_draws]{chronodist_date_draws()}}.

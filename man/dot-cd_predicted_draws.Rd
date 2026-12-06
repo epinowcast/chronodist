@@ -11,7 +11,7 @@
 
 \item{data}{The rows of \code{prep}, with a count \code{n} for each.}
 
-\item{index}{Output of \code{\link[=.cd_draw_index]{.cd_draw_index()}} for the draws in \code{prep}.}
+\item{index}{The \code{index} of \code{\link[=.cd_prepare]{.cd_prepare()}} for the draws in \code{prep}.}
 
 \item{strata}{\code{NULL} or a data frame with the strata columns of each row
 of \code{prep}, put first.}

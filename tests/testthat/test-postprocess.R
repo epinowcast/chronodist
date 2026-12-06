@@ -36,29 +36,11 @@ pp_data <- function() {
   ))
 }
 
-test_that(".cd_draw_index() gives tidybayes chain, iteration and draw", {
-  idx <- .cd_draw_index(c(2L, 5L, 6L), nchains = 2, niterations = 3)
-  expect_named(idx, c(".chain", ".iteration", ".draw"))
-  expect_identical(idx$.chain, c(1L, 2L, 2L))
-  expect_identical(idx$.iteration, c(2L, 2L, 3L))
-  expect_identical(idx$.draw, c(2L, 5L, 6L))
-})
-
-test_that(".cd_draw_index() gives NA chains when draws do not add up", {
-  expect_warning(
-    .cd_draw_index(1:3, nchains = 2, niterations = NA),
-    "do not match"
-  )
-  idx <- suppressWarnings(.cd_draw_index(1:3, nchains = 2, niterations = NA))
-  expect_true(all(is.na(idx$.chain)))
-  expect_identical(idx$.draw, 1:3)
-})
-
 test_that(".cd_delay_draws() returns long draws with epidist summaries", {
   data <- pp_data()
   dp <- toy_dpars(n = 3)
   prep <- mock_prep(data, dp)
-  idx <- .cd_draw_index(1:3, nchains = 1, niterations = 3)
+  idx <- toy_index(3)
   out <- .cd_delay_draws(prep, data, idx, rows = 1:2)
   expect_s3_class(out, "chronodist_delay_draws")
   expect_identical(nrow(out), 3L * 2L * 3L)
@@ -84,7 +66,7 @@ test_that(".cd_delay_draws() returns long draws with epidist summaries", {
 test_that(".cd_delay_draws() puts the strata columns first", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 2))
-  idx <- .cd_draw_index(1:2, nchains = 1, niterations = 2)
+  idx <- toy_index(2)
   strata <- data.frame(pathway = c("a", "b"), stringsAsFactors = FALSE)
   out <- .cd_delay_draws(prep, data, idx, rows = 1:2, strata = strata)
   expect_identical(
@@ -140,7 +122,7 @@ test_that("the draws functions take `object` first, as epidist does", {
 test_that(".cd_delay_draws() adds quantiles through epidist", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 2))
-  idx <- .cd_draw_index(1:2, nchains = 1, niterations = 2)
+  idx <- toy_index(2)
   out <- .cd_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
   ln <- out[out$delay == "onset to report", ]
   expect_equal(ln$q50, rep(exp(0.8), 2), tolerance = 1e-12)
@@ -150,7 +132,7 @@ test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
   data <- pp_data()
   dp <- toy_dpars(n = 3)
   prep <- mock_prep(data, dp)
-  idx <- .cd_draw_index(1:3, nchains = 1, niterations = 3)
+  idx <- toy_index(3)
   out <- .cd_prob_draws(prep, data, idx, rows = 1:2)
   expect_named(
     out, c(".row", ".chain", ".iteration", ".draw", "perror", "pmiss")
@@ -163,7 +145,7 @@ test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
 test_that(".cd_row_draws() gives long draws of every date of every row", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 4))
-  idx <- .cd_draw_index(1:4, nchains = 2, niterations = 2)
+  idx <- toy_index(4, nchains = 2)
   withr::local_seed(1)
   out <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_draws(s, idx))
@@ -184,7 +166,7 @@ test_that(".cd_row_draws() gives long draws of every date of every row", {
 test_that(".cd_row_summary() summarises the same samples as the draws", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 50))
-  idx <- .cd_draw_index(1:50, nchains = 1, niterations = 50)
+  idx <- toy_index(50)
   tobs <- as.numeric(data$.obs_time)[1]
   expect_length(unique(data$.obs_time), 1L)
   withr::local_seed(3)
@@ -251,7 +233,7 @@ test_that(".cd_delay_draws() summarises exponential and gengamma delays", {
     perror = rep(0.1, 2), pmiss = rep(0.2, 2)
   )
   prep <- mock_prep(data, dp)
-  idx <- .cd_draw_index(1:2, nchains = 1, niterations = 2)
+  idx <- toy_index(2)
   out <- .cd_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
   ex <- out[out$delay == "onset to hosp", ]
   expect_equal(ex$mean, c(3, 3), tolerance = 1e-12)
@@ -282,7 +264,7 @@ test_that("every event has happened without an observation time", {
 })
 
 mock_linelist <- function(data, n, seed) {
-  idx <- .cd_draw_index(seq_len(n), nchains = 1, niterations = n)
+  idx <- toy_index(n)
   local_mocked_bindings(
     .cd_prepare = function(fit, newdata, ndraws) {
       return(list(prep = mock_prep(data, toy_dpars(n = n)), index = idx))
@@ -341,7 +323,7 @@ test_that("chronodist_linelist() warns when m exceeds the draws", {
   data <- pp_data()
   local_mocked_bindings(
     .cd_prepare = function(fit, newdata, ndraws) {
-      idx <- .cd_draw_index(1:5, nchains = 1, niterations = 5)
+      idx <- toy_index(5)
       return(list(prep = mock_prep(data, toy_dpars(n = 5)), index = idx))
     }
   )
@@ -356,7 +338,7 @@ test_that("chronodist_linelist() warns on a single best guess", {
   data <- pp_data()
   local_mocked_bindings(
     .cd_prepare = function(fit, newdata, ndraws) {
-      idx <- .cd_draw_index(1:10, nchains = 1, niterations = 10)
+      idx <- toy_index(10)
       return(list(prep = mock_prep(data, toy_dpars(n = 10)), index = idx))
     }
   )

@@ -14,12 +14,13 @@
 \item{ndraws}{Number of draws, or \code{NULL} for all of them.}
 }
 \value{
-A list with \code{prep}, a \code{brmsprep}, and \code{index}, from
-\code{\link[=.cd_draw_index]{.cd_draw_index()}}.
+A list with \code{prep}, a \code{brmsprep}, and \code{index}, a data frame with
+columns \code{.chain}, \code{.iteration} and \code{.draw}.
 }
 \description{
-Picks the draws, so their chain and iteration are known, and passes them
-to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}. With a root curve, rows for the days of
-its window are added after those of \code{newdata}.
+Passes the draws to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}} and numbers them with
+\code{\link[epidist:epidist_draw_index]{epidist::epidist_draw_index()}}. With a subset of draws, \code{.chain} and
+\code{.iteration} are \code{NA}, as in \code{tidybayes}. With a root curve, rows for the
+days of its window are added after those of \code{newdata}.
 }
 \keyword{internal}

@@ -177,12 +177,12 @@ simulate_chronodist <- function(n, delays, mean, sd,
 #' @keywords internal
 .cd_rdelay <- function(n, family, mean, sd, max_delay = Inf, growth = 0) {
   sim_dist <- .cd_sim_dist(family, mean, sd)
-  rprimary <- if (growth == 0) stats::runif else primarycensored::rexpgrowth
-  rprimary_args <- if (growth == 0) list() else list(r = growth)
+  primary <- .cd_primary(if (growth != 0) growth)
   return(do.call(primarycensored::rpcens, c(
     list(
       n = n, rdist = sim_dist$rdist, pwindow = 1, swindow = 1, L = 0,
-      D = max_delay, rprimary = rprimary, rprimary_args = rprimary_args
+      D = max_delay, rprimary = primary$rdist,
+      rprimary_args = primary$values
     ),
     sim_dist$args
   )))

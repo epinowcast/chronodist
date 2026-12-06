@@ -15,7 +15,8 @@
 #'   per stratum of the variables in the model's formulas, from
 #'   [epidist::epidist_strata()]. The day of the root curve, `root_day`, is
 #'   left out, as the curve is shared by every row.
-#' @param ndraws Number of posterior draws. `NULL` uses all of them.
+#' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
+#'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 #' @param probs Optional quantiles of each delay to add, passed to
 #'   [epidist::add_summaries()]. A column `q50` holds the median, for
 #'   example.
@@ -119,7 +120,7 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' Long draws of each delay from a `brmsprep`
 #' @param prep A `brmsprep` object.
 #' @param data The `epidist_chronodist_model` behind it.
-#' @param index Output of [.cd_draw_index()] for the draws in `prep`.
+#' @param index The `index` of [.cd_prepare()] for the draws in `prep`.
 #' @param rows Rows of `prep` to use.
 #' @param probs Optional quantiles, as in [chronodist_delay_draws()].
 #' @param strata `NULL` or a data frame with the strata columns of each row
@@ -186,21 +187,19 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
 
 #' Prepare predictions for a set of posterior draws
 #'
-#' Picks the draws, so their chain and iteration are known, and passes them
-#' to [brms::prepare_predictions()]. With a root curve, rows for the days of
-#' its window are added after those of `newdata`.
+#' Passes the draws to [brms::prepare_predictions()] and numbers them with
+#' [epidist::epidist_draw_index()]. With a subset of draws, `.chain` and
+#' `.iteration` are `NA`, as in `tidybayes`. With a root curve, rows for the
+#' days of its window are added after those of `newdata`.
 #' @param fit A `brmsfit`.
 #' @param newdata Data to predict for.
 #' @param ndraws Number of draws, or `NULL` for all of them.
-#' @return A list with `prep`, a `brmsprep`, and `index`, from
-#'   [.cd_draw_index()].
+#' @return A list with `prep`, a `brmsprep`, and `index`, a data frame with
+#'   columns `.chain`, `.iteration` and `.draw`.
 #' @keywords internal
 .cd_prepare <- function(fit, newdata, ndraws = NULL) {
-  total <- brms::ndraws(fit)
-  draw_ids <- if (is.null(ndraws) || ndraws >= total) {
-    seq_len(total)
-  } else {
-    sort(sample.int(total, ndraws))
+  if (!is.null(ndraws) && ndraws >= brms::ndraws(fit)) {
+    ndraws <- NULL
   }
   info <- fit$family$chronodist
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
@@ -211,43 +210,9 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
       as.data.frame(newdata), .cd_window_rows(as.data.frame(newdata), info$cd_W)
     )
   }
-  prep <- brms::prepare_predictions(
-    fit,
-    newdata = newdata, draw_ids = draw_ids
-  )
-  index <- .cd_draw_index(
-    draw_ids, brms::nchains(fit), brms::niterations(fit)
-  )
+  prep <- brms::prepare_predictions(fit, newdata = newdata, ndraws = ndraws)
+  index <- as.data.frame(epidist::epidist_draw_index(fit, ndraws = ndraws))
   return(list(prep = prep, index = index))
-}
-
-#' Chain, iteration and draw of a set of posterior draws
-#'
-#' Follows `tidybayes`, where draws are numbered across chains.
-#' @param draw_ids Draw numbers.
-#' @param nchains Number of chains.
-#' @param niterations Number of post-warmup iterations per chain.
-#' @return A data frame with columns `.chain`, `.iteration` and `.draw`.
-#'   Chain and iteration are `NA` when the draws do not fit the chains.
-#' @keywords internal
-.cd_draw_index <- function(draw_ids, nchains, niterations) {
-  draw_ids <- as.integer(draw_ids)
-  known <- !is.na(niterations) && !is.na(nchains) &&
-    max(draw_ids) <= nchains * niterations
-  if (!known) {
-    cli::cli_warn(c(
-      "The draws do not match the chains of the fit.",
-      i = "{.field .chain} and {.field .iteration} are {.val NA}."
-    ))
-    na <- rep(NA_integer_, length(draw_ids))
-    return(data.frame(.chain = na, .iteration = na, .draw = draw_ids))
-  }
-  niterations <- as.integer(niterations)
-  return(data.frame(
-    .chain = (draw_ids - 1L) %/% niterations + 1L,
-    .iteration = (draw_ids - 1L) %% niterations + 1L,
-    .draw = draw_ids
-  ))
 }
 
 #' Posterior draws of the error and missingness probabilities
@@ -313,7 +278,8 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' @param data The `epidist_chronodist_model` the model was fitted to, with
 #'   one row per individual. `fit$data` is aggregated to unique patterns, so
 #'   pass the data from [as_epidist_chronodist_model()] instead.
-#' @param ndraws Number of posterior draws to use.
+#' @param ndraws Number of posterior draws to use. With a subset, `.chain`
+#'   and `.iteration` are `NA`, as in `tidybayes`.
 #' @return A data frame with one row per individual, event in their group
 #'   and draw. Columns are `.row`, `id`, `pathway`, `event`, `.chain`,
 #'   `.iteration`, `.draw`, the `recorded` date, the sampled true `date`
@@ -402,7 +368,7 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 
 #' Long draws of one row's true dates
 #' @param s One row's samples, as passed to `fun` by [.cd_date_rows()].
-#' @param index Output of [.cd_draw_index()] for the draws.
+#' @param index The `index` of [.cd_prepare()] for the draws.
 #' @return A data frame as returned by [chronodist_date_draws()].
 #' @keywords internal
 .cd_row_draws <- function(s, index) {

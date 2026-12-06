@@ -88,7 +88,7 @@ test_that("plots take real draws from several rows of newdata", {
   )
   dp <- toy_dpars(n = 4)
   prep <- mock_prep(data, dp)
-  idx <- .cd_draw_index(1:4, nchains = 1, niterations = 4)
+  idx <- toy_index(4)
   draws <- .cd_delay_draws(prep, data, idx, rows = 1:2)
   true_values <- data.frame(
     delay = "onset to report", mean = 3, sd = 2, stringsAsFactors = FALSE

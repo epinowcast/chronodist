@@ -1,3 +1,32 @@
+#' Name of the primary event distribution within a day
+#'
+#' The name in `epidist`'s primary event registry (see
+#' [epidist::epidist_primary()]). A root curve is uniform within each day.
+#' @param data A `chronodist` model data set.
+#' @return `"expgrowth"` or `"uniform"`.
+#' @keywords internal
+.cd_primary_name <- function(data) {
+  if (identical(attr(data, "primary"), "expgrowth")) {
+    return("expgrowth")
+  }
+  return("uniform")
+}
+
+#' The primary event distribution within a day, with its arguments
+#'
+#' @param growth Growth rates of an exponential growth primary event
+#'   distribution, or `NULL` for a uniform one.
+#' @return The entry of [epidist::epidist_primary()], with `values`, its
+#'   arguments as a named list.
+#' @keywords internal
+.cd_primary <- function(growth = NULL) {
+  growing <- !is.null(growth)
+  primary <- epidist::epidist_primary(if (growing) "expgrowth" else "uniform")
+  values <- if (growing) list(growth) else list()
+  primary$values <- stats::setNames(values, primary$args)
+  return(primary)
+}
+
 #' Daily delay pmfs for a set of draws
 #'
 #' @param family Delay family name.
@@ -8,21 +37,18 @@
 #' @return A matrix with one row per draw and `D` columns.
 #' @keywords internal
 .cd_pmf <- function(family, dpars, D, pgrowth = NULL) {
-  pdist <- .cd_dist_fn(family)
-  return(t(vapply(seq_along(dpars[[1]]), function(i) {
-    pcens_args <- c(
-      list(
-        x = 0:(D - 1), pdist = pdist, pwindow = 1, swindow = 1,
-        L = 0, D = D
-      ),
-      .cd_native(family, lapply(dpars, `[`, i))
-    )
-    if (!is.null(pgrowth)) {
-      pcens_args$dprimary <- primarycensored::dexpgrowth
-      pcens_args$primary_args <- list(r = pgrowth[i])
-    }
-    return(do.call(primarycensored::dpcens, pcens_args))
-  }, numeric(D))))
+  each <- function(x) rep(x, each = D)
+  primary <- .cd_primary(pgrowth)
+  n <- length(dpars[[1]])
+  pmf <- do.call(primarycensored::dpcens, c(
+    list(
+      x = rep(0:(D - 1), n), pdist = .cd_dist_fn(family), pwindow = 1,
+      swindow = 1, L = 0, D = D, dprimary = primary$ddist,
+      primary_args = lapply(primary$values, each)
+    ),
+    lapply(.cd_native(family, dpars), each)
+  ))
+  return(matrix(pmf, nrow = n, ncol = D, byrow = TRUE))
 }
 
 #' Upward pass of the `chronodist` likelihood for one individual

@@ -38,6 +38,11 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   dd <- chronodist_delay_draws(fit, ndraws = 10)
   expect_identical(names(dd)[1:4], c(".row", ".chain", ".iteration", ".draw"))
   expect_identical(nrow(dd), 2L * 10L)
+  # A subset of draws has no chain or iteration, as in tidybayes.
+  expect_true(all(is.na(dd$.chain) & is.na(dd$.iteration)))
+  expect_setequal(dd$.draw, 1:10)
+  all_draws <- chronodist_prob_draws(fit)
+  expect_identical(all_draws$.iteration, 1:100)
   expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)
 
   # Imputed dates must be on or before the line list's extraction date.

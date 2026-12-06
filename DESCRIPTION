@@ -38,8 +38,8 @@ Imports:
     brms (>= 2.23.0),
     checkmate,
     cli,
-    epidist (>= 1.0.0),
-    primarycensored (>= 1.6.0),
+    epidist (>= 1.0.0.1000),
+    primarycensored (>= 1.6.0.1000),
     stats,
     utils
 Suggests:
