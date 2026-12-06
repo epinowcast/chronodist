@@ -123,11 +123,6 @@ It can also name a column of per-row extraction dates.
 Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are missing only.
 :::
 
-::: {.alert .alert-primary}
-By default `max_delay` is set from the recorded delays, as `?as_epidist_chronodist_model` describes, and a message reports it.
-Setting it lower makes the fit faster, but delays longer than `max_delay - 1` days are then read as wrong dates.
-:::
-
 ```{r data}
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
@@ -136,7 +131,11 @@ data <- as_epidist_chronodist_model(
 )
 ```
 
-Here the default `max_delay` is `r attr(data, "max_delay")` days.
+::: {.alert .alert-primary}
+By default `max_delay` is set from the recorded delays, as `?as_epidist_chronodist_model` describes, and a message reports it.
+Here it is `r attr(data, "max_delay")` days.
+Setting it lower makes the fit faster, but delays longer than `max_delay - 1` days are then read as wrong dates.
+:::
 
 By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
 The [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root) explains the curve and how to make it more flexible.
