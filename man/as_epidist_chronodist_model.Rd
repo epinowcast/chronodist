@@ -45,12 +45,15 @@ window when that is \code{Inf}.}
 \item{max_delay}{Maximum length of each delay in days. A delay is
 truncated to \code{0} to \code{max_delay - 1} days. One number for every delay,
 or a vector named by the delay names of \code{delays} with one for each.
-\code{NULL} (the default) sets each from its recorded delays (see Details).}
+\code{NULL} (the default) sets each from its recorded delays. It also sets
+when a row is treated as not truncated (see Details).}
 
 \item{obs_time_threshold}{Ratio of the default \code{max_delay} of each delay
 to its longest recorded value, as in
 \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}. Must be finite and at least 1.
-Default is 2. Not used when \code{max_delay} is given.}
+Default is 2. Through the default \code{max_delay} it also sets when a row
+is treated as not truncated (see Details). Not used when \code{max_delay}
+is given.}
 
 \item{pmiss_by_event}{Logical. Whether each event has its own missingness
 probability (the default) rather than one shared by every event.}
@@ -105,14 +108,23 @@ times the delay's longest recorded value, plus one day, as
 that as having no truncation. The longest recorded value is the 95th
 percentile of the delay between recorded dates, so that a few wrong dates
 do not set it. A delay with no recorded pair of dates takes the largest
-maximum of the others. Delays longer than their maximum less one day are
-read as wrong dates, so raise \code{max_delay} if a delay may have a longer
-tail, and lower it to fit faster.
+maximum of the others. This default is a heuristic from the recorded
+delays. In real time the recorded delays are truncated, so the default is
+shorter than the true delays need. Delays longer than their maximum less
+one day are read as wrong dates. So set \code{max_delay} for any delay you
+expect to be longer than the line list shows. A value for each delay lets
+you raise one delay without slowing the others. Lower a value to fit
+faster.
 
-Rows whose latest recorded date is at least the longest sum of maximum
-delays less one day along a path before their observation time cannot be
-truncated unless every recorded date is wrong. Their likelihood is
-computed on a cheaper path that gives the same value.
+As in \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}, a row is treated as not
+truncated when its observation time is at least its pathway's reach after
+its latest recorded date. The reach is the longest sum along a path of
+each delay's \code{max_delay} less one day. A message reports how many rows
+this applies to. Unlike \code{epidist}, \code{obs_time_threshold} scales each
+delay's 95th percentile rather than the longest delay, and each delay is
+also capped at its \code{max_delay} because the likelihood sums over a daily
+grid. So treating these rows as not truncated does not change the
+likelihood.
 
 By default each event has its own missingness probability, named \code{pmiss}
 followed by the lower case letters of the event name (for example

@@ -369,7 +369,8 @@ $$
 With `obs_time = Inf`, $F_k(T - s)$ is replaced by one.
 These messages are constant except within $D_k$ days of $y_e$ or of $T$, so only those days are computed.
 
-A row whose dates all fall long before $T$ takes a cheaper path with the same value.
+As in `epidist`, a row whose latest recorded date is at least $h$ days before $T$ is treated as not truncated, and a message reports how many rows this applies to.
+Because each delay is capped at $D_k - 1$ days, this gives the same value at lower cost.
 Its roots up to $h$ days before $T$ see no truncation, so their messages are those for `obs_time = Inf` times the $\mu$ terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
 It is computed once per draw for each such pattern.

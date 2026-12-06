@@ -29,14 +29,23 @@
 #' that as having no truncation. The longest recorded value is the 95th
 #' percentile of the delay between recorded dates, so that a few wrong dates
 #' do not set it. A delay with no recorded pair of dates takes the largest
-#' maximum of the others. Delays longer than their maximum less one day are
-#' read as wrong dates, so raise `max_delay` if a delay may have a longer
-#' tail, and lower it to fit faster.
+#' maximum of the others. This default is a heuristic from the recorded
+#' delays. In real time the recorded delays are truncated, so the default is
+#' shorter than the true delays need. Delays longer than their maximum less
+#' one day are read as wrong dates. So set `max_delay` for any delay you
+#' expect to be longer than the line list shows. A value for each delay lets
+#' you raise one delay without slowing the others. Lower a value to fit
+#' faster.
 #'
-#' Rows whose latest recorded date is at least the longest sum of maximum
-#' delays less one day along a path before their observation time cannot be
-#' truncated unless every recorded date is wrong. Their likelihood is
-#' computed on a cheaper path that gives the same value.
+#' As in [epidist::as_epidist_marginal_model()], a row is treated as not
+#' truncated when its observation time is at least its pathway's reach after
+#' its latest recorded date. The reach is the longest sum along a path of
+#' each delay's `max_delay` less one day. A message reports how many rows
+#' this applies to. Unlike `epidist`, `obs_time_threshold` scales each
+#' delay's 95th percentile rather than the longest delay, and each delay is
+#' also capped at its `max_delay` because the likelihood sums over a daily
+#' grid. So treating these rows as not truncated does not change the
+#' likelihood.
 #'
 #' By default each event has its own missingness probability, named `pmiss`
 #' followed by the lower case letters of the event name (for example
@@ -103,11 +112,14 @@
 #' @param max_delay Maximum length of each delay in days. A delay is
 #'   truncated to `0` to `max_delay - 1` days. One number for every delay,
 #'   or a vector named by the delay names of `delays` with one for each.
-#'   `NULL` (the default) sets each from its recorded delays (see Details).
+#'   `NULL` (the default) sets each from its recorded delays. It also sets
+#'   when a row is treated as not truncated (see Details).
 #' @param obs_time_threshold Ratio of the default `max_delay` of each delay
 #'   to its longest recorded value, as in
 #'   [epidist::as_epidist_marginal_model()]. Must be finite and at least 1.
-#'   Default is 2. Not used when `max_delay` is given.
+#'   Default is 2. Through the default `max_delay` it also sets when a row
+#'   is treated as not truncated (see Details). Not used when `max_delay`
+#'   is given.
 #' @param entry Optional name of the event that puts an individual in the line
 #'   list. It must be in every pathway. `NULL` (the default) means an
 #'   individual enters the line list at their first recorded date, which
@@ -196,6 +208,20 @@ as_epidist_chronodist_model <- function(data, delays,
     data, date_mat, g, win,
     smooth = primary == "curve" && is.null(fixed_curve)
   )
+  dmat <- as.matrix(out[paste0("cd_d", seq_along(st$events))])
+  untrunc <- .cd_row_far(dmat, g, out$cd_tobs, st, max_delay) > 0L &
+    !.cd_is_inf(out$cd_tobs)
+  if (any(untrunc)) {
+    msg <- c(
+      "Treating {sum(untrunc)} row{?s} as not truncated, as their
+      observation time is at least their pathway's reach after their latest
+      recorded date.",
+      "This does not change the likelihood, as no delay is longer than its
+      {.arg max_delay}.",
+      "Raise {.arg max_delay} to treat fewer rows this way."
+    )
+    cli::cli_inform(stats::setNames(msg, rep("i", 3)))
+  }
   if (!is.null(id)) out$.id <- data[[id]]
 
   attr(out, "delays") <- delays

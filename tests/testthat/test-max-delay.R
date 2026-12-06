@@ -101,9 +101,12 @@ test_that("a given max_delay is used as it is", {
   delays <- chronodist_delays("onset", "report")
   ll <- max_delay_linelist()
   expect_no_message(
+    as_epidist_chronodist_model(ll, delays, max_delay = 30),
+    message = "set from the recorded delays"
+  )
+  d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, max_delay = 30)
   )
-  d <- as_epidist_chronodist_model(ll, delays, max_delay = 30)
   expect_identical(attr(d, "max_delay"), c(onsetreport = 30L))
 })
 
@@ -148,5 +151,34 @@ test_that("the default max_delay takes earlier rows off the truncated path", {
   latest <- as.integer(obs - ll$report)
   expect_identical(
     n_far(default), sum(latest >= attr(default, "max_delay") - 1L)
+  )
+})
+
+test_that("rows past their reach are reported as not truncated", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01") + 0:9,
+    report = as.Date("2025-01-03") + 0:9
+  )
+  expect_message(
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = as.Date("2025-03-01"), max_delay = 5
+    ),
+    "Treating 10 rows as not truncated"
+  )
+  expect_message(
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = as.Date("2025-01-14"), max_delay = 5
+    ),
+    "Treating 8 rows as not truncated"
+  )
+  expect_no_message(
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = Inf, max_delay = 5
+    ),
+    message = "not truncated"
   )
 })
