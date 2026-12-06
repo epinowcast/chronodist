@@ -35,12 +35,10 @@ Here the true dates and error indicators are marginalised out, which is
 faster than sampling them in most settings. The model has also been implemented as a
 custom family for ‘epidist’, so it is fitted with ‘brms’ and every
 delay, the error probability and the missingness probability can take a
-‘brms’ formula. The date of the first event in each row is given a
-smooth latent incidence curve, rather than the flat prior of
-‘chronofix’, which reduces bias in the imputed dates and the delays when
-cases are growing or falling. Right truncation at the observation time
-is accounted for across every delay, and the censored delay
-distributions come from ‘primarycensored’ (Abbott et al. 2026)
+‘brms’ formula. We also add a model for the date of the first event in each row, with
+the default being a smooth latent incidence curve rather than the flat
+prior of ‘chronofix’. This reduces bias in the imputed dates and the
+delays in both retrospective and real-time settings. We also account for right truncation, meaning that our approach can be used in real-time outbreak settings. The censored delay distributions come from ‘primarycensored’ (Abbott et al. 2026)
 [doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
 building on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
