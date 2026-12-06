@@ -486,7 +486,7 @@ Click to expand for code to fit chronofix
 formula with a larger <code>k</code>. We do this for the line list with
 a peak, where the growth rate turns from 10% to -10% a day.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">wiggly</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">lroot</span> <span class="op">~</span> <span class="fu">s</span><span class="op">(</span><span class="va">root_day</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">wiggly</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">lroot</span> <span class="op">~</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/s.html" class="external-link">s</a></span><span class="op">(</span><span class="va">root_day</span>, k <span class="op">=</span> <span class="fl">15</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit_curve_k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  peaked <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">sims</span><span class="op">$</span><span class="va">peaked</span>, <span class="st">"curve"</span>, formula <span class="op">=</span> <span class="va">wiggly</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -643,9 +643,11 @@ against -0.5 over everyone. For the limits of the root curve, see the <a href="m
 average a <code>chronodist</code> fit took 195 seconds with the default
 curve, 14 with a flat prior and 155 with growth. The curve with
 <code>k = 15</code> took 559 seconds. A <code>chronofix</code> fit took
-16 minutes. Across all fits the largest R-hat was 1.008 and the smallest
-bulk effective sample size was 1150. The <code>chronodist</code> fits
-had 0 divergent transitions.</p>
+16 minutes. Across all fits the largest R-hat of the main parameters
+(the <code>b_</code> coefficients in <code>chronodist</code>, the delay
+means and error probability in <code>chronofix</code>) was 1.008 and the
+smallest bulk effective sample size was 1150. The
+<code>chronodist</code> fits had 0 divergent transitions.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

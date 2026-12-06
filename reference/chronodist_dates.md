@@ -88,7 +88,7 @@ head(chronodist_dates(fit, data))
 #>        upper          status
 #> 1 2025-01-22         Correct
 #> 2 2025-01-23         Correct
-#> 3 2025-02-05 Imputed missing
+#> 3 2025-02-03 Imputed missing
 #> 4 2025-02-25         Correct
 #> 5 2025-02-27         Correct
 #> 6 2025-03-06         Correct

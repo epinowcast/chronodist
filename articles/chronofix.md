@@ -204,8 +204,9 @@ error range.
 - A gamma or lognormal family, the two `chronofix` supports.
 
 The [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md) uses
-`obs_time = Inf` and pathway formulas, with the default root curve.
+article](https://samabbott.co.uk/chronodist/articles/ebola.md) fits this
+setup alongside `chronofix` and the `chronodist` defaults, all with
+`obs_time = Inf` and pathway formulas.
 
 ## 7 Summary
 
