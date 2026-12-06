@@ -1201,6 +1201,49 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
   }
 })
 
+test_that("root messages on a run of days match those day by day", {
+  # Runs before, across and after the recorded dates and the observation
+  # time, so CDF and pmf terms are constant on some and vary on others.
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  kids <- .cd_kids(st)
+  pp <- .cd_pairs(st)
+  withr::local_seed(3)
+  for (i in 1:40) {
+    D <- sample(c(4L, 7L), 1)
+    rt <- stats::runif(1) < 0.6
+    pars <- random_pars(D, rt, FALSE, FALSE, 4)
+    x <- random_case(st, D)
+    pmf <- lapply(pars$pmf, function(m) m[1, ])
+    conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+      return(as.vector(.cd_conv_pmf(
+        pars$pmf[[pp$pairs[p, 1]]][1, , drop = FALSE],
+        pars$pmf[[pp$pairs[p, 2]]][1, , drop = FALSE]
+      )))
+    })
+    dates <- x$dates
+    dates[is.na(dates)] <- -100000L
+    ix <- stan_index(.cd_row_index(
+      matrix(dates, 1), 1L, x$tobs, st, D, rt, length(pmf), pp
+    ))
+    pm <- if (rt) rep(pars$pmiss[1], 4) else rep(-1, 4)
+    cf <- fns$chronodist_cf_kinds(pars$perror[1], pm, as.integer(rt), 3, 0L)
+    tlim <- if (rt) x$tobs else 1000000000L
+    args <- list(
+      1L, rows(kids$kids), rows(kids$below), rows(pp$index),
+      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
+      conv, lapply(conv, cumsum), D, tlim
+    )
+    a <- x$tobs - sample(-3:(3 * D), 1)
+    n <- sample.int(2 * D, 1)
+    vec <- do.call(fns$chronodist_root_msg_vec, c(list(a, n), args))
+    by_day <- vapply(a + seq_len(n) - 1L, function(s) {
+      return(do.call(fns$chronodist_root_msg, c(list(s), args)))
+    }, numeric(1))
+    expect_equal(pmax(vec, 0), by_day, tolerance = 1e-12, label = i)
+  }
+})
+
 test_that("the closed-form Stan likelihood matches brute force with a curve", {
   st <- toy_structure()$st
   fns <- toy_fns()

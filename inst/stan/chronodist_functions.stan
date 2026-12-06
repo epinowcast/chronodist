@@ -1076,10 +1076,31 @@ vector chronodist_rev_seg(vector f, int i0, int n, real lo, real hi,
 }
 
 /**
+  * Whether a tabulated function read backwards is constant on a run of days
+  *
+  * @param i0,n,len As in chronodist_rev_seg().
+  * @return 0 if every entry is below 0, 1 if every entry is from `len` on,
+  *   and -1 otherwise.
+  * @ingroup chronodist
+  */
+int chronodist_seg_kind(int i0, int n, int len) {
+  if (i0 - n + 1 >= len) {
+    return 1;
+  }
+  if (i0 < 0) {
+    return 0;
+  }
+  return -1;
+}
+
+/**
   * Product of the closed-form messages to the root on a run of days
   *
   * chronodist_root_msg() on each of `n` days from `a`, as vectors. Unlike
-  * it, a message is not floored at 0, so the caller floors the sum.
+  * it, a message is not floored at 0, so the caller floors the sum. A CDF
+  * that is 0 or 1 on every day of the run, as every CDF is outside real
+  * time, and a pmf that is 0 on every day, are folded into constants, so
+  * the run costs a vector only for the terms that vary on it.
   *
   * @param a First root date.
   * @param n Number of days.
@@ -1097,7 +1118,11 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
                                int D, int tlim) {
   int E = size(dates);
   int L = 2 * D - 1;
-  vector[n] out = rep_vector(1, n);
+  // The product is `scale` times `out`, with `out` used only once a message
+  // varies over the run.
+  real scale = 1;
+  int has_out = 0;
+  vector[n] out;
   for (j in 1:E) {
     int e = kids[g, j];
     if (e == 0) {
@@ -1105,38 +1130,77 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
     }
     int k = pdelay[g, e];
     int x = below[g, e];
-    vector[n] f_e = chronodist_rev_seg(cdf[k], tlim - a, n, 0, 1, D - 1);
-    vector[n] m;
+    int fk = chronodist_seg_kind(tlim - a, n, D - 1);
+    int pin_e = cfcol[ri, e] > E
+                && chronodist_seg_kind(dates[e] - a, n, D) < 0;
+    // The message is `m0` plus `mv` where `has_mv`.
+    real m0;
+    int has_mv = 0;
+    vector[n] mv;
     if (x == 0) {
       real b = cf[2, cfcol[ri, e]];
       real c = cf[3, cfcol[ri, e]];
-      m = c + (b - c) * f_e;
-      if (cfcol[ri, e] > E) {
-        m += cf[1, cfcol[ri, e]]
-             * chronodist_rev_seg(pmf[k], dates[e] - a, n, 0, 0, D);
+      if (fk >= 0) {
+        m0 = c + (b - c) * fk;
+      } else {
+        m0 = c;
+        mv = (b - c) * chronodist_rev_seg(cdf[k], tlim - a, n, 0, 1, D - 1);
+        has_mv = 1;
+      }
+      if (pin_e) {
+        vector[n] t = cf[1, cfcol[ri, e]]
+                      * chronodist_rev_seg(pmf[k], dates[e] - a, n, 0, 0, D);
+        mv = has_mv ? mv + t : t;
+        has_mv = 1;
       }
     } else {
       int p = pair[g, e];
-      vector[n] f_ex = chronodist_rev_seg(
-        cconv[p], tlim - a, n, 0, 1, L - 1
-      );
+      int fxk = chronodist_seg_kind(tlim - a, n, L - 1);
+      int pin_x = cfcol[ri, x] > E
+                  && chronodist_seg_kind(dates[x] - a, n, L) < 0;
+      real b_e = cf[2, cfcol[ri, e]];
+      real c_e = cf[3, cfcol[ri, e]];
+      real b_x = cf[2, cfcol[ri, x]];
       real c_x = cf[3, cfcol[ri, x]];
-      vector[n] free = cf[2, cfcol[ri, x]] * f_ex + c_x * (f_e - f_ex);
-      if (cfcol[ri, x] > E) {
-        free += cf[1, cfcol[ri, x]]
-                * chronodist_rev_seg(conv[p], dates[x] - a, n, 0, 0, L);
+      if (fk >= 0 && fxk >= 0) {
+        m0 = b_e * (b_x * fxk + c_x * (fk - fxk)) + c_e * c_x * (1 - fk);
+      } else {
+        vector[n] f_e = chronodist_rev_seg(cdf[k], tlim - a, n, 0, 1, D - 1);
+        vector[n] f_ex = chronodist_rev_seg(
+          cconv[p], tlim - a, n, 0, 1, L - 1
+        );
+        m0 = 0;
+        mv = b_e * (b_x * f_ex + c_x * (f_e - f_ex))
+             + c_e * c_x * (1 - f_e);
+        has_mv = 1;
       }
-      m = cf[2, cfcol[ri, e]] * free
-          + cf[3, cfcol[ri, e]] * c_x * (1 - f_e);
-      if (cfcol[ri, e] > E) {
-        m += cf[1, cfcol[ri, e]] * chronodist_m_pin(
+      if (pin_x) {
+        vector[n] t = b_e * cf[1, cfcol[ri, x]]
+                      * chronodist_rev_seg(conv[p], dates[x] - a, n, 0, 0, L);
+        mv = has_mv ? mv + t : t;
+        has_mv = 1;
+      }
+      if (pin_e) {
+        vector[n] t = cf[1, cfcol[ri, e]] * chronodist_m_pin(
           e, g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim
         ) * chronodist_rev_seg(pmf[k], dates[e] - a, n, 0, 0, D);
+        mv = has_mv ? mv + t : t;
+        has_mv = 1;
       }
     }
-    out = out .* m;
+    if (!has_mv) {
+      scale *= m0;
+    } else if (has_out) {
+      out = out .* (mv + m0);
+    } else {
+      out = mv + m0;
+      has_out = 1;
+    }
   }
-  return out;
+  if (!has_out) {
+    return rep_vector(scale, n);
+  }
+  return scale * out;
 }
 
 /**
