@@ -9,7 +9,7 @@
 \arguments{
 \item{entry}{\code{NULL} or an event name.}
 
-\item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 }
 \value{
 \code{NULL} when the line list is defined by the root event of every

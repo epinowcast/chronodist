@@ -47,7 +47,7 @@
 #'   (`NULL` without a growth prior) and `lroot` (`NULL` without a root
 #'   curve; otherwise a draw by day matrix of the log root prior over the
 #'   root window, normalised over it).
-#' @param st The tree structure from [.delay_structure()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @param D Maximum delay.
 #' @param nerr Number of days an erroneous date can take.
 #' @param entry Index of the event that puts an individual in the line list,
@@ -70,18 +70,17 @@
   lo <- min(first, min(dates[obs]) - depth * D)
   days <- lo:(max(tc, max(dates[obs])) + depth * D)
   n <- length(days)
-  tlim <- tobs
   pe <- pars$perror
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, length(dates))
   evidence <- function(e) {
     kept <- 1 - pmiss[, e]
     if (obs[e]) {
-      ev <- outer(kept * pe / nerr, as.numeric(days <= tlim))
+      ev <- outer(kept * pe / nerr, as.numeric(days <= tobs))
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe)
     } else {
-      ev <- outer(pmiss[, e], as.numeric(days <= tlim)) +
-        matrix(as.numeric(days > tlim & e != entry), n_s, n, byrow = TRUE)
+      ev <- outer(pmiss[, e], as.numeric(days <= tobs)) +
+        matrix(as.numeric(days > tobs & e != entry), n_s, n, byrow = TRUE)
     }
     return(ev)
   }
@@ -149,10 +148,7 @@
 #'
 #' The window runs from `date_min` to the observation time. Under a growth
 #' prior `tref` is the observation time, so the window starts `win - 1`
-#' days before it. Otherwise `tref` is the first day of the window. Where
-#' the window starts before any root the likelihood can reach, `tref` is
-#' set no later than that (see [as_epidist_chronodist_model()]), so rows
-#' with the same dates share it.
+#' days before it. Otherwise `tref` is the first day of the window.
 #'
 #' @inheritParams .cd_upward
 #' @return The first day of the window, relative to the anchor.

@@ -19,7 +19,7 @@ for per-event missingness), \code{pgrowth}
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).}
 
-\item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
 \item{D}{Maximum delay.}
 

@@ -14,7 +14,7 @@ or \code{0} for the root. An unrecorded entry event must have happened by
 \code{tobs}. The likelihood is divided by the probability that it has and
 that at least one date is recorded (see \code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}).}
 
-\item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 }
 \value{
 Delay indices, from the entry event up to the root.

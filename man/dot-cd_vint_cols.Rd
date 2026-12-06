@@ -4,15 +4,15 @@
 \alias{.cd_vint_cols}
 \title{Columns the \code{chronodist} model passes to Stan}
 \usage{
-.cd_vint_cols(data)
+.cd_vint_cols(st)
 }
 \arguments{
-\item{data}{An \code{epidist_chronodist_model}.}
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 }
 \value{
 Character vector of column names.
 }
 \description{
-Columns the \code{chronodist} model passes to Stan
+Their order is the order of the \code{vint} variables in the model.
 }
 \keyword{internal}

@@ -19,9 +19,9 @@ test_that("as_epidist_chronodist_model() stores relative dates", {
   ))
   expect_s3_class(d, "epidist_chronodist_model")
   expect_identical(nrow(d), 2L)
-  expect_identical(d$cd_d1, c(0L, -100000L))
+  expect_identical(d$cd_d1, c(0L, .cd_missing_date))
   expect_identical(d$cd_d2, c(3L, 1L))
-  expect_identical(d$cd_d3, c(-100000L, 0L))
+  expect_identical(d$cd_d3, c(.cd_missing_date, 0L))
   expect_identical(d$cd_tobs, c(9L, 5L))
   expect_identical(d$age, c(10, 20))
   # Wrong dates start a tree's depth of max_delay before the earliest date.
@@ -490,7 +490,7 @@ test_that("the default date_min keeps the full root support", {
   )
   expect_lte(data$cd_tref[1], -2L * (D - 1L))
   dates <- unlist(data[1, paste0("cd_d", 1:4)])
-  dates[dates == .missing_date] <- NA
+  dates[dates == .cd_missing_date] <- NA
   pars <- toy_pars(D)
   up <- .cd_upward(
     dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,

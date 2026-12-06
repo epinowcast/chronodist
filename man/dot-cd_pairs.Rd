@@ -7,7 +7,7 @@
 .cd_pairs(st)
 }
 \arguments{
-\item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 }
 \value{
 A list with \code{pairs}, a matrix of delay index pairs with at least

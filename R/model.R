@@ -35,7 +35,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     delays, .cd_delay_families(family, delays)
   )
   spec <- .cd_dpar_spec(data)
-  n_e <- length(attr(data, "structure")$events)
+  n_vint <- length(.cd_vint_cols(attr(data, "structure")))
   fam <- brms::custom_family(
     "chronodist",
     dpars = spec$dpars, links = spec$links,
@@ -44,7 +44,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     # The row data are sliced to the rows brms passes to the likelihood, so
     # the same call works with and without `reduce_sum` threading.
     vars = c(
-      paste0("vint", seq_len(5 + n_e), "[start:end]"), "vreal1[start:end]",
+      paste0("vint", seq_len(n_vint), "[start:end]"), "vreal1[start:end]",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
       "cd_srange", "cd_spaths", "cd_spmf", "cd_D", "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
@@ -81,7 +81,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' @keywords internal
 .cd_dpar_spec <- function(data) {
   delays <- attr(data, "delays")
-  delay_dpars <- .delay_dpars(delays)
+  delay_dpars <- .cd_delay_dpars(delays)
   links <- unlist(lapply(delays$family, function(f) {
     return(c(f$link, f$other_links))
   }))
@@ -140,7 +140,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' @return `pmiss` followed by the lower case letters of each event name.
 #' @keywords internal
 .cd_pmiss_dpars <- function(events) {
-  key <- gsub("[^a-z]", "", tolower(events))
+  key <- .cd_name_key(events)
   if (!all(nzchar(key)) || anyDuplicated(key)) {
     cli::cli_abort(c(
       "Event names must give unique missingness parameter names.",
@@ -158,7 +158,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' @export
 epidist_formula_model.epidist_chronodist_model <- function(data, formula,
                                                            ...) {
-  vint <- toString(.cd_vint_cols(data))
+  vint <- toString(.cd_vint_cols(attr(data, "structure")))
   lhs <- stats::as.formula(
     paste0("y | vreal(n) + vint(", vint, ") ~ .")
   )
@@ -238,14 +238,13 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   if (!is.null(family$chronodist$delays)) {
     attr(data, "delays") <- family$chronodist$delays
   }
+  vint <- .cd_vint_cols(attr(data, "structure"))
   vars <- setdiff(
     all.vars(brms::brmsterms(formula)$allvars),
-    c("y", "n", .cd_vint_cols(data))
+    c("y", "n", vint)
   )
   covs <- intersect(vars, names(data))
-  by_cols <- unique(
-    c("y", setdiff(.cd_vint_cols(data), "cd_stratum"), covs)
-  )
+  by_cols <- unique(c("y", setdiff(vint, "cd_stratum"), covs))
   # The root curve is shared by every row, so the day of its window does
   # not split rows into strata.
   covs <- setdiff(covs, "root_day")
@@ -349,7 +348,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' @export
 epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   spec <- .cd_dpar_spec(data)
-  prior <- list(.delay_priors(attr(data, "delays")))
+  prior <- list(.cd_delay_priors(attr(data, "delays")))
   prior <- c(prior, list(
     brms::prior_string("normal(-3, 1.5)", class = "Intercept", dpar = "perror")
   ))
@@ -421,7 +420,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       x = attr(data, "max_delay"), name = "cd_D", scode = "int cd_D;"
     ) +
     brms::stanvar(
-      x = .cd_entry_index(data), name = "cd_entry", scode = "int cd_entry;"
+      x = .cd_entry_index(attr(data, "entry"), st), name = "cd_entry",
+      scode = "int cd_entry;"
     ) +
     brms::stanvar(
       x = nrow(seq_pairs$pairs), name = "cd_P", scode = "int cd_P;"
@@ -543,13 +543,38 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 }
 
 #' The generic `chronodist` Stan functions
+#'
+#' Prefixed by [.cd_stan_sentinels()], which the Stan file calls.
 #' @return Stan code as a string.
 #' @keywords internal
 .cd_stan_functions <- function() {
   path <- system.file("stan", "chronodist_functions.stan",
     package = "chronodist"
   )
-  return(paste(readLines(path), collapse = "\n"))
+  return(paste(c(.cd_stan_sentinels(), readLines(path)), collapse = "\n"))
+}
+
+#' Stan functions returning the sentinel values
+#'
+#' The sentinels are defined once, in R, as `.cd_inf_time` and
+#' `.cd_missing_date`.
+#' @return Stan code as a character vector.
+#' @keywords internal
+.cd_stan_sentinels <- function() {
+  return(c(
+    "/**",
+    "  * Observation time that stands for none",
+    "  * @ingroup chronodist",
+    "  */",
+    sprintf("int chronodist_inf_time() {\n  return %d;\n}", .cd_inf_time),
+    "/**",
+    "  * Value of a missing recorded date",
+    "  * @ingroup chronodist",
+    "  */",
+    sprintf(
+      "int chronodist_missing_date() {\n  return %d;\n}", .cd_missing_date
+    )
+  ))
 }
 
 #' Stratum representative rows
@@ -670,7 +695,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     "        if (!gused[h]) {",
     "          continue;",
     "        }",
-    "        if (tobs[i] >= 1000000000) {",
+    "        if (tobs[i] >= chronodist_inf_time()) {",
     "          lnorm[h] = chronodist_inf_lnorm(pm, active[h]);",
     "        } else {",
     sprintf(
@@ -866,7 +891,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         # later roots, which make every record wrong.
         "        int fk = far[ri];",
         "        int lk = late[ri];",
-        "        int t_ev = fk > 0 ? 1000000000 : tobs[i];",
+        "        int t_ev = fk > 0 ? chronodist_inf_time() : tobs[i];",
         "        int tcut = tobs[i];",
         "        if (fk > 0) {",
         "          tcut -= depth[g[i]] * (D - 1);",

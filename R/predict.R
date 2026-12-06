@@ -107,11 +107,10 @@ NULL
     }
     return(true)
   }
-  tlim <- tobs
   pmiss <- .cd_pmiss_matrix(pars$pmiss, length(pars$perror), n_e)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
-    happened <- !is.na(true) & true <= tlim
+    happened <- !is.na(true) & true <= tobs
     recorded <- happened &
       matrix(stats::runif(length(ss) * n_e) >= pmiss[ss, ], length(ss), n_e)
     return(list(true = true, recorded = recorded))
@@ -119,7 +118,7 @@ NULL
   # Only individuals whose entry event has happened and who have a recorded
   # date are in the line list.
   out_of_list <- function(x) {
-    late <- if (entry > 0L) x$true[, entry] > tlim else FALSE
+    late <- if (entry > 0L) x$true[, entry] > tobs else FALSE
     return(late | rowSums(x$recorded) == 0)
   }
   x <- draw_recorded(draws)
@@ -156,21 +155,19 @@ NULL
   if (is.null(info)) {
     cli::cli_abort("{.arg prep} is not from a {.pkg chronodist} model.")
   }
-  n_e <- length(info$structure$events)
+  cols <- .cd_vint_cols(info$structure)
   vint <- vapply(
-    seq_len(5 + n_e), function(j) prep$data[[paste0("vint", j)]][i],
+    seq_along(cols), function(j) prep$data[[paste0("vint", j)]][i],
     numeric(1)
   )
-  dates <- vint[4 + seq_len(n_e)]
-  dates[dates == .missing_date] <- NA
-  entry <- if (is.null(info$entry)) {
-    0L
-  } else {
-    match(info$entry, info$structure$events)
-  }
+  names(vint) <- cols
+  dates <- unname(vint[paste0("cd_d", seq_along(info$structure$events))])
+  dates[dates == .cd_missing_date] <- NA
   return(list(
-    dates = dates, g = vint[1], tobs = vint[2], tref = vint[3],
-    win = vint[4], n = prep$data$vreal1[i], entry = entry,
+    dates = dates, g = vint[["cd_pathway"]], tobs = vint[["cd_tobs"]],
+    tref = vint[["cd_tref"]], win = vint[["cd_win"]],
+    n = prep$data$vreal1[i],
+    entry = .cd_entry_index(info$entry, info$structure),
     pars = .cd_row_pars(prep, i, info, .cd_cache), info = info
   ))
 }

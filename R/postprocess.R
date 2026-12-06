@@ -371,8 +371,8 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
     info$delays <- prep$family$chronodist$delays
   }
   date_mat <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
-  date_mat[date_mat == .missing_date] <- NA
-  entry <- .cd_entry_index(data)
+  date_mat[date_mat == .cd_missing_date] <- NA
+  entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
   cache <- new.env()
   out <- vector("list", nrow(data))
   for (i in seq_len(nrow(data))) {

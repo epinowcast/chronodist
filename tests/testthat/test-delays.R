@@ -3,7 +3,7 @@ test_that("chronodist_delays() names the delays and builds a tree", {
   expect_s3_class(d, "chronodist_delays")
   expect_named(d, c("from", "to", "name", "pathway"))
   expect_identical(d$name, c("onsetrep", "onsethosp", "hospdeath"))
-  st <- .delay_structure(d)
+  st <- .cd_delay_structure(d)
   expect_identical(st$events, c("onset", "hosp", "rep", "death"))
   expect_identical(st$order[1, 1], 1L)
   expect_identical(st$depth, 2L)
@@ -29,7 +29,7 @@ test_that("pathways get their own structure", {
     c("onset", "onset", "hosp"), c("report", "hosp", "death"),
     pathway = list(c("comm", "hosp"), "hosp", "hosp")
   )
-  st <- .delay_structure(d)
+  st <- .cd_delay_structure(d)
   expect_identical(st$pathways, c("comm", "hosp"))
   expect_identical(st$active[1, ], c(1L, 0L, 1L, 0L))
   expect_identical(st$depth, c(1L, 2L))
@@ -70,10 +70,10 @@ test_that("delay families come from epidist", {
   )
   expect_identical(d$dist, c("exponential", "gengamma"))
   expect_identical(
-    unlist(.delay_dpars(d)),
+    unlist(.cd_delay_dpars(d)),
     c("mu", "muonsethosp", "sigmaonsethosp", "Qonsethosp")
   )
-  pr <- .delay_priors(d)
+  pr <- .cd_delay_priors(d)
   expect_true(all(c("", "muonsethosp", "sigmaonsethosp", "Qonsethosp") %in%
     pr$dpar))
   expect_error(chronodist_family("nope"), "not a supported family")
