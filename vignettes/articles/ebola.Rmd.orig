@@ -37,8 +37,8 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 ## What you will learn
 
 - The three fits agree on most delays. For community deaths, `chronodist` puts the mean onset to outcome report at 12 days (90% interval 9 to 17) in both its fits, against 16 (10 to 27) in `chronofix`, because it gives delays over 60 days zero probability and so treats them as errors.
-- On this line list the root prior barely moves imputed onsets. On average they fall 3.3 to 3.9 days before the first recorded date in all three fits.
-- The `chronodist` approximation of `chronofix` is the fastest, with 19 to 173 times the ESS per second of `chronofix`. The default root curve costs more but still gives 1 to 7 times.
+- On this line list the root prior barely moves imputed onsets. On average they fall 3.2 to 3.6 days before the first recorded date in all three fits.
+- The `chronodist` approximation of `chronofix` is the fastest, with 37 to 243 times the ESS per second of `chronofix`. The default root curve costs more but still gives 2 to 9 times.
 
 ## What might I need to know before starting
 
@@ -204,6 +204,13 @@ fit_chronofix <- function(cases) {
   )
   return(fit)
 }
+```
+
+```{r cache-chronofix, child = "../chunks/_cache-fits.Rmd"}
+```
+
+```{r cache-chronofix-fits, include = FALSE}
+fit_chronofix <- cache_fits(fit_chronofix, extra = list(hosp, events))
 ```
 
 </details>
@@ -496,12 +503,12 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
 For `chronodist` this leaves out compiling the model.
-We fit all three to `r knitr::combine_words(c(250, 500, 1000, 2000))` cases (Figure \@ref(fig:scaling-plot)).
+We fit all three to `r knitr::combine_words(c(250, 500, 1000))` cases (Figure \@ref(fig:scaling-plot)).
 
 <details><summary>Click to expand for code to fit each size</summary>
 
 ```{r scaling, cache = TRUE, results = "hide"}
-scaling <- purrr::map(c(250, 1000, 2000), \(n) {
+scaling <- purrr::map(c(250, 1000), \(n) {
   sampled <- sample_cases(n)
   fits <- list(
     "chronodist, defaults" = fit_chronodist(sampled),
