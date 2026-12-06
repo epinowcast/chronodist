@@ -53,6 +53,25 @@ The [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits
 knitr::include_graphics(file.path("figures", "chronofix-chronodist.svg"))
 ```
 
+Figure \@ref(fig:side-by-side) shows one person in each model.
+Table \@ref(tab:compare) compares the two models feature by feature.
+
+| | `chronofix` | `chronodist` |
+|---|---|---|
+| Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
+| Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
+| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from a tree's depth of `max_delay` before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
+| Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
+| Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, per event by default or shared. It is needed to tell missing events from those that have not happened, near the observation time. |
+| Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
+| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. `as_chronodist_delays()` converts a `chronofix` delay map to a format `chronodist` can use. |
+| Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
+| Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
+| Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
+| Priors | Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays. | `epidist` defaults for each family. Normal priors on the logit scale for the error and missingness probabilities. |
+
+Table: (\#tab:compare) The two models, feature by feature.
+
 # How chronofix works {#chronofix}
 
 As in the latent variable models of @ward2022transmission and @park2024estimating, `chronofix` fits the model by data augmentation (Figure \@ref(fig:side-by-side)A).
@@ -79,7 +98,7 @@ We can use `as_chronodist_delays()` to convert a `chronofix` delay map to a form
 # Where chronodist differs {#differs}
 
 `chronodist` differs from `chronofix` in six ways.
-The sections below set out each one and any cost it brings.
+Table \@ref(tab:compare) lists them, and the sections below set out each one and any cost it brings.
 
 - It sums the latent dates out rather than sampling them (Section \@ref(inference)).
 - It works in whole days rather than continuous time (Section \@ref(days)).
@@ -90,7 +109,7 @@ The sections below set out each one and any cost it brings.
 
 ## Summing out the latent dates {#inference}
 
-Two separate choices are involved.
+Two separate choices are involved (Table \@ref(tab:compare), Inference row).
 One is whether the latent dates are sampled or summed out.
 The other is which sampler fits the model.
 
@@ -114,7 +133,7 @@ A change to the `chronodist` likelihood also needs a change to the Stan code and
 
 ## Whole days {#days}
 
-`chronofix` uses continuous true times.
+`chronofix` uses continuous true times (Table \@ref(tab:compare), Time row).
 A correct recorded date is the day its true time falls on, and the sampler moves each time within its day.
 `chronodist` uses whole days, with the double censored daily pmfs of `primarycensored`.
 
@@ -133,7 +152,7 @@ Raising `max_delay` avoids it, at the cost of a slower fit.
 
 ## Right truncation {#truncation}
 
-`chronofix` assumes every event in a group has happened.
+`chronofix` assumes every event in a group has happened (Table \@ref(tab:compare), Right truncation row).
 During an outbreak, people with long delays have often not reached their later events yet.
 Treating those events as missing at random leaves the long delays out, so every delay looks too short.
 The bias is largest for the delays furthest down the tree, such as hospital admission to death.
@@ -152,7 +171,7 @@ The [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.ht
 
 ## The root prior {#root}
 
-`chronofix` has no term for the date of the root event, so a missing onset is equally likely on any day of the date range.
+`chronofix` has no term for the date of the root event, so a missing onset is equally likely on any day of the date range (Table \@ref(tab:compare), Root event row).
 During growth, recent onsets are more common than early ones.
 A flat prior then pushes imputed onsets too early, which makes delays from onset too long.
 In decline the bias runs the other way.
@@ -167,7 +186,7 @@ The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rat
 
 ## The error range {#errors}
 
-In `chronofix` a wrong date is uniform over the date range, other than the true day.
+In `chronofix` a wrong date is uniform over the date range, other than the true day (Table \@ref(tab:compare), Wrong dates row).
 By default that range runs from 30 days before the earliest recorded date to 30 days after the latest.
 The width of the range sets how likely any one wrong date is.
 A wider range makes each wrong date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
@@ -186,7 +205,7 @@ The default start moves back as `max_delay` grows, so a longer maximum delay mak
 
 ## Groups and covariates {#covariates}
 
-In `chronofix` each group has its own copy of each delay, with no covariates.
+In `chronofix` each group has its own copy of each delay, with no covariates (Table \@ref(tab:compare), Groups and Covariates rows).
 Differences by place, time or age need separate groups, and groups share no information.
 
 In `chronodist` a delay is shared across the pathways it applies to.
@@ -206,21 +225,5 @@ The [Ebola covariates article](https://samabbott.co.uk/chronodist/articles/ebola
 - A gamma or lognormal family, the two `chronofix` supports.
 
 The [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits this setup alongside `chronofix` and the `chronodist` defaults, all with `obs_time = Inf` and pathway formulas.
-
-# Summary {#summary}
-
-| | `chronofix` | `chronodist` |
-|---|---|---|
-| Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
-| Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
-| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from a tree's depth of `max_delay` before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
-| Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
-| Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, per event by default or shared. It is needed to tell missing events from those that have not happened, near the observation time. |
-| Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
-| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. `as_chronodist_delays()` converts a `chronofix` delay map to a format `chronodist` can use. |
-| Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
-| Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
-| Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
-| Priors | Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays. | `epidist` defaults for each family. Normal priors on the logit scale for the error and missingness probabilities. |
 
 # References {-}
