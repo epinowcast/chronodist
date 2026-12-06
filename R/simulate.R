@@ -8,6 +8,7 @@
 #' has happened by `obs_time` is missing with probability `prop_missing` and
 #' otherwise wrong with probability `prob_error`, in which case it is
 #' replaced by a uniformly drawn date between `date_min` and `obs_time`.
+#' As in the model, the drawn date may be the true date.
 #' Events after `obs_time` have not happened yet and are not recorded.
 #' Individuals whose root event is after `obs_time`, or who have no recorded
 #' date, are not in the line list. With an `entry` event, only individuals
@@ -106,13 +107,11 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
     )
   error <- recorded & matrix(stats::runif(n * n_e) < prob_error, n, n_e)
   observed <- ifelse(recorded, true_day, NA_real_)
-  for (i in which(error)) {
-    repeat {
-      d <- sample(date_min:obs_time, 1)
-      if (d != true_day[i]) break
-    }
-    observed[i] <- d
-  }
+  # As in the model, a wrong date is uniform over every day and may fall on
+  # the true day.
+  wrong <- which(error)
+  observed[wrong] <- date_min - 1 +
+    sample.int(obs_time - date_min + 1, length(wrong), replace = TRUE)
   error[!recorded] <- NA
   entry <- .cd_check_entry(entry, st, TRUE)
   entry_day <- if (is.null(entry)) root_day else true_day[, entry]
