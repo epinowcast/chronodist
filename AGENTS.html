@@ -129,8 +129,18 @@
 <li>Release notes go in <code>NEWS.md</code> under the development version, one bullet per user-facing change, with the pull request linked.</li>
 </ol></div>
 <div class="section level2">
+<h2 id="articles">Articles<a class="anchor" aria-label="anchor" href="#articles"></a></h2>
+<ol start="15" style="list-style-type: decimal"><li>Each section opens with a short overview of what follows. Comparison tables go in the page overview and the detail sections cite them.</li>
+<li>Every figure is cited in the text with one or two sentences that say what it shows, with numbers inline.</li>
+<li>Every model is named wherever its numbers are given. Report the default fit and the simpler setup side by side. <code>chronodist</code> fitted with the assumptions of <code>chronofix</code> is “chronodist, chronofix settings”, never an approximation.</li>
+<li>Where <code>chronodist</code> is strictly more general than an alternative, say so. Do not balance a comparison that the numbers do not balance.</li>
+<li>No filler or hedging sentences, and keep paragraphs short.</li>
+<li>Use the default <code>max_delay</code> and print its values inline. Do not set a lower one because of how a simulation was built.</li>
+<li>Plots of several delays use free scales.</li>
+</ol></div>
+<div class="section level2">
 <h2 id="code">Code<a class="anchor" aria-label="anchor" href="#code"></a></h2>
-<ol start="15" style="list-style-type: decimal"><li>Every exported function has roxygen documentation with <code>@param</code>, <code>@return</code>, <code>@family</code> where it fits, and an <code>@examples</code> section that runs. Wrap examples that need CmdStan or a model fit in <code>@examplesIf</code> rather than <code>\dontrun{}</code>.</li>
+<ol start="22" style="list-style-type: decimal"><li>Every exported function has roxygen documentation with <code>@param</code>, <code>@return</code>, <code>@family</code> where it fits, and an <code>@examples</code> section that runs. Wrap examples that need CmdStan or a model fit in <code>@examplesIf</code> rather than <code>\dontrun{}</code>.</li>
 <li>Code passes <code>lintr::lint_package()</code> with the repository’s <code>.lintr</code>. Keep lines under 80 characters.</li>
 <li>Internal helpers start with <code>.cd_</code> and carry <code>@keywords internal</code>.</li>
 <li>The Stan likelihood and its R reference (<code><a href="reference/dot-cd_upward.html">.cd_upward()</a></code>) change together. Every change to one is covered by a test that they agree.</li>

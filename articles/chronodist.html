@@ -236,7 +236,7 @@ For an analysis, run more chains and iterations, and check the diagnostics.</p>
 <span>  chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, refresh <span class="op">=</span> <span class="fl">0</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><div class="alert alert-primary">
-<p><code>backend = "cmdstanr"</code> gives faster fits.
+<p><code>backend = "cmdstanr"</code> also gives <code>cmdstanr</code>’s other algorithms, such as <code>algorithm = "pathfinder"</code>.
 It needs CmdStan, as described in the <a href="https://samabbott.co.uk/chronodist/#installation">README</a>.
 Either backend can thread within chains with <code>threads = brms::threading()</code>.</p>
 </div>

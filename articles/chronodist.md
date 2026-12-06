@@ -191,10 +191,10 @@ fit <- epidist(
 )
 ```
 
-`backend = "cmdstanr"` gives faster fits. It needs CmdStan, as described
-in the [README](https://samabbott.co.uk/chronodist/#installation).
-Either backend can thread within chains with
-`threads = brms::threading()`.
+`backend = "cmdstanr"` also gives `cmdstanr`’s other algorithms, such as
+`algorithm = "pathfinder"`. It needs CmdStan, as described in the
+[README](https://samabbott.co.uk/chronodist/#installation). Either
+backend can thread within chains with `threads = brms::threading()`.
 
 Code
 

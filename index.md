@@ -82,9 +82,9 @@ Replace `main` with the commit or tag you need.
 Installing CmdStan (optional)
 
 `chronodist` fits its models with `brms` through `epidist`. The default
-`rstan` backend needs no further setup. The faster `cmdstanr` backend
-needs [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a
-working C++ toolchain. See the [*Getting started with
+`rstan` backend needs no further setup. The `cmdstanr` backend needs
+[CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a working
+C++ toolchain. See the [*Getting started with
 `cmdstanr`*](https://mc-stan.org/cmdstanr/articles/cmdstanr.html)
 vignette for details. The brief version is:
 
