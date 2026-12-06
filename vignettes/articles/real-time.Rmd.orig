@@ -84,8 +84,7 @@ cut_linelist <- function(data, cut, events) {
 }
 # The three fits of one cut: the cut line list with and without the
 # adjustment, and the final data of the same people.
-cut_data <- function(data, cut, events) {
-  cut_cases <- cut_linelist(data, cut, events)
+cut_data <- function(data, cut_cases, cut) {
   out <- list(
     "real-time, adjusted" = list(cases = cut_cases, obs_time = cut),
     "real-time, unadjusted" = list(cases = cut_cases, obs_time = Inf),
@@ -105,11 +104,11 @@ summ_text <- function(summ, ...) {
     "%.1f (95%% interval %.1f to %.1f)", x$mean, x$.lower, x$.upper
   ))
 }
-# Share of the final dates of the people in a cut that fall after it, over
-# the events in `of`.
-share_after <- function(data, cut, events, of = events) {
+# Share of the final dates of the people in a cut line list that fall after
+# the cut, over the events in `of`.
+share_after <- function(data, cut_cases, cut, of) {
   dates <- data |>
-    filter(id %in% cut_linelist(data, cut, events)$id) |>
+    filter(id %in% cut_cases$id) |>
     select(all_of(of)) |>
     unlist()
   dates <- dates[!is.na(dates)]
@@ -141,6 +140,7 @@ sim_delays <- chronodist_delays(
 Onsets grow by 5% a day for 60 days and then decline by 5% a day.
 `simulate_chronodist()` takes one growth rate, so we simulate the two phases apart and join them.
 We simulate the final data, in which every event has happened, and cut it on days 40, 70 and 100.
+At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
 
 <details><summary>Click to expand for code to simulate the line list</summary>
 
@@ -169,10 +169,32 @@ sim <- list(
   growth = simulate_phase(sim_start, sim_peak, 0.05, 1),
   decline = simulate_phase(sim_peak + 1, sim_end, -0.05, 2)
 )
-sim_final <- sim |>
-  map("observed") |>
-  bind_rows(.id = "phase") |>
-  mutate(id = paste(phase, id))
+join_phases <- function(part) {
+  out <- sim |>
+    map(part) |>
+    bind_rows(.id = "phase") |>
+    mutate(id = paste(phase, id))
+  return(out)
+}
+sim_final <- join_phases("observed")
+sim_true <- join_phases("true")
+# The line list on a cut: an event is recorded only if it has happened, and
+# a wrong date after the cut is redrawn uniformly up to it.
+cut_simulation <- function(cut) {
+  set.seed(as.numeric(cut))
+  out <- sim_final
+  for (e in sim_events) {
+    happened <- !is.na(sim_true[[e]]) & sim_true[[e]] <= cut
+    out[[e]] <- if_else(happened, out[[e]], as.Date(NA))
+    late <- which(out[[e]] > cut)
+    out[[e]][late] <- sim_start - 1 +
+      sample.int(as.numeric(cut - sim_start) + 1, length(late), TRUE)
+  }
+  out <- out |>
+    filter(sim_true$onset <= cut) |>
+    filter(if_any(all_of(sim_events), \(x) !is.na(x)))
+  return(out)
+}
 onsets <- sim |>
   map("true") |>
   bind_rows() |>
@@ -199,14 +221,15 @@ p_epicurve
 
 ```{r sim-cuts}
 sim_cuts <- map(sim_days, \(day) {
-  return(cut_data(sim_final, sim_start + day, sim_events))
+  cut_date <- sim_start + day
+  return(cut_data(sim_final, cut_simulation(cut_date), cut_date))
 }) |>
   set_names(sim_days)
 ```
 
 Onsets rise to a peak of `r max(onsets$n)` a day around day 60 and then fall (Figure \@ref(fig:epicurve)).
 The line lists on days 40, 70 and 100 hold `r nrow(sim_cuts[["40"]][[1]]$cases)`, `r nrow(sim_cuts[["70"]][[1]]$cases)` and `r nrow(sim_cuts[["100"]][[1]]$cases)` people.
-Of the final dates of these people, `r share_after(sim_final, sim_start + 40, sim_events)` fall after day 40 and `r share_after(sim_final, sim_start + 100, sim_events)` after day 100.
+Of the final dates of these people, `r share_after(sim_final, sim_cuts[["40"]][[1]]$cases, sim_start + 40, sim_events)` fall after day 40 and `r share_after(sim_final, sim_cuts[["100"]][[1]]$cases, sim_start + 100, sim_events)` after day 100.
 
 ## Fits {#sim-fits}
 
@@ -384,7 +407,7 @@ ebola <- ebola |>
   mutate(id = row_number())
 ebola_cuts_dates <- as.Date(c("2014-09-01", "2014-11-01"))
 ebola_cuts <- map(ebola_cuts_dates, \(cut) {
-  return(cut_data(ebola, cut, ebola_events))
+  return(cut_data(ebola, cut_linelist(ebola, cut, ebola_events), cut))
 }) |>
   set_names(format(ebola_cuts_dates, "%B"))
 
@@ -419,7 +442,7 @@ ebola_prior <- c(
 </details>
 
 The September and November line lists hold `r nrow(ebola_cuts$September[[1]]$cases)` and `r nrow(ebola_cuts$November[[1]]$cases)` cases.
-Of the final dates of these cases, `r share_after(ebola, ebola_cuts_dates[1], ebola_events)` fall after 1 September and `r share_after(ebola, ebola_cuts_dates[2], ebola_events)` after 1 November.
+Of the final dates of these cases, `r share_after(ebola, ebola_cuts$September[[1]]$cases, ebola_cuts_dates[1], ebola_events)` fall after 1 September and `r share_after(ebola, ebola_cuts$November[[1]]$cases, ebola_cuts_dates[2], ebola_events)` after 1 November.
 
 ## Fits {#ebola-fits}
 
@@ -594,9 +617,9 @@ Otherwise the adjusted fit can read missing dates as events still to come.
 # Findings
 
 - In the simulated outbreak on day 40, hospitalisation to death has a mean of `r sim_hd(40, "real-time, unadjusted")` days in the real-time unadjusted fit, `r sim_hd(40, "real-time, adjusted")` in the real-time adjusted fit and `r sim_hd(40, "retrospective")` in the retrospective fit, against a true `r truth$mean[3]`.
-  By day 100 only `r share_after(sim_final, sim_start + 100, sim_events)` of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives `r sim_hd(100, "real-time, unadjusted")`.
+  By day 100 only `r share_after(sim_final, sim_cuts[["100"]][[1]]$cases, sim_start + 100, sim_events)` of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives `r sim_hd(100, "real-time, unadjusted")`.
 - In the Ebola line list, `r ebola_gap$delay` in `r ebola_gap$cut` has a mean of `r ebola_text("real-time, unadjusted")` days in the real-time unadjusted fit, `r ebola_text("real-time, adjusted")` in the real-time adjusted fit and `r ebola_text("retrospective")` in the retrospective fit.
-  `r share_after(ebola, ebola_gap_date, ebola_events, ebola_gap_event)` of the final `r sub("_", " ", ebola_gap_event)` dates of these cases fall after the cut, against `r share_after(ebola, ebola_gap_date, ebola_events)` of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most `r ebola_other_gap` days.
+  `r share_after(ebola, ebola_cuts[[ebola_gap$cut]][[1]]$cases, ebola_gap_date, ebola_gap_event)` of the final `r sub("_", " ", ebola_gap_event)` dates of these cases fall after the cut, against `r share_after(ebola, ebola_cuts[[ebola_gap$cut]][[1]]$cases, ebola_gap_date, ebola_events)` of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most `r ebola_other_gap` days.
 
 # Limits
 
