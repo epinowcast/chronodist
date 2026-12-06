@@ -160,6 +160,19 @@ test_that("users can change the root curve's basis size and sd prior", {
   expect_match(code, "normal_lpdf(sds_lroot_1 | 0, 2)", fixed = TRUE)
 })
 
+test_that("the root curve's basis size can be a variable", {
+  data <- curve_data(primary = "curve")
+  fit_k <- function(k) {
+    return(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = k)),
+      family = brms::lognormal(), fn = brms::make_standata
+    ))
+  }
+  sdata <- fit_k(8)
+  expect_identical(ncol(sdata$Zs_lroot_1_1), 6L)
+})
+
 test_that("the root curve takes only smooths of the day of the window", {
   data <- curve_data(primary = "curve")
   data$site <- c("a", "b", "a")

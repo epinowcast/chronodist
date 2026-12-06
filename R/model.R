@@ -175,9 +175,33 @@ epidist_formula_model.epidist_chronodist_model <- function(data, formula,
         stats::as.formula(sprintf("lroot ~ s(root_day, k = %d)", k))
       )
     }
+    formula$pforms$lroot <- .cd_inline_curve_vars(formula$pforms$lroot)
     .cd_check_curve_formula(formula$pforms$lroot)
   }
   return(formula)
+}
+
+#' Put the values of variables into the formula of a smooth root curve
+#'
+#' The curve's basis is built away from the user's environment, so a
+#' variable such as `k` in `s(root_day, k = k)` would not be found there.
+#' Numeric variables found in the formula's environment are replaced by
+#' their values.
+#' @param f The `lroot` formula.
+#' @return The formula with those variables replaced.
+#' @keywords internal
+.cd_inline_curve_vars <- function(f) {
+  env <- environment(f)
+  vars <- setdiff(all.vars(f), c("lroot", "root_day"))
+  vals <- Filter(
+    is.numeric,
+    mget(vars, envir = env, inherits = TRUE, ifnotfound = list(NULL))
+  )
+  if (length(vals) == 0) {
+    return(f)
+  }
+  out <- do.call(substitute, list(f, vals))
+  return(stats::as.formula(out, env = env))
 }
 
 #' Check the formula of a smooth root curve

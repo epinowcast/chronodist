@@ -132,3 +132,25 @@ test_that("simulate_chronodist() can leave delays untruncated", {
   )
   expect_gt(max(as.numeric(sim$true$report - sim$true$onset)), 30)
 })
+
+test_that("simulated wrong dates follow the model's error distribution", {
+  withr::local_seed(11)
+  delays <- chronodist_delays("onset", "report")
+  start <- as.Date("2025-01-01")
+  obs_time <- as.Date("2025-01-10")
+  sim <- simulate_chronodist(
+    4000, delays,
+    mean = 3, sd = 2, start = start, end = obs_time,
+    prop_missing = 0, prob_error = 1, obs_time = obs_time
+  )
+  obs <- as.integer(sim$observed$onset - start) + 1L
+  true <- as.integer(sim$true$onset - start) + 1L
+  n_days <- as.integer(obs_time - start) + 1L
+  # The model draws a wrong date uniformly over every day, the true day
+  # included, and flags it as an error.
+  expect_true(all(sim$error$onset))
+  test <- stats::chisq.test(tabulate(obs, nbins = n_days))
+  expect_gt(test$p.value, 0.001)
+  same <- stats::binom.test(sum(obs == true), length(obs), 1 / n_days)
+  expect_gt(same$p.value, 0.001)
+})

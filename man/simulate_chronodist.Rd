@@ -69,6 +69,7 @@ rate \code{growth}, and the delay is truncated at \code{max_delay}. Each date th
 has happened by \code{obs_time} is missing with probability \code{prop_missing} and
 otherwise wrong with probability \code{prob_error}, in which case it is
 replaced by a uniformly drawn date between \code{date_min} and \code{obs_time}.
+As in the model, the drawn date may be the true date.
 Events after \code{obs_time} have not happened yet and are not recorded.
 Individuals whose root event is after \code{obs_time}, or who have no recorded
 date, are not in the line list. With an \code{entry} event, only individuals
