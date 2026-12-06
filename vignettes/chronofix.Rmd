@@ -80,12 +80,20 @@ We can use `as_chronodist_delays()` to convert a `chronofix` delay map to a form
 
 ## Summing out the latent dates {#inference}
 
-`chronofix` samples every latent date and indicator.
+Two choices are mixed together here and are worth separating.
+One is whether the latent dates are sampled or summed out.
+The other is which sampler fits the model.
+
+`chronofix` samples every latent date and indicator with a Metropolis-Hastings sampler.
 `chronodist` sums them out of the likelihood (Figure \@ref(fig:side-by-side)B) and samples only the parameters, with Hamiltonian Monte Carlo in Stan through `brms`.
-The error indicators are discrete, so a model fitted with Hamiltonian Monte Carlo has to sum them out in any case.
-The true dates could be sampled as continuous latent times, as the `epidist` [latent model](https://epidist.epinowcast.org/articles/model.html#the-latent-model) does.
-Summing them out as well is a choice made for speed, as it is faster in most settings.
-The choice does not depend on the sampler or on `epidist`: a sampler like that of `chronofix` could sum the dates out, and Stan could sample them.
+Either approach could be fitted with either sampler.
+A sampler like that of `chronofix` could sum the dates out.
+Stan could sample the true dates as continuous latent times, as the `epidist` [latent model](https://epidist.epinowcast.org/articles/model.html#the-latent-model) does.
+Only the error indicators must be summed out in Stan, because they are discrete.
+
+Summing out the true dates is a modelling choice, not something Stan or `epidist` forces.
+For a single delay, `epidist` has both a latent and a marginal model, and the latent model does better in very few settings [@epidist].
+The marginal model is also faster in most settings.
 People with the same pattern of dates then share one likelihood term.
 True dates are drawn after the fit.
 
