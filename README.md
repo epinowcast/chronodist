@@ -33,9 +33,12 @@ latent variable approach of Ward et al. (2022)
 Here the true dates and error indicators are marginalised out, so the
 model is fitted with ‘epidist’ and ‘brms’ and every delay, the error
 probability and the missingness probability can take a ‘brms’ formula.
-Real-time right truncation is accounted for across every delay, and the
-censored delay distributions come from ‘primarycensored’, following Park
-et al. (2024)
+The date of the first event in each row is given a smooth latent
+incidence curve, rather than the flat prior of ‘chronofix’, which
+reduces bias in the imputed dates and the delays when cases are growing
+or falling. Right truncation at the observation time is accounted for
+across every delay, and the censored delay distributions come from
+‘primarycensored’, following Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
 and Charniga et al. (2024)
 [doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520).
