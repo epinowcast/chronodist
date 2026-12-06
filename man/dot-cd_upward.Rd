@@ -26,7 +26,8 @@ root window, normalised over it).}
 
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
-\item{D}{Maximum delay.}
+\item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
+\code{pars} covers the largest.}
 
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by

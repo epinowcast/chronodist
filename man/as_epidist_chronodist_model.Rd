@@ -36,18 +36,19 @@ right truncation. See Details.}
 
 \item{date_min}{The earliest date an erroneous date can take, and the
 first day of the root window (see Details). Defaults to the earliest
-recorded date less the tree's depth times \code{max_delay}, the furthest a
-root can fall before a recorded date. This widens the range of wrong
+recorded date less the longest sum of maximum delays along a path, the
+furthest a root can fall before a recorded date. This widens the range of wrong
 dates beyond the recorded dates. Erroneous dates are uniform over
 \code{date_min} to the row's observation time, or to the end of the root
 window when that is \code{Inf}.}
 
-\item{max_delay}{Maximum length of every delay in days. Delays are
-truncated to \code{0} to \code{max_delay - 1} days. \code{NULL} (the default) sets it
-from the recorded delays (see Details).}
+\item{max_delay}{Maximum length of each delay in days. A delay is
+truncated to \code{0} to \code{max_delay - 1} days. One number for every delay,
+or a vector named by the delay names of \code{delays} with one for each.
+\code{NULL} (the default) sets each from its recorded delays (see Details).}
 
-\item{obs_time_threshold}{Ratio of the default \code{max_delay} to the
-longest recorded delay, as in
+\item{obs_time_threshold}{Ratio of the default \code{max_delay} of each delay
+to its longest recorded value, as in
 \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}. Must be finite and at least 1.
 Default is 2. Not used when \code{max_delay} is given.}
 
@@ -98,19 +99,20 @@ by a later event, such as hospital admission.
 \item Use \code{obs_time = Inf} to fit without truncation.
 }
 
-By default \code{max_delay} is \code{obs_time_threshold} times the longest
-recorded delay, plus one day, as
+Each delay has its own maximum. By default it is \code{obs_time_threshold}
+times the delay's longest recorded value, plus one day, as
 \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} treats observation times beyond
-that as having no truncation. The longest recorded delay is the largest
-95th percentile of the delays between recorded dates, one per delay, so
-that a few wrong dates do not set it. Delays longer than \code{max_delay - 1}
-days are read as wrong dates, so raise \code{max_delay} if a delay may have a
-longer tail, and lower it to fit faster.
+that as having no truncation. The longest recorded value is the 95th
+percentile of the delay between recorded dates, so that a few wrong dates
+do not set it. A delay with no recorded pair of dates takes the largest
+maximum of the others. Delays longer than their maximum less one day are
+read as wrong dates, so raise \code{max_delay} if a delay may have a longer
+tail, and lower it to fit faster.
 
-Rows whose latest recorded date is at least the tree's depth times
-\code{max_delay - 1} days before their observation time cannot be truncated
-unless every recorded date is wrong. Their likelihood is computed on a
-cheaper path that gives the same value.
+Rows whose latest recorded date is at least the longest sum of maximum
+delays less one day along a path before their observation time cannot be
+truncated unless every recorded date is wrong. Their likelihood is
+computed on a cheaper path that gives the same value.
 
 By default each event has its own missingness probability, named \code{pmiss}
 followed by the lower case letters of the event name (for example

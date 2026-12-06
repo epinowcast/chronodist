@@ -23,7 +23,8 @@ that at least one date is recorded (see \code{\link[=.cd_cond_lnorm]{.cd_cond_ln
 
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
-\item{D}{Maximum delay.}
+\item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
+\code{pars} covers the largest.}
 }
 \value{
 The probability for each draw, averaged over the root falling
@@ -38,7 +39,8 @@ that the entry event has happened if it is there, given that \code{e} falls
 unrecorded with probability \code{pmiss}, so \code{h_e(x)} is \code{pmiss} times the
 messages from the children of \code{e} for \code{x >= 0}. After the observation
 time nothing below \code{e} has happened, so \code{h_e(x)} is \code{0} if the entry
-event is at or below \code{e} and \code{1} otherwise. Past \code{depth * (D - 1)} days
-every event has happened and \code{h} at the root no longer changes.
+event is at or below \code{e} and \code{1} otherwise. Past the longest path of
+maximum delays less one day every event has happened, and \code{h} at the root
+no longer changes.
 }
 \keyword{internal}

@@ -11,7 +11,9 @@ test_that("the default max_delay is set from the recorded delays", {
   ll <- max_delay_linelist()
   d <- suppressMessages(as_epidist_chronodist_model(ll, delays))
   q <- stats::quantile(rep(2:5, 10), 0.95, names = FALSE)
-  expect_identical(attr(d, "max_delay"), as.integer(ceiling(2 * q) + 1))
+  expect_identical(
+    unname(attr(d, "max_delay")), as.integer(ceiling(2 * q) + 1)
+  )
   expect_message(
     as_epidist_chronodist_model(ll, delays),
     "max_delay. of 11 days, 2 times the longest recorded delay"
@@ -24,7 +26,7 @@ test_that("obs_time_threshold scales the default max_delay", {
   d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, obs_time_threshold = 3)
   )
-  expect_identical(attr(d, "max_delay"), 16L)
+  expect_identical(unname(attr(d, "max_delay")), 16L)
 })
 
 test_that("a few wrong dates do not set the default max_delay", {
@@ -52,8 +54,9 @@ test_that("the default max_delay uses every delay of every pathway", {
   d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, pathway = "pathway")
   )
-  # The longest delay is hosp to death, 10 days.
-  expect_identical(attr(d, "max_delay"), 21L)
+  expect_identical(
+    attr(d, "max_delay"), c(onsetreport = 3L, onsethosp = 5L, hospdeath = 21L)
+  )
 })
 
 test_that("delays into the same event are kept apart", {
@@ -75,7 +78,9 @@ test_that("delays into the same event are kept apart", {
   d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, pathway = "pathway")
   )
-  expect_identical(attr(d, "max_delay"), 41L)
+  expect_identical(
+    attr(d, "max_delay"), c(onsetdeath = 41L, onsethosp = 3L, hospdeath = 3L)
+  )
 })
 
 test_that("obs_time_threshold must be finite and at least one", {
@@ -99,7 +104,7 @@ test_that("a given max_delay is used as it is", {
     as_epidist_chronodist_model(ll, delays, max_delay = 30)
   )
   d <- as_epidist_chronodist_model(ll, delays, max_delay = 30)
-  expect_identical(attr(d, "max_delay"), 30L)
+  expect_identical(attr(d, "max_delay"), c(onsetreport = 30L))
 })
 
 test_that("max_delay must be given when no delay is recorded", {

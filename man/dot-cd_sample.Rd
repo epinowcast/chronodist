@@ -21,7 +21,8 @@ root window, normalised over it).}
 
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
-\item{D}{Maximum delay.}
+\item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
+\code{pars} covers the largest.}
 
 \item{up}{Output of \code{\link[=.cd_upward]{.cd_upward()}}.}
 }

@@ -4,7 +4,7 @@
 \alias{.cd_closed_days}
 \title{Root days on which the closed-form messages vary}
 \usage{
-.cd_closed_days(lo, tc, min_obs, max_obs, tlim, depth, D, near)
+.cd_closed_days(lo, tc, min_obs, max_obs, tlim, reach, near)
 }
 \arguments{
 \item{lo, tc}{First and last day the root can take.}
@@ -13,9 +13,8 @@
 
 \item{tlim}{Observation time.}
 
-\item{depth}{Depth of the tree.}
-
-\item{D}{Maximum delay.}
+\item{reach}{Latest an event can fall after the root, from
+\code{\link[=.cd_path_limit]{.cd_path_limit()}} with the maximum delays less one.}
 
 \item{near}{Whether the observation time is close enough to truncate.}
 }
