@@ -49,6 +49,10 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   all_draws <- chronodist_prob_draws(fit)
   expect_identical(all_draws$.iteration, 1:100)
   expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)
+  # Asking for every draw keeps the chains and iterations.
+  every <- chronodist_prob_draws(fit, ndraws = 100)
+  expect_identical(every$.iteration, 1:100)
+  expect_false(anyNA(every$.chain))
 
   # Imputed dates must be on or before the line list's extraction date.
   dates <- chronodist_dates(fit, data, ndraws = 20)
