@@ -32,7 +32,7 @@ corrects line list dates by sampling the true dates, following the
 latent variable approach of Ward et al. (2022)
 [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153).
 Here the true dates and error indicators are marginalised out, which is
-faster than sampling them in most settings. Separately, the model is a
+faster than sampling them in most settings. The model has also been implemented as a
 custom family for ‘epidist’, so it is fitted with ‘brms’ and every
 delay, the error probability and the missingness probability can take a
 ‘brms’ formula. The date of the first event in each row is given a
