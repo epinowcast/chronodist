@@ -210,7 +210,8 @@ citation("chronodist")
 To cite package 'chronodist' in publications use:
 
   Abbott S (2026). _chronodist: Real-Time Delay Estimation and Date
-  Imputation from Error-Prone Line Lists_. <https://github.com/seabbs/chronodist>.
+  Imputation from Error-Prone Line Lists_.
+  <https://github.com/seabbs/chronodist>.
 
 A BibTeX entry for LaTeX users is
 
