@@ -263,17 +263,12 @@
     }
     return(log(rowSums(w_all)))
   }
-  u <- seq_len(win) - 1
-  return(vapply(seq_len(n_s), function(s) {
-    path <- 1
-    for (k in ks) {
-      path <- stats::convolve(path, rev(pars$pmf[[k]][s, ]), type = "open")
-    }
-    cdf <- cumsum(path)
-    f <- cdf[pmin(u + 1, length(cdf))]
-    f[u + 1 > length(cdf)] <- 1
-    return(log(sum(w_all[s, ] * f)))
-  }, numeric(1)))
+  path <- matrix(1, n_s, 1L)
+  for (k in ks) {
+    path <- .cd_conv_pmf(path, pars$pmf[[k]])
+  }
+  f <- .cd_lookup(.cd_row_cumsum(path), seq_len(win) - 1L, cdf = TRUE)
+  return(log(rowSums(w_all * f)))
 }
 
 #' Delays on the path from the root to the entry event

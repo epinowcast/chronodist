@@ -44,6 +44,20 @@
   */
 
 /**
+  * Floor added to a probability before taking its log
+  *
+  * A message or likelihood that is 0, or rounds slightly below it, would
+  * give -inf or NaN. Adding 1e-300 gives about -690 instead, so an
+  * impossible row has a finite log-likelihood and gradient.
+  *
+  * @return 1e-300.
+  * @ingroup chronodist
+  */
+real chronodist_floor() {
+  return 1e-300;
+}
+
+/**
   * Daily delay distribution function
   *
   * @param cdf Cumulative delay pmf over 0 to D - 1 days.
@@ -311,7 +325,8 @@ vector chronodist_leaf_fill(vector msg, int from, int to, int lo, int date,
     int t = lo + j - 1;
     real fc = chronodist_dcdf(cdf, tlim - t, D);
     real fo = chronodist_dpmf(pmf, date - t, D);
-    out[j] = log_kept + log((1 - perror) * fo + p_err * fc + 1e-300);
+    out[j] = log_kept
+             + log((1 - perror) * fo + p_err * fc + chronodist_floor());
   }
   return out;
 }
@@ -326,6 +341,10 @@ vector chronodist_leaf_fill(vector msg, int from, int to, int lo, int date,
   * @param lo First grid day.
   * @param date Recorded date of the leaf.
   * @param obs Whether the leaf is recorded.
+  * @param late Whether an unrecorded leaf may not have happened by the
+  *   observation time. An individual is only in the line list if their
+  *   entry event has happened by then, so an unrecorded entry event is
+  *   missing rather than not yet happened, and takes 0.
   * @param pmf,cdf Delay pmf and its cumulative sum.
   * @param D Maximum delay.
   * @param tlim Observation time.
@@ -334,16 +353,17 @@ vector chronodist_leaf_fill(vector msg, int from, int to, int lo, int date,
   * @return Log message for each parent grid day.
   * @ingroup chronodist
   */
-vector chronodist_leaf_msg(int n, int lo, int date, int obs, vector pmf,
-                           vector cdf, int D, int tlim, real perror,
-                           real pmiss, real log_kept, real log_err) {
+vector chronodist_leaf_msg(int n, int lo, int date, int obs, int late,
+                           vector pmf, vector cdf, int D, int tlim,
+                           real perror, real pmiss, real log_kept,
+                           real log_err) {
   // Days whose children may fall after the observation time.
   int near_t = max(1, tlim - D + 3 - lo);
   if (!obs) {
     vector[n] msg = rep_vector(log(pmiss), n);
     for (j in near_t:n) {
       real fc = chronodist_dcdf(cdf, tlim - lo - j + 1, D);
-      msg[j] = log(pmiss * fc + 1 - fc + 1e-300);
+      msg[j] = log(pmiss * fc + late * (1 - fc) + chronodist_floor());
     }
     return msg;
   }
@@ -361,29 +381,39 @@ vector chronodist_leaf_msg(int n, int lo, int date, int obs, vector pmf,
 }
 
 /**
-  * Log message from an unrecorded leaf that is the entry event
+  * Daily pmf of a sum of delays, truncated to its first days
   *
-  * An individual is only in the line list if their entry event has
-  * happened by the observation time, so an unrecorded entry event is
-  * missing rather than not yet happened.
+  * Each output day is a dot product of a slice of `a` with the reversed
+  * pmf, as in convolve_with_rev_pmf() in EpiNow2 v1.9.0 (MIT licence,
+  * inst/stan/functions/convolve.stan,
+  * https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan).
+  * The code is written afresh, not copied.
   *
-  * @param n Grid length.
-  * @param lo First grid day.
-  * @param cdf Cumulative delay pmf.
-  * @param D Maximum delay.
-  * @param tlim Observation time.
-  * @param pmiss Missingness probability of the entry event.
-  * @return Log message for each parent grid day.
+  * @param a A function of the days from 0, such as the pmf of a delay.
+  * @param pmf Delay pmf over 0 to D - 1 days.
+  * @param L Number of days to return.
+  * @return For each day x from 0 to L - 1, sum_d pmf[d] * a[x - d], with
+  *   `a` taken as 0 outside its days.
   * @ingroup chronodist
   */
-vector chronodist_entry_leaf_msg(int n, int lo, vector cdf, int D, int tlim,
-                                 real pmiss) {
-  vector[n] msg = rep_vector(log(pmiss), n);
-  for (j in max(1, tlim - D + 3 - lo):n) {
-    real fc = chronodist_dcdf(cdf, tlim - lo - j + 1, D);
-    msg[j] = log(pmiss * fc + 1e-300);
+vector chronodist_convolve_fwd(vector a, vector pmf, int L) {
+  int na = num_elements(a);
+  int D = num_elements(pmf);
+  vector[D] rpmf = reverse(pmf);
+  vector[L] out;
+  for (x in 0:(L - 1)) {
+    // Delays d0 to d1 reach day x from a day of `a`.
+    int d0 = max(0, x - na + 1);
+    int d1 = min(x, D - 1);
+    if (d1 < d0) {
+      out[x + 1] = 0;
+    } else {
+      out[x + 1] = dot_product(
+        a[(x - d1 + 1):(x - d0 + 1)], rpmf[(D - d1):(D - d0)]
+      );
+    }
   }
-  return msg;
+  return out;
 }
 
 /**
@@ -426,11 +456,7 @@ real chronodist_entry_lnorm(array[] vector pmf, array[] int parent,
   int len = 1;
   int e = entry;
   while (parent[e] > 0) {
-    vector[L] conv = rep_vector(0, L);
-    for (a in 1:len) {
-      conv[a:(a + D - 1)] += path[a] * pmf[pdelay[e]];
-    }
-    path = conv;
+    path = chronodist_convolve_fwd(path, pmf[pdelay[e]], L);
     len += D - 1;
     e = parent[e];
   }
@@ -486,12 +512,9 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
     }
     vector[D] pk = pmf[pdelay[e]];
     vector[D] ck = cumulative_sum(pk);
-    vector[L] msg;
+    vector[L] msg = chronodist_convolve_fwd(h[e], pk, L);
     for (x in 0:(L - 1)) {
-      int m = min(x, D - 1);
-      msg[x + 1] = dot_product(
-        pk[1:(m + 1)], reverse(h[e][(x - m + 1):(x + 1)])
-      ) + after[e] * (1 - ck[m + 1]);
+      msg[x + 1] += after[e] * (1 - ck[min(x, D - 1) + 1]);
     }
     h[parent[e]] = h[parent[e]] .* msg;
     after[parent[e]] *= after[e];
@@ -723,7 +746,7 @@ vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D,
       conv[j] += exp(-m) * (1 - chronodist_dcdf(cdf, n - j, D));
     }
   }
-  return log(conv + 1e-300) + m;
+  return log(conv + chronodist_floor()) + m;
 }
 
 /**
@@ -804,14 +827,10 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
         incoming[parent[g, e]] += chronodist_inner_msg(
           bel, pmf[k], cdf[k], D, sub[2, e]
         );
-      } else if (e == entry && !obs[e]) {
-        incoming[parent[g, e]] += chronodist_entry_leaf_msg(
-          n, lo, cdf[k], D, tobs, pmiss[e]
-        );
       } else {
         incoming[parent[g, e]] += chronodist_leaf_msg(
-          n, lo, dates[e], obs[e], pmf[k], cdf[k], D, tobs, perror,
-          pmiss[e], log_kept[e], log_err
+          n, lo, dates[e], obs[e], e != entry, pmf[k], cdf[k], D, tobs,
+          perror, pmiss[e], log_kept[e], log_err
         );
       }
     }
@@ -925,6 +944,10 @@ matrix chronodist_cf_kinds(real perror, vector pmiss, int win, int entry) {
 real chronodist_leaf_at(int u, int x, array[] int dates, array[,] int cfcol,
                         int ri, matrix cf, vector pmf, vector cdf, int D,
                         int tlim) {
+  // The bounds checks of chronodist_dcdf() and chronodist_dpmf() are
+  // inline so a constant or zero term adds no autodiff node. This is on the
+  // hot path of every row, and the shared functions made the Ebola gradient
+  // about 2% slower.
   int y = tlim - u;
   real b = cf[2, cfcol[ri, x]];
   real c = cf[3, cfcol[ri, x]];
@@ -975,6 +998,7 @@ real chronodist_path_at(int s, int h, int x, array[] int dates,
                         array[,] int cfcol, int ri, matrix cf, vector pmf_h,
                         vector cdf_h, vector conv, vector cconv, real m_pin,
                         int D, int tlim) {
+  // Bounds checks inline, as in chronodist_leaf_at().
   int L = 2 * D - 1;
   int y = tlim - s;
   real f_h = chronodist_dcdf(cdf_h, y, D);
@@ -1966,8 +1990,8 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   * @param kfree As in chronodist_root_msg_cached().
   * @param D Maximum delay.
   * @return The log-likelihood, before normalising by the probability of
-  *   entry. It is floored at 1e-300, so an impossible row gives about
-  *   -690 rather than -inf.
+  *   entry. It is floored at chronodist_floor(), so an impossible row
+  *   gives about -690 rather than -inf.
   * @ingroup chronodist
   */
 real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
@@ -2046,7 +2070,9 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
     );
   }
   // Floored as the grid floors its messages.
-  return log(lik + cf[2, cfcol[ri, r]] * free + tail + 1e-300);
+  return log(
+    lik + cf[2, cfcol[ri, r]] * free + tail + chronodist_floor()
+  );
 }
 
 /**
@@ -2236,10 +2262,7 @@ array[] vector chronodist_tables(array[] vector tab, array[] int todo,
 array[] vector chronodist_pair_pmf(vector p1, vector p2) {
   int D = num_elements(p1);
   array[2] vector[2 * D - 1] out;
-  out[1] = rep_vector(0, 2 * D - 1);
-  for (v in 1:D) {
-    out[1][v:(v + D - 1)] += p1[v] * p2;
-  }
+  out[1] = chronodist_convolve_fwd(p1, p2, 2 * D - 1);
   out[2] = cumulative_sum(out[1]);
   return out;
 }

@@ -37,16 +37,31 @@
 
 #' Daily pmf of the sum of two delays
 #'
-#' @param p1,p2 Draw by day pmf matrices over `0` to `D - 1` days.
-#' @return A draw by day matrix over `0` to `2 * D - 2` days.
+#' The one convolution of the R reference code, as
+#' `chronodist_convolve_fwd()` is in Stan.
+#'
+#' @param p1,p2 Draw by day pmf matrices from `0` days.
+#' @return A draw by day matrix over `0` to
+#'   `ncol(p1) + ncol(p2) - 2` days.
 #' @keywords internal
 .cd_conv_pmf <- function(p1, p2) {
-  n_d <- ncol(p1)
-  out <- matrix(0, nrow(p1), 2L * n_d - 1L)
-  for (v in seq_len(n_d)) {
-    idx <- v:(v + n_d - 1L)
+  n_2 <- ncol(p2)
+  out <- matrix(0, nrow(p2), ncol(p1) + n_2 - 1L)
+  for (v in seq_len(ncol(p1))) {
+    idx <- v:(v + n_2 - 1L)
     out[, idx] <- out[, idx] + p1[, v] * p2
   }
+  return(out)
+}
+
+#' Cumulative sum along each row of a matrix
+#'
+#' @param m A matrix.
+#' @return A matrix of the same size.
+#' @keywords internal
+.cd_row_cumsum <- function(m) {
+  out <- t(apply(m, 1, cumsum))
+  if (nrow(m) == 1L || ncol(m) == 1L) out <- matrix(out, nrow(m))
   return(out)
 }
 
@@ -109,8 +124,7 @@
   kh <- ctx$pdelay[e]
   kx <- ctx$pdelay[x]
   f_hx <- .cd_conv_pmf(ctx$pmf[[kh]], ctx$pmf[[kx]])
-  c_hx <- t(apply(f_hx, 1, cumsum))
-  if (nrow(f_hx) == 1L) c_hx <- matrix(c_hx, 1L)
+  c_hx <- .cd_row_cumsum(f_hx)
   F_h <- .cd_lookup(ctx$cdf[[kh]], ctx$tlim - s, TRUE)
   F_hx <- .cd_lookup(c_hx, ctx$tlim - s, TRUE)
   cf <- ctx$cf
@@ -236,11 +250,7 @@
   ctx <- list(
     dates = dates, obs = obs, tlim = tlim, pdelay = st$pdelay[g, ],
     child = child, pmf = pars$pmf,
-    cdf = lapply(pars$pmf, function(m) {
-      out <- t(apply(m, 1, cumsum))
-      if (nrow(m) == 1L) out <- matrix(out, 1L)
-      return(out)
-    }),
+    cdf = lapply(pars$pmf, .cd_row_cumsum),
     cf = .cd_evidence_coef(dates, obs, pars, win, tlim, entry)
   )
   kids <- ord[parent[ord] == r]
