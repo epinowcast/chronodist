@@ -14,7 +14,8 @@ chronodist_dates(fit, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
 one row per individual. \code{fit$data} is aggregated to unique patterns, so
 pass the data from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} instead.}
 
-\item{ndraws}{Number of posterior draws to use.}
+\item{ndraws}{Number of posterior draws to use. With a subset, \code{.chain}
+and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 
 \item{thresholds}{Posterior error probabilities above which a recorded
 date is a possible, likely and highly likely error, as in \code{chronofix}.}

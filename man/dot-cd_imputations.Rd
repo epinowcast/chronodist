@@ -11,7 +11,7 @@
 
 \item{data}{The \code{epidist_chronodist_model} behind it.}
 
-\item{index}{Output of \code{\link[=.cd_draw_index]{.cd_draw_index()}} for the draws in \code{prep}.}
+\item{index}{The \code{index} of \code{\link[=.cd_prepare]{.cd_prepare()}} for the draws in \code{prep}.}
 }
 \value{
 A data frame as returned by \code{\link[=chronodist_linelist]{chronodist_linelist()}}.

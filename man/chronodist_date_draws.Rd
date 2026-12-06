@@ -14,7 +14,8 @@ chronodist_date_draws(fit, data, ndraws = 100)
 one row per individual. \code{fit$data} is aggregated to unique patterns, so
 pass the data from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} instead.}
 
-\item{ndraws}{Number of posterior draws to use.}
+\item{ndraws}{Number of posterior draws to use. With a subset, \code{.chain}
+and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 }
 \value{
 A data frame with one row per individual, event in their group

@@ -443,6 +443,8 @@ test_that("each model type has default priors for its parameters", {
   )
   prior <- epidist::epidist_model_prior(rt, NULL)
   expect_true(all(c("perror", "pmissonset", "pgrowth") %in% prior$dpar))
+  # The growth rate prior is epidist's.
+  expect_identical(prior$prior[prior$dpar == "pgrowth"], "normal(0, 0.25)")
   retro <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
   prior <- epidist::epidist_model_prior(retro, NULL)
   expect_true(all(c("perror", "pmissonset") %in% prior$dpar))

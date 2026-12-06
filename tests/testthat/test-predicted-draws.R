@@ -9,7 +9,7 @@ ppc_data <- function(obs_time = as.Date("2025-01-10"), primary = "uniform") {
 ppc_draws <- function(data, dpars, strata = NULL) {
   n <- length(dpars[[1]])
   prep <- mock_prep(data, dpars)
-  idx <- .cd_draw_index(seq_len(n), nchains = 1, niterations = n)
+  idx <- toy_index(n)
   return(.cd_predicted_draws(prep, data, idx, strata = strata))
 }
 
@@ -134,7 +134,7 @@ test_that("chronodist_predicted_draws() expands the fitted rows", {
   ndraws <- 5L
   local_mocked_bindings(
     .cd_prepare = function(fit, newdata, ndraws) {
-      idx <- .cd_draw_index(seq_len(ndraws), nchains = 1, niterations = 5)
+      idx <- toy_index(ndraws)
       return(list(
         prep = mock_prep(newdata, toy_dpars(n = ndraws)), index = idx
       ))

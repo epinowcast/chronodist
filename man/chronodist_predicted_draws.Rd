@@ -14,7 +14,8 @@ chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL)
 \code{epidist_chronodist_model} from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.
 Defaults to the fitted data, so every individual in the line list.}
 
-\item{ndraws}{Number of posterior draws. \code{NULL} uses all of them.}
+\item{ndraws}{Number of posterior draws. \code{NULL} uses all of them. With a
+subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 }
 \value{
 A data frame in the long format of \code{tidybayes}, with one row per
