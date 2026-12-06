@@ -215,7 +215,7 @@ knitr::include_graphics(file.path("figures", "chronodist-root-curve-bias.png"))
 ```
 
 Figure \@ref(fig:root-curve-bias) shows why the root prior matters.
-A flat or growth prior pulls imputed onsets early while cases rise and late once they fall.
+A flat or growth prior pulls imputed onsets early while cases rise.
 A curve removes most of that bias.
 
 The curve needs no case counts.
@@ -475,11 +475,11 @@ The curve's job is to impute root dates and correct the delays.
 For incidence itself, renewal models such as [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and nowcasting models such as [`epinowcast`](https://package.epinowcast.org) use case counts and a model of transmission, and are the better tool.
 
 The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rates.html) fits simulated line lists that grow, stay flat, decline, or rise and fall.
-Over everyone, the default curve imputes missing onsets within 0.6 days of the truth on average in each.
-A flat prior is up to 1.7 days out and `chronofix` up to 1.2 days.
-For people first recorded in the first two weeks of a growing line list, a flat prior imputes onsets 26 days too early and the default curve 1.3 days too early.
-Around a sharp peak the default curve puts 23% of onsets in the peak week, against 28% of the true onsets, and 25% with `k = 15`.
-In the last two weeks of a declining line list the default curve imputes onsets 5.4 days too early on average, with a 90% interval of -19 to 7 days.
+Over everyone, the default curve imputes missing onsets within 0.5 days of the truth on average in each.
+A flat prior and `chronofix` are each up to 1.2 days out.
+For people first recorded in the first two weeks of a growing line list, a flat prior imputes onsets 16 days too early and the default curve 0.4 days too late.
+Around a sharp peak the default curve puts 24% of onsets in the peak week, against 32% of the true onsets, and 27% with `k = 15`.
+Near the observation time of a declining line list few people are recorded, and the default curve is very uncertain there.
 The delay estimates do not depend much on the root prior.
 
 # References {-}
