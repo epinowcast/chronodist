@@ -188,6 +188,25 @@ test_that("a piecewise constant root curve has no linear term", {
     code, "cd_lq = log_softmax(Zs_lroot_1_1[cd_grid] * s_lroot_1_1);",
     fixed = TRUE
   )
+  expect_no_match(code, "Xs_lroot", fixed = TRUE)
+})
+
+test_that("the piecewise constant root curve model is valid Stan", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  data <- curve_data(primary = "curve")
+  code <- epidist::epidist(
+    data,
+    formula = brms::bf(
+      mu ~ 1, lroot ~ s(root_day, bs = "ps", m = c(-1, 0), k = 4)
+    ),
+    family = brms::lognormal(), fn = brms::make_stancode
+  )
+  path <- withr::local_tempfile(fileext = ".stan")
+  writeLines(code, path)
+  model <- cmdstanr::cmdstan_model(path, compile = FALSE)
+  expect_true(model$check_syntax(quiet = TRUE))
 })
 
 test_that("the root curve takes only smooths of the day of the window", {

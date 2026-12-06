@@ -582,8 +582,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   blocks <- sub(
     "^Zs_", "", grep("^Zs_[0-9]+_[0-9]+$", names(gsdata), value = TRUE)
   )
-  # Smooths with no unpenalised part, such as a piecewise constant curve,
-  # have no linear term.
+  # `Ks` is zero when brms builds no unpenalised basis, as with degree-zero
+  # P-splines, so there is no `Xs_lroot` or `bs_lroot`.
   lin <- if (isTRUE(gsdata$Ks > 0)) "Xs_lroot[cd_grid] * bs_lroot"
   lp <- paste(
     c(lin, sprintf("Zs_lroot_%s[cd_grid] * s_lroot_%s", blocks, blocks)),
