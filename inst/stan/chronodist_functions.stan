@@ -1169,8 +1169,9 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
         vector[n] f_ex = chronodist_rev_seg(
           cconv[p], tlim - a, n, 0, 1, L - 1
         );
-        m0 = c_e * c_x;
-        mv = b_e * (b_x * f_ex + c_x * (f_e - f_ex)) - c_e * c_x * f_e;
+        m0 = 0;
+        mv = b_e * (b_x * f_ex + c_x * (f_e - f_ex))
+             + c_e * c_x * (1 - f_e);
         has_mv = 1;
       }
       if (pin_x) {
