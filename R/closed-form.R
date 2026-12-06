@@ -491,12 +491,12 @@
   rec <- dates
   rec[!obs] <- NA_integer_
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
-  start <- data$cd_tref
+  wstart <- data$cd_tref
   if (identical(attr(data, "primary"), "expgrowth")) {
-    start <- start - data$cd_win + 1L
+    wstart <- wstart - data$cd_win + 1L
   }
   reach_lo <- min_obs - st$depth[g] * attr(data, "max_delay")
-  return(n_kids > 2L | start > reach_lo)
+  return(n_kids > 2L | wstart > reach_lo)
 }
 
 #' Rows far from their observation time

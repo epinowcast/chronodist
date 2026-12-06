@@ -182,11 +182,14 @@ test_that("near rows are split only where they sum the root day by day", {
   toy <- toy_structure()
   ll <- toy_linelist()
   late <- function(...) {
-    data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = 6L, ...)
-    ix <- .cd_data_index(data)
+    cd_data <- as_epidist_chronodist_model(
+      ll, toy$delays,
+      max_delay = 6L, ...
+    )
+    ix <- .cd_data_index(cd_data)
     near <- ix$far == 0L
     expect_true(any(near))
-    expect_length(ix$late, nrow(data))
+    expect_length(ix$late, nrow(cd_data))
     return(ix$late[near] > 0L)
   }
   # A curve's weights depend on the calendar day, so it is always summed
