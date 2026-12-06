@@ -22,6 +22,12 @@ test_that("epidist() compiles chronodist with the primarycensored header", {
   ))
   for (backend in c("cmdstanr", "rstan")) {
     want <- primarycensored::pcd_stan_compile_args(code, backend)
+    # chronodist's Stan code uses functions the header provides, so each
+    # backend has something to pass, and rstan passes it in the environment.
+    expect_gt(length(want$stan_model_args), 0)
+    if (backend == "rstan") {
+      expect_gt(length(want$env), 0)
+    }
     out <- fit_args(data, backend, c("PKG_CXXFLAGS", names(want$env)))
     # Each backend gets the header itself: cmdstanr as its user header and
     # rstan through the compiler flags.

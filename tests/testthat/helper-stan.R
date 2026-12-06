@@ -220,3 +220,20 @@ rstan_binary <- function(stanmodel) {
   expect_gt(length(binary), 0)
   return(binary)
 }
+
+# A simulated line list of `n` cases with two delays from onset, as a
+# `chronodist` model, for tests that fit or compile a small model.
+two_delay_data <- function(n = 40) {
+  withr::local_seed(1)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  obs <- as.Date("2025-02-20")
+  sim <- simulate_chronodist(
+    n, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = obs, obs_time = obs
+  )
+  return(suppressMessages(as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_time = obs, max_delay = 15
+  )))
+}
