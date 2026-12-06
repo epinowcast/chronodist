@@ -72,7 +72,7 @@ Table: (\#tab:packages) What `chronodist` uses from each package.
 `chronodist` takes the marginal route.
 This is a modelling choice, separate from using Stan or building on `epidist`.
 Stan could fit a latent version of this model, and `epidist` has both.
-For a single delay the latent model does better than the marginal model in very few settings, and the marginal model is faster in most.
+For a single delay the latent model does better than the marginal model in very few settings, and the marginal model is faster in most [@epidist].
 Within each day it uses the daily `primarycensored` pmf from [the delays section](https://samabbott.co.uk/chronodist/articles/model.html#delays) of the model article, as the marginal model does.
 It also sums over which day each event fell on, because a recorded date may be wrong or missing.
 For one delay with both dates recorded and no errors, each person's term is the `primarycensored` pmf of their delay, as in the marginal model.
@@ -86,14 +86,15 @@ Those events are kept as unrecorded events, and the evidence of an unrecorded ev
 This is right censoring, and it uses the information that an event had not happened by $T$.
 Division by a probability, as in `epidist`, enters only through `entry`.
 When the line list is defined by a later event, each row is divided by the probability that its entry event happened by $T$.
-With one delay and its secondary event as `entry`, this gives the `epidist` correction.
+With one delay and its secondary event as `entry`, the delay's term is the `epidist` correction.
+Each row also gets a term for its primary date, given that its entry event happened by $T$.
 
 `chronofix` is the latent model's counterpart.
 It extends the latent variable models of @ward2022transmission and @park2024estimating from a single delay to a set of delays linked through shared events.
 It samples the true times, and it also samples the error indicators.
 
 ::: {.alert .alert-primary}
-If you use `chronodist`, please also cite `primarycensored` and `epidist`, as `epidist` asks for its marginal model.
+If you use `chronodist`, please also cite `primarycensored` and `epidist`, as `epidist` [asks](https://epidist.epinowcast.org/#citation) for its marginal model.
 :::
 
 # primarycensored {#primarycensored}
