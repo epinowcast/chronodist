@@ -188,6 +188,13 @@ test_that("a piecewise constant root curve has no linear term", {
     code, "cd_lq = log_softmax(Zs_lroot_1_1[cd_grid] * s_lroot_1_1);",
     fixed = TRUE
   )
+  expect_no_match(code, "Xs_lroot", fixed = TRUE)
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  path <- withr::local_tempfile(fileext = ".stan")
+  writeLines(code, path)
+  model <- cmdstanr::cmdstan_model(path, compile = FALSE)
+  expect_true(model$check_syntax(quiet = TRUE))
 })
 
 test_that("the root curve takes only smooths of the day of the window", {
