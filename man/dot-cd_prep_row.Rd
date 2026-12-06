@@ -4,12 +4,14 @@
 \alias{.cd_prep_row}
 \title{The inputs of one row of a \code{brmsprep} for the \code{chronodist} likelihood}
 \usage{
-.cd_prep_row(i, prep)
+.cd_prep_row(i, prep, cache = new.env())
 }
 \arguments{
 \item{i}{Row of the fitted data.}
 
 \item{prep}{A \code{brmsprep} object.}
+
+\item{cache}{An environment of delay pmfs, as in \code{\link[=.cd_row_pars]{.cd_row_pars()}}.}
 }
 \value{
 A list with the recorded \code{dates} (relative to the anchor, \code{NA}

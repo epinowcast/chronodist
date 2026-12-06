@@ -133,7 +133,7 @@ test_that("chronodist_predicted_draws() expands the fitted rows", {
   object <- list(data = agg, formula = form, family = fam)
   ndraws <- 5L
   local_mocked_bindings(
-    .cd_prepare = function(fit, newdata, ndraws) {
+    .cd_prepare = function(object, newdata, ndraws) {
       idx <- toy_index(ndraws)
       return(list(
         prep = mock_prep(newdata, toy_dpars(n = ndraws)), index = idx

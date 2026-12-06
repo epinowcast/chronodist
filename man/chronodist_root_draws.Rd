@@ -4,10 +4,10 @@
 \alias{chronodist_root_draws}
 \title{Posterior draws of the root curve}
 \usage{
-chronodist_root_draws(fit, ndraws = NULL)
+chronodist_root_draws(object, ndraws = NULL)
 }
 \arguments{
-\item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
+\item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL} uses all of them. With a

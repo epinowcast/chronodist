@@ -79,8 +79,9 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   counts <- as.integer(round(data$n))
   first_id <- cumsum(c(0L, counts))
   n_s <- nrow(index)
+  cache <- new.env()
   out <- lapply(which(counts > 0), function(i) {
-    rw <- .cd_prep_row(i, prep)
+    rw <- .cd_prep_row(i, prep, cache)
     st <- rw$info$structure
     rep_dates <- .cd_replicate(
       rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
@@ -102,9 +103,12 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
       error = as.vector(attr(rep_dates, "error")[, ev]),
       stringsAsFactors = FALSE
     )
-    return(.cd_with_strata(d, strata, i))
+    return(d)
   })
   out <- do.call(rbind, out)
+  if (!is.null(strata)) {
+    out <- cbind(strata[out$.row, , drop = FALSE], out)
+  }
   rownames(out) <- NULL
   return(out)
 }

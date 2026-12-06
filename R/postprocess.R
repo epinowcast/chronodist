@@ -102,19 +102,37 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(out)
 }
 
-#' Put the strata of each row before its draws
-#' @param draws Draws of one row of `newdata`.
-#' @param strata `NULL` or the strata columns of `newdata`.
-#' @param i The row of `newdata`.
-#' @return `draws`, with the row's strata columns first.
+#' The draw and row columns of long draws for several rows
+#'
+#' Draws vary fastest, then rows, as in `tidybayes`.
+#' @param index The `index` of [.cd_prepare()].
+#' @param rows Rows of `newdata`.
+#' @param strata `NULL` or the strata columns of `newdata`, put first.
+#' @return A data frame with the strata columns, `.row` and the columns of
+#'   `index`, one row per draw and row.
 #' @keywords internal
-.cd_with_strata <- function(draws, strata, i) {
-  if (is.null(strata)) {
-    return(draws)
+.cd_long_rows <- function(index, rows, strata = NULL) {
+  n_s <- nrow(index)
+  out <- data.frame(
+    .row = rep(rows, each = n_s),
+    index[rep(seq_len(n_s), length(rows)), , drop = FALSE]
+  )
+  if (!is.null(strata)) {
+    out <- cbind(strata[rep(rows, each = n_s), , drop = FALSE], out)
   }
-  out <- cbind(strata[rep(i, nrow(draws)), , drop = FALSE], draws)
   rownames(out) <- NULL
   return(out)
+}
+
+#' Draws of a distributional parameter for several rows
+#' @param prep A `brmsprep` object.
+#' @param dpar Parameter name.
+#' @param rows Rows of `prep`.
+#' @return A numeric vector with draws varying fastest, then rows.
+#' @keywords internal
+.cd_dpar_long <- function(prep, dpar, rows) {
+  x <- brms::get_dpar(prep, dpar, i = rows)
+  return(as.numeric(matrix(x, nrow = prep$ndraws, ncol = length(rows))))
 }
 
 #' Long draws of each delay from a `brmsprep`
@@ -131,23 +149,21 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
                             strata = NULL) {
   delays <- attr(data, "delays")
   spec <- .cd_dpar_spec(data)
+  long <- .cd_long_rows(index, rows, strata)
   out <- lapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
-    by_row <- lapply(rows, function(i) {
-      d <- data.frame(
-        .row = i, index,
-        delay = paste(delays$from[k], "to", delays$to[k]),
-        from = delays$from[k], to = delays$to[k],
-        delay_pathways = toString(delays$pathway[[k]]),
-        family = delays$dist[k],
-        stringsAsFactors = FALSE
-      )
-      for (j in seq_along(fam$dpars)) {
-        d[[fam$dpars[j]]] <- .cd_get_dpar(prep, spec$delay[[k]][j], i)
-      }
-      return(.cd_with_strata(d, strata, i))
-    })
-    return(.cd_add_summaries(do.call(rbind, by_row), fam, probs))
+    d <- data.frame(
+      long,
+      delay = paste(delays$from[k], "to", delays$to[k]),
+      from = delays$from[k], to = delays$to[k],
+      delay_pathways = toString(delays$pathway[[k]]),
+      family = delays$dist[k],
+      stringsAsFactors = FALSE
+    )
+    for (j in seq_along(fam$dpars)) {
+      d[[fam$dpars[j]]] <- .cd_dpar_long(prep, spec$delay[[k]][j], rows)
+    }
+    return(.cd_add_summaries(d, fam, probs))
   })
   return(.cd_new_delay_draws(.cd_rbind_fill(out)))
 }
@@ -191,17 +207,17 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' [epidist::epidist_draw_index()]. With a subset of draws, `.chain` and
 #' `.iteration` are `NA`, as in `tidybayes`. With a root curve, rows for the
 #' days of its window are added after those of `newdata`.
-#' @param fit A `brmsfit`.
+#' @param object A `brmsfit`.
 #' @param newdata Data to predict for.
 #' @param ndraws Number of draws, or `NULL` for all of them.
 #' @return A list with `prep`, a `brmsprep`, and `index`, a data frame with
 #'   columns `.chain`, `.iteration` and `.draw`.
 #' @keywords internal
-.cd_prepare <- function(fit, newdata, ndraws = NULL) {
-  if (!is.null(ndraws) && ndraws >= brms::ndraws(fit)) {
+.cd_prepare <- function(object, newdata, ndraws = NULL) {
+  if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
-  info <- fit$family$chronodist
+  info <- object$family$chronodist
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
     !any(newdata$n == 0)) {
     # The root curve is read from rows holding the days of its window,
@@ -210,8 +226,8 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
       as.data.frame(newdata), .cd_window_rows(as.data.frame(newdata), info$cd_W)
     )
   }
-  prep <- brms::prepare_predictions(fit, newdata = newdata, ndraws = ndraws)
-  index <- as.data.frame(epidist::epidist_draw_index(fit, ndraws = ndraws))
+  prep <- brms::prepare_predictions(object, newdata = newdata, ndraws = ndraws)
+  index <- as.data.frame(epidist::epidist_draw_index(object, ndraws = ndraws))
   return(list(prep = prep, index = index))
 }
 
@@ -257,13 +273,11 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' @return A data frame as returned by [chronodist_prob_draws()].
 #' @keywords internal
 .cd_prob_draws <- function(prep, data, index, rows, strata = NULL) {
-  spec <- .cd_dpar_spec(data)
-  out <- lapply(rows, function(i) {
-    res <- data.frame(.row = i, index)
-    for (dp in c("perror", spec$pmiss)) res[[dp]] <- .cd_get_dpar(prep, dp, i)
-    return(.cd_with_strata(res, strata, i))
-  })
-  return(do.call(rbind, out))
+  out <- .cd_long_rows(index, rows, strata)
+  for (dp in c("perror", .cd_dpar_spec(data)$pmiss)) {
+    out[[dp]] <- .cd_dpar_long(prep, dp, rows)
+  }
+  return(out)
 }
 
 #' Posterior draws of the true dates of each individual
@@ -273,7 +287,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' missingness probabilities of that draw. The draws are in the long format
 #' of `tidybayes`. [chronodist_dates()] summarises the same samples.
 #'
-#' @param fit A fit from [epidist::epidist()] with an
+#' @param object A fit from [epidist::epidist()] with an
 #'   `epidist_chronodist_model`.
 #' @param data The `epidist_chronodist_model` the model was fitted to, with
 #'   one row per individual. `fit$data` is aggregated to unique patterns, so
@@ -304,10 +318,10 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' head(chronodist_date_draws(fit, data, ndraws = 20))
 #' }
 #' @export
-chronodist_date_draws <- function(fit, data, ndraws = 100) {
+chronodist_date_draws <- function(object, data, ndraws = 100) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
-  pp <- .cd_prepare(fit, data, ndraws)
+  pp <- .cd_prepare(object, data, ndraws)
   return(.cd_date_rows(pp$prep, data, function(s) {
     return(.cd_row_draws(s, pp$index))
   }))
@@ -423,11 +437,11 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' head(chronodist_dates(fit, data))
 #' }
 #' @export
-chronodist_dates <- function(fit, data, ndraws = 100,
+chronodist_dates <- function(object, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
-  pp <- .cd_prepare(fit, data, ndraws)
+  pp <- .cd_prepare(object, data, ndraws)
   out <- .cd_date_rows(pp$prep, data, .cd_row_summary)
   out$status <- .cd_status(out, thresholds)
   return(out)
@@ -515,7 +529,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' chronodist_linelist(fit, data, summary = "median")
 #' }
 #' @export
-chronodist_linelist <- function(fit, data, m = 10,
+chronodist_linelist <- function(object, data, m = 10,
                                 summary = c("none", "median"), ...) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
@@ -526,10 +540,10 @@ chronodist_linelist <- function(fit, data, m = 10,
        corrected and imputed dates.",
       i = "Use the default imputations and pool results over them."
     ))
-    return(.cd_median_linelist(chronodist_dates(fit, data, ...)))
+    return(.cd_median_linelist(chronodist_dates(object, data, ...)))
   }
   checkmate::assert_count(m, positive = TRUE)
-  pp <- .cd_prepare(fit, data, m)
+  pp <- .cd_prepare(object, data, m)
   if (nrow(pp$index) < m) {
     cli::cli_warn(c(
       "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",
@@ -556,16 +570,13 @@ chronodist_linelist <- function(fit, data, m = 10,
       date = as.Date(as.vector(true)), stringsAsFactors = FALSE
     ))
   })
-  out <- unique(long[c(".imputation", ".row", "id", "pathway")])
-  out <- out[order(out$.imputation, out$.row), ]
-  key <- paste(out$.imputation, out$.row)
-  for (e in unique(long$event)) {
-    d <- long[long$event == e, ]
-    out[[e]] <- d$date[match(key, paste(d$.imputation, d$.row))]
-  }
+  wide <- as.data.frame(
+    tidyr::pivot_wider(long, names_from = "event", values_from = "date")
+  )
+  wide <- wide[order(wide$.imputation, wide$.row), ]
   out <- cbind(
-    .imputation = out$.imputation, index[out$.imputation, , drop = FALSE],
-    out[setdiff(names(out), c(".imputation", ".row"))]
+    .imputation = wide$.imputation, index[wide$.imputation, , drop = FALSE],
+    wide[setdiff(names(wide), c(".imputation", ".row"))]
   )
   rownames(out) <- NULL
   return(out)
@@ -580,14 +591,12 @@ chronodist_linelist <- function(fit, data, m = 10,
   to_fix <- dates$status %in% c("Highly likely error", "Imputed missing")
   dates$corrected <- dates$recorded
   dates$corrected[to_fix] <- dates$estimate[to_fix]
-  ids <- unique(dates[c(".row", "id", "pathway")])
-  out <- ids
-  for (e in unique(dates$event)) {
-    d <- dates[dates$event == e, ]
-    m <- match(ids$.row, d$.row)
-    out[[e]] <- d$corrected[m]
-    out[[paste0(e, "_status")]] <- d$status[m]
-  }
+  out <- as.data.frame(tidyr::pivot_wider(
+    dates[c(".row", "id", "pathway", "event", "corrected", "status")],
+    names_from = "event", values_from = c("corrected", "status"),
+    names_glue = "{event}_{.value}", names_vary = "slowest"
+  ))
+  names(out) <- sub("_corrected$", "", names(out))
   out$.row <- NULL
   return(out)
 }
@@ -638,11 +647,11 @@ chronodist_linelist <- function(fit, data, m = 10,
 }
 
 #' The `epidist_chronodist_model` behind a fit
-#' @param fit A fit.
+#' @param object A fit.
 #' @return The fitted data with its attributes.
 #' @keywords internal
-.cd_fit_data <- function(fit) {
-  return(.cd_set_attrs(fit$data, .cd_info(fit)))
+.cd_fit_data <- function(object) {
+  return(.cd_set_attrs(object$data, .cd_info(object)))
 }
 
 #' Posterior draws of the root curve
@@ -676,14 +685,15 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' head(chronodist_root_draws(fit, ndraws = 20))
 #' }
 #' @export
-chronodist_root_draws <- function(fit, ndraws = NULL) {
-  info <- .cd_fit_data(fit)
+chronodist_root_draws <- function(object, ndraws = NULL) {
+  info <- .cd_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
     cli::cli_abort(
-      "{.arg fit} has no root curve. Fit it with {.code primary = \"curve\"}."
+      "{.arg object} has no root curve.
+       Fit it with {.code primary = \"curve\"}."
     )
   }
-  pp <- .cd_prepare(fit, fit$data[1, , drop = FALSE], ndraws)
+  pp <- .cd_prepare(object, object$data[1, , drop = FALSE], ndraws)
   lq <- .cd_row_pars(pp$prep, 1L)$lroot
   W <- ncol(lq)
   n_s <- nrow(lq)

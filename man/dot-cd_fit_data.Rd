@@ -4,10 +4,10 @@
 \alias{.cd_fit_data}
 \title{The \code{epidist_chronodist_model} behind a fit}
 \usage{
-.cd_fit_data(fit)
+.cd_fit_data(object)
 }
 \arguments{
-\item{fit}{A fit.}
+\item{object}{A fit.}
 }
 \value{
 The fitted data with its attributes.

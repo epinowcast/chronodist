@@ -4,10 +4,10 @@
 \alias{chronodist_dates}
 \title{Summarise the true dates of each individual}
 \usage{
-chronodist_dates(fit, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
+chronodist_dates(object, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
 }
 \arguments{
-\item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
+\item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
 \item{data}{The \code{epidist_chronodist_model} the model was fitted to, with

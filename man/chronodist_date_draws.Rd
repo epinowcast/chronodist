@@ -4,10 +4,10 @@
 \alias{chronodist_date_draws}
 \title{Posterior draws of the true dates of each individual}
 \usage{
-chronodist_date_draws(fit, data, ndraws = 100)
+chronodist_date_draws(object, data, ndraws = 100)
 }
 \arguments{
-\item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
+\item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
 \item{data}{The \code{epidist_chronodist_model} the model was fitted to, with

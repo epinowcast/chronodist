@@ -4,10 +4,10 @@
 \alias{chronodist_linelist}
 \title{Imputed line lists}
 \usage{
-chronodist_linelist(fit, data, m = 10, summary = c("none", "median"), ...)
+chronodist_linelist(object, data, m = 10, summary = c("none", "median"), ...)
 }
 \arguments{
-\item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
+\item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
 \item{data}{The \code{epidist_chronodist_model} the model was fitted to, with
