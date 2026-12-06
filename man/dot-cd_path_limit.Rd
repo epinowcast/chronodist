@@ -15,9 +15,6 @@
 An integer vector with one value per pathway.
 }
 \description{
-With the maximum delays it is the furthest an event can fall after the
-root. With the maximum delays less one it is the latest an event can
-fall, in days after the root. A pathway of one event counts as one
-delay of the longest, as its depth counts as one.
+Longest sum of per-delay values along a path of each pathway
 }
 \keyword{internal}

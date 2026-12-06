@@ -37,8 +37,8 @@
 #'   `NULL` uses the root event.
 #' @param max_delay Maximum length of each delay in days, one number or one
 #'   per delay named by delay, as in [as_epidist_chronodist_model()]. Delays
-#'   are truncated to `0` to `max_delay - 1` days. `Inf` leaves them
-#'   untruncated.
+#'   are truncated to `0` to `max_delay - 1` days. `Inf` leaves a delay
+#'   untruncated, for every delay or for some.
 #' @return A list of data frames `observed`, `true` and `error`, one row per
 #'   individual in the line list, with columns `id`, `pathway` and one per
 #'   event.
@@ -71,11 +71,13 @@ simulate_chronodist <- function(n, delays, mean, sd,
   checkmate::assert_number(perror, lower = 0, upper = 1)
   st <- .cd_delay_structure(delays)
   delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
-  max_delay <- if (all(is.infinite(max_delay))) {
-    rep(Inf, nrow(delays))
-  } else {
-    .cd_check_max_delay(max_delay, delays$name)
+  if (length(max_delay) == 1L && is.null(names(max_delay))) {
+    max_delay <- stats::setNames(rep(max_delay, nrow(delays)), delays$name)
   }
+  inf <- names(max_delay)[is.infinite(max_delay)]
+  max_delay[inf] <- 1
+  max_delay <- as.numeric(.cd_check_max_delay(max_delay, delays$name))
+  max_delay[delays$name %in% inf] <- Inf
   pmiss <- .cd_per_event(pmiss, st$events, "pmiss")
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))

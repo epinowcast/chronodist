@@ -445,15 +445,20 @@ as_epidist_chronodist_model <- function(data, delays,
       i = "Give {.arg max_delay}."
     ))
   }
+  filled <- names[is.na(longest)]
   longest[is.na(longest)] <- max(longest, na.rm = TRUE)
   max_delay <- stats::setNames(
     as.integer(ceiling(obs_time_threshold * longest) + 1), names
   )
   each <- paste0(names, " = ", max_delay, collapse = ", ")
-  cli::cli_inform(
-    "Using {.arg max_delay} of {each} days, set from the recorded delays.
-    Give {.arg max_delay} to change them, and lower them to fit faster."
-  )
+  msg <- "Using {.arg max_delay} of {each} days, set from the recorded
+    delays. Give {.arg max_delay} to change them, and lower them to fit
+    faster."
+  if (length(filled) > 0) {
+    msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
+      {?it takes/they take} the largest of the others.")
+  }
+  cli::cli_inform(msg)
   return(max_delay)
 }
 

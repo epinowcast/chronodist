@@ -114,6 +114,10 @@ test_that("a delay with no recorded pair takes the longest default", {
   )
   d <- suppressMessages(as_epidist_chronodist_model(ll, delays))
   expect_identical(attr(d, "max_delay"), c(onsetreport = 5L, onsetdeath = 5L))
+  expect_message(
+    as_epidist_chronodist_model(ll, delays),
+    "No pair of dates is recorded for .*onsetdeath"
+  )
 })
 
 test_that("date_min uses the longest sum of limits along a path", {
@@ -136,7 +140,7 @@ test_that("simulate_chronodist() takes Inf for some delays only", {
   set.seed(3)
   sim <- simulate_chronodist(
     2000, delays,
-    mean = c(20, 20), sd = c(10, 10),
+    mean = c(3, 20), sd = c(2, 10),
     start = as.Date("2025-01-01"), end = as.Date("2025-01-02"),
     pmiss = 0, perror = 0,
     max_delay = c(onsetreport = 5, onsethosp = Inf)

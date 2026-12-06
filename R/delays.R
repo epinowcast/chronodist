@@ -514,11 +514,6 @@ as_chronodist_delays <- function(delay_map) {
 
 #' Longest sum of per-delay values along a path of each pathway
 #'
-#' With the maximum delays it is the furthest an event can fall after the
-#' root. With the maximum delays less one it is the latest an event can
-#' fall, in days after the root. A pathway of one event counts as one
-#' delay of the longest, as its depth counts as one.
-#'
 #' @param st The tree structure from [.cd_delay_structure()].
 #' @param x One value for every delay, or one per delay.
 #' @return An integer vector with one value per pathway.
@@ -527,6 +522,8 @@ as_chronodist_delays <- function(delay_map) {
   x <- .cd_limits(x, st)
   return(vapply(seq_len(nrow(st$order)), function(g) {
     ord <- st$order[g, st$order[g, ] > 0]
+    # A root-only pathway keeps the span of one delay, as `depth` counts it
+    # as one, so its grid and window match those before per-delay limits.
     if (length(ord) == 1L) {
       return(max(x))
     }
