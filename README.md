@@ -31,9 +31,11 @@ Knock and Nash (2026) <https://github.com/epic-ic/chronofix>, which
 corrects line list dates by sampling the true dates, following the
 latent variable approach of Ward et al. (2022)
 [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153).
-Here the true dates and error indicators are marginalised out, so the
-model is fitted with ‘epidist’ and ‘brms’ and every delay, the error
-probability and the missingness probability can take a ‘brms’ formula.
+Here the true dates and error indicators are marginalised out, which is
+faster than sampling them in most settings. Separately, the model is a
+custom family for ‘epidist’, so it is fitted with ‘brms’ and every delay,
+the error probability and the missingness probability can take a ‘brms’
+formula.
 The date of the first event in each row is given a smooth latent
 incidence curve, rather than the flat prior of ‘chronofix’, which
 reduces bias in the imputed dates and the delays when cases are growing
