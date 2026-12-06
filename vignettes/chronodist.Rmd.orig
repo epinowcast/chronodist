@@ -420,7 +420,7 @@ p_missing_check <- ggplot(check_missing, aes(x = share, y = event)) +
 
 </details>
 
-```{r delays-check, fig.cap = "Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails.", fig.width = 8, fig.height = 3}
+```{r delays-check, fig.cap = "Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails, which are cut off beyond 30 days.", fig.width = 8, fig.height = 3}
 p_delays_check
 ```
 
