@@ -72,7 +72,8 @@ test_that("a threaded fit matches the unthreaded log density", {
   obs <- rbind(obs, obs[1:10, ])
   data <- suppressMessages(as_epidist_chronodist_model(
     obs, delays,
-    obs_time = "obs", max_delay = 15, primary = "uniform"
+    obs_time = "obs", max_delay = 15, primary = "uniform",
+    pmiss_by_event = FALSE
   ))
   sdata <- expect_same_density(
     data, brms::bf(mu ~ grp, perror ~ grp, pmiss ~ grp)

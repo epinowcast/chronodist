@@ -32,7 +32,7 @@ pp_data <- function() {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_time = as.Date("2025-01-10"),
-    primary = "uniform"
+    pmiss_by_event = FALSE, primary = "uniform"
   ))
 }
 

@@ -147,7 +147,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   if (!all(nzchar(key)) || anyDuplicated(key)) {
     cli::cli_abort(c(
       "Event names must give unique missingness parameter names.",
-      i = "They use only the lower case letters of each event name."
+      i = paste(
+        "They use only the lower case letters of each event name.",
+        "Rename the events, or set {.code pmiss_by_event = FALSE}."
+      )
     ))
   }
   return(paste0("pmiss", key))

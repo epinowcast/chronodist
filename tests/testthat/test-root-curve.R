@@ -69,7 +69,8 @@ curve_data <- function(...) {
   toy <- toy_structure()
   return(suppressMessages(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5, ...
+    obs_time = as.Date("2025-01-10"), max_delay = 5,
+    pmiss_by_event = FALSE, ...
   )))
 }
 

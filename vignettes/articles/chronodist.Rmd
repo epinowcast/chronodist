@@ -201,9 +201,13 @@ ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 `plot_chronodist_probs()` shows their 50% and 90% credible intervals with `ggdist`.
 Figure \@ref(fig:prob-plot) compares them with the values used to simulate the data.
 
-```{r prob-plot, fig.cap = "Posterior median and 50% and 90% credible intervals of the probability that a recorded date is wrong and that a date is missing. The hollow points show the values used to simulate the data.", fig.width = 6, fig.height = 2.5}
+```{r prob-plot, fig.cap = "Posterior median and 50% and 90% credible intervals of the probability that a recorded date is wrong and that a date is missing. The hollow points show the values used to simulate the data.", fig.width = 6, fig.height = 3}
 probs <- chronodist_prob_draws(fit)
-plot_chronodist_probs(probs, true_values = c(perror = 0.05, pmiss = 0.2))
+truth_probs <- c(
+  perror = 0.05,
+  pmissonset = 0.2, pmissreport = 0.2, pmisshosp = 0.2, pmissdeath = 0.2
+)
+plot_chronodist_probs(probs, true_values = truth_probs)
 ```
 
 Where the model recovers a probability, its hollow point lies within the interval.
