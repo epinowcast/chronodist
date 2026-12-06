@@ -106,7 +106,6 @@ delays <- chronodist_delays(
 We fit two models.
 In the first the delays are static.
 In the second the log mean of onset to hospitalisation has a smooth over month.
-A smooth over week fits too, but each week adds a stratum of delay distributions, so it is much slower.
 
 ```{r formulas}
 delay_formula <- function(muhosp) {
