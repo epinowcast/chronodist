@@ -400,10 +400,10 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   }
   x <- sort(unique(p$data$delay))
   delay_dist <- epidist::epidist_family_dist(family)
-  args <- delay_dist$args(as.list(truth[dpars]))
+  true_args <- delay_dist$args(as.list(truth[dpars]))
   return(data.frame(
     .facet = facet, delay = x,
-    density = do.call(delay_dist$d, c(list(x), args))
+    density = do.call(delay_dist$d, c(list(x), true_args))
   ))
 }
 
