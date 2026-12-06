@@ -343,8 +343,12 @@ covered <- function(f) {
 describe <- function(f) {
   w <- worst(f)
   return(sprintf(
-    "the %s fit's largest bias is %.1f days (%s, %s, %s cut)",
-    f, w$bias, tolower(w$delay), tolower(w$model), format(w$cut, "%B")
+    paste(
+      "the %s fit's largest bias is %.1f days (95%% interval %.1f to %.1f;",
+      "%s, %s, %s cut)"
+    ),
+    f, w$bias, w$.lower, w$.upper, tolower(w$delay), tolower(w$model),
+    format(w$cut, "%B")
   ))
 }
 findings <- paste0(
