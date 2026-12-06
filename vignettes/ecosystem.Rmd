@@ -75,6 +75,7 @@ When the line list is defined by a later event, each row is divided by the proba
 With one delay and its secondary event as `entry`, this gives the `epidist` correction.
 
 `chronofix` is the latent model's counterpart.
+It extends the latent variable models of @ward2022transmission and @park2024estimating from a single delay to a set of delays linked through shared events.
 It samples the true times, and it also samples the error indicators.
 
 ::: {.alert .alert-primary}
