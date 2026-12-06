@@ -24,6 +24,11 @@ knitr::opts_chunk$set(
 
 # Introduction
 
+A line list extracted during an outbreak holds only the events that have happened by the extraction date.
+Recent cases have had less time for long delays, so their later events are more often absent.
+This is right truncation.
+`chronodist` adjusts for it with `obs_time`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
+
 ## What are we going to do in this article
 
 1. Simulate an outbreak that grows by 5% a day, peaks on day 60 and then declines.
@@ -57,10 +62,13 @@ library(tidybayes)
 
 # A simulated outbreak {#simulated}
 
+This section sets out the delays, simulates the outbreak and shows its epidemic curve.
+
 People in the community pathway have an onset and a report.
 People in the hospital pathway also have a hospital admission and a death.
 Onset to report has a mean of 4 days, onset to hospitalisation 5 days and hospitalisation to death 10 days.
 Each date is missing with probability 0.2 and wrong with probability 0.05.
+Every delay is truncated at 40 days, which holds more than 99.9% of the longest delay, and the fits use the same `max_delay`.
 
 ```{r sim-delays}
 sim_delays <- chronodist_delays(
@@ -146,6 +154,7 @@ The line lists hold `r nrow(sims[["40"]])`, `r nrow(sims[["70"]])` and `r nrow(s
 
 # Fits
 
+This section defines the two fits and runs both on each line list.
 For each extraction date we fit twice:
 
 - **Adjusted**: `obs_time` set to the extraction date.
@@ -193,6 +202,7 @@ sim_fits <- expand_grid(day = sim_days, fit = c("adjusted", "unadjusted")) |>
 
 # Estimates against the truth
 
+This section compares the mean delays of each fit with the truth, first for every delay and then for hospitalisation to death.
 `chronodist_delay_draws()` gives draws of the mean of each delay.
 
 <details><summary>Click to expand for code to plot the estimates against the truth</summary>
@@ -250,7 +260,7 @@ n_below <- function(d, f) {
     left_join(select(truth, delay, true = mean), by = "delay") |>
     summarise(n = sum(.upper < true)) |>
     pull(n)
-  return(out)
+  return(c("none", "one", "two", "all three")[out + 1])
 }
 # The largest gap between the adjusted and unadjusted medians on a day.
 gap_text <- function(d) {
@@ -271,18 +281,18 @@ sim_position <- function(d, f, dl = "hosp to death") {
   )
   return(out)
 }
-position_sentence <- function(d) {
-  return(paste(
-    "the 95% interval of the unadjusted fit", sim_position(d, "unadjusted"),
-    "and that of the adjusted fit", sim_position(d, "adjusted")
-  ))
+# The days on which a fit's hospitalisation to death interval is below the
+# true mean.
+days_below <- function(f) {
+  days <- keep(sim_days, \(d) sim_position(d, f) == "lies below the true mean")
+  if (length(days) == 0) {
+    return("no day")
+  }
+  if (length(days) == 1) {
+    return(paste("day", days))
+  }
+  return(paste("days", toString(head(days, -1)), "and", tail(days, 1)))
 }
-# The day and delay where the two fits' medians differ most.
-gap <- sim_summ |>
-  select(day, delay, fit, mean) |>
-  pivot_wider(names_from = fit, values_from = mean) |>
-  mutate(gap = adjusted - unadjusted) |>
-  slice_max(abs(gap), n = 1)
 width_ratio <- sim_summ |>
   filter(day == 40, delay == "hosp to death") |>
   mutate(width = .upper - .lower) |>
@@ -291,16 +301,18 @@ width_ratio <- sim_summ |>
   with(sprintf("%.1f", adjusted / unadjusted))
 ```
 
-The 95% interval of the unadjusted mean lies below the truth for `r n_below(40, "unadjusted")`, `r n_below(70, "unadjusted")` and `r n_below(100, "unadjusted")` of the three delays on days 40, 70 and 100, and that of the adjusted mean for `r n_below(40, "adjusted")`, `r n_below(70, "adjusted")` and `r n_below(100, "adjusted")` (Figure \@ref(fig:estimates)).
-The largest gap between the two fits' medians is `r gap_text(40)`, `r gap_text(70)` and `r gap_text(100)` days on days 40, 70 and 100.
+On day 40 the 95% interval of the unadjusted fit lies below the true mean for `r n_below(40, "unadjusted")` of the three delays, and that of the adjusted fit for `r n_below(40, "adjusted")` (Figure \@ref(fig:estimates)).
+On day 70 the unadjusted fit is below the truth for `r n_below(70, "unadjusted")` of them and the adjusted fit for `r n_below(70, "adjusted")`.
+On day 100 the unadjusted fit is below it for `r n_below(100, "unadjusted")`, and the medians of the two fits differ by at most `r gap_text(100)` days.
 Hospitalisation to death is the last delay in the tree, so its events are the most likely to fall after the extraction date.
 Its true mean is `r truth$mean[3]` days.
 On day 40, while cases grow, the unadjusted fit puts it at `r sim_text(40, "unadjusted")` days and the adjusted fit at `r sim_text(40, "adjusted")`.
-On day 70, just after the peak, they give `r sim_text(70, "unadjusted")` and `r sim_text(70, "adjusted")` days.
-On day 100, as cases decline, they give `r sim_text(100, "unadjusted")` and `r sim_text(100, "adjusted")` days.
+On day 70, just after the peak, the unadjusted fit gives `r sim_text(70, "unadjusted")` days and the adjusted fit `r sim_text(70, "adjusted")`.
+On day 100, as cases decline, the unadjusted fit gives `r sim_text(100, "unadjusted")` days and the adjusted fit `r sim_text(100, "adjusted")`.
 
 # Real data
 
+This section gives the settings for a real line list.
 The [Ebola article](ebola.html) fits a real line list.
 For real data, set `obs_time` to the date the line list was extracted, or name a column of extraction dates, and use `obs_time = Inf` only once every event has happened.
 The adjustment splits each unrecorded date into missing and not yet happened.
@@ -309,9 +321,7 @@ Otherwise the adjusted fit can read missing dates as events still to come.
 
 # Findings
 
-- For hospitalisation to death, on day 40 `r position_sentence(40)`.
-  On day 70 `r position_sentence(70)`, and on day 100 `r position_sentence(100)`.
-- The two fits differ most for `r gap$delay` on day `r gap$day`, where the adjusted mean is `r sprintf("%.1f", abs(gap$gap))` days `r if (gap$gap > 0) "longer" else "shorter"`.
+- For hospitalisation to death, the 95% interval of the unadjusted fit lies below the truth on `r days_below("unadjusted")`, and that of the adjusted fit on `r days_below("adjusted")`.
 - On day 40 the adjusted interval for hospitalisation to death is `r width_ratio` times as wide as the unadjusted one.
   The adjusted fit splits each unrecorded date into missing and not yet happened, and many dates are unrecorded early on.
 
