@@ -22,6 +22,8 @@ knitr::opts_chunk$set(
 )
 ```
 
+<!-- Run the analysis before the overview, so its findings can cite the results inline. The code is shown later where it belongs. -->
+
 ```{r run-setup, ref.label = c("packages", "data", "model"), include = FALSE}
 ```
 
