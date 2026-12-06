@@ -30,7 +30,8 @@ knitr::opts_chunk$set(
 
 `chronodist` follows `chronofix` [@chronofix], by Ed Knock and Rebecca Nash.
 `chronofix` treats the true dates and error indicators of a line list as latent variables and samples them with the delay parameters.
-This extends the latent variable approach of @ward2022transmission to wrong and missing dates.
+It extends the latent variable models of @ward2022transmission and @park2024estimating from a single delay to a set of delays linked through shared events.
+It also allows for wrong and missing dates.
 We set out what `chronodist` keeps from `chronofix` and where it differs.
 Each difference is a design choice with a cost, and we say where `chronofix` does better.
 
@@ -54,9 +55,10 @@ knitr::include_graphics(file.path("figures", "chronofix-chronodist.svg"))
 
 # How chronofix works {#chronofix}
 
-`chronofix` fits the model by data augmentation (Figure \@ref(fig:side-by-side)A).
-Each recorded date gets a latent true time and a latent indicator of whether it is wrong.
-Each missing date gets a latent true time.
+As in the latent variable models of @ward2022transmission and @park2024estimating, `chronofix` fits the model by data augmentation (Figure \@ref(fig:side-by-side)A).
+Those models sample the true primary and secondary times of one delay as parameters.
+`chronofix` does the same for every event in a chain of delays, and adds an indicator of whether each recorded date is wrong.
+So each recorded date gets a latent true time and a latent error indicator, and each missing date gets a latent true time.
 A Metropolis-Hastings sampler updates these latent values and the delay parameters in turn.
 
 Given the latent true times, each delay's likelihood is the density of the gap between parent and child.
