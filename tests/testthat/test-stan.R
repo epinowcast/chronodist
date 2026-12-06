@@ -1136,7 +1136,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
     st$depth * (D - 1L), rows(kids$kids), rows(kids$below), rows(pp$index),
     rows(st$pdelay),
-    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, D
+    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, D, numeric(0), 0L
   ))
 }
 

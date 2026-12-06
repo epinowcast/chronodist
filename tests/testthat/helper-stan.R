@@ -57,7 +57,8 @@ stan_index <- function(ix) {
   return(list(
     cfcol = rows(ix$cfcol), root = rows(ix$root),
     basis = slabs(ix$basis), term_offset = slabs(ix$offset),
-    far = as.array(ix$far), late = as.array(ix$late)
+    far = as.array(ix$far), late = as.array(ix$late),
+    mpat = rows(ix$mpat)
   ))
 }
 
