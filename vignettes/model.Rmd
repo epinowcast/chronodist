@@ -225,6 +225,10 @@ $$
 q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)}.
 $$
 
+The prior matters because a missing root date is imputed back from a later recorded date.
+Looking back from a later event gives the backward delay, which differs from the forward delay of the model when incidence changes: it is shorter while cases grow and longer while they fall [@britton2019estimation; @park2021forward; @park2024estimating].
+A flat prior treats the two as the same, which biases the imputed root dates and the delays.
+
 Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
 The default curve can (Figure \@ref(fig:root-curve)A).
 It is shared by everyone,
