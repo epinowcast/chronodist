@@ -1,5 +1,5 @@
 Package: chronodist
-Title: Line List Date Correction and Delay Estimation with 'epidist'
+Title: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists
 Version: 0.1.0
 Authors@R:
     person("Sam", "Abbott", , "contact@samabbott.co.uk",

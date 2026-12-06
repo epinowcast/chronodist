@@ -4,7 +4,7 @@
 \name{chronodist-package}
 \alias{chronodist}
 \alias{chronodist-package}
-\title{chronodist: Line List Date Correction and Delay Estimation with 'epidist'}
+\title{chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists}
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
