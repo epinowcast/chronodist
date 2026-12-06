@@ -464,14 +464,16 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
 }
 
 /**
-  * Likelihood of the late roots of a row far from its observation time
+  * Likelihood of the roots after a row's latest recorded date
   *
-  * A row is far when its latest recorded date is at least
-  * `depth * (D - 1)` days before its observation time `T`. A root on one of
-  * those last `depth * (D - 1)` days falls after every recorded date, so
-  * every recorded date is wrong. The likelihood of those roots depends only
-  * on which events are recorded, so it is the same for every row of a
-  * stratum with that pathway and pattern.
+  * A root after every recorded date makes every recorded date wrong, so the
+  * likelihood of such roots depends only on which events are recorded. It
+  * is the same for every row of a stratum with that pathway and pattern.
+  * A row far from its observation time `T`, with its latest recorded date
+  * at least `depth * (D - 1)` days before it, takes the roots on those
+  * last days from here. A row near `T` takes the roots after its latest
+  * recorded date. Entry `u` is the likelihood of the roots on the last `u`
+  * days before `T`, so a row reads the entry for its number of days.
   * The root window must end at `T`, as as_epidist_chronodist_model()
   * builds it.
   *
@@ -489,20 +491,21 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
   *   for flat, 1 for growth and 2 for the root curve `lq`.
   * @param lq Log root curve over the root window, used when growth is 2.
   * @param D Maximum delay.
-  * @return The prior-weighted likelihood of roots after
-  *   `T - depth * (D - 1)`.
+  * @return The prior-weighted likelihood of the roots on the last 1 to
+  *   `depth * (D - 1)` days before `T`.
   * @ingroup chronodist
   */
-real chronodist_far_tail(array[] vector pmf, array[] int parent,
-                         array[] int pdelay, array[] int order,
-                         array[] int active, array[,] int cfcol, int ri,
-                         matrix cf, int entry, int depth, int win,
-                         real pgrowth, int growth, vector lq, int D) {
+vector chronodist_late_tail(array[] vector pmf, array[] int parent,
+                            array[] int pdelay, array[] int order,
+                            array[] int active, array[,] int cfcol, int ri,
+                            matrix cf, int entry, int depth, int win,
+                            real pgrowth, int growth, vector lq, int D) {
   int E = size(parent);
-  int L = depth * (D - 1) + 1;
-  int n = min(L - 1, win);
+  int reach = depth * (D - 1);
+  int n = min(reach, win);
+  vector[reach] out = rep_vector(0, reach);
   if (n < 1) {
-    return 0;
+    return out;
   }
   vector[E] b = rep_vector(1, E);
   vector[E] late = rep_vector(0, E);
@@ -513,11 +516,16 @@ real chronodist_far_tail(array[] vector pmf, array[] int parent,
       late[e] = cfcol[ri, e] <= E && e != entry;
     }
   }
-  vector[L] hr = chronodist_far_root(
-    pmf, parent, pdelay, order, b, late, L, D
+  vector[n] hr = chronodist_far_root(
+    pmf, parent, pdelay, order, b, late, n, D
   );
   vector[win] lw = chronodist_root_lw(win, pgrowth, growth, lq);
-  return dot_product(exp(lw[1:n]), hr[1:n]);
+  out[1:n] = cumulative_sum(exp(lw[1:n]) .* hr);
+  // The root cannot fall before the window.
+  if (n < reach) {
+    out[(n + 1):reach] = rep_vector(out[n], reach - n);
+  }
+  return out;
 }
 
 /**
@@ -1148,33 +1156,72 @@ int chronodist_seg_kind(int i0, int n, int len) {
 }
 
 /**
-  * Product of the closed-form messages to the root on a run of days
+  * Message from a child of the root without its recorded-date terms
   *
-  * chronodist_root_msg() on each of `n` days from `a`, as vectors. Unlike
-  * it, a message is not floored at 0, so the caller floors the sum. A CDF
-  * that is 0 or 1 on every day of the run, as every CDF is outside real
-  * time, and a pmf that is 0 on every day, are folded into constants, so
-  * the run costs a vector only for the terms that vary on it.
+  * The terms of a child's message to the root that do not pin a recorded
+  * date (see chronodist_kid_coef()), by the number of days `u` the root
+  * falls before the observation time. They depend only on which events are
+  * recorded, so they are the same for every row of a stratum with that
+  * pathway and pattern.
   *
-  * @param a First root date.
-  * @param n Number of days.
-  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
-  *   As in chronodist_root_msg().
+  * @param e The child of the root.
+  * @param x The leaf below it, 0 if it is a leaf.
+  * @param g,pair,pdelay,cfcol,ri,cf,cdf,cconv,D As in chronodist_root_msg().
+  * @return Entry `u + 1` for `u` from 0 to `2 D - 3`. From `D - 1` days for
+  *   a leaf, and from `2 D - 2` days otherwise, the terms are constant: `B`
+  *   of the child, times `B` of its leaf if it has one.
+  * @ingroup chronodist
+  */
+vector chronodist_kid_free(int e, int x, int g, array[,] int pair,
+                           array[,] int pdelay, array[,] int cfcol, int ri,
+                           matrix cf, array[] vector cdf,
+                           array[] vector cconv, int D) {
+  int L = 2 * D - 1;
+  int k = pdelay[g, e];
+  real b_e = cf[2, cfcol[ri, e]];
+  real c_e = cf[3, cfcol[ri, e]];
+  if (x == 0) {
+    vector[L - 1] out = rep_vector(b_e, L - 1);
+    if (D > 1) {
+      out[1:(D - 1)] = c_e + (b_e - c_e) * cdf[k][1:(D - 1)];
+    }
+    return out;
+  }
+  int p = pair[g, e];
+  real b_x = cf[2, cfcol[ri, x]];
+  real c_x = cf[3, cfcol[ri, x]];
+  vector[L - 1] f_e = rep_vector(1, L - 1);
+  if (D > 1) {
+    f_e[1:(D - 1)] = cdf[k][1:(D - 1)];
+  }
+  vector[L - 1] f_ex = cconv[p][1:(L - 1)];
+  return c_e * c_x + (b_e - c_e) * c_x * f_e + b_e * (b_x - c_x) * f_ex;
+}
+
+/**
+  * chronodist_root_msg_vec() with the unpinned terms looked up
+  *
+  * @param a,n,g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
+  *   As in chronodist_root_msg_vec().
+  * @param kfree chronodist_kid_free() of each child of the root, or empty
+  *   to compute the terms here.
   * @return The product of the messages on each day.
   * @ingroup chronodist
   */
-vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
-                               array[,] int below, array[,] int pair,
-                               array[,] int pdelay, array[] int dates,
-                               array[,] int cfcol, int ri, matrix cf,
-                               array[] vector pmf, array[] vector cdf,
-                               array[] vector conv, array[] vector cconv,
-                               int D, int tlim) {
+vector chronodist_root_msg_cached(int a, int n, int g, array[,] int kids,
+                                  array[,] int below, array[,] int pair,
+                                  array[,] int pdelay, array[] int dates,
+                                  array[,] int cfcol, int ri, matrix cf,
+                                  array[] vector pmf, array[] vector cdf,
+                                  array[] vector conv, array[] vector cconv,
+                                  int D, int tlim, array[] vector kfree) {
   int E = size(dates);
+  int cached = size(kfree) > 0;
   int L = 2 * D - 1;
   // The product is `scale` times `out`, with `out` used only once a message
   // varies over the run.
   real scale = 1;
+  int has_scale = 0;
   int has_out = 0;
   vector[n] out;
   for (j in 1:E) {
@@ -1189,6 +1236,8 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
                 && chronodist_seg_kind(dates[e] - a, n, D) < 0;
     // The message is `m0` plus `mv` where `has_mv`.
     real m0;
+    // Whether `m0` is added to `mv`, so a zero costs no vector.
+    int add_m0 = 1;
     int has_mv = 0;
     vector[n] mv;
     if (x == 0) {
@@ -1196,6 +1245,11 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
       real c = cf[3, cfcol[ri, e]];
       if (fk >= 0) {
         m0 = c + (b - c) * fk;
+      } else if (cached) {
+        m0 = 0;
+        add_m0 = 0;
+        mv = chronodist_rev_seg(kfree[j], tlim - a, n, c, b, D - 1);
+        has_mv = 1;
       } else {
         m0 = c;
         mv = (b - c) * chronodist_rev_seg(cdf[k], tlim - a, n, 0, 1, D - 1);
@@ -1218,12 +1272,20 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
       real c_x = cf[3, cfcol[ri, x]];
       if (fk >= 0 && fxk >= 0) {
         m0 = b_e * (b_x * fxk + c_x * (fk - fxk)) + c_e * c_x * (1 - fk);
+      } else if (cached) {
+        m0 = 0;
+        add_m0 = 0;
+        mv = chronodist_rev_seg(
+          kfree[j], tlim - a, n, c_e * c_x, b_e * b_x, L - 1
+        );
+        has_mv = 1;
       } else {
         vector[n] f_e = chronodist_rev_seg(cdf[k], tlim - a, n, 0, 1, D - 1);
         vector[n] f_ex = chronodist_rev_seg(
           cconv[p], tlim - a, n, 0, 1, L - 1
         );
         m0 = 0;
+        add_m0 = 0;
         mv = b_e * (b_x * f_ex + c_x * (f_e - f_ex))
              + c_e * c_x * (1 - f_e);
         has_mv = 1;
@@ -1244,17 +1306,89 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
     }
     if (!has_mv) {
       scale *= m0;
+      has_scale = 1;
     } else if (has_out) {
-      out = out .* (mv + m0);
+      if (add_m0) {
+        mv += m0;
+      }
+      out = out .* mv;
     } else {
-      out = mv + m0;
+      out = add_m0 ? mv + m0 : mv;
       has_out = 1;
     }
   }
   if (!has_out) {
     return rep_vector(scale, n);
   }
-  return scale * out;
+  return has_scale ? scale * out : out;
+}
+
+/**
+  * Product of the closed-form messages to the root on a run of days
+  *
+  * chronodist_root_msg() on each of `n` days from `a`, as vectors. Unlike
+  * it, a message is not floored at 0, so the caller floors the sum. A CDF
+  * that is 0 or 1 on every day of the run, as every CDF is outside real
+  * time, and a pmf that is 0 on every day, are folded into constants, so
+  * the run costs a vector only for the terms that vary on it.
+  *
+  * @param a First root date.
+  * @param n Number of days.
+  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
+  *   As in chronodist_root_msg().
+  * @return The product of the messages on each day.
+  * @ingroup chronodist
+  */
+vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
+                               array[,] int below, array[,] int pair,
+                               array[,] int pdelay, array[] int dates,
+                               array[,] int cfcol, int ri, matrix cf,
+                               array[] vector pmf, array[] vector cdf,
+                               array[] vector conv, array[] vector cconv,
+                               int D, int tlim) {
+  array[0] vector[1] none;
+  return chronodist_root_msg_cached(
+    a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
+    cconv, D, tlim, none
+  );
+}
+
+/**
+  * chronodist_late_tail() for a pathway the closed form applies to
+  *
+  * A root after every recorded date pins no date, so its message is the
+  * product of the unpinned terms of each child (chronodist_kid_free()).
+  * This needs no convolution of the delays, unlike chronodist_far_root().
+  *
+  * @param kfree chronodist_kid_free() of each child of the root.
+  * @param b_root `B` coefficient of the root.
+  * @param depth Depth of the pathway's tree.
+  * @param win Number of days the root can fall on, ending at `T`.
+  * @param pgrowth,growth,lq As in chronodist_late_tail().
+  * @param D Maximum delay.
+  * @return As chronodist_late_tail().
+  * @ingroup chronodist
+  */
+vector chronodist_late_tail_closed(array[] vector kfree, real b_root,
+                                   int depth, int win, real pgrowth,
+                                   int growth, vector lq, int D) {
+  int reach = depth * (D - 1);
+  int n = min(reach, win);
+  vector[reach] out = rep_vector(0, reach);
+  if (n < 1) {
+    return out;
+  }
+  vector[n] hr = rep_vector(b_root, n);
+  for (j in 1:size(kfree)) {
+    hr = hr .* kfree[j][1:n];
+  }
+  vector[win] lw = chronodist_root_lw(win, pgrowth, growth, lq);
+  out[1:n] = cumulative_sum(exp(lw[1:n]) .* hr);
+  // The root cannot fall before the window.
+  if (n < reach) {
+    out[(n + 1):reach] = rep_vector(out[n], reach - n);
+  }
+  return out;
 }
 
 /**
@@ -1733,6 +1867,7 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
   * @param lnorm Log normalising constant of the root prior.
   * @param wq,cw The root curve's weights over its window and their running
   *   sums, starting at 0. Used when growth is 2.
+  * @param kfree As in chronodist_root_msg_cached().
   * @param D Maximum delay.
   * @return The prior-weighted sum of the product of the messages.
   * @ingroup chronodist
@@ -1746,7 +1881,7 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
                             int min_obs, int max_obs, int tlim, int reach,
                             int near, int tref, int win, real pgrowth,
                             int growth, real lnorm, vector wq, vector cw,
-                            int D) {
+                            array[] vector kfree, int D) {
   array[2, 2] int iv = chronodist_closed_days(
     lo, tc, min_obs, max_obs, tlim, reach, near
   );
@@ -1777,9 +1912,9 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
     } else {
       w = rep_vector(exp(-lnorm), n);
     }
-    free += dot_product(w, chronodist_root_msg_vec(
+    free += dot_product(w, chronodist_root_msg_cached(
       iv[j, 1], n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-      cdf, conv, cconv, D, tlim
+      cdf, conv, cconv, D, tlim, kfree
     ));
     next = iv[j, 2] + 1;
   }
@@ -1848,6 +1983,7 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   * @param lagid,tailid Index of each combination of basis functions in the
   *   lag and tail tables of `tab`.
   * @param tail Likelihood of the roots after `tcut`, added to the sum.
+  * @param kfree As in chronodist_root_msg_cached().
   * @param D Maximum delay.
   * @return The log-likelihood, before normalising by the probability of
   *   entry. It is floored at 1e-300, so an impossible row gives about
@@ -1865,7 +2001,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
                           array[] int depth, array[,] int kids,
                           array[,] int below, array[,] int pair,
                           array[,] int pdelay, array[,] int lagid,
-                          array[,] int tailid, real tail, int D) {
+                          array[,] int tailid, real tail,
+                          array[] vector kfree, int D) {
   int E = size(dates);
   int K = size(pmf);
   int P = size(conv);
@@ -1920,7 +2057,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
       g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
       cconv, wstart, tc, reach_lo + depth[g] * D, root[ri, 2], tlim,
       depth[g] * (D - 1), near, tref, win, rho, growth, lnorm, wq, cw,
-      D
+      kfree, D
     );
   }
   // Floored as the grid floors its messages.

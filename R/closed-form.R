@@ -366,6 +366,11 @@
 #' @param pairs Output of [.cd_pairs()].
 #' @param far Output of [.cd_row_far()]. Rows far from their observation
 #'   time are indexed as if it were infinite.
+#' @param split Whether rows near their observation time sum their roots
+#'   up to their latest recorded date and look the later roots up. `FALSE`
+#'   sums every root of a near row, which the tests use as the reference.
+#'   The lookup assumes each row's root window ends at its observation
+#'   time, as [as_epidist_chronodist_model()] builds it.
 #' @return A list of integer arrays, each with one row per row of data:
 #'   - `cfcol`, by event: the column of the event's evidence coefficients in
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
@@ -377,10 +382,19 @@
 #'     the basis function (`-1` for no term, `0` for a constant) and offset
 #'     of each term of the child's message to the root. Basis functions are
 #'     numbered as in [.cd_tables()];
-#'   - `far`: as `far`.
+#'   - `far`: as `far`;
+#'   - `late`: the pathway and recorded pattern of each row with a finite
+#'     observation time, and `0` for every other row. A root after a row's
+#'     latest recorded date, or after `depth * (D - 1)` days before its
+#'     observation time if far, makes every record wrong. So the likelihood
+#'     of those roots depends only on the pathway, the pattern and how far
+#'     the observation time is from the cut. The Stan likelihood builds it
+#'     once per stratum, pathway and pattern and looks each row's value up.
+#'     A row without an observation time sums every root, as none is cut.
 #' @keywords internal
 .cd_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .cd_pairs(st),
-                          far = .cd_row_far(dates, g, tobs, st, D)) {
+                          far = .cd_row_far(dates, g, tobs, st, D),
+                          split = TRUE) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -400,7 +414,11 @@
   ix <- list(
     cfcol = unname(cfcol), root = unname(root),
     basis = array(-1L, c(n, 2L, 5L)), offset = array(0L, c(n, 2L, 5L)),
-    far = as.integer(far)
+    far = as.integer(far),
+    late = as.integer(ifelse(
+      !.cd_is_inf(tobs) & (!near | split),
+      .cd_row_pattern(dates, g, st), 0L
+    ))
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -467,7 +485,6 @@
 #'   the number of pathways times `2^E`.
 #' @keywords internal
 .cd_row_far <- function(dates, g, tobs, st, D) {
-  n_e <- ncol(dates)
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .missing_date
   rec <- dates
@@ -475,9 +492,21 @@
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
   far <- .cd_is_inf(tobs) |
     max_obs <= tobs - st$depth[g] * (as.integer(D) - 1L)
+  return(as.integer(ifelse(far, .cd_row_pattern(dates, g, st), 0L)))
+}
+
+#' Pathway and recorded pattern of each row
+#'
+#' @inheritParams .cd_row_index
+#' @return An integer vector indexing each row's pathway and which of its
+#'   events are recorded, from `1` to the number of pathways times `2^E`.
+#' @keywords internal
+.cd_row_pattern <- function(dates, g, st) {
+  n_e <- ncol(dates)
+  obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
+    dates != .missing_date
   pattern <- as.vector(obs %*% 2L^(seq_len(n_e) - 1L))
-  key <- (g - 1L) * 2L^n_e + pattern + 1L
-  return(as.integer(ifelse(far, key, 0L)))
+  return(as.integer((g - 1L) * 2L^n_e + pattern + 1L))
 }
 
 #' Tables the closed-form likelihood sums the root's date with

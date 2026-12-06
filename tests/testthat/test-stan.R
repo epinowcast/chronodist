@@ -63,15 +63,18 @@ slabs <- function(a) {
 stan_index <- function(ix) {
   return(list(
     rows(ix$cfcol), rows(ix$root), slabs(ix$basis), slabs(ix$offset),
-    as.array(ix$far)
+    as.array(ix$far), as.array(ix$late)
   ))
 }
 
 # The closed-form row and pathway indices the lpmf takes, as Stan data.
+# Rows built by hand need not have a root window that ends at their
+# observation time, which looking up the late roots assumes, so they sum
+# every root.
 idx_args <- function(dates, g, tobs, st, D, n_k) {
   kids <- .cd_kids(st)
   return(c(
-    stan_index(.cd_row_index(dates, g, tobs, st, D, n_k)),
+    stan_index(.cd_row_index(dates, g, tobs, st, D, n_k, split = FALSE)),
     list(rows(kids$kids), rows(kids$below))
   ))
 }
@@ -90,7 +93,7 @@ one_stratum <- function(n, n_g, n_k) {
 }
 
 # With `near_only`, every row takes the full path, as if near its
-# observation time.
+# observation time, and sums every root itself.
 data_idx_args <- function(data, near_only = FALSE) {
   kids <- .cd_kids(attr(data, "structure"))
   ix <- .cd_data_index(data)
@@ -100,7 +103,8 @@ data_idx_args <- function(data, near_only = FALSE) {
     ix <- .cd_row_index(
       dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
       nrow(attr(data, "delays")),
-      far = ifelse(.cd_is_inf(data$cd_tobs), ix$far, 0L)
+      far = ifelse(.cd_is_inf(data$cd_tobs), ix$far, 0L),
+      split = FALSE
     )
   }
   return(c(
@@ -186,7 +190,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
     tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   # two rows with weights 1 and 2 give three times one individual
@@ -212,7 +216,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
     tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
@@ -263,7 +267,7 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
     .cd_pairs(st)$closed,
     tab_arg(st, 1L, "lags"), tab_arg(st, 1L, "tails"),
     tab_arg(st, 1L, "lagid"), tab_arg(st, 1L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   expect_equal(lp, up$loglik, tolerance = 1e-6)
@@ -304,7 +308,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       .cd_pairs(toy$st)$closed,
       tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
       tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
-      ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+      ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
       1L, numeric(0)
     )
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(entry))
@@ -352,7 +356,7 @@ test_that("strata keep per-row observation times apart", {
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
     tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   expect_equal(lp, sum(ll_r), tolerance = 1e-6)
@@ -686,7 +690,7 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
     .cd_pairs(st)$closed,
     tab_arg(st, 4L, "lags"), tab_arg(st, 4L, "tails"),
     tab_arg(st, 4L, "lagid"), tab_arg(st, 4L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   expect_true(is.finite(lp))
@@ -1063,15 +1067,18 @@ test_that("far rows take a fast path with the same lpmf", {
   ll$obs <- c(d(200), d(30), Inf, d(300), d(10))
   p <- strata_pars()
   s <- p$stratum
-  for (primary in c("uniform", "expgrowth")) {
+  first <- d(0)
+  for (primary in c("uniform", "expgrowth", "late start")) {
     cd_data <- as_epidist_chronodist_model(
       ll, ebola_delays(),
       pathway = "pathway", obs_time = "obs", max_delay = 60,
-      primary = primary,
+      primary = if (primary == "late start") "uniform" else primary,
+      date_min = if (primary == "late start") as.Date(first),
       pmiss_by_event = FALSE
     )
     ix <- .cd_data_index(cd_data)
     expect_identical(ix$far > 0L, c(TRUE, FALSE, TRUE, TRUE, FALSE))
+    expect_identical(ix$late > 0L, !.cd_is_inf(cd_data$cd_tobs))
     growth <- primary == "expgrowth"
     fns <- if (growth) ebola_growth_fns() else ebola_fns()
     pgrowth <- if (growth) c(0.05, -0.1, 0.02)[s]
@@ -1215,10 +1222,11 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
   stan_dates[is.na(stan_dates)] <- -100000L
   far <- .cd_row_far(matrix(stan_dates, 1), g, tobs, st, D)
   if (!fast && !inf) far <- 0L
-  ix <- stan_index(.cd_row_index(
+  rix <- .cd_row_index(
     matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
-    far = far
-  ))
+    far = far, split = fast
+  )
+  ix <- stan_index(rix)
   kids <- .cd_kids(st)
   cf <- fns$chronodist_cf_kinds(pars$perror[s], pm, log(nerr), entry)
   lnorm <- if (growth) fns$chronodist_root_lnorm(rho, win) else log(win)
@@ -1228,21 +1236,44 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
   wq <- if (on_curve) exp(pars$lroot[s, ]) else 1
   prior <- if (on_curve) 2L else as.integer(growth)
   # A far row with a finite observation time sums its roots up to
-  # `depth * (D - 1)` days before it without truncation, and adds the rest.
+  # `depth * (D - 1)` days before it without truncation, and a split near
+  # row sums them up to its latest record. Both look the rest up.
   t_ev <- tobs
   tcut <- tobs
-  far_tail <- 0
+  late_tail <- 0
   if (far > 0L) {
     t_ev <- .cd_inf_time
     tcut <- tobs - st$depth[g] * (D - 1L)
-    if (!inf) {
-      far_tail <- fns$chronodist_far_tail(
-        pmf, st$parent[g, ], st$pdelay[g, ], st$order[g, ], st$active[g, ],
-        ix[[1]], 1L, cf, entry, st$depth[g], win, rho, prior,
-        if (on_curve) as.array(pars$lroot[s, ]) else numeric(1), D
-      )
-    }
+  } else if (rix$late > 0L) {
+    tcut <- rix$root[1, 2]
   }
+  # A split near row looks up the terms of each child's message that pin no
+  # recorded date.
+  kfree <- list()
+  if (rix$late > 0L) {
+    ks <- kids$kids[g, kids$kids[g, ] > 0L]
+    kfree <- lapply(ks, function(e) {
+      return(fns$chronodist_kid_free(
+        e, kids$below[g, e], g, rows(pp$index), rows(st$pdelay), ix[[1]], 1L,
+        cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
+      ))
+    })
+  }
+  if (rix$late > 0L && tobs > tcut) {
+    lq <- if (on_curve) as.array(pars$lroot[s, ]) else numeric(1)
+    tails <- fns$chronodist_late_tail(
+      pmf, st$parent[g, ], st$pdelay[g, ], st$order[g, ], st$active[g, ],
+      ix[[1]], 1L, cf, entry, st$depth[g], win, rho, prior, lq, D
+    )
+    # The lpmf builds the same tail from the unpinned terms.
+    r <- st$order[g, 1]
+    closed <- fns$chronodist_late_tail_closed(
+      kfree, cf[2, ix[[1]][[1]][r]], st$depth[g], win, rho, prior, lq, D
+    )
+    expect_equal(closed, tails, tolerance = 1e-12)
+    late_tail <- tails[tobs - tcut]
+  }
+  if (far > 0L) kfree <- list()
   return(fns$chronodist_closed_ll(
     stan_dates, g, t_ev, tcut, tref, win, ix[[1]], ix[[2]], ix[[3]],
     ix[[4]], 1L, cf, pmf,
@@ -1250,7 +1281,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
     prior, lnorm, as.array(wq),
     c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
     rows(kids$kids), rows(kids$below), rows(pp$index), rows(st$pdelay),
-    rows(tb$lagid), rows(tb$tailid), far_tail, D
+    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, D
   ))
 }
 
@@ -1267,12 +1298,13 @@ toy_fns <- function(D = 6L) {
   )))
 }
 
-test_that("the fast path of far rows matches the full path", {
+test_that("the fast path of far and near rows matches the full path", {
   st <- toy_structure()$st
   fns <- toy_fns()
   nerr <- 20L
   withr::local_seed(53)
   n_far <- 0L
+  n_near <- 0L
   for (i in 1:150) {
     D <- sample(3:6, 1)
     prior <- sample(c("uniform", "expgrowth", "curve"), 1)
@@ -1287,7 +1319,10 @@ test_that("the fast path of far rows matches the full path", {
     if (prior == "curve") pars$lroot <- toy_lroot(win)
     entry <- sample(c(0L, seq_along(st$events)), 1)
     sd <- ifelse(is.na(x$dates), -100000L, x$dates)
-    n_far <- n_far + (.cd_row_far(matrix(sd, 1), 1L, tobs, st, D) > 0L)
+    far <- .cd_row_far(matrix(sd, 1), 1L, tobs, st, D) > 0L
+    n_far <- n_far + far
+    # A near row with a record before its observation time has late roots.
+    n_near <- n_near + (!far && max(x$dates, na.rm = TRUE) < tobs)
     args <- list(
       fns, x$dates, 1L, tobs, tref, win, pars, st, D, nerr, entry
     )
@@ -1296,6 +1331,7 @@ test_that("the fast path of far rows matches the full path", {
     expect_equal(fast, full, tolerance = 1e-8, label = paste("case", i))
   }
   expect_gt(n_far, 50L)
+  expect_gt(n_near, 30L)
 })
 
 test_that("the closed-form Stan likelihood matches R on random cases", {
@@ -1373,6 +1409,18 @@ test_that("root messages on a run of days match those day by day", {
       return(do.call(fns$chronodist_root_msg, c(list(s), args)))
     }, numeric(1))
     expect_equal(pmax(vec, 0), by_day, tolerance = 1e-12, label = i)
+    # The terms that pin no recorded date, looked up by days before the
+    # observation time, give the same product.
+    kfree <- lapply(kids$kids[1, kids$kids[1, ] > 0L], function(e) {
+      return(fns$chronodist_kid_free(
+        e, kids$below[1, e], 1L, rows(pp$index), rows(st$pdelay), ix[[1]],
+        1L, cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
+      ))
+    })
+    cached <- do.call(
+      fns$chronodist_root_msg_cached, c(list(a, n), args, list(kfree))
+    )
+    expect_equal(cached, vec, tolerance = 1e-12, label = i)
   }
 })
 

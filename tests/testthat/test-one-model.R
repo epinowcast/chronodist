@@ -156,3 +156,43 @@ test_that("rows far from their observation time are flagged", {
   ))
   expect_false(far[3] == far[1])
 })
+
+test_that("late roots are looked up for far rows and split near rows", {
+  st <- toy_structure()$st
+  D <- 4L
+  reach <- max(st$depth) * (D - 1L)
+  m <- .missing_date
+  dates <- rbind(
+    c(0L, 2L, m, m), c(0L, 2L, m, m), c(0L, 2L, m, m), c(0L, 2L, 1L, m)
+  )
+  dates <- dates[, match(st$events, c("onset", "report", "hosp", "death"))]
+  tobs <- c(2L + reach, 3L, 3L, .cd_inf_time)
+  ix <- .cd_row_index(
+    dates, rep(1L, 4), tobs, st, D, 3L,
+    split = c(FALSE, TRUE, FALSE, TRUE)
+  )
+  key <- .cd_row_pattern(dates, rep(1L, 4), st)
+  expect_identical(ix$far > 0L, c(TRUE, FALSE, FALSE, TRUE))
+  # A far row with a finite observation time and a near row that is split
+  # look up their late roots. A row without truncation has none.
+  expect_identical(ix$late, c(key[1:2], 0L, 0L))
+})
+
+test_that("every row with an observation time looks up its late roots", {
+  toy <- toy_structure()
+  ll <- toy_linelist()
+  late <- function(...) {
+    cd_data <- as_epidist_chronodist_model(
+      ll, toy$delays,
+      max_delay = 6L, ...
+    )
+    ix <- .cd_data_index(cd_data)
+    expect_true(any(ix$far == 0L))
+    expect_length(ix$late, nrow(cd_data))
+    return(ix$late > 0L)
+  }
+  # The split does not depend on the root prior or its window.
+  expect_true(all(late()))
+  expect_true(all(late(primary = "uniform")))
+  expect_true(all(late(primary = "uniform", date_min = as.Date("2025-01-01"))))
+})
