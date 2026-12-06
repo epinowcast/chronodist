@@ -10,12 +10,12 @@ truncation. The draws are in the long format of `tidybayes`.
 ## Usage
 
 ``` r
-chronodist_root_draws(fit, ndraws = NULL)
+chronodist_root_draws(object, ndraws = NULL)
 ```
 
 ## Arguments
 
-- fit:
+- object:
 
   A fit from
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
@@ -23,7 +23,8 @@ chronodist_root_draws(fit, ndraws = NULL)
 
 - ndraws:
 
-  Number of posterior draws. `NULL` uses all of them.
+  Number of posterior draws. `NULL` uses all of them. With a subset,
+  `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 
 ## Value
 
@@ -62,11 +63,11 @@ fit <- epidist::epidist(
 #> Start sampling
 head(chronodist_root_draws(fit, ndraws = 20))
 #>   .chain .iteration .draw       date        prior
-#> 1      1        170   170 2024-12-02 0.0007447428
-#> 2      1        198   198 2024-12-02 0.0006049620
-#> 3      1        220   220 2024-12-02 0.0001391250
-#> 4      1        290   290 2024-12-02 0.0005403400
-#> 5      1        415   415 2024-12-02 0.0003136138
-#> 6      1        491   491 2024-12-02 0.0020388216
+#> 1     NA         NA     1 2024-12-02 5.484052e-04
+#> 2     NA         NA     2 2024-12-02 6.982641e-05
+#> 3     NA         NA     3 2024-12-02 2.789159e-04
+#> 4     NA         NA     4 2024-12-02 2.062583e-04
+#> 5     NA         NA     5 2024-12-02 1.059063e-04
+#> 6     NA         NA     6 2024-12-02 3.352066e-04
 # }
 ```

@@ -1,0 +1,21 @@
+# Name of the primary event distribution within a day
+
+The name in `epidist`'s primary event registry (see
+[`epidist::epidist_primary()`](https://epidist.epinowcast.org/reference/epidist_primary.html)).
+A root curve is uniform within each day.
+
+## Usage
+
+``` r
+.cd_primary_name(data)
+```
+
+## Arguments
+
+- data:
+
+  A `chronodist` model data set.
+
+## Value
+
+`"expgrowth"` or `"uniform"`.

@@ -75,20 +75,21 @@ are in the long format of <code>tidybayes</code>.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_root_draws</span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_root_draws</span><span class="op">(</span><span class="va">object</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
+<dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>A fit from <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> with an
 <code>epidist_chronodist_model</code>.</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
-<dd><p>Number of posterior draws. <code>NULL</code> uses all of them.</p></dd>
+<dd><p>Number of posterior draws. <code>NULL</code> uses all of them. With a
+subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as in <code>tidybayes</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -128,12 +129,12 @@ Each draw's <code>prior</code> sums to one over the root window.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Start sampling</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_root_draws</span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .chain .iteration .draw       date        prior</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1        170   170 2024-12-02 0.0007447428</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      1        198   198 2024-12-02 0.0006049620</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      1        220   220 2024-12-02 0.0001391250</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      1        290   290 2024-12-02 0.0005403400</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      1        415   415 2024-12-02 0.0003136138</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      1        491   491 2024-12-02 0.0020388216</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     NA         NA     1 2024-12-02 5.484052e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     NA         NA     2 2024-12-02 6.982641e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     NA         NA     3 2024-12-02 2.789159e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     NA         NA     4 2024-12-02 2.062583e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     NA         NA     5 2024-12-02 1.059063e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     NA         NA     6 2024-12-02 3.352066e-04</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

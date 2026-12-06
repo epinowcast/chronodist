@@ -85,7 +85,7 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 99 individuals to 98 unique patterns.
+#> Aggregated 98 individuals to 96 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 draws <- chronodist_delay_draws(fit)

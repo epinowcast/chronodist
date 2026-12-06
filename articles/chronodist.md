@@ -90,7 +90,7 @@ sim <- simulate_chronodist(
   300, delays,
   mean = truth$mean, sd = truth$sd,
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-  growth = 0.02, prop_missing = 0.2, prob_error = 0.05,
+  pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
   obs_time = as.Date("2025-03-01"), max_delay = 25
 )
 head(sim$observed)
@@ -208,39 +208,39 @@ summary(fit)
 #> 
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     2.83      0.63     1.74     4.03 1.00      918
+#> sds(lroot_sroot_day_1)     2.80      0.66     1.67     4.20 1.01      816
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      676
+#> sds(lroot_sroot_day_1)      523
 #> 
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.96      0.06     0.85     1.08 1.01     1551
-#> sigma_Intercept             -0.42      0.07    -0.55    -0.28 1.00     1392
-#> muonsethosp_Intercept        1.36      0.06     1.25     1.48 1.00     1304
-#> sigmaonsethosp_Intercept    -0.68      0.10    -0.86    -0.48 1.00     1460
-#> muhospdeath_Intercept        1.94      0.06     1.83     2.05 1.00     1504
-#> sigmahospdeath_Intercept    -0.81      0.09    -0.99    -0.61 1.00     1455
-#> perror_Intercept            -3.39      0.25    -3.94    -2.95 1.01     1831
-#> pmissonset_Intercept        -1.25      0.15    -1.56    -0.95 1.02     1851
-#> pmisshosp_Intercept         -1.20      0.23    -1.65    -0.78 1.00     1659
-#> pmissreport_Intercept       -1.21      0.16    -1.54    -0.91 1.00     1253
-#> pmissdeath_Intercept        -1.45      0.26    -1.99    -0.97 1.00     1904
+#> Intercept                    0.97      0.06     0.85     1.07 1.00     1819
+#> sigma_Intercept             -0.42      0.07    -0.55    -0.27 1.00     1470
+#> muonsethosp_Intercept        1.36      0.06     1.24     1.47 1.00     1335
+#> sigmaonsethosp_Intercept    -0.68      0.10    -0.87    -0.48 1.00     1790
+#> muhospdeath_Intercept        1.94      0.05     1.83     2.04 1.00     1617
+#> sigmahospdeath_Intercept    -0.81      0.09    -0.99    -0.64 1.01     1445
+#> perror_Intercept            -3.38      0.25    -3.88    -2.92 1.00     1698
+#> pmissonset_Intercept        -1.24      0.15    -1.55    -0.95 1.01     2277
+#> pmisshosp_Intercept         -1.19      0.23    -1.67    -0.76 1.00     1528
+#> pmissreport_Intercept       -1.20      0.16    -1.50    -0.90 1.00     1389
+#> pmissdeath_Intercept        -1.45      0.26    -2.00    -0.97 1.00     1742
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1           22.10      5.90    12.19    34.37 1.00      917
+#> lroot_sroot_day_1           21.39      5.66    11.54    33.79 1.00      670
 #>                          Tail_ESS
-#> Intercept                     680
-#> sigma_Intercept               703
-#> muonsethosp_Intercept         828
-#> sigmaonsethosp_Intercept      748
-#> muhospdeath_Intercept         850
-#> sigmahospdeath_Intercept      722
-#> perror_Intercept              581
-#> pmissonset_Intercept          731
-#> pmisshosp_Intercept           747
-#> pmissreport_Intercept         738
-#> pmissdeath_Intercept          783
+#> Intercept                     819
+#> sigma_Intercept               491
+#> muonsethosp_Intercept         695
+#> sigmaonsethosp_Intercept      639
+#> muhospdeath_Intercept         719
+#> sigmahospdeath_Intercept      582
+#> perror_Intercept              680
+#> pmissonset_Intercept          557
+#> pmisshosp_Intercept           807
+#> pmissreport_Intercept         561
+#> pmissdeath_Intercept          723
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             574
+#> lroot_sroot_day_1             555
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -305,9 +305,9 @@ ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr> 
-#> 1 hosp to dea…  7.66       6.88       8.77  3.56     2.76     4.94   0.95 median
-#> 2 onset to ho…  4.44       3.97       5.09  2.42     1.87     3.31   0.95 median
-#> 3 onset to re…  3.25       2.90       3.73  2.40     1.90     3.14   0.95 median
+#> 1 hosp to dea…  7.65       6.90       8.62  3.55     2.81     4.71   0.95 median
+#> 2 onset to ho…  4.44       3.96       5.02  2.39     1.85     3.27   0.95 median
+#> 3 onset to re…  3.27       2.92       3.72  2.39     1.91     3.13   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -360,18 +360,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.93 2025-02-18 2025-02-16
+#> 2    1  1 hospital   hosp       <NA>      NA       0.98 2025-02-19 2025-02-15
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.41 2025-02-24 2025-02-21
+#> 4    1  1 hospital  death       <NA>      NA       0.46 2025-02-24 2025-02-21
 #> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2025-01-01
-#> 6    2  2 hospital   hosp 2025-01-08    0.08       1.00 2025-01-08 2025-01-08
+#> 6    2  2 hospital   hosp 2025-01-08    0.16       1.00 2025-01-08 2025-01-08
 #>        upper           status
 #> 1 2025-02-14          Correct
-#> 2 2025-02-25  Imputed missing
+#> 2 2025-02-26  Imputed missing
 #> 3 2025-02-18          Correct
-#> 4 2025-03-01 Not yet happened
-#> 5 2025-02-24  Imputed missing
-#> 6 2025-02-28   Possible error
+#> 4 2025-02-28 Not yet happened
+#> 5 2025-02-25  Imputed missing
+#> 6 2025-03-01   Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not

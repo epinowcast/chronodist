@@ -9,9 +9,9 @@
 them as chronofix does. Each daily delay is drawn with
 primarycensored::rpcens() as the likelihood assumes: the earlier event
 is uniform within its day, or follows primarycensored::rexpgrowth() at
-rate growth, and the delay is truncated at max_delay. Each date that
-has happened by obs_time is missing with probability prop_missing and
-otherwise wrong with probability prob_error, in which case it is
+rate pgrowth, and the delay is truncated at max_delay. Each date that
+has happened by obs_time is missing with probability pmiss and
+otherwise wrong with probability perror, in which case it is
 replaced by a uniformly drawn date between date_min and obs_time.
 As in the model, the drawn date may be the true date.
 Events after obs_time have not happened yet and are not recorded.
@@ -21,9 +21,9 @@ whose entry event is on or before obs_time are in the line list."><meta property
 them as chronofix does. Each daily delay is drawn with
 primarycensored::rpcens() as the likelihood assumes: the earlier event
 is uniform within its day, or follows primarycensored::rexpgrowth() at
-rate growth, and the delay is truncated at max_delay. Each date that
-has happened by obs_time is missing with probability prop_missing and
-otherwise wrong with probability prob_error, in which case it is
+rate pgrowth, and the delay is truncated at max_delay. Each date that
+has happened by obs_time is missing with probability pmiss and
+otherwise wrong with probability perror, in which case it is
 replaced by a uniformly drawn date between date_min and obs_time.
 As in the model, the drawn date may be the true date.
 Events after obs_time have not happened yet and are not recorded.
@@ -86,9 +86,9 @@ whose entry event is on or before obs_time are in the line list."><meta property
 them as <code>chronofix</code> does. Each daily delay is drawn with
 <code><a href="https://primarycensored.epinowcast.org/reference/rprimarycensored.html" class="external-link">primarycensored::rpcens()</a></code> as the likelihood assumes: the earlier event
 is uniform within its day, or follows <code><a href="https://primarycensored.epinowcast.org/reference/expgrowth.html" class="external-link">primarycensored::rexpgrowth()</a></code> at
-rate <code>growth</code>, and the delay is truncated at <code>max_delay</code>. Each date that
-has happened by <code>obs_time</code> is missing with probability <code>prop_missing</code> and
-otherwise wrong with probability <code>prob_error</code>, in which case it is
+rate <code>pgrowth</code>, and the delay is truncated at <code>max_delay</code>. Each date that
+has happened by <code>obs_time</code> is missing with probability <code>pmiss</code> and
+otherwise wrong with probability <code>perror</code>, in which case it is
 replaced by a uniformly drawn date between <code>date_min</code> and <code>obs_time</code>.
 As in the model, the drawn date may be the true date.
 Events after <code>obs_time</code> have not happened yet and are not recorded.
@@ -107,10 +107,10 @@ whose entry event is on or before <code>obs_time</code> are in the line list.</p
 <span>  family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">start</span>,</span>
 <span>  <span class="va">end</span>,</span>
-<span>  growth <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  pgrowth <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  pathway_probs <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  prop_missing <span class="op">=</span> <span class="fl">0.2</span>,</span>
-<span>  prob_error <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  pmiss <span class="op">=</span> <span class="fl">0.2</span>,</span>
+<span>  perror <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  obs_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_min <span class="op">=</span> <span class="va">start</span>,</span>
 <span>  entry <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -143,7 +143,7 @@ the output of <code><a href="chronodist_family.html">chronodist_family()</a></co
 <dd><p>First and last possible dates of the root event.</p></dd>
 
 
-<dt id="arg-growth">growth<a class="anchor" aria-label="anchor" href="#arg-growth"></a></dt>
+<dt id="arg-pgrowth">pgrowth<a class="anchor" aria-label="anchor" href="#arg-pgrowth"></a></dt>
 <dd><p>Daily exponential growth rate of root events. It is also the
 growth rate of each delay's primary event within its day, as with
 <code>primary = "expgrowth"</code> in <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>.</p></dd>
@@ -154,9 +154,9 @@ growth rate of each delay's primary event within its day, as with
 Defaults to equal.</p></dd>
 
 
-<dt id="arg-prop-missing-prob-error">prop_missing, prob_error<a class="anchor" aria-label="anchor" href="#arg-prop-missing-prob-error"></a></dt>
-<dd><p>Probability a date is missing, and that a
-recorded date is wrong. <code>prop_missing</code> may also give one probability
+<dt id="arg-pmiss-perror">pmiss, perror<a class="anchor" aria-label="anchor" href="#arg-pmiss-perror"></a></dt>
+<dd><p>Probability a date is missing, and that a recorded
+date is wrong, as in the model. <code>pmiss</code> may also give one probability
 per event, named by event or in the event order of <code>delays</code>.</p></dd>
 
 
@@ -200,12 +200,12 @@ event.</p>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">observed</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   id pathway      onset     report       hosp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1     all 2025-02-20       &lt;NA&gt;       &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2     all 2025-01-10 2025-01-13 2025-01-12</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  3     all 2025-01-01 2025-02-20       &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  4     all 2025-01-23 2025-01-29 2025-01-31</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  5     all 2025-02-19       &lt;NA&gt;       &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  6     all 2025-01-28 2025-02-02 2025-02-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1     all       &lt;NA&gt; 2025-01-07 2025-01-13</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  2     all 2025-01-01 2025-01-03 2025-01-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  3     all 2025-01-07 2025-01-11 2025-01-15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  4     all 2025-02-08 2025-02-10 2025-02-12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  5     all 2025-01-10       &lt;NA&gt;       &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  6     all 2025-02-20       &lt;NA&gt;       &lt;NA&gt;</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -63,7 +63,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_row_pars</span><span class="op">(</span><span class="va">prep</span>, <span class="va">i</span>, <span class="va">info</span>, cache <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_row_pars</span><span class="op">(</span><span class="va">prep</span>, <span class="va">i</span>, cache <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -78,12 +78,9 @@
 <dd><p>Row of the fitted data.</p></dd>
 
 
-<dt id="arg-info">info<a class="anchor" aria-label="anchor" href="#arg-info"></a></dt>
-<dd><p>The model attributes, as stored in the family.</p></dd>
-
-
 <dt id="arg-cache">cache<a class="anchor" aria-label="anchor" href="#arg-cache"></a></dt>
-<dd><p>An environment of delay pmfs, keyed by their parameters.</p></dd>
+<dd><p>An environment of delay pmfs, keyed by their parameters.
+Pass one per call, so rows with the same parameters share their pmfs.</p></dd>
 
 </dl></div>
     <div class="section level2">

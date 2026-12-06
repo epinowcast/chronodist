@@ -30,7 +30,8 @@ chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL)
 
 - ndraws:
 
-  Number of posterior draws. `NULL` uses all of them.
+  Number of posterior draws. `NULL` uses all of them. With a subset,
+  `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 
 ## Value
 
@@ -82,23 +83,22 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 98 individuals to 97 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 head(chronodist_predicted_draws(fit, ndraws = 20))
 #>   .row .individual pathway event .chain .iteration .draw   recorded .prediction
-#> 1    1           1     all onset      1         64    64 2025-01-10  2025-01-10
-#> 2    1           1     all onset      1        155   155 2025-01-10        <NA>
-#> 3    1           1     all onset      1        219   219 2025-01-10  2025-01-10
-#> 4    1           1     all onset      1        299   299 2025-01-10  2025-01-10
-#> 5    1           1     all onset      1        357   357 2025-01-10  2025-01-10
-#> 6    1           1     all onset      1        431   431 2025-01-10        <NA>
+#> 1    1           1     all onset     NA         NA     1 2025-02-27  2024-12-21
+#> 2    1           1     all onset     NA         NA     2 2025-02-27  2025-02-27
+#> 3    1           1     all onset     NA         NA     3 2025-02-27  2025-02-27
+#> 4    1           1     all onset     NA         NA     4 2025-02-27  2025-02-27
+#> 5    1           1     all onset     NA         NA     5 2025-02-27  2025-02-27
+#> 6    1           1     all onset     NA         NA     6 2025-02-27  2025-02-27
 #>   error
-#> 1 FALSE
-#> 2    NA
+#> 1  TRUE
+#> 2 FALSE
 #> 3 FALSE
 #> 4 FALSE
 #> 5 FALSE
-#> 6    NA
+#> 6 FALSE
 # }
 ```

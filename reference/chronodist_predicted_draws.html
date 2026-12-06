@@ -94,7 +94,8 @@ Defaults to the fitted data, so every individual in the line list.</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
-<dd><p>Number of posterior draws. <code>NULL</code> uses all of them.</p></dd>
+<dd><p>Number of posterior draws. <code>NULL</code> uses all of them. With a
+subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as in <code>tidybayes</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -147,24 +148,23 @@ individual per count in <code>n</code>.</p>
 <span class="r-in"><span>  formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, refresh <span class="op">=</span> <span class="fl">0</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Aggregated 98 individuals to 97 unique patterns.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Compiling Stan program...</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Start sampling</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_predicted_draws</span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .row .individual pathway event .chain .iteration .draw   recorded .prediction</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1           1     all onset      1         64    64 2025-01-10  2025-01-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1           1     all onset      1        155   155 2025-01-10        &lt;NA&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1           1     all onset      1        219   219 2025-01-10  2025-01-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1           1     all onset      1        299   299 2025-01-10  2025-01-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    1           1     all onset      1        357   357 2025-01-10  2025-01-10</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    1           1     all onset      1        431   431 2025-01-10        &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1           1     all onset     NA         NA     1 2025-02-27  2024-12-21</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1           1     all onset     NA         NA     2 2025-02-27  2025-02-27</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1           1     all onset     NA         NA     3 2025-02-27  2025-02-27</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1           1     all onset     NA         NA     4 2025-02-27  2025-02-27</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    1           1     all onset     NA         NA     5 2025-02-27  2025-02-27</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    1           1     all onset     NA         NA     6 2025-02-27  2025-02-27</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   error</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 FALSE</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

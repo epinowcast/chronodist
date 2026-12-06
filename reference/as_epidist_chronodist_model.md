@@ -158,7 +158,20 @@ row per day of the window, with no individuals, to the data `brms` sees.
 They add nothing to the likelihood but are counted by `loo()` and shown
 by `pp_check()`.
 
-See the default priors with
+The default priors are on the link scale of each parameter.
+
+- Delay parameters take `epidist`'s family priors. Any it leaves out
+  take `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
+
+- `perror`: `normal(-3, 1.5)`.
+
+- `pmiss`, or each `pmiss<event>`: `normal(-2, 1.5)`.
+
+- `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
+
+- The standard deviation of the root curve smooth: `normal(0, 1)`.
+
+See them with
 [`epidist::epidist_prior()`](https://epidist.epinowcast.org/reference/epidist_prior.html)
 and change them with the `prior` argument of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).

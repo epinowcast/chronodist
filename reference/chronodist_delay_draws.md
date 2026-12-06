@@ -30,7 +30,8 @@ chronodist_delay_draws(object, newdata = NULL, ndraws = NULL, probs = NULL)
 
 - ndraws:
 
-  Number of posterior draws. `NULL` uses all of them.
+  Number of posterior draws. `NULL` uses all of them. With a subset,
+  `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 
 - probs:
 
@@ -83,24 +84,23 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 100 individuals to 98 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 draws <- chronodist_delay_draws(fit, ndraws = 100)
 head(draws)
 #>   .row .chain .iteration .draw           delay  from     to delay_pathways
-#> 1    1      1         14    14 onset to report onset report            all
-#> 2    1      1         34    34 onset to report onset report            all
-#> 3    1      1         49    49 onset to report onset report            all
-#> 4    1      1         52    52 onset to report onset report            all
-#> 5    1      1         78    78 onset to report onset report            all
-#> 6    1      1         86    86 onset to report onset report            all
+#> 1    1     NA         NA     1 onset to report onset report            all
+#> 2    1     NA         NA     2 onset to report onset report            all
+#> 3    1     NA         NA     3 onset to report onset report            all
+#> 4    1     NA         NA     4 onset to report onset report            all
+#> 5    1     NA         NA     5 onset to report onset report            all
+#> 6    1     NA         NA     6 onset to report onset report            all
 #>      family        mu     sigma     mean       sd
-#> 1 lognormal 0.9723206 0.7475331 3.496364 3.025078
-#> 2 lognormal 1.1081386 0.6265285 3.685505 2.555344
-#> 3 lognormal 0.8894597 0.7702396 3.274268 2.946651
-#> 4 lognormal 0.9405943 0.6298561 3.123498 2.179606
-#> 5 lognormal 0.8050566 0.5338074 2.579335 1.481032
-#> 6 lognormal 0.8344851 0.6275245 2.804930 1.948538
+#> 1 lognormal 0.9999771 0.6360063 3.327526 2.349523
+#> 2 lognormal 1.1795289 0.7013485 4.159828 3.315891
+#> 3 lognormal 1.0046329 0.5582704 3.191420 1.929947
+#> 4 lognormal 1.1099842 0.7417364 3.995108 3.421718
+#> 5 lognormal 1.1347860 0.7862185 4.237001 3.918878
+#> 6 lognormal 1.0152391 0.6711578 3.457223 2.607907
 # }
 ```

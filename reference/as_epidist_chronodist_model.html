@@ -201,8 +201,14 @@ frame with columns <code>date</code> and <code>incidence</code> covering every d
 window. A smooth curve adds one row per day of the window, with no
 individuals, to the data <code>brms</code> sees. They add nothing to the likelihood
 but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
-<p>See the default priors with <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> and change them
-with the <code>prior</code> argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
+<p>The default priors are on the link scale of each parameter.</p><ul><li><p>Delay parameters take <code>epidist</code>'s family priors. Any it leaves out take
+<code>normal(1.5, 1)</code> for the location and <code>normal(0, 1)</code> otherwise.</p></li>
+<li><p><code>perror</code>: <code>normal(-3, 1.5)</code>.</p></li>
+<li><p><code>pmiss</code>, or each <code>pmiss&lt;event&gt;</code>: <code>normal(-2, 1.5)</code>.</p></li>
+<li><p><code>pgrowth</code>: <code>normal(0, 0.25)</code>, as in <code>epidist</code>.</p></li>
+<li><p>The standard deviation of the root curve smooth: <code>normal(0, 1)</code>.</p></li>
+</ul><p>See them with <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> and change them with the <code>prior</code>
+argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

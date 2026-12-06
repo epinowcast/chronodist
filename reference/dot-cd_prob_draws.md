@@ -20,8 +20,8 @@ Long draws of the error and missingness probabilities from a `brmsprep`
 
 - index:
 
-  Output of
-  [`.cd_draw_index()`](https://samabbott.co.uk/chronodist/reference/dot-cd_draw_index.md)
+  The `index` of
+  [`.cd_prepare()`](https://samabbott.co.uk/chronodist/reference/dot-cd_prepare.md)
   for the draws in `prep`.
 
 - rows:

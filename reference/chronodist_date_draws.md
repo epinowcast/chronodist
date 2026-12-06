@@ -10,12 +10,12 @@ summarises the same samples.
 ## Usage
 
 ``` r
-chronodist_date_draws(fit, data, ndraws = 100)
+chronodist_date_draws(object, data, ndraws = 100)
 ```
 
 ## Arguments
 
-- fit:
+- object:
 
   A fit from
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
@@ -31,7 +31,8 @@ chronodist_date_draws(fit, data, ndraws = 100)
 
 - ndraws:
 
-  Number of posterior draws to use.
+  Number of posterior draws to use. With a subset, `.chain` and
+  `.iteration` are `NA`, as in `tidybayes`.
 
 ## Value
 
@@ -72,11 +73,11 @@ fit <- epidist::epidist(
 #> Start sampling
 head(chronodist_date_draws(fit, data, ndraws = 20))
 #>   .row id pathway event .chain .iteration .draw   recorded       date error
-#> 1    1  1     all onset      1         43    43 2025-01-06 2025-01-06 FALSE
-#> 2    1  1     all onset      1        335   335 2025-01-06 2025-01-06 FALSE
-#> 3    1  1     all onset      1        434   434 2025-01-06 2025-01-06 FALSE
-#> 4    1  1     all onset      1        454   454 2025-01-06 2025-01-06 FALSE
-#> 5    1  1     all onset      1        559   559 2025-01-06 2025-01-06 FALSE
-#> 6    1  1     all onset      1        693   693 2025-01-06 2025-01-06 FALSE
+#> 1    1  1     all onset     NA         NA     1 2025-01-06 2025-01-06 FALSE
+#> 2    1  1     all onset     NA         NA     2 2025-01-06 2025-01-06 FALSE
+#> 3    1  1     all onset     NA         NA     3 2025-01-06 2025-01-06 FALSE
+#> 4    1  1     all onset     NA         NA     4 2025-01-06 2025-01-06 FALSE
+#> 5    1  1     all onset     NA         NA     5 2025-01-06 2025-01-06 FALSE
+#> 6    1  1     all onset     NA         NA     6 2025-01-06 2025-01-06 FALSE
 # }
 ```

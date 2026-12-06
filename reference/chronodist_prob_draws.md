@@ -27,7 +27,8 @@ chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 
 - ndraws:
 
-  Number of posterior draws. `NULL` uses all of them.
+  Number of posterior draws. `NULL` uses all of them. With a subset,
+  `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 
 ## Value
 
@@ -65,12 +66,12 @@ fit <- epidist::epidist(
 #> Compiling Stan program...
 #> Start sampling
 head(chronodist_prob_draws(fit))
-#>   .row .chain .iteration .draw      perror pmissonset pmissreport pmisshosp
-#> 1    1      1          1     1 0.017570728  0.2049557   0.2943842 0.1917953
-#> 2    1      1          2     2 0.006273217  0.1491222   0.3014182 0.1508673
-#> 3    1      1          3     3 0.060322195  0.2203572   0.1732138 0.1870668
-#> 4    1      1          4     4 0.027281996  0.1593719   0.1506072 0.1904789
-#> 5    1      1          5     5 0.024878739  0.1539702   0.2803126 0.1770083
-#> 6    1      1          6     6 0.022032900  0.1728217   0.2522904 0.1761760
+#>   .row .chain .iteration .draw     perror pmissonset pmissreport pmisshosp
+#> 1    1      1          1     1 0.02508428  0.1773100   0.2606758 0.2178018
+#> 2    1      1          2     2 0.01768539  0.1949871   0.2627902 0.2230711
+#> 3    1      1          3     3 0.02690300  0.1588946   0.2001831 0.1572610
+#> 4    1      1          4     4 0.03647475  0.1942266   0.2459633 0.1581426
+#> 5    1      1          5     5 0.05336002  0.1846069   0.2134645 0.1733322
+#> 6    1      1          6     6 0.02126099  0.1379930   0.2565323 0.2288587
 # }
 ```

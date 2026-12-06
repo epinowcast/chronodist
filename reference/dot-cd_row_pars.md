@@ -5,7 +5,7 @@ The `chronodist` parameters of one row
 ## Usage
 
 ``` r
-.cd_row_pars(prep, i, info, cache = new.env())
+.cd_row_pars(prep, i, cache = new.env())
 ```
 
 ## Arguments
@@ -18,13 +18,10 @@ The `chronodist` parameters of one row
 
   Row of the fitted data.
 
-- info:
-
-  The model attributes, as stored in the family.
-
 - cache:
 
-  An environment of delay pmfs, keyed by their parameters.
+  An environment of delay pmfs, keyed by their parameters. Pass one per
+  call, so rows with the same parameters share their pmfs.
 
 ## Value
 

@@ -6,16 +6,15 @@ them as `chronofix` does. Each daily delay is drawn with
 as the likelihood assumes: the earlier event is uniform within its day,
 or follows
 [`primarycensored::rexpgrowth()`](https://primarycensored.epinowcast.org/reference/expgrowth.html)
-at rate `growth`, and the delay is truncated at `max_delay`. Each date
-that has happened by `obs_time` is missing with probability
-`prop_missing` and otherwise wrong with probability `prob_error`, in
-which case it is replaced by a uniformly drawn date between `date_min`
-and `obs_time`. As in the model, the drawn date may be the true date.
-Events after `obs_time` have not happened yet and are not recorded.
-Individuals whose root event is after `obs_time`, or who have no
-recorded date, are not in the line list. With an `entry` event, only
-individuals whose entry event is on or before `obs_time` are in the line
-list.
+at rate `pgrowth`, and the delay is truncated at `max_delay`. Each date
+that has happened by `obs_time` is missing with probability `pmiss` and
+otherwise wrong with probability `perror`, in which case it is replaced
+by a uniformly drawn date between `date_min` and `obs_time`. As in the
+model, the drawn date may be the true date. Events after `obs_time` have
+not happened yet and are not recorded. Individuals whose root event is
+after `obs_time`, or who have no recorded date, are not in the line
+list. With an `entry` event, only individuals whose entry event is on or
+before `obs_time` are in the line list.
 
 ## Usage
 
@@ -28,10 +27,10 @@ simulate_chronodist(
   family = brms::lognormal(),
   start,
   end,
-  growth = 0,
+  pgrowth = 0,
   pathway_probs = NULL,
-  prop_missing = 0.2,
-  prob_error = 0.05,
+  pmiss = 0.2,
+  perror = 0.05,
   obs_time = NULL,
   date_min = start,
   entry = NULL,
@@ -67,7 +66,7 @@ simulate_chronodist(
 
   First and last possible dates of the root event.
 
-- growth:
+- pgrowth:
 
   Daily exponential growth rate of root events. It is also the growth
   rate of each delay's primary event within its day, as with
@@ -78,11 +77,11 @@ simulate_chronodist(
 
   Probabilities of each pathway in `delays`. Defaults to equal.
 
-- prop_missing, prob_error:
+- pmiss, perror:
 
-  Probability a date is missing, and that a recorded date is wrong.
-  `prop_missing` may also give one probability per event, named by event
-  or in the event order of `delays`.
+  Probability a date is missing, and that a recorded date is wrong, as
+  in the model. `pmiss` may also give one probability per event, named
+  by event or in the event order of `delays`.
 
 - obs_time:
 
@@ -124,10 +123,10 @@ sim <- simulate_chronodist(
 )
 head(sim$observed)
 #>   id pathway      onset     report       hosp
-#> 1  1     all 2025-02-20       <NA>       <NA>
-#> 2  2     all 2025-01-10 2025-01-13 2025-01-12
-#> 3  3     all 2025-01-01 2025-02-20       <NA>
-#> 4  4     all 2025-01-23 2025-01-29 2025-01-31
-#> 5  5     all 2025-02-19       <NA>       <NA>
-#> 6  6     all 2025-01-28 2025-02-02 2025-02-01
+#> 1  1     all       <NA> 2025-01-07 2025-01-13
+#> 2  2     all 2025-01-01 2025-01-03 2025-01-06
+#> 3  3     all 2025-01-07 2025-01-11 2025-01-15
+#> 4  4     all 2025-02-08 2025-02-10 2025-02-12
+#> 5  5     all 2025-01-10       <NA>       <NA>
+#> 6  6     all 2025-02-20       <NA>       <NA>
 ```

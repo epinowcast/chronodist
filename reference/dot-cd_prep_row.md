@@ -5,7 +5,7 @@ The inputs of one row of a `brmsprep` for the `chronodist` likelihood
 ## Usage
 
 ``` r
-.cd_prep_row(i, prep)
+.cd_prep_row(i, prep, cache = new.env())
 ```
 
 ## Arguments
@@ -17,6 +17,11 @@ The inputs of one row of a `brmsprep` for the `chronodist` likelihood
 - prep:
 
   A `brmsprep` object.
+
+- cache:
+
+  An environment of delay pmfs, as in
+  [`.cd_row_pars()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_pars.md).
 
 ## Value
 

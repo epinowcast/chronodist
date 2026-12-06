@@ -1,20 +1,22 @@
 # Prepare predictions for a set of posterior draws
 
-Picks the draws, so their chain and iteration are known, and passes them
-to
-[`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html).
-With a root curve, rows for the days of its window are added after those
-of `newdata`.
+Passes the draws to
+[`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html)
+and numbers them with
+[`epidist::epidist_draw_index()`](https://epidist.epinowcast.org/reference/epidist_draw_index.html).
+With a subset of draws, `.chain` and `.iteration` are `NA`, as in
+`tidybayes`. With a root curve, rows for the days of its window are
+added after those of `newdata`.
 
 ## Usage
 
 ``` r
-.cd_prepare(fit, newdata, ndraws = NULL)
+.cd_prepare(object, newdata, ndraws = NULL)
 ```
 
 ## Arguments
 
-- fit:
+- object:
 
   A `brmsfit`.
 
@@ -28,5 +30,5 @@ of `newdata`.
 
 ## Value
 
-A list with `prep`, a `brmsprep`, and `index`, from
-[`.cd_draw_index()`](https://samabbott.co.uk/chronodist/reference/dot-cd_draw_index.md).
+A list with `prep`, a `brmsprep`, and `index`, a data frame with columns
+`.chain`, `.iteration` and `.draw`.

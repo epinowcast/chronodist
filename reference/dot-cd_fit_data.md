@@ -5,12 +5,12 @@ The `epidist_chronodist_model` behind a fit
 ## Usage
 
 ``` r
-.cd_fit_data(fit)
+.cd_fit_data(object)
 ```
 
 ## Arguments
 
-- fit:
+- object:
 
   A fit.
 
