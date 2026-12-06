@@ -171,6 +171,10 @@ as_epidist_chronodist_model <- function(data, delays,
   keep <- n_obs > 0
   data <- data[keep, , drop = FALSE]
   date_mat <- date_mat[keep, , drop = FALSE]
+  g <- g[keep]
+  if (is.null(max_delay)) {
+    max_delay <- .cd_default_max_delay(date_mat, g, st, obs_time_threshold)
+  }
   win <- .cd_root_window(
     data, date_mat, obs_time, date_min, max(st$depth) * as.integer(max_delay)
   )
@@ -183,7 +187,7 @@ as_epidist_chronodist_model <- function(data, delays,
     primary <- "uniform"
   }
   out <- .cd_model_columns(
-    data, date_mat, g[keep], win,
+    data, date_mat, g, win,
     smooth = primary == "curve" && is.null(fixed_curve)
   )
   if (!is.null(id)) out$.id <- data[[id]]
@@ -280,11 +284,6 @@ as_epidist_chronodist_model <- function(data, delays,
   row_obs <- .cd_obs_time(obs_time, data, date_mat)
   if (any(date_mat > row_obs, na.rm = TRUE)) {
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
-  }
-  if (is.null(max_delay)) {
-    max_delay <- .cd_default_max_delay(
-      date_mat[keep, , drop = FALSE], g[keep], st, obs_time_threshold
-    )
   }
   inf <- is.infinite(row_obs)
   last <- as.integer(max(c(row_obs[!inf], date_mat), na.rm = TRUE))
