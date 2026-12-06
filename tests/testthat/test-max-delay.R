@@ -16,7 +16,7 @@ test_that("the default max_delay is set from the recorded delays", {
   )
   expect_message(
     as_epidist_chronodist_model(ll, delays),
-    "max_delay. of 11 days, 2 times the longest recorded delay"
+    "max_delay. of onsetreport = 11 days, set from the recorded delays"
   )
 })
 

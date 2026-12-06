@@ -130,8 +130,9 @@ Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are mis
 :::
 
 ::: {.alert .alert-primary}
-By default `max_delay` is set from the recorded delays, as `?as_epidist_chronodist_model` describes, and a message reports it.
-Setting it lower makes the fit faster, but delays longer than `max_delay - 1` days are then read as wrong dates.
+By default each delay gets its own `max_delay`, set from its recorded delays as `?as_epidist_chronodist_model` describes, and a message reports each value.
+Give one number for every delay, or a vector named by delay.
+Setting a value lower makes the fit faster, but delays longer than it less one day are then read as wrong dates.
 :::
 
 
