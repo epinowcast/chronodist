@@ -1,8 +1,0 @@
-<map id="chronodist_root_prior" name="chronodist_root_prior">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,55,148,80"/>
-<area shape="rect" id="Node000002" href="$group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902" title=" " alt="" coords="196,29,345,55"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="148,56,180,51,180,57,148,61"/>
-<area shape="rect" id="Node000003" href="$group__chronodist.html#ga2eeb120f7388fe32e4d3d081644a3f88" title=" " alt="" coords="200,79,341,104"/>
-<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="148,74,185,78,184,84,148,79"/>
-<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="238,30,231,21,235,11,249,5,270,3,294,5,306,12,304,17,293,10,270,8,250,10,239,15,237,20,242,27"/>
-</map>

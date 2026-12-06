@@ -1,33 +1,31 @@
 <map id="chronodist_root_lnorm" name="chronodist_root_lnorm">
-<area shape="rect" id="Node000001" title=" " alt="" coords="630,244,780,270"/>
-<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="739,232,728,225,705,223,684,225,673,229,670,235,676,242,672,245,665,235,669,226,683,219,705,217,729,220,742,227"/>
-<area shape="rect" id="Node000002" href="$group__chronodist.html#ga087eb27ecfd15de38c9286619060a518" title=" " alt="" coords="441,141,571,167"/>
-<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="663,239,532,170,534,165,666,234"/>
-<area shape="rect" id="Node000009" href="$group__chronodist.html#ga76ae1c671e95ad1c5ec5c0d6239cee2e" title=" " alt="" coords="435,219,577,244"/>
-<area shape="poly" id="edge10_Node000001_Node000009" title=" " alt="" coords="615,248,577,243,578,238,615,243"/>
-<area shape="rect" id="Node000010" href="$group__chronodist.html#ga2d1175f67a48e1843f37a6d7ce96d9a2" title=" " alt="" coords="430,268,582,294"/>
-<area shape="poly" id="edge12_Node000001_Node000010" title=" " alt="" coords="615,270,583,274,582,269,615,265"/>
-<area shape="rect" id="Node000013" href="$group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208" title=" " alt="" coords="433,317,579,343"/>
-<area shape="poly" id="edge15_Node000001_Node000013" title=" " alt="" coords="659,279,583,309,552,319,550,314,581,304,657,274"/>
-<area shape="rect" id="Node000003" href="$group__chronodist.html#ga6206e51f747b579cb0a620d773ee64ab" title=" " alt="" coords="218,5,373,31"/>
-<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="482,131,438,87,410,64,381,45,357,34,359,29,383,40,414,60,442,83,486,128"/>
-<area shape="rect" id="Node000005" href="$group__chronodist.html#gaa799f317e6050615bd1489b95f9d2e90" title=" " alt="" coords="229,55,362,80"/>
-<area shape="poly" id="edge5_Node000002_Node000005" title=" " alt="" coords="467,136,381,95,346,83,348,78,383,90,469,131"/>
-<area shape="rect" id="Node000006" href="$group__chronodist.html#gaa062af8e60e7272c69d70a95211b749b" title=" " alt="" coords="229,104,362,145"/>
-<area shape="poly" id="edge6_Node000002_Node000006" title=" " alt="" coords="425,146,362,137,363,131,426,140"/>
-<area shape="rect" id="Node000007" href="$group__chronodist.html#ga0169ec50e1a83c555decc55f67acb724" title=" " alt="" coords="248,219,342,244"/>
-<area shape="poly" id="edge7_Node000002_Node000007" title=" " alt="" coords="464,176,383,210,344,222,342,217,381,205,462,171"/>
-<area shape="rect" id="Node000008" href="$group__chronodist.html#ga47243b23adeede3c50bd3b1cfeee621f" title=" " alt="" coords="209,169,382,195"/>
-<area shape="poly" id="edge8_Node000002_Node000008" title=" " alt="" coords="426,167,383,173,382,168,425,162"/>
-<area shape="rect" id="Node000004" href="$group__chronodist.html#gab745df463e50deaf1d4352597d0f0e45" title=" " alt="" coords="5,88,161,114"/>
-<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="227,39,210,45,111,90,108,85,208,40,226,33"/>
-<area shape="poly" id="edge9_Node000008_Node000004" title=" " alt="" coords="229,167,208,159,110,117,112,112,210,154,231,162"/>
-<area shape="poly" id="edge11_Node000009_Node000007" title=" " alt="" coords="419,234,343,234,343,229,419,229"/>
-<area shape="rect" id="Node000011" href="$group__chronodist.html#gacfea2a48bcbda2bce130dbd52fa9bebf" title=" " alt="" coords="215,268,376,294"/>
-<area shape="poly" id="edge13_Node000010_Node000011" title=" " alt="" coords="414,284,377,284,377,278,414,278"/>
-<area shape="rect" id="Node000012" href="$group__chronodist.html#ga5a303f779f7c76c23107937234830ce1" title=" " alt="" coords="13,292,153,318"/>
-<area shape="poly" id="edge14_Node000011_Node000012" title=" " alt="" coords="200,294,153,300,153,294,199,289"/>
-<area shape="rect" id="Node000014" href="$group__chronodist.html#ga9ec407e7308fca4ca037ea092b44583b" title=" " alt="" coords="223,317,368,343"/>
-<area shape="poly" id="edge16_Node000013_Node000014" title=" " alt="" coords="418,333,368,333,368,328,418,328"/>
-<area shape="poly" id="edge17_Node000014_Node000012" title=" " alt="" coords="207,322,153,316,153,310,208,317"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="643,188,793,214"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="754,176,742,169,718,167,696,169,685,173,682,179,688,186,684,189,677,179,681,170,695,163,718,161,743,164,756,171"/>
+<area shape="rect" id="Node000002" href="$group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="248,5,342,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="685,181,643,152,594,125,536,97,490,79,381,45,342,33,344,28,383,40,492,74,538,92,597,120,646,148,688,176"/>
+<area shape="rect" id="Node000003" href="$group__chronodist.html#gaa478c6219516540311466f9083e4798c" title=" " alt="" coords="430,135,595,160"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="650,186,564,164,566,158,652,181"/>
+<area shape="rect" id="Node000009" href="$group__chronodist.html#ga54d5f569d1b82015a2dbed1159b77909" title=" " alt="" coords="436,241,589,267"/>
+<area shape="poly" id="edge11_Node000001_Node000009" title=" " alt="" coords="652,221,566,243,564,238,650,216"/>
+<area shape="rect" id="Node000012" href="$group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="440,291,586,316"/>
+<area shape="poly" id="edge14_Node000001_Node000012" title=" " alt="" coords="689,226,646,254,596,282,569,293,567,288,594,277,643,250,686,221"/>
+<area shape="poly" id="edge8_Node000003_Node000002" title=" " alt="" coords="486,125,440,84,381,45,342,30,344,25,383,40,443,80,490,121"/>
+<area shape="rect" id="Node000004" href="$group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="218,55,373,80"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="469,130,381,94,348,84,350,78,383,89,471,125"/>
+<area shape="rect" id="Node000006" href="$group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="229,104,362,130"/>
+<area shape="poly" id="edge6_Node000003_Node000006" title=" " alt="" coords="414,136,362,129,363,124,415,131"/>
+<area shape="rect" id="Node000007" href="$group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="229,154,362,194"/>
+<area shape="poly" id="edge7_Node000003_Node000007" title=" " alt="" coords="415,162,363,169,362,163,415,157"/>
+<area shape="rect" id="Node000008" href="$group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="209,219,382,244"/>
+<area shape="poly" id="edge9_Node000003_Node000008" title=" " alt="" coords="472,170,383,209,347,221,345,216,381,204,470,165"/>
+<area shape="rect" id="Node000005" href="$group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="5,207,161,232"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="219,89,210,94,173,121,141,152,96,208,92,204,137,149,170,117,207,89,216,84"/>
+<area shape="poly" id="edge10_Node000008_Node000005" title=" " alt="" coords="193,228,161,227,161,221,193,223"/>
+<area shape="rect" id="Node000010" href="$group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="215,268,376,294"/>
+<area shape="poly" id="edge12_Node000009_Node000010" title=" " alt="" coords="421,268,377,274,376,268,421,263"/>
+<area shape="rect" id="Node000011" href="$group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="13,280,153,306"/>
+<area shape="poly" id="edge13_Node000010_Node000011" title=" " alt="" coords="199,289,153,292,153,286,199,284"/>
+<area shape="rect" id="Node000013" href="$group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="223,317,368,343"/>
+<area shape="poly" id="edge15_Node000012_Node000013" title=" " alt="" coords="425,317,369,324,368,319,424,312"/>
+<area shape="poly" id="edge16_Node000013_Node000011" title=" " alt="" coords="207,317,153,308,154,302,208,312"/>
 </map>
