@@ -182,3 +182,18 @@ test_that("rows past their reach are reported as not truncated", {
     message = "not truncated"
   )
 })
+
+test_that("one pathway and one delay give Stan arrays, not scalars", {
+  # rstan reads a vector of length one as a scalar unless it has a dim.
+  delays <- chronodist_delays("onset", "report")
+  d <- suppressMessages(
+    as_epidist_chronodist_model(max_delay_linelist(), delays)
+  )
+  sdata <- suppressMessages(epidist::epidist(
+    d,
+    family = brms::lognormal(), fn = brms::make_standata
+  ))
+  for (name in c("cd_depth", "cd_reach", "cd_Dk", "cd_closed")) {
+    expect_length(dim(sdata[[name]]), 1L)
+  }
+})
