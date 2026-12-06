@@ -1,9 +1,11 @@
 <map id="chronodist_seg_kind" name="chronodist_seg_kind">
-<area shape="rect" id="Node000001" title=" " alt="" coords="620,5,761,31"/>
-<area shape="rect" id="Node000002" href="$group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="402,5,572,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="605,21,573,21,573,16,605,16"/>
-<area shape="rect" id="Node000003" href="$group__chronodist.html#ga1eb64407c83a4dbf960fca6352e51e3a" title=" " alt="" coords="193,5,354,31"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="387,21,355,21,355,16,387,16"/>
-<area shape="rect" id="Node000004" href="$group__chronodist.html#ga34a0ab9d3d302178440af18c80a2eff9" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="177,21,145,21,145,16,177,16"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="601,31,742,56"/>
+<area shape="rect" id="Node000002" href="$group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="411,23,553,64"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="586,46,553,46,553,41,586,41"/>
+<area shape="rect" id="Node000003" href="$group__chronodist.html#gacfea2a48bcbda2bce130dbd52fa9bebf" title=" " alt="" coords="197,5,358,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="395,35,359,31,359,26,396,30"/>
+<area shape="rect" id="Node000005" href="$group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="193,55,363,80"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="396,56,364,60,363,55,396,51"/>
+<area shape="rect" id="Node000004" href="$group__chronodist.html#ga5a303f779f7c76c23107937234830ce1" title=" " alt="" coords="5,5,145,31"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="182,21,145,21,145,16,182,16"/>
 </map>
