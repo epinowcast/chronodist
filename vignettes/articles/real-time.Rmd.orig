@@ -114,6 +114,15 @@ share_after <- function(data, cut_cases, cut, of) {
   dates <- dates[!is.na(dates)]
   return(sprintf("%.0f%%", 100 * mean(dates > cut)))
 }
+# The per-delay max_delay of a fit as text, in the order of `delays`.
+max_delay_text <- function(max_delay, delays) {
+  out <- paste(
+    max_delay[delays$name], "days for",
+    gsub("_", " ", delays$from, fixed = TRUE), "to",
+    gsub("_", " ", delays$to, fixed = TRUE)
+  )
+  return(paste(toString(head(out, -1)), "and", tail(out, 1)))
+}
 ```
 
 </details>
@@ -283,12 +292,13 @@ sim_max_delay <- function(day, fit) {
     pathway = "pathway", obs_time = x$obs_time,
     date_min = sim_start, id = "id"
   )
-  return(attr(model_data, "max_delay"))
+  return(max_delay_text(attr(model_data, "max_delay"), sim_delays))
 }
 ```
 
-`max_delay` takes its default, set from the recorded delays of each line list.
-On day 40 it is `r sim_max_delay(40, "real-time, adjusted")` days for the real-time fits and `r sim_max_delay(40, "retrospective")` days for the retrospective fit.
+Each delay takes its default `max_delay`, set from its recorded delays in each line list.
+On day 40 the defaults are `r sim_max_delay(40, "real-time, adjusted")` in the real-time fits.
+In the retrospective fit they are `r sim_max_delay(40, "retrospective")`.
 
 ## Estimates {#sim-estimates}
 
@@ -367,7 +377,7 @@ The line list, its pathways and its delays are those of the [Ebola article](ebol
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
 Missing outcome reports differ by pathway, so each pathway has its own probability of a missing outcome report.
-`max_delay` takes its default, set from the recorded delays of each line list.
+Each delay takes its default `max_delay`, set from its recorded delays in each line list.
 The [Ebola covariates article](ebola-covariates.html) fits delays that change over time.
 
 <details><summary>Click to expand for code to prepare the line list, delays, formula and priors</summary>
@@ -601,8 +611,8 @@ reports_final <- long_reports(nov$retrospective$cases)
 
 </details>
 
-In real time the recorded delays are cut short, so the default `max_delay` is `r md_real_time` days for the November cut against `r md_retrospective` for its retrospective fit.
-Refitting the November cut with `r md_retrospective` days gives `r refit_text` days for community deaths, so the limit does not explain the gap.
+In real time the recorded delays are cut short, so the default `max_delay` for onset to outcome report in community deaths is `r md_real_time[["death"]]` days for the November cut against `r md_retrospective[["death"]]` for its retrospective fit.
+Refitting the November cut with the retrospective defaults for every delay gives `r refit_text` days for community deaths, so the limit does not explain the gap.
 By the November cut, `r reports_cut$long` of the `r reports_cut$n` community-death outcome reports of people with an onset before it had a delay over 30 days, against `r reports_final$long` of `r reports_final$n` in the final data.
 The real-time adjusted fit only sees the first set, so its estimate stays short.
 
