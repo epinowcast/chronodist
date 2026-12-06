@@ -64,7 +64,8 @@ p <- ggplot() +
   geom_line(aes(dx, d1), colour = blue, linewidth = 1.3) +
   geom_line(aes(dx, d2), colour = dark, linewidth = 1.3, alpha = 0.6) +
   annotate(
-    "segment", x = now, xend = now, y = 0.92, yend = 1.39,
+    "segment",
+    x = now, xend = now, y = 0.92, yend = 1.39,
     colour = dark, linewidth = 1.1, linetype = "22"
   ) +
   geom_segment(
@@ -97,7 +98,8 @@ p <- ggplot() +
     colour = err, stroke = 2.2
   ) +
   annotate(
-    "text", x = 1, y = 1.56, label = "chronodist",
+    "text",
+    x = 1, y = 1.56, label = "chronodist",
     colour = dark, size = 12, family = "sans"
   ) +
   geom_polygon(
