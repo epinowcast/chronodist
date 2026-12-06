@@ -9,12 +9,12 @@ as for other `epidist` models.
 ## Usage
 
 ``` r
-chronodist_delay_draws(fit, newdata = NULL, ndraws = NULL, probs = NULL)
+chronodist_delay_draws(object, newdata = NULL, ndraws = NULL, probs = NULL)
 ```
 
 ## Arguments
 
-- fit:
+- object:
 
   A fit from
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
@@ -22,8 +22,11 @@ chronodist_delay_draws(fit, newdata = NULL, ndraws = NULL, probs = NULL)
 
 - newdata:
 
-  Rows to evaluate the parameters at. Defaults to the first row of the
-  fitted data, which is enough for an intercept-only model.
+  Rows to evaluate the parameters at. Defaults to one row per stratum of
+  the variables in the model's formulas, from
+  [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
+  The day of the root curve, `root_day`, is left out, as the curve is
+  shared by every row.
 
 - ndraws:
 
@@ -37,12 +40,13 @@ chronodist_delay_draws(fit, newdata = NULL, ndraws = NULL, probs = NULL)
 
 ## Value
 
-A data frame with columns `.row` (the row of `newdata`), `.chain`,
-`.iteration`, `.draw`, `delay`, `from`, `to`, `pathway`, `family`, the
-delay's distributional parameters in the family's own names (for example
-`mu` and `sigma`), `mean`, `sd` and any quantiles. Parameters a delay's
-family does not have are `NA`. It has the `chronodist_delay_draws`
-class, which gives it
+A data frame with the strata columns of `newdata` (the variables in the
+model's formulas), then `.row` (the row of `newdata`), `.chain`,
+`.iteration`, `.draw`, `delay`, `from`, `to`, `delay_pathways` (the
+pathways the delay applies to), `family`, the delay's distributional
+parameters in the family's own names (for example `mu` and `sigma`),
+`mean`, `sd` and any quantiles. Parameters a delay's family does not
+have are `NA`. It has the `chronodist_delay_draws` class, which gives it
 [plot()](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
 and `autoplot()` methods.
 
@@ -83,19 +87,19 @@ fit <- epidist::epidist(
 #> Start sampling
 draws <- chronodist_delay_draws(fit, ndraws = 100)
 head(draws)
-#>   .row .chain .iteration .draw           delay  from     to pathway    family
-#> 1    1      1         14    14 onset to report onset report     all lognormal
-#> 2    1      1         34    34 onset to report onset report     all lognormal
-#> 3    1      1         49    49 onset to report onset report     all lognormal
-#> 4    1      1         52    52 onset to report onset report     all lognormal
-#> 5    1      1         78    78 onset to report onset report     all lognormal
-#> 6    1      1         86    86 onset to report onset report     all lognormal
-#>          mu     sigma     mean       sd
-#> 1 0.9461237 0.6979970 3.286173 2.603661
-#> 2 1.0904152 0.7842648 4.046899 3.730592
-#> 3 0.7924512 0.4776097 2.475659 1.253145
-#> 4 0.9984578 0.5609999 3.176622 1.931942
-#> 5 0.7762692 0.5863186 2.580941 1.653119
-#> 6 0.9624834 0.5778174 3.093861 1.947820
+#>   .row .chain .iteration .draw           delay  from     to delay_pathways
+#> 1    1      1         14    14 onset to report onset report            all
+#> 2    1      1         34    34 onset to report onset report            all
+#> 3    1      1         49    49 onset to report onset report            all
+#> 4    1      1         52    52 onset to report onset report            all
+#> 5    1      1         78    78 onset to report onset report            all
+#> 6    1      1         86    86 onset to report onset report            all
+#>      family        mu     sigma     mean       sd
+#> 1 lognormal 0.9067075 0.5370857 2.860333 1.653986
+#> 2 lognormal 0.8701349 0.6180892 2.889698 1.971067
+#> 3 lognormal 0.9955347 0.4948788 3.058692 1.611266
+#> 4 lognormal 0.8837860 0.5809752 2.864953 1.815315
+#> 5 lognormal 0.9799878 0.6735329 3.342808 2.532696
+#> 6 lognormal 0.9260735 0.5638986 2.959630 1.810827
 # }
 ```

@@ -25,6 +25,7 @@ simulate_chronodist(
   delays,
   mean,
   sd,
+  family = brms::lognormal(),
   start,
   end,
   growth = 0,
@@ -53,6 +54,14 @@ simulate_chronodist(
 - mean, sd:
 
   Mean and standard deviation of each delay.
+
+- family:
+
+  The family of every delay, as in
+  [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html),
+  or the output of
+  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+  to give some delays their own.
 
 - start, end:
 

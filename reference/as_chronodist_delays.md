@@ -1,9 +1,9 @@
 # Convert a `chronofix` delay map to `chronodist` delays
 
 `chronofix` gives each group its own copy of a delay. Here a delay that
-runs between the same events with the same family is shared across the
-pathways it applies to, and pathway differences can be put in its
-formula (for example `mu ~ pathway`).
+runs between the same events is shared across the pathways it applies
+to, and pathway differences can be put in its formula (for example
+`mu ~ pathway`).
 
 ## Usage
 
@@ -15,8 +15,8 @@ as_chronodist_delays(delay_map)
 
 - delay_map:
 
-  A `chronofix` delay map with columns `from`, `to`, `distribution`
-  (`"gamma"` or `"log-normal"`) and optionally `group`.
+  A `chronofix` delay map with columns `from` and `to`, and optionally
+  `group` and `distribution`.
 
 ## Value
 
@@ -24,10 +24,20 @@ A
 [`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
 object.
 
+## Details
+
+The delay map's `distribution` column is not used, as the families are
+set when fitting. Pass them to
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+with
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md),
+as in its examples.
+
 ## See also
 
 Other delays:
-[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
+[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md),
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
 
 ## Examples
 
@@ -39,12 +49,8 @@ delay_map <- data.frame(
   distribution = "gamma"
 )
 as_chronodist_delays(delay_map)
-#>    from     to  dist      name             pathway
-#> 1 onset report gamma           community, hospital
-#> 2 onset   hosp gamma onsethosp            hospital
-#> 3  hosp  death gamma hospdeath            hospital
-#>                                                                                                                                                                                                                family
-#> 1 gamma, log, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, shape, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, log, log, 0, , shape, shape ./ mu, 2
-#> 2 gamma, log, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, shape, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, log, log, 0, , shape, shape ./ mu, 2
-#> 3 gamma, log, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, shape, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, log, log, 0, , shape, shape ./ mu, 2
+#>    from     to        name             pathway
+#> 1 onset report onsetreport community, hospital
+#> 2 onset   hosp   onsethosp            hospital
+#> 3  hosp  death   hospdeath            hospital
 ```

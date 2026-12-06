@@ -6,12 +6,12 @@
     }
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Convert a chronofix delay map to chronodist delays — as_chronodist_delays"><meta name="description" content="chronofix gives each group its own copy of a delay. Here a delay that
-runs between the same events with the same family is shared across the
-pathways it applies to, and pathway differences can be put in its formula
-(for example mu ~ pathway)."><meta property="og:description" content="chronofix gives each group its own copy of a delay. Here a delay that
-runs between the same events with the same family is shared across the
-pathways it applies to, and pathway differences can be put in its formula
-(for example mu ~ pathway)."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+runs between the same events is shared across the pathways it applies
+to, and pathway differences can be put in its formula (for example
+mu ~ pathway)."><meta property="og:description" content="chronofix gives each group its own copy of a delay. Here a delay that
+runs between the same events is shared across the pathways it applies
+to, and pathway differences can be put in its formula (for example
+mu ~ pathway)."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -65,9 +65,9 @@ pathways it applies to, and pathway differences can be put in its formula
 
     <div class="ref-description section level2">
     <p><code>chronofix</code> gives each group its own copy of a delay. Here a delay that
-runs between the same events with the same family is shared across the
-pathways it applies to, and pathway differences can be put in its formula
-(for example <code>mu ~ pathway</code>).</p>
+runs between the same events is shared across the pathways it applies
+to, and pathway differences can be put in its formula (for example
+<code>mu ~ pathway</code>).</p>
     </div>
 
     <div class="section level2">
@@ -80,8 +80,8 @@ pathways it applies to, and pathway differences can be put in its formula
 
 
 <dl><dt id="arg-delay-map">delay_map<a class="anchor" aria-label="anchor" href="#arg-delay-map"></a></dt>
-<dd><p>A <code>chronofix</code> delay map with columns <code>from</code>, <code>to</code>,
-<code>distribution</code> (<code>"gamma"</code> or <code>"log-normal"</code>) and optionally <code>group</code>.</p></dd>
+<dd><p>A <code>chronofix</code> delay map with columns <code>from</code> and <code>to</code>,
+and optionally <code>group</code> and <code>distribution</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -89,9 +89,16 @@ pathways it applies to, and pathway differences can be put in its formula
     <p>A <code><a href="chronodist_delays.html">chronodist_delays()</a></code> object.</p>
     </div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The delay map's <code>distribution</code> column is not used, as the families are
+set when fitting. Pass them to <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> with
+<code><a href="chronodist_family.html">chronodist_family()</a></code>, as in its examples.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other delays:
-<code><a href="chronodist_delays.html">chronodist_delays()</a></code></p></div>
+<code><a href="chronodist_delays.html">chronodist_delays()</a></code>,
+<code><a href="chronodist_family.html">chronodist_family()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -103,14 +110,10 @@ pathways it applies to, and pathway differences can be put in its formula
 <span class="r-in"><span>  distribution <span class="op">=</span> <span class="st">"gamma"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">as_chronodist_delays</span><span class="op">(</span><span class="va">delay_map</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    from     to  dist      name             pathway</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 onset report gamma           community, hospital</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 onset   hosp gamma onsethosp            hospital</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  hosp  death gamma hospdeath            hospital</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                                                                                                                family</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 gamma, log, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, shape, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, log, log, 0, , shape, shape ./ mu, 2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 gamma, log, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, shape, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, log, log, 0, , shape, shape ./ mu, 2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 gamma, log, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, shape, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, log, log, 0, , shape, shape ./ mu, 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    from     to        name             pathway</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 onset report onsetreport community, hospital</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 onset   hosp   onsethosp            hospital</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  hosp  death   hospdeath            hospital</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

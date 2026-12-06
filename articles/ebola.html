@@ -107,10 +107,11 @@ African Ebola line list analysed in <a href="https://github.com/epic-ic/chronofi
 <ol style="list-style-type: decimal">
 <li>Load 500 cases from the line list.</li>
 <li>Fit <code>chronodist</code> with its defaults.</li>
-<li>Fit <code>chronodist</code> set up like <code>chronofix</code>, with
-a flat prior on onset dates.</li>
-<li>Fit <code>chronofix</code> with the settings of
-chronofix-analysis.</li>
+<li>Fit <code>chronodist</code> adapted to the defaults of
+<code>chronofix</code>, as our approximation of
+<code>chronofix</code>.</li>
+<li>Fit <code>chronofix</code> with the settings of chronofix-analysis,
+for its own estimates.</li>
 <li>Compare delays, flagged dates, imputed onsets and speed, then fit
 delays over time and by country.</li>
 </ol>
@@ -121,15 +122,16 @@ delays over time and by country.</li>
 <ul>
 <li>The three fits agree on most delays. For community deaths,
 <code>chronodist</code> puts the mean onset to outcome report at 12 days
-(90% interval 9 to 17) with either prior, against 16 (10 to 27) in
+(90% interval 9 to 17) in both its fits, against 16 (10 to 27) in
 <code>chronofix</code>, because it treats delays over 60 days as
 errors.</li>
 <li>On this line list the root prior barely moves imputed onsets. On
 average they fall 3.3 to 3.9 days before the first recorded date in all
 three fits.</li>
-<li>The flat-prior <code>chronodist</code> fit is the fastest, with 19
-to 173 times the ESS per second of <code>chronofix</code>. The default
-root curve costs more but still gives 1 to 7 times.</li>
+<li>The <code>chronodist</code> approximation of <code>chronofix</code>
+is the fastest, with 19 to 173 times the ESS per second of
+<code>chronofix</code>. The default root curve costs more but still
+gives 1 to 7 times.</li>
 </ul>
 </div>
 <div class="section level3">
@@ -225,7 +227,6 @@ differences in the formula.</p>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"community-alive"</span>, <span class="st">"community-dead"</span>, <span class="va">hosp</span><span class="op">)</span>, <span class="va">hosp</span>, <span class="va">hosp</span>,</span>
 <span>    <span class="st">"community-dead"</span></span>
 <span>  <span class="op">)</span>,</span>
-<span>  family <span class="op">=</span> <span class="st">"gamma"</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"outcome"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">formula</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span></span>
@@ -247,19 +248,27 @@ differences in the formula.</p>
 <p>The three fits are:</p>
 <ul>
 <li>
-<em>chronodist</em>: the defaults, with a smooth curve over calendar
-time as the prior on each onset date;</li>
+<em>chronodist, defaults</em>: a smooth curve over calendar time as
+the prior on each onset date, and wrong dates over the default
+range;</li>
 <li>
-<em>chronodist, flat prior</em>: a flat prior on onset dates and
-wrong dates from 15 days before the earliest date, as in
-<code>chronofix</code>;</li>
+<em>chronodist, approximating chronofix</em>:
+<code>chronodist</code> adapted to the defaults of
+<code>chronofix</code>, with a flat prior on onset dates and wrong dates
+from 15 days before the earliest date;</li>
 <li>
-<em>chronofix</em>: the settings of chronofix-analysis.</li>
+<em>chronofix</em>: <code>chronofix</code> itself, with the settings
+of chronofix-analysis.</li>
 </ul>
-<p>The <code>chronodist</code> fits use <code>obs_time = Inf</code>,
-which turns off right truncation, so an unrecorded date is missing.
-<code>chronofix</code> does not model right truncation either. Each runs
-two chains in parallel.</p>
+<p>The second fit is our approximation of <code>chronofix</code>, not
+<code>chronofix</code> itself. <code>chronodist</code> sums over true
+dates rather than sampling them, and truncates delays at
+<code>max_delay</code>. Both <code>chronodist</code> fits use
+<code>obs_time = Inf</code>, which turns off right truncation, so an
+unrecorded date is missing. <code>chronofix</code> does not model right
+truncation either. Both also use the pathway formulas above in place of
+the separate delays per pathway of chronofix-analysis. Each runs two
+chains in parallel.</p>
 <details><summary>
 Click to expand for code to fit chronofix
 </summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -313,7 +322,7 @@ Click to expand for code to fit chronofix
 <span>    <span class="va">model_data</span>,</span>
 <span>    formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span>, prior <span class="op">=</span> <span class="va">prior</span>,</span>
 <span>    backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>    refresh <span class="op">=</span> <span class="fl">0</span></span>
+<span>    refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"data"</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">model_data</span></span>
 <span>  <span class="co"># Wall time of sampling, with the chains in parallel.</span></span>
@@ -322,30 +331,14 @@ Click to expand for code to fit chronofix
 <span><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  chronodist <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>,</span>
-<span>  <span class="st">"chronodist, flat prior"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span>  <span class="st">"chronodist, defaults"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>,</span>
+<span>  <span class="st">"chronodist, approximating chronofix"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
 <span>    <span class="va">cases</span>,</span>
 <span>    primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>    date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
 <span>  <span class="op">)</span>,</span>
 <span>  chronofix <span class="op">=</span> <span class="fu">fit_chronofix</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 176.7 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 185.4 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 181.0 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 185.6 seconds.</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 12.9 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 13.0 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 12.9 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 13.1 seconds.</span></span></code></pre></div>
+<span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="delay-estimates">Delay estimates<a class="anchor" aria-label="anchor" href="#delay-estimates"></a>
@@ -353,11 +346,20 @@ Click to expand for code to fit chronofix
 <details><summary>
 Click to expand for code to plot the delays
 </summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">p_delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">draws</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">mean</span>, y <span class="op">=</span> <span class="fu">label</span><span class="op">(</span><span class="va">pathway</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="va">p_delays</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span>,</span>
+<span>    names_to <span class="op">=</span> <span class="st">"summary"</span>, values_to <span class="op">=</span> <span class="st">"value"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>summary <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="va">summary</span> <span class="op">==</span> <span class="st">"mean"</span>, <span class="st">"Mean"</span>, <span class="st">"Standard deviation"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">value</span>, y <span class="op">=</span> <span class="fu">label</span><span class="op">(</span><span class="va">pathway</span><span class="op">)</span>, colour <span class="op">=</span> <span class="va">model</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://mjskay.github.io/ggdist/reference/stat_pointinterval.html" class="external-link">stat_pointinterval</a></span><span class="op">(</span>position <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/position_dodge.html" class="external-link">position_dodge</a></span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="fu">label</span><span class="op">(</span><span class="va">delay</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">1</span>, scales <span class="op">=</span> <span class="st">"free"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span></span>
+<span>    rows <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="fu">label</span><span class="op">(</span><span class="va">delay</span><span class="op">)</span><span class="op">)</span>, cols <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">summary</span><span class="op">)</span>,</span>
+<span>    scales <span class="op">=</span> <span class="st">"free"</span>, space <span class="op">=</span> <span class="st">"free_y"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_y_discrete</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="va">rev</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Mean delay (days)"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Delay (days)"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </details><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
@@ -366,14 +368,15 @@ Click to expand for code to plot the delays
 <img src="figures/ebola-delay-plot-1.png" alt="plot of chunk delay-plot"><div class="figcaption">plot of chunk delay-plot</div>
 </div>
 <p>The figure shows the posterior median and 66% and 95% intervals of
-each delay’s mean. The fits differ most for onset to outcome report in
-community deaths, where some recorded delays are several months long.
-<code>chronodist</code> truncates delays at 60 days, so it explains
-these as errors, while <code>chronofix</code> lengthens the delay. The
-posterior median and 90% interval of the mean of this delay are 12 (9 to
-17) days with the defaults, 12 (9 to 17) with a flat prior and 16 (10 to
-27) in <code>chronofix</code>. The median probability that a recorded
-date is wrong is 0.015, 0.016 and 0.014 in the three fits. With
+each delay’s mean and standard deviation. The fits differ most for onset
+to outcome report in community deaths, where some recorded delays are
+several months long. <code>chronodist</code> truncates delays at 60
+days, so it explains these as errors, while <code>chronofix</code>
+lengthens the delay. The posterior median and 90% interval of the mean
+of this delay are 12 (9 to 17) days with the defaults, 12 (9 to 17) in
+our approximation of <code>chronofix</code> and 16 (10 to 27) in
+<code>chronofix</code>. The median probability that a recorded date is
+wrong is 0.015, 0.016 and 0.014 in the three fits. With
 <code>obs_time = Inf</code> an unrecorded date is missing. The default
 fit puts the median probability that each event is unrecorded at 0.043
 onset, 0.24 hospitalisation, 0.094 case report, 0.22 outcome report.
@@ -467,7 +470,7 @@ epidemic. The <a href="growth-rates.html">growth-rate article</a> shows
 on simulated data that a flat prior, in <code>chronodist</code> and in
 <code>chronofix</code>, places onsets too early while incidence grows.
 It also shows <code>chronofix</code> placing them too late while
-incidence falls.</p>
+incidence falls. For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="speed">Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
@@ -481,8 +484,8 @@ leaves out compiling the model. We fit all three to 250, 500, 1000, and
 <code class="sourceCode R"><span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">2000</span><span class="op">)</span>, \<span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sampled</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
 <span>  <span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    chronodist <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>,</span>
-<span>    <span class="st">"chronodist, flat prior"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span>    <span class="st">"chronodist, defaults"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>,</span>
+<span>    <span class="st">"chronodist, approximating chronofix"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
 <span>      <span class="va">sampled</span>,</span>
 <span>      primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>      date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
@@ -490,55 +493,7 @@ leaves out compiling the model. We fit all three to 250, 500, 1000, and
 <span>    chronofix <span class="op">=</span> <span class="fu">fit_chronofix</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, fits <span class="op">=</span> <span class="va">fits</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 95.3 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 98.0 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 96.7 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 98.2 seconds.</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 10.8 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 11.8 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 11.3 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 12.0 seconds.</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 494.5 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 500.5 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 497.5 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 500.8 seconds.</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 18.4 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 19.5 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 19.0 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 19.6 seconds.</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 1119.3 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 1136.1 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 1127.7 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 1136.5 seconds.</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 26.9 seconds.</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 27.7 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 27.3 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 27.9 seconds.</span></span></code></pre></div>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
 <details><summary>
 Click to expand for code to measure speed and plot it
 </summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
@@ -593,10 +548,11 @@ Click to expand for code to measure speed and plot it
 </div>
 <p>With 500 cases the fits took 185, 13 and 440 seconds. Across these
 sizes the default <code>chronodist</code> gave 1 to 7 times the ESS per
-second of <code>chronofix</code>, and the flat prior 19 to 173 times.
-The two <code>chronodist</code> fits to 500 cases had a largest R-hat of
-1.011 and 0 divergent transitions. <code>chronofix</code> updates every
-case’s dates at each step, so its cost grows with the number of cases.
+second of <code>chronofix</code>, and our approximation of
+<code>chronofix</code> 19 to 173 times. The two <code>chronodist</code>
+fits to 500 cases had a largest R-hat of 1.011 and 0 divergent
+transitions. <code>chronofix</code> updates every case’s dates at each
+step, so its cost grows with the number of cases.
 <code>chronodist</code> sums over the dates of each unique pattern of
 recorded dates, and the number of patterns grows more slowly.</p>
 </div>
@@ -638,16 +594,8 @@ distributions to compute, so coarse periods keep the fit fast.</p>
 <span>  <span class="va">cov_data</span>,</span>
 <span>  formula <span class="op">=</span> <span class="va">cov_formula</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma</a></span><span class="op">(</span>link <span class="op">=</span> <span class="st">"log"</span><span class="op">)</span>, prior <span class="op">=</span> <span class="va">cov_prior</span>,</span>
 <span>  backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  refresh <span class="op">=</span> <span class="fl">0</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; Running MCMC with 2 parallel chains...</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Chain 2 finished in 481.9 seconds.</span></span>
-<span><span class="co">#&gt; Chain 1 finished in 496.6 seconds.</span></span>
-<span><span class="co">#&gt;</span></span>
-<span><span class="co">#&gt; Both chains finished successfully.</span></span>
-<span><span class="co">#&gt; Mean chain execution time: 489.2 seconds.</span></span>
-<span><span class="co">#&gt; Total execution time: 496.8 seconds.</span></span></code></pre></div>
+<span>  refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 <details><summary>
 Click to expand for code to plot the delays over time
 </summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
@@ -662,10 +610,7 @@ Click to expand for code to plot the delays over time
 <span>  <span class="op">)</span></span>
 <span><span class="va">dd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws</a></span><span class="op">(</span><span class="va">cov_fit</span>, newdata <span class="op">=</span> <span class="va">nd</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">delay</span> <span class="op">==</span> <span class="st">"onset to hospitalisation"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
-<span>    date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span> <span class="op">+</span> <span class="fl">56</span> <span class="op">*</span> <span class="va">nd</span><span class="op">$</span><span class="va">period</span><span class="op">[</span><span class="va">.row</span><span class="op">]</span>,</span>
-<span>    country <span class="op">=</span> <span class="va">nd</span><span class="op">$</span><span class="va">country</span><span class="op">[</span><span class="va">.row</span><span class="op">]</span></span>
-<span>  <span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span> <span class="op">+</span> <span class="fl">56</span> <span class="op">*</span> <span class="va">period</span><span class="op">)</span></span>
 <span><span class="va">p_covariates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
 <span>  <span class="va">dd</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">mean</span>, fill <span class="op">=</span> <span class="va">country</span>, colour <span class="op">=</span> <span class="va">country</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op">+</span></span>

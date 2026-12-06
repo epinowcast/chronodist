@@ -5,7 +5,7 @@ Long draws of each delay from a `brmsprep`
 ## Usage
 
 ``` r
-.cd_delay_draws(prep, data, index, rows, probs = NULL)
+.cd_delay_draws(prep, data, index, rows, probs = NULL, strata = NULL)
 ```
 
 ## Arguments
@@ -32,6 +32,11 @@ Long draws of each delay from a `brmsprep`
 
   Optional quantiles, as in
   [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md).
+
+- strata:
+
+  `NULL` or a data frame with the strata columns of each row of `prep`,
+  put first.
 
 ## Value
 

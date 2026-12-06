@@ -194,6 +194,7 @@ Differences between pathways go in the <code>brms</code> formula of the delay’
 <p>Each delay <span class="math inline">\(k\)</span> has a continuous distribution with density <span class="math inline">\(f_k\)</span>.
 Its family can be any that both <code>epidist</code> and <code>primarycensored</code> <span class="citation">(<a href="#ref-primarycensored">Abbott, Brand, et al. 2026</a>)</span> support.
 These are the lognormal, gamma, Weibull, exponential and generalised gamma.
+The <code>family</code> of <code>epidist()</code> is shared by every delay, and <code><a href="../reference/chronodist_family.html">chronodist_family()</a></code> gives some delays a different family.
 Each of its parameters takes a <code>brms</code> formula.</p>
 <p>Dates are recorded to the day, so the model uses a daily version of each delay.
 Let <span class="math inline">\(p_k(d)\)</span> be the probability that the child event falls <span class="math inline">\(d\)</span> days after the day of its parent:
@@ -335,15 +336,6 @@ Pass them to <code><a href="https://epidist.epinowcast.org/reference/epidist.htm
 <span><span class="va">prior</span> <span class="op">&lt;-</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"sds"</span>, dpar <span class="op">=</span> <span class="st">"lroot"</span><span class="op">)</span></span></code></pre></div>
 </details><p>The <code>lroot</code> formula takes any <code>brms</code> smooth of <code>root_day</code> alone.
 More basis functions follow sharper changes, but fit more slowly and give a noisier curve.</p>
-<div class="figure">
-<span style="display:block;" id="fig:root-curve-bias"></span>
-<img src="figures/chronodist-root-curve-bias.png" alt="Mean error in imputed missing onsets, with 90% intervals over posterior draws, by when each person was first recorded. Simulated line list of 400 people that rises then falls, with 70% of onsets missing, from the growth-rate article." width="80%"><p class="caption">
-Figure 5.4: Mean error in imputed missing onsets, with 90% intervals over posterior draws, by when each person was first recorded. Simulated line list of 400 people that rises then falls, with 70% of onsets missing, from the growth-rate article.
-</p>
-</div>
-<p>Figure <a href="#fig:root-curve-bias">5.4</a> shows why the root prior matters.
-A flat or growth prior pulls imputed onsets early while cases rise.
-A curve removes most of that bias.</p>
 <p>The curve needs no case counts.
 Root events of the people who would be in the line list form a point process with intensity proportional to <span class="math inline">\(\exp\{\eta(t)\}\)</span>.
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
@@ -561,7 +553,7 @@ The probability of that uses the root prior over <code>date_min</code> to <span 
 <span class="header-section-number">10.1</span> The root curve<a class="anchor" aria-label="anchor" href="#root-limitations"></a>
 </h3>
 <p>A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
-Missing root dates are then imputed with bias, as in Figure <a href="#fig:root-curve-bias">5.4</a>.
+Missing root dates are then imputed with bias.
 The default curve follows a rise and fall, but it has limits of its own.</p>
 <ul>
 <li>It is a smooth of the log daily number of line-listed root events.
@@ -579,13 +571,7 @@ The start of the window, before the earliest recorded date, is also informed by 
 </ul>
 <p>The curve’s job is to impute root dates and correct the delays.
 For incidence itself, renewal models such as <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> and nowcasting models such as <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> use case counts and a model of transmission, and are the better tool.</p>
-<p>The <a href="https://samabbott.co.uk/chronodist/articles/growth-rates.html">growth-rate article</a> fits simulated line lists that grow, stay flat, decline, or rise and fall.
-Over everyone, the default curve imputes missing onsets within 0.5 days of the truth on average in each.
-A flat prior and <code>chronofix</code> are each up to 1.2 days out.
-For people first recorded in the first two weeks of a growing line list, a flat prior imputes onsets 16 days too early and the default curve 0.4 days too late.
-Around a sharp peak the default curve puts 24% of onsets in the peak week, against 32% of the true onsets, and 27% with <code>k = 15</code>.
-Near the observation time of a declining line list few people are recorded, and the default curve is very uncertain there.
-The delay estimates do not depend much on the root prior.</p>
+<p>The <a href="https://samabbott.co.uk/chronodist/articles/growth-rates.html">growth-rate article</a> shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.</p>
 </div>
 </div>
 <div class="section level2">

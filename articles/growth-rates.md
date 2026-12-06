@@ -67,7 +67,7 @@ onsets are imputed. 5% of recorded dates are wrong.
 
 delays <- chronodist_delays(
   c("onset", "onset"), c("report", "hosp"),
-  family = "gamma", name = c("report", "hosp")
+  name = c("report", "hosp")
 )
 truth <- c(
   "onset to report" = 5, "onset to hosp" = 8, "missing onset" = 0.7,
@@ -105,7 +105,8 @@ simulate_phase <- function(r, seed) {
     \(n, from, to, rate) {
       return(simulate_chronodist(
         n, delays,
-        mean = truth[1:2], sd = c(3, 4), start = from, end = to,
+        mean = truth[1:2], sd = c(3, 4), family = Gamma(link = "log"),
+        start = from, end = to,
         growth = rate,
         prop_missing = c(onset = 0.7, report = 0.1, hosp = 0.2),
         prob_error = 0.05, obs_time = obs_time, date_min = date_min,
@@ -227,7 +228,8 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1)) {
   fit <- epidist::epidist(
     model_data,
     formula = formula, family = Gamma(link = "log"),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
+    silent = 2
   )
   return(summarise_fit(fit, model_data, sim, primary))
 }
@@ -296,112 +298,16 @@ fit_chronofix <- function(sim) {
 ``` r
 
 fit_uniform <- purrr::map(sims, fit_chronodist, primary = "uniform")
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 2 finished in 11.7 seconds.
-#> Chain 1 finished in 12.3 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 12.0 seconds.
-#> Total execution time: 12.7 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 2 finished in 14.6 seconds.
-#> Chain 1 finished in 14.7 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 14.6 seconds.
-#> Total execution time: 14.8 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 1 finished in 15.9 seconds.
-#> Chain 2 finished in 15.8 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 15.8 seconds.
-#> Total execution time: 16.0 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 1 finished in 12.0 seconds.
-#> Chain 2 finished in 12.0 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 12.0 seconds.
-#> Total execution time: 12.3 seconds.
 ```
 
 ``` r
 
 fit_expgrowth <- purrr::map(sims, fit_chronodist, primary = "expgrowth")
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 2 finished in 158.0 seconds.
-#> Chain 1 finished in 161.0 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 159.5 seconds.
-#> Total execution time: 161.3 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 2 finished in 151.4 seconds.
-#> Chain 1 finished in 156.6 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 154.0 seconds.
-#> Total execution time: 156.7 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 2 finished in 123.0 seconds.
-#> Chain 1 finished in 139.0 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 131.0 seconds.
-#> Total execution time: 139.3 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 2 finished in 153.1 seconds.
-#> Chain 1 finished in 163.4 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 158.2 seconds.
-#> Total execution time: 163.5 seconds.
 ```
 
 ``` r
 
 fit_curve <- purrr::map(sims, fit_chronodist, primary = "curve")
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 2 finished in 192.6 seconds.
-#> Chain 1 finished in 210.3 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 201.5 seconds.
-#> Total execution time: 210.5 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 1 finished in 156.9 seconds.
-#> Chain 2 finished in 163.0 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 159.9 seconds.
-#> Total execution time: 163.1 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 1 finished in 133.6 seconds.
-#> Chain 2 finished in 133.9 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 133.7 seconds.
-#> Total execution time: 134.0 seconds.
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 1 finished in 263.0 seconds.
-#> Chain 2 finished in 273.7 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 268.3 seconds.
-#> Total execution time: 273.8 seconds.
 ```
 
 To let the curve change faster, give `lroot` its own formula with a
@@ -414,14 +320,6 @@ wiggly <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15))
 fit_curve_k <- list(
   peaked = fit_chronodist(sims$peaked, "curve", formula = wiggly)
 )
-#> Running MCMC with 2 parallel chains...
-#>
-#> Chain 2 finished in 528.7 seconds.
-#> Chain 1 finished in 558.8 seconds.
-#>
-#> Both chains finished successfully.
-#> Mean chain execution time: 543.8 seconds.
-#> Total execution time: 559.0 seconds.
 ```
 
 ``` r
@@ -584,7 +482,7 @@ smooths the peak. In the week around the peak it holds 24% of onsets,
 against 32% of the true onsets. With `k = 15` it holds 27%. Raising `k`
 moved the imputed onsets little here, -0.5 days against -0.5 over
 everyone. For the limits of the root curve, see the [model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#limitations).
+vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
 
 ## Computation
 

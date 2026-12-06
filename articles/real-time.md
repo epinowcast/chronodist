@@ -100,7 +100,6 @@ delays <- chronodist_delays(
     c("community-alive", "community-dead", hosp), hosp, hosp,
     "community-dead"
   ),
-  family = "gamma",
   name = c("report", "hosp", "outcome", "death")
 )
 ```
@@ -248,7 +247,6 @@ estimates <- function(fit, cut) {
   rows$cut <- rep(cuts, each = 2)
   rows$month <- as.numeric(rows$cut - 7 - start) %/% 28
   dd <- chronodist_delay_draws(fit, newdata = rows, ndraws = 400)
-  dd$pathway <- rows$pathway[dd$.row]
   dd$cut <- rows$cut[dd$.row]
   shown <- ifelse(
     dd$delay == "onset to outcome_report", "community-dead",

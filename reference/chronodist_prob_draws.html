@@ -66,21 +66,23 @@ and row of <code>newdata</code> and one column per probability.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_prob_draws</span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_prob_draws</span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-fit">fit<a class="anchor" aria-label="anchor" href="#arg-fit"></a></dt>
+<dl><dt id="arg-object">object<a class="anchor" aria-label="anchor" href="#arg-object"></a></dt>
 <dd><p>A fit from <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> with an
 <code>epidist_chronodist_model</code>.</p></dd>
 
 
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
-<dd><p>Rows to evaluate the parameters at. Defaults to the first
-row of the fitted data, which is enough for an intercept-only model.</p></dd>
+<dd><p>Rows to evaluate the parameters at. Defaults to one row
+per stratum of the variables in the model's formulas, from
+<code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist::epidist_strata()</a></code>. The day of the root curve, <code>root_day</code>, is
+left out, as the curve is shared by every row.</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
@@ -89,9 +91,9 @@ row of the fitted data, which is enough for an intercept-only model.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with columns <code>.row</code>, <code>.chain</code>, <code>.iteration</code>,
-<code>.draw</code>, <code>perror</code> and <code>pmiss</code>, or one <code>pmiss&lt;event&gt;</code> column per
-event.</p>
+    <p>A data frame with the strata columns of <code>newdata</code>, then <code>.row</code>,
+<code>.chain</code>, <code>.iteration</code>, <code>.draw</code>, <code>perror</code> and <code>pmiss</code>, or one
+<code>pmiss&lt;event&gt;</code> column per event.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -123,12 +125,12 @@ event.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Start sampling</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_prob_draws</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .row .chain .iteration .draw     perror pmissonset pmissreport pmisshosp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1      1          1     1 0.05616566  0.2280895  0.21097469 0.2466019</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1      1          2     2 0.05451837  0.1701196  0.09501179 0.2366515</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1      1          3     3 0.05051401  0.2137484  0.17337303 0.2036018</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1      1          4     4 0.03145228  0.1319662  0.09745974 0.1430811</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    1      1          5     5 0.01034179  0.2259960  0.17923127 0.2089010</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    1      1          6     6 0.02521394  0.1923342  0.16889831 0.2259930</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1      1          1     1 0.07219921  0.2500058  0.17236273 0.2893262</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1      1          2     2 0.03702889  0.1605405  0.09998698 0.1843907</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1      1          3     3 0.02925742  0.1436957  0.11869346 0.1787850</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1      1          4     4 0.05997625  0.2598078  0.15138461 0.2656052</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    1      1          5     5 0.03542079  0.1818261  0.16397707 0.2029679</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    1      1          6     6 0.06652208  0.2148698  0.11291963 0.2705692</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

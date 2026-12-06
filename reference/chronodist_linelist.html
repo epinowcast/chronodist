@@ -160,7 +160,7 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_linelist</span><span class="op">(</span><span class="va">fit</span>, <span class="va">data</span>, m <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .imputation .chain .iteration .draw id pathway      onset     report</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1           1      1        484   484  1     all 2025-01-03 2025-01-06</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2           1      1        484   484  2     all 2025-01-18 2025-01-22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2           1      1        484   484  2     all 2025-01-11 2025-01-15</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3           1      1        484   484  3     all 2025-01-05 2025-01-08</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4           1      1        484   484  4     all 2025-01-26 2025-01-28</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5           1      1        484   484  5     all 2025-01-12 2025-01-14</span>
@@ -178,7 +178,7 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Use the default imputations and pool results over them.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      id pathway      onset        onset_status     report       report_status</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     1     all 2025-01-03             Correct 2025-01-06             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     2     all 2025-01-15     Imputed missing 2025-01-17     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     2     all 2025-01-14     Imputed missing 2025-01-17     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7     3     all 2025-01-06 Highly likely error 2025-01-08             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10    4     all 2025-01-26             Correct 2025-01-28     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 13    5     all 2025-01-12             Correct 2025-01-14             Correct</span>
@@ -196,7 +196,7 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 49   17     all 2025-02-18     Imputed missing 2025-02-21             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 52   18     all 2025-02-04 Highly likely error 2025-02-06             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 55   19     all 2025-03-01     Imputed missing 2025-03-03             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 58   20     all 2025-01-29     Imputed missing 2025-02-04             Correct</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 58   20     all 2025-01-30     Imputed missing 2025-02-04             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 61   21     all 2025-02-06             Correct 2025-02-08             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 64   22     all 2025-02-04             Correct 2025-02-06             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 67   23     all 2025-01-24             Correct 2025-01-29             Correct</span>
@@ -205,7 +205,7 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 76   26     all 2025-01-18             Correct 2025-01-19             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 79   27     all 2025-02-01             Correct 2025-02-19        Likely error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 82   28     all 2025-01-14             Correct 2025-01-15             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 85   29     all 2025-01-19             Correct 2025-01-21     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 85   29     all 2025-01-19             Correct 2025-01-22     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 88   30     all 2025-02-05             Correct 2025-02-07     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 91   31     all 2025-01-11        Likely error 2025-01-29      Possible error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 94   32     all 2025-01-03             Correct 2025-01-09             Correct</span>
@@ -216,11 +216,11 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 109  37     all 2025-02-18             Correct 2025-02-19             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 112  38     all 2025-01-24             Correct 2025-01-27             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 115  39     all 2025-01-06      Possible error 2025-01-08     Imputed missing</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 118  40     all 2025-01-10      Possible error 2025-01-13     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 118  40     all 2025-01-10      Possible error 2025-01-12     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 121  41     all 2025-01-25             Correct 2025-01-29             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 124  42     all 2025-01-21     Imputed missing 2025-01-23             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 127  43     all 2025-01-17             Correct 2025-01-22             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 130  44     all 2025-01-15             Correct 2025-01-18     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 130  44     all 2025-01-15             Correct 2025-01-17     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 133  45     all 2025-01-06             Correct 2025-01-07             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 136  46     all 2025-01-07             Correct 2025-01-11             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 139  47     all 2025-02-20             Correct 2025-02-23             Correct</span>
@@ -241,9 +241,9 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 184  62     all 2025-02-02             Correct 2025-02-04             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 187  63     all 2025-01-02      Possible error 2025-01-04     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 190  64     all 2025-02-27             Correct 2025-03-01             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 193  65     all 2025-02-11      Possible error 2025-02-13     Imputed missing</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 196  66     all 2025-02-17             Correct 2025-02-20     Imputed missing</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 199  67     all 2025-02-24 Highly likely error 2025-02-26             Correct</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 193  65     all 2025-02-11      Possible error 2025-02-14     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 196  66     all 2025-02-17             Correct 2025-02-19     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 199  67     all 2025-02-24 Highly likely error 2025-02-26      Possible error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 202  68     all 2025-01-01             Correct 2025-01-03             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 205  69     all 2025-02-24             Correct 2025-02-27             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 208  70     all 2025-01-15             Correct 2025-01-17             Correct</span>
@@ -262,18 +262,18 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 247  83     all 2025-01-05             Correct 2025-01-13      Possible error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 250  84     all 2025-02-12             Correct 2025-02-14             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 253  85     all 2025-01-06             Correct 2025-01-10             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 256  86     all 2025-02-16             Correct 2025-02-18     Imputed missing</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 259  87     all 2025-02-24             Correct 2025-02-27     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 256  86     all 2025-02-16             Correct 2025-02-19     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 259  87     all 2025-02-24             Correct 2025-02-26     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 262  88     all 2025-02-27             Correct 2025-03-03             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 265  89     all 2025-01-15      Possible error 2025-01-18     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 265  89     all 2025-01-15      Possible error 2025-01-17     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 268  90     all 2025-01-24     Imputed missing 2025-01-27             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 271  91     all 2025-02-05     Imputed missing 2025-02-07     Imputed missing</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 274  92     all 2025-01-15     Imputed missing 2025-01-17     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 271  91     all 2025-02-05     Imputed missing 2025-02-08     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 274  92     all 2025-01-15     Imputed missing 2025-01-18     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 277  93     all 2025-01-23             Correct 2025-01-24             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 280  94     all 2025-01-29             Correct 2025-02-03             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 283  95     all 2025-02-14             Correct 2025-02-16             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 286  96     all 2025-01-24             Correct 2025-01-27             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 289  97     all 2025-01-30             Correct 2025-02-01     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 289  97     all 2025-01-30             Correct 2025-02-02     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 292  98     all 2025-01-02             Correct 2025-01-06             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 295  99     all 2025-02-08             Correct 2025-02-12             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 298 100     all 2025-02-05             Correct 2025-02-08             Correct</span>
@@ -283,7 +283,7 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7   2025-01-14             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10  2025-01-27             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 13  2025-01-15             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16  2025-01-25     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16  2025-01-24     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 19  2025-01-22             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22  2025-02-22             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 25  2025-01-15     Imputed missing</span>
@@ -308,7 +308,7 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 82  2025-01-19             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 85  2025-01-23             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 88  2025-02-11             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 91  2025-01-26     Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 91  2025-01-27     Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 94  2025-01-06             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 97  2025-02-20             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 100 2025-02-01             Correct</span>
@@ -331,7 +331,7 @@ has probably happened. This understates the uncertainty, so it warns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 151 2025-02-22             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 154 2025-01-19      Possible error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 157 2025-02-27             Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 160 2025-03-01      Possible error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 160 2025-03-01             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 163 2025-01-25             Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 166 2025-01-26      Possible error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 169 2025-01-11             Correct</span>

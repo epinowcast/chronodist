@@ -20,10 +20,3 @@ Stan parameterisation.
 ## Value
 
 An `epidist` family.
-
-## Details
-
-A family name or a `stats` family is first built with
-[`brms::brmsfamily()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
-as `epidist` does not yet give the other parameters of such a family
-their default links (epinowcast/epidist#831).

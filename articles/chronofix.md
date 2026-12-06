@@ -74,7 +74,9 @@ outputs of `chronofix`. The outputs are the probability that each
 recorded date is wrong, a posterior for every true date, error flags at
 the same thresholds and imputed line lists.
 [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md)
-converts a `chronofix` delay map.
+converts a `chronofix` delay map. Its distributions are passed to
+`epidist()` with
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
 
 ## 5 Where chronodist differs
 

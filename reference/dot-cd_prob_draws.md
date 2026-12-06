@@ -5,7 +5,7 @@ Long draws of the error and missingness probabilities from a `brmsprep`
 ## Usage
 
 ``` r
-.cd_prob_draws(prep, data, index, rows)
+.cd_prob_draws(prep, data, index, rows, strata = NULL)
 ```
 
 ## Arguments
@@ -27,6 +27,11 @@ Long draws of the error and missingness probabilities from a `brmsprep`
 - rows:
 
   Rows of `prep` to use.
+
+- strata:
+
+  `NULL` or a data frame with the strata columns of each row of `prep`,
+  put first.
 
 ## Value
 

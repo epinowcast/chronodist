@@ -104,6 +104,7 @@ whose entry event is on or before <code>obs_time</code> are in the line list.</p
 <span>  <span class="va">delays</span>,</span>
 <span>  <span class="va">mean</span>,</span>
 <span>  <span class="va">sd</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">start</span>,</span>
 <span>  <span class="va">end</span>,</span>
 <span>  growth <span class="op">=</span> <span class="fl">0</span>,</span>
@@ -131,6 +132,11 @@ whose entry event is on or before <code>obs_time</code> are in the line list.</p
 
 <dt id="arg-mean-sd">mean, sd<a class="anchor" aria-label="anchor" href="#arg-mean-sd"></a></dt>
 <dd><p>Mean and standard deviation of each delay.</p></dd>
+
+
+<dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
+<dd><p>The family of every delay, as in <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>, or
+the output of <code><a href="chronodist_family.html">chronodist_family()</a></code> to give some delays their own.</p></dd>
 
 
 <dt id="arg-start-end">start, end<a class="anchor" aria-label="anchor" href="#arg-start-end"></a></dt>

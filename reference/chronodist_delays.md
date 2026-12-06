@@ -1,21 +1,14 @@
 # Specify the delays between events in a line list
 
 Describes which events follow which. Each row is a delay from the event
-`from` to the event `to`, with its own distribution family and
-parameters. Within a pathway the delays must form a tree with a single
-root event (for example onset), so that every other event has exactly
-one preceding event.
+`from` to the event `to`. Within a pathway the delays must form a tree
+with a single root event (for example onset), so that every other event
+has exactly one preceding event.
 
 ## Usage
 
 ``` r
-chronodist_delays(
-  from,
-  to,
-  pathway = NULL,
-  family = brms::lognormal(),
-  name = NULL
-)
+chronodist_delays(from, to, pathway = NULL, name = NULL)
 ```
 
 ## Arguments
@@ -30,24 +23,13 @@ chronodist_delays(
   Optional list (or vector) giving, for each delay, the pathways it
   applies to. `NULL` means a single pathway with every delay.
 
-- family:
-
-  A delay family, or a list with one per delay. Any family
-  [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
-  supports and `primarycensored` implements:
-  [`brms::lognormal()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  (the default), `Gamma(link = "log")`,
-  [`brms::weibull()`](https://paulbuerkner.com/brms/reference/brmsfamily.html),
-  [`brms::exponential()`](https://paulbuerkner.com/brms/reference/brmsfamily.html)
-  or
-  [`epidist::gengamma()`](https://epidist.epinowcast.org/reference/gengamma.html).
-  Character names (`"lognormal"`, `"gamma"`, ...) are also accepted.
-
 - name:
 
-  Optional names used to suffix each delay's distributional parameters.
-  Lower case letters only. The first delay's name is ignored. Defaults
-  to the letters of `paste0(from, to)`.
+  Optional names of the delays, used by
+  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+  and to suffix the distributional parameters of every delay but the
+  first. Lower case letters only. Defaults to the letters of
+  `paste0(from, to)`.
 
 ## Value
 
@@ -63,6 +45,13 @@ pathways, or any other covariate, go in the `brms` formula of the
 delay's parameters, for example `muhd ~ pathway`. This replaces the
 separate per-group delays of `chronofix`.
 
+The delays' distribution families are set when fitting, as in `epidist`.
+The `family` of
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+is shared by every delay, and
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+gives some delays a different family.
+
 Each delay gets its own distributional parameters, named after the
 delay. The first delay uses the plain names (`mu`, `sigma` for a
 lognormal), so it is the delay
@@ -73,22 +62,18 @@ delay named `hd` has `muhd` and `sigmahd`.
 ## See also
 
 Other delays:
-[`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md)
+[`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md),
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
 
 ## Examples
 
 ``` r
 chronodist_delays(
   from = c("onset", "onset", "hosp"),
-  to = c("report", "hosp", "death"),
-  family = list(brms::lognormal(), brms::lognormal(), brms::weibull())
+  to = c("report", "hosp", "death")
 )
-#>    from     to      dist      name pathway
-#> 1 onset report lognormal               all
-#> 2 onset   hosp lognormal onsethosp     all
-#> 3  hosp  death   weibull hospdeath     all
-#>                                                                                                                                                                                                                                   family
-#> 1          lognormal, identity, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, sigma, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, logscale, log, log, 0, , mu, sigma, 1
-#> 2          lognormal, identity, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, sigma, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, logscale, log, log, 0, , mu, sigma, 1
-#> 3 weibull, log, function (mu) , link(mu, link = slink), function (eta) , inv_link(eta, link = slink), mu, shape, real, 0, Inf, FALSE, NA, weights, subset, cens, trunc, mi, index, log, log, 0, , shape, mu ./ tgamma(1 + 1 ./ shape), 3
+#>    from     to        name pathway
+#> 1 onset report onsetreport     all
+#> 2 onset   hosp   onsethosp     all
+#> 3  hosp  death   hospdeath     all
 ```

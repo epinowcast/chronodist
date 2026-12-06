@@ -168,7 +168,8 @@ Each group of people, such as those who died and those who recovered, has its ow
 </h2>
 <p><code>chronodist</code> keeps the tree of delays, the uniform error model and the outputs of <code>chronofix</code>.
 The outputs are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and imputed line lists.
-<code><a href="../reference/as_chronodist_delays.html">as_chronodist_delays()</a></code> converts a <code>chronofix</code> delay map.</p>
+<code><a href="../reference/as_chronodist_delays.html">as_chronodist_delays()</a></code> converts a <code>chronofix</code> delay map.
+Its distributions are passed to <code>epidist()</code> with <code><a href="../reference/chronodist_family.html">chronodist_family()</a></code>.</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="differs">

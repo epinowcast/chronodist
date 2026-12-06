@@ -6,12 +6,12 @@ and row of `newdata` and one column per probability.
 ## Usage
 
 ``` r
-chronodist_prob_draws(fit, newdata = NULL, ndraws = NULL)
+chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 ```
 
 ## Arguments
 
-- fit:
+- object:
 
   A fit from
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
@@ -19,8 +19,11 @@ chronodist_prob_draws(fit, newdata = NULL, ndraws = NULL)
 
 - newdata:
 
-  Rows to evaluate the parameters at. Defaults to the first row of the
-  fitted data, which is enough for an intercept-only model.
+  Rows to evaluate the parameters at. Defaults to one row per stratum of
+  the variables in the model's formulas, from
+  [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
+  The day of the root curve, `root_day`, is left out, as the curve is
+  shared by every row.
 
 - ndraws:
 
@@ -28,8 +31,9 @@ chronodist_prob_draws(fit, newdata = NULL, ndraws = NULL)
 
 ## Value
 
-A data frame with columns `.row`, `.chain`, `.iteration`, `.draw`,
-`perror` and `pmiss`, or one `pmiss<event>` column per event.
+A data frame with the strata columns of `newdata`, then `.row`,
+`.chain`, `.iteration`, `.draw`, `perror` and `pmiss`, or one
+`pmiss<event>` column per event.
 
 ## See also
 
@@ -61,11 +65,11 @@ fit <- epidist::epidist(
 #> Start sampling
 head(chronodist_prob_draws(fit))
 #>   .row .chain .iteration .draw     perror pmissonset pmissreport pmisshosp
-#> 1    1      1          1     1 0.05616566  0.2280895  0.21097469 0.2466019
-#> 2    1      1          2     2 0.05451837  0.1701196  0.09501179 0.2366515
-#> 3    1      1          3     3 0.05051401  0.2137484  0.17337303 0.2036018
-#> 4    1      1          4     4 0.03145228  0.1319662  0.09745974 0.1430811
-#> 5    1      1          5     5 0.01034179  0.2259960  0.17923127 0.2089010
-#> 6    1      1          6     6 0.02521394  0.1923342  0.16889831 0.2259930
+#> 1    1      1          1     1 0.07219921  0.2500058  0.17236273 0.2893262
+#> 2    1      1          2     2 0.03702889  0.1605405  0.09998698 0.1843907
+#> 3    1      1          3     3 0.02925742  0.1436957  0.11869346 0.1787850
+#> 4    1      1          4     4 0.05997625  0.2598078  0.15138461 0.2656052
+#> 5    1      1          5     5 0.03542079  0.1818261  0.16397707 0.2029679
+#> 6    1      1          6     6 0.06652208  0.2148698  0.11291963 0.2705692
 # }
 ```

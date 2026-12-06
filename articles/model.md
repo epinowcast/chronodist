@@ -104,8 +104,11 @@ admission to death delay differ between pathways.
 Each delay \\k\\ has a continuous distribution with density \\f_k\\. Its
 family can be any that both `epidist` and `primarycensored` ([Abbott,
 Brand, et al. 2026](#ref-primarycensored)) support. These are the
-lognormal, gamma, Weibull, exponential and generalised gamma. Each of
-its parameters takes a `brms` formula.
+lognormal, gamma, Weibull, exponential and generalised gamma. The
+`family` of `epidist()` is shared by every delay, and
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+gives some delays a different family. Each of its parameters takes a
+`brms` formula.
 
 Dates are recorded to the day, so the model uses a daily version of each
 delay. Let \\p_k(d)\\ be the probability that the child event falls
@@ -270,20 +273,6 @@ prior <- brms::prior(normal(0, 2), class = "sds", dpar = "lroot")
 The `lroot` formula takes any `brms` smooth of `root_day` alone. More
 basis functions follow sharper changes, but fit more slowly and give a
 noisier curve.
-
-![Mean error in imputed missing onsets, with 90% intervals over
-posterior draws, by when each person was first recorded. Simulated line
-list of 400 people that rises then falls, with 70% of onsets missing,
-from the growth-rate article.](figures/chronodist-root-curve-bias.png)
-
-Figure 5.4: Mean error in imputed missing onsets, with 90% intervals
-over posterior draws, by when each person was first recorded. Simulated
-line list of 400 people that rises then falls, with 70% of onsets
-missing, from the growth-rate article.
-
-Figure [5.4](#fig:root-curve-bias) shows why the root prior matters. A
-flat or growth prior pulls imputed onsets early while cases rise. A
-curve removes most of that bias.
 
 The curve needs no case counts. Root events of the people who would be
 in the line list form a point process with intensity proportional to
@@ -526,8 +515,8 @@ likely and highly likely errors at error probabilities of 0.05, 0.5 and
 
 A flat or exponential growth prior on the root date cannot follow an
 outbreak that rises and then falls. Missing root dates are then imputed
-with bias, as in Figure [5.4](#fig:root-curve-bias). The default curve
-follows a rise and fall, but it has limits of its own.
+with bias. The default curve follows a rise and fall, but it has limits
+of its own.
 
 - It is a smooth of the log daily number of line-listed root events. It
   has no renewal process, no reproduction number and no link to
@@ -556,17 +545,8 @@ model of transmission, and are the better tool.
 
 The [growth-rate
 article](https://samabbott.co.uk/chronodist/articles/growth-rates.html)
-fits simulated line lists that grow, stay flat, decline, or rise and
-fall. Over everyone, the default curve imputes missing onsets within 0.5
-days of the truth on average in each. A flat prior and `chronofix` are
-each up to 1.2 days out. For people first recorded in the first two
-weeks of a growing line list, a flat prior imputes onsets 16 days too
-early and the default curve 0.4 days too late. Around a sharp peak the
-default curve puts 24% of onsets in the peak week, against 32% of the
-true onsets, and 27% with `k = 15`. Near the observation time of a
-declining line list few people are recorded, and the default curve is
-very uncertain there. The delay estimates do not depend much on the root
-prior.
+shows how each root prior performs on simulated line lists that grow,
+stay flat, decline, or rise and fall.
 
 ## References
 
