@@ -6,7 +6,7 @@ mock_delay_draws <- function(n = 20) {
     .row = 1L, .chain = 1L, .iteration = seq_len(n), .draw = seq_len(n),
     delay = rep(c("onset to report", "onset to hosp"), each = n),
     from = "onset", to = rep(c("report", "hosp"), each = n),
-    pathway = rep(c("community, hospital", "hospital"), each = n),
+    delay_pathways = rep(c("community, hospital", "hospital"), each = n),
     family = rep(c("lognormal", "gamma"), each = n),
     mu = c(stats::rnorm(n, 1, 0.05), stats::rnorm(n, 4, 0.2)),
     sigma = c(stats::rnorm(n, 0.6, 0.02), rep(NA, n)),

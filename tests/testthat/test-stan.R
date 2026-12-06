@@ -220,7 +220,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
 
 test_that("the generated lpmf passes gengamma parameters as R does", {
   skip_if_not_installed("flexsurv")
-  delays <- chronodist_delays("onset", "report", family = "gengamma")
+  delays <- with_families(chronodist_delays("onset", "report"), "gengamma")
   st <- .delay_structure(delays)
   D <- 8L
   ll <- data.frame(
@@ -323,7 +323,7 @@ test_that("strata keep per-row observation times apart", {
     max_delay = D, obs_time = "obs", primary = "uniform",
     pmiss_by_event = FALSE
   )
-  fam <- epidist::epidist_family(data, brms::lognormal())
+  fam <- epidist::epidist_family(data, delays_family(toy$delays))
   form <- epidist::epidist_formula(data, fam, mu ~ 1)
   agg <- suppressMessages(
     epidist::epidist_transform_data_model(data, fam, form)
@@ -361,11 +361,13 @@ test_that("strata keep per-row observation times apart", {
 test_that("the Stan likelihood matches R on deep trees and wide grids", {
   # A chain of inner nodes and dates far apart, so most of each grid is
   # away from any recorded date and only the message baselines apply there.
-  delays <- chronodist_delays(
-    from = c("onset", "onset", "hosp", "icu"),
-    to = c("report", "hosp", "icu", "death"),
-    family = c("lognormal", "gamma", "weibull", "lognormal"),
-    name = c("a", "oh", "hi", "id")
+  delays <- with_families(
+    chronodist_delays(
+      from = c("onset", "onset", "hosp", "icu"),
+      to = c("report", "hosp", "icu", "death"),
+      name = c("a", "oh", "hi", "id")
+    ),
+    chronodist_family("lognormal", oh = "gamma", hi = "weibull")
   )
   st <- .delay_structure(delays)
   D <- 12L
@@ -529,7 +531,7 @@ test_that("the Stan likelihood matches R with an entry event", {
 # The Ebola structure: four gamma delays shared across four pathways.
 ebola_delays <- function() {
   hosp <- c("hospitalised-alive", "hospitalised-dead")
-  return(chronodist_delays(
+  delays <- chronodist_delays(
     from = c("onset", "onset", "hospitalisation", "onset"),
     to = c(
       "case_report", "hospitalisation", "outcome_report", "outcome_report"
@@ -538,9 +540,9 @@ ebola_delays <- function() {
       c("community-alive", "community-dead", hosp), hosp, hosp,
       "community-dead"
     ),
-    family = "gamma",
     name = c("report", "hosp", "outcome", "death")
-  ))
+  )
+  return(with_families(delays, Gamma(link = "log")))
 }
 
 # Gamma (mean, shape) pairs drawn as initial values that put rounding error

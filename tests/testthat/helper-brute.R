@@ -165,11 +165,13 @@ brute_entry_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
 }
 
 toy_structure <- function() {
-  delays <- chronodist_delays(
-    from = c("onset", "onset", "hosp"),
-    to = c("report", "hosp", "death"),
-    family = c("lognormal", "gamma", "weibull"),
-    name = c("a", "oh", "hd")
+  delays <- with_families(
+    chronodist_delays(
+      from = c("onset", "onset", "hosp"),
+      to = c("report", "hosp", "death"),
+      name = c("a", "oh", "hd")
+    ),
+    chronodist_family("lognormal", oh = "gamma", hd = "weibull")
   )
   return(list(delays = delays, st = .delay_structure(delays)))
 }

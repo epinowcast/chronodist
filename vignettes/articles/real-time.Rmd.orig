@@ -121,7 +121,6 @@ delays <- chronodist_delays(
     c("community-alive", "community-dead", hosp), hosp, hosp,
     "community-dead"
   ),
-  family = "gamma",
   name = c("report", "hosp", "outcome", "death")
 )
 ```
@@ -234,7 +233,6 @@ mean_delays <- function(fit, cut) {
     distinct(pathway, .keep_all = TRUE) |>
     mutate(month = as.numeric(cut - 7 - start) %/% 28)
   delay_means <- chronodist_delay_draws(fit, newdata = rows, ndraws = 500) |>
-    mutate(pathway = rows$pathway[.row]) |>
     filter(
       pathway == if_else(
         delay == "onset to outcome_report", "community-dead",

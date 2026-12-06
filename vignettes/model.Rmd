@@ -105,6 +105,7 @@ For example, `muhospdeath ~ pathway` lets the mean log hospital admission to dea
 Each delay $k$ has a continuous distribution with density $f_k$.
 Its family can be any that both `epidist` and `primarycensored` [@primarycensored] support.
 These are the lognormal, gamma, Weibull, exponential and generalised gamma.
+The `family` of `epidist()` is shared by every delay, and `chronodist_family()` gives some delays a different family.
 Each of its parameters takes a `brms` formula.
 
 Dates are recorded to the day, so the model uses a daily version of each delay.

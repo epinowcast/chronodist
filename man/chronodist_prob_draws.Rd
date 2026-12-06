@@ -4,21 +4,23 @@
 \alias{chronodist_prob_draws}
 \title{Posterior draws of the error and missingness probabilities}
 \usage{
-chronodist_prob_draws(fit, newdata = NULL, ndraws = NULL)
+chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 }
 \arguments{
-\item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
+\item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
-\item{newdata}{Rows to evaluate the parameters at. Defaults to the first
-row of the fitted data, which is enough for an intercept-only model.}
+\item{newdata}{Rows to evaluate the parameters at. Defaults to one row
+per stratum of the variables in the model's formulas, from
+\code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
+left out, as the curve is shared by every row.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL} uses all of them.}
 }
 \value{
-A data frame with columns \code{.row}, \code{.chain}, \code{.iteration},
-\code{.draw}, \code{perror} and \code{pmiss}, or one \verb{pmiss<event>} column per
-event.
+A data frame with the strata columns of \code{newdata}, then \code{.row},
+\code{.chain}, \code{.iteration}, \code{.draw}, \code{perror} and \code{pmiss}, or one
+\verb{pmiss<event>} column per event.
 }
 \description{
 The draws are in the long format of \code{tidybayes}, with one row per draw

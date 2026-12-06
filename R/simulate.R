@@ -17,6 +17,8 @@
 #' @param n Number of individuals before truncation.
 #' @param delays A [chronodist_delays()] object.
 #' @param mean,sd Mean and standard deviation of each delay.
+#' @param family The family of every delay, as in [epidist::epidist()], or
+#'   the output of [chronodist_family()] to give some delays their own.
 #' @param start,end First and last possible dates of the root event.
 #' @param growth Daily exponential growth rate of root events. It is also the
 #'   growth rate of each delay's primary event within its day, as with
@@ -50,11 +52,12 @@
 #'   obs_time = as.Date("2025-02-20")
 #' )
 #' head(sim$observed)
-simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
-                                pathway_probs = NULL, prop_missing = 0.2,
-                                prob_error = 0.05, obs_time = NULL,
-                                date_min = start, entry = NULL,
-                                max_delay = 30) {
+simulate_chronodist <- function(n, delays, mean, sd,
+                                family = brms::lognormal(), start, end,
+                                growth = 0, pathway_probs = NULL,
+                                prop_missing = 0.2, prob_error = 0.05,
+                                obs_time = NULL, date_min = start,
+                                entry = NULL, max_delay = 30) {
   checkmate::assert_count(n, positive = TRUE)
   checkmate::assert_number(max_delay, lower = 1)
   checkmate::assert_class(delays, "chronodist_delays")
@@ -66,6 +69,7 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   )
   checkmate::assert_number(prob_error, lower = 0, upper = 1)
   st <- .delay_structure(delays)
+  delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
   prop_missing <- .cd_per_event(prop_missing, st$events, "prop_missing")
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))

@@ -4,7 +4,7 @@
 \alias{.cd_delay_draws}
 \title{Long draws of each delay from a \code{brmsprep}}
 \usage{
-.cd_delay_draws(prep, data, index, rows, probs = NULL)
+.cd_delay_draws(prep, data, index, rows, probs = NULL, strata = NULL)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
@@ -16,6 +16,9 @@
 \item{rows}{Rows of \code{prep} to use.}
 
 \item{probs}{Optional quantiles, as in \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}.}
+
+\item{strata}{\code{NULL} or a data frame with the strata columns of each row
+of \code{prep}, put first.}
 }
 \value{
 A data frame as returned by \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}.

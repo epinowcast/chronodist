@@ -34,6 +34,12 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_true(all(pp >= 0 & pp <= 3))
   expect_s3_class(suppressWarnings(loo::loo(fit)), "loo")
 
+  # An intercept-only fit has one stratum, so no strata columns.
+  dd <- chronodist_delay_draws(fit, ndraws = 10)
+  expect_identical(names(dd)[1:4], c(".row", ".chain", ".iteration", ".draw"))
+  expect_identical(nrow(dd), 2L * 10L)
+  expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)
+
   # Imputed dates must be on or before the line list's extraction date.
   dates <- chronodist_dates(fit, data, ndraws = 20)
   obs <- as.Date("2025-02-20")

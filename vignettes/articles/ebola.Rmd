@@ -115,7 +115,6 @@ delays <- chronodist_delays(
     c("community-alive", "community-dead", hosp), hosp, hosp,
     "community-dead"
   ),
-  family = "gamma",
   name = c("report", "hosp", "outcome", "death")
 )
 formula <- bf(
@@ -525,10 +524,7 @@ nd <- cov_data |>
   )
 dd <- chronodist_delay_draws(cov_fit, newdata = nd, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
-  mutate(
-    date = min(recorded) + 56 * nd$period[.row],
-    country = nd$country[.row]
-  )
+  mutate(date = min(recorded) + 56 * period)
 p_covariates <- ggplot(
   dd, aes(x = date, y = mean, fill = country, colour = country)
 ) +
