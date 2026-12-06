@@ -689,7 +689,8 @@ chronodist_root_draws <- function(object, ndraws = NULL) {
   info <- .cd_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
     cli::cli_abort(
-      "{.arg object} has no root curve. Fit it with {.code primary = \"curve\"}."
+      "{.arg object} has no root curve.
+       Fit it with {.code primary = \"curve\"}."
     )
   }
   pp <- .cd_prepare(object, object$data[1, , drop = FALSE], ndraws)

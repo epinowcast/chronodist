@@ -301,7 +301,10 @@ test_that("chronodist_linelist() keeps each person's dates from one draw", {
   both <- merge(res$draws, long, by = c(".draw", "id", "event"))
   expect_identical(nrow(both), nrow(res$draws))
   happened <- !is.na(both$imputed)
-  expect_equal(both$imputed[happened], both$date[happened])
+  # The pivot may store the dates as doubles.
+  expect_identical(
+    as.numeric(both$imputed[happened]), as.numeric(both$date[happened])
+  )
 })
 
 test_that("chronodist_linelist() leaves events after obs_time as NA", {

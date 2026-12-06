@@ -70,6 +70,10 @@ autoplot.chronodist_delay_draws <- function(object,
     )
   }
   draws <- as.data.frame(object)
+  # Every panel must have the same layers, so its data can be stacked under
+  # the first panel's layers. The layers depend on `type`, `...` and `by`,
+  # so `by` is set once for all panels, as `epidist` would set it.
+  if (is.null(by) && length(unique(draws$.row)) > 1) by <- ".row"
   label <- .cd_delay_label(draws)
   facet <- factor(label, levels = unique(label))
   panels <- lapply(levels(facet), function(lab) {

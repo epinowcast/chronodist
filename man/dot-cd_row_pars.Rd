@@ -11,7 +11,8 @@
 
 \item{i}{Row of the fitted data.}
 
-\item{cache}{An environment of delay pmfs, keyed by their parameters.}
+\item{cache}{An environment of delay pmfs, keyed by their parameters.
+Pass one per call, so rows with the same parameters share their pmfs.}
 }
 \value{
 A list with \code{pmf}, \code{perror}, \code{pmiss} and \code{pgrowth} as used by

@@ -36,7 +36,7 @@ NULL
   if (prep$data$vreal1[i] == 0) {
     return(rep(0, prep$ndraws))
   }
-  rw <- .cd_prep_row(i, prep)
+  rw <- .cd_prep_row(i, prep, .cd_brms_cache())
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
     rw$info$structure, rw$info$max_delay, rw$win,
@@ -50,7 +50,7 @@ NULL
   if (prep$data$vreal1[i] == 0) {
     return(rep(prep$data$Y[i], prep$ndraws))
   }
-  rw <- .cd_prep_row(i, prep)
+  rw <- .cd_prep_row(i, prep, .cd_brms_cache())
   info <- rw$info
   rep_dates <- .cd_replicate(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
@@ -145,12 +145,13 @@ NULL
 #' The inputs of one row of a `brmsprep` for the `chronodist` likelihood
 #'
 #' @inheritParams chronodist-predict
+#' @param cache An environment of delay pmfs, as in [.cd_row_pars()].
 #' @return A list with the recorded `dates` (relative to the anchor, `NA`
 #'   where unrecorded), `g`, `tobs`, `tref`, `win`, the count `n`, the
 #'   `entry` event index (`0` for the root), the
 #'   parameters `pars` as used by [.cd_upward()] and the model `info`.
 #' @keywords internal
-.cd_prep_row <- function(i, prep) {
+.cd_prep_row <- function(i, prep, cache = new.env()) {
   info <- .cd_family_info(prep)
   cols <- .cd_vint_cols(info$structure)
   vint <- vapply(
@@ -165,19 +166,34 @@ NULL
     tref = vint[["cd_tref"]], win = vint[["cd_win"]],
     n = prep$data$vreal1[i],
     entry = .cd_entry_index(info$entry, info$structure),
-    pars = .cd_row_pars(prep, i, .cd_cache), info = info
+    pars = .cd_row_pars(prep, i, cache), info = info
   ))
 }
 
-# Delay pmfs are the same for every row of a stratum, so they are cached
-# between calls. The cache lives in the namespace rather than the family, so
-# it is not saved with a fit.
-.cd_cache <- new.env(parent = emptyenv())
+#' The delay pmf cache of the `brms` row methods
+#'
+#' `brms` calls the family's `log_lik` and `posterior_predict` methods once
+#' per row, with nothing to carry a cache between rows, so they share this
+#' one. It lives in the namespace rather than the family, so it is not
+#' saved with a fit, and it is emptied once it holds 100 pmfs. The other
+#' callers of [.cd_row_pars()] pass their own cache.
+#' @return An environment.
+#' @keywords internal
+.cd_brms_cache <- function() {
+  if (length(.cd_cache_env$keys) > 100) {
+    .cd_cache_env$keys <- NULL
+    .cd_cache_env$pmfs <- NULL
+  }
+  return(.cd_cache_env)
+}
+
+.cd_cache_env <- new.env(parent = emptyenv())
 
 #' The `chronodist` parameters of one row
 #'
 #' @inheritParams chronodist-predict
 #' @param cache An environment of delay pmfs, keyed by their parameters.
+#'   Pass one per call, so rows with the same parameters share their pmfs.
 #' @return A list with `pmf`, `perror`, `pmiss` and `pgrowth` as used by
 #'   [.cd_upward()]. `pmiss` is a draw by event matrix with
 #'   `pmiss_by_event = TRUE`.
@@ -190,22 +206,16 @@ NULL
   pg <- if ("pgrowth" %in% spec$dpars) {
     .cd_get_dpar(prep, "pgrowth", i)
   }
-  # Keys can be longer than an environment allows a name to be, so they are
-  # kept in a vector and matched.
-  if (is.null(cache$keys) || length(cache$keys) > 100) {
-    cache$keys <- character(0)
-    cache$pmfs <- list()
-  }
+  # Rows with the same delay parameters share their pmfs, so each is
+  # computed once and found again by its parameter draws.
   pmf <- lapply(seq_len(nrow(delays)), function(k) {
     dp <- lapply(spec$delay[[k]], function(x) {
       return(.cd_get_dpar(prep, x, i))
     })
-    key <- paste(
-      delays$dist[k], max_delay, toString(signif(c(unlist(dp), pg), 10))
-    )
-    at <- match(key, cache$keys)
+    key <- list(delays$dist[k], max_delay, dp, pg)
+    at <- Position(function(x) identical(x, key), cache$keys)
     if (is.na(at)) {
-      cache$keys <- c(cache$keys, key)
+      cache$keys <- c(cache$keys, list(key))
       cache$pmfs <- c(
         cache$pmfs, list(.cd_pmf(delays$dist[k], dp, max_delay, pg))
       )
