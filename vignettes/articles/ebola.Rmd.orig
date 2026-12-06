@@ -149,7 +149,8 @@ The three fits are:
 - *chronodist, flat prior*: a flat prior on onset dates and wrong dates from 15 days before the earliest date, as in `chronofix`;
 - *chronofix*: the settings of chronofix-analysis.
 
-None of them models right truncation.
+The `chronodist` fits use `obs_time = Inf`, which turns off right truncation, so an unrecorded date is missing.
+`chronofix` does not model right truncation either.
 Each runs two chains in parallel.
 
 <details><summary>Click to expand for code to fit chronofix</summary>
@@ -202,7 +203,8 @@ fit_chronofix <- function(cases) {
 fit_chronodist <- function(cases, ...) {
   model_data <- as_epidist_chronodist_model(
     cases, delays,
-    pathway = "pathway", max_delay = 60, id = "row_id", ...
+    pathway = "pathway", obs_time = Inf, max_delay = 60, id = "row_id",
+    ...
   )
   fit <- epidist::epidist(
     model_data,
@@ -547,7 +549,7 @@ cov_prior <- c(prior, prior(normal(0, 0.5),
 ))
 cov_data <- as_epidist_chronodist_model(
   cov_cases, delays,
-  pathway = "pathway", max_delay = 60, id = "row_id"
+  pathway = "pathway", obs_time = Inf, max_delay = 60, id = "row_id"
 )
 cov_fit <- epidist::epidist(
   cov_data,
@@ -609,7 +611,7 @@ The same `brms` formulas work in `chronodist` as in `epidist`.
 
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
 - The [comparison with chronofix](model.html#chronofix) in the model vignette for how the two models differ.
-- The [real-time article](real-time.html) for right truncation and nowcasting.
+- The [real-time article](real-time.html) for fits to the data available at each date, with right truncation.
 - The [growth-rate article](growth-rates.html) for a flat prior on onset dates against the default curve.
 - The [model vignette](model.html) for the likelihood.
 - The `epidist` [FAQ](https://epidist.epinowcast.org/articles/faq.html) and [approximate inference vignette](https://epidist.epinowcast.org/articles/approx-inference.html) for fitting questions and faster fits.
