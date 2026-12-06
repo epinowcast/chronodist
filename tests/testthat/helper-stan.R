@@ -150,3 +150,13 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   out <- c(out, lapply(dpars, rep_len, length.out = nrow(dates)))
   return(out)
 }
+
+# Skip a test that compiles Stan functions when CmdStan is not available.
+skip_if_no_cmdstan <- function() {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  return(skip_if(
+    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
+    "CmdStan not installed"
+  ))
+}

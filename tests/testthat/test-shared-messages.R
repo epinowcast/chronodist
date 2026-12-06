@@ -143,6 +143,7 @@ test_that("rows share a pattern only when their messages are the same", {
 })
 
 test_that("shared closed-form messages leave the lpmf unchanged", {
+  skip_if_no_cmdstan()
   toy <- toy_structure()
   D <- 6L
   ev <- c("onset", "report", "hosp", "death")
@@ -184,6 +185,7 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
 })
 
 test_that("shared grid messages leave the lpmf unchanged", {
+  skip_if_no_cmdstan()
   delays <- deep_delays()
   D <- 8L
   ev <- c("onset", "report", "hosp", "icu", "death")
