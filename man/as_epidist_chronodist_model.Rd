@@ -48,17 +48,18 @@ from the recorded delays (see Details).}
 
 \item{obs_time_threshold}{Ratio of the default \code{max_delay} to the
 longest recorded delay, as in
-\code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}. Default is 2. Not used when
-\code{max_delay} is given.}
+\code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}. Must be finite and at least 1.
+Default is 2. Not used when \code{max_delay} is given.}
 
 \item{pmiss_by_event}{Logical. Whether each event has its own missingness
 probability (the default) rather than one shared by every event.}
 
 \item{entry}{Optional name of the event that puts an individual in the line
-list. It must be in every pathway. \code{NULL} (the default) or the root
-event means an individual enters the line list at their first recorded
-date, which suits a line list that adds events as they are reported.
-Give an event, such as \code{"hosp"}, for a line list defined by that event.}
+list. It must be in every pathway. \code{NULL} (the default) means an
+individual enters the line list at their first recorded date, which
+suits a line list that adds events as they are reported. The root event
+is the same, as any recorded date means the root has happened. Give a
+later event, such as \code{"hosp"}, for a line list defined by that event.}
 
 \item{primary}{The distribution of each primary event within its day, and
 the prior on the date of the root event. \code{"curve"} (the default) is
