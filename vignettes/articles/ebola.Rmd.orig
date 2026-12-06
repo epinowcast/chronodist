@@ -277,8 +277,8 @@ p_delays <- ggplot(draws, aes(x = mean, y = label(pathway), colour = model)) +
   facet_wrap(~ label(delay), ncol = 1, scales = "free") +
   scale_y_discrete(limits = rev) +
   labs(x = "Mean delay (days)", y = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
 ```
 
 </details>
@@ -327,8 +327,8 @@ p_flags <- ggplot(flags, aes(x = p_error_cf, y = p_error, colour = model)) +
   facet_wrap(~ label(event), nrow = 1) +
   coord_equal() +
   labs(x = "P(error), chronofix", y = "P(error), chronodist", colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
 ```
 
 </details>
@@ -385,8 +385,8 @@ p_onset <- ggplot(imputed, aes(x = first, y = -onset, colour = model)) +
     x = "First recorded date", y = "Days from imputed onset",
     colour = NULL
   ) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
 ```
 
 </details>
@@ -473,8 +473,8 @@ p_speed <- ggplot(speed_long, aes(x = n, y = value, colour = model)) +
   scale_y_log10() +
   facet_wrap(~what, scales = "free_y") +
   labs(x = "Cases in the line list", y = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
 ```
 
 </details>
@@ -583,8 +583,8 @@ p_covariates <- ggplot(
     x = "Start of two-month period of first recorded date",
     y = "Mean onset to hospitalisation (days)", fill = NULL, colour = NULL
   ) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
 ```
 
 </details>

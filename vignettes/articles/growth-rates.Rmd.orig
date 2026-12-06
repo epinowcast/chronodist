@@ -355,8 +355,8 @@ p_estimates <- ggplot(est, aes(x = value, y = phase, colour = model)) +
   facet_wrap(~quantity, scales = "free_x") +
   scale_y_discrete(limits = rev) +
   labs(x = "Posterior estimate", y = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
 ```
 
 </details>
@@ -399,8 +399,8 @@ p_onset <- ggplot(onset, aes(x = error, y = phase, colour = model)) +
   facet_wrap(~window) +
   scale_y_discrete(limits = rev) +
   labs(x = "Error of imputed onsets (days)", y = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
 ```
 
 </details>
@@ -465,8 +465,8 @@ p_curve <- ggplot(onsets, aes(x = date)) +
   geom_line(data = root, aes(y = median, colour = model)) +
   facet_wrap(~phase, nrow = 1) +
   labs(x = NULL, y = "Share of onsets per day", fill = NULL, colour = NULL) +
-  theme_minimal() +
-  theme(legend.position = "bottom")
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
 ```
 
 </details>
