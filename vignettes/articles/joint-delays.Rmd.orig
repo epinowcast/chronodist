@@ -166,7 +166,7 @@ chronodist_obs <- simulate_chronodist(
   300, one_delay,
   mean = truth$mean, sd = truth$sd,
   start = sim_start, end = sim_obs_time,
-  growth = 0.1, prop_missing = 0, prob_error = 0,
+  pgrowth = 0.1, pmiss = 0, perror = 0,
   obs_time = sim_obs_time
 )$observed
 # epidist's extraction date is the day after the last recorded date.
@@ -297,7 +297,7 @@ chain_obs <- simulate_chronodist(
   600, chain_delays,
   mean = chain_truth$mean, sd = chain_truth$sd,
   start = sim_start, end = sim_start + 60,
-  growth = 0, prop_missing = 0.3, prob_error = 0.05,
+  pgrowth = 0, pmiss = 0.3, perror = 0.05,
   max_delay = 40
 )$observed
 ```

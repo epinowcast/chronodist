@@ -407,7 +407,7 @@ sims <- map(sim_days, \(day) {
     600, sim_delays,
     mean = truth$mean, sd = truth$sd,
     start = sim_start, end = sim_start + day,
-    growth = 0.05, prop_missing = 0.2, prob_error = 0.05,
+    pgrowth = 0.05, pmiss = 0.2, perror = 0.05,
     obs_time = sim_start + day, max_delay = 40
   )
   return(sim$observed)
