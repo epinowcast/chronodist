@@ -49,7 +49,7 @@ articles:
   - model
   - chronofix
   - articles/growth-rates
-  - articles/joint-delays
+  # joint-delays is not listed: it has no knitted .Rmd yet.
 - title: Case studies
   navbar: ~
   contents:
