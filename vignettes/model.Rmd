@@ -53,7 +53,6 @@ For how this model differs from `chronofix` [@chronofix], read [chronodist and c
 
 ## Packages
 
-This page fits no models.
 Its one code example uses `brms` [@brms].
 
 # Overview {#overview}
@@ -311,10 +310,15 @@ Within each day it uses the `primarycensored` pmf in Equation \@ref(eq:pmf), as 
 It also sums over which day each event fell on, because a recorded date may be wrong or missing.
 For one delay with both dates recorded and no errors, each person's term is the `primarycensored` pmf of their delay, as in the marginal model.
 
-Right truncation is handled differently.
-The `epidist` models divide each delay by the probability that it ended by $T$, given its primary event.
-`chronodist` instead keeps people whose later events have not happened, as unrecorded events (Equation \@ref(eq:ev-miss)).
-The term $\mathbb{1}(t > T)$ in that equation lets those events fall after $T$, which corrects the delays leading to them.
+Right truncation is handled differently, because a row means something different.
+An `epidist` row is a delay that has ended, so it is only in the data if its secondary event happened by $T$.
+The `epidist` models therefore divide each delay by the probability that it ended by $T$, given its primary event.
+A `chronodist` row is a person, who is in the line list whether or not their later events have happened.
+Those events are kept as unrecorded events (Equation \@ref(eq:ev-miss)), and the term $\mathbb{1}(t > T)$ in that equation lets them fall after $T$, which corrects the delays leading to them.
+This is right censoring, and it uses the information that an event had not happened by $T$.
+Division by a probability, as in `epidist`, enters only through `entry`.
+When the line list is defined by a later event, each row is divided by the probability that its entry event happened by $T$.
+With one delay and its secondary event as `entry`, this gives the `epidist` correction.
 
 `chronofix` is the latent model's counterpart.
 It samples the true times, and it also samples the error indicators.
@@ -326,8 +330,19 @@ If you use `chronodist`, please also cite `primarycensored` and `epidist`, as `e
 # Computation {#computation}
 
 Equation \@ref(eq:lik) is a sum over every combination of true dates.
-`chronodist` computes it exactly.
-Nothing in this section changes the model.
+`chronodist` computes it exactly by passing messages up the tree (Figure \@ref(fig:messages)).
+Each event sends its parent a message that summarises everything recorded at or below it.
+The events play three roles.
+
+- A *leaf* has no children, like report and death in Figure \@ref(fig:messages).
+  Its message has a closed form (Section \@ref(leaves)).
+- An *inner event* has a parent and children, like hospital admission.
+  Its message is a convolution of its delay with its children's messages (Section \@ref(convolution)).
+- The *root* has no parent, like onset.
+  It combines its children's messages with the root prior (Equation \@ref(eq:root)).
+
+Each message is computed over a grid of days near the recorded dates (Section \@ref(grid)).
+Work that does not change between individuals is done once (Section \@ref(sharing)).
 
 ## Message passing {#messages}
 
@@ -349,6 +364,7 @@ This is the sum-product algorithm on a tree.
 
 ## The grid {#grid}
 
+The messages in Figure \@ref(fig:messages) are functions of the parent's day.
 The root can fall on any day of the root window.
 Near the recorded dates the sums run over a daily grid.
 The grid runs from $\min_e y_e - hD$ to $\max_e y_e + hD$, where $h$ is the depth of the pathway's tree.
@@ -364,7 +380,8 @@ That mass is added to the message in closed form, as one minus the delay's cdf.
 
 ## Leaves in closed form {#leaves}
 
-For a leaf, the message in Equation \@ref(eq:msg) has a closed form.
+A leaf, like report or death in Figure \@ref(fig:messages), has no children.
+The product over children in Equation \@ref(eq:msg) is then empty, and the sum over $d$ has a closed form.
 Let $F_k$ be the cdf of $p_k$.
 For a recorded leaf,
 $$
@@ -384,8 +401,10 @@ It is computed once per draw for each such pattern.
 
 ## Inner events {#convolution}
 
-Inner events use the full convolution in Equation \@ref(eq:msg).
-Each day is one dot product of the delay pmf with the child's belief.
+An inner event, like hospital admission in Figure \@ref(fig:messages), has children.
+Its message has no closed form, so it is computed with the full convolution in Equation \@ref(eq:msg).
+Call $b_e(t) = \ell_e(t) \prod_{c \in \mathcal{C}(e)} m_c(t)$ the event's *belief*, the evidence for it falling on day $t$ from its own date and from everything below it.
+For each parent day $s$, the message is one dot product of the delay pmf with the belief on days $s$ to $s + D - 1$.
 The belief is first scaled by its maximum to avoid underflow.
 
 This follows the dot-product convolution `convolve_with_rev_pmf()` in [`EpiNow2`](https://github.com/epiforecasts/EpiNow2/blob/v1.9.0/inst/stan/functions/convolve.stan) [@epinow2].
@@ -395,7 +414,6 @@ Here the message runs back from a child's date to its parent's, so the forward p
 ## Sharing work across individuals {#sharing}
 
 Dates are stored relative to each individual's earliest recorded date.
-This changes nothing in the likelihood and keeps each row's grid short.
 
 1. Rows are aggregated.
    Individuals with the same pathway, dates, covariates and observation time share a row with a weight $n$.

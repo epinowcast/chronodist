@@ -46,10 +46,6 @@ The page assumes you have read [the chronodist model](https://samabbott.co.uk/ch
 For `chronofix` itself, see its [documentation](https://epic-ic.github.io/chronofix/).
 The [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits both packages to the same line list.
 
-## Packages
-
-This page runs no code.
-
 # Two models side by side {#side-by-side}
 
 ```{r side-by-side, echo = FALSE, fig.cap = "One person's onset and hospital admission in each model. A: chronofix samples a continuous true time and an error indicator for each date. B: chronodist sums over every whole day each event could fall on, and draws dates after the fit.", out.width = "100%"}
@@ -63,8 +59,7 @@ Each recorded date gets a latent true time and a latent indicator of whether it 
 Each missing date gets a latent true time.
 A Metropolis-Hastings sampler updates these latent values and the delay parameters in turn.
 
-Given the latent true times, each delay's likelihood is just the density of the gap between parent and child.
-This makes the model easy to write down and to extend.
+Given the latent true times, each delay's likelihood is the density of the gap between parent and child.
 Each group of people, such as those who died and those who recovered, has its own set of events and its own copy of each delay.
 
 `chronofix` has these strengths.

@@ -30,7 +30,6 @@ It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every dela
 For related packages, see the [README](https://samabbott.co.uk/chronodist/#resources).
 :::
 
-This vignette is for people fitting `chronodist` for the first time.
 It simulates a line list, fits the model and checks the estimates against the truth.
 For the maths behind the model, read `vignette("model")` instead.
 
