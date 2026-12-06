@@ -244,3 +244,33 @@ test_that("the R likelihoods sum to one over line list records", {
     }
   }
 })
+
+test_that("with error kernels the R likelihoods sum to one over records", {
+  toy <- toy_structure()
+  D <- 3L
+  win <- 5L
+  recs <- all_records(toy$st, win)
+  kinds <- list("laplace", "normal", c("uniform", "laplace", "normal"))
+  for (growth in c(FALSE, TRUE)) {
+    for (kind in kinds) {
+      pars <- toy_errors(toy_pars(D, growth = growth), kind)
+      for (entry in c(0L, match("hosp", toy$st$events))) {
+        lik <- vapply(seq_len(nrow(recs)), function(i) {
+          y <- recs[i, ]
+          anchor <- min(y, na.rm = TRUE)
+          row_args <- list(
+            y - anchor, 1L, win - 1L - anchor, -anchor, win, pars, toy$st, D,
+            entry = entry
+          )
+          return(exp(c(
+            do.call(.cd_upward, row_args)$loglik,
+            do.call(.cd_closed, row_args)
+          )))
+        }, numeric(4))
+        expect_equal(rowSums(lik), rep(1, 4),
+          tolerance = 1e-10, label = paste(growth, toString(kind), entry)
+        )
+      }
+    }
+  }
+})

@@ -1,6 +1,6 @@
 # Brute-force likelihood: enumerate the root's day in its window, every
 # delay below it and every error indicator. The window starts on `tref`
-# and the root falls by `tobs`. A wrong date is uniform over the window. With
+# and the root falls by `tobs`. A wrong date is as in `brute_wrong()`. With
 # an `entry` event the individual is in the line list only if that event
 # happened by `tobs`, so an unrecorded entry event must have happened. The
 # likelihood is divided by the probability of being in the line list: the
@@ -26,7 +26,8 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
       lik <- lik * if (!is.na(dates[e])) {
         kept <- if (real_time) 1 - pm[e] else 1
         # the error indicator summed out
-        (te <= tlim) * kept * ((1 - pe[e]) * (te == dates[e]) + pe[e] / win)
+        wrong <- brute_wrong(dates[e], te, tref, win, pars, s)
+        (te <= tlim) * kept * ((1 - pe[e]) * (te == dates[e]) + pe[e] * wrong)
       } else if (real_time) {
         ifelse(te <= tlim, pm[e], as.numeric(e != entry))
       } else {
@@ -38,6 +39,59 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
   return(
     log(total) - brute_cond_lnorm(g, entry, pars, st, D, win, s, tobs)
   )
+}
+
+# Probability of the wrong date `y` given each true date `u`, for draw `s`.
+# Each component of `pars$error_kinds` (uniform without it) has weight
+# `pars$errortheta[s, c]`. A uniform wrong date has probability `1 / win`. A
+# kernel component is `brute_kernel()` with shifts of up to
+# `pars$error_reach` days, capped at the window.
+brute_wrong <- function(y, u, tref, win, pars, s = 1) {
+  kinds <- pars$error_kinds
+  if (is.null(kinds)) kinds <- "uniform"
+  theta <- if (length(kinds) == 1) 1 else pars$errortheta[s, ]
+  out <- rep(0, length(u))
+  for (c in seq_along(kinds)) {
+    f <- if (kinds[c] == "uniform") {
+      rep(1 / win, length(u))
+    } else {
+      size <- if (kinds[c] == "laplace") pars$errorscale[s] else pars$errorsd[s]
+      vapply(u, function(x) {
+        return(brute_kernel(
+          y, x, tref, win, kinds[c], size, min(pars$error_reach, win - 1L)
+        ))
+      }, numeric(1))
+    }
+    out <- out + theta[c] * f
+  }
+  return(out)
+}
+
+# An error kernel by enumeration: the probability of the wrong date `y`
+# given the true date `u`, proportional to `exp(-|y - u| / size)` (Laplace)
+# or `exp(-(y - u)^2 / (2 size^2))` (normal) over the days of the window `1`
+# to `W` days from `u`.
+brute_kernel <- function(y, u, tref, win, kind, size, W) {
+  v <- tref + seq_len(win) - 1L
+  k <- abs(v - u)
+  lw <- if (kind == "laplace") -k / size else -k^2 / (2 * size^2)
+  w <- exp(lw) * (k >= 1 & k <= W)
+  if (!(y %in% v) || sum(w) == 0) {
+    return(0)
+  }
+  return(w[v == y] / sum(w))
+}
+
+# Error kernels for each of `n` draws: `kinds` with equal or given mixture
+# weights, scales and sds in days, and a reach of 2 days.
+toy_errors <- function(pars, kinds, n = length(pars$perror),
+                       theta = rep(1 / length(kinds), length(kinds))) {
+  pars$error_kinds <- kinds
+  pars$errortheta <- matrix(theta, n, length(kinds), byrow = TRUE)
+  pars$errorscale <- seq(1.5, 4, length.out = n)
+  pars$errorsd <- seq(1, 2.5, length.out = n)
+  pars$error_reach <- 2L
+  return(pars)
 }
 
 # Days `0` to `D - 1` of delay `k`, with `D` one number or one per delay.
@@ -147,8 +201,9 @@ brute_record_loglik <- function(dates, g, pars, st, D, win, s = 1,
       lik <- lik * if (is.na(dates[e])) {
         ifelse(te <= tobs, pm[e], as.numeric(e != entry))
       } else {
+        wrong <- brute_wrong(dates[e], te, 0L, win, pars, s)
         (te <= tobs) * (1 - pm[e]) *
-          ((1 - pe[e]) * (te == dates[e]) + pe[e] / win)
+          ((1 - pe[e]) * (te == dates[e]) + pe[e] * wrong)
       }
     }
     total <- total + w[u + 1] * sum(lik)
