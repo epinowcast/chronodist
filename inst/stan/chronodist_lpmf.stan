@@ -192,8 +192,9 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
         int k2 = pairs[p, 2];
         if (used[k1] && used[k2]
             && pstep[p] < max(kstep[k1], kstep[k2])) {
+          // Each delay is convolved only up to its own maximum.
           array[2] vector[2 * D - 1] pc = chronodist_pair_pmf(
-            pmf[k1], pmf[k2]
+            pmf[k1][1:Dk[k1]], pmf[k2][1:Dk[k2]], 2 * D - 1
           );
           conv[p] = pc[1];
           cconv[p] = pc[2];

@@ -1331,14 +1331,14 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     ix <- .cd_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
     obs <- fns$chronodist_recorded(dates, st$active[1, ])
     grid <- fns$chronodist_grid(
-      dates, obs, st$depth[1], D, tobs, -1000000L, 1000000L
+      dates, obs, st$depth[1] * D, tobs, -1000000L, 1000000L
     )
     lab <- paste("case", i)
     expect_identical(
       as.integer(ix$cfcol[1, ] > length(dates)), as.integer(obs),
       label = lab
     )
-    # The grid starts `depth * D` days before the earliest record.
+    # The grid starts the reach plus the depth before the earliest record.
     expect_identical(
       ix$root[1, ], as.integer(grid[1:2] + c(st$depth[1] * D, 0L)),
       label = lab

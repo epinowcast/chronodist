@@ -217,23 +217,23 @@ array[] int chronodist_recorded(array[] int dates, array[] int active) {
 /**
   * The daily grid an individual's true dates are summed over
   *
-  * The root is summed day by day on the grid from `depth * D` days before
+  * The root is summed day by day on the grid from `span` days before
   * the earliest recorded date, or the window's start if later, to the
   * latest recorded date. Every true date below such a root lies within
-  * `depth * D` days of it. The grid stops at the observation time. Roots outside the grid make every recorded date wrong, and are
+  * `span` days of it. The grid stops at the observation time. Roots outside the grid make every recorded date wrong, and are
   * summed in chronodist_ll() without the grid.
   *
   * @param dates Recorded dates.
   * @param obs Output of chronodist_recorded().
-  * @param depth Depth of the pathway's tree.
-  * @param D Maximum delay.
+  * @param span The pathway's reach plus its depth, more than the latest an
+  *   event can fall after the root.
   * @param tobs Observation time.
   * @param wstart,wend First and last day of the root window.
   * @return {first grid day, last root day, last grid day}.
   * @ingroup chronodist
   */
-array[] int chronodist_grid(array[] int dates, array[] int obs, int depth,
-                            int D, int tobs, int wstart, int wend) {
+array[] int chronodist_grid(array[] int dates, array[] int obs, int span,
+                            int tobs, int wstart, int wend) {
   int min_obs = chronodist_inf_time();
   int max_obs = -chronodist_inf_time();
   for (e in 1:size(dates)) {
@@ -243,9 +243,9 @@ array[] int chronodist_grid(array[] int dates, array[] int obs, int depth,
     }
   }
   int rhi = min(wend, max_obs);
-  int hi = rhi + depth * D;
+  int hi = rhi + span;
   return {
-    max(wstart, min_obs - depth * D), rhi, min(tobs, hi)
+    max(wstart, min_obs - span), rhi, min(tobs, hi)
   };
 }
 
@@ -793,7 +793,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   int wend = min(wlast, tobs);
   array[E] int obs = chronodist_recorded(dates, active[g]);
   array[3] int bounds = chronodist_grid(
-    dates, obs, depth[g], D, tobs, wstart, wend
+    dates, obs, reach[g] + depth[g], tobs, wstart, wend
   );
   int lo = bounds[1];
   int rhi = bounds[2];
@@ -1955,7 +1955,8 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   * entry of a table built once per stratum (chronodist_free_table()). With
   * more children the root's date is summed day by day where the messages
   * vary (chronodist_free_window()). The root falls anywhere in its window,
-  * up to `tcut`, as a wrong date lets it fall far from every record. Where the window starts less than `depth * D`
+  * up to `tcut`, as a wrong date lets it fall far from every record. Where the window starts less than the
+  * pathway's reach plus its depth
   * days before the earliest recorded date, the root's date is summed day by
   * day. Everything that depends only on the row's
   * dates (which dates are recorded, the root's days and the terms of each
@@ -2022,7 +2023,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
   int tc = min(wstart + win - 1, tcut);
   int min_obs = root[ri, 1];
   // The first day a delay reaches the root from a recorded date.
-  int reach_lo = min_obs - depth[g] * D;
+  int reach_lo = min_obs - reach[g] - depth[g];
   int r = order[g, 1];
   int n_kids = 0;
   while (n_kids < E && kids[g, n_kids + 1] > 0) {
@@ -2261,15 +2262,18 @@ array[] vector chronodist_tables(array[] vector tab, array[] int todo,
 /**
   * Daily pmf and CDF of two delays in sequence
   *
-  * @param p1,p2 Delay pmfs over 0 to D - 1 days.
-  * @return Two vectors over 0 to 2 D - 2 days: the pmf of the sum and its
+  * @param p1,p2 Delay pmfs, each up to its own maximum delay.
+  * @param L Number of days to return, at least the sum of their lengths
+  *   less one.
+  * @return Two vectors over 0 to L - 1 days: the pmf of the sum and its
   *   cumulative sum.
   * @ingroup chronodist
   */
-array[] vector chronodist_pair_pmf(vector p1, vector p2) {
-  int D = num_elements(p1);
-  array[2] vector[2 * D - 1] out;
-  out[1] = chronodist_convolve_fwd(p1, p2, 2 * D - 1);
+array[] vector chronodist_pair_pmf(vector p1, vector p2, int L) {
+  int n = num_elements(p1) + num_elements(p2) - 1;
+  array[2] vector[L] out;
+  out[1] = rep_vector(0, L);
+  out[1][1:n] = chronodist_convolve_fwd(p1, p2, n);
   out[2] = cumulative_sum(out[1]);
   return out;
 }
