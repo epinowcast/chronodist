@@ -75,14 +75,19 @@ NULL
 #'   in the line list. Draws still outside it are kept.
 #' @param err_end Last day, relative to the anchor, an erroneous date can
 #'   take. Defaults to the last day of the root window.
-#' @return A draw by event matrix of replicated recorded dates relative to
-#'   the anchor, `NA` where unrecorded.
+#' @param copies Number of individuals with these recorded dates. Each is
+#'   replicated independently for every draw.
+#' @return A matrix of replicated recorded dates relative to the anchor,
+#'   `NA` where unrecorded, with one row per copy and draw (draws vary
+#'   fastest) and one column per event. Its `error` attribute is a logical
+#'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
 .cd_replicate <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
                           err_end = .cd_win_start(tref, win, pars) + win - 1L,
-                          entry = 0L, max_tries = 100L) {
+                          entry = 0L, max_tries = 100L, copies = 1L) {
   up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr, entry)
-  n_s <- length(pars$perror)
+  draws <- rep(seq_along(pars$perror), copies)
+  n_s <- length(draws)
   n_e <- length(dates)
   days <- up$grid
   r <- up$order[1]
@@ -103,7 +108,7 @@ NULL
     return(true)
   }
   tlim <- tobs
-  pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
+  pmiss <- .cd_pmiss_matrix(pars$pmiss, length(pars$perror), n_e)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
     happened <- !is.na(true) & true <= tlim
@@ -117,22 +122,24 @@ NULL
     late <- if (entry > 0L) x$true[, entry] > tlim else FALSE
     return(late | rowSums(x$recorded) == 0)
   }
-  x <- draw_recorded(seq_len(n_s))
+  x <- draw_recorded(draws)
   for (attempt in seq_len(max_tries)) {
     redo <- which(out_of_list(x))
     if (length(redo) == 0) break
-    y <- draw_recorded(redo)
+    y <- draw_recorded(draws[redo])
     x$true[redo, ] <- y$true
     x$recorded[redo, ] <- y$recorded
   }
   recorded <- x$recorded
   error <- recorded &
-    matrix(stats::runif(n_s * n_e) < pars$perror, n_s, n_e)
+    matrix(stats::runif(n_s * n_e) < pars$perror[draws], n_s, n_e)
   out <- ifelse(recorded, x$true, NA_integer_)
   n_err <- sum(error)
   if (n_err > 0) {
     out[error] <- err_end - sample.int(nerr, n_err, replace = TRUE) + 1L
   }
+  error[!recorded] <- NA
+  attr(out, "error") <- error
   return(out)
 }
 
