@@ -5,7 +5,7 @@ test_that("simulate_chronodist() accepts per-event missingness", {
     2000, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    prop_missing = c(onset = 0.5, report = 0, hosp = 0.1), prob_error = 0
+    pmiss = c(onset = 0.5, report = 0, hosp = 0.1), perror = 0
   )
   miss <- colMeans(is.na(sim$observed[c("onset", "report", "hosp")]))
   expect_equal(miss[["onset"]], 0.5, tolerance = 0.1)
@@ -16,7 +16,7 @@ test_that("simulate_chronodist() accepts per-event missingness", {
       10, delays,
       mean = c(3, 5), sd = c(2, 3),
       start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-      prop_missing = c(0.1, 0.2)
+      pmiss = c(0.1, 0.2)
     )
   )
 })
@@ -29,14 +29,14 @@ test_that("simulate_chronodist() keeps only those entered by obs_time", {
     500, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    prop_missing = 0.2, prob_error = 0, obs_time = obs_time, entry = "hosp"
+    pmiss = 0.2, perror = 0, obs_time = obs_time, entry = "hosp"
   )
   expect_true(all(sim$true$hosp <= obs_time))
   all_sim <- simulate_chronodist(
     500, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    prop_missing = 0.2, prob_error = 0, obs_time = obs_time
+    pmiss = 0.2, perror = 0, obs_time = obs_time
   )
   expect_true(any(all_sim$true$hosp > obs_time))
   expect_error(
@@ -84,8 +84,8 @@ test_that("simulated delays match primarycensored's pmf", {
     sim <- simulate_chronodist(
       20000, delays,
       mean = mean, sd = sd, family = family, start = start, end = end,
-      growth = growth,
-      prop_missing = 0, prob_error = 0, obs_time = end + 200,
+      pgrowth = growth,
+      pmiss = 0, perror = 0, obs_time = end + 200,
       max_delay = 12
     )
     tr <- sim$true
@@ -127,7 +127,7 @@ test_that("simulate_chronodist() can leave delays untruncated", {
     2000, delays,
     mean = 10, sd = 8,
     start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
-    prop_missing = 0, prob_error = 0, max_delay = Inf
+    pmiss = 0, perror = 0, max_delay = Inf
   )
   expect_gt(max(as.numeric(sim$true$report - sim$true$onset)), 30)
 })
@@ -140,7 +140,7 @@ test_that("simulated wrong dates follow the model's error distribution", {
   sim <- simulate_chronodist(
     4000, delays,
     mean = 3, sd = 2, start = start, end = obs_time,
-    prop_missing = 0, prob_error = 1, obs_time = obs_time
+    pmiss = 0, perror = 1, obs_time = obs_time
   )
   obs <- as.integer(sim$observed$onset - start) + 1L
   true <- as.integer(sim$true$onset - start) + 1L

@@ -63,7 +63,7 @@ test_that("a fit with a root curve gives dates and the curve", {
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   sim <- simulate_chronodist(
     60, delays,
-    mean = c(3, 5), sd = c(2, 3), growth = 0.05,
+    mean = c(3, 5), sd = c(2, 3), pgrowth = 0.05,
     start = as.Date("2025-01-01"), end = as.Date("2025-02-20"),
     obs_time = as.Date("2025-02-20")
   )

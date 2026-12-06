@@ -61,8 +61,16 @@
 #' individuals, to the data `brms` sees. They add nothing to the likelihood
 #' but are counted by `loo()` and shown by `pp_check()`.
 #'
-#' See the default priors with [epidist::epidist_prior()] and change them
-#' with the `prior` argument of [epidist::epidist()].
+#' The default priors are on the link scale of each parameter.
+#' - Delay parameters take `epidist`'s family priors. Any it leaves out take
+#'   `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
+#' - `perror`: `normal(-3, 1.5)`.
+#' - `pmiss`, or each `pmiss<event>`: `normal(-2, 1.5)`.
+#' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
+#' - The standard deviation of the root curve smooth: `normal(0, 1)`.
+#'
+#' See them with [epidist::epidist_prior()] and change them with the `prior`
+#' argument of [epidist::epidist()].
 #'
 #' @param data A data frame with one row per individual.
 #' @param delays A [chronodist_delays()] object.
@@ -135,12 +143,79 @@ as_epidist_chronodist_model <- function(data, delays,
   st <- .cd_delay_structure(delays)
   if (pmiss_by_event) .cd_pmiss_dpars(st$events)
   entry <- .cd_check_entry(entry, st)
-  events <- st$events
-  checkmate::assert_names(names(data), must.include = events)
-  dates <- lapply(data[events], as.Date)
-  date_mat <- vapply(dates, as.integer, integer(nrow(data)))
-  date_mat <- matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events))
+  checkmate::assert_names(names(data), must.include = st$events)
+  date_mat <- .cd_date_matrix(data, st$events)
+  g <- .cd_resolve_pathway(data, pathway, st, date_mat)
+  n_obs <- rowSums(!is.na(date_mat))
+  if (any(n_obs == 0)) {
+    cli::cli_inform(
+      "Dropping {sum(n_obs == 0)} row{?s} with no recorded dates."
+    )
+  }
+  keep <- n_obs > 0
+  data <- data[keep, , drop = FALSE]
+  date_mat <- date_mat[keep, , drop = FALSE]
+  win <- .cd_root_window(
+    data, date_mat, obs_time, date_min, max(st$depth) * as.integer(max_delay)
+  )
+  # A smooth needs at least three days in the window.
+  if (primary == "curve" && is.null(fixed_curve) &&
+    win$end - win$start + 1L < 3L) {
+    cli::cli_inform(
+      "The root window is too short for a curve, so the root prior is flat."
+    )
+    primary <- "uniform"
+  }
+  out <- .cd_model_columns(
+    data, date_mat, g[keep], win, primary,
+    smooth = primary == "curve" && is.null(fixed_curve)
+  )
+  if (!is.null(id)) out$.id <- data[[id]]
 
+  attr(out, "delays") <- delays
+  attr(out, "structure") <- st
+  attr(out, "obs_time") <- as.Date(win$end)
+  attr(out, "date_min") <- as.Date(win$start)
+  attr(out, "max_delay") <- as.integer(max_delay)
+  attr(out, "pmiss_by_event") <- pmiss_by_event
+  attr(out, "entry") <- entry
+  attr(out, "primary") <- primary
+  if (primary == "curve") {
+    attr(out, "cd_W") <- as.integer(win$end - win$start + 1L)
+  }
+  if (!is.null(fixed_curve)) {
+    attr(out, "root_lq") <- .cd_fixed_curve(fixed_curve, win$start, win$end)
+  }
+  class(out) <- c("epidist_chronodist_model", "data.frame")
+  epidist::assert_epidist(out)
+  return(out)
+}
+
+#' Recorded dates of a line list as an integer matrix
+#' @param data The line list.
+#' @param events Event names, which are columns of `data`.
+#' @return An integer matrix with one row per individual and one column per
+#'   event, `NA` where unrecorded.
+#' @keywords internal
+.cd_date_matrix <- function(data, events) {
+  date_mat <- vapply(
+    lapply(data[events], as.Date), as.integer, integer(nrow(data))
+  )
+  return(matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events)))
+}
+
+#' Pathway of each individual in a line list
+#'
+#' Checks that every pathway is in `delays` and that nobody has a date for
+#' an event outside their pathway.
+#' @param data The line list.
+#' @param pathway `NULL` for a single pathway, or the name of the column of
+#'   `data` giving each individual's pathway.
+#' @param st The tree structure from [.cd_delay_structure()].
+#' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
+#' @return The index of each individual's pathway in `st$pathways`.
+#' @keywords internal
+.cd_resolve_pathway <- function(data, pathway, st, date_mat) {
   if (is.null(pathway)) {
     if (length(st$pathways) != 1) {
       cli::cli_abort(paste(
@@ -166,99 +241,92 @@ as_epidist_chronodist_model <- function(data, delays,
       x = "{sum(rowSums(inactive) > 0)} row{?s} affected."
     ))
   }
-  n_obs <- rowSums(!is.na(date_mat))
-  if (any(n_obs == 0)) {
-    cli::cli_inform(
-      "Dropping {sum(n_obs == 0)} row{?s} with no recorded dates."
-    )
-  }
-  keep <- n_obs > 0
-  row_obs <- .cd_obs_time(
-    obs_time, data[keep, , drop = FALSE], date_mat[keep, , drop = FALSE]
-  )
-  if (any(date_mat[keep, , drop = FALSE] > row_obs, na.rm = TRUE)) {
+  return(g)
+}
+
+#' Observation times and root window of a line list
+#'
+#' The root window runs from `date_min` to the latest finite observation
+#' time, or to the latest recorded date if that is later. Each row's window
+#' ends at its observation time, or at the end of the whole window without
+#' truncation.
+#' @param data The line list, rows with no recorded date dropped.
+#' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
+#' @param obs_time,date_min As in [as_epidist_chronodist_model()].
+#' @param reach The furthest a root can fall before a recorded date, in
+#'   days.
+#' @return A list with `row_obs`, each row's observation time (`Inf` for
+#'   no truncation), `inf`, whether it is `Inf`, `row_end`, the end of each
+#'   row's window, and `start` and `end`, the first and last days of the
+#'   whole window. Days are integers since the epoch.
+#' @keywords internal
+.cd_root_window <- function(data, date_mat, obs_time, date_min, reach) {
+  row_obs <- .cd_obs_time(obs_time, data, date_mat)
+  if (any(date_mat > row_obs, na.rm = TRUE)) {
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
   }
   inf <- is.infinite(row_obs)
-  # The root window ends at the latest finite observation time, or at the
-  # latest recorded date if that is later. Rows without truncation take its
-  # end as theirs.
-  obs_time <- as.integer(
-    max(c(row_obs[!inf], date_mat[keep, , drop = FALSE]), na.rm = TRUE)
-  )
-  row_end <- as.integer(ifelse(inf, obs_time, row_obs))
+  last <- as.integer(max(c(row_obs[!inf], date_mat), na.rm = TRUE))
   # By default the window starts as far before the earliest recorded date
   # as a root can fall, so no root is cut off.
-  date_min <- if (is.null(date_min)) {
-    min(date_mat, na.rm = TRUE) - max(st$depth) * as.integer(max_delay)
+  first <- if (is.null(date_min)) {
+    min(date_mat, na.rm = TRUE) - reach
   } else {
     as.integer(as.Date(date_min))
   }
-  if (date_min > min(date_mat, na.rm = TRUE)) {
+  if (first > min(date_mat, na.rm = TRUE)) {
     cli::cli_abort(
       "{.arg date_min} must be on or before the earliest recorded date."
     )
   }
+  return(list(
+    row_obs = row_obs, inf = inf,
+    row_end = as.integer(ifelse(inf, last, row_obs)),
+    start = first, end = last
+  ))
+}
 
-  # A smooth needs at least three days in the window.
-  if (primary == "curve" && is.null(fixed_curve) &&
-    obs_time - date_min + 1L < 3L) {
-    cli::cli_inform(
-      "The root window is too short for a curve, so the root prior is flat."
-    )
-    primary <- "uniform"
-  }
-
-  out <- data[keep, setdiff(names(data), events), drop = FALSE]
-  date_mat <- date_mat[keep, , drop = FALSE]
-  g <- g[keep]
+#' Model columns of a line list
+#'
+#' Dates become days since each row's earliest recorded date (its anchor),
+#' with `.cd_missing_date` where unrecorded.
+#' @param data The line list, rows with no recorded date dropped.
+#' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
+#' @param g Pathway index of each row.
+#' @param win The root window from [.cd_root_window()].
+#' @param primary The resolved `primary`.
+#' @param smooth Whether the root prior is a smooth curve.
+#' @return A data frame with the columns of `data` that are not event
+#'   dates, and the model's columns.
+#' @keywords internal
+.cd_model_columns <- function(data, date_mat, g, win, primary, smooth) {
+  events <- colnames(date_mat)
+  out <- data[setdiff(names(data), events)]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
-  # The root window of each row runs from `date_min` to its observation
-  # time, or to the end of the whole window without truncation.
-  tobs <- ifelse(inf, .cd_inf_time, row_end - anchor)
-  tobs <- as.integer(tobs)
   out$.anchor <- as.Date(anchor)
-  out$.obs_time <- as.Date(row_obs)
+  out$.obs_time <- as.Date(win$row_obs)
   out$cd_pathway <- g
-  out$cd_tobs <- tobs
-  growth <- primary == "expgrowth"
-  root_curve <- primary == "curve"
+  out$cd_tobs <- as.integer(
+    ifelse(win$inf, .cd_inf_time, win$row_end - anchor)
+  )
   out$cd_tref <- as.integer(
-    if (growth) row_end - anchor else date_min - anchor
+    if (primary == "expgrowth") win$row_end - anchor else win$start - anchor
   )
   # Days in the row's root window, which are also the days a wrong date
   # can fall on.
-  out$cd_win <- as.integer(row_end - date_min + 1L)
+  out$cd_win <- as.integer(win$row_end - win$start + 1L)
   # Rows of individuals take the first day of the window, so they add no
   # new value of `root_day` to the smooth's basis.
-  if (root_curve && is.null(fixed_curve)) out$root_day <- 0L
+  if (smooth) out$root_day <- 0L
   rel[is.na(rel)] <- .cd_missing_date
   for (e in seq_along(events)) {
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
   }
   out$cd_stratum <- 1L
-  out$y <- as.integer(n_obs[keep])
+  out$y <- as.integer(rowSums(!is.na(date_mat)))
   out$n <- 1
-  if (!is.null(id)) out$.id <- data[[id]][keep]
   rownames(out) <- NULL
-
-  attr(out, "delays") <- delays
-  attr(out, "structure") <- st
-  attr(out, "obs_time") <- as.Date(obs_time)
-  attr(out, "date_min") <- as.Date(date_min)
-  attr(out, "max_delay") <- as.integer(max_delay)
-  attr(out, "pmiss_by_event") <- pmiss_by_event
-  attr(out, "entry") <- entry
-  attr(out, "primary") <- primary
-  if (root_curve) {
-    attr(out, "cd_W") <- as.integer(obs_time - date_min + 1L)
-  }
-  if (!is.null(fixed_curve)) {
-    attr(out, "root_lq") <- .cd_fixed_curve(fixed_curve, date_min, obs_time)
-  }
-  class(out) <- c("epidist_chronodist_model", "data.frame")
-  epidist::assert_epidist(out)
   return(out)
 }
 

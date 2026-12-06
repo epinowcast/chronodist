@@ -108,8 +108,8 @@ test_that("the likelihood recovers per-event missingness", {
     300, delays,
     mean = c(3, 4), sd = c(1.5, 2),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-15"),
-    prop_missing = c(onset = 0.4, report = 0.05, hosp = 0.2),
-    prob_error = 0.02, obs_time = as.Date("2025-02-10")
+    pmiss = c(onset = 0.4, report = 0.05, hosp = 0.2),
+    perror = 0.02, obs_time = as.Date("2025-02-10")
   )
   d <- as_epidist_chronodist_model(
     sim$observed, delays,
@@ -203,7 +203,7 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
   sim <- simulate_chronodist(
     3000, delays,
     mean = 6, sd = 3, start = start,
-    end = obs_time, growth = 0.1, prop_missing = 0, prob_error = 0,
+    end = obs_time, pgrowth = 0.1, pmiss = 0, perror = 0,
     obs_time = obs_time, entry = "hosp"
   )
   obs <- sim$observed[sample.int(nrow(sim$observed), 150), ]

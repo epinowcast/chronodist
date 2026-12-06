@@ -12,10 +12,10 @@ simulate_chronodist(
   family = brms::lognormal(),
   start,
   end,
-  growth = 0,
+  pgrowth = 0,
   pathway_probs = NULL,
-  prop_missing = 0.2,
-  prob_error = 0.05,
+  pmiss = 0.2,
+  perror = 0.05,
   obs_time = NULL,
   date_min = start,
   entry = NULL,
@@ -34,15 +34,15 @@ the output of \code{\link[=chronodist_family]{chronodist_family()}} to give some
 
 \item{start, end}{First and last possible dates of the root event.}
 
-\item{growth}{Daily exponential growth rate of root events. It is also the
+\item{pgrowth}{Daily exponential growth rate of root events. It is also the
 growth rate of each delay's primary event within its day, as with
 \code{primary = "expgrowth"} in \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.}
 
 \item{pathway_probs}{Probabilities of each pathway in \code{delays}.
 Defaults to equal.}
 
-\item{prop_missing, prob_error}{Probability a date is missing, and that a
-recorded date is wrong. \code{prop_missing} may also give one probability
+\item{pmiss, perror}{Probability a date is missing, and that a recorded
+date is wrong, as in the model. \code{pmiss} may also give one probability
 per event, named by event or in the event order of \code{delays}.}
 
 \item{obs_time}{The date the line list is extracted. Defaults to the
@@ -69,9 +69,9 @@ Simulates true event dates on the delay trees of \code{delays}, then records
 them as \code{chronofix} does. Each daily delay is drawn with
 \code{\link[primarycensored:rpcens]{primarycensored::rpcens()}} as the likelihood assumes: the earlier event
 is uniform within its day, or follows \code{\link[primarycensored:rexpgrowth]{primarycensored::rexpgrowth()}} at
-rate \code{growth}, and the delay is truncated at \code{max_delay}. Each date that
-has happened by \code{obs_time} is missing with probability \code{prop_missing} and
-otherwise wrong with probability \code{prob_error}, in which case it is
+rate \code{pgrowth}, and the delay is truncated at \code{max_delay}. Each date that
+has happened by \code{obs_time} is missing with probability \code{pmiss} and
+otherwise wrong with probability \code{perror}, in which case it is
 replaced by a uniformly drawn date between \code{date_min} and \code{obs_time}.
 As in the model, the drawn date may be the true date.
 Events after \code{obs_time} have not happened yet and are not recorded.
