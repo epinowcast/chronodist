@@ -63,7 +63,6 @@ This section fits one delay simulated by each package, then compares the estimat
 `chronodist` fits a tree of delays as an `epidist` model [@epidist].
 Both models marginalise over the unknown times of each event within its day, using the double censored and truncated pmf of `primarycensored` [@primarycensored].
 In `epidist` this is the marginal model.
-`chronodist` is strictly more general.
 With one delay, both dates recorded and no errors, each person's term is that of the `epidist` marginal model.
 It corrects right truncation by keeping people whose later events have not happened yet, rather than by dividing by the probability that the delay has ended, as the [model vignette](model.html#epidist-models) sets out.
 
@@ -392,7 +391,7 @@ Its standard deviation is `r chain_text("epidist", "hosp to death", "Standard de
 # When to model delays jointly {#when}
 
 - With one delay and no wrong or missing dates, the two models gave similar estimates on both simulations (Figure \@ref(fig:one-delay)), so `epidist` is the simpler choice.
-  `chronodist` gives the same per-person terms there and extends them to trees of delays and to wrong and missing dates.
+  `chronodist` also fits trees of delays and wrong and missing dates.
 - With a chain of dates where some are missing or wrong, `chronodist` used every recorded date and gave each one a probability of being wrong (Figure \@ref(fig:chain)).
 - Both corrected right truncation of one delay in these simulations. The [real-time article](real-time.html) shows `chronodist` correcting it across a tree of delays.
 - Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
