@@ -574,7 +574,7 @@ conv <- by_model |>
           seconds = f$seconds, rhat = f$rhat, ess = f$ess,
           divergent = f$divergent,
           # chronofix fits record no leapfrog steps, so they get NA.
-          steps = if (is.null(f$steps)) NA else f$steps
+          steps = f$steps %||% NA
         ))
       }) |>
       bind_rows(.id = "phase")
