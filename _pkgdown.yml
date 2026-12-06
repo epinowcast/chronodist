@@ -48,6 +48,7 @@ articles:
   contents:
   - model
   - chronofix
+  - articles/chronofix-settings
   - articles/growth-rates
   - articles/joint-delays
 - title: Case studies

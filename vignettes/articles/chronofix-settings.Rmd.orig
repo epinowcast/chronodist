@@ -1,0 +1,358 @@
+---
+title: "chronofix's settings and the biases they cause"
+description: "chronodist with chronofix settings, then one setting added at a time, on simulated line lists with known delays"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  warning = FALSE,
+  error = FALSE,
+  fig.width = 8,
+  fig.path = file.path("figures", "chronofix-settings-")
+)
+```
+
+# Introduction
+
+[chronofix](https://epic-ic.github.io/chronofix/) by Knock and Nash estimates delays from line lists with wrong and missing dates.
+It assumes every event has happened and puts a flat prior on onset dates.
+`chronodist` has these assumptions as one setting, which we call "chronodist, chronofix settings".
+It also has a root curve, right truncation and its own range of wrong dates, so it is strictly more general.
+The [chronofix article](chronofix.html#side-by-side) sets out the two models side by side.
+This article checks that `chronodist`, chronofix settings agrees with `chronofix`, then adds the other settings one at a time on a line list where the `chronofix` assumptions do not hold.
+
+## What are we going to do in this article
+
+1. Simulate the baseline line list of [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis), where the true delays are known.
+2. Fit `chronofix` and `chronodist`, chronofix settings, and compare them.
+3. Simulate a line list from a growing epidemic, extracted before every event has happened.
+4. Fit the five models in Table \@ref(tab:fits) to it, each adding one setting to the one before.
+5. Compare each fit's delays with the truth.
+
+The root curve is a smooth prior over calendar time on the date of the first event in a pathway, here the onset (see the [model vignette](model.html#root)).
+Right truncation means events after the observation time are not yet recorded, rather than missing (see the [model vignette](model.html#missing)).
+The error range is the span of days a wrong date can fall on, which ends at the latest date (see the [model vignette](model.html#errors)).
+
+```{r fits-table, echo = FALSE}
+knitr::kable(
+  tibble(
+    Fit = c(
+      "chronofix", "chronodist, chronofix settings", "chronodist, root curve",
+      "chronodist, root curve and truncation", "chronodist, defaults"
+    ),
+    `Onset prior` = c("flat", "flat", "curve", "curve", "curve"),
+    `Right truncation` = c("no", "no", "no", "yes", "yes"),
+    `Wrong dates from` = c(
+      rep("first onset day", 4),
+      "`max_delay` times the tree depth before the earliest date"
+    )
+  ),
+  caption = paste(
+    "The fits to the growing line list.",
+    "Each `chronodist` fit changes one setting from the row above."
+  )
+)
+```
+
+## What you will learn
+
+- That `chronodist`, chronofix settings and `chronofix` give similar delays on the baseline line list.
+- How much the `chronofix` assumptions bias delays in a growing epidemic extracted early.
+- That right truncation, not the root curve, removes that bias.
+
+## What might I need to know before starting
+
+Read the [getting started article](chronodist.html) and [chronodist and chronofix](chronofix.html).
+The [growth-rate article](growth-rates.html) looks at the root prior alone, and the [real-time article](real-time.html) at truncation on real data.
+
+## Packages used in this article
+
+We use `chronodist`, `chronofix` (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+
+```{r packages}
+library(chronodist)
+library(dplyr)
+library(ggplot2)
+library(tidybayes)
+```
+
+# Simulated line lists
+
+This section sets up the delays and simulates two line lists, a baseline and a growing epidemic.
+We follow the baseline simulation of chronofix-analysis.
+People follow one of four pathways: community or hospitalised, alive or dead.
+Each pathway has its own gamma delays, nine in all, with means from 5 to 13 days and a coefficient of variation of 0.5.
+20% of dates are missing and 5% of recorded dates are wrong.
+
+```{r delays}
+pathways <- c(
+  "community-alive", "community-dead", "hospitalised-alive",
+  "hospitalised-dead"
+)
+delays <- chronodist_delays(
+  from = c(rep("onset", 6), "hospitalisation", "onset", "hospitalisation"),
+  to = c(
+    rep("report", 4), "death", "hospitalisation", "discharge",
+    "hospitalisation", "death"
+  ),
+  pathway = as.list(pathways[c(1, 2, 3, 4, 2, 3, 3, 4, 4)]),
+  name = c(
+    "reportca", "reportcd", "reportha", "reporthd", "deathc", "hospha",
+    "discharge", "hosphd", "deathh"
+  )
+)
+true_means <- c(5, 6, 8, 11, 7, 9, 10, 12, 13)
+truth <- delays |>
+  as.data.frame() |>
+  mutate(
+    delay = paste(from, "to", to), pathway = unlist(pathway),
+    truth = true_means
+  ) |>
+  select(delay, pathway, truth)
+```
+
+The baseline line list holds 400 people with onsets spread evenly over 2014, and every event is recorded.
+The second line list has the same delays and error rates, but onsets grow by 4% a day for 100 days.
+It is extracted on the last of those days, so later events have not happened yet.
+The simulation caps each delay at 60 days, far above the longest true mean of 13 days.
+
+```{r simulate}
+start <- as.Date("2014-01-01")
+simulate_line_list <- function(end, pgrowth, obs_time = NULL, seed) {
+  set.seed(seed)
+  sim <- simulate_chronodist(
+    400, delays,
+    mean = true_means, sd = 0.5 * true_means,
+    family = Gamma(link = "log"), start = start, end = end,
+    pgrowth = pgrowth, pmiss = 0.2, perror = 0.05, obs_time = obs_time,
+    max_delay = 60
+  )
+  return(sim$observed)
+}
+baseline <- simulate_line_list(as.Date("2015-01-01"), 0, seed = 1)
+growing_end <- start + 99
+growing <- simulate_line_list(
+  growing_end, 0.04,
+  obs_time = growing_end, seed = 2
+)
+```
+
+# Fits
+
+This section defines a function to fit each model, then fits both line lists with the models in Table \@ref(tab:fits).
+Each fit runs two chains in parallel.
+The `chronofix` fits use the MCMC settings and priors of chronofix-analysis, and its range of possible dates runs from the first day of onsets to the last recorded date.
+
+<details><summary>Click to expand for code to fit chronofix</summary>
+
+```{r fit-chronofix}
+events <- c("onset", "hospitalisation", "report", "death", "discharge")
+fit_chronofix <- function(observed) {
+  cf_data <- observed |>
+    transmute(
+      row_id = id, group = pathway, across(all_of(events), as.character)
+    ) |>
+    chronofix::chronofix_prepare_data(id = "row_id")
+  latest <- max(as.matrix(select(observed, all_of(events))), na.rm = TRUE)
+  control <- chronofix::chronofix_mcmc_control(
+    n_steps = 3000, burnin = 1000, thinning_factor = 8,
+    n_chains = 2, parallel = TRUE, n_workers = 2,
+    earliest_possible_date = start, latest_possible_date = latest
+  )
+  hyper <- chronofix::chronofix_hyperparameters(
+    gamma_shape_prior_shape = 1, gamma_shape_prior_rate = 0.1,
+    gamma_mean_prior_shape = 2, gamma_mean_prior_scale = 10
+  )
+  delay_map <- as.data.frame(delays) |>
+    transmute(
+      from, to, group = unlist(pathway), distribution = "gamma"
+    )
+  set.seed(1)
+  samples <- chronofix::chronofix_mcmc(
+    cf_data, delay_map, hyper,
+    control = control
+  )
+  pars <- t(samples$pars)
+  out <- delay_map |>
+    mutate(i = row_number()) |>
+    purrr::pmap(\(from, to, group, i, ...) {
+      return(tibble(
+        .draw = seq_len(nrow(pars)), delay = paste(from, "to", to),
+        pathway = group, mean = pars[, paste0("delay", i, "_mean")]
+      ))
+    }) |>
+    bind_rows()
+  return(list(delays = out, perror = pars[, "prob_error"]))
+}
+```
+
+```{r cache-chronofix, child = "../chunks/_cache-fits.Rmd"}
+```
+
+```{r cache-chronofix-fits, include = FALSE}
+fit_chronofix <- cache_fits(fit_chronofix, extra = list(start, delays))
+```
+
+</details>
+
+`chronodist` takes its settings as arguments to `as_epidist_chronodist_model()`.
+The chronofix settings are a flat prior on onset dates (`primary = "uniform"`), no right truncation (`obs_time = Inf`) and wrong dates from the first onset day (`date_min`).
+We set `max_delay = 60` to match the cap in the simulation.
+These fits hold each delay fixed over time and are fitted once, so they are not set up for real-time use (see the [real-time article](real-time.html)).
+
+<details><summary>Click to expand for code to fit chronodist</summary>
+
+```{r fit-chronodist}
+fit_chronodist <- function(observed, ...) {
+  model_data <- as_epidist_chronodist_model(
+    observed, delays,
+    pathway = "pathway", id = "id", max_delay = 60, ...
+  )
+  fit <- epidist::epidist(
+    model_data,
+    formula = brms::bf(mu ~ 1), family = Gamma(link = "log"),
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
+    silent = 2
+  )
+  # Each delay here applies to one pathway.
+  out <- chronodist_delay_draws(fit) |>
+    rename(pathway = delay_pathways) |>
+    semi_join(truth, by = c("delay", "pathway")) |>
+    select(.draw, delay, pathway, mean)
+  return(list(delays = out, perror = chronodist_prob_draws(fit)$perror))
+}
+```
+
+</details>
+
+## The baseline line list
+
+We fit `chronofix` and `chronodist`, chronofix settings.
+
+```{r fit-baseline, cache = TRUE, results = "hide"}
+baseline_fits <- list(
+  chronofix = fit_chronofix(baseline),
+  "chronodist, chronofix settings" = fit_chronodist(
+    baseline,
+    primary = "uniform", obs_time = Inf, date_min = start
+  )
+)
+```
+
+## The growing line list
+
+We fit the five models in Table \@ref(tab:fits).
+
+```{r fit-growing, cache = TRUE, results = "hide"}
+growing_fits <- list(
+  chronofix = fit_chronofix(growing),
+  "chronodist, chronofix settings" = fit_chronodist(
+    growing,
+    primary = "uniform", obs_time = Inf, date_min = start
+  ),
+  "chronodist, root curve" = fit_chronodist(
+    growing,
+    obs_time = Inf, date_min = start
+  ),
+  "chronodist, root curve and truncation" = fit_chronodist(
+    growing,
+    obs_time = growing_end, date_min = start
+  ),
+  "chronodist, defaults" = fit_chronodist(growing, obs_time = growing_end)
+)
+```
+
+# Results
+
+This section compares each fit's mean delays with the truth, then its error probability.
+
+<details><summary>Click to expand for code to compare the delays with the truth</summary>
+
+```{r compare}
+fits <- names(growing_fits)
+collect <- function(fit_list) {
+  out <- fit_list |>
+    purrr::map("delays") |>
+    bind_rows(.id = "fit") |>
+    left_join(truth, by = c("delay", "pathway")) |>
+    mutate(
+      ratio = mean / truth,
+      fit = factor(fit, fits),
+      label = paste0(delay, "\n(", pathway, ")")
+    )
+  return(out)
+}
+delay_draws <- bind_rows(
+  baseline = collect(baseline_fits), growing = collect(growing_fits),
+  .id = "line_list"
+)
+p_delays <- delay_draws |>
+  mutate(line_list = paste(line_list, "line list")) |>
+  ggplot(aes(x = mean, y = fit, colour = line_list)) +
+  geom_vline(
+    data = distinct(delay_draws, label, truth), aes(xintercept = truth),
+    linetype = "dashed", colour = "grey50"
+  ) +
+  stat_pointinterval(position = position_dodge(width = 0.6)) +
+  facet_wrap(~label, scales = "free_x", ncol = 3) +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Mean delay (days)", y = NULL, colour = NULL) +
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
+```
+
+</details>
+
+```{r delay-plot, fig.height = 9, fig.cap = "Posterior median and 66% and 95% credible intervals of each mean delay, by delay, fit and line list. Each panel has its own scale. The dashed lines are the true means."}
+p_delays
+```
+
+```{r numbers, include = FALSE}
+# Mean of the posterior median ratio over the nine delays, as a percentage
+# difference from the truth, with the range over delays.
+bias <- delay_draws |>
+  summarise(ratio = median(ratio), .by = c(line_list, fit, label)) |>
+  summarise(
+    mean = 100 * (mean(ratio) - 1), lo = 100 * (min(ratio) - 1),
+    hi = 100 * (max(ratio) - 1), .by = c(line_list, fit)
+  )
+pct <- function(l, f) {
+  b <- filter(bias, line_list == l, fit == f)
+  return(sprintf(
+    "%+.0f%% (%+.0f%% to %+.0f%% over delays)", b$mean, b$lo, b$hi
+  ))
+}
+# Posterior median error probability of each fit.
+median_perror <- function(fit_list) {
+  return(purrr::map_dbl(fit_list, \(f) median(f$perror)))
+}
+perror_baseline <- median_perror(baseline_fits)
+perror_growing <- median_perror(growing_fits)
+n_growing <- nrow(growing)
+```
+
+Figure \@ref(fig:delay-plot) shows each fit's mean delays against the truth.
+On the baseline line list the mean delays differ from the truth by `r pct("baseline", "chronofix")` with `chronofix` and `r pct("baseline", "chronodist, chronofix settings")` with `chronodist`, chronofix settings.
+The two agree, so differences on the growing line list come from the settings, not from how the models are fitted.
+
+On the growing line list of `r n_growing` people the mean delays differ from the truth by `r pct("growing", "chronofix")` with `chronofix` and `r pct("growing", "chronodist, chronofix settings")` with `chronodist`, chronofix settings.
+Long delays are cut off at the extraction date, so the recorded delays are short.
+`chronodist`, root curve gives `r pct("growing", "chronodist, root curve")`.
+`chronodist`, root curve and truncation gives `r pct("growing", "chronodist, root curve and truncation")`.
+`chronodist`, defaults gives `r pct("growing", "chronodist, defaults")`.
+Right truncation removes the bias.
+The root curve changes the delays little here, though it changes the imputed onsets (see the [growth-rate article](growth-rates.html)).
+
+The true error probability is 5%.
+On the baseline line list `chronofix` estimates `r signif(100 * perror_baseline[["chronofix"]], 2)`% and `chronodist`, chronofix settings `r signif(100 * perror_baseline[["chronodist, chronofix settings"]], 2)`%.
+On the growing line list `chronofix` estimates `r signif(100 * perror_growing[["chronofix"]], 2)`% and `chronodist`, defaults `r signif(100 * perror_growing[["chronodist, defaults"]], 2)`%.
