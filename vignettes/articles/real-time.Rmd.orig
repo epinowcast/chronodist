@@ -404,6 +404,22 @@ ebola_prior <- c(
 
 </details>
 
+```{r ebola-max-delay, include = FALSE}
+# The default max_delay of the November real-time and retrospective fits.
+default_max_delay <- function(fit) {
+  x <- ebola_cuts$November[[fit]]
+  model_data <- as_epidist_chronodist_model(
+    x$cases, ebola_delays,
+    pathway = "pathway", obs_time = x$obs_time, id = "id"
+  )
+  return(attr(model_data, "max_delay"))
+}
+md_real_time <- default_max_delay("real-time, adjusted")
+md_retrospective <- default_max_delay("retrospective")
+```
+
+In real time the recorded delays are themselves truncated, so the default is `r md_real_time` days for the November line list against `r md_retrospective` days for the retrospective fit of the same cases.
+
 The September and November line lists hold `r nrow(ebola_cuts$September[[1]]$cases)` and `r nrow(ebola_cuts$November[[1]]$cases)` cases.
 Of the final dates of these cases, `r share_after(ebola, ebola_cuts_dates[1], ebola_events)` fall after 1 September and `r share_after(ebola, ebola_cuts_dates[2], ebola_events)` after 1 November.
 
