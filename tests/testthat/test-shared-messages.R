@@ -6,10 +6,10 @@
 # at several calendar positions and some repeated, in onset, report, hosp
 # and death order.
 shifted_linelist <- function(events, base, shifts = c(0, 0, 3, 7, 12)) {
-  start <- as.Date("2025-01-01")
+  day0 <- as.Date("2025-01-01")
   out <- do.call(rbind, lapply(shifts, function(s) {
     m <- do.call(rbind, base) + s
-    d <- as.data.frame(lapply(seq_len(ncol(m)), function(e) start + m[, e]))
+    d <- as.data.frame(lapply(seq_len(ncol(m)), function(e) day0 + m[, e]))
     names(d) <- events
     return(d)
   }))
@@ -20,7 +20,7 @@ shifted_linelist <- function(events, base, shifts = c(0, 0, 3, 7, 12)) {
 toy_shift_base <- function() {
   return(list(
     c(0, 2, 3, 6), c(0, 2, NA, 5), c(NA, 1, 0, 4), c(0, 1, 2, NA),
-    c(NA, 0, NA, NA), c(0, 9, 1, 2)
+    c(NA, 0, NA, NA), c(0, 9, 1, 2), c(1, 2, 3, 6), c(0, NA, NA, NA)
   ))
 }
 
@@ -42,7 +42,7 @@ deep_shift_base <- function() {
 
 deep_dpars <- function(data) {
   dps <- unlist(.cd_delay_dpars(attr(data, "delays")))
-  out <- as.list(ifelse(grepl("^mu", dps), 1, 0.6))
+  out <- as.list(ifelse(startsWith(dps, "mu"), 1, 0.6))
   names(out) <- dps
   return(c(out, list(perror = 0.1, pmiss = 0.2)))
 }
@@ -77,16 +77,16 @@ shared_lpmfs <- function(data, dp, fns, lq = NULL) {
     seq_len(nrow(data)), .cd_log_lik, numeric(1),
     prep = prep
   ))
-  args <- cd_lpmf_args(data, dpars)
-  if (!is.null(lq)) args$lq <- lq
-  alone <- args
+  lpmf_args <- cd_lpmf_args(data, dpars)
+  if (!is.null(lq)) lpmf_args$lq <- lq
+  alone <- lpmf_args
   alone$mpat <- rows(matrix(0L, nrow(data), 3))
   n <- nrow(data)
   return(c(
-    shared = do.call(fns$chronodist_lpmf, args),
+    shared = do.call(fns$chronodist_lpmf, lpmf_args),
     alone = do.call(fns$chronodist_lpmf, alone),
     sliced = sliced_lpmf(
-      fns, args, names(dpars), list(seq_len(n %/% 3), (n %/% 3 + 1):n)
+      fns, lpmf_args, names(dpars), list(seq_len(n %/% 3), (n %/% 3 + 1):n)
     ),
     expected = expected
   ))
@@ -117,6 +117,21 @@ test_that("rows share a pattern only when their messages are the same", {
   first <- m2[match(unique(m2[, 1]), m2[, 1]), , drop = FALSE]
   expect_true(all(first[, 3] > first[, 2]))
   expect_true(all(first[-1, 2] >= first[-nrow(first), 3]))
+  # The root's own date does not enter the messages to it, so rows that
+  # differ only in it, or in when their later dates fall, share a pattern.
+  day <- function(x) {
+    return(as.Date("2025-01-01") + x)
+  }
+  ll <- data.frame(
+    onset = day(c(0, NA, 1, 0)), report = day(c(2, 5, 4, 2)),
+    hosp = day(c(3, 6, 5, 4)), death = day(c(6, 9, 8, 6))
+  )
+  ix <- .cd_data_index(suppressMessages(as_epidist_chronodist_model(
+    ll, toy$delays,
+    obs_time = Inf, max_delay = D, pmiss_by_event = FALSE
+  )))
+  expect_identical(ix$mpat[1:3, 1], rep(ix$mpat[1, 1], 3))
+  expect_false(ix$mpat[4, 1] == ix$mpat[1, 1])
   # Grid rows ignore an observation time past their grid and every delay.
   deep <- .cd_delay_structure(deep_delays())
   dd <- rbind(c(0L, 2L, 3L, 5L, 9L), c(0L, 2L, 3L, 5L, 9L))

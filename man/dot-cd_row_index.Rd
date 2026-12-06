@@ -13,7 +13,9 @@
   n_k,
   pairs = .cd_pairs(st),
   far = .cd_row_far(dates, g, tobs, st, D),
-  split = TRUE
+  split = TRUE,
+  stratum = rep(1L, nrow(dates)),
+  curve = FALSE
 )
 }
 \arguments{
@@ -40,6 +42,11 @@ up to their latest recorded date and look the later roots up. \code{FALSE}
 sums every root of a near row, which the tests use as the reference.
 The lookup assumes each row's root window ends at its observation
 time, as \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} builds it.}
+
+\item{stratum}{Stratum of each row, as in \code{\link[=.cd_row_patterns]{.cd_row_patterns()}}.}
+
+\item{curve}{Whether the root prior is a curve, as in
+\code{\link[=.cd_row_patterns]{.cd_row_patterns()}}.}
 }
 \value{
 A list of integer arrays, each with one row per row of data:
@@ -62,6 +69,7 @@ of those roots depends only on the pathway, the pattern and how far
 the observation time is from the cut. The Stan likelihood builds it
 once per stratum, pathway and pattern and looks each row's value up.
 A row without an observation time sums every root, as none is cut.
+\item \code{mpat}: the output of \code{\link[=.cd_row_patterns]{.cd_row_patterns()}}.
 }
 }
 \description{
