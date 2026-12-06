@@ -126,10 +126,12 @@ Every event shares one error probability, \code{perror}, and one missingness
 probability, \code{pmiss}. Each event adds an offset to each on the logit
 scale, named \code{perror} or \code{pmiss} followed by the lower case letters of the
 event name (for example \code{pmissonset} and \code{perrordeath}). The probability
-for an event is \verb{inv_logit(pmiss + pmiss<event>)}. Every offset is fixed
-at \code{0} unless the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}} names it, for example
-\code{brms::bf(mu ~ 1, pmissdeath ~ 1)} or \code{pmissonset ~ site}. Events are
-often missing at very different rates, and a shared \code{pmiss} then reads
+for an event is \verb{inv_logit(pmiss + pmiss<event>)}. The \code{perror} and
+\code{pmiss} formulas apply to every event. An offset's formula adds terms for
+its event alone. For example, \code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)} gives the missingness of every event a site effect and
+adds an age effect for hospitalisation alone. Every offset is fixed at
+\code{0} unless the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}} names it. Events are
+often missing at different rates, and a shared \code{pmiss} then reads
 the extra unrecorded dates of the most often missing event as not yet
 happened, which lengthens the delays into it. Free that event's offset
 when this is likely.

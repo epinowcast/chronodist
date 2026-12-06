@@ -140,9 +140,8 @@ formula <- bf(
   muhosp ~ 0 + outcome + country + s(period, k = 4), shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
   mudeath ~ 1, shapedeath ~ 1,
-  # Each event has its own missingness, an offset to the shared one.
-  pmissonset ~ 1, pmisscasereport ~ 1, pmisshospitalisation ~ 1,
-  pmissoutcomereport ~ 1,
+  # Events are missing at different rates. Onset takes the shared rate.
+  pmisscasereport ~ 1, pmisshospitalisation ~ 1, pmissoutcomereport ~ 1,
   perror ~ 1
 )
 ```

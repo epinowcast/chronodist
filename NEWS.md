@@ -9,7 +9,7 @@ Compared with `chronofix` it:
 - gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling;
 - sums out the true dates rather than sampling them, so fits are faster and the gap grows with the size of the line list;
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted with `brms`, so every delay, the error probability and the missingness probability take a formula. A delay can vary over time, by place or with any covariate, with smooths or random effects;
-- lets each event have its own error and missingness probability through the formula. Every event shares one of each by default, and an event's offset to either is estimated only when the formula names it, for example `pmissdeath ~ 1`. This replaces the `pmiss_by_event` argument of development versions, which is removed;
+- lets each event have its own error and missingness probability. The `perror` and `pmiss` formulas apply to every event. An event's offset, such as `pmissdeath ~ 1`, adds terms for that event alone, and is fixed at 0 unless the formula names it. The `pmiss_by_event` argument of development versions is removed ([#272](https://github.com/seabbs/chronodist/pull/272));
 - corrects for events that have not happened yet, so it can be used during an outbreak;
 - supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support, such as lognormal, gamma and Weibull, with a different family for each delay if needed;
 - works with the `brms` ecosystem, so priors, posterior predictive checks, model comparison with `loo` and the other inference algorithms of `cmdstanr` are all available;

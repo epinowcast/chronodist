@@ -27,7 +27,8 @@ frees an offset, then \code{perror} and \code{pmiss}.
 The draws are in the long format of \code{tidybayes}, with one row per draw
 and row of \code{newdata} and one column per probability. Each event's
 probability is the shared one moved by the event's offset on the logit
-scale. When the formula frees an offset there is one row per event too.
+scale. When the formula frees an offset, each draw and row has one row
+per event.
 }
 \examples{
 \dontrun{

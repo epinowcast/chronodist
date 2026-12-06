@@ -175,10 +175,17 @@ An event after $T$ cannot be recorded.
 Recorded dates, correct or not, are on or before $T$.
 
 By default every event shares one $\mu$ and one $\epsilon$.
-Each event $e$ can move them by an offset on the logit scale, `pmiss<event>` and `perror<event>`, so that $\mu_e = \text{logit}^{-1}(\text{logit}(\mu) + \delta_e)$.
-An offset is fixed at zero unless the formula names it, for example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
-A fixed offset adds no work.
-Events are often missing at very different rates.
+Each event $e$ can move them by an *offset*, a shift on the logit scale.
+The offsets are `pmiss<event>` and `perror<event>`, so that $\mu_e = \text{logit}^{-1}(\text{logit}(\mu) + \delta_e)$.
+The `perror` and `pmiss` formulas apply to every event.
+An offset's formula adds terms for its event alone.
+An offset is fixed at zero unless the formula names it, and a fixed offset adds no work.
+
+::: {.alert .alert-primary}
+For example, `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)` gives the missingness of every event a site effect and adds an age effect for hospitalisation alone.
+:::
+
+Events are often missing at different rates.
 One shared $\mu$ would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
 Free that event's offset when this is likely.
 

@@ -15,9 +15,10 @@
 #' `pmiss<event>` (identity link, on the logit scale), `pgrowth` (identity
 #' link, with `primary = "expgrowth"`) and `lroot`, the log root curve (with
 #' `primary = "curve"`). Each takes a `brms` formula, for example
-#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. By default every event
-#' shares `perror` and `pmiss`. An offset is estimated only when the formula
-#' names it, for example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
+#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror` and `pmiss`
+#' formulas apply to every event. An offset's formula adds terms for its
+#' event alone, for example `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`.
+#' An offset is fixed at `0` unless the formula names it.
 #'
 #' Every delay is discretised to daily dates with the double censored
 #' distributions of `primarycensored`, truncated at `max_delay`. Chaining

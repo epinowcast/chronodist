@@ -51,10 +51,13 @@
 #' probability, `pmiss`. Each event adds an offset to each on the logit
 #' scale, named `perror` or `pmiss` followed by the lower case letters of the
 #' event name (for example `pmissonset` and `perrordeath`). The probability
-#' for an event is `inv_logit(pmiss + pmiss<event>)`. Every offset is fixed
-#' at `0` unless the `formula` of [epidist::epidist()] names it, for example
-#' `brms::bf(mu ~ 1, pmissdeath ~ 1)` or `pmissonset ~ site`. Events are
-#' often missing at very different rates, and a shared `pmiss` then reads
+#' for an event is `inv_logit(pmiss + pmiss<event>)`. The `perror` and
+#' `pmiss` formulas apply to every event. An offset's formula adds terms for
+#' its event alone. For example, `brms::bf(mu ~ 1, pmiss ~ site,
+#' pmisshosp ~ age)` gives the missingness of every event a site effect and
+#' adds an age effect for hospitalisation alone. Every offset is fixed at
+#' `0` unless the `formula` of [epidist::epidist()] names it. Events are
+#' often missing at different rates, and a shared `pmiss` then reads
 #' the extra unrecorded dates of the most often missing event as not yet
 #' happened, which lengthens the delays into it. Free that event's offset
 #' when this is likely.

@@ -280,7 +280,7 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
     sim$observed, delays,
     obs_time = obs_time, date_min = dmin, primary = primary, id = "id"
   )
-  # Report and hospitalisation missingness are offsets to that of onset.
+  # Events are missing at different rates. Onset takes the shared rate.
   pmiss_events <- brms::lf(pmissreport ~ 1, pmisshosp ~ 1)
   fit <- epidist(
     model_data,

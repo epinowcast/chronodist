@@ -252,7 +252,8 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' The draws are in the long format of `tidybayes`, with one row per draw
 #' and row of `newdata` and one column per probability. Each event's
 #' probability is the shared one moved by the event's offset on the logit
-#' scale. When the formula frees an offset there is one row per event too.
+#' scale. When the formula frees an offset, each draw and row has one row
+#' per event.
 #'
 #' @inheritParams chronodist_delay_draws
 #' @return A data frame with the strata columns of `newdata`, then `.row`,
