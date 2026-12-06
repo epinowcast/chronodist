@@ -1168,7 +1168,8 @@ int chronodist_seg_kind(int i0, int n, int len) {
   * @param x The leaf below it, 0 if it is a leaf.
   * @param g,pair,pdelay,cfcol,ri,cf,cdf,cconv,D As in chronodist_root_msg().
   * @return Entry `u + 1` for `u` from 0 to `2 D - 3`. From `D - 1` days for
-  *   a leaf, and from `2 D - 2` days otherwise, the terms are constant.
+  *   a leaf, and from `2 D - 2` days otherwise, the terms are constant: `B`
+  *   of the child, times `B` of its leaf if it has one.
   * @ingroup chronodist
   */
 vector chronodist_kid_free(int e, int x, int g, array[,] int pair,
@@ -1179,8 +1180,8 @@ vector chronodist_kid_free(int e, int x, int g, array[,] int pair,
   int k = pdelay[g, e];
   real b_e = cf[2, cfcol[ri, e]];
   real c_e = cf[3, cfcol[ri, e]];
-  vector[L - 1] out = rep_vector(0, L - 1);
   if (x == 0) {
+    vector[L - 1] out = rep_vector(b_e, L - 1);
     if (D > 1) {
       out[1:(D - 1)] = c_e + (b_e - c_e) * cdf[k][1:(D - 1)];
     }
@@ -1350,6 +1351,44 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
     a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
     cconv, D, tlim, none
   );
+}
+
+/**
+  * chronodist_late_tail() for a pathway the closed form applies to
+  *
+  * A root after every recorded date pins no date, so its message is the
+  * product of the unpinned terms of each child (chronodist_kid_free()).
+  * This needs no convolution of the delays, unlike chronodist_far_root().
+  *
+  * @param kfree chronodist_kid_free() of each child of the root.
+  * @param b_root `B` coefficient of the root.
+  * @param depth Depth of the pathway's tree.
+  * @param win Number of days the root can fall on, ending at `T`.
+  * @param pgrowth,growth,lq As in chronodist_late_tail().
+  * @param D Maximum delay.
+  * @return As chronodist_late_tail().
+  * @ingroup chronodist
+  */
+vector chronodist_late_tail_closed(array[] vector kfree, real b_root,
+                                   int depth, int win, real pgrowth,
+                                   int growth, vector lq, int D) {
+  int reach = depth * (D - 1);
+  int n = min(reach, win);
+  vector[reach] out = rep_vector(0, reach);
+  if (n < 1) {
+    return out;
+  }
+  vector[n] hr = rep_vector(b_root, n);
+  for (j in 1:size(kfree)) {
+    hr = hr .* kfree[j][1:n];
+  }
+  vector[win] lw = chronodist_root_lw(win, pgrowth, growth, lq);
+  out[1:n] = cumulative_sum(exp(lw[1:n]) .* hr);
+  // The root cannot fall before the window.
+  if (n < reach) {
+    out[(n + 1):reach] = rep_vector(out[n], reach - n);
+  }
+  return out;
 }
 
 /**

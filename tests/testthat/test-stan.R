@@ -1249,17 +1249,10 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
   } else if (rix$late > 0L) {
     tcut <- rix$root[1, 2]
   }
-  if (rix$late > 0L && tobs > tcut) {
-    late_tail <- fns$chronodist_late_tail(
-      pmf, st$parent[g, ], st$pdelay[g, ], st$order[g, ], st$active[g, ],
-      ix[[1]], 1L, cf, entry, st$depth[g], win, rho, prior,
-      if (on_curve) as.array(pars$lroot[s, ]) else numeric(1), D
-    )[tobs - tcut]
-  }
   # A split near row looks up the terms of each child's message that pin no
   # recorded date.
   kfree <- list()
-  if (far == 0L && rix$late > 0L) {
+  if (rix$late > 0L) {
     ks <- kids$kids[g, kids$kids[g, ] > 0L]
     kfree <- lapply(ks, function(e) {
       return(fns$chronodist_kid_free(
@@ -1268,6 +1261,21 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
       ))
     })
   }
+  if (rix$late > 0L && tobs > tcut) {
+    lq <- if (on_curve) as.array(pars$lroot[s, ]) else numeric(1)
+    tails <- fns$chronodist_late_tail(
+      pmf, st$parent[g, ], st$pdelay[g, ], st$order[g, ], st$active[g, ],
+      ix[[1]], 1L, cf, entry, st$depth[g], win, rho, prior, lq, D
+    )
+    # The lpmf builds the same tail from the unpinned terms.
+    r <- st$order[g, 1]
+    closed <- fns$chronodist_late_tail_closed(
+      kfree, cf[2, ix[[1]][[1]][r]], st$depth[g], win, rho, prior, lq, D
+    )
+    expect_equal(closed, tails, tolerance = 1e-12)
+    late_tail <- tails[tobs - tcut]
+  }
+  if (far > 0L) kfree <- list()
   return(fns$chronodist_closed_ll(
     stan_dates, g, t_ev, tcut, tref, win, ix[[1]], ix[[2]], ix[[3]],
     ix[[4]], 1L, cf, pmf,
