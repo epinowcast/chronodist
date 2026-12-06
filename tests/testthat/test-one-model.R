@@ -156,3 +156,43 @@ test_that("rows far from their observation time are flagged", {
   ))
   expect_false(far[3] == far[1])
 })
+
+test_that("late roots are looked up for far rows and split near rows", {
+  st <- toy_structure()$st
+  D <- 4L
+  reach <- max(st$depth) * (D - 1L)
+  m <- .missing_date
+  dates <- rbind(
+    c(0L, 2L, m, m), c(0L, 2L, m, m), c(0L, 2L, m, m), c(0L, 2L, 1L, m)
+  )
+  dates <- dates[, match(st$events, c("onset", "report", "hosp", "death"))]
+  tobs <- c(2L + reach, 3L, 3L, .cd_inf_time)
+  ix <- .cd_row_index(
+    dates, rep(1L, 4), tobs, st, D, 3L,
+    split = c(FALSE, TRUE, FALSE, TRUE)
+  )
+  key <- .cd_row_pattern(dates, rep(1L, 4), st)
+  expect_identical(ix$far > 0L, c(TRUE, FALSE, FALSE, TRUE))
+  # A far row with a finite observation time and a near row that is split
+  # look up their late roots. A row without truncation has none.
+  expect_identical(ix$late, c(key[1:2], 0L, 0L))
+})
+
+test_that("near rows are split only where they sum the root day by day", {
+  toy <- toy_structure()
+  ll <- toy_linelist()
+  late <- function(...) {
+    data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = 6L, ...)
+    ix <- .cd_data_index(data)
+    near <- ix$far == 0L
+    expect_true(any(near))
+    expect_length(ix$late, nrow(data))
+    return(ix$late[near] > 0L)
+  }
+  # A curve's weights depend on the calendar day, so it is always summed
+  # day by day. Without one, the tables sum a window that starts before any
+  # root the records reach.
+  expect_true(all(late()))
+  expect_false(any(late(primary = "uniform")))
+  expect_true(all(late(primary = "uniform", date_min = as.Date("2025-01-01"))))
+})
