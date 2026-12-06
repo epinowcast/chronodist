@@ -16,6 +16,17 @@ cd_functions_code <- function(data, ...) {
   ))
 }
 
+# Skips a test that compiles Stan code where CmdStan is not available.
+skip_if_no_cmdstan <- function() {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  skip_if(
+    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
+    "CmdStan not installed"
+  )
+  return(invisible(NULL))
+}
+
 # The Stan functions for `data`, compiled standalone. Each distinct
 # functions block is compiled once per session. The file name holds a hash
 # of the code, so it is the cache key.
