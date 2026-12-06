@@ -80,7 +80,9 @@ in epidist's marginal model, Stan then only looks these up.</p>
 <span>  <span class="va">n_k</span>,</span>
 <span>  pairs <span class="op">=</span> <span class="fu"><a href="dot-cd_pairs.html">.cd_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span>,</span>
 <span>  far <span class="op">=</span> <span class="fu"><a href="dot-cd_row_far.html">.cd_row_far</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span><span class="op">)</span>,</span>
-<span>  split <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  split <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  stratum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  curve <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -129,6 +131,15 @@ sums every root of a near row, which the tests use as the reference.
 The lookup assumes each row's root window ends at its observation
 time, as <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code> builds it.</p></dd>
 
+
+<dt id="arg-stratum">stratum<a class="anchor" aria-label="anchor" href="#arg-stratum"></a></dt>
+<dd><p>Stratum of each row, as in <code><a href="dot-cd_row_patterns.html">.cd_row_patterns()</a></code>.</p></dd>
+
+
+<dt id="arg-curve">curve<a class="anchor" aria-label="anchor" href="#arg-curve"></a></dt>
+<dd><p>Whether the root prior is a curve, as in
+<code><a href="dot-cd_row_patterns.html">.cd_row_patterns()</a></code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -150,6 +161,7 @@ of those roots depends only on the pathway, the pattern and how far
 the observation time is from the cut. The Stan likelihood builds it
 once per stratum, pathway and pattern and looks each row's value up.
 A row without an observation time sums every root, as none is cut.</p></li>
+<li><p><code>mpat</code>: the output of <code><a href="dot-cd_row_patterns.html">.cd_row_patterns()</a></code>.</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

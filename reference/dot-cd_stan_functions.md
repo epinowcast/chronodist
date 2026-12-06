@@ -2,7 +2,8 @@
 
 Prefixed by
 [`.cd_stan_sentinels()`](https://samabbott.co.uk/chronodist/reference/dot-cd_stan_sentinels.md),
-which the Stan file calls.
+which the Stan files call. The functions that share messages across rows
+of a pattern are in their own file.
 
 ## Usage
 

@@ -16,7 +16,9 @@ in epidist's marginal model, Stan then only looks these up.
   n_k,
   pairs = .cd_pairs(st),
   far = .cd_row_far(dates, g, tobs, st, D),
-  split = TRUE
+  split = TRUE,
+  stratum = rep(1L, nrow(dates)),
+  curve = FALSE
 )
 ```
 
@@ -69,6 +71,16 @@ in epidist's marginal model, Stan then only looks these up.
   [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
   builds it.
 
+- stratum:
+
+  Stratum of each row, as in
+  [`.cd_row_patterns()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_patterns.md).
+
+- curve:
+
+  Whether the root prior is a curve, as in
+  [`.cd_row_patterns()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_patterns.md).
+
 ## Value
 
 A list of integer arrays, each with one row per row of data:
@@ -98,3 +110,6 @@ A list of integer arrays, each with one row per row of data:
   builds it once per stratum, pathway and pattern and looks each row's
   value up. A row without an observation time sums every root, as none
   is cut.
+
+- `mpat`: the output of
+  [`.cd_row_patterns()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_patterns.md).
