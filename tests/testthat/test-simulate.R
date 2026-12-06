@@ -73,10 +73,8 @@ expect_delays_match_dpcens <- function(delay, pdist, args, D, growth) {
 
 test_that("simulated delays match primarycensored's pmf", {
   withr::local_seed(58)
-  delays <- chronodist_delays(
-    c("onset", "hosp"), c("hosp", "death"),
-    family = c("gamma", "lognormal")
-  )
+  delays <- chronodist_delays(c("onset", "hosp"), c("hosp", "death"))
+  family <- chronodist_family("gamma", hospdeath = "lognormal")
   start <- as.Date("2025-01-01")
   end <- as.Date("2025-03-01")
   mean <- c(5, 4)
@@ -85,7 +83,8 @@ test_that("simulated delays match primarycensored's pmf", {
   for (growth in c(0, 0.2)) {
     sim <- simulate_chronodist(
       20000, delays,
-      mean = mean, sd = sd, start = start, end = end, growth = growth,
+      mean = mean, sd = sd, family = family, start = start, end = end,
+      growth = growth,
       prop_missing = 0, prob_error = 0, obs_time = end + 200,
       max_delay = 12
     )

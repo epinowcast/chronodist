@@ -66,7 +66,7 @@ test_that(".cd_delay_draws() returns long draws with epidist summaries", {
     names(out)[1:9],
     c(
       ".row", ".chain", ".iteration", ".draw", "delay", "from", "to",
-      "pathway", "family"
+      "delay_pathways", "family"
     )
   )
   expect_true(all(c("mu", "sigma", "shape", "mean", "sd") %in% names(out)))
@@ -79,6 +79,62 @@ test_that(".cd_delay_draws() returns long draws with epidist summaries", {
   expect_equal(gm$sd, rep(2 / sqrt(2), 6), tolerance = 1e-12)
   wb <- out[out$delay == "hosp to death", ]
   expect_equal(wb$mean, rep(2.5, 6), tolerance = 1e-12)
+})
+
+test_that(".cd_delay_draws() puts the strata columns first", {
+  data <- pp_data()
+  prep <- mock_prep(data, toy_dpars(n = 2))
+  idx <- .cd_draw_index(1:2, nchains = 1, niterations = 2)
+  strata <- data.frame(pathway = c("a", "b"), stringsAsFactors = FALSE)
+  out <- .cd_delay_draws(prep, data, idx, rows = 1:2, strata = strata)
+  expect_identical(
+    names(out)[1:6],
+    c("pathway", ".row", ".chain", ".iteration", ".draw", "delay")
+  )
+  expect_identical(out$pathway, strata$pathway[out$.row])
+  expect_true("delay_pathways" %in% names(out))
+  probs <- .cd_prob_draws(prep, data, idx, rows = 1:2, strata = strata)
+  expect_named(
+    probs,
+    c("pathway", ".row", ".chain", ".iteration", ".draw", "perror", "pmiss")
+  )
+  expect_identical(probs$pathway, strata$pathway[probs$.row])
+})
+
+test_that("the default newdata has one row per stratum, not per root day", {
+  ll <- rbind(toy_linelist(), toy_linelist())
+  ll$site <- rep(c("a", "b"), each = 3)
+  delays <- toy_structure()$delays
+  data <- as_epidist_chronodist_model(
+    ll, delays,
+    max_delay = 6L, obs_time = as.Date("2025-01-10"),
+    pmiss_by_event = FALSE, primary = "curve"
+  )
+  fam <- epidist::epidist_family(data, delays_family(delays))
+  form <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 1, perror ~ site))
+  agg <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  )
+  object <- list(data = agg, formula = form)
+  expect_identical(.cd_strata_vars(object), "site")
+  nd <- .cd_default_newdata(object)
+  expect_identical(nrow(nd), 2L)
+  expect_identical(names(nd)[1], "site")
+  expect_setequal(nd$site, c("a", "b"))
+  expect_true(all(nd$n > 0))
+  # An intercept-only model has a single stratum.
+  form1 <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 1))
+  agg1 <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form1)
+  )
+  one <- list(data = agg1, formula = form1)
+  expect_identical(.cd_strata_vars(one), character(0))
+  expect_identical(nrow(.cd_default_newdata(one)), 1L)
+})
+
+test_that("the draws functions take `object` first, as epidist does", {
+  expect_identical(names(formals(chronodist_delay_draws))[1], "object")
+  expect_identical(names(formals(chronodist_prob_draws))[1], "object")
 })
 
 test_that(".cd_delay_draws() adds quantiles through epidist", {
@@ -172,11 +228,13 @@ test_that(".cd_row_summary() summarises one row's samples", {
 })
 
 exp_gg_data <- function() {
-  delays <- chronodist_delays(
-    from = c("onset", "onset", "hosp"),
-    to = c("report", "hosp", "death"),
-    family = c("lognormal", "exponential", "gengamma"),
-    name = c("a", "oh", "hd")
+  delays <- with_families(
+    chronodist_delays(
+      from = c("onset", "onset", "hosp"),
+      to = c("report", "hosp", "death"),
+      name = c("a", "oh", "hd")
+    ),
+    chronodist_family("lognormal", oh = "exponential", hd = "gengamma")
   )
   return(as_epidist_chronodist_model(
     toy_linelist(), delays,

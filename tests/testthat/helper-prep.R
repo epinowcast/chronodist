@@ -4,7 +4,7 @@
 # row.
 mock_prep <- function(data, dpars) {
   fam <- epidist_family_model.epidist_chronodist_model(
-    data, brms::lognormal()
+    data, delays_family(attr(data, "delays"))
   )
   ndraws <- length(dpars[[1]])
   n_row <- nrow(data)
@@ -40,4 +40,19 @@ toy_dpars <- function(n = 2) {
   )
   out$pmiss <- seq(0.1, 0.3, length.out = n)
   return(out)
+}
+
+# Give each delay its family, as `epidist()` does from its `family`
+# argument, so internal helpers can be called without a fit.
+with_families <- function(delays, family = brms::lognormal()) {
+  return(.cd_set_families(delays, .cd_delay_families(family, delays)))
+}
+
+# The `epidist()` family that gives every delay its family in `delays`.
+delays_family <- function(delays) {
+  if (is.null(delays$dist)) {
+    return(brms::lognormal())
+  }
+  overrides <- stats::setNames(as.list(delays$dist[-1]), delays$name[-1])
+  return(do.call(chronodist_family, c(list(delays$dist[1]), overrides)))
 }

@@ -1,7 +1,8 @@
 test_that("chronodist_delays() names the delays and builds a tree", {
   d <- chronodist_delays(c("onset", "onset", "hosp"), c("rep", "hosp", "death"))
   expect_s3_class(d, "chronodist_delays")
-  expect_identical(d$name, c("", "onsethosp", "hospdeath"))
+  expect_named(d, c("from", "to", "name", "pathway"))
+  expect_identical(d$name, c("onsetrep", "onsethosp", "hospdeath"))
   st <- .delay_structure(d)
   expect_identical(st$events, c("onset", "hosp", "rep", "death"))
   expect_identical(st$order[1, 1], 1L)
@@ -63,9 +64,9 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
 
 test_that("delay families come from epidist", {
   skip_if_not_installed("flexsurv")
-  d <- chronodist_delays(
-    c("onset", "onset"), c("report", "hosp"),
-    family = list(brms::exponential(), epidist::gengamma())
+  d <- with_families(
+    chronodist_delays(c("onset", "onset"), c("report", "hosp")),
+    chronodist_family(brms::exponential(), onsethosp = epidist::gengamma())
   )
   expect_identical(d$dist, c("exponential", "gengamma"))
   expect_identical(
@@ -75,16 +76,22 @@ test_that("delay families come from epidist", {
   pr <- .delay_priors(d)
   expect_true(all(c("", "muonsethosp", "sigmaonsethosp", "Qonsethosp") %in%
     pr$dpar))
+  expect_error(chronodist_family("nope"), "not a supported family")
   expect_error(
-    chronodist_delays("a", "b", family = "nope"), "not a supported family"
+    chronodist_family(brms::lognormal(), ab = "nope"), "not a supported family"
   )
 })
 
 test_that("family names are resolved by epidist", {
   skip_if_not_installed("flexsurv")
-  d <- chronodist_delays(
-    c("onset", "onset", "onset"), c("report", "hosp", "death"),
-    family = c("gamma", "gengamma", "exponential")
+  d <- with_families(
+    chronodist_delays(
+      c("onset", "onset", "onset"), c("report", "hosp", "death")
+    ),
+    chronodist_family(
+      "gamma",
+      onsethosp = "gengamma", onsetdeath = "exponential"
+    )
   )
   expect_identical(d$dist, c("gamma", "gengamma", "exponential"))
   expect_identical(d$family[[1]]$link, "log")
@@ -97,13 +104,13 @@ test_that("stats families and family functions keep every link", {
   links <- function(d) {
     return(lapply(d$family, function(f) c(f$link, f$other_links)))
   }
-  ref <- chronodist_delays(
-    c("onset", "onset"), c("report", "hosp"),
-    family = list(brms::brmsfamily("gamma", link = "log"), brms::lognormal())
-  )
-  d <- chronodist_delays(
-    c("onset", "onset"), c("report", "hosp"),
-    family = list(Gamma(link = "log"), brms::lognormal)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  ref <- with_families(delays, chronodist_family(
+    brms::brmsfamily("gamma", link = "log"),
+    onsethosp = brms::lognormal()
+  ))
+  d <- with_families(
+    delays, chronodist_family(Gamma(link = "log"), onsethosp = brms::lognormal)
   )
   expect_identical(d$dist, c("gamma", "lognormal"))
   expect_identical(links(d), links(ref))
@@ -121,7 +128,73 @@ test_that("as_chronodist_delays() shares delays across chronofix groups", {
   d <- as_chronodist_delays(delay_map)
   expect_identical(nrow(d), 3L)
   expect_identical(d$pathway[[1]], c("community", "hospital"))
-  expect_identical(d$dist, c("gamma", "lognormal", "gamma"))
+  expect_named(d, c("from", "to", "name", "pathway"))
+})
+
+family_data <- function() {
+  delays <- chronodist_delays(
+    c("onset", "onset", "hosp"), c("report", "hosp", "death")
+  )
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
+    hosp = as.Date("2025-01-04"), death = as.Date(NA)
+  )
+  return(as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-10"), max_delay = 10, primary = "uniform"
+  ))
+}
+
+test_that("a single epidist() family is shared by every delay", {
+  fam <- epidist::epidist_family(family_data(), Gamma(link = "log"))
+  delays <- fam$chronodist$delays
+  expect_identical(delays$dist, rep("gamma", 3))
+  expect_identical(
+    lapply(delays$family, function(f) c(f$link, f$other_links)),
+    rep(list(c("log", "log")), 3)
+  )
+  expect_identical(
+    fam$dpars[1:6],
+    c("mu", "shape", "muonsethosp", "shapeonsethosp", "muhospdeath",
+      "shapehospdeath")
+  )
+})
+
+test_that("chronodist_family() overrides delay families by name", {
+  f <- chronodist_family(Gamma(link = "log"), hospdeath = brms::weibull())
+  expect_s3_class(f, "brmsfamily")
+  expect_identical(f$family, "gamma")
+  expect_identical(f$link, "log")
+  expect_named(f$delay_families, "hospdeath")
+  fam <- epidist::epidist_family(family_data(), f)
+  expect_identical(
+    fam$chronodist$delays$dist, c("gamma", "gamma", "weibull")
+  )
+  expect_true(all(c("shape", "shapehospdeath") %in% fam$dpars))
+  expect_identical(chronodist_family()$family, "lognormal")
+})
+
+test_that("chronodist_family() checks the delays it names", {
+  expect_error(
+    chronodist_family(brms::lognormal(), brms::weibull()), "named"
+  )
+  expect_error(
+    chronodist_family(brms::lognormal(), a = "gamma", a = "weibull"),
+    "unique"
+  )
+  data <- family_data()
+  expect_error(
+    epidist::epidist_family(
+      data, chronodist_family(brms::lognormal(), onsetreport = "gamma")
+    ),
+    "first delay"
+  )
+  expect_error(
+    epidist::epidist_family(
+      data, chronodist_family(brms::lognormal(), nope = "gamma")
+    ),
+    "nope"
+  )
 })
 
 test_that("gengamma delays give the primarycensored pmf", {
