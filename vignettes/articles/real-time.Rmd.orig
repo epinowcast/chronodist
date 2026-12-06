@@ -129,7 +129,6 @@ People in the community pathway have an onset and a report.
 People in the hospital pathway also have a hospital admission and a death.
 Onset to report has a mean of 4 days, onset to hospitalisation 5 days and hospitalisation to death 10 days.
 Each date is missing with probability 0.2 and wrong with probability 0.05.
-The simulation truncates every delay at 40 days, which holds more than 99.9% of the longest delay, so the fits use the same `max_delay`.
 
 ```{r sim-delays}
 sim_delays <- chronodist_delays(
@@ -247,11 +246,26 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
     model_data <- as_epidist_chronodist_model(
       x$cases, sim_delays,
       pathway = "pathway", obs_time = x$obs_time,
-      date_min = sim_start, max_delay = 40, id = "id"
+      date_min = sim_start, id = "id"
     )
     return(fit_sim(model_data))
   }))
 ```
+
+```{r sim-max-delay, include = FALSE}
+sim_max_delay <- function(day, fit) {
+  x <- sim_cuts[[as.character(day)]][[fit]]
+  model_data <- as_epidist_chronodist_model(
+    x$cases, sim_delays,
+    pathway = "pathway", obs_time = x$obs_time,
+    date_min = sim_start, id = "id"
+  )
+  return(attr(model_data, "max_delay"))
+}
+```
+
+`max_delay` takes its default, set from the recorded delays of each line list.
+On day 40 it is `r sim_max_delay(40, "real-time, adjusted")` days for the real-time fits and `r sim_max_delay(40, "retrospective")` days for the retrospective fit.
 
 ## Estimates {#sim-estimates}
 
