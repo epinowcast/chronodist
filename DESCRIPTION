@@ -22,7 +22,8 @@ Description: Estimates the delays between events in an epidemiological
     truncation at the observation time is accounted for across every
     delay, and the censored delay distributions come from
     'primarycensored' (Abbott et al. 2026) <doi:10.5281/zenodo.13632839>,
-    following Charniga et al. (2024) <doi:10.1371/journal.pcbi.1012520>.
+    building on Park et al. (2024) <doi:10.1101/2024.01.12.24301247> and
+    Charniga et al. (2024) <doi:10.1371/journal.pcbi.1012520>.
 License: MIT + file LICENSE
 URL: https://samabbott.co.uk/chronodist/, https://github.com/seabbs/chronodist
 BugReports: https://github.com/seabbs/chronodist/issues
