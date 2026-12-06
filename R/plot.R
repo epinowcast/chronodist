@@ -180,7 +180,7 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   )
   if (one_row) {
     p <- p + ggdist::stat_pointinterval(
-      .width = .width, colour = .cd_palette()[5]
+      .width = .width, colour = epidist::epidist_palette()[5]
     )
   } else {
     p <- p +
@@ -188,7 +188,7 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
         ggplot2::aes(colour = .data$.row),
         .width = .width, position = ggplot2::position_dodge(width = 0.5)
       ) +
-      .cd_colour_scale(nlevels(long$.row)) +
+      epidist::scale_colour_epidist() +
       ggplot2::labs(colour = "Row")
   }
   if (!is.null(true_values)) {
@@ -206,7 +206,7 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   }
   p <- p +
     ggplot2::labs(x = "Probability", y = NULL) +
-    .cd_plot_theme()
+    epidist::theme_epidist()
   return(p)
 }
 
@@ -294,7 +294,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
       size = 2, na.rm = TRUE
     ) +
     ggplot2::scale_shape_manual(values = .cd_status_shapes(), drop = TRUE) +
-    .cd_colour_scale(nlevels(d$event))
+    epidist::scale_colour_epidist()
   if (!is.null(obs_time)) {
     p <- p + ggplot2::geom_vline(
       xintercept = as.Date(obs_time), linetype = "dashed", colour = "grey30"
@@ -304,7 +304,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     ggplot2::labs(
       x = "Date", y = "Individual", colour = "Event", shape = NULL
     ) +
-    .cd_plot_theme()
+    epidist::theme_epidist()
   return(p)
 }
 
@@ -461,65 +461,4 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     ))
   }
   return(invisible(NULL))
-}
-
-# The theme, palette and colour scale come from epidist when it exports
-# them (epinowcast/epidist#826). Until then they are copies of epidist's.
-
-#' An `epidist` plot style function, if `epidist` exports it
-#' @param name Function name.
-#' @return The function, or `NULL`.
-#' @keywords internal
-.cd_epidist_style <- function(name) {
-  if (name %in% getNamespaceExports("epidist")) {
-    return(getExportedValue("epidist", name))
-  }
-  return(NULL)
-}
-
-#' Plot theme, from `epidist`
-#' @return A `ggplot2` theme.
-#' @keywords internal
-.cd_plot_theme <- function() {
-  ep_theme <- .cd_epidist_style("theme_epidist")
-  if (!is.null(ep_theme)) {
-    return(ep_theme())
-  }
-  return(ggplot2::theme_minimal() + ggplot2::theme(
-    legend.position = "bottom",
-    panel.grid.minor = ggplot2::element_blank(),
-    strip.text = ggplot2::element_text(face = "bold")
-  ))
-}
-
-#' Colour palette, from `epidist`
-#' @return A character vector of colours.
-#' @keywords internal
-.cd_palette <- function() {
-  ep_palette <- .cd_epidist_style("epidist_palette")
-  if (!is.null(ep_palette)) {
-    return(ep_palette())
-  }
-  return(c(
-    "#56B4E9", "#009E73", "#E69F00", "#CC79A7", "#0072B2", "#D55E00",
-    "#F0E442", "#999999"
-  ))
-}
-
-#' Colour and fill scale, from `epidist`
-#' @param n Number of groups.
-#' @return A `ggplot2` scale.
-#' @keywords internal
-.cd_colour_scale <- function(n) {
-  ep_scale <- .cd_epidist_style("scale_colour_epidist")
-  if (!is.null(ep_scale)) {
-    return(ep_scale())
-  }
-  aesthetics <- c("colour", "fill")
-  if (n <= length(.cd_palette())) {
-    return(ggplot2::scale_colour_manual(
-      values = .cd_palette(), aesthetics = aesthetics
-    ))
-  }
-  return(ggplot2::scale_colour_viridis_d(end = 0.9, aesthetics = aesthetics))
 }

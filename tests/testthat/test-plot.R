@@ -225,7 +225,9 @@ test_that("delay plots use epidist's style and draw the true density", {
   )
   p <- ggplot2::autoplot(draws, type = "delay", true_values = true_values)
   expect_identical(p$theme$legend.position, "bottom")
-  expect_identical(p$layers[[1]]$aes_params$fill, .cd_palette()[1])
+  expect_identical(
+    p$layers[[1]]$aes_params$fill, epidist::epidist_palette()[1]
+  )
   truth <- p$layers[[3]]
   expect_identical(truth$aes_params$linetype, "dashed")
   expect_identical(truth$aes_params$colour, "grey30")
@@ -305,10 +307,11 @@ test_that("autoplot() warns when it cannot draw a true delay", {
   )
 })
 
-test_that("the plot style comes from epidist when it exports it", {
-  expect_null(.cd_epidist_style("not_an_epidist_function"))
-  expect_identical(.cd_plot_theme()$legend.position, "bottom")
-  expect_identical(.cd_palette()[1:2], c("#56B4E9", "#009E73"))
-  expect_s3_class(.cd_colour_scale(3), "ScaleDiscrete")
-  expect_s3_class(.cd_colour_scale(10), "ScaleDiscrete")
+test_that("the plot style is epidist's, with no local copies", {
+  ns <- asNamespace("chronodist")
+  for (f in c(
+    ".cd_epidist_style", ".cd_plot_theme", ".cd_palette", ".cd_colour_scale"
+  )) {
+    expect_false(exists(f, envir = ns, inherits = FALSE), label = f)
+  }
 })
