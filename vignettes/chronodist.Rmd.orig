@@ -131,10 +131,21 @@ data <- as_epidist_chronodist_model(
 )
 ```
 
+```{r max-delay, include = FALSE}
+max_delays <- attr(data, "max_delay")[delays$name]
+max_delay_text <- paste(
+  max_delays, "days for", delays$from, "to", delays$to
+)
+max_delay_text <- paste(
+  toString(head(max_delay_text, -1)), "and", tail(max_delay_text, 1)
+)
+```
+
 ::: {.alert .alert-primary}
-By default `max_delay` is set from the recorded delays, as `?as_epidist_chronodist_model` describes, and a message reports it.
-Here it is `r attr(data, "max_delay")` days.
-Setting it lower makes the fit faster, but delays longer than `max_delay - 1` days are then read as wrong dates.
+By default each delay gets its own `max_delay`, set from its recorded delays as `?as_epidist_chronodist_model` describes, and a message reports each value.
+Here the defaults are `r max_delay_text`.
+Give one number for every delay, or a vector named by delay.
+Setting a value lower makes the fit faster, but delays longer than it less one day are then read as wrong dates.
 :::
 
 By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
