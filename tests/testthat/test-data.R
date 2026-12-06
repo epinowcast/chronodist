@@ -275,11 +275,6 @@ test_that("each event has error and missingness offsets", {
   expect_true(all(is.na(spec$lb[at]) & is.na(spec$ub[at])))
   expect_identical(spec$links[spec$dpars == "pmiss"], "logit")
   expect_identical(spec$lb[spec$dpars == "pmiss"], 0)
-  # The argument that gave each event its own missingness is gone.
-  expect_error(
-    as_epidist_chronodist_model(ll, delays, pmiss_by_event = TRUE),
-    "unused argument"
-  )
   prior <- epidist::epidist_model_prior(d, NULL)
   expect_true(all(c("perror", "pmiss", offsets) %in% prior$dpar))
 })

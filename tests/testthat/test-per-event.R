@@ -124,6 +124,10 @@ test_that("the closed form matches the grid with per-event errors", {
 test_that("the Stan likelihood matches R with per-event errors", {
   skip_on_cran()
   skip_if_not_installed("cmdstanr")
+  skip_if(
+    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
+    "CmdStan not installed"
+  )
   toy <- toy_structure()
   D <- 6L
   ll <- data.frame(
@@ -160,6 +164,35 @@ test_that("the Stan likelihood matches R with per-event errors", {
       tolerance = 1e-10, label = case
     )
   }
+})
+
+test_that("the Stan code takes other fixed parameters as one value", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  skip_if(
+    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
+    "CmdStan not installed"
+  )
+  data <- per_event_data()
+  # A fixed delay parameter and a fixed shared probability, beside offsets
+  # fixed by default and one freed.
+  f <- brms::bf(mu ~ 1, sigma = 0.5, perror = 0.05, pmissonset ~ 1)
+  code <- suppressMessages(epidist::epidist(
+    data,
+    formula = f, fn = brms::make_stancode
+  ))
+  lpmf <- grep("^real chronodist_dpar\\(", strsplit(code, "\n", fixed = TRUE)[[1]],
+    value = TRUE
+  )
+  expect_match(lpmf, "real sigma", fixed = TRUE)
+  expect_match(lpmf, "real perror,", fixed = TRUE)
+  expect_match(lpmf, "vector pmissonset", fixed = TRUE)
+  expect_match(lpmf, "real pmisshosp", fixed = TRUE)
+  mod <- cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code),
+    compile = FALSE
+  )
+  expect_true(mod$check_syntax(quiet = TRUE))
 })
 
 test_that("simulate_chronodist() takes an error probability per event", {

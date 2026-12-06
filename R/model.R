@@ -15,9 +15,9 @@
 #' `pmiss<event>` (identity link, on the logit scale), `pgrowth` (identity
 #' link, with `primary = "expgrowth"`) and `lroot`, the log root curve (with
 #' `primary = "curve"`). Each takes a `brms` formula, for example
-#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The offsets are fixed at
-#' `0` unless the formula names them (see [.cd_fixed_dpars()]), so by
-#' default every event shares `perror` and `pmiss`.
+#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. By default every event
+#' shares `perror` and `pmiss`. An offset is estimated only when the formula
+#' names it, for example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
 #'
 #' Every delay is discretised to daily dates with the double censored
 #' distributions of `primarycensored`, truncated at `max_delay`. Chaining
@@ -526,8 +526,8 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   intercept <- function(dpar, prior = defaults[[dpar]]) {
     return(brms::prior_string(prior, class = "Intercept", dpar = dpar))
   }
-  # Priors of parameters the formula fixes, such as offsets it does not
-  # name, are dropped by epidist.
+  # Every offset gets a prior here. epidist drops the priors of those the
+  # formula fixes.
   prior <- c(
     list(
       .cd_delay_priors(attr(data, "delays")), intercept("perror"),
