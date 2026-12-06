@@ -2,12 +2,13 @@
   * @defgroup chronodist Line list likelihood with errors and truncation
   *
   * One individual's recorded event dates are explained by true dates on a
-  * tree of delays. A recorded date is correct with probability 1 - perror
-  * and otherwise uniform over the `win` days of the root window. A recorded
-  * event must have happened by the observation time and is recorded with
-  * probability 1 - pmiss, which may differ by event. An unrecorded event is
-  * missing or has not happened yet. An observation time of
-  * chronodist_inf_time() stands for none, so every event has happened.
+  * tree of delays. A recorded date is correct with probability 1 - perror,
+  * which may differ by event, and otherwise uniform over the `win` days of
+  * the root window. A recorded event must have happened by the observation
+  * time and is recorded with probability 1 - pmiss, which may differ by
+  * event. An unrecorded event is missing or has not happened yet. An
+  * observation time of chronodist_inf_time() stands for none, so every
+  * event has happened.
   *
   * The true dates are summed out by passing messages from the leaves of the
   * tree to its root. For trees of depth one or two in which every event
@@ -762,7 +763,7 @@ vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D,
   * @param tobs Observation time relative to the same anchor.
   * @param tref,win First day and number of days of the root window.
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
-  * @param perror Probability a recorded date is wrong.
+  * @param perror Probability a recorded date is wrong, for each event.
   * @param pmiss Probability a happened event is unrecorded, for each event,
   *   or negative for missing at random.
   * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
@@ -781,7 +782,7 @@ vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D,
   * @ingroup chronodist
   */
 real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
-                   array[] vector pmf, array[] vector cdf, real perror,
+                   array[] vector pmf, array[] vector cdf, vector perror,
                    vector pmiss,
                    real pgrowth, int root_prior, vector lq,
                    array[,] int active, array[,] int parent,
@@ -809,8 +810,11 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
     }
   }
   // A wrong date is uniform over the root window.
-  real log_err = log(perror) - log(win);
-  real log_ok = log_sum_exp(log1m(perror), log_err);
+  vector[E] log_err = log(perror) - log(win);
+  vector[E] log_ok;
+  for (e in 1:E) {
+    log_ok[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
+  }
   vector[E] log_kept = log1m(pmiss);
   vector[E] log_miss = log(pmiss);
   int r = order[g, 1];
@@ -828,7 +832,8 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
       int k = pdelay[g, e];
       if (sub[1, e]) {
         vector[n] bel = incoming[e] + chronodist_evidence(
-          n, lo, dates[e], obs[e], log_kept[e], log_err, log_ok, log_miss[e]
+          n, lo, dates[e], obs[e], log_kept[e], log_err[e], log_ok[e],
+          log_miss[e]
         );
         incoming[parent[g, e]] += chronodist_inner_msg(
           bel, pmf[k], cdf[k], D, sub[2, e]
@@ -836,7 +841,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
       } else {
         incoming[parent[g, e]] += chronodist_leaf_msg(
           n, lo, dates[e], obs[e], e != entry, pmf[k], cdf[k], D, tobs,
-          perror, pmiss[e], log_kept[e], log_err
+          perror[e], pmiss[e], log_kept[e], log_err[e]
         );
       }
     }
@@ -850,7 +855,8 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
     grid_ll = log_sum_exp(
       incoming[r]
       + chronodist_evidence(
-        n, lo, dates[r], obs[r], log_kept[r], log_err, log_ok, log_miss[r]
+        n, lo, dates[r], obs[r], log_kept[r], log_err[r], log_ok[r],
+        log_miss[r]
       )
       + lp
     );
@@ -862,7 +868,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   vector[E] late = rep_vector(0, E);
   for (e in 1:E) {
     if (active[g, e]) {
-      b[e] = exp(obs[e] ? log_kept[e] + log_err : log_miss[e]);
+      b[e] = exp(obs[e] ? log_kept[e] + log_err[e] : log_miss[e]);
       late[e] = !obs[e] && e != entry;
     }
   }
@@ -903,7 +909,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   * coefficients depend only on the parameters and on the kind of record,
   * so they are built once per stratum.
   *
-  * @param perror Error probability.
+  * @param perror Error probability of each event.
   * @param pmiss Missingness probability of each event.
   * @param win Number of days in the root window, over which a wrong date
   *   is uniform.
@@ -914,15 +920,16 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   *   column, so a column above `E` means a recorded date.
   * @ingroup chronodist
   */
-matrix chronodist_cf_kinds(real perror, vector pmiss, int win, int entry) {
+matrix chronodist_cf_kinds(vector perror, vector pmiss, int win,
+                           int entry) {
   int E = num_elements(pmiss);
   matrix[3, 3 * E] cf = rep_matrix(0, 3, 3 * E);
-  real err = perror / win;
   for (e in 1:E) {
     real kept = 1 - pmiss[e];
+    real err = perror[e] / win;
     cf[2, e] = pmiss[e];
     cf[3, e] = e != entry;
-    cf[1, E + e] = kept * (1 - perror);
+    cf[1, E + e] = kept * (1 - perror[e]);
     cf[2, E + e] = kept * err;
     cf[2, 2 * E + e] = kept * err;
   }

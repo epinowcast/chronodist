@@ -139,7 +139,7 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
   dates <- c(0L, 2L)[match(st$events, c("onset", "report"))]
   up <- .cd_upward(dates, 1L, 10L, 0L, 11L, pars, st, D)
   dp <- list(mu, sigma, Q, pars$perror, pars$pmiss)
-  names(dp) <- .cd_dpar_spec(data)$dpars
+  names(dp) <- .cd_dpar_spec(data)$dpars[seq_along(dp)]
   lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(
     data, dp,
     dates = matrix(dates, 1), strata = one_stratum(1L, nrow(st$active), 1L),
@@ -499,7 +499,7 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
   sd[is.na(sd)] <- .cd_missing_date
   one <- ebola_one()
   dp <- c(as.list(rbind(mu, shape)), pars$perror, pars$pmiss)
-  names(dp) <- .cd_dpar_spec(one)$dpars
+  names(dp) <- .cd_dpar_spec(one)$dpars[seq_along(dp)]
   lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(
     one, dp,
     dates = matrix(sd, 1), strata = one_stratum(1L, nrow(st$active), 4L),
@@ -1719,4 +1719,111 @@ test_that("the lpmf with a root curve matches log_lik", {
   lpmf_args$lq <- as.vector(lq)
   lp <- do.call(fns$chronodist_lpmf, lpmf_args)
   expect_equal(sum(ll), lp, tolerance = 1e-8)
+})
+
+# The lpmf of the Ebola strata line list with per-event offsets. `free`
+# names the offsets the model frees, and `offsets` gives their values, one
+# per row. The rest are fixed at zero.
+offset_lpmf <- function(free, offsets = list(), stratum = 1L) {
+  cd_data <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform"
+  )
+  fixed <- .cd_fixed(cd_data)
+  attr(cd_data, "cd_fixed") <- fixed[setdiff(names(fixed), free)]
+  cd_data$cd_stratum <- 1L
+  attr(cd_data, "cd_srow") <- 1L
+  attr(cd_data, "cd_spmf") <- matrix(1L, 1, nrow(attr(cd_data, "delays")))
+  fns <- compile_cd_functions(cd_data)
+  p <- strata_pars()
+  dp <- c(
+    stats::setNames(
+      as.list(c(p$mu[1, ], p$shape[1, ])[as.vector(rbind(1:4, 5:8))]),
+      unlist(.cd_delay_dpars(attr(cd_data, "delays")))
+    ),
+    list(perror = 0.1, pmiss = 0.2),
+    offsets
+  )
+  return(do.call(fns$chronodist_lpmf, cd_lpmf_args(cd_data, dp)))
+}
+
+test_that("offsets fixed at zero or freed at zero give the shared lpmf", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  cd_data <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform"
+  )
+  offsets <- .cd_offset_dpars(attr(cd_data, "structure")$events)
+  shared <- offset_lpmf(character(0))
+  # The shared model is the R likelihood with one perror and pmiss.
+  p <- strata_pars()
+  ref <- strata_lpmf(
+    ebola_fns(), cd_data, rep(1L, nrow(cd_data)), cd_data$n,
+    p$mu[c(1, 1, 1), ], p$shape[c(1, 1, 1), ], rep(0.1, 3), rep(0.2, 3)
+  )
+  expect_equal(shared, ref[["expected"]], tolerance = 1e-10)
+  # Every offset freed and set to zero changes nothing.
+  free <- unlist(offsets, use.names = FALSE)
+  zeros <- stats::setNames(as.list(rep(0, length(free))), free)
+  expect_equal(offset_lpmf(free, zeros), shared, tolerance = 1e-12)
+  # Freed offsets that move each event to the same probability as a
+  # different shared value give that shared model.
+  shift <- stats::qlogis(0.15) - stats::qlogis(0.1)
+  moved <- stats::setNames(
+    as.list(rep(shift, length(offsets$perror))), offsets$perror
+  )
+  ref15 <- strata_lpmf(
+    ebola_fns(), cd_data, rep(1L, nrow(cd_data)), cd_data$n,
+    p$mu[c(1, 1, 1), ], p$shape[c(1, 1, 1), ], rep(0.15, 3), rep(0.2, 3)
+  )
+  expect_equal(
+    offset_lpmf(offsets$perror, moved), ref15[["expected"]],
+    tolerance = 1e-10
+  )
+})
+
+test_that("the lpmf matches R with different per-event rates", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  cd_data <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform"
+  )
+  st <- attr(cd_data, "structure")
+  offsets <- .cd_offset_dpars(attr(cd_data, "structure")$events)
+  n_e <- length(st$events)
+  pe <- seq(0.02, 0.3, length.out = n_e)
+  pm <- seq(0.4, 0.05, length.out = n_e)
+  dp <- c(
+    stats::setNames(
+      as.list(stats::qlogis(pe) - stats::qlogis(0.1)), offsets$perror
+    ),
+    stats::setNames(
+      as.list(stats::qlogis(pm) - stats::qlogis(0.2)), offsets$pmiss
+    )
+  )
+  lp <- offset_lpmf(unlist(offsets, use.names = FALSE), dp)
+  p <- strata_pars()
+  max_d <- attr(cd_data, "max_delay")
+  pars <- list(
+    pmf = lapply(1:4, function(k) {
+      return(.cd_pmf("gamma", list(p$mu[1, k], p$shape[1, k]), max_d))
+    }),
+    perror = matrix(pe, 1), pmiss = matrix(pm, 1)
+  )
+  dcols <- paste0("cd_d", seq_len(n_e))
+  expected <- sum(vapply(seq_len(nrow(cd_data)), function(i) {
+    dates <- as.integer(unlist(cd_data[i, dcols]))
+    dates[dates == .cd_missing_date] <- NA
+    up <- .cd_upward(
+      dates, cd_data$cd_pathway[i], cd_data$cd_tobs[i], cd_data$cd_tref[i],
+      cd_data$cd_win[i], pars, st, max_d
+    )
+    return(cd_data$n[i] * up$loglik)
+  }, numeric(1)))
+  expect_equal(lp, expected, tolerance = 1e-10)
 })

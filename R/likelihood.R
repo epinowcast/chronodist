@@ -69,8 +69,8 @@
 #'   least `.cd_inf_time`, for no truncation. A wrong date is uniform over
 #'   the `win` days of the window.
 #' @param pars A list with `pmf` (a list of draw by day matrices, one per
-#'   delay), `perror`, `pmiss` (a vector of draws, or a draw by event matrix
-#'   for per-event missingness), `pgrowth`
+#'   delay), `perror` and `pmiss` (each a vector of draws, or a draw by
+#'   event matrix when they differ by event), `pgrowth`
 #'   (`NULL` without a growth prior) and `lroot` (`NULL` without a root
 #'   curve; otherwise a draw by day matrix of the log root prior over the
 #'   root window, normalised over it).
@@ -86,7 +86,7 @@
 #'   beliefs.
 #' @keywords internal
 .cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L) {
-  n_s <- length(pars$perror)
+  n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   D <- .cd_limits(D, st)
   span <- .cd_path_limit(st, D)[g]
@@ -96,14 +96,14 @@
   lo <- min(tref, min(dates[obs]) - span)
   days <- lo:(max(tc, max(dates[obs])) + span)
   n <- length(days)
-  pe <- pars$perror
-  pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, length(dates))
+  pe <- .cd_event_matrix(pars$perror, n_s, length(dates))
+  pmiss <- .cd_event_matrix(pars$pmiss, n_s, length(dates))
   evidence <- function(e) {
     kept <- 1 - pmiss[, e]
     if (obs[e]) {
-      ev <- outer(kept * pe / win, as.numeric(days <= tobs))
+      ev <- outer(kept * pe[, e] / win, as.numeric(days <= tobs))
       at <- which(days == dates[e])
-      ev[, at] <- ev[, at] + kept * (1 - pe)
+      ev[, at] <- ev[, at] + kept * (1 - pe[, e])
     } else {
       ev <- outer(pmiss[, e], as.numeric(days <= tobs)) +
         matrix(as.numeric(days > tobs & e != entry), n_s, n, byrow = TRUE)
@@ -151,7 +151,7 @@
 #' @return A draw by day matrix of prior probabilities.
 #' @keywords internal
 .cd_root_weight <- function(t, tref, win, pars) {
-  n_s <- length(pars$perror)
+  n_s <- NROW(pars$perror)
   at <- t - tref + 1L
   inside <- at >= 1L & at <= win
   out <- matrix(0, n_s, length(t))
@@ -185,8 +185,8 @@
 #' @keywords internal
 .cd_cond_lnorm <- function(pars, g, entry, st, D, win, tobs) {
   if (.cd_is_inf(tobs)) {
-    n_s <- length(pars$perror)
-    pm <- .cd_pmiss_matrix(pars$pmiss, n_s, ncol(st$active))
+    n_s <- NROW(pars$perror)
+    pm <- .cd_event_matrix(pars$pmiss, n_s, ncol(st$active))
     on <- st$active[g, ] == 1L
     return(log1p(-apply(pm[, on, drop = FALSE], 1, prod)))
   }
@@ -213,8 +213,8 @@
 #'   `0` to `win - 1` days before the observation time.
 #' @keywords internal
 .cd_none_recorded <- function(pars, g, entry, st, D, win) {
-  n_s <- length(pars$perror)
-  pm <- .cd_pmiss_matrix(pars$pmiss, n_s, ncol(st$active))
+  n_s <- NROW(pars$perror)
+  pm <- .cd_event_matrix(pars$pmiss, n_s, ncol(st$active))
   ord <- st$order[g, st$order[g, ] > 0]
   D <- .cd_limits(D, st)
   L <- min(win, .cd_reach(st, D)[g] + 1L)
@@ -259,7 +259,7 @@
 #'   root.
 #' @keywords internal
 .cd_entry_lnorm <- function(pars, g, entry, st, D, win) {
-  n_s <- length(pars$perror)
+  n_s <- NROW(pars$perror)
   ks <- .cd_entry_path(g, entry, st)
   # The root falls `0` to `win - 1` days before the end of its window.
   w_all <- .cd_root_weight(win - seq_len(win), 0L, win, pars)
@@ -293,19 +293,19 @@
   return(ks)
 }
 
-#' Missingness probabilities as a draw by event matrix
+#' Error or missingness probabilities as a draw by event matrix
 #'
-#' @param pmiss A vector of draws shared by every event, or a draw by event
+#' @param x A vector of draws shared by every event, or a draw by event
 #'   matrix.
 #' @param n_s Number of draws.
 #' @param n_e Number of events.
 #' @return A draw by event matrix.
 #' @keywords internal
-.cd_pmiss_matrix <- function(pmiss, n_s, n_e) {
-  if (is.matrix(pmiss)) {
-    return(pmiss[rep_len(seq_len(nrow(pmiss)), n_s), , drop = FALSE])
+.cd_event_matrix <- function(x, n_s, n_e) {
+  if (is.matrix(x)) {
+    return(x[rep_len(seq_len(nrow(x)), n_s), , drop = FALSE])
   }
-  return(matrix(rep_len(pmiss, n_s), n_s, n_e))
+  return(matrix(rep_len(x, n_s), n_s, n_e))
 }
 
 #' Sample true dates and error indicators for one individual
@@ -319,7 +319,7 @@
 #'   date was recorded).
 #' @keywords internal
 .cd_sample <- function(dates, g, pars, st, D, win, up) {
-  n_s <- length(pars$perror)
+  n_s <- NROW(pars$perror)
   n_e <- length(dates)
   days <- up$grid
   true <- matrix(NA_integer_, n_s, n_e)
@@ -344,11 +344,11 @@
       true[s, e] <- tp + pick(w) - 1L
     }
   }
-  pe <- pars$perror
+  pe <- .cd_event_matrix(pars$perror, n_s, n_e)
   p_err_at_obs <- (pe / win) / ((1 - pe) + pe / win)
   for (e in which(up$obs)) {
     error[, e] <- true[, e] != dates[e] |
-      stats::runif(n_s) < p_err_at_obs
+      stats::runif(n_s) < p_err_at_obs[, e]
   }
   return(list(true = true, error = error))
 }

@@ -31,8 +31,8 @@ least \code{.cd_inf_time}, for no truncation. A wrong date is uniform over
 the \code{win} days of the window.}
 
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
-delay), \code{perror}, \code{pmiss} (a vector of draws, or a draw by event matrix
-for per-event missingness), \code{pgrowth}
+delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
+event matrix when they differ by event), \code{pgrowth}
 (\code{NULL} without a growth prior) and \code{lroot} (\code{NULL} without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).}

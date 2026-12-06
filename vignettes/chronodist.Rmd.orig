@@ -233,7 +233,7 @@ Figure \@ref(fig:prob-plot) compares them with the values used to simulate the d
 probs <- chronodist_prob_draws(fit)
 truth_probs <- c(
   perror = 0.05,
-  pmissonset = 0.2, pmissreport = 0.2, pmisshosp = 0.2, pmissdeath = 0.2
+  pmiss = 0.2
 )
 plot_chronodist_probs(probs, true_values = truth_probs)
 ```
@@ -459,6 +459,8 @@ Deaths are recorded for `r sprintf("%.0f%%", 100 * death_rec)` of people in the 
 
 - See `vignette("model")` for the likelihood.
 - Any distributional parameter takes a `brms` formula, for example `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
+- Every event shares one error and one missingness probability by default.
+  Name an event's offset in the formula to let it differ, for example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_chronodist_model()`.
 - See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data.
 - See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for fits to the data available at each date of the epidemic, with delays that vary over time and by country.

@@ -12,7 +12,6 @@ as_epidist_chronodist_model(
   date_min = NULL,
   max_delay = NULL,
   obs_time_threshold = 2,
-  pmiss_by_event = TRUE,
   entry = NULL,
   primary = c("curve", "uniform", "expgrowth"),
   id = NULL
@@ -54,9 +53,6 @@ to its longest recorded value, as in
 Default is 2. Through the default \code{max_delay} it also sets when a row
 is treated as not truncated (see Details). Not used when \code{max_delay}
 is given.}
-
-\item{pmiss_by_event}{Logical. Whether each event has its own missingness
-probability (the default) rather than one shared by every event.}
 
 \item{entry}{Optional name of the event that puts an individual in the line
 list. It must be in every pathway. \code{NULL} (the default) means an
@@ -126,13 +122,17 @@ also capped at its \code{max_delay} because the likelihood sums over a daily
 grid. So treating these rows as not truncated does not change the
 likelihood.
 
-By default each event has its own missingness probability, named \code{pmiss}
-followed by the lower case letters of the event name (for example
-\code{pmissonset} and \code{pmissdeath}). Each takes its own formula, such as
-\code{pmissdeath ~ site}. Events are often missing at very different rates, and
-a shared \code{pmiss} then reads the extra unrecorded dates of the most often
-missing event as not yet happened, which lengthens the delays into it.
-\code{pmiss_by_event = FALSE} uses one \code{pmiss} for every event.
+Every event shares one error probability, \code{perror}, and one missingness
+probability, \code{pmiss}. Each event adds an offset to each on the logit
+scale, named \code{perror} or \code{pmiss} followed by the lower case letters of the
+event name (for example \code{pmissonset} and \code{perrordeath}). The probability
+for an event is \verb{inv_logit(pmiss + pmiss<event>)}. Every offset is fixed
+at \code{0} unless the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}} names it, for example
+\code{brms::bf(mu ~ 1, pmissdeath ~ 1)} or \code{pmissonset ~ site}. Events are
+often missing at very different rates, and a shared \code{pmiss} then reads
+the extra unrecorded dates of the most often missing event as not yet
+happened, which lengthens the delays into it. Free that event's offset
+when this is likely.
 A pathway with a single event cannot inform \code{pmiss}, so its prior alone
 sets it there.
 
@@ -164,7 +164,9 @@ The default priors are on the link scale of each parameter.
 \item Delay parameters take \code{epidist}'s family priors. Any it leaves out take
 \code{normal(1.5, 1)} for the location and \code{normal(0, 1)} otherwise.
 \item \code{perror}: \code{normal(-3, 1.5)}.
-\item \code{pmiss}, or each \verb{pmiss<event>}: \code{normal(-2, 1.5)}.
+\item \code{pmiss}: \code{normal(-2, 1.5)}.
+\item Each \verb{perror<event>} and \verb{pmiss<event>} offset named by the formula:
+\code{normal(0, 1)}, which shrinks the event towards the shared value.
 \item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
 \item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
 }

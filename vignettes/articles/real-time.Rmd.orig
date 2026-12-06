@@ -143,7 +143,7 @@ We fit two models.
 In the first the delays are static.
 In the second the log mean of onset to hospitalisation has a smooth over month.
 
-Each event has its own probability of being missing.
+Each event has its own probability of being missing, set by an offset to the shared one in the formula.
 An unrecorded date is either missing or not yet happened.
 If the model expects too few missing dates for an event, it explains the rest with long delays.
 Outcome reports are missing for most community deaths but for few hospitalised cases, so their missingness also differs by pathway.
@@ -155,7 +155,8 @@ delay_formula <- function(muhosp) {
     muhosp, shapehosp ~ 0 + outcome,
     muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
     mudeath ~ 1, shapedeath ~ 1,
-    perror ~ 1, pmissoutcomereport ~ 0 + pathway
+    pmissonset ~ 1, pmisscasereport ~ 1, pmisshospitalisation ~ 1,
+    pmissoutcomereport ~ 0 + pathway, perror ~ 1
   ))
 }
 static <- delay_formula(muhosp ~ 0 + outcome)
@@ -172,7 +173,8 @@ prior <- c(
   prior(normal(1, 1), class = "b", dpar = "shapehosp"),
   prior(normal(2, 1), class = "b", dpar = "muoutcome"),
   prior(normal(1, 1), class = "b", dpar = "shapeoutcome"),
-  prior(normal(-2, 1.5), class = "b", dpar = "pmissoutcomereport")
+  # Pathway offsets of outcome report missingness on the logit scale.
+  prior(normal(0, 2), class = "b", dpar = "pmissoutcomereport")
 )
 ```
 

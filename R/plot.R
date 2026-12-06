@@ -160,7 +160,7 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   checkmate::assert_data_frame(draws)
   checkmate::assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
   checkmate::assert_numeric(true_values, names = "unique", null.ok = TRUE)
-  cols <- grep("^(perror|pmiss[a-z]*)$", names(draws), value = TRUE)
+  cols <- grep("^(perror|pmiss)[a-z]*$", names(draws), value = TRUE)
   if (length(cols) == 0) {
     cli::cli_abort(c(
       "{.arg draws} has no error or missingness probabilities.",
@@ -444,13 +444,16 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 }
 
 #' Readable labels of probability parameters
-#' @param x Parameter names, `perror`, `pmiss` or `pmiss<event>`.
+#' @param x Parameter names, `perror`, `pmiss`, `perror<event>` or
+#'   `pmiss<event>`.
 #' @return A character vector.
 #' @keywords internal
 .cd_prob_label <- function(x) {
-  out <- ifelse(x == "perror", "Error", "Missing")
-  by_event <- grepl("^pmiss.", x)
-  out[by_event] <- paste0("Missing (", sub("^pmiss", "", x[by_event]), ")")
+  error <- startsWith(x, "perror")
+  out <- ifelse(error, "Error", "Missing")
+  event <- sub("^(perror|pmiss)", "", x)
+  by_event <- nzchar(event)
+  out[by_event] <- paste0(out[by_event], " (", event[by_event], ")")
   return(out)
 }
 

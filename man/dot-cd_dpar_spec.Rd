@@ -10,8 +10,9 @@
 \item{data}{An \code{epidist_chronodist_model}.}
 }
 \value{
-A list with \code{dpars}, \code{links}, \code{lb}, \code{ub} and \code{delay} (the
-parameter names of each delay).
+A list with \code{dpars}, \code{links}, \code{lb}, \code{ub}, \code{delay} (the
+parameter names of each delay) and \code{offsets} (the per-event offsets of
+\code{perror} and \code{pmiss}, from \code{\link[=.cd_offset_dpars]{.cd_offset_dpars()}}).
 }
 \description{
 Distributional parameters of a \code{chronodist} model

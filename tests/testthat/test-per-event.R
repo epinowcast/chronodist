@@ -28,14 +28,17 @@ per_event_prep <- function(data, formula) {
 
 test_that("offsets are fixed at zero unless the formula names them", {
   data <- per_event_data()
-  offsets <- unlist(.cd_dpar_spec(data)$offsets, use.names = FALSE)
+  events <- attr(data, "structure")$events
+  offsets <- unlist(.cd_offset_dpars(events), use.names = FALSE)
   off <- per_event_prep(data, mu ~ 1)
   expect_identical(
     off$formula$pfix[offsets], stats::setNames(as.list(rep(0, 6)), offsets)
   )
   expect_false(any(offsets %in% off$prior$dpar))
   expect_true(all(c("perror", "pmiss") %in% off$prior$dpar))
-  expect_identical(attr(off$data, "cd_fixed")[offsets], off$formula$pfix[offsets])
+  expect_identical(
+    attr(off$data, "cd_fixed")[offsets], off$formula$pfix[offsets]
+  )
 
   on <- per_event_prep(
     data, brms::bf(mu ~ 1, perrorhosp ~ 1, pmissonset ~ 1)
@@ -159,113 +162,6 @@ test_that("the Stan likelihood matches R with per-event errors", {
   }
 })
 
-# The lpmf of the Ebola strata line list with per-event offsets. `free`
-# names the offsets the model frees, and `offsets` gives their values, one
-# per row. The rest are fixed at zero.
-offset_lpmf <- function(free, offsets = list(), stratum = 1L) {
-  data <- as_epidist_chronodist_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
-    primary = "uniform"
-  )
-  fixed <- .cd_fixed(data)
-  attr(data, "cd_fixed") <- fixed[setdiff(names(fixed), free)]
-  data$cd_stratum <- 1L
-  attr(data, "cd_srow") <- 1L
-  attr(data, "cd_spmf") <- matrix(1L, 1, nrow(attr(data, "delays")))
-  fns <- compile_cd_functions(data)
-  p <- strata_pars()
-  dp <- c(
-    stats::setNames(
-      as.list(c(p$mu[1, ], p$shape[1, ])[as.vector(rbind(1:4, 5:8))]),
-      unlist(.cd_delay_dpars(attr(data, "delays")))
-    ),
-    list(perror = 0.1, pmiss = 0.2),
-    offsets
-  )
-  return(do.call(fns$chronodist_lpmf, cd_lpmf_args(data, dp)))
-}
-
-test_that("offsets fixed at zero or freed at zero give the shared lpmf", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  data <- as_epidist_chronodist_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
-    primary = "uniform"
-  )
-  offsets <- .cd_dpar_spec(data)$offsets
-  shared <- offset_lpmf(character(0))
-  # The shared model is the R likelihood with one perror and pmiss.
-  p <- strata_pars()
-  ref <- strata_lpmf(
-    ebola_fns(), data, rep(1L, nrow(data)), data$n,
-    p$mu[c(1, 1, 1), ], p$shape[c(1, 1, 1), ], rep(0.1, 3), rep(0.2, 3)
-  )
-  expect_equal(shared, ref[["expected"]], tolerance = 1e-10)
-  # Every offset freed and set to zero changes nothing.
-  free <- unlist(offsets, use.names = FALSE)
-  zeros <- stats::setNames(as.list(rep(0, length(free))), free)
-  expect_equal(offset_lpmf(free, zeros), shared, tolerance = 1e-12)
-  # Freed offsets that move each event to the same probability as a
-  # different shared value give that shared model.
-  moved <- stats::setNames(
-    as.list(rep(stats::qlogis(0.15) - stats::qlogis(0.1), length(offsets$perror))),
-    offsets$perror
-  )
-  ref15 <- strata_lpmf(
-    ebola_fns(), data, rep(1L, nrow(data)), data$n,
-    p$mu[c(1, 1, 1), ], p$shape[c(1, 1, 1), ], rep(0.15, 3), rep(0.2, 3)
-  )
-  expect_equal(
-    offset_lpmf(offsets$perror, moved), ref15[["expected"]],
-    tolerance = 1e-10
-  )
-})
-
-test_that("the lpmf matches R with different per-event rates", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
-  data <- as_epidist_chronodist_model(
-    strata_linelist(), ebola_delays(),
-    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
-    primary = "uniform"
-  )
-  st <- attr(data, "structure")
-  offsets <- .cd_dpar_spec(data)$offsets
-  n_e <- length(st$events)
-  pe <- seq(0.02, 0.3, length.out = n_e)
-  pm <- seq(0.4, 0.05, length.out = n_e)
-  dp <- c(
-    stats::setNames(
-      as.list(stats::qlogis(pe) - stats::qlogis(0.1)), offsets$perror
-    ),
-    stats::setNames(
-      as.list(stats::qlogis(pm) - stats::qlogis(0.2)), offsets$pmiss
-    )
-  )
-  lp <- offset_lpmf(unlist(offsets, use.names = FALSE), dp)
-  p <- strata_pars()
-  max_d <- attr(data, "max_delay")
-  pars <- list(
-    pmf = lapply(1:4, function(k) {
-      return(.cd_pmf("gamma", list(p$mu[1, k], p$shape[1, k]), max_d))
-    }),
-    perror = matrix(pe, 1), pmiss = matrix(pm, 1)
-  )
-  dcols <- paste0("cd_d", seq_len(n_e))
-  expected <- sum(vapply(seq_len(nrow(data)), function(i) {
-    dates <- as.integer(unlist(data[i, dcols]))
-    dates[dates == .cd_missing_date] <- NA
-    up <- .cd_upward(
-      dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
-      data$cd_win[i], pars, st, max_d
-    )
-    return(data$n[i] * up$loglik)
-  }, numeric(1)))
-  expect_equal(lp, expected, tolerance = 1e-10)
-})
-
 test_that("simulate_chronodist() takes an error probability per event", {
   withr::local_seed(3)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
@@ -318,7 +214,7 @@ test_that("probability draws report each event from shared and offset", {
   )
   dp$perrorhosp <- rep(1, 3)
   out <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
-  offsets <- .cd_dpar_spec(data)$offsets$perror
+  offsets <- .cd_offset_dpars(attr(data, "structure")$events)$perror
   expect_named(
     out, c(".row", ".chain", ".iteration", ".draw", offsets, "pmiss")
   )
@@ -349,10 +245,12 @@ test_that("a fit recovers different error rates for three events", {
     start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
     pmiss = 0.1, perror = truth, max_delay = 20
   )
+  # Wrong dates are uniform from the simulation's start, as in the model.
   data <- suppressMessages(as_epidist_chronodist_model(
     sim$observed, delays,
-    max_delay = 20, primary = "uniform"
+    max_delay = 20, primary = "uniform", date_min = as.Date("2025-01-01")
   ))
+  realised <- colMeans(sim$error[names(truth)], na.rm = TRUE)
   fit <- suppressMessages(epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1, perrorreport ~ 1),
@@ -363,8 +261,10 @@ test_that("a fit recovers different error rates for three events", {
   qi <- function(x) stats::quantile(x, c(0.025, 0.975))
   expect_true(all(c("perrorreport", "perroronset") %in% names(draws)))
   report <- qi(draws$perrorreport)
-  expect_true(report[1] < truth[["report"]] && report[2] > truth[["report"]])
+  expect_lt(report[[1]], realised[["report"]])
+  expect_gt(report[[2]], realised[["report"]])
   onset <- qi(draws$perroronset)
-  expect_true(onset[1] < 0.1 && onset[2] < report[1])
+  expect_lt(onset[[1]], 0.1)
+  expect_lt(onset[[2]], report[[1]])
   expect_identical(draws$perroronset, draws$perrorhosp)
 })

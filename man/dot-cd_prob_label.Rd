@@ -7,7 +7,8 @@
 .cd_prob_label(x)
 }
 \arguments{
-\item{x}{Parameter names, \code{perror}, \code{pmiss} or \verb{pmiss<event>}.}
+\item{x}{Parameter names, \code{perror}, \code{pmiss}, \verb{perror<event>} or
+\verb{pmiss<event>}.}
 }
 \value{
 A character vector.

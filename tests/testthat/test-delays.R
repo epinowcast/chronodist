@@ -50,6 +50,7 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
     spec$dpars,
     c(
       "mu", "sigma", "muoh", "shapeoh", "muhd", "shapehd", "perror",
+      "pmiss", "perroronset", "perrorhosp", "perrorreport", "perrordeath",
       "pmissonset", "pmisshosp", "pmissreport", "pmissdeath"
     )
   )

@@ -46,9 +46,15 @@ on every call;
 passed on, a vector of one 0 without a curve;
 \item \code{cd_root_prior_id}, the root prior: 0 flat, 1 growth, 2 a curve;
 \item \code{cd_perror_dp}, \code{cd_pmiss_dp} and \code{cd_pgrowth_dp}, the index of
-\code{perror}, of each event's \code{pmiss} and of \code{pgrowth} among the
-distributional parameters, 0 without growth.
+\code{perror}, \code{pmiss} and \code{pgrowth} among the distributional parameters, 0
+without growth;
+\item \code{cd_perror_off} and \code{cd_pmiss_off}, the index of each event's offset to
+\code{perror} and \code{pmiss}, 0 for an offset fixed at 0. Such an offset is
+never read, so the default model costs what a shared one does.
 }
+
+A parameter the formula fixes is passed by \code{brms} as one value, so it is
+declared \code{real} and read without a row index.
 
 With \code{options(chronodist.profile = TRUE)} each stage keeps its Stan
 \code{profile()} statement, so its time shows in \code{cmdstanr}'s \verb{$profiles()}.

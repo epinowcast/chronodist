@@ -245,11 +245,13 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1)) {
   model_data <- as_epidist_chronodist_model(
     sim$observed, delays,
     obs_time = obs_time, date_min = date_min, max_delay = 30,
-    pmiss_by_event = TRUE, primary = primary, id = "id"
+    primary = primary, id = "id"
   )
+  # Each event has its own missingness, an offset to the shared one.
+  pmiss_events <- brms::lf(pmissonset ~ 1, pmissreport ~ 1, pmisshosp ~ 1)
   fit <- epidist(
     model_data,
-    formula = formula, family = Gamma(link = "log"),
+    formula = formula + pmiss_events, family = Gamma(link = "log"),
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )

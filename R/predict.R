@@ -86,7 +86,7 @@ NULL
                           err_end = tref + win - 1L, entry = 0L,
                           max_tries = 100L, copies = 1L) {
   up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, entry)
-  draws <- rep(seq_along(pars$perror), copies)
+  draws <- rep(seq_len(NROW(pars$perror)), copies)
   n_s <- length(draws)
   n_e <- length(dates)
   days <- up$grid
@@ -107,7 +107,8 @@ NULL
     }
     return(true)
   }
-  pmiss <- .cd_pmiss_matrix(pars$pmiss, length(pars$perror), n_e)
+  pmiss <- .cd_event_matrix(pars$pmiss, NROW(pars$perror), n_e)
+  perror <- .cd_event_matrix(pars$perror, NROW(pars$perror), n_e)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
     happened <- !is.na(true) & true <= tobs
@@ -131,7 +132,7 @@ NULL
   }
   recorded <- x$recorded
   error <- recorded &
-    matrix(stats::runif(n_s * n_e) < pars$perror[draws], n_s, n_e)
+    matrix(stats::runif(n_s * n_e) < perror[draws, , drop = FALSE], n_s, n_e)
   out <- ifelse(recorded, x$true, NA_integer_)
   n_err <- sum(error)
   if (n_err > 0) {
@@ -195,8 +196,9 @@ NULL
 #' @param cache An environment of delay pmfs, keyed by their parameters.
 #'   Pass one per call, so rows with the same parameters share their pmfs.
 #' @return A list with `pmf`, `perror`, `pmiss` and `pgrowth` as used by
-#'   [.cd_upward()]. `pmiss` is a draw by event matrix with
-#'   `pmiss_by_event = TRUE`.
+#'   [.cd_upward()]. `perror` and `pmiss` are draw by event matrices when
+#'   an offset is not fixed at `0` (see [.cd_event_prob()]), and vectors
+#'   of draws otherwise.
 #' @keywords internal
 .cd_row_pars <- function(prep, i, cache = new.env()) {
   info <- .cd_family_info(prep)
@@ -225,23 +227,14 @@ NULL
     }
     return(cache$pmfs[[at]])
   })
-  perror <- .cd_get_dpar(prep, "perror", i)
-  n_s <- length(perror)
+  perror <- .cd_event_prob(prep, "perror", spec$offsets$perror, i)
+  n_s <- NROW(perror)
   return(list(
     pmf = lapply(pmf, function(m) {
       return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
     }),
     perror = perror,
-    pmiss = if (length(spec$pmiss) == 1) {
-      .cd_get_dpar(prep, spec$pmiss, i)
-    } else if (length(spec$pmiss) > 1) {
-      matrix(
-        vapply(spec$pmiss, function(dp) {
-          return(.cd_get_dpar(prep, dp, i))
-        }, numeric(n_s)),
-        nrow = n_s
-      )
-    },
+    pmiss = .cd_event_prob(prep, "pmiss", spec$offsets$pmiss, i),
     pgrowth = pg,
     lroot = if ("lroot" %in% spec$dpars) {
       .cd_root_curve(prep, cache)
@@ -277,4 +270,45 @@ NULL
   cache$lroot_prep <- prep$dpars$lroot
   cache$lroot_ndraws <- prep$ndraws
   return(cache$lroot)
+}
+
+#' A probability of each event on one row of a `brmsprep`
+#'
+#' The shared probability, moved for each event by its offset on the logit
+#' scale, as in the Stan code. Events whose offset is fixed at `0` take the
+#' shared probability as it is.
+#' @param prep A `brmsprep` object.
+#' @param dpar The shared parameter, `"perror"` or `"pmiss"`.
+#' @param offsets The offset parameter of each event, in event order.
+#' @param i Row.
+#' @return A vector of draws when every offset is fixed at `0`, and a draw
+#'   by event matrix otherwise.
+#' @keywords internal
+.cd_event_prob <- function(prep, dpar, offsets, i) {
+  p <- .cd_get_dpar(prep, dpar, i)
+  free <- !vapply(offsets, .cd_zero_dpar, logical(1), prep = prep)
+  if (!any(free)) {
+    return(p)
+  }
+  out <- matrix(p, length(p), length(offsets))
+  for (e in which(free)) {
+    out[, e] <- stats::plogis(
+      stats::qlogis(p) + .cd_get_dpar(prep, offsets[e], i)
+    )
+  }
+  colnames(out) <- offsets
+  return(out)
+}
+
+#' Whether a parameter of a `brmsprep` is fixed at zero
+#'
+#' `brms` keeps a parameter the formula fixes as its value. One that is not
+#' in the `brmsprep` at all is taken as zero too.
+#' @param prep A `brmsprep` object.
+#' @param dpar Parameter name.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.cd_zero_dpar <- function(dpar, prep) {
+  x <- prep$dpars[[dpar]]
+  return(is.null(x) || (is.numeric(x) && all(x == 0)))
 }

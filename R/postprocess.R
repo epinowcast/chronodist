@@ -250,12 +250,16 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' Posterior draws of the error and missingness probabilities
 #'
 #' The draws are in the long format of `tidybayes`, with one row per draw
-#' and row of `newdata` and one column per probability.
+#' and row of `newdata` and one column per probability. Each event's
+#' probability is the shared one moved by the event's offset on the logit
+#' scale. When every event's offset is fixed at `0` the events share one
+#' column.
 #'
 #' @inheritParams chronodist_delay_draws
 #' @return A data frame with the strata columns of `newdata`, then `.row`,
-#'   `.chain`, `.iteration`, `.draw`, `perror` and `pmiss`, or one
-#'   `pmiss<event>` column per event.
+#'   `.chain`, `.iteration` and `.draw`. Then `perror`, or one
+#'   `perror<event>` column per event when the formula frees an error
+#'   offset, and likewise `pmiss` or one `pmiss<event>` column per event.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -290,8 +294,18 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' @keywords internal
 .cd_prob_draws <- function(prep, data, index, rows, strata = NULL) {
   out <- .cd_long_rows(index, rows, strata)
-  for (dp in c("perror", .cd_dpar_spec(data)$pmiss)) {
-    out[[dp]] <- .cd_dpar_long(prep, dp, rows)
+  offsets <- .cd_dpar_spec(data)$offsets
+  for (dp in c("perror", "pmiss")) {
+    p <- lapply(rows, function(i) {
+      x <- .cd_event_prob(prep, dp, offsets[[dp]], i)
+      return(matrix(x, nrow = prep$ndraws))
+    })
+    p <- do.call(rbind, p)
+    if (ncol(p) == 1) {
+      out[[dp]] <- p[, 1]
+    } else {
+      out[offsets[[dp]]] <- as.data.frame(p)
+    }
   }
   return(out)
 }

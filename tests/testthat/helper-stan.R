@@ -107,7 +107,8 @@ data_dates <- function(data) {
 # Named arguments of chronodist_lpmf() for the rows of `data`.
 # `dpars` is a named list of parameters, each a value shared by every row or
 # a vector over rows. Parameters the model fixes (see .cd_fixed()) take
-# their fixed value unless given. `dates` is a row by event matrix of recorded dates.
+# their fixed value unless given. `dates` is a row by event matrix of
+# recorded dates.
 # `strata` and `index` are as from data_strata_args() and data_idx_args().
 # Arguments in `...` replace those of the same name, so a test gives only
 # what differs from `data`.
