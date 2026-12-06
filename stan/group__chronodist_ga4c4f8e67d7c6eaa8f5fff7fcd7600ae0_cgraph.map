@@ -1,0 +1,10 @@
+<map id="chronodist_far_tail" name="chronodist_far_tail">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,31,133,56"/>
+<area shape="rect" id="Node000002" href="$group__chronodist.html#ga4dfdbdeb4e6e663e5fdb067026ef22af" title=" " alt="" coords="181,5,313,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="133,32,165,27,166,32,133,37"/>
+<area shape="rect" id="Node000003" href="$group__chronodist.html#ga087eb27ecfd15de38c9286619060a518" title=" " alt="" coords="182,55,312,80"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="133,49,167,54,166,59,133,55"/>
+<area shape="rect" id="Node000004" href="$group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902" title=" " alt="" coords="361,55,510,80"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="312,65,345,65,345,70,312,70"/>
+<area shape="poly" id="edge4_Node000004_Node000004" title=" " alt="" coords="404,56,398,46,401,36,414,30,436,28,458,31,470,37,468,42,457,36,436,33,416,35,405,40,403,45,408,53"/>
+</map>
