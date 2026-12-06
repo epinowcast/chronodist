@@ -23,15 +23,15 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 
 1. Load 500 cases from the line list.
 2. Fit `chronodist` with its defaults.
-3. Fit `chronodist` set up like `chronofix`, with a flat prior on onset dates.
-4. Fit `chronofix` with the settings of chronofix-analysis.
+3. Fit `chronodist` adapted to the defaults of `chronofix`, as our approximation of `chronofix`.
+4. Fit `chronofix` with the settings of chronofix-analysis, for its own estimates.
 5. Compare delays, flagged dates, imputed onsets and speed, then fit delays over time and by country.
 
 ## What you will learn
 
-- The three fits agree on most delays. For community deaths, `chronodist` puts the mean onset to outcome report at 12 days (90% interval 9 to 17) with either prior, against 16 (10 to 27) in `chronofix`, because it treats delays over 60 days as errors.
+- The three fits agree on most delays. For community deaths, `chronodist` puts the mean onset to outcome report at 12 days (90% interval 9 to 17) in both its fits, against 16 (10 to 27) in `chronofix`, because it treats delays over 60 days as errors.
 - On this line list the root prior barely moves imputed onsets. On average they fall 3.3 to 3.9 days before the first recorded date in all three fits.
-- The flat-prior `chronodist` fit is the fastest, with 19 to 173 times the ESS per second of `chronofix`. The default root curve costs more but still gives 1 to 7 times.
+- The `chronodist` approximation of `chronofix` is the fastest, with 19 to 173 times the ESS per second of `chronofix`. The default root curve costs more but still gives 1 to 7 times.
 
 ## What might I need to know before starting
 
@@ -145,12 +145,15 @@ prior <- c(
 
 The three fits are:
 
-- *chronodist*: the defaults, with a smooth curve over calendar time as the prior on each onset date;
-- *chronodist, flat prior*: a flat prior on onset dates and wrong dates from 15 days before the earliest date, as in `chronofix`;
-- *chronofix*: the settings of chronofix-analysis.
+- *chronodist, defaults*: a smooth curve over calendar time as the prior on each onset date, and wrong dates over the default range;
+- *chronodist, approximating chronofix*: `chronodist` adapted to the defaults of `chronofix`, with a flat prior on onset dates and wrong dates from 15 days before the earliest date;
+- *chronofix*: `chronofix` itself, with the settings of chronofix-analysis.
 
-The `chronodist` fits use `obs_time = Inf`, which turns off right truncation, so an unrecorded date is missing.
+The second fit is our approximation of `chronofix`, not `chronofix` itself.
+`chronodist` sums over true dates rather than sampling them, and truncates delays at `max_delay`.
+Both `chronodist` fits use `obs_time = Inf`, which turns off right truncation, so an unrecorded date is missing.
 `chronofix` does not model right truncation either.
+Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
 Each runs two chains in parallel.
 
 <details><summary>Click to expand for code to fit chronofix</summary>
@@ -210,7 +213,7 @@ fit_chronodist <- function(cases, ...) {
     model_data,
     formula = formula, family = Gamma(link = "log"), prior = prior,
     backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 1,
-    refresh = 0
+    refresh = 0, silent = 2
   )
   attr(fit, "data") <- model_data
   # Wall time of sampling, with the chains in parallel.
@@ -219,10 +222,10 @@ fit_chronodist <- function(cases, ...) {
 }
 ```
 
-```{r fit, cache = TRUE}
+```{r fit, cache = TRUE, results = "hide"}
 fits <- list(
-  chronodist = fit_chronodist(cases),
-  "chronodist, flat prior" = fit_chronodist(
+  "chronodist, defaults" = fit_chronodist(cases),
+  "chronodist, approximating chronofix" = fit_chronodist(
     cases,
     primary = "uniform",
     date_min = min(first_recorded(cases), na.rm = TRUE) - 15
@@ -239,7 +242,8 @@ applies <- tidyr::tibble(
   delay = paste(delays$from, "to", delays$to), pathway = delays$pathway
 ) |>
   tidyr::unnest_longer(pathway)
-# Draws of each delay's mean by pathway, for the pathways it applies to.
+# Draws of each delay's mean and sd by pathway, for the pathways it applies
+# to.
 delay_draws <- function(fit) {
   if (inherits(fit, "chronofix_mcmc_samples")) {
     pars <- t(fit$pars)
@@ -249,17 +253,21 @@ delay_draws <- function(fit) {
         return(data.frame(
           .draw = seq_len(nrow(pars)), delay = paste(from, "to", to),
           pathway = group, mean = pars[, paste0("delay", i, "_mean")],
+          shape = pars[, paste0("delay", i, "_shape")],
           stringsAsFactors = FALSE
         ))
       }) |>
-      bind_rows()
+      bind_rows() |>
+      # chronofix's gamma has rate shape / mean, so sd is mean / sqrt(shape).
+      mutate(sd = mean / sqrt(shape)) |>
+      select(-shape)
     return(out)
   }
   rows <- distinct(attr(fit, "data"), pathway, .keep_all = TRUE)
   out <- chronodist_delay_draws(fit, newdata = rows) |>
     mutate(pathway = rows$pathway[.row]) |>
     semi_join(applies, by = c("delay", "pathway")) |>
-    select(.draw, delay, pathway, mean)
+    select(.draw, delay, pathway, mean, sd)
   return(out)
 }
 draws <- purrr::map(fits, delay_draws) |>
@@ -274,18 +282,27 @@ label <- function(x) {
 <details><summary>Click to expand for code to plot the delays</summary>
 
 ```{r delay-prep}
-p_delays <- ggplot(draws, aes(x = mean, y = label(pathway), colour = model)) +
+p_delays <- draws |>
+  tidyr::pivot_longer(
+    c(mean, sd),
+    names_to = "summary", values_to = "value"
+  ) |>
+  mutate(summary = if_else(summary == "mean", "Mean", "Standard deviation")) |>
+  ggplot(aes(x = value, y = label(pathway), colour = model)) +
   stat_pointinterval(position = position_dodge(width = 0.6)) +
-  facet_wrap(~ label(delay), ncol = 1, scales = "free") +
+  facet_grid(
+    rows = vars(label(delay)), cols = vars(summary),
+    scales = "free", space = "free_y"
+  ) +
   scale_y_discrete(limits = rev) +
-  labs(x = "Mean delay (days)", y = NULL, colour = NULL) +
+  labs(x = "Delay (days)", y = NULL, colour = NULL) +
   epidist::scale_colour_epidist() +
   epidist::theme_epidist()
 ```
 
 </details>
 
-```{r delay-plot, fig.height = 7}
+```{r delay-plot, fig.height = 8}
 p_delays
 ```
 
@@ -321,10 +338,10 @@ community <- draws |>
 community <- stats::setNames(community$text, community$model)
 ```
 
-The figure shows the posterior median and 66% and 95% intervals of each delay's mean.
+The figure shows the posterior median and 66% and 95% intervals of each delay's mean and standard deviation.
 The fits differ most for onset to outcome report in community deaths, where some recorded delays are several months long.
 `chronodist` truncates delays at 60 days, so it explains these as errors, while `chronofix` lengthens the delay.
-The posterior median and 90% interval of the mean of this delay are `r community[["chronodist"]]` days with the defaults, `r community[["chronodist, flat prior"]]` with a flat prior and `r community[["chronofix"]]` in `chronofix`.
+The posterior median and 90% interval of the mean of this delay are `r community[["chronodist, defaults"]]` days with the defaults, `r community[["chronodist, approximating chronofix"]]` in our approximation of `chronofix` and `r community[["chronofix"]]` in `chronofix`.
 The median probability that a recorded date is wrong is `r signif(perror[1], 2)`, `r signif(perror[2], 2)` and `r signif(perror[3], 2)` in the three fits.
 With `obs_time = Inf` an unrecorded date is missing.
 The default fit puts the median probability that each event is unrecorded at `r pmiss_text`.
@@ -372,12 +389,12 @@ flagged <- flags |>
   summarise(n = sum(p_error >= 0.5), .by = model)
 flagged <- stats::setNames(flagged$n, flagged$model)
 flagged_cf <- flags |>
-  filter(model == "chronodist") |>
+  filter(model == "chronodist, defaults") |>
   summarise(n = sum(p_error_cf >= 0.5)) |>
   pull(n)
 ```
 
-At a probability of at least 0.5, the fits flag `r flagged[["chronodist"]]`, `r flagged[["chronodist, flat prior"]]` and `r flagged_cf` of `r sum(flags$model == "chronodist")` recorded dates.
+At a probability of at least 0.5, the fits flag `r flagged[["chronodist, defaults"]]`, `r flagged[["chronodist, approximating chronofix"]]` and `r flagged_cf` of `r sum(flags$model == "chronodist, defaults")` recorded dates.
 
 The next figure shows, for each case with no onset date, the posterior mean of its imputed onset over draws, as days before the case's first recorded date.
 
@@ -431,10 +448,11 @@ gap <- imputed |>
 gap <- stats::setNames(gap$gap, gap$model)
 ```
 
-On average the imputed onset falls `r round(gap[["chronodist"]], 1)`, `r round(gap[["chronodist, flat prior"]], 1)` and `r round(gap[["chronofix"]], 1)` days before the first recorded date.
+On average the imputed onset falls `r round(gap[["chronodist, defaults"]], 1)`, `r round(gap[["chronodist, approximating chronofix"]], 1)` and `r round(gap[["chronofix"]], 1)` days before the first recorded date.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
 The [growth-rate article](growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows.
 It also shows `chronofix` placing them too late while incidence falls.
+For the limits of the root curve, see the [model vignette](model.html#root-limitations).
 
 # Speed
 
@@ -442,12 +460,12 @@ We measure speed as the smallest bulk effective sample size (ESS) of the delay p
 For `chronodist` this leaves out compiling the model.
 We fit all three to `r knitr::combine_words(c(250, 500, 1000, 2000))` cases.
 
-```{r scaling, cache = TRUE}
+```{r scaling, cache = TRUE, results = "hide"}
 scaling <- purrr::map(c(250, 1000, 2000), \(n) {
   sampled <- sample_cases(n)
   fits <- list(
-    chronodist = fit_chronodist(sampled),
-    "chronodist, flat prior" = fit_chronodist(
+    "chronodist, defaults" = fit_chronodist(sampled),
+    "chronodist, approximating chronofix" = fit_chronodist(
       sampled,
       primary = "uniform",
       date_min = min(first_recorded(sampled), na.rm = TRUE) - 15
@@ -541,8 +559,8 @@ conv <- purrr::map(fits[1:2], \(f) {
   bind_rows(.id = "model")
 ```
 
-With 500 cases the fits took `r round(at("chronodist", what = "seconds"))`, `r round(at("chronodist, flat prior", what = "seconds"))` and `r round(at("chronofix", what = "seconds"))` seconds.
-Across these sizes the default `chronodist` gave `r round(min(ratio("chronodist")))` to `r round(max(ratio("chronodist")))` times the ESS per second of `chronofix`, and the flat prior `r round(min(ratio("chronodist, flat prior")))` to `r round(max(ratio("chronodist, flat prior")))` times.
+With 500 cases the fits took `r round(at("chronodist, defaults", what = "seconds"))`, `r round(at("chronodist, approximating chronofix", what = "seconds"))` and `r round(at("chronofix", what = "seconds"))` seconds.
+Across these sizes the default `chronodist` gave `r round(min(ratio("chronodist, defaults")))` to `r round(max(ratio("chronodist, defaults")))` times the ESS per second of `chronofix`, and our approximation of `chronofix` `r round(min(ratio("chronodist, approximating chronofix")))` to `r round(max(ratio("chronodist, approximating chronofix")))` times.
 The two `chronodist` fits to 500 cases had a largest R-hat of `r round(max(conv$rhat), 3)` and `r sum(conv$divergent)` divergent transitions.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates, and the number of patterns grows more slowly.
@@ -554,7 +572,7 @@ Here the log mean of onset to hospitalisation has a smooth over time and an effe
 Time is the two-month period of each case's first recorded date.
 Each distinct value of a covariate adds a set of delay distributions to compute, so coarse periods keep the fit fast.
 
-```{r covariates, cache = TRUE}
+```{r covariates, cache = TRUE, results = "hide"}
 # Two-month periods keep the number of delay strata small.
 recorded <- first_recorded(cases)
 cov_cases <- cases |>
@@ -583,7 +601,7 @@ cov_fit <- epidist::epidist(
   cov_data,
   formula = cov_formula, family = Gamma(link = "log"), prior = cov_prior,
   backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 1,
-  refresh = 0
+  refresh = 0, silent = 2
 )
 ```
 

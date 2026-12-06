@@ -222,7 +222,8 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1)) {
   fit <- epidist::epidist(
     model_data,
     formula = formula, family = Gamma(link = "log"),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
+    silent = 2
   )
   return(summarise_fit(fit, model_data, sim, primary))
 }
@@ -289,29 +290,29 @@ fit_chronofix <- function(sim) {
 
 </details>
 
-```{r fit-uniform, cache = TRUE}
+```{r fit-uniform, cache = TRUE, results = "hide"}
 fit_uniform <- purrr::map(sims, fit_chronodist, primary = "uniform")
 ```
 
-```{r fit-expgrowth, cache = TRUE}
+```{r fit-expgrowth, cache = TRUE, results = "hide"}
 fit_expgrowth <- purrr::map(sims, fit_chronodist, primary = "expgrowth")
 ```
 
-```{r fit-curve, cache = TRUE}
+```{r fit-curve, cache = TRUE, results = "hide"}
 fit_curve <- purrr::map(sims, fit_chronodist, primary = "curve")
 ```
 
 To let the curve change faster, give `lroot` its own formula with a larger `k`.
 We do this for the line list with a peak, where the growth rate turns from 10% to -10% a day.
 
-```{r fit-curve-k, cache = TRUE}
+```{r fit-curve-k, cache = TRUE, results = "hide"}
 wiggly <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15))
 fit_curve_k <- list(
   peaked = fit_chronodist(sims$peaked, "curve", formula = wiggly)
 )
 ```
 
-```{r fit-cf, cache = TRUE}
+```{r fit-cf, cache = TRUE, results = "hide"}
 fit_cf <- purrr::map(sims, fit_chronofix)
 ```
 
@@ -495,7 +496,7 @@ It smooths the peak.
 In the week around the peak it holds `r round(100 * pk_fit[["curve"]])`% of onsets, against `r round(100 * pk_true)`% of the true onsets.
 With `k = 15` it holds `r round(100 * pk_fit[["curve, k = 15"]])`%.
 Raising `k` moved the imputed onsets little here, `r b("peaked", "curve, k = 15")` days against `r b("peaked", "curve")` over everyone.
-For the limits of the root curve, see the [model vignette](model.html#limitations).
+For the limits of the root curve, see the [model vignette](model.html#root-limitations).
 
 # Computation
 
@@ -524,32 +525,3 @@ The curve with `k = 15` took `r round(secs[["curve, k = 15"]])` seconds.
 A `chronofix` fit took `r round(secs[["chronofix"]] / 60)` minutes.
 Across all fits the largest R-hat of the main parameters (the `b_` coefficients in `chronodist`, the delay means and error probability in `chronofix`) was `r round(max(conv$rhat), 3)` and the smallest bulk effective sample size was `r round(min(conv$ess))`.
 The `chronodist` fits had `r sum(conv$divergent)` divergent transitions.
-
-```{r model-figure, include = FALSE}
-# Redraw the root curve bias figure in the model vignette from these fits.
-bias_models <- c(
-  uniform = "Flat", expgrowth = "Growth", curve = "Default curve",
-  chronofix = "chronofix"
-)
-p_bias <- onset |>
-  filter(phase == "peaked", model %in% names(bias_models)) |>
-  mutate(model = factor(bias_models[as.character(model)], bias_models)) |>
-  ggplot(aes(x = error, y = window, colour = model)) +
-  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50") +
-  stat_summary(
-    fun = mean,
-    fun.min = \(e) stats::quantile(e, 0.05),
-    fun.max = \(e) stats::quantile(e, 0.95),
-    position = position_dodge(width = 0.6)
-  ) +
-  labs(
-    x = "Error of imputed onsets (days)", y = "First recorded",
-    colour = NULL
-  ) +
-  epidist::scale_colour_epidist() +
-  epidist::theme_epidist()
-ggsave(
-  file.path("..", "figures", "chronodist-root-curve-bias.png"), p_bias,
-  width = 7, height = 3.5, dpi = 150
-)
-```
