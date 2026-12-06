@@ -40,10 +40,11 @@ var searchData=
   ['chronodist_5froot_5fmsg_5fvec_37',['chronodist_root_msg_vec',['../group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815',1,'chronodist_functions.stan']]],
   ['chronodist_5froot_5fprior_38',['chronodist_root_prior',['../group__chronodist.html#ga76ae1c671e95ad1c5ec5c0d6239cee2e',1,'chronodist_functions.stan']]],
   ['chronodist_5froot_5fwsum_39',['chronodist_root_wsum',['../group__chronodist.html#ga2d1175f67a48e1843f37a6d7ce96d9a2',1,'chronodist_functions.stan']]],
-  ['chronodist_5fsubtrees_40',['chronodist_subtrees',['../group__chronodist.html#gaf226515c6e7ad2fcb7c9fccf76405ece',1,'chronodist_functions.stan']]],
-  ['chronodist_5ftables_41',['chronodist_tables',['../group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a',1,'chronodist_functions.stan']]],
-  ['chronodist_5ftables_5ftodo_42',['chronodist_tables_todo',['../group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6',1,'chronodist_functions.stan']]],
-  ['chronodist_5ftail_5ftable_43',['chronodist_tail_table',['../group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c',1,'chronodist_functions.stan']]],
-  ['chronodist_5fterm_5fsum_44',['chronodist_term_sum',['../group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208',1,'chronodist_functions.stan']]],
-  ['chronodist_5fwin_5fstart_45',['chronodist_win_start',['../group__chronodist.html#ga2eeb120f7388fe32e4d3d081644a3f88',1,'chronodist_functions.stan']]]
+  ['chronodist_5fseg_5fkind_40',['chronodist_seg_kind',['../group__chronodist.html#ga17840452ea4accfa158d3c83655955fb',1,'chronodist_functions.stan']]],
+  ['chronodist_5fsubtrees_41',['chronodist_subtrees',['../group__chronodist.html#gaf226515c6e7ad2fcb7c9fccf76405ece',1,'chronodist_functions.stan']]],
+  ['chronodist_5ftables_42',['chronodist_tables',['../group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a',1,'chronodist_functions.stan']]],
+  ['chronodist_5ftables_5ftodo_43',['chronodist_tables_todo',['../group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6',1,'chronodist_functions.stan']]],
+  ['chronodist_5ftail_5ftable_44',['chronodist_tail_table',['../group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c',1,'chronodist_functions.stan']]],
+  ['chronodist_5fterm_5fsum_45',['chronodist_term_sum',['../group__chronodist.html#ga614263f0c1a84d043efa96d33e1b0208',1,'chronodist_functions.stan']]],
+  ['chronodist_5fwin_5fstart_46',['chronodist_win_start',['../group__chronodist.html#ga2eeb120f7388fe32e4d3d081644a3f88',1,'chronodist_functions.stan']]]
 ];
