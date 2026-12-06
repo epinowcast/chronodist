@@ -39,7 +39,7 @@ For each difference we say what it costs, if anything, and where `chronofix` doe
 
 - What the two packages share.
 - Six places where they differ, and what each costs.
-- How to set up a `chronofix`-like model in `chronodist`, as an approximation.
+- How to set up a `chronofix`-like model in `chronodist`.
 
 ## What might I need to know
 
@@ -199,7 +199,6 @@ The [Ebola covariates article](https://samabbott.co.uk/chronodist/articles/ebola
 # A chronofix-like model in chronodist {#approximation}
 
 `chronodist` can be set up to be close to `chronofix`.
-It still uses daily pmfs, summed-out dates and its own error range.
 
 - `obs_time = Inf`, so every event is assumed to have happened.
 - `primary = "uniform"`, for a flat root prior.
