@@ -17,7 +17,7 @@ Stan code as a string.
 \description{
 Each delay's \code{primarycensored} parameters, which may be a different
 parameterisation from the family's own Stan density, as for the Stacy
-form of gengamma, are written in terms of \code{dp}, the distributional
-parameters packed in one array, as is the primary distribution.
+form of gengamma, written in terms of the model's distributional
+parameters on row \code{i}.
 }
 \keyword{internal}

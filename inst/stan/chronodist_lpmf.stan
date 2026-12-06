@@ -4,20 +4,36 @@
   * This file is read into R by .cd_stan_lpmf(), which fills in its
   * placeholders for the model's delays, events and root prior, as epidist
   * does for its model chunks. Here they give one case per delay, calling
-  * chronodist_delay_pmf() with the delay's primarycensored parameters.
+  * chronodist_delay_pmf() with the delay's primarycensored parameters. The
+  * distributional parameters, one vector over rows each, are passed as
+  * brms passes them, so they are not copied.
   *
   * @param k Delay.
   * @param i Row.
-  * @param dp Distributional parameters, each a vector over rows.
   * @param D Maximum delay.
   * @param primary_params Parameters of the primary distribution that are
   *   not distributional parameters.
   * @return The pmf over 0 to D - 1 days.
   * @ingroup chronodist
   */
-vector chronodist_delay_pmf_k(int k, int i, array[] vector dp, data int D,
+vector chronodist_delay_pmf_k(int k, int i, cd_dpars_decl, data int D,
                               array[] real primary_params) {
 cd_delay_pmf_cases
+}
+
+/**
+  * One distributional parameter on one row
+  *
+  * Filled in by .cd_stan_lpmf() with one case per distributional parameter,
+  * in the order brms passes them.
+  *
+  * @param j Distributional parameter.
+  * @param i Row.
+  * @return Its value on the row.
+  * @ingroup chronodist
+  */
+real chronodist_dpar(int j, int i, cd_dpars_decl) {
+cd_dpar_cases
 }
 
 /**
@@ -29,7 +45,11 @@ cd_delay_pmf_cases
   * changes. Pathways the closed form covers use chronodist_closed_ll() and
   * the others chronodist_ll().
   *
-  * @param dp Distributional parameters, each a vector over rows.
+  * The distributional parameters, one vector over rows each, come first,
+  * as brms passes them. They are read with chronodist_dpar() and
+  * chronodist_delay_pmf_k() rather than packed into one array, which would
+  * copy every one of them on each call.
+  *
   * @param dates Recorded date of each event by row, relative to the row's
   *   earliest.
   * @param g,tobs,tref,win Pathway, observation time, and first day and
@@ -51,12 +71,13 @@ cd_delay_pmf_cases
   * @param primary_params As in chronodist_delay_pmf_k().
   * @param lq Log root curve over the root window, or a vector of one 0.
   * @param root_prior The root prior, as in the group description.
-  * @param perror_dp,pmiss_dp,pgrowth_dp Index in `dp` of `perror`, of each
-  *   event's `pmiss` and of `pgrowth`, 0 without growth.
+  * @param perror_dp,pmiss_dp,pgrowth_dp Index of `perror`, of each event's
+  *   `pmiss` and of `pgrowth` among the distributional parameters, 0
+  *   without growth.
   * @return The log-likelihood of the slice.
   * @ingroup chronodist
   */
-real chronodist_lpmf_impl(array[] vector dp, array[,] int dates,
+real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
                           array[] int g, array[] int tobs,
                           array[] int tref, array[] int win,
                           array[] int stratum, data array[] real w,
@@ -134,21 +155,25 @@ real chronodist_lpmf_impl(array[] vector dp, array[,] int dates,
     // Every parameter is shared within a stratum, so so is everything built
     // from them.
     for (e in 1:E) {
-      pm[e] = dp[pmiss_dp[e]][r];
+      pm[e] = chronodist_dpar(pmiss_dp[e], r, cd_dpars_pack);
     }
     if (root_prior == 1) {
-      rho = dp[pgrowth_dp][r];
+      rho = chronodist_dpar(pgrowth_dp, r, cd_dpars_pack);
       lwin = chronodist_root_lnorm(rho, win[r]);
     } else {
       rho = 0;
       lwin = log(win[r]);
     }
     // A wrong date is uniform over the row's root window.
-    cf = chronodist_cf_kinds(dp[perror_dp][r], pm, win[r], entry);
+    cf = chronodist_cf_kinds(
+      chronodist_dpar(perror_dp, r, cd_dpars_pack), pm, win[r], entry
+    );
     profile("cd_pmf") {
       for (k in 1:K) {
         if (used[k] && spmf[s, k] != held[k]) {
-          pmf[k] = chronodist_delay_pmf_k(k, r, dp, D, primary_params);
+          pmf[k] = chronodist_delay_pmf_k(
+            k, r, cd_dpars_pack, D, primary_params
+          );
           cdf[k] = cumulative_sum(pmf[k]);
           held[k] = spmf[s, k];
           kstep[k] = step;
@@ -264,9 +289,9 @@ real chronodist_lpmf_impl(array[] vector dp, array[,] int dates,
           );
         } else {
           lp = chronodist_ll(
-            di, g[i], tobs[i], tref[i], win[i], pmf, cdf, dp[perror_dp][i],
-            pm, rho, root_prior, lq, active, parent, pdelay, order, depth, D,
-            entry
+            di, g[i], tobs[i], tref[i], win[i], pmf, cdf,
+            chronodist_dpar(perror_dp, i, cd_dpars_pack), pm, rho,
+            root_prior, lq, active, parent, pdelay, order, depth, D, entry
           );
         }
         tgt += w[i] * (lp - lnorm[g[i]]);
@@ -279,8 +304,8 @@ real chronodist_lpmf_impl(array[] vector dp, array[,] int dates,
 /**
   * Log-likelihood of a slice of rows, as brms calls it
   *
-  * Packs the distributional parameters and recorded dates brms passes, one
-  * argument each, and calls chronodist_lpmf_impl().
+  * Packs the recorded dates brms passes, one argument per event, and calls
+  * chronodist_lpmf_impl().
   *
   * @param y Number of recorded dates of each row.
   * @return The log-likelihood of the slice.
@@ -305,7 +330,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      data array[,] int below, int start,
                      array[] real primary_paramscd_lq_decl) {
   return chronodist_lpmf_impl(
-    {cd_dpars_pack}, {cd_dates_pack}, g, tobs, tref, win, stratum, w,
+    cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, stratum, w,
     active, parent, pdelay, order, depth, srange, spaths, spmf, D, NF,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
     basis, term_offset, far, late, kids, below, start, primary_params,

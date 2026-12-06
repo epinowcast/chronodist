@@ -751,17 +751,20 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #'
 #' The placeholders are:
 #' - `cd_delay_pmf_cases`, one case per delay in
-#'   `chronodist_delay_pmf_k()`, with its `primarycensored` parameters in
-#'   terms of `dp`, the distributional parameters packed in one array;
+#'   `chronodist_delay_pmf_k()`, with its `primarycensored` parameters;
+#' - `cd_dpar_cases`, one case per distributional parameter in
+#'   `chronodist_dpar()`;
 #' - `cd_dpars_decl` and `cd_dpars_pack`, the distributional parameters as
-#'   arguments of `chronodist_lpmf()` and as a list;
+#'   arguments and as the values passed on. They are passed as `brms`
+#'   passes them rather than packed into one array, which would copy them
+#'   on every call;
 #' - `cd_dates_decl` and `cd_dates_pack`, likewise for the recorded dates;
 #' - `cd_lq_decl` and `cd_lq_pass`, the root curve argument and the curve
 #'   passed on, a vector of one 0 without a curve;
 #' - `cd_root_prior_id`, the root prior: 0 flat, 1 growth, 2 a curve;
-#' - `cd_perror_dp`, `cd_pmiss_dp` and `cd_pgrowth_dp`, the index in `dp`
-#'   of `perror`, of each event's `pmiss` and of `pgrowth`, 0 without
-#'   growth.
+#' - `cd_perror_dp`, `cd_pmiss_dp` and `cd_pgrowth_dp`, the index of
+#'   `perror`, of each event's `pmiss` and of `pgrowth` among the
+#'   distributional parameters, 0 without growth.
 #'
 #' With `options(chronodist.profile = TRUE)` each stage keeps its Stan
 #' `profile()` statement, so its time shows in `cmdstanr`'s `$profiles()`.
@@ -781,6 +784,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   }
   subs <- c(
     cd_delay_pmf_cases = .cd_delay_pmf_cases(data, spec),
+    cd_dpar_cases = .cd_stan_cases(
+      "j", sprintf("%s[i]", spec$dpars)
+    ),
     cd_dpars_decl = toString(paste("vector", spec$dpars)),
     cd_dpars_pack = toString(spec$dpars),
     cd_dates_decl = toString(paste("array[] int", dates)),
@@ -820,44 +826,48 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #'
 #' Each delay's `primarycensored` parameters, which may be a different
 #' parameterisation from the family's own Stan density, as for the Stacy
-#' form of gengamma, are written in terms of `dp`, the distributional
-#' parameters packed in one array, as is the primary distribution.
+#' form of gengamma, written in terms of the model's distributional
+#' parameters on row `i`.
 #' @param data An `epidist_chronodist_model`.
 #' @param spec The model's parameters from [.cd_dpar_spec()].
 #' @return Stan code as a string.
 #' @keywords internal
 .cd_delay_pmf_cases <- function(data, spec) {
   delays <- attr(data, "delays")
-  in_dp <- function(code, dpars, names = dpars) {
-    for (j in seq_along(dpars)) {
-      code <- gsub(
-        paste0("\\b", dpars[j], "\\b"),
-        sprintf("dp[%d][i]", match(names[j], spec$dpars)), code
-      )
-    }
-    return(code)
-  }
-  primary_name <- .cd_primary_name(data)
-  primary <- in_dp(
-    sub(
-      "[i]", "", epidist::epidist_primary_stancode(primary_name, index = "i"),
-      fixed = TRUE
-    ),
-    epidist::epidist_primary(primary_name)$dpars
+  primary <- epidist::epidist_primary_stancode(
+    .cd_primary_name(data),
+    index = "i"
   )
-  cases <- vapply(seq_len(nrow(delays)), function(k) {
+  pmfs <- vapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     native <- fam$pcd_param
     if (is.null(native)) native <- fam$param
-    pmf <- sprintf(
-      "chronodist_delay_pmf(D, %d, {%s}, %s)",
-      fam$pcd_id, in_dp(native, fam$dpars, spec$delay[[k]]), primary
-    )
-    if (k == nrow(delays)) {
-      return(sprintf("  return %s;", pmf))
+    for (i in seq_along(fam$dpars)) {
+      native <- gsub(
+        paste0("\\b", fam$dpars[i], "\\b"),
+        paste0(spec$delay[[k]][i], "[i]"), native
+      )
     }
-    return(sprintf("  if (k == %d) {\n    return %s;\n  }", k, pmf))
+    return(sprintf(
+      "chronodist_delay_pmf(D, %d, {%s}, %s)", fam$pcd_id, native, primary
+    ))
   }, character(1))
+  return(.cd_stan_cases("k", pmfs))
+}
+
+#' Stan code returning one of several values by an index
+#'
+#' @param index Name of the index.
+#' @param values Stan expressions, one for each value of the index from 1.
+#' @return Stan code as a string: one `if` per value but the last, which is
+#'   returned otherwise.
+#' @keywords internal
+.cd_stan_cases <- function(index, values) {
+  n <- length(values)
+  cases <- sprintf(
+    "  if (%s == %d) {\n    return %s;\n  }", index, seq_len(n), values
+  )
+  cases[n] <- sprintf("  return %s;", values[n])
   return(paste(cases, collapse = "\n"))
 }
 

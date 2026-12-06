@@ -34,17 +34,20 @@ closed form needs from each row's dates is built once in R
 The placeholders are:
 \itemize{
 \item \code{cd_delay_pmf_cases}, one case per delay in
-\code{chronodist_delay_pmf_k()}, with its \code{primarycensored} parameters in
-terms of \code{dp}, the distributional parameters packed in one array;
+\code{chronodist_delay_pmf_k()}, with its \code{primarycensored} parameters;
+\item \code{cd_dpar_cases}, one case per distributional parameter in
+\code{chronodist_dpar()};
 \item \code{cd_dpars_decl} and \code{cd_dpars_pack}, the distributional parameters as
-arguments of \code{chronodist_lpmf()} and as a list;
+arguments and as the values passed on. They are passed as \code{brms}
+passes them rather than packed into one array, which would copy them
+on every call;
 \item \code{cd_dates_decl} and \code{cd_dates_pack}, likewise for the recorded dates;
 \item \code{cd_lq_decl} and \code{cd_lq_pass}, the root curve argument and the curve
 passed on, a vector of one 0 without a curve;
 \item \code{cd_root_prior_id}, the root prior: 0 flat, 1 growth, 2 a curve;
-\item \code{cd_perror_dp}, \code{cd_pmiss_dp} and \code{cd_pgrowth_dp}, the index in \code{dp}
-of \code{perror}, of each event's \code{pmiss} and of \code{pgrowth}, 0 without
-growth.
+\item \code{cd_perror_dp}, \code{cd_pmiss_dp} and \code{cd_pgrowth_dp}, the index of
+\code{perror}, of each event's \code{pmiss} and of \code{pgrowth} among the
+distributional parameters, 0 without growth.
 }
 
 With \code{options(chronodist.profile = TRUE)} each stage keeps its Stan
