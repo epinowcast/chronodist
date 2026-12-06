@@ -199,7 +199,6 @@ The [Ebola covariates article](https://samabbott.co.uk/chronodist/articles/ebola
 # A chronofix-like model in chronodist {#approximation}
 
 `chronodist` can be set up to be close to `chronofix`.
-This is our approximation.
 It still uses daily pmfs, summed-out dates and its own error range.
 
 - `obs_time = Inf`, so every event is assumed to have happened.
