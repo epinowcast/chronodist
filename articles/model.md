@@ -270,13 +270,13 @@ is shared by everyone, \\ q(t) = \frac{\exp\\\eta(t)\\}{\sum\_{s}
 \exp\\\eta(s)\\}, \\ where the sum runs over the root window. The log
 curve \\\eta\\ is the distributional parameter `lroot`, a smooth in
 `root_day`, the day counted from `date_min`. Its default formula is
-`lroot ~ s(root_day, k = min(5, W))`, and the standard deviation of the
-smooth has a \\\text{Normal}(0, 1)\\ prior. A window of one or two days
-is too short for a curve, so the prior is then flat.
+`lroot ~ s(root_day, k = 3)`, and the standard deviation of the smooth
+has a \\\text{Normal}(0, 1)\\ prior. A window of one or two days is too
+short for a curve, so the prior is then flat.
 
-This default lets the growth rate change over the window, but not
-quickly. When an outbreak changes faster than that, raise `k`, loosen
-the prior on the standard deviation, or both. Pass them to
+This default lets the growth rate change over the window, but slowly,
+and keeps the fit fast. When an outbreak changes faster than that, raise
+`k`, loosen the prior on the standard deviation, or both. Pass them to
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 as its `formula` and `prior`.
 
@@ -546,12 +546,11 @@ of its own.
 - It is a smooth of the log daily number of line-listed root events. It
   has no renewal process, no reproduction number and no link to
   infections.
-- The default, `k = min(5, W)` with a \\\text{Normal}(0, 1)\\ prior on
-  the standard deviation, lets the growth rate change, but not quickly.
-  It smooths sharp peaks and fast changes in growth, so imputed root
-  dates near a sharp peak are pulled towards its flanks. Raise `k` or
-  loosen the prior when the outbreak changes faster (Section
-  [5.3](#root)).
+- The default, `k = 3` with a \\\text{Normal}(0, 1)\\ prior on the
+  standard deviation, lets the growth rate change, but slowly. It
+  smooths sharp peaks and fast changes in growth, so imputed root dates
+  near a sharp peak are pulled towards its flanks. Raise `k` or loosen
+  the prior when the outbreak changes faster (Section [5.3](#root)).
 - The basis functions spread over the whole root window. The same `k`
   therefore gives a smoother curve over a longer window.
 - Near \\T\\ the curve is a nowcast from the line list alone. Recent

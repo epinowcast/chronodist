@@ -330,9 +330,9 @@ q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
 \]</span>
 where the sum runs over the root window.
 The log curve <span class="math inline">\(\eta\)</span> is the distributional parameter <code>lroot</code>, a smooth in <code>root_day</code>, the day counted from <code>date_min</code>.
-Its default formula is <code>lroot ~ s(root_day, k = min(5, W))</code>, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
+Its default formula is <code>lroot ~ s(root_day, k = 3)</code>, and the standard deviation of the smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
 A window of one or two days is too short for a curve, so the prior is then flat.</p>
-<p>This default lets the growth rate change over the window, but not quickly.
+<p>This default lets the growth rate change over the window, but slowly, and keeps the fit fast.
 When an outbreak changes faster than that, raise <code>k</code>, loosen the prior on the standard deviation, or both.
 Pass them to <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> as its <code>formula</code> and <code>prior</code>.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
@@ -567,7 +567,7 @@ The default curve follows a rise and fall, but it has limits of its own.</p>
 <ul>
 <li>It is a smooth of the log daily number of line-listed root events.
 It has no renewal process, no reproduction number and no link to infections.</li>
-<li>The default, <code>k = min(5, W)</code> with a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior on the standard deviation, lets the growth rate change, but not quickly.
+<li>The default, <code>k = 3</code> with a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior on the standard deviation, lets the growth rate change, but slowly.
 It smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.
 Raise <code>k</code> or loosen the prior when the outbreak changes faster (Section <a href="#root">5.3</a>).</li>
 <li>The basis functions spread over the whole root window.
