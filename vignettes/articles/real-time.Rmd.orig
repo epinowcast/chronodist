@@ -1,6 +1,13 @@
 ---
 title: "Real-time delays: Ebola partway through the epidemic"
 description: "How well fits to the data available at each date recover the delays from the final data, with and without the right truncation adjustment, on the West African Ebola line list"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
 ---
 
 ```{r setup, include = FALSE}
@@ -97,6 +104,8 @@ start <- min(ebola$first)
 
 To see the line list as it stood on a given date, we remove every date after it and drop cases with no date left.
 
+<details><summary>Click to expand for code to cut the line list at each date</summary>
+
 ```{r cut}
 cut_linelist <- function(data, cut) {
   cut_data <- data |>
@@ -107,6 +116,8 @@ cut_linelist <- function(data, cut) {
 cuts <- as.Date(c("2014-09-01", "2014-10-01", "2014-11-01"))
 map_int(cuts, \(cut) nrow(cut_linelist(ebola, cut)))
 ```
+
+</details>
 
 # Models
 
@@ -146,6 +157,11 @@ delay_formula <- function(muhosp) {
 }
 static <- delay_formula(muhosp ~ 0 + outcome)
 monthly <- delay_formula(muhosp ~ 0 + outcome + s(month, k = 4))
+```
+
+<details><summary>Click to expand for code to set the priors</summary>
+
+```{r priors}
 prior <- c(
   prior(normal(2, 1), class = "b"),
   prior(normal(1, 1), class = "b", dpar = "shape"),
@@ -157,6 +173,8 @@ prior <- c(
 )
 ```
 
+</details>
+
 # Fits
 
 For each model and cut we fit three times:
@@ -164,6 +182,8 @@ For each model and cut we fit three times:
 - **Adjusted**: the cut line list with `obs_time` set to the cut date.
 - **Unadjusted**: the cut line list with `obs_time = Inf`, so every unrecorded date is treated as missing.
 - **Reference**: the final data of the same cases, with `obs_time = Inf`.
+
+<details><summary>Click to expand for code to fit each model at each date</summary>
 
 ```{r fit-function}
 fit_cd <- function(data, formula) {
@@ -217,12 +237,14 @@ fits <- expand_grid(
   }))
 ```
 
+</details>
+
 The reference keeps every case whose first recorded date is on or before the cut, with all its later dates.
 
 # Estimates at each date against the final data
 
 For each fit we take the mean of each delay for a case with a first date in the week before the cut.
-We show hospitalised survivors for the first three delays and community deaths for onset to outcome report.
+We show hospitalised survivors for the first three delays and community deaths for onset to outcome report (Figure \@ref(fig:recovery)).
 
 <details><summary>Click to expand for code to extract the mean delays</summary>
 
@@ -282,7 +304,7 @@ p_recovery <- ggplot(draws, aes(x = cut, y = mean, colour = fit)) +
 p_recovery
 ```
 
-The bias of a fit at a date is its estimate less the reference.
+The bias of a fit at a date is its estimate less the reference (Figure \@ref(fig:bias)).
 
 <details><summary>Click to expand for code to plot the bias</summary>
 
@@ -332,8 +354,12 @@ covered <- function(f) {
 describe <- function(f) {
   w <- worst(f)
   return(sprintf(
-    "the %s fit's largest bias is %.1f days (%s, %s, %s cut)",
-    f, w$bias, tolower(w$delay), tolower(w$model), format(w$cut, "%B")
+    paste(
+      "the %s fit's largest bias is %.1f days (95%% interval %.1f to %.1f;",
+      "%s, %s, %s cut)"
+    ),
+    f, w$bias, w$.lower, w$.upper, tolower(w$delay), tolower(w$model),
+    format(w$cut, "%B")
   ))
 }
 findings <- paste0(

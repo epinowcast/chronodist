@@ -1,6 +1,13 @@
 ---
 title: "Epidemic phase and the root-date prior"
 description: "How the prior on the date of the first event biases imputed dates and delays when incidence grows or declines"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
 ---
 
 

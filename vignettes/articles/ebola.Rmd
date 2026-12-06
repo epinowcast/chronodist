@@ -1,6 +1,13 @@
 ---
 title: "Ebola: comparing chronodist with chronofix"
 description: "Delay estimates, flagged date errors and speed on the West African Ebola line list"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
 ---
 
 
