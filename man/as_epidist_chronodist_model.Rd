@@ -37,8 +37,8 @@ right truncation. See Details.}
 \item{date_min}{The earliest date an erroneous date can take, and the
 first day of the root window (see Details). Defaults to the earliest
 recorded date less the longest sum of maximum delays along a path, the
-furthest a root can fall before a recorded date. This widens the range of wrong
-dates beyond the recorded dates. Erroneous dates are uniform over
+furthest a root can fall before a recorded date. This widens the range
+of wrong dates beyond the recorded dates. Erroneous dates are uniform over
 \code{date_min} to the row's observation time, or to the end of the root
 window when that is \code{Inf}.}
 

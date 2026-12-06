@@ -177,7 +177,7 @@
 #' @param min_obs,max_obs Earliest and latest recorded dates.
 #' @param tlim Observation time.
 #' @param reach Latest an event can fall after the root, from
-#'   [.cd_path_limit()] with the maximum delays less one.
+#'   [.cd_reach()].
 #' @param near Whether the observation time is close enough to truncate.
 #' @return A list with `days`, the days to sum one by one, and `runs`, a
 #'   two-column matrix of first and last days of constant runs.
@@ -264,7 +264,7 @@
   }
   span <- .cd_closed_days(
     lo, tc, min_obs, max_obs, tlim,
-    .cd_path_limit(st, .cd_limits(D, st) - 1L)[g], near
+    .cd_reach(st, D)[g], near
   )
   free <- rowSums(
     .cd_root_weight(span$days, tref, win, pars) * root_msg(span$days)
@@ -453,12 +453,12 @@
 
 #' Rows far from their observation time
 #'
-#' A row's reach is the longest sum along a path of its pathway of the
-#' maximum delays less one day (see [.cd_path_limit()]). A row is far when
-#' its latest recorded date is at least its reach before its observation
-#' time, or that time is infinite. Every event below a root up to the reach
-#' before the observation time has happened by then. A later root makes every recorded date wrong. So
-#' a far row's likelihood is a sum over earlier roots without truncation,
+#' A row's reach is the latest an event can fall after its root (see
+#' [.cd_reach()]). A row is far when its latest recorded date is at least
+#' its reach before its observation time, or that time is infinite. Every
+#' event below a root up to the reach before the observation time has
+#' happened by then. A later root makes every recorded date wrong. So a far
+#' row's likelihood is a sum over earlier roots without truncation,
 #' plus a term that depends only on which events are recorded. The Stan
 #' likelihood builds that term once per stratum, pathway and recorded
 #' pattern.
@@ -475,7 +475,7 @@
   rec[!obs] <- NA_integer_
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
   far <- .cd_is_inf(tobs) |
-    max_obs <= tobs - .cd_path_limit(st, .cd_limits(D, st) - 1L)[g]
+    max_obs <= tobs - .cd_reach(st, D)[g]
   return(as.integer(ifelse(far, .cd_row_pattern(dates, g, st), 0L)))
 }
 

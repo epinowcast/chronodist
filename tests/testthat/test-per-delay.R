@@ -5,9 +5,9 @@ toy_limits <- c(a = 4L, oh = 6L, hd = 3L)
 test_that("each delay's pmf is truncated and normalised at its own limit", {
   pmf <- .cd_pmf("gamma", list(2, 2), 4L, 6L)
   expect_identical(dim(pmf), c(1L, 6L))
-  expect_equal(sum(pmf), 1)
+  expect_equal(sum(pmf), 1, tolerance = 1e-12)
   expect_identical(pmf[1, 5:6], c(0, 0))
-  expect_equal(pmf[1, 1:4], .cd_pmf("gamma", list(2, 2), 4L)[1, ])
+  expect_identical(pmf[1, 1:4], .cd_pmf("gamma", list(2, 2), 4L)[1, ])
 })
 
 test_that("the R likelihood matches brute force with a limit per delay", {

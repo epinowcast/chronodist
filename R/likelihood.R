@@ -217,7 +217,7 @@
   pm <- .cd_pmiss_matrix(pars$pmiss, n_s, ncol(st$active))
   ord <- st$order[g, st$order[g, ] > 0]
   D <- .cd_limits(D, st)
-  L <- min(win, .cd_path_limit(st, D - 1L)[g] + 1L)
+  L <- min(win, .cd_reach(st, D)[g] + 1L)
   h <- lapply(seq_len(ncol(st$active)), function(e) {
     return(matrix(pm[, e], n_s, L))
   })

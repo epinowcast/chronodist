@@ -14,7 +14,7 @@
 \item{tlim}{Observation time.}
 
 \item{reach}{Latest an event can fall after the root, from
-\code{\link[=.cd_path_limit]{.cd_path_limit()}} with the maximum delays less one.}
+\code{\link[=.cd_reach]{.cd_reach()}}.}
 
 \item{near}{Whether the observation time is close enough to truncate.}
 }

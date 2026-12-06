@@ -537,3 +537,15 @@ as_chronodist_delays <- function(delay_map) {
     return(max(since))
   }, integer(1)))
 }
+
+#' Reach of each pathway
+#'
+#' The latest an event can fall after the root: the longest sum along a
+#' path of the maximum delays less one day.
+#'
+#' @inheritParams .cd_limits
+#' @return An integer vector with one reach per pathway.
+#' @keywords internal
+.cd_reach <- function(st, D) {
+  return(.cd_path_limit(st, .cd_limits(D, st) - 1L))
+}
