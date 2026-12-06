@@ -359,64 +359,6 @@ as_chronodist_delays <- function(delay_map) {
   return(Reduce(`+`, out))
 }
 
-#' R distribution function of a delay family
-#'
-#' Takes the distribution function from `primarycensored` with
-#' [primarycensored::pcd_dist_name()]. `primarycensored` has no R function
-#' for the generalised gamma, so it comes from `flexsurv`, in the Prentice
-#' form [epidist::gengamma()] uses. `epidist` has the same lookup
-#' internally; this and [.cd_native()] can go once it exports it
-#' (epinowcast/epidist#832).
-#' @param family Family name.
-#' @param type One of `"p"`, `"d"`, `"q"` or `"r"`.
-#' @return A function.
-#' @keywords internal
-.cd_dist_fn <- function(family, type = "p") {
-  if (identical(family, "gengamma")) {
-    if (!requireNamespace("flexsurv", quietly = TRUE)) {
-      cli::cli_abort(
-        "The {.pkg flexsurv} package is needed for gengamma delays."
-      )
-    }
-    return(getExportedValue("flexsurv", paste0(type, "gengamma")))
-  }
-  pdist <- primarycensored::pcd_dist_name(family)
-  return(getExportedValue("stats", sub("^p", type, pdist)))
-}
-
-#' Native parameters of a delay family from its `brms` parameters
-#'
-#' Maps the parameters `brms` and `epidist` use, in family order, to the
-#' arguments of the family's R distribution functions.
-#' @param family Family name.
-#' @param dpars A list of the family's parameters, in family order.
-#' @return A named list of arguments.
-#' @keywords internal
-.cd_native <- function(family, dpars) {
-  native <- switch(family,
-    lognormal = function(mu, sigma) {
-      return(list(meanlog = mu, sdlog = sigma))
-    },
-    gamma = function(mu, shape) {
-      return(list(shape = shape, rate = shape / mu))
-    },
-    weibull = function(mu, shape) {
-      return(list(shape = shape, scale = mu / gamma(1 + 1 / shape)))
-    },
-    exponential = function(mu) {
-      return(list(rate = 1 / mu))
-    },
-    gengamma = function(mu, sigma, Q) {
-      return(list(mu = mu, sigma = sigma, Q = Q))
-    },
-    cli::cli_abort(c(
-      "Post-processing is not yet available for {.val {family}} delays.",
-      i = "Fitting works; summarise the posterior draws directly."
-    ))
-  )
-  return(do.call(native, unname(dpars)))
-}
-
 #' `brms` parameters of a delay family from its mean and sd
 #' @param family Family name.
 #' @param mean,sd Mean and standard deviation.

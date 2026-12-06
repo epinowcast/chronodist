@@ -215,26 +215,7 @@ test_that("gengamma delays give the primarycensored pmf", {
   expect_equal(as.numeric(pmf), ref, tolerance = 1e-6)
 })
 
-test_that("delay families take their R functions from primarycensored", {
-  expect_identical(.cd_dist_fn("lognormal"), stats::plnorm)
-  expect_identical(.cd_dist_fn("gamma", "d"), stats::dgamma)
-  expect_identical(.cd_dist_fn("weibull", "r"), stats::rweibull)
-  expect_identical(.cd_dist_fn("exponential", "q"), stats::qexp)
-  skip_if_not_installed("flexsurv")
-  expect_identical(.cd_dist_fn("gengamma"), flexsurv::pgengamma)
-})
-
-test_that("brms parameters map to native ones and back from moments", {
-  expect_identical(
-    .cd_native("lognormal", list(1.5, 0.4)),
-    list(meanlog = 1.5, sdlog = 0.4)
-  )
-  expect_identical(
-    .cd_native("gamma", list(4, 2)),
-    list(shape = 2, rate = 0.5)
-  )
-  expect_identical(.cd_native("exponential", list(4)), list(rate = 0.25))
-  expect_error(.cd_native("beta", list(1, 1)), "not yet available")
+test_that("the mean and sd give back the brms parameters", {
   # The inverse gives back the mean and sd
   moments <- list(
     lognormal = function(a) {
@@ -250,7 +231,8 @@ test_that("brms parameters map to native ones and back from moments", {
     }
   )
   for (family in names(moments)) {
-    args <- .cd_native(family, .cd_from_moments(family, 6, 3))
+    delay_dist <- epidist::epidist_family_dist(family)
+    args <- delay_dist$args(.cd_from_moments(family, 6, 3))
     expect_equal(moments[[family]](args), c(6, 3), tolerance = 1e-4)
   }
   expect_identical(.cd_from_moments("exponential", 6, 6), list(mu = 6))

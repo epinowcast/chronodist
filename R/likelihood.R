@@ -41,13 +41,14 @@
   each <- function(x) rep(x, each = D)
   primary <- .cd_primary(pgrowth)
   n <- length(dpars[[1]])
+  delay_dist <- epidist::epidist_family_dist(family)
   pmf <- do.call(primarycensored::dpcens, c(
     list(
-      x = rep(0:(D - 1), n), pdist = .cd_dist_fn(family), pwindow = 1,
+      x = rep(0:(D - 1), n), pdist = delay_dist$p, pwindow = 1,
       swindow = 1, L = 0, D = D, dprimary = primary$ddist,
       primary_args = lapply(primary$values, each)
     ),
-    lapply(.cd_native(family, dpars), each)
+    lapply(delay_dist$args(stats::setNames(dpars, delay_dist$dpars)), each)
   ))
   pmf <- matrix(pmf, nrow = n, ncol = D, byrow = TRUE)
   return(cbind(pmf, matrix(0, n, width - D)))
