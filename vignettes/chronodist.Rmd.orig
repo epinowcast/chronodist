@@ -121,6 +121,12 @@ It can also name a column of per-row extraction dates.
 Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are missing only.
 :::
 
+::: {.alert .alert-primary}
+By default `max_delay` comes from the data: twice the largest 95th percentile of the recorded delays.
+A message reports the value it picks.
+Setting it lower makes the fit faster, but delays longer than `max_delay - 1` days are then read as wrong dates.
+:::
+
 ```{r data}
 data <- as_epidist_chronodist_model(
   sim$observed, delays,

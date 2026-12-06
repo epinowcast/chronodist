@@ -108,7 +108,9 @@
 #'   `max_delay` is given.
 #' @param entry Optional name of the event that puts an individual in the line
 #'   list. It must be in every pathway. `NULL` (the default) or the root
-#'   event means the line list is defined by the root event.
+#'   event means an individual enters the line list at their first recorded
+#'   date, which suits a line list that adds events as they are reported.
+#'   Give an event, such as `"hosp"`, for a line list defined by that event.
 #' @param pmiss_by_event Logical. Whether each event has its own missingness
 #'   probability (the default) rather than one shared by every event.
 #' @param primary The distribution of each primary event within its day, and
@@ -148,7 +150,7 @@ as_epidist_chronodist_model <- function(data, delays,
   checkmate::assert_data_frame(data, min.rows = 1)
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_count(max_delay, positive = TRUE, null.ok = TRUE)
-  checkmate::assert_number(obs_time_threshold, lower = 0)
+  checkmate::assert_number(obs_time_threshold, lower = 1, finite = TRUE)
   checkmate::assert_flag(pmiss_by_event)
   fixed_curve <- NULL
   if (is.data.frame(primary)) {
@@ -348,12 +350,8 @@ as_epidist_chronodist_model <- function(data, delays,
   return(out)
 }
 
-#' Default maximum delay from the recorded delays
-#'
-#' Follows [epidist::as_epidist_marginal_model()], which treats observation
-#' times more than `obs_time_threshold` times the longest delay as having
-#' no truncation. Wrong dates make the longest recorded delay too long, so
-#' the 95th percentile of each delay stands in for it.
+#' Default maximum delay from the recorded delays, as described in
+#' [as_epidist_chronodist_model()]
 #'
 #' @param date_mat Matrix of recorded dates as integers, one column per
 #'   event.
@@ -387,17 +385,10 @@ as_epidist_chronodist_model <- function(data, delays,
     ))
   }
   max_delay <- as.integer(ceiling(obs_time_threshold * longest) + 1)
-  cli::cli_inform(c(
-    i = paste(
-      "Using a {.arg max_delay} of {max_delay} days,",
-      "{obs_time_threshold} times the longest recorded delay",
-      "(the largest 95th percentile of each delay)."
-    ),
-    " " = paste(
-      "Raise {.arg max_delay} if a delay may be longer,",
-      "or lower it to fit faster."
-    )
-  ))
+  cli::cli_inform(
+    "Using a {.arg max_delay} of {max_delay} days, set from the recorded
+    delays. Give {.arg max_delay} to change it."
+  )
   return(max_delay)
 }
 

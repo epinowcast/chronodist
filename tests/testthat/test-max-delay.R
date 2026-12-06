@@ -78,6 +78,17 @@ test_that("delays into the same event are kept apart", {
   expect_identical(attr(d, "max_delay"), 41L)
 })
 
+test_that("obs_time_threshold must be finite and at least one", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- max_delay_linelist()
+  for (bad in c(0.5, Inf)) {
+    expect_error(
+      as_epidist_chronodist_model(ll, delays, obs_time_threshold = bad),
+      "obs_time_threshold"
+    )
+  }
+})
+
 test_that("a given max_delay is used as it is", {
   delays <- chronodist_delays("onset", "report")
   ll <- max_delay_linelist()
