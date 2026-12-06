@@ -13,11 +13,11 @@ test_that("the closed form matches the grid likelihood on random cases", {
     tref <- x$tobs - sample(0:3, 1)
     tobs <- if (rt) x$tobs else Inf
     up <- .cd_upward(
-      x$dates, 1L, tobs, tref, win, pars, st, D, 20L,
+      x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
     cf <- .cd_closed(
-      x$dates, 1L, tobs, tref, win, pars, st, D, 20L,
+      x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
     expect_equal(cf, up$loglik,
@@ -30,7 +30,6 @@ test_that("the closed form matches the grid likelihood on random cases", {
 test_that("the closed form matches brute-force enumeration", {
   toy <- toy_structure()
   D <- 4L
-  nerr <- 20L
   ev <- c("onset", "report", "hosp", "death")
   for (rt in c(TRUE, FALSE)) {
     for (growth in c(FALSE, TRUE)) {
@@ -44,12 +43,13 @@ test_that("the closed form matches brute-force enumeration", {
         times <- if (rt) unique(c(x$tobs, x$tobs + 9L)) else Inf
         for (tobs in times) {
           tref <- if (is.finite(tobs)) tobs else x$tobs
+          if (growth) tref <- tref - win + 1L
           cf <- .cd_closed(
-            dates, 1L, tobs, tref, win, pars, toy$st, D, nerr
+            dates, 1L, tobs, tref, win, pars, toy$st, D
           )
           for (s in 1:2) {
             bf <- brute_loglik(
-              dates, 1L, tobs, tref, win, pars, toy$st, D, nerr,
+              dates, 1L, tobs, tref, win, pars, toy$st, D,
               s = s
             )
             expect_equal(cf[s], bf,
@@ -73,12 +73,12 @@ test_that("the closed form handles entry events like brute force", {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
       cf <- .cd_closed(
-        dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L,
+        dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D,
         entry = entry
       )
       for (s in 1:2) {
         bf <- brute_loglik(
-          dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L,
+          dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D,
           s = s, entry = entry
         )
         expect_equal(cf[s], bf,
@@ -106,8 +106,8 @@ test_that("the closed form covers depth one trees", {
   )
   for (dates in list(c(0L, 2L, 3L), c(NA, 2L, 3L), c(0L, NA, 9L))) {
     for (tobs in c(10L, 30L)) {
-      cf <- .cd_closed(dates, 1L, tobs, tobs, 9L, pars, st, D, 20L)
-      up <- .cd_upward(dates, 1L, tobs, tobs, 9L, pars, st, D, 20L)
+      cf <- .cd_closed(dates, 1L, tobs, tobs, 9L, pars, st, D)
+      up <- .cd_upward(dates, 1L, tobs, tobs, 9L, pars, st, D)
       expect_equal(cf, up$loglik, tolerance = 1e-10)
     }
   }
@@ -152,16 +152,16 @@ test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
     tobs <- far$cd_tobs[i]
     obs <- !is.na(dates)
     pfac <- sum(obs) * log(1 - rt$pmiss) + sum(!obs) * log(rt$pmiss)
-    up_rt <- .cd_upward(dates, 1L, tobs, 0L, 10L, rt, st, D, 30L)
+    up_rt <- .cd_upward(dates, 1L, tobs, 0L, 10L, rt, st, D)
     for (s in 1:2) {
       expect_equal(
         up_rt$loglik[s] + up_rt$lnorm[s] - pfac[s],
-        brute_loglik(dates, 1L, Inf, 0L, 10L, retro, st, D, 30L, s = s),
+        brute_loglik(dates, 1L, Inf, 0L, 10L, retro, st, D, s = s),
         tolerance = 1e-10, label = paste("row", i)
       )
     }
     expect_equal(
-      .cd_closed(dates, 1L, tobs, 0L, 10L, rt, st, D, 30L), up_rt$loglik,
+      .cd_closed(dates, 1L, tobs, 0L, 10L, rt, st, D), up_rt$loglik,
       tolerance = 1e-10
     )
     # Only days near the recorded dates are summed one by one. The rest are

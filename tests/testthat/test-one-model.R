@@ -16,7 +16,6 @@ test_that("obs_time = Inf matches the old retrospective likelihood", {
   toy <- toy_structure()
   ev <- c("onset", "report", "hosp", "death")
   D <- 4L
-  nerr <- 15L
   win <- 9L
   for (growth in c(FALSE, TRUE)) {
     pars <- toy_pars(D, growth = growth)
@@ -24,12 +23,12 @@ test_that("obs_time = Inf matches the old retrospective likelihood", {
     old$pmiss <- NULL
     for (case in names(toy_cases())) {
       dates <- toy_cases()[[case]]$dates[match(toy$st$events, ev)]
-      tref <- if (growth) 8L else 0L
-      up <- .cd_upward(dates, 1L, Inf, tref, win, pars, toy$st, D, nerr)
-      cf <- .cd_closed(dates, 1L, Inf, tref, win, pars, toy$st, D, nerr)
+      tref <- 0L
+      up <- .cd_upward(dates, 1L, Inf, tref, win, pars, toy$st, D)
+      cf <- .cd_closed(dates, 1L, Inf, tref, win, pars, toy$st, D)
       for (s in 1:2) {
         expected <- brute_loglik(
-          dates, 1L, Inf, tref, win, old, toy$st, D, nerr,
+          dates, 1L, Inf, tref, win, old, toy$st, D,
           s = s
         ) + pmiss_terms(dates, 1L, pars, toy$st, s)
         label <- paste(case, growth, s)
@@ -47,16 +46,15 @@ test_that("a late observation time leaves the old numerator", {
   toy <- toy_structure()
   ev <- c("onset", "report", "hosp", "death")
   D <- 4L
-  nerr <- 15L
   pars <- toy_pars(D)
   old <- pars
   old$pmiss <- NULL
   late <- 8L + max(toy$st$depth) * (D - 1L)
   for (case in names(toy_cases())) {
     dates <- toy_cases()[[case]]$dates[match(toy$st$events, ev)]
-    up <- .cd_upward(dates, 1L, late, 0L, 9L, pars, toy$st, D, nerr)
+    up <- .cd_upward(dates, 1L, late, 0L, 9L, pars, toy$st, D)
     on <- toy$st$active[1, ] == 1L
-    expected <- brute_loglik(dates, 1L, Inf, 0L, 9L, old, toy$st, D, nerr) +
+    expected <- brute_loglik(dates, 1L, Inf, 0L, 9L, old, toy$st, D) +
       pmiss_terms(dates, 1L, pars, toy$st) + log1p(-prod(pars$pmiss[1]^on))
     expect_equal(up$loglik[1] + up$lnorm[1], expected,
       tolerance = 1e-10, label = case
@@ -65,14 +63,15 @@ test_that("a late observation time leaves the old numerator", {
 })
 
 test_that("rows near their observation time keep the old likelihood", {
-  # Values from the likelihood before the change to one model.
+  # Values from the likelihood before the change to one model, with a
+  # wrong date uniform over the 10 day window.
   toy <- toy_structure()
   ev <- c("onset", "report", "hosp", "death")
   D <- 6L
   old <- c(
-    -19.436763531069, -19.268097957504, -20.3147655314, -6.33461098528,
-    -7.266906777907, -22.168753947427, -19.226185748038, -19.07873809894,
-    -20.124189271194, -6.372670442342, -7.323575597202, -22.128286167332
+    -17.153780544676, -16.983873012885, -17.887312178932, -6.299545478351,
+    -7.239270218945, -18.848423599074, -16.945843379905, -16.802622631756,
+    -17.717101539174, -6.337298890996, -7.296947756251, -18.806793792365
   )
   got <- numeric(0)
   for (growth in c(FALSE, TRUE)) {
@@ -80,8 +79,8 @@ test_that("rows near their observation time keep the old likelihood", {
     for (case in names(toy_cases())) {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
-      tref <- if (growth) x$tobs else x$tobs - 9L
-      up <- .cd_upward(dates, 1L, x$tobs, tref, 10L, pars, toy$st, D, 30L)
+      tref <- x$tobs - 9L
+      up <- .cd_upward(dates, 1L, x$tobs, tref, 10L, pars, toy$st, D)
       got <- c(got, up$loglik[1])
     }
   }

@@ -4,7 +4,7 @@
 \alias{.cd_sample}
 \title{Sample true dates and error indicators for one individual}
 \usage{
-.cd_sample(dates, g, pars, st, D, nerr, up)
+.cd_sample(dates, g, pars, st, D, win, up)
 }
 \arguments{
 \item{dates}{Integer vector of recorded dates relative to the anchor,
@@ -22,8 +22,6 @@ root window, normalised over it).}
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
 \item{D}{Maximum delay.}
-
-\item{nerr}{Number of days an erroneous date can take.}
 
 \item{up}{Output of \code{\link[=.cd_upward]{.cd_upward()}}.}
 }

@@ -1,7 +1,6 @@
 test_that("the R likelihood matches brute-force enumeration", {
   toy <- toy_structure()
   D <- 5L
-  nerr <- 20L
   for (rt in c(TRUE, FALSE)) {
     for (growth in c(FALSE, TRUE)) {
       pars <- toy_pars(D, growth = growth)
@@ -13,12 +12,14 @@ test_that("the R likelihood matches brute-force enumeration", {
         ]
         # Without truncation the observation time is infinite.
         tobs <- if (rt) x$tobs else Inf
+        # The root window ends at the observation time.
+        tref <- x$tobs - win + 1L
         up <- .cd_upward(
-          dates, 1L, tobs, x$tobs, win, pars, toy$st, D, nerr
+          dates, 1L, tobs, tref, win, pars, toy$st, D
         )
         for (s in 1:2) {
           bf <- brute_loglik(
-            dates, 1L, tobs, x$tobs, win, pars, toy$st, D, nerr,
+            dates, 1L, tobs, tref, win, pars, toy$st, D,
             s = s
           )
           expect_equal(up$loglik[s], bf,
@@ -47,8 +48,8 @@ test_that("an implausible date is flagged as an error", {
   })
   x <- toy_cases()$implausible
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  up <- .cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L)
-  smp <- .cd_sample(dates, 1L, pars, toy$st, D, 20L, up)
+  up <- .cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+  smp <- .cd_sample(dates, 1L, pars, toy$st, D, 1L, up)
   p_err <- colMeans(smp$error)
   names(p_err) <- toy$st$events
   expect_gt(p_err[["report"]], 0.9)
@@ -61,7 +62,6 @@ test_that("an implausible date is flagged as an error", {
 test_that("per-event missingness matches brute-force enumeration", {
   toy <- toy_structure()
   D <- 5L
-  nerr <- 20L
   ev <- c("onset", "report", "hosp", "death")
   pars <- toy_pars(D)
   pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
@@ -69,11 +69,11 @@ test_that("per-event missingness matches brute-force enumeration", {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
     up <- .cd_upward(
-      dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr
+      dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
     )
     for (s in 1:2) {
       bf <- brute_loglik(
-        dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr,
+        dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D,
         s = s
       )
       expect_equal(up$loglik[s], bf,
@@ -92,11 +92,11 @@ test_that("shared missingness equals equal per-event missingness", {
   ev <- c("onset", "report", "hosp", "death")
   dates <- x$dates[match(toy$st$events, ev)]
   up <- .cd_upward(
-    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L
+    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
   )
   pars$pmiss <- matrix(pars$pmiss, 2, 4)
   up2 <- .cd_upward(
-    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, 20L
+    dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
   )
   expect_equal(up2$loglik, up$loglik, tolerance = 1e-12)
 })
@@ -135,8 +135,7 @@ test_that("the likelihood recovers per-event missingness", {
       dates <- unlist(d[i, cols], use.names = FALSE)
       dates[dates == .cd_missing_date] <- NA
       return(.cd_upward(
-        dates, d$cd_pathway[i], d$cd_tobs[i], 0L, d$cd_win[i], pars, st, D,
-        d$cd_win[i]
+        dates, d$cd_pathway[i], d$cd_tobs[i], 0L, d$cd_win[i], pars, st, D
       )$loglik)
     }, numeric(1))))
   }
@@ -148,7 +147,6 @@ test_that("the likelihood recovers per-event missingness", {
 test_that("entry normalisation matches brute-force enumeration", {
   toy <- toy_structure()
   D <- 4L
-  nerr <- 20L
   ev <- c("onset", "report", "hosp", "death")
   # hosp is an inner node, report a leaf
   for (entry in match(c("hosp", "report"), toy$st$events)) {
@@ -158,13 +156,14 @@ test_that("entry normalisation matches brute-force enumeration", {
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
+        tref <- x$tobs - win + 1L
         up <- .cd_upward(
-          dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
+          dates, 1L, x$tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
         for (s in 1:2) {
           bf <- brute_loglik(
-            dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
+            dates, 1L, x$tobs, tref, win, pars, toy$st, D,
             s = s,
             entry = entry
           )
@@ -186,10 +185,10 @@ test_that("an entry event at the root changes nothing", {
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
   root <- toy$st$order[1, 1]
   up <- .cd_upward(
-    dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L
+    dates, 1L, x$tobs, x$tobs - 8L, 9L, pars, toy$st, D
   )
   up_root <- .cd_upward(
-    dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D, 20L,
+    dates, 1L, x$tobs, x$tobs - 8L, 9L, pars, toy$st, D,
     entry = root
   )
   expect_equal(up_root$loglik, up$loglik, tolerance = 1e-12)
@@ -224,7 +223,7 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
     return(sum(vapply(seq_len(nrow(d)), function(i) {
       return(.cd_upward(
         c(d$cd_d1[i], d$cd_d2[i]), 1L, d$cd_tobs[i], d$cd_tref[i],
-        d$cd_win[i], pars, st, D, d$cd_win[i],
+        d$cd_win[i], pars, st, D,
         entry = entry
       )$loglik)
     }, numeric(1))))

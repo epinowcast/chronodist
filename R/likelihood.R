@@ -62,11 +62,10 @@
 #' @param dates Integer vector of recorded dates relative to the anchor,
 #'   `NA` where unrecorded.
 #' @param g Group index.
-#' @param tobs,tref,win Observation time, reference time of the root prior
-#'   and number of days in the root window, as in the prepared data. `tobs`
-#'   is `Inf`, or at least `.cd_inf_time`, for no truncation. `tref`
-#'   is the observation time under a growth prior and the first day of the
-#'   window otherwise (see [.cd_win_start()]).
+#' @param tobs,tref,win Observation time, first day of the root window and
+#'   number of days in it, as in the prepared data. `tobs` is `Inf`, or at
+#'   least `.cd_inf_time`, for no truncation. A wrong date is uniform over
+#'   the `win` days of the window.
 #' @param pars A list with `pmf` (a list of draw by day matrices, one per
 #'   delay), `perror`, `pmiss` (a vector of draws, or a draw by event matrix
 #'   for per-event missingness), `pgrowth`
@@ -75,7 +74,6 @@
 #'   root window, normalised over it).
 #' @param st The tree structure from [.cd_delay_structure()].
 #' @param D Maximum delay.
-#' @param nerr Number of days an erroneous date can take.
 #' @param entry Index of the event that puts an individual in the line list,
 #'   or `0` for the root. An unrecorded entry event must have happened by
 #'   `tobs`. The likelihood is divided by the probability that it has and
@@ -84,16 +82,14 @@
 #'   constant it was divided by (see [.cd_cond_lnorm()]), the grid and the
 #'   beliefs.
 #' @keywords internal
-.cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
-                       entry = 0L) {
+.cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L) {
   n_s <- length(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   depth <- st$depth[g]
   # The root can fall on any day of its window, up to the observation time.
   # A wrong date lets it fall far from every record.
-  first <- .cd_win_start(tref, win, pars)
-  tc <- min(first + win - 1L, tobs)
-  lo <- min(first, min(dates[obs]) - depth * D)
+  tc <- min(tref + win - 1L, tobs)
+  lo <- min(tref, min(dates[obs]) - depth * D)
   days <- lo:(max(tc, max(dates[obs])) + depth * D)
   n <- length(days)
   pe <- pars$perror
@@ -101,7 +97,7 @@
   evidence <- function(e) {
     kept <- 1 - pmiss[, e]
     if (obs[e]) {
-      ev <- outer(kept * pe / nerr, as.numeric(days <= tobs))
+      ev <- outer(kept * pe / win, as.numeric(days <= tobs))
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe)
     } else {
@@ -128,8 +124,8 @@
     incoming[[p]] <- incoming[[p]] * msg
   }
   r <- ord[1]
-  root_prior <- .cd_root_prior(days, tref, win, pars)
-  root_prior[, days > tc | days < first] <- 0
+  root_prior <- .cd_root_weight(days, tref, win, pars)
+  root_prior[, days > tc] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
   lnorm <- .cd_cond_lnorm(pars, g, entry, st, D, win, tobs)
   return(list(
@@ -139,71 +135,32 @@
   ))
 }
 
-#' Root event prior on a grid of days
+#' Weight of the root prior on given days
 #'
-#' Flat over the root window, exponential growth at rate `pgrowth`, or the
-#' root curve `lroot`, the log prior of each day of the root window. The
-#' root cannot fall before the window, which starts on `date_min` (see
-#' [.cd_win_start()]).
+#' The root prior is flat over the root window, grows at rate `pgrowth`
+#' towards its last day, or follows the root curve `lroot`, the log prior of
+#' each day of the window. It is zero outside the window.
 #'
 #' @inheritParams .cd_upward
-#' @param days Days relative to the anchor.
+#' @param t Days relative to the anchor.
 #' @return A draw by day matrix of prior probabilities.
 #' @keywords internal
-.cd_root_prior <- function(days, tref, win, pars) {
+.cd_root_weight <- function(t, tref, win, pars) {
   n_s <- length(pars$perror)
-  first <- .cd_win_start(tref, win, pars)
+  at <- t - tref + 1L
+  inside <- at >= 1L & at <= win
+  out <- matrix(0, n_s, length(t))
   if (!is.null(pars$lroot)) {
-    at <- days - first + 1L
-    inside <- at >= 1L & at <= ncol(pars$lroot)
-    out <- matrix(0, n_s, length(days))
     out[, inside] <- exp(pars$lroot[, at[inside], drop = FALSE])
-    return(out)
-  }
-  if (is.null(pars$pgrowth)) {
-    out <- matrix(1 / win, n_s, length(days))
+  } else if (is.null(pars$pgrowth)) {
+    out[, inside] <- 1 / win
   } else {
     rho <- pars$pgrowth
-    out <- exp(outer(rho, days - tref) - .cd_root_lnorm(rho, win))
+    out[, inside] <- exp(
+      outer(rho, at[inside] - win) - .cd_root_lnorm(rho, win)
+    )
   }
-  out[, days < first] <- 0
   return(out)
-}
-
-#' First day of the root window
-#'
-#' The window runs from `date_min` to the observation time. Under a growth
-#' prior `tref` is the observation time, so the window starts `win - 1`
-#' days before it. Otherwise `tref` is the first day of the window.
-#'
-#' @inheritParams .cd_upward
-#' @return The first day of the window, relative to the anchor.
-#' @keywords internal
-.cd_win_start <- function(tref, win, pars) {
-  if (is.null(pars$pgrowth)) {
-    return(tref)
-  }
-  return(tref - win + 1L)
-}
-
-#' Root prior weight on each day before the observation time
-#'
-#' @inheritParams .cd_upward
-#' @return A draw by day matrix of the prior weight of the root falling
-#'   `0` to `win - 1` days before the observation time. The weights sum to
-#'   one except under a root curve whose window ends after the observation
-#'   time.
-#' @keywords internal
-.cd_root_weights <- function(pars, win) {
-  n_s <- length(pars$perror)
-  u <- seq_len(win) - 1
-  if (!is.null(pars$lroot)) {
-    return(exp(pars$lroot[, win - u, drop = FALSE]))
-  }
-  if (is.null(pars$pgrowth)) {
-    return(matrix(1 / win, n_s, win))
-  }
-  return(exp(-outer(pars$pgrowth, u) - .cd_root_lnorm(pars$pgrowth, win)))
 }
 
 #' Log probability that an individual is in the line list
@@ -271,7 +228,8 @@
     h[[p]] <- h[[p]] * msg
     after[p] <- after[p] * after[e]
   }
-  w <- .cd_root_weights(pars, win)
+  # The root falls `0` to `win - 1` days before the end of its window.
+  w <- .cd_root_weight(win - seq_len(win), 0L, win, pars)
   hr <- h[[ord[1]]]
   # Beyond the last computed day the root's h is constant.
   w_late <- rowSums(w[, -seq_len(L), drop = FALSE])
@@ -295,7 +253,8 @@
 .cd_entry_lnorm <- function(pars, g, entry, st, D, win) {
   n_s <- length(pars$perror)
   ks <- .cd_entry_path(g, entry, st)
-  w_all <- .cd_root_weights(pars, win)
+  # The root falls `0` to `win - 1` days before the end of its window.
+  w_all <- .cd_root_weight(win - seq_len(win), 0L, win, pars)
   if (length(ks) == 0) {
     # Only a root curve can give the days up to the observation time less
     # than full mass.
@@ -356,7 +315,7 @@
 #'   `NA` for events outside the group) and `error` (logical, `NA` where no
 #'   date was recorded).
 #' @keywords internal
-.cd_sample <- function(dates, g, pars, st, D, nerr, up) {
+.cd_sample <- function(dates, g, pars, st, D, win, up) {
   n_s <- length(pars$perror)
   n_e <- length(dates)
   days <- up$grid
@@ -383,7 +342,7 @@
     }
   }
   pe <- pars$perror
-  p_err_at_obs <- (pe / nerr) / ((1 - pe) + pe / nerr)
+  p_err_at_obs <- (pe / win) / ((1 - pe) + pe / win)
   for (e in which(up$obs)) {
     error[, e] <- true[, e] != dates[e] |
       stats::runif(n_s) < p_err_at_obs

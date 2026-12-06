@@ -4,7 +4,7 @@
 \alias{.cd_model_columns}
 \title{Model columns of a line list}
 \usage{
-.cd_model_columns(data, date_mat, g, win, primary, smooth)
+.cd_model_columns(data, date_mat, g, win, smooth)
 }
 \arguments{
 \item{data}{The line list, rows with no recorded date dropped.}
@@ -14,8 +14,6 @@
 \item{g}{Pathway index of each row.}
 
 \item{win}{The root window from \code{\link[=.cd_root_window]{.cd_root_window()}}.}
-
-\item{primary}{The resolved \code{primary}.}
 
 \item{smooth}{Whether the root prior is a smooth curve.}
 }
