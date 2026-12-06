@@ -46,7 +46,8 @@ test_that("the default max_delay uses every delay of every pathway", {
     onset = onset,
     report = onset + 1,
     hosp = as.Date(ifelse(seq_len(20) %% 2 == 0, onset + 2, NA)),
-    death = as.Date(ifelse(seq_len(20) %% 2 == 0, onset + 12, NA))
+    death = as.Date(ifelse(seq_len(20) %% 2 == 0, onset + 12, NA)),
+    stringsAsFactors = FALSE
   )
   d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, pathway = "pathway")
@@ -55,12 +56,35 @@ test_that("the default max_delay uses every delay of every pathway", {
   expect_identical(attr(d, "max_delay"), 21L)
 })
 
+test_that("delays into the same event are kept apart", {
+  # Onset to death in two people and hosp to death in the rest. Pooled,
+  # the 95th percentile would miss the onset to death delay.
+  delays <- chronodist_delays(
+    c("onset", "onset", "hosp"), c("death", "hosp", "death"),
+    pathway = list("a", "b", "b")
+  )
+  onset <- as.Date("2025-01-01") + 0:39
+  b <- seq_len(40) > 2
+  ll <- data.frame(
+    pathway = ifelse(b, "b", "a"),
+    onset = onset,
+    hosp = as.Date(ifelse(b, onset + 1, NA)),
+    death = onset + ifelse(b, 2, 20),
+    stringsAsFactors = FALSE
+  )
+  d <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, pathway = "pathway")
+  )
+  expect_identical(attr(d, "max_delay"), 41L)
+})
+
 test_that("a given max_delay is used as it is", {
   delays <- chronodist_delays("onset", "report")
   ll <- max_delay_linelist()
   expect_no_message(
-    d <- as_epidist_chronodist_model(ll, delays, max_delay = 30)
+    as_epidist_chronodist_model(ll, delays, max_delay = 30)
   )
+  d <- as_epidist_chronodist_model(ll, delays, max_delay = 30)
   expect_identical(attr(d, "max_delay"), 30L)
 })
 
