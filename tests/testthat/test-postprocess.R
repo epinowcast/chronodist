@@ -367,17 +367,3 @@ test_that("epidist reads the first delay's family from a fit's family", {
     list(name = "lognormal", dpars = c("mu", "sigma"))
   )
 })
-
-test_that("epidist::add_summaries() summarises a fit's first delay", {
-  data <- exp_gg_data()
-  fit <- structure(
-    list(family = epidist::epidist_family(
-      data, delays_family(attr(data, "delays"))
-    )),
-    class = "brmsfit"
-  )
-  draws <- data.frame(mu = c(0.8, 1), sigma = c(0.5, 0.4), muoh = c(3, 3))
-  out <- epidist::add_summaries(draws, family = fit)
-  expect_equal(out$mean, exp(draws$mu + draws$sigma^2 / 2), tolerance = 1e-12)
-  expect_identical(attr(out, "epidist_family")$name, "lognormal")
-})

@@ -2,27 +2,22 @@
 % Please edit documentation in R/postprocess.R
 \name{epidist_delay_family.chronodist_family}
 \alias{epidist_delay_family.chronodist_family}
-\title{The delay family of a \code{chronodist} fit, for \code{epidist}}
+\title{The delay family of the first delay of a \code{chronodist} fit}
 \usage{
 \method{epidist_delay_family}{chronodist_family}(family, ...)
 }
 \arguments{
-\item{family}{The family of a fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
-\code{epidist_chronodist_model}.}
+\item{family}{The family of a \code{chronodist} fit.}
 
 \item{...}{Not used.}
 }
 \value{
-A list with the first delay's distribution \code{name} and its
-distributional parameters \code{dpars}, from
-\code{\link[epidist:epidist_delay_family]{epidist::epidist_delay_family()}}.
+The value of \code{\link[epidist:epidist_delay_family]{epidist::epidist_delay_family()}}.
 }
 \description{
-The post-processing of \code{epidist}, such as
-\code{\link[epidist:delay_summary_draws]{epidist::delay_summary_draws()}} and \code{\link[epidist:add_summaries]{epidist::add_summaries()}}, reads
-one delay family from a fit. For a \code{chronodist} fit this is the family of
-the first delay, whose parameters keep the plain names (\code{mu}, \code{sigma},
-...). \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}} summarises every delay.
+\code{epidist} uses it to summarise a \code{chronodist} fit, with
+\code{\link[epidist:delay_summary_draws]{epidist::delay_summary_draws()}} for example. \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}
+summarises every delay.
 }
 \seealso{
 Other postprocess:
