@@ -82,7 +82,7 @@ fit <- epidist::epidist(
 head(chronodist_dates(fit, data))
 #>   .row id pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1     all  onset 2025-01-03    0.01          1 2025-01-03 2025-01-03
-#> 2    1  1     all report 2025-01-06    0.01          1 2025-01-06 2025-01-06
+#> 2    1  1     all report 2025-01-06    0.00          1 2025-01-06 2025-01-06
 #> 3    1  1     all   hosp 2025-01-08    0.00          1 2025-01-08 2025-01-08
 #> 4    2  2     all  onset 2025-01-28    0.00          1 2025-01-28 2025-01-28
 #> 5    2  2     all report 2025-01-30    0.00          1 2025-01-30 2025-01-30
