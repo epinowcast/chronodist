@@ -191,6 +191,7 @@ test_that("a piecewise constant root curve has no linear term", {
   expect_no_match(code, "Xs_lroot", fixed = TRUE)
   skip_on_cran()
   skip_if_not_installed("cmdstanr")
+  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
   path <- withr::local_tempfile(fileext = ".stan")
   writeLines(code, path)
   model <- cmdstanr::cmdstan_model(path, compile = FALSE)
