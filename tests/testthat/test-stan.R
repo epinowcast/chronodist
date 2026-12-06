@@ -187,7 +187,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
     tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   # two rows with weights 1 and 2 give three times one individual
@@ -213,7 +213,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
     tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
@@ -264,7 +264,7 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
     .cd_pairs(st)$closed,
     tab_arg(st, 1L, "lags"), tab_arg(st, 1L, "tails"),
     tab_arg(st, 1L, "lagid"), tab_arg(st, 1L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   expect_equal(lp, up$loglik, tolerance = 1e-6)
@@ -305,7 +305,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       .cd_pairs(toy$st)$closed,
       tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
       tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
-      ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+      ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
       1L, numeric(0)
     )
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(entry))
@@ -353,7 +353,7 @@ test_that("strata keep per-row observation times apart", {
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
     tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   expect_equal(lp, sum(ll_r), tolerance = 1e-6)
@@ -687,7 +687,7 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
     .cd_pairs(st)$closed,
     tab_arg(st, 4L, "lags"), tab_arg(st, 4L, "tails"),
     tab_arg(st, 4L, "lagid"), tab_arg(st, 4L, "tailid"),
-    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]],
+    ix[[1]], ix[[2]], ix[[3]], ix[[4]], ix[[5]], ix[[6]], ix[[7]], ix[[8]],
     1L, numeric(0)
   )
   expect_true(is.finite(lp))

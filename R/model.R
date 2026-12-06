@@ -49,7 +49,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "cd_srange", "cd_spaths", "cd_spmf", "cd_D", "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
-      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_far", "cd_kids",
+      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_far", "cd_late",
+      "cd_kids",
       "cd_below", "start", "primary_params",
       if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
@@ -440,6 +441,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     .cd_int_array_stanvar(ix$basis, "cd_basis", "N, 2, 5") +
     .cd_int_array_stanvar(ix$offset, "cd_offset", "N, 2, 5") +
     .cd_int_array_stanvar(as.array(ix$far), "cd_far", "N") +
+    .cd_int_array_stanvar(as.array(ix$late), "cd_late", "N") +
     brms::stanvar(
       x = as.integer(nrow(st$active) * 2L^ncol(st$active)), name = "cd_NF",
       scode = "int cd_NF;"
@@ -708,6 +710,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    data array[,] int tailid, data array[,] int cfcol,",
       "    data array[,] int root, data array[,,] int basis,",
       "    data array[,,] int term_offset, data array[] int far,",
+      "    data array[] int late,",
       "    data array[,] int kids, data array[,] int below, int start,",
       sprintf(
         "    array[] real primary_params%s) {",
@@ -747,9 +750,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  real rho;",
       "  real lwin;",
       "  real tgt = 0;",
-      # The late-root likelihood of far rows, by pathway and recorded
-      # pattern, and the step it was built at.
-      "  array[NF] real ftail;",
+      # The likelihood of roots after every recorded date, by pathway and
+      # recorded pattern and by the number of days before the observation
+      # time, and the step it was built at.
+      "  array[NF] vector[max(depth) * (D - 1)] ftail;",
       "  array[NF] int fstep = rep_array(0, NF);",
       if (!root_curve) "  vector[1] lq = rep_vector(0, 1);",
       # The root curve's weights and their running sums, for the closed
@@ -851,26 +855,32 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "      real lp;",
         "      int ri = start + i - 1;",
         "      if (closed[g[i]]) {",
-        # A far row sums its early roots with no observation time, and adds
-        # the late roots, which make every record wrong.
+        # A far row sums its early roots with no observation time. A split
+        # near row sums its roots up to its latest record. Both look up the
+        # later roots, which make every record wrong.
         "        int fk = far[ri];",
+        "        int lk = late[ri];",
         "        int t_ev = fk > 0 ? 1000000000 : tobs[i];",
         "        int tcut = tobs[i];",
         "        if (fk > 0) {",
         "          tcut -= depth[g[i]] * (D - 1);",
+        "        } else if (lk > 0) {",
+        "          tcut = root[ri, 2];",
         "        }",
         "        real tail = 0;",
-        "        if (fk > 0 && tobs[i] < 1000000000) {",
-        "          if (fstep[fk] != step) {",
-        "            ftail[fk] = chronodist_far_tail(pmf, parent[g[i]],",
-        "              pdelay[g[i]], order[g[i]], active[g[i]], cfcol, ri, cf,",
+        "        if (lk > 0 && tobs[i] > tcut) {",
+        "          if (fstep[lk] != step) {",
+        "            int reach = depth[g[i]] * (D - 1);",
+        "            ftail[lk][1:reach] = chronodist_late_tail(pmf,",
+        "              parent[g[i]], pdelay[g[i]], order[g[i]], active[g[i]],",
+        "              cfcol, ri, cf,",
         sprintf(
           "              entry, depth[g[i]], win[i], %s, %d, lq, D);",
           gr, root_code
         ),
-        "            fstep[fk] = step;",
+        "            fstep[lk] = step;",
         "          }",
-        "          tail = ftail[fk];",
+        "          tail = ftail[lk][tobs[i] - tcut];",
         "        }",
         "        lp = chronodist_closed_ll(di, g[i], t_ev, tcut, tref[i],",
         "          win[i], cfcol, root, basis, term_offset, ri,",

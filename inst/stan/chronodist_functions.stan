@@ -464,14 +464,16 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
 }
 
 /**
-  * Likelihood of the late roots of a row far from its observation time
+  * Likelihood of the roots after a row's latest recorded date
   *
-  * A row is far when its latest recorded date is at least
-  * `depth * (D - 1)` days before its observation time `T`. A root on one of
-  * those last `depth * (D - 1)` days falls after every recorded date, so
-  * every recorded date is wrong. The likelihood of those roots depends only
-  * on which events are recorded, so it is the same for every row of a
-  * stratum with that pathway and pattern.
+  * A root after every recorded date makes every recorded date wrong, so the
+  * likelihood of such roots depends only on which events are recorded. It
+  * is the same for every row of a stratum with that pathway and pattern.
+  * A row far from its observation time `T`, with its latest recorded date
+  * at least `depth * (D - 1)` days before it, takes the roots on those
+  * last days from here. A row near `T` takes the roots after its latest
+  * recorded date. Entry `u` is the likelihood of the roots on the last `u`
+  * days before `T`, so a row reads the entry for its number of days.
   * The root window must end at `T`, as as_epidist_chronodist_model()
   * builds it.
   *
@@ -489,20 +491,21 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
   *   for flat, 1 for growth and 2 for the root curve `lq`.
   * @param lq Log root curve over the root window, used when growth is 2.
   * @param D Maximum delay.
-  * @return The prior-weighted likelihood of roots after
-  *   `T - depth * (D - 1)`.
+  * @return The prior-weighted likelihood of the roots on the last 1 to
+  *   `depth * (D - 1)` days before `T`.
   * @ingroup chronodist
   */
-real chronodist_far_tail(array[] vector pmf, array[] int parent,
-                         array[] int pdelay, array[] int order,
-                         array[] int active, array[,] int cfcol, int ri,
-                         matrix cf, int entry, int depth, int win,
-                         real pgrowth, int growth, vector lq, int D) {
+vector chronodist_late_tail(array[] vector pmf, array[] int parent,
+                            array[] int pdelay, array[] int order,
+                            array[] int active, array[,] int cfcol, int ri,
+                            matrix cf, int entry, int depth, int win,
+                            real pgrowth, int growth, vector lq, int D) {
   int E = size(parent);
-  int L = depth * (D - 1) + 1;
-  int n = min(L - 1, win);
+  int reach = depth * (D - 1);
+  int n = min(reach, win);
+  vector[reach] out = rep_vector(0, reach);
   if (n < 1) {
-    return 0;
+    return out;
   }
   vector[E] b = rep_vector(1, E);
   vector[E] late = rep_vector(0, E);
@@ -513,11 +516,16 @@ real chronodist_far_tail(array[] vector pmf, array[] int parent,
       late[e] = cfcol[ri, e] <= E && e != entry;
     }
   }
-  vector[L] hr = chronodist_far_root(
-    pmf, parent, pdelay, order, b, late, L, D
+  vector[n] hr = chronodist_far_root(
+    pmf, parent, pdelay, order, b, late, n, D
   );
   vector[win] lw = chronodist_root_lw(win, pgrowth, growth, lq);
-  return dot_product(exp(lw[1:n]), hr[1:n]);
+  out[1:n] = cumulative_sum(exp(lw[1:n]) .* hr);
+  // The root cannot fall before the window.
+  if (n < reach) {
+    out[(n + 1):reach] = rep_vector(out[n], reach - n);
+  }
+  return out;
 }
 
 /**
