@@ -14,9 +14,6 @@ article](https://samabbott.co.uk/chronodist/articles/ebola.md) at
 several dates. It fits each cut in real time and asks how well the
 estimates recover those from the final data.
 
-This article is precompiled. Its fits are run by a GitHub Actions
-workflow rather than when the website is built.
-
 ``` r
 
 library(chronodist)
@@ -109,9 +106,7 @@ delays <- chronodist_delays(
 ```
 
 We fit two models. In the first the delays are static. In the second the
-log mean of onset to hospitalisation has a smooth over month. A smooth
-over week fits too, but each week adds a stratum of delay distributions,
-so it is much slower.
+log mean of onset to hospitalisation has a smooth over month.
 
 ``` r
 

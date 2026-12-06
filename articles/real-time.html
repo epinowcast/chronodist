@@ -105,10 +105,6 @@ started vignette</a> explains right truncation for a single delay.</p>
 <p>This article cuts the West African Ebola line list of the <a href="ebola.html">Ebola article</a> at several dates. It fits each cut
 in real time and asks how well the estimates recover those from the
 final data.</p>
-<div class="alert alert-info">
-<p>This article is precompiled. Its fits are run by a GitHub Actions
-workflow rather than when the website is built.</p>
-</div>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://samabbott.co.uk/chronodist/">chronodist</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
@@ -184,9 +180,7 @@ article</a>.</p>
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"outcome"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>We fit two models. In the first the delays are static. In the second
-the log mean of onset to hospitalisation has a smooth over month. A
-smooth over week fits too, but each week adds a stratum of delay
-distributions, so it is much slower.</p>
+the log mean of onset to hospitalisation has a smooth over month.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">delay_formula</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">muhosp</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span></span>
