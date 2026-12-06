@@ -216,13 +216,13 @@ ggplot(subset(draws, fit == "real time"), aes(x = cut, y = mean)) +
     fill = "grey80", alpha = 0.5
   ) +
   geom_line(data = ref, linetype = "dashed") +
-  stat_pointinterval(colour = "#00BA38") +
+  stat_pointinterval(colour = epidist::epidist_palette()[2]) +
   facet_grid(
     delay ~ model,
     scales = "free_y", labeller = label_wrap_gen(20)
   ) +
   labs(x = "Cut date", y = "Mean delay (days)") +
-  theme_minimal()
+  epidist::theme_epidist()
 ```
 
 The points are the real-time estimates, with 66% and 95% intervals.
