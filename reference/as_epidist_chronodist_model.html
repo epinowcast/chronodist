@@ -33,6 +33,7 @@ event into an epidist_chronodist_model object for epidist::epidist()."><meta pro
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/model.html">The chronodist model</a></li>
     <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ecosystem.html">chronodist and the epinowcast ecosystem</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola line list compared with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola delays over time and by country</a></li>
@@ -128,8 +129,8 @@ from the recorded delays (see Details).</p></dd>
 <dt id="arg-obs-time-threshold">obs_time_threshold<a class="anchor" aria-label="anchor" href="#arg-obs-time-threshold"></a></dt>
 <dd><p>Ratio of the default <code>max_delay</code> to the
 longest recorded delay, as in
-<code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code>. Default is 2. Not used when
-<code>max_delay</code> is given.</p></dd>
+<code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code>. Must be finite and at least 1.
+Default is 2. Not used when <code>max_delay</code> is given.</p></dd>
 
 
 <dt id="arg-pmiss-by-event">pmiss_by_event<a class="anchor" aria-label="anchor" href="#arg-pmiss-by-event"></a></dt>
@@ -139,8 +140,11 @@ probability (the default) rather than one shared by every event.</p></dd>
 
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
 <dd><p>Optional name of the event that puts an individual in the line
-list. It must be in every pathway. <code>NULL</code> (the default) or the root
-event means the line list is defined by the root event.</p></dd>
+list. It must be in every pathway. <code>NULL</code> (the default) means an
+individual enters the line list at their first recorded date, which
+suits a line list that adds events as they are reported. The root event
+is the same, as any recorded date means the root has happened. Give a
+later event, such as <code>"hosp"</code>, for a line list defined by that event.</p></dd>
 
 
 <dt id="arg-primary">primary<a class="anchor" aria-label="anchor" href="#arg-primary"></a></dt>
@@ -244,9 +248,8 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># Observed up to the latest recorded date</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Using a `max_delay` of 7 days, 2 times the longest recorded delay (the</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   largest 95th percentile of each delay).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> `max_delay` to change it, and lower it to fit faster.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-06          1       5      -7     13        0       0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-06          1       1     -11     13        0 -100000</span>
@@ -255,9 +258,8 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2     1       0          1 2 1</span>
 <span class="r-in"><span><span class="co"># Observed up to a later date</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-10"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Using a `max_delay` of 7 days, 2 times the longest recorded delay (the</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   largest 95th percentile of each delay).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> `max_delay` to change it, and lower it to fit faster.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-10          1       9      -7     17        0       0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-10          1       5     -11     17        0 -100000</span>
@@ -266,9 +268,8 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2     1       0          1 2 1</span>
 <span class="r-in"><span><span class="co"># No right truncation</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_time <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Using a `max_delay` of 7 days, 2 times the longest recorded delay (the</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   largest 95th percentile of each delay).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> `max_delay` to change it, and lower it to fit faster.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win root_day   cd_d1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01       Inf          1 1000000000      -7     13        0       0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05       Inf          1 1000000000     -11     13        0 -100000</span>

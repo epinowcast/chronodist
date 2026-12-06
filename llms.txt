@@ -303,6 +303,12 @@ Plots of the delays, probabilities and corrected dates
   What chronodist keeps from chronofix, where it differs, and what each
   choice costs
 
+- [chronodist and the epinowcast
+  ecosystem](https://samabbott.co.uk/chronodist/articles/ecosystem.md):
+
+  How chronodist relates to the epidist models and what it uses from
+  primarycensored, epidist, brms, epinowcast and EpiNow2
+
 - [Epidemic phase and the root-date
   prior](https://samabbott.co.uk/chronodist/articles/growth-rates.md):
 

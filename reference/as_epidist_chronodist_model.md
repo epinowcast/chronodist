@@ -69,7 +69,8 @@ as_epidist_chronodist_model(
 
   Ratio of the default `max_delay` to the longest recorded delay, as in
   [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
-  Default is 2. Not used when `max_delay` is given.
+  Must be finite and at least 1. Default is 2. Not used when `max_delay`
+  is given.
 
 - pmiss_by_event:
 
@@ -79,8 +80,11 @@ as_epidist_chronodist_model(
 - entry:
 
   Optional name of the event that puts an individual in the line list.
-  It must be in every pathway. `NULL` (the default) or the root event
-  means the line list is defined by the root event.
+  It must be in every pathway. `NULL` (the default) means an individual
+  enters the line list at their first recorded date, which suits a line
+  list that adds events as they are reported. The root event is the
+  same, as any recorded date means the root has happened. Give a later
+  event, such as `"hosp"`, for a line list defined by that event.
 
 - primary:
 
@@ -210,9 +214,8 @@ ll <- data.frame(
 )
 # Observed up to the latest recorded date
 as_epidist_chronodist_model(ll, delays)
-#> ℹ Using a `max_delay` of 7 days, 2 times the longest recorded delay (the
-#>   largest 95th percentile of each delay).
-#>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.
+#> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give
+#> `max_delay` to change it, and lower it to fit faster.
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
 #> 1 2025-01-01 2025-01-06          1       5      -7     13        0       0
 #> 2 2025-01-05 2025-01-06          1       1     -11     13        0 -100000
@@ -221,9 +224,8 @@ as_epidist_chronodist_model(ll, delays)
 #> 2     1       0          1 2 1
 # Observed up to a later date
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
-#> ℹ Using a `max_delay` of 7 days, 2 times the longest recorded delay (the
-#>   largest 95th percentile of each delay).
-#>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.
+#> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give
+#> `max_delay` to change it, and lower it to fit faster.
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
 #> 1 2025-01-01 2025-01-10          1       9      -7     17        0       0
 #> 2 2025-01-05 2025-01-10          1       5     -11     17        0 -100000
@@ -232,9 +234,8 @@ as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 #> 2     1       0          1 2 1
 # No right truncation
 as_epidist_chronodist_model(ll, delays, obs_time = Inf)
-#> ℹ Using a `max_delay` of 7 days, 2 times the longest recorded delay (the
-#>   largest 95th percentile of each delay).
-#>   Raise `max_delay` if a delay may be longer, or lower it to fit faster.
+#> Using a `max_delay` of 7 days, 2 times the longest recorded delay. Give
+#> `max_delay` to change it, and lower it to fit faster.
 #>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win root_day   cd_d1
 #> 1 2025-01-01       Inf          1 1000000000      -7     13        0       0
 #> 2 2025-01-05       Inf          1 1000000000     -11     13        0 -100000

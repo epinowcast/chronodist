@@ -6,10 +6,11 @@ articles:
   chronofix: chronofix.html
   articles/ebola-covariates: ebola-covariates.html
   articles/ebola: ebola.html
+  ecosystem: ecosystem.html
   articles/growth-rates: growth-rates.html
   model: model.html
   articles/real-time: real-time.html
-last_built: 2026-12-06T20:44Z
+last_built: 2026-12-06T20:56Z
 urls:
   reference: https://samabbott.co.uk/chronodist/reference
   article: https://samabbott.co.uk/chronodist/articles

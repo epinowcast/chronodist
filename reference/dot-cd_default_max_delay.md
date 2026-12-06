@@ -1,11 +1,7 @@
-# Default maximum delay from the recorded delays
+# Default maximum delay from the recorded delays, as described in [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
 
-Follows
-[`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html),
-which treats observation times more than `obs_time_threshold` times the
-longest delay as having no truncation. Wrong dates make the longest
-recorded delay too long, so the 95th percentile of each delay stands in
-for it.
+Default maximum delay from the recorded delays, as described in
+[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
 
 ## Usage
 

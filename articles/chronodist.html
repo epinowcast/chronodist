@@ -55,6 +55,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/model.html">The chronodist model</a></li>
     <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ecosystem.html">chronodist and the epinowcast ecosystem</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola line list compared with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola delays over time and by country</a></li>
@@ -191,6 +192,10 @@ We give the pathway column, the date the line list was extracted and the maximum
 Give <code>obs_time</code> if you know when the line list was extracted, otherwise it is the latest recorded date.
 It can also name a column of per-row extraction dates.
 Use <code>obs_time = Inf</code> to fit without truncation, so that unrecorded dates are missing only.</p>
+</div>
+<div class="alert alert-primary">
+<p>By default <code>max_delay</code> is set from the recorded delays, as <code><a href="../reference/as_epidist_chronodist_model.html">?as_epidist_chronodist_model</a></code> describes, and a message reports it.
+Setting it lower makes the fit faster, but delays longer than <code>max_delay - 1</code> days are then read as wrong dates.</p>
 </div>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>

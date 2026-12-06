@@ -18,7 +18,6 @@ We set out the model `chronodist` fits, one piece at a time.
 - What the likelihood assumes about each recorded date.
 - How one observation time handles right truncation, and how
   `obs_time = Inf` switches it off.
-- How the model relates to the `epidist` and `primarycensored` models.
 - What the model cannot do.
 
 ### 1.3 What might I need to know
@@ -317,10 +316,11 @@ curve can and cannot do.
 
 ### 5.4 Entry to the line list
 
-By default an individual is in the line list once their root event has
-happened. Many line lists are defined by a later event instead. For
-example, a hospital line list holds people once they have been admitted.
-Such a line list is truncated on its entry event as well.
+By default an individual enters the line list at their first recorded
+date. This suits a line list that adds events as they are reported. Many
+line lists are defined by one event instead. For example, a hospital
+line list holds people once they have been admitted. Such a line list is
+truncated on its entry event as well.
 
 The `entry` argument of
 [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
@@ -353,52 +353,11 @@ same for every individual in a pathway with the same parameters and root
 window. With `obs_time = Inf` it is one less the probability that every
 event is missing.
 
-### 6.1 How this relates to epidist and primarycensored
-
-`epidist` fits one delay at a time with two models that correct for
-censoring and truncation.
-
-- The [latent
-  model](https://epidist.epinowcast.org/articles/model.html#the-latent-model)
-  samples the exact primary and secondary event times as continuous
-  parameters ([Ward et al. 2022](#ref-ward2022transmission); [Park et
-  al. 2024](#ref-park2024estimating)).
-- The [marginal
-  model](https://epidist.epinowcast.org/articles/model.html#the-marginal-model)
-  integrates the exact times out using the censored delay distributions
-  of `primarycensored`, and aggregates identical observations.
-
-`chronodist` takes the marginal route. This is a modelling choice,
-separate from using Stan or building on `epidist`. Stan could fit a
-latent version of this model, and `epidist` has both. For a single delay
-the latent model does better than the marginal model in very few
-settings, and the marginal model is faster in most. Within each day it
-uses the `primarycensored` pmf in Equation [(4.1)](#eq:pmf), as the
-marginal model does. It also sums over which day each event fell on,
-because a recorded date may be wrong or missing. For one delay with both
-dates recorded and no errors, each person’s term is the
-`primarycensored` pmf of their delay, as in the marginal model.
-
-Right truncation is handled differently, because a row means something
-different. An `epidist` row is a delay that has ended, so it is only in
-the data if its secondary event happened by \\T\\. The `epidist` models
-therefore divide each delay by the probability that it ended by \\T\\,
-given its primary event. A `chronodist` row is a person, who is in the
-line list whether or not their later events have happened. Those events
-are kept as unrecorded events (Equation [(5.3)](#eq:ev-miss)), and the
-term \\\mathbb{1}(t \> T)\\ in that equation lets them fall after \\T\\,
-which corrects the delays leading to them. This is right censoring, and
-it uses the information that an event had not happened by \\T\\.
-Division by a probability, as in `epidist`, enters only through `entry`.
-When the line list is defined by a later event, each row is divided by
-the probability that its entry event happened by \\T\\. With one delay
-and its secondary event as `entry`, this gives the `epidist` correction.
-
-`chronofix` is the latent model’s counterpart. It samples the true
-times, and it also samples the error indicators.
-
-If you use `chronodist`, please also cite `primarycensored` and
-`epidist`, as `epidist` asks for its marginal model.
+`chronodist` follows the marginal model of `epidist` and uses the daily
+pmfs of `primarycensored`. It handles right truncation differently.
+[chronodist and the epinowcast
+ecosystem](https://samabbott.co.uk/chronodist/articles/ecosystem.html)
+sets out how, and what `chronodist` uses from each package.
 
 ## 7 Computation
 
@@ -662,8 +621,3 @@ National Academy of Sciences* 118 (2): e2011548118.
 Park, Sang Woo et al. 2024. “Estimating Epidemiological Delay
 Distributions for Infectious Diseases.” *medRxiv*, ahead of print.
 <https://doi.org/10.1101/2024.01.12.24301247>.
-
-Ward, Thomas, Rachel Christie, Robert S Paton, Fergus Cumming, and
-Christopher E Overton. 2022. “Transmission Dynamics of Monkeypox in the
-United Kingdom: Contact Tracing Study.” *BMJ* 379.
-<https://doi.org/10.1136/bmj-2022-073153>.
