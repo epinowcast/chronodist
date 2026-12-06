@@ -31,13 +31,13 @@ toy_linelist <- function() {
   ))
 }
 
-toy_dpars <- function(n = 2, real_time = TRUE) {
+toy_dpars <- function(n = 2) {
   out <- list(
     mu = rep(0.8, n), sigma = rep(0.5, n),
     muoh = rep(2, n), shapeoh = rep(2, n),
     muhd = rep(2.5, n), shapehd = rep(1.5, n),
     perror = seq(0.05, 0.2, length.out = n)
   )
-  if (real_time) out$pmiss <- seq(0.1, 0.3, length.out = n)
+  out$pmiss <- seq(0.1, 0.3, length.out = n)
   return(out)
 }
