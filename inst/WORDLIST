@@ -28,6 +28,7 @@ eq
 ev
 frac
 hD
+knitr
 lfloor
 lik
 lpmf
@@ -52,5 +53,6 @@ sd
 seabbs
 smooth's
 stanvar
+svg
 u
 untruncated
