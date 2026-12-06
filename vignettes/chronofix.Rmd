@@ -58,7 +58,7 @@ knitr::include_graphics(file.path("figures", "chronofix-chronodist.svg"))
 
 # How chronofix works {#chronofix}
 
-`chronofix` fits the model by data augmentation.
+`chronofix` fits the model by data augmentation (Figure \@ref(fig:side-by-side)A).
 Each recorded date gets a latent true time and a latent indicator of whether it is wrong.
 Each missing date gets a latent true time.
 A Metropolis-Hastings sampler updates these latent values and the delay parameters in turn.
@@ -85,7 +85,7 @@ Its distributions are passed to `epidist()` with `chronodist_family()`.
 ## Summing out the latent dates {#inference}
 
 `chronofix` samples every latent date and indicator.
-`chronodist` sums them out of the likelihood and samples only the parameters, with Hamiltonian Monte Carlo in Stan through `brms`.
+`chronodist` sums them out of the likelihood (Figure \@ref(fig:side-by-side)B) and samples only the parameters, with Hamiltonian Monte Carlo in Stan through `brms`.
 The error indicators are discrete, so a model fitted with Hamiltonian Monte Carlo has to sum them out in any case.
 The true dates could be sampled as continuous latent times, as the `epidist` [latent model](https://epidist.epinowcast.org/articles/model.html#the-latent-model) does.
 Summing them out as well is a choice made for speed, as it is faster in most settings.

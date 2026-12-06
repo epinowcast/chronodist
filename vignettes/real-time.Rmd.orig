@@ -233,7 +233,7 @@ The reference keeps every case whose first recorded date is on or before the cut
 # Estimates at each date against the final data
 
 For each fit we take the mean of each delay for a case with a first date in the week before the cut.
-We show hospitalised survivors for the first three delays and community deaths for onset to outcome report.
+We show hospitalised survivors for the first three delays and community deaths for onset to outcome report (Figure \@ref(fig:recovery)).
 
 <details><summary>Click to expand for code to extract the mean delays</summary>
 
@@ -293,7 +293,7 @@ p_recovery <- ggplot(draws, aes(x = cut, y = mean, colour = fit)) +
 p_recovery
 ```
 
-The bias of a fit at a date is its estimate less the reference.
+The bias of a fit at a date is its estimate less the reference (Figure \@ref(fig:bias)).
 
 <details><summary>Click to expand for code to plot the bias</summary>
 

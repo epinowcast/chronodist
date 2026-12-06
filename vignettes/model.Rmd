@@ -153,7 +153,7 @@ knitr::include_graphics(file.path("figures", "model-errors.svg"))
 ```
 
 A recorded date is correct with probability $1 - \epsilon$ (`perror`).
-Otherwise it is uniform over the $N$ days from `date_min` to the observation time $T$, so $N$ is set row by row.
+Otherwise it is uniform over the $N$ days from `date_min` to the observation time $T$, so $N$ is set row by row (Figure \@ref(fig:errors)).
 By default `date_min` is the earliest recorded date less the tree's depth times `max_delay`, the furthest a root can fall before a recorded date.
 Given a true date $t$ and that the event is recorded, the probability of the recorded date $y$ is
 $$
@@ -207,7 +207,7 @@ The root window and $N$ then end at the latest recorded date, or at the latest f
 knitr::include_graphics(file.path("figures", "model-root-curve.svg"))
 ```
 
-The root event's date has a prior $q(t_r)$.
+The root event's date has a prior $q(t_r)$ (Figure \@ref(fig:root-curve)).
 The `primary` argument of `as_epidist_chronodist_model()` sets it.
 
 - `"curve"`, the default, is a smooth curve over calendar time, estimated with the delays.
@@ -326,7 +326,7 @@ knitr::include_graphics(file.path("figures", "model-messages.svg"))
 
 The sum over true dates factorises along the tree.
 A *message* $m_e(s)$ is the probability of everything recorded at or below event $e$, given that its parent falls on day $s$.
-Messages are passed from each event to its parent, starting at the leaves:
+Messages are passed from each event to its parent, starting at the leaves (Figure \@ref(fig:messages)):
 $$
 m_{e}(s) = \sum_{d = 0}^{D - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). (\#eq:msg)
 $$

@@ -369,13 +369,13 @@ p_missing_check <- ggplot(check_missing, aes(x = share, y = event)) +
 p_delays_check
 ```
 
-The recorded delays lie among the replicates, so the model reproduces them.
+The recorded delays lie among the replicates, so the model reproduces them (Figure \@ref(fig:delays-check)).
 
 ```{r missing-check, fig.cap = "Share of each event's dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates.", fig.width = 6, fig.height = 3}
 p_missing_check
 ```
 
-Later events are recorded less often because some have not happened by 1 March, and the replicates show the same pattern.
+Later events are recorded less often because some have not happened by 1 March, and the replicates show the same pattern (Figure \@ref(fig:missing-check)).
 
 # Next steps {#next}
 

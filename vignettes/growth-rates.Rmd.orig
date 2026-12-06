@@ -374,7 +374,7 @@ p_estimates <- ggplot(est, aes(x = value, y = phase, colour = model)) +
 
 </details>
 
-```{r estimates-plot, fig.height = 5}
+```{r estimates-plot, fig.height = 5, fig.cap = "Posterior median and 66% and 95% credible intervals of each mean delay, the probability that an onset is missing and the error probability, by line list and fit. The dashed lines are the true values."}
 p_estimates
 ```
 
@@ -389,17 +389,14 @@ pick <- function(q, p, m) {
 }
 ```
 
-The dashed lines are the true values.
 `chronofix` does not estimate the missingness probability.
-All the models give similar delays, missingness and error probabilities.
+All the models give similar delays, missingness and error probabilities (Figure \@ref(fig:estimates-plot)).
 The mean onset to report delay is short in growth and long in decline for all of them, for example `r pick("onset to report", "growing", "curve")` and `r pick("onset to report", "declining", "curve")` days with the default curve, against a truth of 5.
 This comes from selecting people by report date, not from the root prior.
 
 # Imputed onsets
 
-The figure shows the average error of the imputed onsets in each posterior draw, in days.
-A negative error means the imputed onset is too early.
-The panels split people by when their first date was recorded.
+Figure \@ref(fig:onset-plot) compares the imputed onsets with the truth.
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
 
@@ -418,7 +415,7 @@ p_onset <- ggplot(onset, aes(x = error, y = phase, colour = model)) +
 
 </details>
 
-```{r onset-plot, fig.height = 5}
+```{r onset-plot, fig.height = 5, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by line list and fit. A negative error means the imputed onset is too early. Panels split people by when their first date was recorded."}
 p_onset
 ```
 
@@ -457,8 +454,7 @@ With the peak, the default curve is `r b("peaked", "curve")` days out over every
 
 # The fitted root curve
 
-The bars show the share of true onsets on each day.
-The lines show the fitted root curves, with 90% intervals.
+Figure \@ref(fig:curve-plot) compares the fitted root curves with the true onsets.
 
 <details><summary>Click to expand for code to plot the root curves</summary>
 
@@ -486,7 +482,7 @@ p_curve <- ggplot(onsets, aes(x = date)) +
 
 </details>
 
-```{r curve-plot, fig.height = 3.5}
+```{r curve-plot, fig.height = 3.5, fig.cap = "Share of true onsets on each day (bars) and the fitted root curves with 90% credible intervals (lines), by line list."}
 p_curve
 ```
 
