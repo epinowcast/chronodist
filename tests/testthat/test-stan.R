@@ -1256,6 +1256,18 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
       if (on_curve) as.array(pars$lroot[s, ]) else numeric(1), D
     )[tobs - tcut]
   }
+  # A split near row looks up the terms of each child's message that pin no
+  # recorded date.
+  kfree <- list()
+  if (far == 0L && rix$late > 0L) {
+    ks <- kids$kids[g, kids$kids[g, ] > 0L]
+    kfree <- lapply(ks, function(e) {
+      return(fns$chronodist_kid_free(
+        e, kids$below[g, e], g, rows(pp$index), rows(st$pdelay), ix[[1]], 1L,
+        cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
+      ))
+    })
+  }
   return(fns$chronodist_closed_ll(
     stan_dates, g, t_ev, tcut, tref, win, ix[[1]], ix[[2]], ix[[3]],
     ix[[4]], 1L, cf, pmf,
@@ -1263,7 +1275,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
     prior, lnorm, as.array(wq),
     c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
     rows(kids$kids), rows(kids$below), rows(pp$index), rows(st$pdelay),
-    rows(tb$lagid), rows(tb$tailid), late_tail, D
+    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, D
   ))
 }
 
@@ -1391,6 +1403,18 @@ test_that("root messages on a run of days match those day by day", {
       return(do.call(fns$chronodist_root_msg, c(list(s), args)))
     }, numeric(1))
     expect_equal(pmax(vec, 0), by_day, tolerance = 1e-12, label = i)
+    # The terms that pin no recorded date, looked up by days before the
+    # observation time, give the same product.
+    kfree <- lapply(kids$kids[1, kids$kids[1, ] > 0L], function(e) {
+      return(fns$chronodist_kid_free(
+        e, kids$below[1, e], 1L, rows(pp$index), rows(st$pdelay), ix[[1]],
+        1L, cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
+      ))
+    })
+    cached <- do.call(
+      fns$chronodist_root_msg_cached, c(list(a, n), args, list(kfree))
+    )
+    expect_equal(cached, vec, tolerance = 1e-12, label = i)
   }
 })
 
