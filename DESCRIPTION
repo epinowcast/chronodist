@@ -62,7 +62,7 @@ Suggests:
     tidybayes,
     withr
 Remotes:
-    epinowcast/epidist#838,
+    epinowcast/epidist,
     epinowcast/primarycensored
 VignetteBuilder:
     knitr
