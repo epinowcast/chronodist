@@ -470,16 +470,18 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
 
-## The root curve {#root-limitations}
+## The root prior {#root-limitations}
 
-A flat or exponential growth prior on the root date cannot follow an outbreak that rises and then falls.
-Missing root dates are then imputed with bias.
-The default curve follows a rise and fall, but it has limits of its own.
+A root prior that does not match the incidence of root events biases the imputed root dates and the delays (Section \@ref(root)).
+Each choice of prior has its own limits.
 
-- It is a smooth of the log daily number of line-listed root events.
+- A flat prior assumes constant incidence, and an exponential growth prior a constant growth rate.
+  Neither can follow an outbreak that rises and then falls.
+- A fixed curve is treated as known, with no uncertainty.
+- The estimated curve is a smooth of the log daily number of line-listed root events.
   It has no renewal process, no reproduction number and no link to infections.
-- The default, `k = 3` with a $\text{Normal}(0, 1)$ prior on the standard deviation, lets the growth rate change, but slowly.
-  It smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.
+- How fast its growth rate can change is set by `k` and the prior on the standard deviation of the smooth.
+  With few basis functions it smooths sharp peaks and fast changes in growth, so imputed root dates near a sharp peak are pulled towards its flanks.
   Raise `k` or loosen the prior when the outbreak changes faster (Section \@ref(root)).
 - The basis functions spread over the whole root window.
   The same `k` therefore gives a smoother curve over a longer window.
@@ -490,8 +492,7 @@ The default curve follows a rise and fall, but it has limits of its own.
   The curve then rests on the later recorded dates and the delays, so the two can trade off.
   For example, a curve that peaks later with shorter delays can fit the later dates almost as well.
   Rows with both a root date and later dates limit this.
-- A fixed curve is treated as known, with no uncertainty.
-- Fits are slower than with a flat prior.
+- Fits with the estimated curve are slower than with a flat prior.
 
 The curve's job is to impute root dates and correct the delays.
 For incidence itself, renewal models such as [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and nowcasting models such as [`epinowcast`](https://package.epinowcast.org) use case counts and a model of transmission, and are the better tool.
