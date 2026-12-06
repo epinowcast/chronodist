@@ -203,7 +203,7 @@ The root window and $N$ then end at the latest recorded date, or at the latest f
 
 ## The root event {#root}
 
-```{r root-curve, echo = FALSE, fig.cap = "The root curve. A: the default curve over the root window, from `date_min` to $T$, against the flat prior, which puts $1/W$ on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by $q(s)$, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and adds only a spread of weight back.", out.width = "90%"}
+```{r root-curve, echo = FALSE, fig.cap = "The root curve. A: the default curve over the root window, from `date_min` to $T$, against the flat prior, which puts $1/W$ on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by $q(s)$, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-root-curve.svg"))
 ```
 
@@ -471,7 +471,7 @@ The curve's job is to impute root dates and correct the delays.
 For incidence itself, renewal models such as [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and nowcasting models such as [`epinowcast`](https://package.epinowcast.org) use case counts and a model of transmission, and are the better tool.
 `EpiNow2` fits a time series of case counts, often by report date, and takes the delays as fixed or as priors.
 Missing onset dates then do not enter it.
-chronodist estimates the curve and the delays together from the line list, so missing root dates weaken both.
+`chronodist` estimates the curve and the delays together from the line list, so missing root dates weaken both.
 
 The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rates.html) shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.
 
