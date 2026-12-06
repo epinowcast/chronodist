@@ -49,7 +49,12 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::knitr, github::epic-ic/chronofix, local::.
+          # RcppEigen 0.5 breaks rstan compiles with AVX (stan-dev/rstan#1204).
+          extra-packages: |
+            any::knitr
+            github::epic-ic/chronofix
+            local::.
+            RcppEigen@0.3.4.0.2
 
       - name: Install cmdstan
         uses: epinowcast/actions/install-cmdstan@v1
