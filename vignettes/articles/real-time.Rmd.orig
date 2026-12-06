@@ -348,8 +348,15 @@ findings <- paste0(
 # Findings
 
 - `r findings`
-- The adjustment matters most at the earliest cut, where many outcomes have not happened yet.
-- Without it the delays into later events are too short.
-- With it the estimates are close to the reference once each event, and outcome reports by pathway, has its own probability of being missing.
-- With one missingness probability for every event the adjusted fit read the extra missing outcome reports of community deaths as outcomes still to come, and overestimated that delay about threefold.
+- By November most outcomes of the cases seen so far had been recorded, so the unadjusted fit is close to the reference.
+- The adjusted fit depends on the missingness model, because it splits each unrecorded date into missing and not yet happened.
+- With one probability of being missing for every event, the adjusted fit read the extra missing outcome reports of community deaths as outcomes still to come.
+  Its mean onset to outcome report delay at the November cut was two to three times the reference.
+- With a probability per event, and per pathway for outcome reports, it was close to the reference.
 - The estimates for the latest month lean on the smooth over month, which has little data there.
+
+# Limits
+
+- We use one sample of 500 cases and three cuts.
+- The reference is itself a model fit, so it shares the model's assumptions about delays and errors.
+- The means are of the full gamma distributions, so they depend on the tail beyond `max_delay`, which the data do not inform.
