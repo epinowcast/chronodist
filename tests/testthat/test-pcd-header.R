@@ -15,11 +15,12 @@ header_data <- function() {
   )))
 }
 
-# The arguments `epidist()` passes to `brms::brm()`, with the compiler flags
-# set while it runs, for a `backend`. Nothing is compiled.
-fit_args <- function(data, backend) {
+# What `epidist()` passes to `brms::brm()` for a `backend`, with the
+# environment variables set while it runs. Nothing is compiled.
+fit_args <- function(data, backend, vars) {
   capture <- function(...) {
-    return(list(args = list(...), cxxflags = Sys.getenv("PKG_CXXFLAGS")))
+    env <- Sys.getenv(vars, unset = NA, names = TRUE)
+    return(list(args = list(...), env = env))
   }
   return(suppressMessages(epidist::epidist(
     data,
@@ -29,13 +30,27 @@ fit_args <- function(data, backend) {
 
 test_that("epidist() compiles chronodist with the primarycensored header", {
   data <- header_data()
-  header <- primarycensored::pcd_stan_header()
+  code <- suppressMessages(epidist::epidist(
+    data,
+    family = brms::lognormal(), fn = brms::make_stancode
+  ))
   for (backend in c("cmdstanr", "rstan")) {
-    out <- fit_args(data, backend)
-    passed <- c(
-      unlist(out$args$stan_model_args, use.names = FALSE), out$cxxflags
-    )
-    expect_true(any(grepl(header, passed, fixed = TRUE)), label = backend)
+    want <- primarycensored::pcd_stan_compile_args(code, backend)
+    # chronodist's Stan code uses functions the header provides.
+    expect_gt(length(want$stan_model_args), 0)
+    out <- fit_args(data, backend, names(want$env))
+    for (arg in names(want$stan_model_args)) {
+      expect_identical(
+        out$args$stan_model_args[[arg]], want$stan_model_args[[arg]],
+        label = paste(backend, arg)
+      )
+    }
+    for (var in names(want$env)) {
+      expect_true(
+        grepl(want$env[[var]], out$env[[var]], fixed = TRUE),
+        label = paste(backend, var)
+      )
+    }
   }
 })
 
