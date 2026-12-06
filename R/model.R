@@ -909,7 +909,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       },
       "    }",
       # A wrong date is uniform over the row's root window.
-      "    cf = chronodist_cf_kinds(perror[r], pm, log(win[r]), entry);",
+      "    cf = chronodist_cf_kinds(perror[r], pm, win[r], entry);",
       stage("cd_pmf", c(
         "    {",
         "      int i = r;",
@@ -1013,7 +1013,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         "          win[i], cfcol, root, basis, term_offset, ri,",
         "          cf, pmf, cdf, conv, cconv, tab,",
         sprintf(
-          "          rho, %d, lwin, wq, cw, fk == 0, order, depth, kids,",
+          "          rho, %d, lwin, lq, wq, cw, fk == 0, order, depth, kids,",
           root_code
         ),
         "          below, pair, pdelay, lagid, tailid, tail,",
@@ -1024,7 +1024,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
           "          pmf, cdf, perror[i], pm, rho, %d, lq, active, parent,",
           root_code
         ),
-        "          pdelay, order, depth, D, log(win[i]), entry);",
+        "          pdelay, order, depth, D, entry);",
         "      }",
         "      tgt += w[i] * (lp - lnorm[g[i]]);",
         "    }"

@@ -354,14 +354,12 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
     pars <- .cd_row_pars(prep, i, cache)
     dates <- unname(date_mat[i, ])
     g <- data$cd_pathway[i]
-    # A wrong date is uniform over the row's root window.
-    nerr <- data$cd_win[i]
     up <- .cd_upward(
       dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
-      st, max_delay, nerr,
+      st, max_delay,
       entry = entry
     )
-    smp <- .cd_sample(dates, g, pars, st, max_delay, nerr, up)
+    smp <- .cd_sample(dates, g, pars, st, max_delay, data$cd_win[i], up)
     anchor <- as.integer(data$.anchor[i])
     ev <- which(st$active[g, ] == 1L)
     out[[i]] <- fun(list(

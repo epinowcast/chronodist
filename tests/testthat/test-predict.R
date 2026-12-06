@@ -32,7 +32,7 @@ test_that("log_lik is the R likelihood of each row times its count", {
       dates[dates == .cd_missing_date] <- NA
       up <- .cd_upward(
         dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
-        data$cd_win[i], pars, st, D, data$cd_win[i]
+        data$cd_win[i], pars, st, D
       )
       expect_equal(ll, data$n[i] * up$loglik, tolerance = 1e-10)
     }
@@ -111,7 +111,7 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   dates[dates == .cd_missing_date] <- NA
   up <- .cd_upward(
     dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
-    data$cd_win[1], pars, st, D, data$cd_win[1]
+    data$cd_win[1], pars, st, D
   )
   expect_equal(
     prep$family$log_lik(1, prep), data$n[1] * up$loglik,
@@ -136,9 +136,9 @@ test_that("replicates have entered the line list by the observation time", {
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   hosp <- match("hosp", st$events)
   withr::local_seed(6)
-  free <- .cd_replicate(dates, 1L, 1L, 0L, 1L, pars, st, D, 30L)
+  free <- .cd_replicate(dates, 1L, 1L, 0L, 1L, pars, st, D)
   entered <- .cd_replicate(
-    dates, 1L, 1L, 0L, 1L, pars, st, D, 30L,
+    dates, 1L, 1L, 0L, 1L, pars, st, D,
     entry = hosp
   )
   # without the entry condition admission is often after the observation
@@ -161,7 +161,7 @@ test_that("replicates have at least one recorded date", {
   withr::local_seed(7)
   # far from the observation time every event has happened, so the number
   # recorded is binomial given that it is at least one
-  rep_dates <- .cd_replicate(dates, 1L, 100L, 0L, 1L, pars, st, D, 30L)
+  rep_dates <- .cd_replicate(dates, 1L, 100L, 0L, 1L, pars, st, D)
   n_rec <- rowSums(!is.na(rep_dates))
   expect_true(all(n_rec >= 1))
   expect_equal(mean(n_rec), 4 * 0.2 / (1 - 0.8^4), tolerance = 0.05)
@@ -179,7 +179,7 @@ test_that("depth-two replicates are truncated at the observation time", {
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   tobs <- 3L * D + 1L
   withr::local_seed(8)
-  rep_dates <- .cd_replicate(dates, 1L, tobs, 0L, 1L, pars, st, D, 30L)
+  rep_dates <- .cd_replicate(dates, 1L, tobs, 0L, 1L, pars, st, D)
   expect_lte(max(rep_dates, na.rm = TRUE), tobs)
 })
 

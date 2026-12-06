@@ -4,7 +4,7 @@
 \alias{.cd_evidence_coef}
 \title{Coefficients of the evidence each event's record gives}
 \usage{
-.cd_evidence_coef(dates, obs, pars, nerr, tlim, entry)
+.cd_evidence_coef(dates, obs, pars, win, tlim, entry)
 }
 \arguments{
 \item{dates}{Integer vector of recorded dates relative to the anchor,
@@ -18,8 +18,6 @@ for per-event missingness), \code{pgrowth}
 (\code{NULL} without a growth prior) and \code{lroot} (\code{NULL} without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).}
-
-\item{nerr}{Number of days an erroneous date can take.}
 
 \item{tlim}{Observation time.}
 

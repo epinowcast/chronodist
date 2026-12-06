@@ -167,7 +167,7 @@ as_epidist_chronodist_model <- function(data, delays,
     primary <- "uniform"
   }
   out <- .cd_model_columns(
-    data, date_mat, g[keep], win, primary,
+    data, date_mat, g[keep], win,
     smooth = primary == "curve" && is.null(fixed_curve)
   )
   if (!is.null(id)) out$.id <- data[[id]]
@@ -294,12 +294,11 @@ as_epidist_chronodist_model <- function(data, delays,
 #' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
 #' @param g Pathway index of each row.
 #' @param win The root window from [.cd_root_window()].
-#' @param primary The resolved `primary`.
 #' @param smooth Whether the root prior is a smooth curve.
 #' @return A data frame with the columns of `data` that are not event
 #'   dates, and the model's columns.
 #' @keywords internal
-.cd_model_columns <- function(data, date_mat, g, win, primary, smooth) {
+.cd_model_columns <- function(data, date_mat, g, win, smooth) {
   events <- colnames(date_mat)
   out <- data[setdiff(names(data), events)]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
@@ -310,9 +309,8 @@ as_epidist_chronodist_model <- function(data, delays,
   out$cd_tobs <- as.integer(
     ifelse(win$inf, .cd_inf_time, win$row_end - anchor)
   )
-  out$cd_tref <- as.integer(
-    if (primary == "expgrowth") win$row_end - anchor else win$start - anchor
-  )
+  # The first day of the row's root window.
+  out$cd_tref <- as.integer(win$start - anchor)
   # Days in the row's root window, which are also the days a wrong date
   # can fall on.
   out$cd_win <- as.integer(win$row_end - win$start + 1L)

@@ -116,9 +116,9 @@ test_that("the R likelihood is the conditioned record probability", {
         y <- y[match(toy$st$events, ev)]
         anchor <- min(y, na.rm = TRUE)
         tobs <- win - 1L - anchor
-        tref <- if (growth) tobs else -anchor
+        tref <- -anchor
         args <- list(
-          y - anchor, 1L, tobs, tref, win, pars, toy$st, D, win,
+          y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
         up <- do.call(.cd_upward, args)
@@ -168,8 +168,7 @@ test_that("conditioning removes the downward bias in pmiss", {
     dates <- c(keys$cd_d1[i], keys$cd_d2[i])
     dates[dates == .cd_missing_date] <- NA
     up <- .cd_upward(
-      dates, 1L, keys$cd_tobs[i], 0L, keys$cd_win[i], pars, st, D,
-      d$cd_win[1]
+      dates, 1L, keys$cd_tobs[i], 0L, keys$cd_win[i], pars, st, D
     )
     cond <- cond + n[[i]] * up$loglik
     uncond <- uncond + n[[i]] * (up$loglik + up$lnorm)
@@ -181,7 +180,7 @@ test_that("conditioning removes the downward bias in pmiss", {
 test_that("the root prior gives no weight before date_min", {
   # Records near the start of the window, so the grid of the R likelihood
   # reaches before it. The window starts on `date_min`, so the root cannot
-  # fall before it. Under a flat prior `tref` is the window's first day.
+  # fall before it. `tref` is the window's first day.
   toy <- toy_structure()
   D <- 3L
   win <- 8L
@@ -197,9 +196,9 @@ test_that("the root prior gives no weight before date_min", {
         y <- y[match(toy$st$events, ev)]
         anchor <- min(y, na.rm = TRUE)
         tobs <- win - 1L - anchor
-        tref <- if (growth) tobs else -anchor
+        tref <- -anchor
         args <- list(
-          y - anchor, 1L, tobs, tref, win, pars, toy$st, D, win,
+          y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
         up <- do.call(.cd_upward, args)
@@ -230,9 +229,9 @@ test_that("the R likelihoods sum to one over line list records", {
         y <- recs[i, ]
         anchor <- min(y, na.rm = TRUE)
         tobs <- win - 1L - anchor
-        tref <- if (growth) tobs else -anchor
+        tref <- -anchor
         row_args <- list(
-          y - anchor, 1L, tobs, tref, win, pars, toy$st, D, win,
+          y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
         return(exp(c(

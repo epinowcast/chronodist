@@ -61,7 +61,7 @@
 #' @param tlim Observation time.
 #' @return A list of draw by event matrices `A`, `B` and `C`.
 #' @keywords internal
-.cd_evidence_coef <- function(dates, obs, pars, nerr, tlim, entry) {
+.cd_evidence_coef <- function(dates, obs, pars, win, tlim, entry) {
   n_s <- length(pars$perror)
   n_e <- length(dates)
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
@@ -69,7 +69,7 @@
   pe <- matrix(pars$perror, n_s, n_e)
   ok <- obs & !is.na(dates) & dates <= tlim
   pinned <- kept * (1 - pe) * rep(ok, each = n_s)
-  before <- kept * pe / nerr
+  before <- kept * pe / win
   after <- matrix(0, n_s, n_e)
   un <- !obs
   before[, un] <- pmiss[, un]
@@ -126,21 +126,6 @@
   return(out)
 }
 
-#' Weight of the root prior on given days
-#'
-#' @inheritParams .cd_upward
-#' @param t Root dates.
-#' @return A draw by date matrix.
-#' @keywords internal
-.cd_root_weight <- function(t, tref, win, pars) {
-  n_s <- length(pars$perror)
-  if (is.null(pars$pgrowth)) {
-    return(matrix(1 / win, n_s, length(t)))
-  }
-  rho <- pars$pgrowth
-  return(exp(outer(rho, t - tref) - .cd_root_lnorm(rho, win)))
-}
-
 #' Log normalising constant of the growth root prior
 #'
 #' @param rho Growth rates.
@@ -162,18 +147,10 @@
 #' @return One total for each draw.
 #' @keywords internal
 .cd_root_wsum <- function(a, b, tref, win, pars) {
-  n_s <- length(pars$perror)
   if (b < a) {
-    return(rep(0, n_s))
+    return(rep(0, length(pars$perror)))
   }
-  if (is.null(pars$pgrowth)) {
-    return(rep((b - a + 1) / win, n_s))
-  }
-  rho <- pars$pgrowth
-  return(exp(
-    rho * (a - tref) - .cd_root_lnorm(rho, win) +
-      .cd_root_lnorm(-rho, b - a + 1)
-  ))
+  return(rowSums(.cd_root_weight(a:b, tref, win, pars)))
 }
 
 #' Root days on which the closed-form messages vary
@@ -230,8 +207,7 @@
 #' @return The log-likelihood for each draw. An impossible row gives `-Inf`
 #'   here, but about -690 in Stan, which floors the likelihood at 1e-300.
 #' @keywords internal
-.cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
-                       entry = 0L) {
+.cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L) {
   obs <- st$active[g, ] == 1L & !is.na(dates)
   depth <- st$depth[g]
   near <- !.cd_is_inf(tobs)
@@ -241,13 +217,13 @@
   # form is checked against.
   if (!is.null(pars$lroot)) {
     return(.cd_upward(
-      dates, g, tobs, tref, win, pars, st, D, nerr,
+      dates, g, tobs, tref, win, pars, st, D,
       entry = entry
     )$loglik)
   }
   # The root can fall on any day of its window, up to the observation time.
   # A wrong date lets it fall far from every record.
-  lo <- .cd_win_start(tref, win, pars)
+  lo <- tref
   tc <- min(lo + win - 1L, tobs)
   tlim <- if (near) tobs else .cd_inf_time
   ord <- st$order[g, st$order[g, ] > 0]
@@ -265,7 +241,7 @@
       if (nrow(m) == 1L) out <- matrix(out, 1L)
       return(out)
     }),
-    cf = .cd_evidence_coef(dates, obs, pars, nerr, tlim, entry)
+    cf = .cd_evidence_coef(dates, obs, pars, win, tlim, entry)
   )
   kids <- ord[parent[ord] == r]
   root_msg <- function(s) {

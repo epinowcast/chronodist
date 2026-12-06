@@ -39,7 +39,7 @@ NULL
   rw <- .cd_prep_row(i, prep, .cd_brms_cache())
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    rw$info$structure, rw$info$max_delay, rw$win,
+    rw$info$structure, rw$info$max_delay,
     entry = rw$entry
   )
   return(rw$n * up$loglik)
@@ -54,7 +54,7 @@ NULL
   info <- rw$info
   rep_dates <- .cd_replicate(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    info$structure, info$max_delay, rw$win,
+    info$structure, info$max_delay,
     entry = rw$entry
   )
   return(as.integer(rowSums(!is.na(rep_dates))))
@@ -66,7 +66,7 @@ NULL
 #' dates forward from the delays and records each event that has happened
 #' by the observation time with probability `1 - pmiss`. A recorded date is
 #' wrong with probability `perror`, in which case it is uniform over the
-#' `nerr` days ending at `err_end`. Draws with no recorded date, or whose
+#' `win` days ending at `err_end`. Draws with no recorded date, or whose
 #' entry event is after the observation time, are redrawn, up to
 #' `max_tries` times, so that every replicate is in the line list.
 #'
@@ -82,10 +82,10 @@ NULL
 #'   fastest) and one column per event. Its `error` attribute is a logical
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
-.cd_replicate <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
-                          err_end = .cd_win_start(tref, win, pars) + win - 1L,
-                          entry = 0L, max_tries = 100L, copies = 1L) {
-  up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr, entry)
+.cd_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
+                          err_end = tref + win - 1L, entry = 0L,
+                          max_tries = 100L, copies = 1L) {
+  up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, entry)
   draws <- rep(seq_along(pars$perror), copies)
   n_s <- length(draws)
   n_e <- length(dates)
@@ -135,7 +135,7 @@ NULL
   out <- ifelse(recorded, x$true, NA_integer_)
   n_err <- sum(error)
   if (n_err > 0) {
-    out[error] <- err_end - sample.int(nerr, n_err, replace = TRUE) + 1L
+    out[error] <- err_end - sample.int(win, n_err, replace = TRUE) + 1L
   }
   error[!recorded] <- NA
   attr(out, "error") <- error

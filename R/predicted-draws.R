@@ -85,7 +85,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
     st <- rw$info$structure
     rep_dates <- .cd_replicate(
       rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-      st, rw$info$max_delay, rw$win,
+      st, rw$info$max_delay,
       entry = rw$entry, copies = counts[i]
     )
     ev <- which(st$active[rw$g, ] == 1L)
@@ -127,11 +127,5 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   if (!is.null(data$.anchor)) {
     return(data$.anchor)
   }
-  growth <- identical(attr(data, "primary"), "expgrowth")
-  win_start <- if (growth) {
-    data$cd_tref - data$cd_win + 1L
-  } else {
-    data$cd_tref
-  }
-  return(as.Date(as.numeric(attr(data, "date_min")) - win_start))
+  return(as.Date(as.numeric(attr(data, "date_min")) - data$cd_tref))
 }

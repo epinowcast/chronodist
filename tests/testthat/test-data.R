@@ -496,7 +496,7 @@ test_that("the default date_min keeps the full root support", {
   pars <- toy_pars(D)
   up <- .cd_upward(
     dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
-    toy$st, D, data$cd_win[1]
+    toy$st, D
   )
   root <- up$bel[[up$order[1]]]
   expect_true(all(root[, up$grid >= -2L * (D - 1L) & up$grid <= 0L] > 0))
@@ -505,7 +505,7 @@ test_that("the default date_min keeps the full root support", {
       up$loglik[s],
       brute_loglik(
         dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
-        toy$st, D, data$cd_win[1],
+        toy$st, D,
         s = s
       ),
       tolerance = 1e-10
