@@ -197,7 +197,8 @@ delays. For a line list analysed after the outbreak, `obs_time = Inf`
 gives the same assumption as `chronofix` and needs no missingness model
 to separate the two. The [real-time
 article](https://samabbott.co.uk/chronodist/articles/real-time.html)
-shows how well real-time fits recover the final estimates.
+shows how well real-time fits recover the true delays of a simulated
+outbreak.
 
 ### 5.4 The root prior
 

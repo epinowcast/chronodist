@@ -608,8 +608,8 @@ interval), so the recorded share lies inside the replicates.
   fit to real data.
 - See the [real-time
   article](https://samabbott.co.uk/chronodist/articles/real-time.html)
-  for fits to the data available at each date of the epidemic, with
-  delays that vary over time and by country.
+  for fits to the data available at each date of a simulated outbreak,
+  with and without the right truncation adjustment.
 
 ## References
 

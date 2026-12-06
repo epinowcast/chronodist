@@ -263,8 +263,7 @@ formulas work in `chronodist` as in `epidist`.
   same line list fitted with `chronodist` and `chronofix`.
 - The [real-time
   article](https://samabbott.co.uk/chronodist/articles/real-time.md) for
-  a delay that varies by month, fitted to the data available at each
-  date.
+  fits to the data available at each date, with right truncation.
 - The [model
   vignette](https://samabbott.co.uk/chronodist/articles/model.md) for
   the likelihood.
