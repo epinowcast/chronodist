@@ -31,13 +31,9 @@ NULL
 #' @export
 epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   delays <- attr(data, "delays")
-  first <- delays$dist[1]
-  if (!identical(.cd_family_name(family), first)) {
-    cli::cli_abort(c(
-      "{.arg family} must match the family of the first delay.",
-      i = "Use {.code family = {first}()} in {.fn epidist}."
-    ))
-  }
+  attr(data, "delays") <- .cd_set_families(
+    delays, .cd_delay_families(family, delays)
+  )
   spec <- .cd_dpar_spec(data)
   n_e <- length(attr(data, "structure")$events)
   fam <- brms::custom_family(
@@ -236,6 +232,11 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
                                                                   family,
                                                                   formula,
                                                                   ...) {
+  # The delay families were resolved with the family, and the prior and
+  # Stan code read them from the data.
+  if (!is.null(family$chronodist$delays)) {
+    attr(data, "delays") <- family$chronodist$delays
+  }
   vars <- setdiff(
     all.vars(brms::brmsterms(formula)$allvars),
     c("y", "n", .cd_vint_cols(data))

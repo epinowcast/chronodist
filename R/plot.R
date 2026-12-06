@@ -433,10 +433,10 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' @return A character vector.
 #' @keywords internal
 .cd_delay_label <- function(draws) {
-  if (!"pathway" %in% names(draws)) {
+  if (!"delay_pathways" %in% names(draws)) {
     return(draws$delay)
   }
-  return(paste0(draws$delay, " (", draws$pathway, ")"))
+  return(paste0(draws$delay, " (", draws$delay_pathways, ")"))
 }
 
 #' Readable labels of probability parameters

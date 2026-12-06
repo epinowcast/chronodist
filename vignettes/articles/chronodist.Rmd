@@ -67,12 +67,11 @@ delays <- chronodist_delays(
   to = c("report", "hosp", "death"),
   pathway = list(c("community", "hospital"), "hospital", "hospital")
 )
-delays[c("from", "to", "dist", "name")]
+delays[c("from", "to", "name")]
 ```
 
 The onset to report delay applies to both pathways and has one set of parameters.
 If it differed between pathways we would say so in its formula, for example `mu ~ pathway`.
-Every delay here is lognormal, the default.
 
 # Simulate a line list {#simulate}
 
@@ -138,7 +137,8 @@ This speeds up the fit and has no effect on the likelihood.
 # Fit the model {#fit}
 
 We fit with `epidist::epidist()`.
-The family must match the first delay.
+Its family is shared by every delay, so every delay here is lognormal.
+`chronodist_family()` gives some delays a different family.
 Every distributional parameter defaults to an intercept, so `mu ~ 1` is enough here.
 We use the default `rstan` backend of `brms`, which needs no further setup.
 

@@ -122,7 +122,6 @@ delays <- chronodist_delays(
     c("community-alive", "community-dead", hosp), hosp, hosp,
     "community-dead"
   ),
-  family = "gamma",
   name = c("report", "hosp", "outcome", "death")
 )
 formula <- bf(
@@ -255,9 +254,7 @@ delay_draws <- function(fit) {
       bind_rows()
     return(out)
   }
-  rows <- distinct(attr(fit, "data"), pathway, .keep_all = TRUE)
-  out <- chronodist_delay_draws(fit, newdata = rows) |>
-    mutate(pathway = rows$pathway[.row]) |>
+  out <- chronodist_delay_draws(fit) |>
     semi_join(applies, by = c("delay", "pathway")) |>
     select(.draw, delay, pathway, mean)
   return(out)
@@ -601,10 +598,7 @@ nd <- cov_data |>
   )
 dd <- chronodist_delay_draws(cov_fit, newdata = nd, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
-  mutate(
-    date = min(recorded) + 56 * nd$period[.row],
-    country = nd$country[.row]
-  )
+  mutate(date = min(recorded) + 56 * period)
 p_covariates <- ggplot(
   dd, aes(x = date, y = mean, fill = country, colour = country)
 ) +

@@ -4,7 +4,7 @@
 \alias{.cd_prob_draws}
 \title{Long draws of the error and missingness probabilities from a \code{brmsprep}}
 \usage{
-.cd_prob_draws(prep, data, index, rows)
+.cd_prob_draws(prep, data, index, rows, strata = NULL)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
@@ -14,6 +14,9 @@
 \item{index}{Output of \code{\link[=.cd_draw_index]{.cd_draw_index()}} for the draws in \code{prep}.}
 
 \item{rows}{Rows of \code{prep} to use.}
+
+\item{strata}{\code{NULL} or a data frame with the strata columns of each row
+of \code{prep}, put first.}
 }
 \value{
 A data frame as returned by \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}}.

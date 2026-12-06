@@ -155,8 +155,10 @@ test_that("a single epidist() family is shared by every delay", {
   )
   expect_identical(
     fam$dpars[1:6],
-    c("mu", "shape", "muonsethosp", "shapeonsethosp", "muhospdeath",
-      "shapehospdeath")
+    c(
+      "mu", "shape", "muonsethosp", "shapeonsethosp", "muhospdeath",
+      "shapehospdeath"
+    )
   )
 })
 
@@ -178,8 +180,9 @@ test_that("chronodist_family() checks the delays it names", {
   expect_error(
     chronodist_family(brms::lognormal(), brms::weibull()), "named"
   )
+  twice <- stats::setNames(list("gamma", "weibull"), c("a", "a"))
   expect_error(
-    chronodist_family(brms::lognormal(), a = "gamma", a = "weibull"),
+    do.call(chronodist_family, c(list(brms::lognormal()), twice)),
     "unique"
   )
   data <- family_data()

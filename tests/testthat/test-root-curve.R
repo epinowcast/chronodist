@@ -215,7 +215,7 @@ test_that("a fixed root curve is taken from an incidence curve", {
 
 test_that("log_lik reads the smooth root curve from the window rows", {
   data <- curve_data(primary = "curve")
-  fam <- epidist::epidist_family(data, brms::lognormal())
+  fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
   form <- epidist::epidist_formula(data, fam, mu ~ 1)
   tdata <- epidist::epidist_transform_data_model(data, fam, form)
   W <- attr(data, "cd_W")
@@ -256,7 +256,7 @@ test_that("log_lik uses a fixed root curve", {
 
 test_that("date draws drop the rows of the root window", {
   data <- curve_data(primary = "curve")
-  fam <- epidist::epidist_family(data, brms::lognormal())
+  fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
   form <- epidist::epidist_formula(data, fam, mu ~ 1)
   tdata <- epidist::epidist_transform_data_model(data, fam, form)
   kept <- .cd_drop_window_rows(tdata)

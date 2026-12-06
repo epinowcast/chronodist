@@ -252,7 +252,9 @@ test_that("strata split rows by observation window", {
 })
 
 test_that("pmiss_by_event gives each event its own missingness dpar", {
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp_date"))
+  delays <- with_families(
+    chronodist_delays(c("onset", "onset"), c("report", "hosp_date"))
+  )
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
     hosp_date = as.Date(NA)
@@ -347,7 +349,9 @@ test_that("an entry event sets the root window and is checked", {
 })
 
 test_that("every row has an observation time", {
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  delays <- with_families(
+    chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  )
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-02")),
     report = as.Date(c("2025-01-03", NA)),
@@ -426,7 +430,9 @@ test_that("obs_time can name a column of per-row extraction dates", {
 })
 
 test_that("each model type has default priors for its parameters", {
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  delays <- with_families(
+    chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  )
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
     hosp = as.Date(NA)

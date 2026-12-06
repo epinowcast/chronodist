@@ -64,7 +64,7 @@ Onset to report has a mean of 5 days and onset to hospitalisation a mean of 8.
 ```{r simulate-setup}
 delays <- chronodist_delays(
   c("onset", "onset"), c("report", "hosp"),
-  family = "gamma", name = c("report", "hosp")
+  name = c("report", "hosp")
 )
 truth <- c(
   "onset to report" = 5, "onset to hosp" = 8, "missing onset" = 0.7,
@@ -101,7 +101,8 @@ simulate_phase <- function(r, seed) {
     \(n, from, to, rate) {
       return(simulate_chronodist(
         n, delays,
-        mean = truth[1:2], sd = c(3, 4), start = from, end = to,
+        mean = truth[1:2], sd = c(3, 4), family = Gamma(link = "log"),
+        start = from, end = to,
         growth = rate,
         prop_missing = c(onset = 0.7, report = 0.1, hosp = 0.2),
         prob_error = 0.05, obs_time = obs_time, date_min = date_min,

@@ -4,14 +4,16 @@
 \alias{chronodist_delay_draws}
 \title{Posterior draws of each delay}
 \usage{
-chronodist_delay_draws(fit, newdata = NULL, ndraws = NULL, probs = NULL)
+chronodist_delay_draws(object, newdata = NULL, ndraws = NULL, probs = NULL)
 }
 \arguments{
-\item{fit}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
+\item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
-\item{newdata}{Rows to evaluate the parameters at. Defaults to the first
-row of the fitted data, which is enough for an intercept-only model.}
+\item{newdata}{Rows to evaluate the parameters at. Defaults to one row
+per stratum of the variables in the model's formulas, from
+\code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
+left out, as the curve is shared by every row.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL} uses all of them.}
 
@@ -20,10 +22,12 @@ row of the fitted data, which is enough for an intercept-only model.}
 example.}
 }
 \value{
-A data frame with columns \code{.row} (the row of \code{newdata}),
-\code{.chain}, \code{.iteration}, \code{.draw}, \code{delay}, \code{from}, \code{to}, \code{pathway},
-\code{family}, the delay's distributional parameters in the family's own
-names (for example \code{mu} and \code{sigma}), \code{mean}, \code{sd} and any quantiles.
+A data frame with the strata columns of \code{newdata} (the variables
+in the model's formulas), then \code{.row} (the row of \code{newdata}),
+\code{.chain}, \code{.iteration}, \code{.draw}, \code{delay}, \code{from}, \code{to},
+\code{delay_pathways} (the pathways the delay applies to), \code{family}, the
+delay's distributional parameters in the family's own names (for
+example \code{mu} and \code{sigma}), \code{mean}, \code{sd} and any quantiles.
 Parameters a delay's family does not have are \code{NA}. It has the
 \code{chronodist_delay_draws} class, which gives it
 \link[=plot.chronodist_delay_draws]{plot()} and \code{autoplot()} methods.

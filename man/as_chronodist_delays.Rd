@@ -7,17 +7,22 @@
 as_chronodist_delays(delay_map)
 }
 \arguments{
-\item{delay_map}{A \code{chronofix} delay map with columns \code{from}, \code{to},
-\code{distribution} (\code{"gamma"} or \code{"log-normal"}) and optionally \code{group}.}
+\item{delay_map}{A \code{chronofix} delay map with columns \code{from} and \code{to},
+and optionally \code{group} and \code{distribution}.}
 }
 \value{
 A \code{\link[=chronodist_delays]{chronodist_delays()}} object.
 }
 \description{
 \code{chronofix} gives each group its own copy of a delay. Here a delay that
-runs between the same events with the same family is shared across the
-pathways it applies to, and pathway differences can be put in its formula
-(for example \code{mu ~ pathway}).
+runs between the same events is shared across the pathways it applies
+to, and pathway differences can be put in its formula (for example
+\code{mu ~ pathway}).
+}
+\details{
+The delay map's \code{distribution} column is not used, as the families are
+set when fitting. Pass them to \code{\link[epidist:epidist]{epidist::epidist()}} with
+\code{\link[=chronodist_family]{chronodist_family()}}, as in its examples.
 }
 \examples{
 delay_map <- data.frame(
@@ -30,6 +35,7 @@ as_chronodist_delays(delay_map)
 }
 \seealso{
 Other delays:
-\code{\link[=chronodist_delays]{chronodist_delays()}}
+\code{\link[=chronodist_delays]{chronodist_delays()}},
+\code{\link[=chronodist_family]{chronodist_family()}}
 }
 \concept{delays}

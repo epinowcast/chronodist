@@ -9,6 +9,7 @@ simulate_chronodist(
   delays,
   mean,
   sd,
+  family = brms::lognormal(),
   start,
   end,
   growth = 0,
@@ -27,6 +28,9 @@ simulate_chronodist(
 \item{delays}{A \code{\link[=chronodist_delays]{chronodist_delays()}} object.}
 
 \item{mean, sd}{Mean and standard deviation of each delay.}
+
+\item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
+the output of \code{\link[=chronodist_family]{chronodist_family()}} to give some delays their own.}
 
 \item{start, end}{First and last possible dates of the root event.}
 

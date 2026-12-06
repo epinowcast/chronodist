@@ -78,6 +78,7 @@ Each group of people, such as those who died and those who recovered, has its ow
 `chronodist` keeps the tree of delays, the uniform error model and the outputs of `chronofix`.
 The outputs are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and imputed line lists.
 `as_chronodist_delays()` converts a `chronofix` delay map.
+Its distributions are passed to `epidist()` with `chronodist_family()`.
 
 # Where chronodist differs {#differs}
 
