@@ -181,9 +181,8 @@ test_that("the Stan code takes other fixed parameters as one value", {
     data,
     formula = f, fn = brms::make_stancode
   ))
-  lpmf <- grep("^real chronodist_dpar\\(", strsplit(code, "\n", fixed = TRUE)[[1]],
-    value = TRUE
-  )
+  lines <- strsplit(code, "\n", fixed = TRUE)[[1]]
+  lpmf <- grep("^real chronodist_dpar\\(", lines, value = TRUE)
   expect_match(lpmf, "real sigma", fixed = TRUE)
   expect_match(lpmf, "real perror,", fixed = TRUE)
   expect_match(lpmf, "vector pmissonset", fixed = TRUE)
