@@ -206,6 +206,13 @@ fit_chronofix <- function(cases) {
 }
 ```
 
+```{r cache-chronofix, child = "../chunks/_cache-fits.Rmd"}
+```
+
+```{r cache-chronofix-fits, include = FALSE}
+fit_chronofix <- cache_fits(fit_chronofix, extra = list(hosp, events))
+```
+
 </details>
 
 <details><summary>Click to expand for code to fit chronodist</summary>
