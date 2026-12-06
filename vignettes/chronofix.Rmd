@@ -1,6 +1,6 @@
 ---
 title: "chronodist and chronofix"
-description: "What chronodist keeps from chronofix, where it differs, and the trade-off of each choice"
+description: "What chronodist keeps from chronofix, where it differs, and what each choice costs"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -33,12 +33,12 @@ knitr::opts_chunk$set(
 It extends the latent variable models of @ward2022transmission and @park2024estimating from a single delay to a set of delays linked through shared events.
 It also allows for wrong and missing dates.
 We set out what `chronodist` keeps from `chronofix` and where it differs.
-Each difference is a design choice with a cost, and we say where `chronofix` does better.
+For each difference we say what it costs, if anything, and where `chronofix` does better.
 
 ## What you will learn
 
 - What the two packages share.
-- Six places where they differ, and the trade-off of each.
+- Six places where they differ, and what each costs.
 - How to set up a `chronofix`-like model in `chronodist`, as an approximation.
 
 ## What might I need to know
@@ -79,7 +79,7 @@ We can use `as_chronodist_delays()` to convert a `chronofix` delay map to a form
 # Where chronodist differs {#differs}
 
 `chronodist` differs from `chronofix` in six ways.
-Each is a choice with a cost, and the sections below set out both.
+The sections below set out each one and any cost it brings.
 
 - It sums the latent dates out rather than sampling them (Section \@ref(inference)).
 - It works in whole days rather than continuous time (Section \@ref(days)).
@@ -193,9 +193,8 @@ In `chronodist` a delay is shared across the pathways it applies to.
 Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects.
 
 Shared delays and formulas let groups borrow strength and let delays vary with covariates.
+The `chronofix` set-up, with a separate copy of each delay per group, is one setting of these formulas (Section \@ref(approximation)).
 The [Ebola covariates article](https://samabbott.co.uk/chronodist/articles/ebola-covariates.html) fits a delay that changes over time and by country.
-They also mean more choices to make and check.
-The `chronofix` set-up is simpler to explain, and separate groups cannot bias one another.
 
 # A chronofix-like model in chronodist {#approximation}
 
