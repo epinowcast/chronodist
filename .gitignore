@@ -19,7 +19,7 @@ test_*.png
 /doc/
 /Meta/
 vignettes/**_cache/
-vignettes/articles/cache/
+vignettes/**/chronofix/
 vignettes/*_files/
 *.pdf
 .vscode/
