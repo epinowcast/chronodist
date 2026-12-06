@@ -22,6 +22,18 @@ knitr::opts_chunk$set(
 )
 ```
 
+```{r run-setup, ref.label = c("packages", "data", "model"), include = FALSE}
+```
+
+```{r stored-chronofix, child = "../chunks/_cache-fits.Rmd"}
+```
+
+```{r run-fits, ref.label = c("fit-chronofix", "cache-chronofix-fits", "fit-chronodist", "fit", "scaling"), include = FALSE, cache = TRUE}
+```
+
+```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "flags-prep", "flags-agree", "onset-prep", "onset-numbers", "speed", "ratio", "summary-table-prep"), include = FALSE}
+```
+
 # Introduction
 
 This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronofix/) to the West African Ebola line list analysed in [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
@@ -30,15 +42,41 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 
 1. Load 500 cases from the line list.
 2. Fit `chronodist` with its defaults.
-3. Fit `chronodist` adapted to the defaults of `chronofix`, as our approximation of `chronofix`.
-4. Fit `chronofix` with the settings of chronofix-analysis, for its own estimates.
+3. Fit `chronodist` with the settings of `chronofix`.
+4. Fit `chronofix` with the settings of chronofix-analysis.
 5. Compare delays, flagged dates, imputed onsets and speed.
 
 ## What you will learn
 
-- The three fits agree on most delays. For community deaths `chronodist` gives a shorter mean onset to outcome report than `chronofix`, because it gives delays over 60 days zero probability and so treats them as errors.
-- On this line list the root prior barely moves imputed onsets.
-- Both `chronodist` fits give more ESS per second than `chronofix`. The approximation of `chronofix` is the fastest, and the default root curve costs more.
+Table \@ref(tab:summary-table) compares the three fits.
+
+- The fits agree on most delays. The mean onset to outcome report in community deaths is `r community[["chronodist, defaults"]]` days with `chronodist` defaults, `r community[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix`.
+- The root prior has limited impact on the imputed onsets on this line list. On average they fall `r gap_range[1]` to `r gap_range[2]` days before the first recorded date in all three fits.
+- When `chronodist` is set up with the assumptions of `chronofix` it is `r round(at_ratio("chronodist, chronofix settings"))` times faster than `chronofix`. In its default setup it is `r round(at_ratio("chronodist, defaults"))` times faster.
+
+```{r summary-table-prep, eval = FALSE, include = FALSE}
+summary_table <- tibble(
+  model = names(fits),
+  `Community-death mean onset to outcome report (days)` = community[model],
+  `P(recorded date is wrong)` = perror[model],
+  `Days from imputed onset to first recorded date` = gap[model],
+  `ESS per second relative to chronofix, 500 cases` = sprintf(
+    "%.0f", map_dbl(model, at_ratio)
+  )
+) |>
+  pivot_longer(-model, names_to = "Measure") |>
+  pivot_wider(names_from = model, values_from = value)
+```
+
+```{r summary-table, echo = FALSE}
+knitr::kable(
+  summary_table,
+  caption = paste(
+    "Posterior median and 90% interval of each measure by fit, and ESS per",
+    "second relative to chronofix."
+  )
+)
+```
 
 ## What might I need to know before starting
 
@@ -67,7 +105,7 @@ Each case has up to four dates and follows one of four pathways: community or ho
 
 <details><summary>Click to expand for code to download and prepare the line list</summary>
 
-```{r data}
+```{r data, eval = FALSE}
 url <- file.path(
   "https://raw.githubusercontent.com/epic-ic/chronofix-analysis",
   "3c1317d859772a83b46045efc48c47d153bdb808", "src", "ebola_fit",
@@ -126,7 +164,7 @@ We use `r nrow(cases)` of the `r nrow(ebola)` cases, as fitting `chronofix` to a
 chronofix-analysis gives each pathway its own copy of every delay.
 `chronodist` defines each delay once and puts pathway differences in the formula.
 
-```{r model}
+```{r model, eval = FALSE}
 hosp <- c("hospitalised-alive", "hospitalised-dead")
 delays <- chronodist_delays(
   from = c("onset", "onset", "hospitalisation", "onset"),
@@ -158,19 +196,20 @@ prior <- c(
 The three fits are:
 
 - *chronodist, defaults*: a smooth curve over calendar time as the prior on each onset date, and wrong dates over the default range;
-- *chronodist, approximating chronofix*: `chronodist` adapted to the defaults of `chronofix`, with a flat prior on onset dates and wrong dates from 15 days before the earliest date;
+- *chronodist, chronofix settings*: `chronodist` with the settings of `chronofix`: a flat prior on onset dates and wrong dates from 15 days before the earliest date;
 - *chronofix*: `chronofix` itself, with the settings of chronofix-analysis.
 
-The second fit is our approximation of `chronofix`, not `chronofix` itself.
-`chronodist` sums over true dates rather than sampling them, and truncates delays at `max_delay`.
 Both `chronodist` fits use `obs_time = Inf`, which turns off right truncation, so an unrecorded date is missing.
 `chronofix` does not model right truncation either.
+None of the models in this article are set up for a real-time outbreak.
+For `chronodist` set up for real-time use, see the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html).
+Both `chronodist` fits use the default `max_delay`, which comes from the recorded delays and covers every recorded community-death delay, the longest of which is `r max_long` days.
 Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
 Each runs two chains in parallel.
 
 <details><summary>Click to expand for code to fit chronofix</summary>
 
-```{r fit-chronofix}
+```{r fit-chronofix, eval = FALSE}
 # Earliest recorded date of each case.
 first_recorded <- function(cases, cols = events) {
   return(reduce(select(cases, all_of(cols)), pmin, na.rm = TRUE))
@@ -212,10 +251,7 @@ fit_chronofix <- function(cases) {
 }
 ```
 
-```{r cache-chronofix, child = "../chunks/_cache-fits.Rmd"}
-```
-
-```{r cache-chronofix-fits, include = FALSE}
+```{r cache-chronofix-fits, eval = FALSE, include = FALSE}
 fit_chronofix <- cache_fits(fit_chronofix, extra = list(hosp, events))
 ```
 
@@ -223,11 +259,11 @@ fit_chronofix <- cache_fits(fit_chronofix, extra = list(hosp, events))
 
 <details><summary>Click to expand for code to fit chronodist</summary>
 
-```{r fit-chronodist}
+```{r fit-chronodist, eval = FALSE}
 fit_chronodist <- function(cases, ...) {
   model_data <- as_epidist_chronodist_model(
     cases, delays,
-    pathway = "pathway", obs_time = Inf, max_delay = 60, id = "row_id",
+    pathway = "pathway", obs_time = Inf, id = "row_id",
     ...
   )
   fit <- epidist(
@@ -245,10 +281,10 @@ fit_chronodist <- function(cases, ...) {
 
 </details>
 
-```{r fit, cache = TRUE, results = "hide"}
+```{r fit, eval = FALSE}
 fits <- list(
   "chronodist, defaults" = fit_chronodist(cases),
-  "chronodist, approximating chronofix" = fit_chronodist(
+  "chronodist, chronofix settings" = fit_chronodist(
     cases,
     primary = "uniform",
     date_min = min(first_recorded(cases), na.rm = TRUE) - 15
@@ -259,7 +295,9 @@ fits <- list(
 
 # Delay estimates
 
-```{r draws, include = FALSE}
+This section compares the delay estimates of the three fits, then the probability that a recorded date is wrong.
+
+```{r draws, eval = FALSE, include = FALSE}
 # Pathways each delay applies to.
 applies <- tibble(
   delay = paste(delays$from, "to", delays$to), pathway = delays$pathway
@@ -299,7 +337,7 @@ label <- function(x) {
 
 <details><summary>Click to expand for code to plot the delays</summary>
 
-```{r delay-prep}
+```{r delay-prep, eval = FALSE}
 p_delays <- draws |>
   pivot_longer(
     c(mean, sd),
@@ -308,10 +346,7 @@ p_delays <- draws |>
   mutate(summary = if_else(summary == "mean", "Mean", "Standard deviation")) |>
   ggplot(aes(x = value, y = label(pathway), colour = model)) +
   stat_pointinterval(position = position_dodge(width = 0.6)) +
-  facet_grid(
-    rows = vars(label(delay)), cols = vars(summary),
-    scales = "free", space = "free_y"
-  ) +
+  facet_wrap(vars(label(delay), summary), ncol = 2, scales = "free") +
   scale_y_discrete(limits = rev) +
   labs(x = "Delay (days)", y = NULL, colour = NULL) +
   scale_colour_epidist() +
@@ -320,11 +355,11 @@ p_delays <- draws |>
 
 </details>
 
-```{r delay-plot, fig.height = 8, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by pathway and fit."}
+```{r delay-plot, fig.height = 8, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by pathway and fit. Each panel has its own axis."}
 p_delays
 ```
 
-```{r perror, include = FALSE}
+```{r perror, eval = FALSE, include = FALSE}
 # Posterior median and 90% interval of a vector of draws.
 med_qi <- function(x, digits = 2) {
   qs <- signif(quantile(x, c(0.05, 0.95)), digits)
@@ -336,62 +371,31 @@ perror <- c(
   map_chr(fits[1:2], \(f) med_qi(chronodist_prob_draws(f)$perror)),
   chronofix = med_qi(fits$chronofix$pars["prob_error", ])
 )
-pmiss <- chronodist_prob_draws(fits[[1]]) |>
-  select(starts_with("pmiss")) |>
-  map_chr(med_qi)
-event_labels <- c(
-  onset = "onset", casereport = "case report",
-  hospitalisation = "hospitalisation",
-  outcomereport = "outcome report"
-)
-pmiss_text <- paste(
-  pmiss, "for",
-  event_labels[sub("pmiss", "", names(pmiss), fixed = TRUE)],
-  collapse = ", "
-)
-# Community deaths in the full line list with both dates recorded, and those
-# whose onset to outcome report delay is over 60 days.
-community_delays <- ebola |>
-  filter(
-    pathway == "community-dead", !is.na(onset), !is.na(outcome_report)
-  ) |>
-  mutate(delay = as.numeric(outcome_report - onset))
-n_both <- nrow(community_delays)
-n_long <- sum(community_delays$delay > 60)
-max_long <- max(community_delays$delay)
+# Longest recorded onset to outcome report of a community death.
+max_long <- cases |>
+  filter(pathway == "community-dead") |>
+  summarise(delay = max(as.numeric(outcome_report - onset), na.rm = TRUE)) |>
+  pull(delay)
 # Mean onset to outcome report in community deaths: median (90% interval).
 community <- draws |>
   filter(
     delay == "onset to outcome_report", pathway == "community-dead"
   ) |>
-  summarise(
-    text = sprintf(
-      "%.0f (%.0f to %.0f)", median(mean),
-      quantile(mean, 0.05), quantile(mean, 0.95)
-    ),
-    .by = model
-  ) |>
+  summarise(text = med_qi(mean), .by = model) |>
   pull(text, name = model)
 ```
 
 The fits differ most for onset to outcome report in community deaths (Figure \@ref(fig:delay-plot)).
-In the full line list, `r n_long` of the `r n_both` community deaths with both dates recorded have this delay over 60 days, and the longest is `r max_long` days.
-`chronodist` gives delays over `max_delay`, 60 days here, zero probability, so it has to explain these as wrong dates.
-`chronofix` has no maximum delay, so it can explain some of them with a longer delay instead.
-The line list cannot tell us whether these are late deaths or late reports.
-The posterior median and 90% interval of the mean of this delay are `r community[["chronodist, defaults"]]` days with the defaults, `r community[["chronodist, approximating chronofix"]]` in our approximation of `chronofix` and `r community[["chronofix"]]` in `chronofix`.
-The posterior median probability that a recorded date is wrong is `r perror[[1]]`, `r perror[[2]]` and `r perror[[3]]` in the three fits.
-With `obs_time = Inf` an unrecorded date is missing.
-The default fit puts the median probability that each event is unrecorded at `r pmiss_text`.
-`chronofix` does not model missingness.
+Its mean is `r community[["chronodist, defaults"]]` days with `chronodist` defaults, `r community[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix` (Table \@ref(tab:summary-table)).
+The posterior median probability that a recorded date is wrong is `r perror[["chronodist, defaults"]]`, `r perror[["chronodist, chronofix settings"]]` and `r perror[["chronofix"]]` in the same order.
 
 # Flagged errors and imputed onsets
 
-Each fit gives the posterior probability that each recorded date is wrong (Figure \@ref(fig:flags-plot)).
+This section compares which recorded dates each fit flags as wrong, then the onsets each fit imputes for cases with no onset date.
 
 <details><summary>Click to expand for code to plot the flagged dates</summary>
 
-```{r flags-prep}
+```{r flags-prep, eval = FALSE}
 cf_error <- rowMeans(
   fits$chronofix$augmented_data$error_indicators,
   dims = 2
@@ -423,7 +427,7 @@ p_flags <- ggplot(flags, aes(x = p_error_cf, y = p_error, colour = model)) +
 p_flags
 ```
 
-```{r flags-agree, include = FALSE}
+```{r flags-agree, eval = FALSE, include = FALSE}
 flagged <- flags |>
   summarise(n = sum(p_error >= 0.5), .by = model) |>
   pull(n, name = model)
@@ -431,15 +435,23 @@ flagged_cf <- flags |>
   filter(model == "chronodist, defaults") |>
   summarise(n = sum(p_error_cf >= 0.5)) |>
   pull(n)
+# Share of recorded dates that a chronodist fit and chronofix both flag, or
+# both do not, at a probability of 0.5.
+agree <- flags |>
+  summarise(
+    agree = round(100 * mean((p_error >= 0.5) == (p_error_cf >= 0.5))),
+    .by = model
+  ) |>
+  pull(agree, name = model)
 ```
 
-At a probability of at least 0.5, the fits flag `r flagged[["chronodist, defaults"]]`, `r flagged[["chronodist, approximating chronofix"]]` and `r flagged_cf` of `r sum(flags$model == "chronodist, defaults")` recorded dates.
-
-Figure \@ref(fig:onset-plot) shows the imputed onsets of cases with no onset date.
+Figure \@ref(fig:flags-plot) plots each recorded date's probability of being wrong in each `chronodist` fit against `chronofix`.
+At a probability of at least 0.5, `chronodist` defaults flags `r flagged[["chronodist, defaults"]]`, `chronodist` with the settings of `chronofix` `r flagged[["chronodist, chronofix settings"]]` and `chronofix` `r flagged_cf` of `r sum(flags$model == "chronodist, defaults")` recorded dates.
+At that threshold `chronodist` defaults agrees with `chronofix` on `r agree[["chronodist, defaults"]]`% of dates, and `chronodist` with the settings of `chronofix` on `r agree[["chronodist, chronofix settings"]]`%.
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
 
-```{r onset-prep}
+```{r onset-prep, eval = FALSE}
 no_onset <- cases |>
   mutate(first = first_recorded(cases, events[-1])) |>
   filter(is.na(onset)) |>
@@ -485,18 +497,21 @@ p_onset <- ggplot(imputed, aes(x = first, y = -onset, colour = model)) +
 p_onset
 ```
 
-```{r onset-numbers, include = FALSE}
+```{r onset-numbers, eval = FALSE, include = FALSE}
 # Mean days from imputed onset to first recorded date in each draw.
-gap <- map_chr(onset_draws, \(d) {
+gap_draws <- map(onset_draws, \(d) {
   out <- d |>
     inner_join(no_onset, by = "row_id") |>
     summarise(gap = mean(as.numeric(first) - onset), .by = .draw) |>
     pull(gap)
-  return(med_qi(out))
+  return(out)
 })
+gap <- map_chr(gap_draws, med_qi)
+gap_range <- signif(range(map_dbl(gap_draws, median)), 2)
 ```
 
-On average the imputed onset falls `r gap[["chronodist, defaults"]]`, `r gap[["chronodist, approximating chronofix"]]` and `r gap[["chronofix"]]` days before the first recorded date.
+Imputed onsets are recovered similarly by all three fits (Figure \@ref(fig:onset-plot)): on average they fall `r gap_range[1]` to `r gap_range[2]` days before the first recorded date.
+That is `r gap[["chronodist, defaults"]]` days with `chronodist` defaults, `r gap[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
 The [growth-rate article](growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows.
 It also shows `chronofix` placing them too late while incidence falls.
@@ -504,18 +519,18 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 # Speed
 
+This section compares how fast each fit samples, and how that changes with the size of the line list.
 We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-For `chronodist` this leaves out compiling the model.
 We fit all three to `r knitr::combine_words(c(250, 500, 1000))` cases (Figure \@ref(fig:scaling-plot)).
 
 <details><summary>Click to expand for code to fit each size</summary>
 
-```{r scaling, cache = TRUE, results = "hide"}
+```{r scaling, eval = FALSE}
 scaling <- map(c(250, 1000), \(n) {
   sampled <- sample_cases(n)
   fits <- list(
     "chronodist, defaults" = fit_chronodist(sampled),
-    "chronodist, approximating chronofix" = fit_chronodist(
+    "chronodist, chronofix settings" = fit_chronodist(
       sampled,
       primary = "uniform",
       date_min = min(first_recorded(sampled), na.rm = TRUE) - 15
@@ -530,7 +545,7 @@ scaling <- map(c(250, 1000), \(n) {
 
 <details><summary>Click to expand for code to measure speed and plot it</summary>
 
-```{r speed}
+```{r speed, eval = FALSE}
 ess_per_second <- function(fit) {
   if (inherits(fit, "chronofix_mcmc_samples")) {
     # Draws of both chains, one after the other.
@@ -583,7 +598,7 @@ p_speed <- ggplot(speed_long, aes(x = n, y = value, colour = model)) +
 p_speed
 ```
 
-```{r ratio, include = FALSE}
+```{r ratio, eval = FALSE, include = FALSE}
 at <- function(m, n = 500, what = "ess_per_s") {
   out <- speed |>
     filter(.data$model == m, .data$n == .env$n) |>
@@ -597,20 +612,26 @@ ratio <- function(m) {
     pivot_wider(id_cols = n, names_from = model, values_from = ess_per_s)
   return(pull(out, all_of(m)) / pull(out, chronofix))
 }
+# The same ratio with 500 cases, the size of the main fits.
+at_ratio <- function(m) {
+  return(at(m) / at("chronofix"))
+}
+# How many times longer a fit took with 1000 cases than with 250.
+growth <- function(m) {
+  return(round(at(m, 1000, "seconds") / at(m, 250, "seconds"), 1))
+}
 # Convergence of the chronodist fits.
 conv <- map(fits[1:2], epidist_diagnostics) |>
   bind_rows(.id = "model")
 ```
 
-With 500 cases the fits took `r round(at("chronodist, defaults", what = "seconds"))`, `r round(at("chronodist, approximating chronofix", what = "seconds"))` and `r round(at("chronofix", what = "seconds"))` seconds.
-Across these sizes the default `chronodist` gave `r round(min(ratio("chronodist, defaults")))` to `r round(max(ratio("chronodist, defaults")))` times the ESS per second of `chronofix`, and our approximation of `chronofix` `r round(min(ratio("chronodist, approximating chronofix")))` to `r round(max(ratio("chronodist, approximating chronofix")))` times.
-The two `chronodist` fits to 500 cases had a largest R-hat of `r round(max(conv$max_rhat), 3)` and `r sum(conv$divergent_transitions)` divergent transitions.
+Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
+Across the three sizes, `chronodist` with the settings of `chronofix` gave `r round(min(ratio("chronodist, chronofix settings")))` to `r round(max(ratio("chronodist, chronofix settings")))` times the ESS per second of `chronofix`, and `chronodist` defaults `r round(min(ratio("chronodist, defaults")))` to `r round(max(ratio("chronodist, defaults")))` times.
+From 250 to 1000 cases the run time grew `r growth("chronodist, defaults")`-fold for `chronodist` defaults, `r growth("chronodist, chronofix settings")`-fold for `chronodist` with the settings of `chronofix` and `r growth("chronofix")`-fold for `chronofix`.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
-`chronodist` sums over the dates of each unique pattern of recorded dates, and the number of patterns grows more slowly.
-The gain has more than one source.
-`chronofix` uses Gibbs and Metropolis-Hastings updates written in R.
-`chronodist` uses the No-U-Turn sampler in compiled Stan code, which usually gives more effective samples per step.
-We have not separated the two, but we expect most of the gain comes from summing out the dates.
+`chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
+Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
+The two `chronodist` fits to 500 cases had a largest R-hat of `r round(max(conv$max_rhat), 3)` and `r sum(conv$divergent_transitions)` divergent transitions.
 A root curve with a larger `k` follows faster changes but is slower to fit (see the [growth-rate article](growth-rates.html)).
 
 # Going further
