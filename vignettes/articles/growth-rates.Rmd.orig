@@ -573,6 +573,7 @@ conv <- by_model |>
         return(tibble(
           seconds = f$seconds, rhat = f$rhat, ess = f$ess,
           divergent = f$divergent,
+          # chronofix fits record no leapfrog steps, so they get NA.
           steps = if (is.null(f$steps)) NA else f$steps
         ))
       }) |>
@@ -597,7 +598,7 @@ The curve with `k = 5` took `r round(secs[["curve, k = 5"]])` seconds and with `
 The smallest bulk ESS of the `b_` coefficients per second, averaged over line lists, was `r signif(ess_s[["curve"]], 2)` with the default curve, `r signif(ess_s[["curve, k = 5"]], 2)` with `k = 5` and `r signif(ess_s[["uniform"]], 2)` with a flat prior.
 The sampler took `r round(steps[["curve"]], 1)` leapfrog steps per iteration with the default curve, `r round(steps[["curve, k = 5"]], 1)` with `k = 5` and `r round(steps[["uniform"]], 1)` with a flat prior.
 A curve also costs more per step than a flat prior, as each root day has its own weight.
-For people first recorded near the peak, imputed onsets were `r bi("peaked", "curve, k = 5", "middle two weeks")` days out with `k = 5` and `r bi("peaked", "curve", "middle two weeks")` with the default.
+The faster default costs some accuracy near the peak, where its imputed onsets were `r bi("peaked", "curve", "middle two weeks")` days out against `r bi("peaked", "curve, k = 5", "middle two weeks")` with `k = 5`.
 Raise `k` when following changes in the growth rate matters more than speed.
 A `chronofix` fit took `r round(secs[["chronofix"]] / 60)` minutes.
 Across all fits the largest R-hat of the main parameters (the `b_` coefficients in `chronodist`, the delay means and error probability in `chronofix`) was `r round(max(conv$rhat), 3)` and the smallest bulk effective sample size was `r round(min(conv$ess))`.
