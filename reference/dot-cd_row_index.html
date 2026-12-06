@@ -134,8 +134,7 @@ time, as <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_
 Stan, <code>kind * E + e</code> for event <code>e</code> of <code>E</code> with a record of kind <code>0</code>
 (unrecorded), <code>1</code> (recorded by the observation time) or <code>2</code> (recorded
 after it), so above <code>E</code> means recorded;</p></li>
-<li><p><code>root</code>: <code>depth * D</code> days before the earliest recorded date, and the
-latest recorded date;</p></li>
+<li><p><code>root</code>: the earliest and the latest recorded date;</p></li>
 <li><p><code>basis</code> and <code>offset</code>, by child of the root (up to two) and term (five):
 the basis function (<code>-1</code> for no term, <code>0</code> for a constant) and offset
 of each term of the child's message to the root. Basis functions are

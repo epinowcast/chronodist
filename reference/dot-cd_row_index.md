@@ -78,8 +78,7 @@ A list of integer arrays, each with one row per row of data:
   (unrecorded), `1` (recorded by the observation time) or `2` (recorded
   after it), so above `E` means recorded;
 
-- `root`: `depth * D` days before the earliest recorded date, and the
-  latest recorded date;
+- `root`: the earliest and the latest recorded date;
 
 - `basis` and `offset`, by child of the root (up to two) and term
   (five): the basis function (`-1` for no term, `0` for a constant) and
