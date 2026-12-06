@@ -10,11 +10,12 @@ at rate `growth`, and the delay is truncated at `max_delay`. Each date
 that has happened by `obs_time` is missing with probability
 `prop_missing` and otherwise wrong with probability `prob_error`, in
 which case it is replaced by a uniformly drawn date between `date_min`
-and `obs_time`. Events after `obs_time` have not happened yet and are
-not recorded. Individuals whose root event is after `obs_time`, or who
-have no recorded date, are not in the line list. With an `entry` event,
-only individuals whose entry event is on or before `obs_time` are in the
-line list.
+and `obs_time`. As in the model, the drawn date may be the true date.
+Events after `obs_time` have not happened yet and are not recorded.
+Individuals whose root event is after `obs_time`, or who have no
+recorded date, are not in the line list. With an `entry` event, only
+individuals whose entry event is on or before `obs_time` are in the line
+list.
 
 ## Usage
 
@@ -114,10 +115,10 @@ sim <- simulate_chronodist(
 )
 head(sim$observed)
 #>   id pathway      onset     report       hosp
-#> 1  1     all       <NA>       <NA> 2025-01-22
-#> 2  2     all 2025-02-01 2025-02-03 2025-02-03
-#> 3  3     all 2025-02-19 2025-02-20       <NA>
-#> 4  4     all 2025-02-01 2025-02-09 2025-02-06
-#> 5  5     all 2025-02-12 2025-02-14 2025-02-15
-#> 6  6     all 2025-02-17 2025-02-19       <NA>
+#> 1  1     all       <NA> 2025-01-03 2025-01-09
+#> 2  2     all       <NA>       <NA> 2025-02-16
+#> 3  3     all       <NA> 2025-01-22 2025-01-23
+#> 4  4     all 2025-02-10 2025-02-13 2025-02-15
+#> 5  5     all 2025-02-03 2025-02-09 2025-02-09
+#> 6  6     all 2025-01-06 2025-01-09       <NA>
 ```

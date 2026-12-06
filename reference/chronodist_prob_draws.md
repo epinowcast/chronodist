@@ -57,16 +57,16 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 98 individuals to 96 unique patterns.
+#> Aggregated 98 individuals to 97 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 head(chronodist_prob_draws(fit))
 #>   .row .chain .iteration .draw     perror
-#> 1    1      1          1     1 0.04368012
-#> 2    1      1          2     2 0.03163043
-#> 3    1      1          3     3 0.03211500
-#> 4    1      1          4     4 0.05533100
-#> 5    1      1          5     5 0.05586488
-#> 6    1      1          6     6 0.05576317
+#> 1    1      1          1     1 0.06034538
+#> 2    1      1          2     2 0.05931751
+#> 3    1      1          3     3 0.03225362
+#> 4    1      1          4     4 0.02971824
+#> 5    1      1          5     5 0.08925879
+#> 6    1      1          6     6 0.02434957
 # }
 ```

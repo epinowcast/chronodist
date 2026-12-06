@@ -75,21 +75,21 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 97 individuals to 94 unique patterns.
+#> Aggregated 97 individuals to 93 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 head(chronodist_dates(fit, data))
 #>   .row id pathway  event   recorded p_error p_happened   estimate      lower
-#> 1    1  1     all  onset 2025-01-22    0.00          1 2025-01-22 2025-01-22
-#> 2    1  1     all report 2025-01-23    0.00          1 2025-01-23 2025-01-23
-#> 3    1  1     all   hosp       <NA>      NA          1 2025-01-27 2025-01-24
-#> 4    2  2     all  onset 2025-02-25    0.00          1 2025-02-25 2025-02-25
-#> 5    2  2     all report 2025-02-27    0.00          1 2025-02-27 2025-02-27
-#> 6    2  2     all   hosp 2025-03-06    0.02          1 2025-03-06 2025-03-06
+#> 1    1  1     all  onset 2025-01-22       0          1 2025-01-22 2025-01-22
+#> 2    1  1     all report 2025-01-23       0          1 2025-01-23 2025-01-23
+#> 3    1  1     all   hosp       <NA>      NA          1 2025-01-26 2025-01-23
+#> 4    2  2     all  onset 2025-02-25       0          1 2025-02-25 2025-02-25
+#> 5    2  2     all report 2025-02-27       0          1 2025-02-27 2025-02-27
+#> 6    2  2     all   hosp 2025-03-06       0          1 2025-03-06 2025-03-06
 #>        upper          status
 #> 1 2025-01-22         Correct
 #> 2 2025-01-23         Correct
-#> 3 2025-02-06 Imputed missing
+#> 3 2025-02-04 Imputed missing
 #> 4 2025-02-25         Correct
 #> 5 2025-02-27         Correct
 #> 6 2025-03-06         Correct
