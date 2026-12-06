@@ -1845,3 +1845,100 @@ test_that("the lpmf matches R with different per-event rates", {
   }, numeric(1)))
   expect_equal(lp, expected, tolerance = 1e-10)
 })
+
+test_that("shared terms enter every event and an offset only its own", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  ll <- strata_linelist()
+  ll$site <- c("a", "b", "a", "b", "a")
+  ll$age <- c(30, 50, 30, 70, 50)
+  raw <- as_epidist_chronodist_model(
+    ll, ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform"
+  )
+  f <- brms::bf(
+    mu ~ 1,
+    perror ~ site, perroroutcomereport ~ 1,
+    pmiss ~ site, pmisshospitalisation ~ age
+  )
+  build <- function(fn) {
+    return(suppressMessages(epidist::epidist(
+      raw,
+      formula = f, family = stats::Gamma(link = "log"), fn = fn
+    )))
+  }
+  # The shared formulas and each named offset get their own design
+  # matrix. Offsets no formula names have none.
+  sdata <- build(brms::make_standata)
+  expect_identical(colnames(sdata$X_perror), c("Intercept", "siteb"))
+  expect_identical(colnames(sdata$X_pmiss), c("Intercept", "siteb"))
+  expect_identical(
+    colnames(sdata$X_pmisshospitalisation), c("Intercept", "age")
+  )
+  expect_identical(colnames(sdata$X_perroroutcomereport), "Intercept")
+  expect_null(sdata$X_perroronset)
+  expect_null(sdata$X_pmissoutcomereport)
+  code <- build(brms::make_stancode)
+  expect_match(code, "Intercept_perroroutcomereport", fixed = TRUE)
+  expect_match(code, "b_pmisshospitalisation", fixed = TRUE)
+  expect_no_match(code, "Intercept_perroronset", fixed = TRUE)
+
+  # The likelihood of each row, with its own covariate values, matches R
+  # where every event takes the shared terms and only the named events
+  # are moved.
+  fam <- epidist::epidist_family(raw, stats::Gamma(link = "log"))
+  agg <- suppressMessages(epidist::epidist_transform_data_model(
+    raw, fam, epidist::epidist_formula(raw, fam, f)
+  ))
+  st <- attr(agg, "structure")
+  offsets <- .cd_offset_dpars(st$events)
+  b <- as.numeric(agg$site == "b")
+  logit_pe <- -2 + 0.8 * b
+  logit_pm <- -1.5 - 0.6 * b
+  off_out <- 1.1
+  off_hosp <- 0.4 - 0.02 * (agg$age - 50)
+  p <- strata_pars()
+  dp <- c(
+    stats::setNames(
+      as.list(c(p$mu[1, ], p$shape[1, ])[as.vector(rbind(1:4, 5:8))]),
+      unlist(.cd_delay_dpars(attr(agg, "delays")))
+    ),
+    list(
+      perror = stats::plogis(logit_pe), pmiss = stats::plogis(logit_pm),
+      perroroutcomereport = off_out, pmisshospitalisation = off_hosp
+    )
+  )
+  fns <- compile_cd_functions(agg)
+  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(agg, dp))
+  max_d <- attr(agg, "max_delay")
+  pmf <- lapply(1:4, function(k) {
+    return(.cd_pmf(
+      "gamma", list(p$mu[1, k], p$shape[1, k]), max_d[k], max(max_d)
+    ))
+  })
+  n_e <- length(st$events)
+  dcols <- paste0("cd_d", seq_len(n_e))
+  expected <- sum(vapply(seq_len(nrow(agg)), function(i) {
+    if (agg$n[i] == 0) {
+      return(0)
+    }
+    move_e <- stats::setNames(rep(0, n_e), offsets$perror)
+    move_e["perroroutcomereport"] <- off_out
+    move_m <- stats::setNames(rep(0, n_e), offsets$pmiss)
+    move_m["pmisshospitalisation"] <- off_hosp[i]
+    pars <- list(
+      pmf = pmf,
+      perror = matrix(stats::plogis(logit_pe[i] + move_e), 1),
+      pmiss = matrix(stats::plogis(logit_pm[i] + move_m), 1)
+    )
+    dates <- as.integer(unlist(agg[i, dcols]))
+    dates[dates == .cd_missing_date] <- NA
+    up <- .cd_upward(
+      dates, agg$cd_pathway[i], agg$cd_tobs[i], agg$cd_tref[i],
+      agg$cd_win[i], pars, st, max_d
+    )
+    return(agg$n[i] * up$loglik)
+  }, numeric(1)))
+  expect_equal(lp, expected, tolerance = 1e-10)
+})
