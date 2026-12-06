@@ -11,6 +11,12 @@ on:
 
 name: pkgdown
 
+# A new push to a pull request cancels its stale build. On main each run has
+# its own group here, and the job's group below serialises deploys.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions: read-all
 
 jobs:

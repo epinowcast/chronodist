@@ -9,11 +9,19 @@ on:
   pull_request:
     branches:
       - main
+    # Docs-only changes skip this check. CRAN vignettes still trigger it,
+    # as the check builds them.
+    paths-ignore:
+      - 'vignettes/**'
+      - '!vignettes/*.Rmd'
+      - '**.md'
+      - '_pkgdown.yml'
+      - 'inst/WORDLIST'
   merge_group:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
 
 name: R-CMD-check
@@ -27,13 +35,10 @@ jobs:
 
     strategy:
       fail-fast: false
+      # Pull requests check on ubuntu release only, to keep the runner queue
+      # short. Pushes to main and the weekly run check the full matrix.
       matrix:
-        config:
-          - {os: windows-latest, r: 'release', donttest: 'false'}
-          - {os: ubuntu-latest,   r: 'release', donttest: 'true'}
-          - {os: ubuntu-latest,   r: 'oldrel-1', donttest: 'true'}
-          - {os: ubuntu-latest,   r: 'devel', donttest: 'false', http-user-agent: 'release'}
-          - {os: macOS-latest,   r: 'release', donttest: 'false'}
+        config: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest","r":"release","donttest":"true"}]' || '[{"os":"windows-latest","r":"release","donttest":"false"},{"os":"ubuntu-latest","r":"release","donttest":"true"},{"os":"ubuntu-latest","r":"oldrel-1","donttest":"true"},{"os":"ubuntu-latest","r":"devel","donttest":"false","http-user-agent":"release"},{"os":"macOS-latest","r":"release","donttest":"false"}]') }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
