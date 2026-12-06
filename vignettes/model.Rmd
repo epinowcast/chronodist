@@ -153,7 +153,7 @@ knitr::include_graphics(file.path("figures", "model-errors.svg"))
 ```
 
 A recorded date is correct with probability $1 - \epsilon$ (`perror`).
-Otherwise it is uniform over the $N$ days from `date_min` to the observation time $T$, so $N$ is set row by row.
+Otherwise it is uniform over the $N$ days from `date_min` to the observation time $T$, so $N$ is set row by row (Figure \@ref(fig:errors)).
 By default `date_min` is the earliest recorded date less the tree's depth times `max_delay`, the furthest a root can fall before a recorded date.
 Given a true date $t$ and that the event is recorded, the probability of the recorded date $y$ is
 $$
@@ -203,11 +203,11 @@ The root window and $N$ then end at the latest recorded date, or at the latest f
 
 ## The root event {#root}
 
-```{r root-curve, echo = FALSE, fig.cap = "The default root prior. A smooth curve over the root window, from `date_min` to $T$, gives the prior probability of each root date. A missing root date is weighted by the curve and by the person's other recorded dates.", out.width = "90%"}
+```{r root-curve, echo = FALSE, fig.cap = "The root curve. A: the default curve over the root window, from `date_min` to $T$, against the flat prior, which puts $1/W$ on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by $q(s)$, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-root-curve.svg"))
 ```
 
-The root event's date has a prior $q(t_r)$.
+The root event's date has a prior $q(t_r)$ (Figure \@ref(fig:root-curve)).
 The `primary` argument of `as_epidist_chronodist_model()` sets it.
 
 - `"curve"`, the default, is a smooth curve over calendar time, estimated with the delays.
@@ -222,7 +222,7 @@ q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)}.
 $$
 
 Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
-The default curve can.
+The default curve can (Figure \@ref(fig:root-curve)A).
 It is shared by everyone,
 $$
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
@@ -249,6 +249,9 @@ Root events of the people who would be in the line list form a point process wit
 Given how many people are in the line list, each person's root date follows $q(t)$ restricted to those who are in it by $T$.
 This is the likelihood in Section \@ref(likelihood), with the normalisation in Equation \@ref(eq:entry) taken over the curve.
 Only the shape of $\eta$ enters, so its level is fixed.
+Rows with a recorded root date inform the curve at that date.
+A row with a missing root date has a range of possible root days, weighted by the curve and by the delays to its recorded dates (Figure \@ref(fig:root-curve)B).
+It informs the curve only through that spread (Figure \@ref(fig:root-curve)C).
 Section \@ref(limitations) sets out what the curve can and cannot do.
 
 ## Entry to the line list {#entry}
@@ -294,6 +297,8 @@ With `obs_time = Inf` it is one less the probability that every event is missing
 - The [marginal model](https://epidist.epinowcast.org/articles/model.html#the-marginal-model) integrates the exact times out using the censored delay distributions of `primarycensored`, and aggregates identical observations.
 
 `chronodist` takes the marginal route.
+This choice is separate from building on `epidist`, which has both models.
+We marginalise because it is faster in most settings.
 Within each day it uses the `primarycensored` pmf in Equation \@ref(eq:pmf), as the marginal model does.
 It also sums over which day each event fell on, because a recorded date may be wrong or missing.
 For one delay with both dates recorded and no errors, each person's term is the `primarycensored` pmf of their delay, as in the marginal model.
@@ -324,7 +329,7 @@ knitr::include_graphics(file.path("figures", "model-messages.svg"))
 
 The sum over true dates factorises along the tree.
 A *message* $m_e(s)$ is the probability of everything recorded at or below event $e$, given that its parent falls on day $s$.
-Messages are passed from each event to its parent, starting at the leaves:
+Messages are passed from each event to its parent, starting at the leaves (Figure \@ref(fig:messages)):
 $$
 m_{e}(s) = \sum_{d = 0}^{D - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). (\#eq:msg)
 $$
@@ -455,11 +460,18 @@ The default curve follows a rise and fall, but it has limits of its own.
 - Near $T$ the curve is a nowcast from the line list alone.
   Recent root events are mostly not yet in the line list, so the last week or two of the curve is uncertain and leans on the smooth's trend.
   The start of the window, before the earliest recorded date, is also informed by little data.
+- When many root dates are missing, few rows pin the curve down.
+  The curve then rests on the later recorded dates and the delays, so the two can trade off.
+  For example, a curve that peaks later with shorter delays can fit the later dates almost as well.
+  Rows with both a root date and later dates limit this.
 - A fixed curve is treated as known, with no uncertainty.
 - Fits are slower than with a flat prior.
 
 The curve's job is to impute root dates and correct the delays.
 For incidence itself, renewal models such as [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and nowcasting models such as [`epinowcast`](https://package.epinowcast.org) use case counts and a model of transmission, and are the better tool.
+`EpiNow2` fits a time series of case counts, often by report date, and takes the delays as fixed or as priors.
+Missing onset dates then do not enter it.
+`chronodist` estimates the curve and the delays together from the line list, so missing root dates weaken both.
 
 The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rates.html) shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.
 

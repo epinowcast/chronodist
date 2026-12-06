@@ -49,6 +49,7 @@ Other postprocess:
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
+\code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}},
 \code{\link[=chronodist_root_draws]{chronodist_root_draws()}}
 }
 \concept{postprocess}

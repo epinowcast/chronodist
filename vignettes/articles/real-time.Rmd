@@ -1,6 +1,13 @@
 ---
 title: "Real-time delays: Ebola partway through the epidemic"
 description: "How well real-time estimates recover the retrospective delays, cutting the West African Ebola line list at several dates"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
 ---
 
 

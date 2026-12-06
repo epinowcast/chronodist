@@ -26,6 +26,7 @@ vignettes/*_files/
 vignettes/figures/*
 !vignettes/figures/chronodist-*.png
 !vignettes/figures/chronofix-*.png
+!vignettes/figures/chronofix-*.svg
 !vignettes/figures/model-*.svg
 design/
 *.o

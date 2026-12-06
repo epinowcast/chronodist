@@ -1,5 +1,5 @@
 
-# Line List Date Correction and Delay Estimation with `epidist` <a href="https://samabbott.co.uk/chronodist/"><img src="man/figures/logo.png" align="right" height="139" alt="chronodist website" /></a>
+# Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists <a href="https://samabbott.co.uk/chronodist/"><img src="man/figures/logo.png" align="right" height="139" alt="chronodist website" /></a>
 
 <!-- badges: start -->
 
@@ -31,15 +31,18 @@ Knock and Nash (2026) <https://github.com/epic-ic/chronofix>, which
 corrects line list dates by sampling the true dates, following the
 latent variable approach of Ward et al. (2022)
 [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153).
-Here the true dates and error indicators are marginalised out, so the
-model is fitted with ‘epidist’ and ‘brms’ and every delay, the error
-probability and the missingness probability can take a ‘brms’ formula.
-The date of the first event in each row is given a smooth latent
-incidence curve, rather than the flat prior of ‘chronofix’, which
-reduces bias in the imputed dates and the delays when cases are growing
-or falling. Right truncation at the observation time is accounted for
-across every delay, and the censored delay distributions come from
-‘primarycensored’, following Park et al. (2024)
+Here the true dates and error indicators are marginalised out, which is
+faster than sampling them in most settings. Separately, the model is a
+custom family for ‘epidist’, so it is fitted with ‘brms’ and every
+delay, the error probability and the missingness probability can take a
+‘brms’ formula. The date of the first event in each row is given a
+smooth latent incidence curve, rather than the flat prior of
+‘chronofix’, which reduces bias in the imputed dates and the delays when
+cases are growing or falling. Right truncation at the observation time
+is accounted for across every delay, and the censored delay
+distributions come from ‘primarycensored’ (Abbott et al. 2026)
+[doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
+building on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
 and Charniga et al. (2024)
 [doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520).
@@ -206,13 +209,14 @@ Package citation information
 citation("chronodist")
 To cite package 'chronodist' in publications use:
 
-  Abbott S (2026). _chronodist: Line List Date Correction and Delay
-  Estimation with 'epidist'_. <https://github.com/seabbs/chronodist>.
+  Abbott S (2026). _chronodist: Real-Time Delay Estimation and Date
+  Imputation from Error-Prone Line Lists_.
+  <https://github.com/seabbs/chronodist>.
 
 A BibTeX entry for LaTeX users is
 
   @Manual{,
-    title = {chronodist: Line List Date Correction and Delay Estimation with 'epidist'},
+    title = {chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists},
     author = {Sam Abbott},
     year = {2026},
     url = {https://github.com/seabbs/chronodist},

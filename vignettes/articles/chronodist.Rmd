@@ -44,11 +44,14 @@ For the maths behind the model, read `vignette("model")` instead.
 
 You will need:
 
-- `chronodist`, `ggplot2`, `ggdist` and `dplyr` installed;
+- `chronodist`, `ggplot2`, `ggdist`, `dplyr` and `tidyr` installed;
 - a few minutes for the model to fit.
 
 ```{r load}
 library(chronodist)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
 set.seed(101)
 ```
 
@@ -227,6 +230,8 @@ head(dates)
 
 We can check the flags against the errors we simulated.
 
+<details><summary>Click to expand for code to match the flags with the simulated errors</summary>
+
 ```{r check-errors}
 sim_err <- stats::reshape(
   sim$error,
@@ -239,6 +244,8 @@ check <- merge(dates, sim_err[c("id", "event", "error")], by = c("id", "event"))
 check <- check[!is.na(check$recorded), ]
 flagged <- check$p_error >= 0.5
 ```
+
+</details>
 
 Of the `r sum(check$error)` simulated errors, `r sum(flagged & check$error)` are flagged with an error probability of at least 0.5.
 So are `r sum(flagged & !check$error)` of the `r sum(!check$error)` correct dates.
@@ -254,25 +261,135 @@ plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
 `chronodist_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
 Figure \@ref(fig:linelist) shows one person's dates across the imputations.
 
-```{r linelist, fig.cap = "One person's imputed dates in each of 10 imputed line lists.", fig.width = 6, fig.height = 3}
+```{r imputed}
 imputed <- chronodist_linelist(fit, data, m = 10)
+```
+
+<details><summary>Click to expand for code to plot one person's imputed dates</summary>
+
+```{r linelist-prep}
 events <- c("onset", "report", "hosp", "death")
 person <- stats::reshape(
   imputed[imputed$id == imputed$id[1], c(".imputation", events)],
   direction = "long", idvar = ".imputation", varying = events,
   v.names = "date", timevar = "event", times = events
 )
-ggplot2::ggplot(
+p_linelist <- ggplot2::ggplot(
   person, ggplot2::aes(x = date, y = .imputation, colour = event)
 ) +
   ggplot2::geom_point(na.rm = TRUE) +
   ggplot2::labs(x = "Date", y = "Imputation", colour = "Event")
 ```
 
+</details>
+
+```{r linelist, fig.cap = "One person's imputed dates in each of 10 imputed line lists.", fig.width = 6, fig.height = 3}
+p_linelist
+```
+
 ::: {.alert .alert-warning}
 There is no single corrected line list.
 Run your analysis on each imputation and pool the results, for example with Rubin's rules as in `mice::pool()`.
 :::
+
+# Check the model {#check}
+
+`chronodist_predicted_draws()` replicates every person's recorded dates for a set of posterior draws.
+It is the line list version of `tidybayes::add_predicted_draws()`, which `epidist` uses for [posterior predictive checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
+Replicated dates can be missing, wrong or not yet happened, so comparing them with the line list checks the whole model.
+
+```{r predicted}
+pred <- chronodist_predicted_draws(fit, ndraws = 50)
+```
+
+Each row is one person, event and draw, with the `recorded` date and its replicate `.prediction`.
+
+<details><summary>Click to expand for code to plot the checks</summary>
+
+```{r check-prep}
+recorded <- filter(pred, .draw == min(.draw))
+compare <- function(rep, obs) {
+  return(bind_rows(Replicated = rep, Recorded = obs, .id = "data"))
+}
+
+delay_days <- function(x, date) {
+  out <- x |>
+    select(.individual, .draw, event, date = {{ date }}) |>
+    pivot_wider(names_from = event, values_from = date) |>
+    transmute(
+      .draw,
+      `onset to report` = report - onset,
+      `onset to hosp` = hosp - onset,
+      `hosp to death` = death - hosp
+    ) |>
+    pivot_longer(
+      -.draw,
+      names_to = "delay", values_to = "days", values_drop_na = TRUE
+    ) |>
+    mutate(days = as.numeric(days), delay = factor(delay, unique(delay)))
+  return(out)
+}
+check_delays <- compare(
+  delay_days(pred, .prediction), delay_days(recorded, recorded)
+)
+p_delays_check <- ggplot(
+  check_delays,
+  aes(x = days, colour = data, group = interaction(data, .draw))
+) +
+  geom_freqpoly(
+    aes(y = after_stat(density)),
+    data = filter(check_delays, data == "Replicated"),
+    binwidth = 1, alpha = 0.2
+  ) +
+  geom_freqpoly(
+    aes(y = after_stat(density)),
+    data = filter(check_delays, data == "Recorded"),
+    binwidth = 1, linewidth = 1
+  ) +
+  facet_wrap(vars(delay), scales = "free_y") +
+  coord_cartesian(xlim = c(-5, 30)) +
+  labs(x = "Days between recorded dates", y = "Density", colour = NULL) +
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
+
+share_recorded <- function(x, date) {
+  out <- x |>
+    group_by(event, .draw) |>
+    summarise(share = mean(!is.na({{ date }})), .groups = "drop")
+  return(out)
+}
+check_missing <- compare(
+  share_recorded(pred, .prediction), share_recorded(recorded, recorded)
+)
+p_missing_check <- ggplot(check_missing, aes(x = share, y = event)) +
+  ggdist::stat_pointinterval(
+    aes(colour = data),
+    data = filter(check_missing, data == "Replicated")
+  ) +
+  geom_point(
+    aes(colour = data),
+    data = filter(check_missing, data == "Recorded"),
+    shape = 4, size = 3, stroke = 1.5
+  ) +
+  scale_y_discrete(limits = rev(c("onset", "report", "hosp", "death"))) +
+  labs(x = "Share of dates recorded", y = NULL, colour = NULL) +
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
+```
+
+</details>
+
+```{r delays-check, fig.cap = "Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails.", fig.width = 8, fig.height = 3}
+p_delays_check
+```
+
+The recorded delays lie among the replicates, so the model reproduces them (Figure \@ref(fig:delays-check)).
+
+```{r missing-check, fig.cap = "Share of each event's dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates.", fig.width = 6, fig.height = 3}
+p_missing_check
+```
+
+Later events are recorded less often because some have not happened by 1 March, and the replicates show the same pattern (Figure \@ref(fig:missing-check)).
 
 # Next steps {#next}
 

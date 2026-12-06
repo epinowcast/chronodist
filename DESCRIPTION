@@ -1,5 +1,5 @@
 Package: chronodist
-Title: Line List Date Correction and Delay Estimation with 'epidist'
+Title: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists
 Version: 0.1.0
 Authors@R:
     person("Sam", "Abbott", , "contact@samabbott.co.uk",
@@ -13,17 +13,19 @@ Description: Estimates the delays between events in an epidemiological
     <https://github.com/epic-ic/chronofix>, which corrects line list dates
     by sampling the true dates, following the latent variable approach of
     Ward et al. (2022) <doi:10.1136/bmj-2022-073153>. Here the true dates
-    and error indicators are marginalised out, so the model is fitted with
-    'epidist' and 'brms' and every delay, the error probability and the
-    missingness probability can take a 'brms' formula. The date of the
+    and error indicators are marginalised out, which is faster than
+    sampling them in most settings. Separately, the model is a custom
+    family for 'epidist', so it is fitted with 'brms' and every delay, the
+    error probability and the missingness probability can take a 'brms'
+    formula. The date of the
     first event in each row is given a smooth latent incidence curve,
     rather than the flat prior of 'chronofix', which reduces bias in the
     imputed dates and the delays when cases are growing or falling. Right
     truncation at the observation time is accounted for across every
     delay, and the censored delay distributions come from
-    'primarycensored', following Park et al. (2024)
-    <doi:10.1101/2024.01.12.24301247> and Charniga et al. (2024)
-    <doi:10.1371/journal.pcbi.1012520>.
+    'primarycensored' (Abbott et al. 2026) <doi:10.5281/zenodo.13632839>,
+    building on Park et al. (2024) <doi:10.1101/2024.01.12.24301247> and
+    Charniga et al. (2024) <doi:10.1371/journal.pcbi.1012520>.
 License: MIT + file LICENSE
 URL: https://samabbott.co.uk/chronodist/, https://github.com/seabbs/chronodist
 BugReports: https://github.com/seabbs/chronodist/issues
