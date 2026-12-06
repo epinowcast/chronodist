@@ -1,9 +1,15 @@
 # Line List Date Correction and Delay Estimation with `epidist`
 
+[![Universe](https://seabbs.r-universe.dev/badges/chronodist)](https://seabbs.r-universe.dev/chronodist)
+[![CRAN
+status](https://www.r-pkg.org/badges/version/chronodist)](https://cran.r-project.org/package=chronodist)
+[![CRAN
+downloads](https://cranlogs.r-pkg.org/badges/grand-total/chronodist)](https://cran.r-project.org/package=chronodist)
 [![MIT
 license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE)
 [![GitHub
 contributors](https://img.shields.io/github/contributors/seabbs/chronodist)](https://github.com/seabbs/chronodist/graphs/contributors)
+[![DOI](https://zenodo.org/badge/1483778830.svg)](https://zenodo.org/badge/latestdoi/1483778830)
 
 ## Summary
 
