@@ -26,7 +26,7 @@ navbar:
         href: articles/ebola.html
       - text: Ebola delays over time and by country
         href: articles/ebola-covariates.html
-      - text: Real-time delays during the Ebola epidemic
+      - text: "Real-time delays: adjusting for right truncation"
         href: articles/real-time.html
     reference:
       text: Reference

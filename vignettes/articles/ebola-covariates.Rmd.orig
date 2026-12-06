@@ -178,7 +178,7 @@ This section fits the model and checks that the chains agree.
 As in the Ebola article, `obs_time = Inf` turns off right truncation, so an unrecorded date is missing.
 This fit is not set up for a real-time outbreak.
 For `chronodist` set up for real-time use, see the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html).
-The default `max_delay` comes from the recorded delays.
+Each delay uses the default `max_delay`, which comes from its recorded delays.
 
 ```{r fit, results = "hide"}
 model_data <- as_epidist_chronodist_model(
@@ -273,7 +273,7 @@ The same `brms` formulas work in `chronodist` as in `epidist`.
 
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
 - The [Ebola article](ebola.html) for the same line list fitted with `chronodist` and `chronofix`.
-- The [real-time article](real-time.html) for a delay that varies by month, fitted to the data available at each date.
+- The [real-time article](real-time.html) for fits to the data available at each date, with right truncation.
 - The [model vignette](model.html) for the likelihood.
 
 # Acknowledgements

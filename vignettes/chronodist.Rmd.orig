@@ -114,8 +114,7 @@ colSums(sim$error[events], na.rm = TRUE)
 # Prepare the data {#data}
 
 `as_epidist_chronodist_model()` converts the line list into an `epidist` model object.
-We give the pathway column, the date the line list was extracted and the maximum delay.
-The simulation truncates every delay at 25 days, which holds more than 99% of the longest delay, so we use the same `max_delay`.
+We give the pathway column and the date the line list was extracted.
 
 ::: {.alert .alert-primary}
 An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
@@ -124,18 +123,30 @@ It can also name a column of per-row extraction dates.
 Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are missing only.
 :::
 
-::: {.alert .alert-primary}
-By default `max_delay` is set from the recorded delays, as `?as_epidist_chronodist_model` describes, and a message reports it.
-Setting it lower makes the fit faster, but delays longer than `max_delay - 1` days are then read as wrong dates.
-:::
-
 ```{r data}
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
   pathway = "pathway",
-  obs_time = as.Date("2025-03-01"), max_delay = 25, id = "id"
+  obs_time = as.Date("2025-03-01"), id = "id"
 )
 ```
+
+```{r max-delay, include = FALSE}
+max_delays <- attr(data, "max_delay")[delays$name]
+max_delay_text <- paste(
+  max_delays, "days for", delays$from, "to", delays$to
+)
+max_delay_text <- paste(
+  toString(head(max_delay_text, -1)), "and", tail(max_delay_text, 1)
+)
+```
+
+::: {.alert .alert-primary}
+By default each delay gets its own `max_delay`, set from its recorded delays as `?as_epidist_chronodist_model` describes, and a message reports each value.
+Here the defaults are `r max_delay_text`.
+Give one number for every delay, or a vector named by delay.
+Setting a value lower makes the fit faster, but delays longer than it less one day are then read as wrong dates.
+:::
 
 By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
 The [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root) explains the curve and how to make it more flexible.
@@ -463,6 +474,6 @@ Deaths are recorded for `r sprintf("%.0f%%", 100 * death_rec)` of people in the 
   Name an event's offset in the formula to let it differ, for example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_chronodist_model()`.
 - See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data.
-- See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for fits to the data available at each date of the epidemic, with delays that vary over time and by country.
+- See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right truncation adjustment.
 
 # References {-}

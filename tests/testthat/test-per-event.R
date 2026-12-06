@@ -235,6 +235,7 @@ test_that("probability draws report each event from shared and offset", {
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
+  events <- attr(data, "structure")$events
   dp <- toy_dpars(n = 3)
   idx <- toy_index(3)
   shared <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
@@ -243,16 +244,29 @@ test_that("probability draws report each event from shared and offset", {
   )
   dp$perrorhosp <- rep(1, 3)
   out <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
-  offsets <- .cd_offset_dpars(attr(data, "structure")$events)$perror
   expect_named(
-    out, c(".row", ".chain", ".iteration", ".draw", offsets, "pmiss")
+    out,
+    c(".row", ".chain", ".iteration", ".draw", "event", "perror", "pmiss")
   )
-  expect_equal(out$perroronset, rep(dp$perror, 2), tolerance = 1e-12)
+  expect_identical(nrow(out), 6L * length(events))
+  hosp <- out$event == "hosp"
   expect_equal(
-    out$perrorhosp, rep(stats::plogis(stats::qlogis(dp$perror) + 1), 2),
+    out$perror[hosp], rep(stats::plogis(stats::qlogis(dp$perror) + 1), 2),
     tolerance = 1e-12
   )
-  labels <- .cd_prob_label(c("perror", "perrorhosp", "pmiss", "pmissonset"))
+  expect_equal(
+    out$perror[out$event == "onset"], rep(dp$perror, 2),
+    tolerance = 1e-12
+  )
+  expect_equal(out$pmiss[hosp], rep(dp$pmiss, 2), tolerance = 1e-12)
+
+  # Plots show a probability by event only where it varies by event.
+  long <- .cd_prob_long(out, c("perror", "pmiss"))
+  expect_setequal(
+    unique(as.character(long$.variable)),
+    c(paste0("Error (", events, ")"), "Missing")
+  )
+  labels <- .cd_prob_label(c("perror", "perror:hosp", "pmiss", "pmiss:onset"))
   expect_identical(
     labels, c("Error", "Error (hosp)", "Missing", "Missing (onset)")
   )
@@ -282,18 +296,21 @@ test_that("a fit recovers different error rates for three events", {
   realised <- colMeans(sim$error[names(truth)], na.rm = TRUE)
   fit <- suppressMessages(epidist::epidist(
     data,
-    formula = brms::bf(mu ~ 1, perrorreport ~ 1),
+    formula = brms::bf(mu ~ 1, perrorreport ~ 1, perrorhosp ~ 1),
     family = brms::lognormal(), backend = "cmdstanr", chains = 2,
     iter = 600, refresh = 0, seed = 1, cores = 2
   ))
   draws <- chronodist_prob_draws(fit)
+  expect_setequal(unique(draws$event), names(truth))
   qi <- function(x) stats::quantile(x, c(0.025, 0.975))
-  expect_true(all(c("perrorreport", "perroronset") %in% names(draws)))
-  report <- qi(draws$perrorreport)
+  at <- function(e) {
+    return(qi(draws$perror[draws$event == e]))
+  }
+  report <- at("report")
   expect_lt(report[[1]], realised[["report"]])
   expect_gt(report[[2]], realised[["report"]])
-  onset <- qi(draws$perroronset)
-  expect_lt(onset[[1]], 0.1)
-  expect_lt(onset[[2]], report[[1]])
-  expect_identical(draws$perroronset, draws$perrorhosp)
+  for (e in c("onset", "hosp")) {
+    expect_lt(at(e)[[1]], 0.1)
+    expect_lt(at(e)[[2]], report[[1]])
+  }
 })

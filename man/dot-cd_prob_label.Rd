@@ -2,18 +2,18 @@
 % Please edit documentation in R/plot.R
 \name{.cd_prob_label}
 \alias{.cd_prob_label}
-\title{Readable labels of probability parameters}
+\title{Readable labels of probabilities}
 \usage{
 .cd_prob_label(x)
 }
 \arguments{
-\item{x}{Parameter names, \code{perror}, \code{pmiss}, \verb{perror<event>} or
-\verb{pmiss<event>}.}
+\item{x}{\code{perror} or \code{pmiss}, followed by \code{:} and an event name for one
+event's probability.}
 }
 \value{
 A character vector.
 }
 \description{
-Readable labels of probability parameters
+Readable labels of probabilities
 }
 \keyword{internal}

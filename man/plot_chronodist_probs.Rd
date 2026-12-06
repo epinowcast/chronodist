@@ -10,7 +10,8 @@ plot_chronodist_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
 \item{draws}{Output of \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}}.}
 
 \item{true_values}{Optional named numeric vector of true values, such as
-\code{c(perror = 0.05, pmiss = 0.2)}. They are drawn as hollow points.}
+\code{c(perror = 0.05, pmiss = 0.2)}. Name a value for one event as, for
+example, \code{"pmiss:onset"}. They are drawn as hollow points.}
 
 \item{.width}{Widths of the credible intervals, as in \code{ggdist}.}
 }

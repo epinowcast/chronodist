@@ -33,7 +33,7 @@ on:
   workflow_dispatch:
     inputs:
       files:
-        description: 'Regular expression for the files to knit (all if empty)'
+        description: 'Regular expression for the names or paths to knit, such as ^ebola$ (all if empty)'
         required: false
         default: ''
 
@@ -71,15 +71,22 @@ jobs:
         env:
           PATTERN: ${{ inputs.files }}
         run: |
+          # The pattern is matched against the name, such as `ebola`, and
+          # the path, such as `vignettes/articles/ebola.Rmd.orig`.
           files=$(
             ls vignettes/*.Rmd.orig vignettes/articles/*.Rmd.orig |
               jq -R -s -c --arg p "$PATTERN" '
-                split("\n") | map(select(length > 0 and test($p))) |
-                map({path: ., name: (split("/")[-1] | sub("[.]Rmd[.]orig$"; ""))})
+                split("\n") | map(select(length > 0)) |
+                map({path: ., name: (split("/")[-1] | sub("[.]Rmd[.]orig$"; ""))}) |
+                map(select((.name | test($p)) or (.path | test($p))))
               '
           )
-          echo "files=$files" >> "$GITHUB_OUTPUT"
           echo "$files"
+          if [ "$files" = "[]" ]; then
+            echo "::error::No .Rmd.orig file matches '$PATTERN'"
+            exit 1
+          fi
+          echo "files=$files" >> "$GITHUB_OUTPUT"
 
   knit:
     needs: list
@@ -148,8 +155,55 @@ jobs:
           # with no chunk label, so \@ref(fig:label) resolves to "??". This
           # makes knitr write the labelled figure that bookdown numbers.
           knitr::opts_knit$set(bookdown.internal.label = TRUE)
+          # Time each chunk, each Stan compile and each chronofix fit, so the
+          # log shows where a knit spends its time.
+          timings <- new.env()
+          timings$rows <- list()
+          log_time <- function(what, label, started) {
+            secs <- as.numeric(difftime(Sys.time(), started, units = "secs"))
+            timings$rows[[length(timings$rows) + 1]] <- data.frame(
+              what = what, label = label, seconds = round(secs, 1)
+            )
+            # Written to stderr, as knitr would capture a message into the
+            # article.
+            cat(
+              sprintf("[timing] %s %s: %.1f s\n", what, label, secs),
+              file = stderr()
+            )
+          }
+          knitr::knit_hooks$set(timing = function(before, options) {
+            if (before) {
+              timings$chunk <- Sys.time()
+            } else {
+              log_time("chunk", options$label, timings$chunk)
+            }
+            return(invisible(NULL))
+          })
+          knitr::opts_chunk$set(timing = TRUE)
+          trace_time <- function(fun, ns, what) {
+            if (!requireNamespace(ns, quietly = TRUE)) {
+              return(invisible(NULL))
+            }
+            invisible(suppressMessages(trace(
+              fun,
+              where = asNamespace(ns), print = FALSE,
+              tracer = bquote(assign(.(what), Sys.time(), envir = timings)),
+              exit = bquote(log_time(
+                .(what), knitr::opts_current$get("label"),
+                get(.(what), envir = timings)
+              ))
+            )))
+          }
+          trace_time("cmdstan_model", "cmdstanr", "compile")
+          trace_time("chronofix_mcmc", "chronofix", "chronofix")
           out <- sub("[.]orig$", "", basename(file))
           knitr::knit(basename(file), out)
+          all_times <- do.call(rbind, timings$rows)
+          message("[timing] totals by kind (chunks overlap the rest):")
+          print(aggregate(seconds ~ what, all_times, sum))
+          message("[timing] slowest chunks:")
+          chunks <- all_times[all_times$what == "chunk", ]
+          print(head(chunks[order(-chunks$seconds), ], 15), row.names = FALSE)
           # knitr leaves trailing whitespace in printed output, which the
           # pre-commit hooks reject.
           writeLines(sub("[ \t]+$", "", readLines(out)), out)

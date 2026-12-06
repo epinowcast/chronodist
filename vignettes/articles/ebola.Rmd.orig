@@ -208,7 +208,8 @@ Both `chronodist` fits use `obs_time = Inf`, which turns off right truncation, s
 `chronofix` does not model right truncation either.
 None of the models in this article are set up for a real-time outbreak.
 For `chronodist` set up for real-time use, see the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html).
-Both `chronodist` fits use the default `max_delay`, which comes from the recorded delays and covers every recorded community-death delay, the longest of which is `r max_long` days.
+Both `chronodist` fits use the default `max_delay` of each delay, which comes from its recorded delays: `r limits_text` days.
+The limit for onset to outcome report covers every recorded community-death delay, the longest of which is `r max_long` days.
 Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
 Each runs two chains in parallel.
 
@@ -412,6 +413,12 @@ max_long <- cases |>
   filter(pathway == "community-dead") |>
   summarise(delay = max(as.numeric(outcome_report - onset), na.rm = TRUE)) |>
   pull(delay)
+# The default maximum of each delay, set from its recorded delays.
+limits <- attr(attr(fits[[1]], "data"), "max_delay")
+limits_text <- knitr::combine_words(paste(
+  gsub("_", " ", paste(delays$from, "to", delays$to), fixed = TRUE),
+  limits[delays$name]
+))
 # Mean onset to outcome report in community deaths: median (90% interval).
 community <- draws |>
   filter(
