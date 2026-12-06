@@ -26,8 +26,8 @@ The page assumes you have read [the chronodist
 model](https://samabbott.co.uk/chronodist/articles/model.html). For
 `chronofix` itself, see its
 [documentation](https://epic-ic.github.io/chronofix/). The [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md) fits both
-packages to the same line list.
+article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits
+both packages to the same line list.
 
 ### 1.4 Packages
 
@@ -47,10 +47,11 @@ and draws dates after the fit.
 
 ## 3 How chronofix works
 
-`chronofix` fits the model by data augmentation. Each recorded date gets
-a latent true time and a latent indicator of whether it is wrong. Each
-missing date gets a latent true time. A Metropolis-Hastings sampler
-updates these latent values and the delay parameters in turn.
+`chronofix` fits the model by data augmentation (Figure
+[2.1](#fig:side-by-side)A). Each recorded date gets a latent true time
+and a latent indicator of whether it is wrong. Each missing date gets a
+latent true time. A Metropolis-Hastings sampler updates these latent
+values and the delay parameters in turn.
 
 Given the latent true times, each delay’s likelihood is just the density
 of the gap between parent and child. This makes the model easy to write
@@ -83,11 +84,12 @@ converts a `chronofix` delay map. Its distributions are passed to
 ### 5.1 Summing out the latent dates
 
 `chronofix` samples every latent date and indicator. `chronodist` sums
-them out of the likelihood and samples only the parameters, with
-Hamiltonian Monte Carlo in Stan through `brms`. The error indicators are
-discrete, so a model fitted with Hamiltonian Monte Carlo has to sum them
-out in any case. The true dates could be sampled as continuous latent
-times, as the `epidist` [latent
+them out of the likelihood (Figure [2.1](#fig:side-by-side)B) and
+samples only the parameters, with Hamiltonian Monte Carlo in Stan
+through `brms`. The error indicators are discrete, so a model fitted
+with Hamiltonian Monte Carlo has to sum them out in any case. The true
+dates could be sampled as continuous latent times, as the `epidist`
+[latent
 model](https://epidist.epinowcast.org/articles/model.html#the-latent-model)
 does. Summing them out as well is a choice made for speed, as it is
 faster in most settings. The choice does not depend on the sampler or on
@@ -97,7 +99,7 @@ share one likelihood term. True dates are drawn after the fit.
 
 In `chronofix` every date and indicator has to be updated at each step,
 so the cost grows with the size of the line list. In the [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md)
+article](https://samabbott.co.uk/chronodist/articles/ebola.html)
 `chronodist` gives more effective samples per second at every size we
 tried. But `chronofix` is easier to write down and to extend, as each
 new piece is one more conditional update. A change to the `chronodist`
@@ -115,7 +117,7 @@ sums over the day of an unrecorded inner event but not its time within
 the day, which blurs the total delay through it. The effect is small for
 delays of several days. Truncating at `max_delay` also means a very long
 recorded delay is read as an error rather than a long delay. The [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md) shows
+article](https://samabbott.co.uk/chronodist/articles/ebola.html) shows
 this for community deaths.
 
 ### 5.3 Right truncation
@@ -137,8 +139,8 @@ assumes this does not depend on how long ago the event happened. For a
 line list analysed after the outbreak, `obs_time = Inf` gives the same
 assumption as `chronofix` and needs no missingness model to separate the
 two. The [real-time
-article](https://samabbott.co.uk/chronodist/articles/real-time.md) shows
-how well real-time fits recover the final estimates.
+article](https://samabbott.co.uk/chronodist/articles/real-time.html)
+shows how well real-time fits recover the final estimates.
 
 ### 5.4 The root prior
 
@@ -156,7 +158,7 @@ The curve removes most of the bias in imputed onsets when cases rise and
 fall. It is slower to fit, it smooths sharp peaks, and it is uncertain
 near the observation time. A flat prior is simpler, and matters less
 when few root dates are missing. The [growth-rate
-article](https://samabbott.co.uk/chronodist/articles/growth-rates.md)
+article](https://samabbott.co.uk/chronodist/articles/growth-rates.html)
 compares the priors on simulated outbreaks.
 
 ### 5.5 The error range
@@ -208,8 +210,8 @@ error range.
 - A gamma or lognormal family, the two `chronofix` supports.
 
 The [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md) fits this
-setup alongside `chronofix` and the `chronodist` defaults, all with
+article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits
+this setup alongside `chronofix` and the `chronodist` defaults, all with
 `obs_time = Inf` and pathway formulas.
 
 ## 7 Summary

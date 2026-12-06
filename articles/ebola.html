@@ -83,8 +83,6 @@
 </nav><div class="container template-article">
 
 
-
-
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Ebola: comparing chronodist with chronofix</h1>
@@ -96,75 +94,63 @@
 
     
     
-<div class="section level2">
-<h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
+<div class="section level2" number="1">
+<h2 id="introduction">
+<span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This article fits <code>chronodist</code> and <a href="https://epic-ic.github.io/chronofix/" class="external-link">chronofix</a> to the West
-African Ebola line list analysed in <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>.</p>
-<div class="section level3">
-<h3 id="what-are-we-going-to-do-in-this-article">What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
+<p>This article fits <code>chronodist</code> and <a href="https://epic-ic.github.io/chronofix/" class="external-link">chronofix</a> to the West African Ebola line list analysed in <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>.</p>
+<div class="section level3" number="1.1">
+<h3 id="what-are-we-going-to-do-in-this-article">
+<span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
 <ol style="list-style-type: decimal">
 <li>Load 500 cases from the line list.</li>
 <li>Fit <code>chronodist</code> with its defaults.</li>
-<li>Fit <code>chronodist</code> adapted to the defaults of
-<code>chronofix</code>, as our approximation of
-<code>chronofix</code>.</li>
-<li>Fit <code>chronofix</code> with the settings of chronofix-analysis,
-for its own estimates.</li>
-<li>Compare delays, flagged dates, imputed onsets and speed, then fit
-delays over time and by country.</li>
+<li>Fit <code>chronodist</code> adapted to the defaults of <code>chronofix</code>, as our approximation of <code>chronofix</code>.</li>
+<li>Fit <code>chronofix</code> with the settings of chronofix-analysis, for its own estimates.</li>
+<li>Compare delays, flagged dates, imputed onsets and speed, then fit delays over time and by country.</li>
 </ol>
 </div>
-<div class="section level3">
-<h3 id="what-you-will-learn">What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
+<div class="section level3" number="1.2">
+<h3 id="what-you-will-learn">
+<span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>The three fits agree on most delays. For community deaths,
-<code>chronodist</code> puts the mean onset to outcome report at 12 days
-(90% interval 9 to 17) in both its fits, against 16 (10 to 27) in
-<code>chronofix</code>, because it treats delays over 60 days as
-errors.</li>
-<li>On this line list the root prior barely moves imputed onsets. On
-average they fall 3.3 to 3.9 days before the first recorded date in all
-three fits.</li>
-<li>The <code>chronodist</code> approximation of <code>chronofix</code>
-is the fastest, with 19 to 173 times the ESS per second of
-<code>chronofix</code>. The default root curve costs more but still
-gives 1 to 7 times.</li>
+<li>The three fits agree on most delays. For community deaths, <code>chronodist</code> puts the mean onset to outcome report at 12 days (90% interval 9 to 17) in both its fits, against 16 (10 to 27) in <code>chronofix</code>, because it treats delays over 60 days as errors.</li>
+<li>On this line list the root prior barely moves imputed onsets. On average they fall 3.3 to 3.9 days before the first recorded date in all three fits.</li>
+<li>The <code>chronodist</code> approximation of <code>chronofix</code> is the fastest, with 19 to 173 times the ESS per second of <code>chronofix</code>. The default root curve costs more but still gives 1 to 7 times.</li>
 </ul>
 </div>
-<div class="section level3">
-<h3 id="what-might-i-need-to-know-before-starting">What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
+<div class="section level3" number="1.3">
+<h3 id="what-might-i-need-to-know-before-starting">
+<span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
 <p>Read the <a href="chronodist.html">getting started article</a> and <a href="chronofix.html">chronodist and chronofix</a>.</p>
 </div>
-<div class="section level3">
-<h3 id="packages-used-in-this-article">Packages used in this article<a class="anchor" aria-label="anchor" href="#packages-used-in-this-article"></a>
+<div class="section level3" number="1.4">
+<h3 id="packages-used-in-this-article">
+<span class="header-section-number">1.4</span> Packages used in this article<a class="anchor" aria-label="anchor" href="#packages-used-in-this-article"></a>
 </h3>
-<p>We use <code>chronodist</code>, <code>chronofix</code>
-(<code>remotes::install_github("epic-ic/chronofix")</code>), CmdStan,
-<code>brms</code>, <code>dplyr</code>, <code>tidyr</code>,
-<code>purrr</code>, <code>ggplot2</code> and <code>tidybayes</code>.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<p>We use <code>chronodist</code>, <code>chronofix</code> (<code>remotes::install_github("epic-ic/chronofix")</code>), CmdStan, <code>brms</code>, <code>dplyr</code>, <code>tidyr</code>, <code>purrr</code>, <code>ggplot2</code> and <code>tidybayes</code>.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://samabbott.co.uk/chronodist/">chronodist</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mjskay.github.io/tidybayes/" class="external-link">tidybayes</a></span><span class="op">)</span></span></code></pre></div>
+</details>
 </div>
 </div>
-<div class="section level2">
-<h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
+<div class="section level2" number="2">
+<h2 id="data">
+<span class="header-section-number">2</span> Data<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
-<p>The line list is the supplementary data of Garske et al. (2017),
-compiled by the WHO Ebola Response Team. We download it from
-chronofix-analysis and filter it as chronofix-analysis does. Each case
-has up to four dates and follows one of four pathways: community or
-hospitalised, alive or dead.</p>
+<p>The line list is the supplementary data of Garske et al. (2017), compiled by the WHO Ebola Response Team.
+We download it from chronofix-analysis and filter it as chronofix-analysis does.
+Each case has up to four dates and follows one of four pathways: community or hospitalised, alive or dead.</p>
 <details><summary>
 Click to expand for code to download and prepare the line list
-</summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">url</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span></span>
 <span>  <span class="st">"https://raw.githubusercontent.com/epic-ic/chronofix-analysis"</span>,</span>
 <span>  <span class="st">"3c1317d859772a83b46045efc48c47d153bdb808"</span>, <span class="st">"src"</span>, <span class="st">"ebola_fit"</span>,</span>
@@ -209,16 +195,15 @@ Click to expand for code to download and prepare the line list
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice</a></span><span class="op">(</span><span class="va">ebola</span>, <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">cases</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="fl">500</span><span class="op">)</span></span></code></pre></div>
-</details><p>We use 500 of the 7439 cases, as fitting <code>chronofix</code> to
-all of them takes hours.</p>
+</details></details><p>We use 500 of the 7439 cases, as fitting <code>chronofix</code> to all of them takes hours.</p>
 </div>
-<div class="section level2">
-<h2 id="model">Model<a class="anchor" aria-label="anchor" href="#model"></a>
+<div class="section level2" number="3">
+<h2 id="model">
+<span class="header-section-number">3</span> Model<a class="anchor" aria-label="anchor" href="#model"></a>
 </h2>
 <p>chronofix-analysis gives each pathway its own copy of every delay.
-<code>chronodist</code> defines each delay once and puts pathway
-differences in the formula.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code>chronodist</code> defines each delay once and puts pathway differences in the formula.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hosp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hospitalised-alive"</span>, <span class="st">"hospitalised-dead"</span><span class="op">)</span></span>
 <span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
 <span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hospitalisation"</span>, <span class="st">"onset"</span><span class="op">)</span>,</span>
@@ -245,33 +230,24 @@ differences in the formula.</p>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"muoutcome"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"shapeoutcome"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The three fits are:</p>
+</details><p>The three fits are:</p>
 <ul>
 <li>
-<em>chronodist, defaults</em>: a smooth curve over calendar time as
-the prior on each onset date, and wrong dates over the default
-range;</li>
+<em>chronodist, defaults</em>: a smooth curve over calendar time as the prior on each onset date, and wrong dates over the default range;</li>
 <li>
-<em>chronodist, approximating chronofix</em>:
-<code>chronodist</code> adapted to the defaults of
-<code>chronofix</code>, with a flat prior on onset dates and wrong dates
-from 15 days before the earliest date;</li>
+<em>chronodist, approximating chronofix</em>: <code>chronodist</code> adapted to the defaults of <code>chronofix</code>, with a flat prior on onset dates and wrong dates from 15 days before the earliest date;</li>
 <li>
-<em>chronofix</em>: <code>chronofix</code> itself, with the settings
-of chronofix-analysis.</li>
+<em>chronofix</em>: <code>chronofix</code> itself, with the settings of chronofix-analysis.</li>
 </ul>
-<p>The second fit is our approximation of <code>chronofix</code>, not
-<code>chronofix</code> itself. <code>chronodist</code> sums over true
-dates rather than sampling them, and truncates delays at
-<code>max_delay</code>. Both <code>chronodist</code> fits use
-<code>obs_time = Inf</code>, which turns off right truncation, so an
-unrecorded date is missing. <code>chronofix</code> does not model right
-truncation either. Both also use the pathway formulas above in place of
-the separate delays per pathway of chronofix-analysis. Each runs two
-chains in parallel.</p>
+<p>The second fit is our approximation of <code>chronofix</code>, not <code>chronofix</code> itself.
+<code>chronodist</code> sums over true dates rather than sampling them, and truncates delays at <code>max_delay</code>.
+Both <code>chronodist</code> fits use <code>obs_time = Inf</code>, which turns off right truncation, so an unrecorded date is missing.
+<code>chronofix</code> does not model right truncation either.
+Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
+Each runs two chains in parallel.</p>
 <details><summary>
 Click to expand for code to fit chronofix
-</summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Earliest recorded date of each case.</span></span>
 <span><span class="va">first_recorded</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">cols</span> <span class="op">=</span> <span class="va">events</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/reduce.html" class="external-link">reduce</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">cases</span>, <span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">cols</span><span class="op">)</span><span class="op">)</span>, <span class="va">pmin</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
@@ -311,7 +287,7 @@ Click to expand for code to fit chronofix
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-</details><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_chronodist</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
 <span>    <span class="va">cases</span>, <span class="va">delays</span>,</span>
@@ -329,7 +305,7 @@ Click to expand for code to fit chronofix
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"seconds"</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="fu">rstan</span><span class="fu">::</span><span class="fu"><a href="https://mc-stan.org/rstan/reference/stanfit-class.html" class="external-link">get_elapsed_time</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="st">"chronodist, defaults"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>,</span>
 <span>  <span class="st">"chronodist, approximating chronofix"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
@@ -339,13 +315,15 @@ Click to expand for code to fit chronofix
 <span>  <span class="op">)</span>,</span>
 <span>  chronofix <span class="op">=</span> <span class="fu">fit_chronofix</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+</details>
 </div>
-<div class="section level2">
-<h2 id="delay-estimates">Delay estimates<a class="anchor" aria-label="anchor" href="#delay-estimates"></a>
+<div class="section level2" number="4">
+<h2 id="delay-estimates">
+<span class="header-section-number">4</span> Delay estimates<a class="anchor" aria-label="anchor" href="#delay-estimates"></a>
 </h2>
 <details><summary>
 Click to expand for code to plot the delays
-</summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_delays</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span>,</span>
@@ -362,34 +340,28 @@ Click to expand for code to plot the delays
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Delay (days)"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_delays</span></span></code></pre></div>
-<div class="float">
+</details><div class="float">
 <img src="figures/ebola-delay-plot-1.png" alt="plot of chunk delay-plot"><div class="figcaption">plot of chunk delay-plot</div>
 </div>
-<p>The figure shows the posterior median and 66% and 95% intervals of
-each delay’s mean and standard deviation. The fits differ most for onset
-to outcome report in community deaths, where some recorded delays are
-several months long. <code>chronodist</code> truncates delays at 60
-days, so it explains these as errors, while <code>chronofix</code>
-lengthens the delay. The posterior median and 90% interval of the mean
-of this delay are 12 (9 to 17) days with the defaults, 12 (9 to 17) in
-our approximation of <code>chronofix</code> and 16 (10 to 27) in
-<code>chronofix</code>. The median probability that a recorded date is
-wrong is 0.015, 0.016 and 0.014 in the three fits. With
-<code>obs_time = Inf</code> an unrecorded date is missing. The default
-fit puts the median probability that each event is unrecorded at 0.043
-onset, 0.24 hospitalisation, 0.094 case report, 0.22 outcome report.
+<p>The figure shows the posterior median and 66% and 95% intervals of each delay’s mean and standard deviation.
+The fits differ most for onset to outcome report in community deaths, where some recorded delays are several months long.
+<code>chronodist</code> truncates delays at 60 days, so it explains these as errors, while <code>chronofix</code> lengthens the delay.
+The posterior median and 90% interval of the mean of this delay are 12 (9 to 17) days with the defaults, 12 (9 to 17) in our approximation of <code>chronofix</code> and 16 (10 to 27) in <code>chronofix</code>.
+The median probability that a recorded date is wrong is 0.015, 0.016 and 0.014 in the three fits.
+With <code>obs_time = Inf</code> an unrecorded date is missing.
+The default fit puts the median probability that each event is unrecorded at 0.043 onset, 0.24 hospitalisation, 0.094 case report, 0.22 outcome report.
 <code>chronofix</code> does not model missingness.</p>
 </div>
-<div class="section level2">
-<h2 id="flagged-errors-and-imputed-onsets">Flagged errors and imputed onsets<a class="anchor" aria-label="anchor" href="#flagged-errors-and-imputed-onsets"></a>
+<div class="section level2" number="5">
+<h2 id="flagged-errors-and-imputed-onsets">
+<span class="header-section-number">5</span> Flagged errors and imputed onsets<a class="anchor" aria-label="anchor" href="#flagged-errors-and-imputed-onsets"></a>
 </h2>
-<p>Each fit gives the posterior probability that each recorded date is
-wrong.</p>
+<p>Each fit gives the posterior probability that each recorded date is wrong.</p>
 <details><summary>
 Click to expand for code to plot the flagged dates
-</summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf_error</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowMeans</a></span><span class="op">(</span></span>
 <span>  <span class="va">fits</span><span class="op">$</span><span class="va">chronofix</span><span class="op">$</span><span class="va">augmented_data</span><span class="op">$</span><span class="va">error_indicators</span>,</span>
 <span>  dims <span class="op">=</span> <span class="fl">2</span></span>
@@ -412,19 +384,16 @@ Click to expand for code to plot the flagged dates
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"P(error), chronofix"</span>, y <span class="op">=</span> <span class="st">"P(error), chronodist"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_flags</span></span></code></pre></div>
-<div class="float">
+</details><div class="float">
 <img src="figures/ebola-flags-plot-1.png" alt="plot of chunk flags-plot"><div class="figcaption">plot of chunk flags-plot</div>
 </div>
-<p>At a probability of at least 0.5, the fits flag 22, 23 and 17 of 1643
-recorded dates.</p>
-<p>The next figure shows, for each case with no onset date, the
-posterior mean of its imputed onset over draws, as days before the
-case’s first recorded date.</p>
+<p>At a probability of at least 0.5, the fits flag 22, 23 and 17 of 1643 recorded dates.</p>
+<p>The next figure shows, for each case with no onset date, the posterior mean of its imputed onset over draws, as days before the case’s first recorded date.</p>
 <details><summary>
 Click to expand for code to plot the imputed onsets
-</summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">no_onset</span> <span class="op">&lt;-</span> <span class="va">cases</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>first <span class="op">=</span> <span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span>, <span class="va">events</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">onset</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -458,29 +427,25 @@ Click to expand for code to plot the imputed onsets
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_onset</span></span></code></pre></div>
-<div class="float">
+</details><div class="float">
 <img src="figures/ebola-onset-plot-1.png" alt="plot of chunk onset-plot"><div class="figcaption">plot of chunk onset-plot</div>
 </div>
-<p>On average the imputed onset falls 3.9, 3.7 and 3.3 days before the
-first recorded date. The flat prior assumes onsets are as likely on
-every day, while the root curve follows the rise and fall of the
-epidemic. The <a href="growth-rates.html">growth-rate article</a> shows
-on simulated data that a flat prior, in <code>chronodist</code> and in
-<code>chronofix</code>, places onsets too early while incidence grows.
-It also shows <code>chronofix</code> placing them too late while
-incidence falls. For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
+<p>On average the imputed onset falls 3.9, 3.7 and 3.3 days before the first recorded date.
+The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
+The <a href="growth-rates.html">growth-rate article</a> shows on simulated data that a flat prior, in <code>chronodist</code> and in <code>chronofix</code>, places onsets too early while incidence grows.
+It also shows <code>chronofix</code> placing them too late while incidence falls.
+For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
 </div>
-<div class="section level2">
-<h2 id="speed">Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
+<div class="section level2" number="6">
+<h2 id="speed">
+<span class="header-section-number">6</span> Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
 </h2>
-<p>We measure speed as the smallest bulk effective sample size (ESS) of
-the delay parameters, divided by the wall time of sampling with two
-chains in parallel, warm-up included. For <code>chronodist</code> this
-leaves out compiling the model. We fit all three to 250, 500, 1000, and
-2000 cases.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<p>We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
+For <code>chronodist</code> this leaves out compiling the model.
+We fit all three to 250, 500, 1000, and 2000 cases.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">250</span>, <span class="fl">1000</span>, <span class="fl">2000</span><span class="op">)</span>, \<span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sampled</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
 <span>  <span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -494,9 +459,9 @@ leaves out compiling the model. We fit all three to 250, 500, 1000, and
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, fits <span class="op">=</span> <span class="va">fits</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<details><summary>
+</details><details><summary>
 Click to expand for code to measure speed and plot it
-</summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ess_per_second</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"chronofix_mcmc_samples"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">pars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">pars</span><span class="op">)</span></span>
@@ -541,36 +506,30 @@ Click to expand for code to measure speed and plot it
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Cases in the line list"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_speed</span></span></code></pre></div>
-<div class="float">
+</details><div class="float">
 <img src="figures/ebola-scaling-plot-1.png" alt="plot of chunk scaling-plot"><div class="figcaption">plot of chunk scaling-plot</div>
 </div>
-<p>With 500 cases the fits took 185, 13 and 440 seconds. Across these
-sizes the default <code>chronodist</code> gave 1 to 7 times the ESS per
-second of <code>chronofix</code>, and our approximation of
-<code>chronofix</code> 19 to 173 times. The two <code>chronodist</code>
-fits to 500 cases had a largest R-hat of 1.011 and 0 divergent
-transitions. <code>chronofix</code> updates every case’s dates at each
-step, so its cost grows with the number of cases.
-<code>chronodist</code> sums over the dates of each unique pattern of
-recorded dates, and the number of patterns grows more slowly. The gain
-has more than one source. <code>chronofix</code> uses Gibbs and
-Metropolis-Hastings updates written in R. <code>chronodist</code> uses
-the No-U-Turn sampler in compiled Stan code, which usually gives more
-effective samples per step. We have not separated the two, but we expect
-most of the gain comes from summing out the dates.</p>
+<p>With 500 cases the fits took 185, 13 and 440 seconds.
+Across these sizes the default <code>chronodist</code> gave 1 to 7 times the ESS per second of <code>chronofix</code>, and our approximation of <code>chronofix</code> 19 to 173 times.
+The two <code>chronodist</code> fits to 500 cases had a largest R-hat of 1.011 and 0 divergent transitions.
+<code>chronofix</code> updates every case’s dates at each step, so its cost grows with the number of cases.
+<code>chronodist</code> sums over the dates of each unique pattern of recorded dates, and the number of patterns grows more slowly.
+The gain has more than one source.
+<code>chronofix</code> uses Gibbs and Metropolis-Hastings updates written in R.
+<code>chronodist</code> uses the No-U-Turn sampler in compiled Stan code, which usually gives more effective samples per step.
+We have not separated the two, but we expect most of the gain comes from summing out the dates.</p>
 </div>
-<div class="section level2">
-<h2 id="delays-over-time-and-by-country">Delays over time and by country<a class="anchor" aria-label="anchor" href="#delays-over-time-and-by-country"></a>
+<div class="section level2" number="7">
+<h2 id="delays-over-time-and-by-country">
+<span class="header-section-number">7</span> Delays over time and by country<a class="anchor" aria-label="anchor" href="#delays-over-time-and-by-country"></a>
 </h2>
-<p>Any delay parameter takes a <code>brms</code> formula. Here the log
-mean of onset to hospitalisation has a smooth over time and an effect
-for each country, as in the <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola
-vignette</a>. Time is the two-month period of each case’s first recorded
-date. Each distinct value of a covariate adds a set of delay
-distributions to compute, so coarse periods keep the fit fast.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<p>Any delay parameter takes a <code>brms</code> formula.
+Here the log mean of onset to hospitalisation has a smooth over time and an effect for each country, as in the <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a>.
+Time is the two-month period of each case’s first recorded date.
+Each distinct value of a covariate adds a set of delay distributions to compute, so coarse periods keep the fit fast.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Two-month periods keep the number of delay strata small.</span></span>
 <span><span class="va">recorded</span> <span class="op">&lt;-</span> <span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span></span>
 <span><span class="va">cov_cases</span> <span class="op">&lt;-</span> <span class="va">cases</span> <span class="op">|&gt;</span></span>
@@ -601,9 +560,9 @@ distributions to compute, so coarse periods keep the fit fast.</p>
 <span>  backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, iter <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<details><summary>
+</details><details><summary>
 Click to expand for code to plot the delays over time
-</summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">periods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">cov_cases</span><span class="op">$</span><span class="va">period</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">countries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">cov_cases</span><span class="op">$</span><span class="va">country</span><span class="op">)</span></span>
 <span><span class="va">nd</span> <span class="op">&lt;-</span> <span class="va">cov_data</span> <span class="op">|&gt;</span></span>
@@ -626,52 +585,42 @@ Click to expand for code to plot the delays over time
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-</details><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_covariates</span></span></code></pre></div>
-<div class="float">
+</details><div class="float">
 <img src="figures/ebola-covariates-plot-1.png" alt="plot of chunk covariates-plot"><div class="figcaption">plot of chunk covariates-plot</div>
 </div>
-<p>The figure shows the mean delay for hospitalised cases who survived,
-with its 90% interval. The fit had a largest R-hat of 1.009 and 2
-divergent transitions. The same <code>brms</code> formulas work in
-<code>chronodist</code> as in <code>epidist</code>.</p>
+<p>The figure shows the mean delay for hospitalised cases who survived, with its 90% interval.
+The fit had a largest R-hat of 1.009 and 2 divergent transitions.
+The same <code>brms</code> formulas work in <code>chronodist</code> as in <code>epidist</code>.</p>
 </div>
-<div class="section level2">
-<h2 id="going-further">Going further<a class="anchor" aria-label="anchor" href="#going-further"></a>
+<div class="section level2" number="8">
+<h2 id="going-further">
+<span class="header-section-number">8</span> Going further<a class="anchor" aria-label="anchor" href="#going-further"></a>
 </h2>
 <ul>
-<li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola
-vignette</a> for more on covariates such as sex and location, and delays
-that change over time.</li>
+<li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a> for more on covariates such as sex and location, and delays that change over time.</li>
 <li>
-<a href="chronofix.html">chronodist and chronofix</a> for how the
-two models differ.</li>
-<li>The <a href="real-time.html">real-time article</a> for fits to the
-data available at each date, with right truncation.</li>
-<li>The <a href="growth-rates.html">growth-rate article</a> for a flat
-prior on onset dates against the default curve.</li>
+<a href="chronofix.html">chronodist and chronofix</a> for how the two models differ.</li>
+<li>The <a href="real-time.html">real-time article</a> for fits to the data available at each date, with right truncation.</li>
+<li>The <a href="growth-rates.html">growth-rate article</a> for a flat prior on onset dates against the default curve.</li>
 <li>The <a href="model.html">model vignette</a> for the likelihood.</li>
-<li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/faq.html" class="external-link">FAQ</a> and <a href="https://epidist.epinowcast.org/articles/approx-inference.html" class="external-link">approximate
-inference vignette</a> for fitting questions and faster fits.</li>
+<li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/faq.html" class="external-link">FAQ</a> and <a href="https://epidist.epinowcast.org/articles/approx-inference.html" class="external-link">approximate inference vignette</a> for fitting questions and faster fits.</li>
 </ul>
 </div>
-<div class="section level2">
-<h2 id="acknowledgements">Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
+<div class="section level2" number="9">
+<h2 id="acknowledgements">
+<span class="header-section-number">9</span> Acknowledgements<a class="anchor" aria-label="anchor" href="#acknowledgements"></a>
 </h2>
-<p>The data are from Garske et al. (2017), the WHO Ebola Response Team
-and the ministries of health of Guinea, Liberia and Sierra Leone who
-collected them. The data selection, model structure and
-<code>chronofix</code> settings are those of <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>
-(MIT licence) and <a href="https://github.com/epic-ic/chronofix" class="external-link">chronofix</a> by Ed Knock
-and Rebecca Nash.</p>
+<p>The data are from Garske et al. (2017), the WHO Ebola Response Team and the ministries of health of Guinea, Liberia and Sierra Leone who collected them.
+The data selection, model structure and <code>chronofix</code> settings are those of <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a> (MIT licence) and <a href="https://github.com/epic-ic/chronofix" class="external-link">chronofix</a> by Ed Knock and Rebecca Nash.</p>
 </div>
-<div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+<div class="section level2" number="10">
+<h2 id="references">
+<span class="header-section-number">10</span> References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <ul>
-<li>Garske T, et al. (2017). Heterogeneities in the case fatality ratio
-in the West African Ebola outbreak 2013-2016. <em>Philosophical
-Transactions of the Royal Society B</em> 372: 20160308. <a href="https://doi.org/10.1098/rstb.2016.0308" class="external-link">doi:10.1098/rstb.2016.0308</a>.</li>
+<li>Garske T, et al. (2017). Heterogeneities in the case fatality ratio in the West African Ebola outbreak 2013-2016. <em>Philosophical Transactions of the Royal Society B</em> 372: 20160308. <a href="https://doi.org/10.1098/rstb.2016.0308" class="external-link">doi:10.1098/rstb.2016.0308</a>.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

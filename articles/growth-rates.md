@@ -1,6 +1,6 @@
 # Epidemic phase and the root-date prior
 
-## Introduction
+## 1 Introduction
 
 When a person’s onset date is missing, `chronodist` imputes it from
 their later dates. Where it lands depends on the prior on the [root
@@ -9,7 +9,7 @@ date of the first event. The default prior is a smooth curve over time,
 `lroot ~ s(root_day, k = 5)`. A flat prior, as in `chronofix`, makes
 onsets equally likely on every day.
 
-### What are we going to do in this article
+### 1.1 What are we going to do in this article
 
 1.  Simulate line lists that grow, stay flat, decline, or rise to a peak
     and fall.
@@ -20,7 +20,7 @@ onsets equally likely on every day.
 5.  Compare imputed onsets with the truth, by when people were first
     recorded.
 
-### What you will learn
+### 1.2 What you will learn
 
 - The default curve imputes onsets within 0.5 days of the truth on
   average in every line list.
@@ -31,7 +31,7 @@ onsets equally likely on every day.
   observation time in decline.
 - How to raise `k` when the growth rate changes fast.
 
-### What might I need to know before starting
+### 1.3 What might I need to know before starting
 
 Read the [getting started
 article](https://samabbott.co.uk/chronodist/articles/chronodist.md) and
@@ -40,11 +40,13 @@ vignette](https://samabbott.co.uk/chronodist/articles/model.html#root).
 For a fit to real data, see the [Ebola
 article](https://samabbott.co.uk/chronodist/articles/ebola.md).
 
-### Packages used in this article
+### 1.4 Packages used in this article
 
 We use `chronodist`, `chronofix`
 (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `dplyr`,
 `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+
+Code
 
 ``` r
 
@@ -54,7 +56,7 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-## Simulated line lists
+## 2 Simulated line lists
 
 Each line list holds 400 people reported over 60 days, with onsets from
 30 days earlier. Incidence grows or declines by 10% a day, stays flat,
@@ -62,6 +64,8 @@ or grows by 10% a day to a peak in the middle of the reporting period
 and then declines by 10% a day. Onset to report has a mean of 5 days and
 onset to hospitalisation a mean of 8. 70% of onsets are missing, so most
 onsets are imputed. 5% of recorded dates are wrong.
+
+Code
 
 ``` r
 
@@ -87,6 +91,8 @@ growth <- list(
 ```
 
 Click to expand for code to simulate the line lists
+
+Code
 
 ``` r
 
@@ -145,7 +151,7 @@ this selection, so all of them share its bias in the delays. Each person
 is labelled by when their first date was recorded, to look at the start,
 the peak and the end.
 
-## Fits
+## 3 Fits
 
 We fit `chronodist` with each root-date prior: the default curve
 (`"curve"`), flat (`"uniform"`) and exponential growth at an estimated
@@ -153,6 +159,8 @@ rate (`"expgrowth"`). We fit `chronofix` with the same delay families
 and the same range of dates. Each fit runs two chains in parallel.
 
 Click to expand for code to summarise each fit
+
+Code
 
 ``` r
 
@@ -217,6 +225,8 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 }
 ```
 
+Code
+
 ``` r
 
 fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1)) {
@@ -236,6 +246,8 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1)) {
 ```
 
 Click to expand for code to fit chronofix
+
+Code
 
 ``` r
 
@@ -295,15 +307,21 @@ fit_chronofix <- function(sim) {
 }
 ```
 
+Code
+
 ``` r
 
 fit_uniform <- purrr::map(sims, fit_chronodist, primary = "uniform")
 ```
 
+Code
+
 ``` r
 
 fit_expgrowth <- purrr::map(sims, fit_chronodist, primary = "expgrowth")
 ```
+
+Code
 
 ``` r
 
@@ -314,6 +332,8 @@ To let the curve change faster, give `lroot` its own formula with a
 larger `k`. We do this for the line list with a peak, where the growth
 rate turns from 10% to -10% a day.
 
+Code
+
 ``` r
 
 wiggly <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15))
@@ -322,12 +342,16 @@ fit_curve_k <- list(
 )
 ```
 
+Code
+
 ``` r
 
 fit_cf <- purrr::map(sims, fit_chronofix)
 ```
 
 Click to expand for code to combine the fits
+
+Code
 
 ``` r
 
@@ -348,9 +372,11 @@ collect <- function(part) {
 }
 ```
 
-## Delays and missingness
+## 4 Delays and missingness
 
 Click to expand for code to plot the estimates
+
+Code
 
 ``` r
 
@@ -371,6 +397,8 @@ p_estimates <- ggplot(est, aes(x = value, y = phase, colour = model)) +
   epidist::theme_epidist()
 ```
 
+Code
+
 ``` r
 
 p_estimates
@@ -388,13 +416,15 @@ growth and long in decline for all of them, for example 4.3 and 6.2 days
 with the default curve, against a truth of 5. This comes from selecting
 people by report date, not from the root prior.
 
-## Imputed onsets
+## 5 Imputed onsets
 
 The figure shows the average error of the imputed onsets in each
 posterior draw, in days. A negative error means the imputed onset is too
 early. The panels split people by when their first date was recorded.
 
 Click to expand for code to plot the imputed onsets
+
+Code
 
 ``` r
 
@@ -409,6 +439,8 @@ p_onset <- ggplot(onset, aes(x = error, y = phase, colour = model)) +
   epidist::scale_colour_epidist() +
   epidist::theme_epidist()
 ```
+
+Code
 
 ``` r
 
@@ -438,12 +470,14 @@ With so few onsets near the observation time, the curve there leans on
 its trend. With the peak, the default curve is -0.5 days out over
 everyone and -0.2 days out for people first recorded near the peak.
 
-## The fitted root curve
+## 6 The fitted root curve
 
 The bars show the share of true onsets on each day. The lines show the
 fitted root curves, with 90% intervals.
 
 Click to expand for code to plot the root curves
+
+Code
 
 ``` r
 
@@ -468,6 +502,8 @@ p_curve <- ggplot(onsets, aes(x = date)) +
   epidist::theme_epidist()
 ```
 
+Code
+
 ``` r
 
 p_curve
@@ -484,7 +520,7 @@ moved the imputed onsets little here, -0.5 days against -0.5 over
 everyone. For the limits of the root curve, see the [model
 vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
 
-## Computation
+## 7 Computation
 
 Times are the wall time of sampling with two chains in parallel. On
 average a `chronodist` fit took 195 seconds with the default curve, 14

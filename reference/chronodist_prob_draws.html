@@ -121,16 +121,17 @@ left out, as the curve is shared by every row.</p></dd>
 <span class="r-in"><span>  formula <span class="op">=</span> <span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, refresh <span class="op">=</span> <span class="fl">0</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Aggregated 98 individuals to 97 unique patterns.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Compiling Stan program...</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Start sampling</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_prob_draws</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .row .chain .iteration .draw      perror pmissonset pmissreport pmisshosp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1      1          1     1 0.005162584  0.1643183   0.1800182 0.2381746</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1      1          2     2 0.010387718  0.2210957   0.2372785 0.2410936</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1      1          3     3 0.002957501  0.1609286   0.2146690 0.1755968</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1      1          4     4 0.003139485  0.1886964   0.2044734 0.1607277</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    1      1          5     5 0.003110040  0.1676201   0.2472963 0.2584020</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    1      1          6     6 0.007895528  0.1948502   0.1778769 0.2192018</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1      1          1     1 0.018703265  0.3109448   0.1808979 0.2048311</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1      1          2     2 0.020914663  0.2089553   0.2086995 0.1999613</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1      1          3     3 0.019843099  0.2161009   0.2127468 0.2315939</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1      1          4     4 0.023886242  0.2205264   0.1633640 0.2392500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    1      1          5     5 0.006330884  0.2372890   0.2033160 0.1758764</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    1      1          6     6 0.018034672  0.2482698   0.2052229 0.1642849</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

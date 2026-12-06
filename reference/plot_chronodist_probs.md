@@ -53,7 +53,6 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-#> Aggregated 100 individuals to 99 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 plot_chronodist_probs(chronodist_prob_draws(fit))

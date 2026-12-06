@@ -15,7 +15,8 @@ in epidist's marginal model, Stan then only looks these up.
   D,
   n_k,
   pairs = .cd_pairs(st),
-  far = .cd_row_far(dates, g, tobs, st, D)
+  far = .cd_row_far(dates, g, tobs, st, D),
+  split = TRUE
 )
 ```
 
@@ -59,6 +60,15 @@ in epidist's marginal model, Stan then only looks these up.
   Rows far from their observation time are indexed as if it were
   infinite.
 
+- split:
+
+  Whether rows near their observation time sum their roots up to their
+  latest recorded date and look the later roots up. `FALSE` sums every
+  root of a near row, which the tests use as the reference. The lookup
+  assumes each row's root window ends at its observation time, as
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+  builds it.
+
 ## Value
 
 A list of integer arrays, each with one row per row of data:
@@ -77,4 +87,13 @@ A list of integer arrays, each with one row per row of data:
   functions are numbered as in
   [`.cd_tables()`](https://samabbott.co.uk/chronodist/reference/dot-cd_tables.md);
 
-- `far`: as `far`.
+- `far`: as `far`;
+
+- `late`: the pathway and recorded pattern of each row with a finite
+  observation time, and `0` for every other row. A root after a row's
+  latest recorded date, or after `depth * (D - 1)` days before its
+  observation time if far, makes every record wrong. So the likelihood
+  of those roots depends only on the pathway, the pattern and how far
+  the observation time is from the cut. The Stan likelihood builds it
+  once per stratum, pathway and pattern and looks each row's value up. A
+  row without an observation time sums every root, as none is cut.

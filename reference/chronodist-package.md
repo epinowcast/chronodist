@@ -1,4 +1,4 @@
-# chronodist: Line List Date Correction and Delay Estimation with 'epidist'
+# chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists
 
 Estimates the delays between events in an epidemiological line list,
 such as onset to hospital admission and admission to death, while

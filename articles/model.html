@@ -244,7 +244,7 @@ Figure 5.1: The error model for one recorded date. With probability <span class=
 </p>
 </div>
 <p>A recorded date is correct with probability <span class="math inline">\(1 - \epsilon\)</span> (<code>perror</code>).
-Otherwise it is uniform over the <span class="math inline">\(N\)</span> days from <code>date_min</code> to the observation time <span class="math inline">\(T\)</span>, so <span class="math inline">\(N\)</span> is set row by row.
+Otherwise it is uniform over the <span class="math inline">\(N\)</span> days from <code>date_min</code> to the observation time <span class="math inline">\(T\)</span>, so <span class="math inline">\(N\)</span> is set row by row (Figure <a href="#fig:errors">5.1</a>).
 By default <code>date_min</code> is the earliest recorded date less the tree’s depth times <code>max_delay</code>, the furthest a root can fall before a recorded date.
 Given a true date <span class="math inline">\(t\)</span> and that the event is recorded, the probability of the recorded date <span class="math inline">\(y\)</span> is
 <span class="math display" id="eq:error">\[
@@ -298,11 +298,11 @@ The root window and <span class="math inline">\(N\)</span> then end at the lates
 </h3>
 <div class="figure">
 <span style="display:block;" id="fig:root-curve"></span>
-<img src="figures/model-root-curve.svg" alt="The default root prior. A smooth curve over the root window, from `date_min` to $T$, gives the prior probability of each root date. A missing root date is weighted by the curve and by the person's other recorded dates." width="90%"><p class="caption">
-Figure 5.3: The default root prior. A smooth curve over the root window, from <code>date_min</code> to <span class="math inline">\(T\)</span>, gives the prior probability of each root date. A missing root date is weighted by the curve and by the person’s other recorded dates.
+<img src="figures/model-root-curve.svg" alt="The root curve. A: the default curve over the root window, from `date_min` to $T$, against the flat prior, which puts $1/W$ on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by $q(s)$, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days." width="90%"><p class="caption">
+Figure 5.3: The root curve. A: the default curve over the root window, from <code>date_min</code> to <span class="math inline">\(T\)</span>, against the flat prior, which puts <span class="math inline">\(1/W\)</span> on every day. Recorded root dates inform its shape. B: one row with a missing root date and a recorded report date. Each possible root day is weighted by the delay to the report. With the curve it is also weighted by <span class="math inline">\(q(s)\)</span>, which is rising here, so later days gain weight. C: a recorded root date pins the curve at its date. A missing root date takes its weights from the curve and spreads them over its possible days.
 </p>
 </div>
-<p>The root event’s date has a prior <span class="math inline">\(q(t_r)\)</span>.
+<p>The root event’s date has a prior <span class="math inline">\(q(t_r)\)</span> (Figure <a href="#fig:root-curve">5.3</a>).
 The <code>primary</code> argument of <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code> sets it.</p>
 <ul>
 <li>
@@ -319,7 +319,7 @@ With exponential growth,
 q(t_r) = \frac{\exp\{\rho (t_r - T)\}}{\sum_{j = 0}^{W - 1} \exp(-\rho j)}.
 \]</span></p>
 <p>Neither a flat nor a growth prior can follow an outbreak that rises and then falls.
-The default curve can.
+The default curve can (Figure <a href="#fig:root-curve">5.3</a>A).
 It is shared by everyone,
 <span class="math display">\[
 q(t) = \frac{\exp\{\eta(t)\}}{\sum_{s} \exp\{\eta(s)\}},
@@ -341,6 +341,9 @@ Root events of the people who would be in the line list form a point process wit
 Given how many people are in the line list, each person’s root date follows <span class="math inline">\(q(t)\)</span> restricted to those who are in it by <span class="math inline">\(T\)</span>.
 This is the likelihood in Section <a href="#likelihood">6</a>, with the normalisation in Equation <a href="#eq:entry">(5.4)</a> taken over the curve.
 Only the shape of <span class="math inline">\(\eta\)</span> enters, so its level is fixed.
+Rows with a recorded root date inform the curve at that date.
+A row with a missing root date has a range of possible root days, weighted by the curve and by the delays to its recorded dates (Figure <a href="#fig:root-curve">5.3</a>B).
+It informs the curve only through that spread (Figure <a href="#fig:root-curve">5.3</a>C).
 Section <a href="#limitations">10</a> sets out what the curve can and cannot do.</p>
 </div>
 <div class="section level3" number="5.4">
@@ -423,7 +426,7 @@ Figure 7.1: Message passing for the pathway in the overview. Each event sends it
 </div>
 <p>The sum over true dates factorises along the tree.
 A <em>message</em> <span class="math inline">\(m_e(s)\)</span> is the probability of everything recorded at or below event <span class="math inline">\(e\)</span>, given that its parent falls on day <span class="math inline">\(s\)</span>.
-Messages are passed from each event to its parent, starting at the leaves:
+Messages are passed from each event to its parent, starting at the leaves (Figure <a href="#fig:messages">7.1</a>):
 <span class="math display" id="eq:msg">\[
 m_{e}(s) = \sum_{d = 0}^{D - 1} p_{k(e)}(d)\, \ell_e(s + d) \prod_{c \in \mathcal{C}(e)} m_{c}(s + d). \tag{7.1}
 \]</span>
@@ -568,11 +571,18 @@ The same <code>k</code> therefore gives a smoother curve over a longer window.</
 <li>Near <span class="math inline">\(T\)</span> the curve is a nowcast from the line list alone.
 Recent root events are mostly not yet in the line list, so the last week or two of the curve is uncertain and leans on the smooth’s trend.
 The start of the window, before the earliest recorded date, is also informed by little data.</li>
+<li>When many root dates are missing, few rows pin the curve down.
+The curve then rests on the later recorded dates and the delays, so the two can trade off.
+For example, a curve that peaks later with shorter delays can fit the later dates almost as well.
+Rows with both a root date and later dates limit this.</li>
 <li>A fixed curve is treated as known, with no uncertainty.</li>
 <li>Fits are slower than with a flat prior.</li>
 </ul>
 <p>The curve’s job is to impute root dates and correct the delays.
-For incidence itself, renewal models such as <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> and nowcasting models such as <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> use case counts and a model of transmission, and are the better tool.</p>
+For incidence itself, renewal models such as <a href="https://epiforecasts.io/EpiNow2/" class="external-link"><code>EpiNow2</code></a> and nowcasting models such as <a href="https://package.epinowcast.org" class="external-link"><code>epinowcast</code></a> use case counts and a model of transmission, and are the better tool.
+<code>EpiNow2</code> fits a time series of case counts, often by report date, and takes the delays as fixed or as priors.
+Missing onset dates then do not enter it.
+<code>chronodist</code> estimates the curve and the delays together from the line list, so missing root dates weaken both.</p>
 <p>The <a href="https://samabbott.co.uk/chronodist/articles/growth-rates.html">growth-rate article</a> shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.</p>
 </div>
 </div>

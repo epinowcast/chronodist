@@ -10,11 +10,12 @@
 Source:
 [`inst/CITATION`](https://github.com/seabbs/chronodist/blob/main/inst/CITATION)
 
-Abbott S (2026). *chronodist: Line List Date Correction and Delay
-Estimation with 'epidist'*. <https://github.com/seabbs/chronodist>.
+Abbott S (2026). *chronodist: Real-Time Delay Estimation and Date
+Imputation from Error-Prone Line Lists*.
+<https://github.com/seabbs/chronodist>.
 
     @Manual{,
-      title = {chronodist: Line List Date Correction and Delay Estimation with 'epidist'},
+      title = {chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists},
       author = {Sam Abbott},
       year = {2026},
       url = {https://github.com/seabbs/chronodist},

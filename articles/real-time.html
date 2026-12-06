@@ -83,8 +83,6 @@
 </nav><div class="container template-article">
 
 
-
-
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Real-time delays: Ebola partway through the epidemic</h1>
@@ -96,27 +94,24 @@
 
     
     
-<p>During an outbreak some events have not happened yet when a line list
-is extracted. A fit that ignores this sees only the delays that have
-already ended, so it estimates them too short. This is right truncation.
-Given the date the line list was extracted, <code>obs_time</code>,
-<code>chronodist</code> treats an unrecorded date as either missing or
-not yet happened, for every delay at once. The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting
-started vignette</a> explains right truncation for a single delay.</p>
-<p>This article cuts the West African Ebola line list of the <a href="ebola.html">Ebola article</a> at several dates. It fits each cut
-in real time and asks how well the estimates recover those from the
-final data.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<p>During an outbreak some events have not happened yet when a line list is extracted.
+A fit that ignores this sees only the delays that have already ended, so it estimates them too short.
+This is right truncation.
+Given the date the line list was extracted, <code>obs_time</code>, <code>chronodist</code> treats an unrecorded date as either missing or not yet happened, for every delay at once.
+The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting started vignette</a> explains right truncation for a single delay.</p>
+<p>This article cuts the West African Ebola line list of the <a href="ebola.html">Ebola article</a> at several dates.
+It fits each cut in real time and asks how well the estimates recover those from the final data.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://samabbott.co.uk/chronodist/">chronodist</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mjskay.github.io/tidybayes/" class="external-link">tidybayes</a></span><span class="op">)</span></span></code></pre></div>
-<div class="section level2">
-<h2 id="data">Data<a class="anchor" aria-label="anchor" href="#data"></a>
+</details><div class="section level2" number="1">
+<h2 id="data">
+<span class="header-section-number">1</span> Data<a class="anchor" aria-label="anchor" href="#data"></a>
 </h2>
-<p>The line list is the supplementary data of Garske et al. (2017),
-filtered as in <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>.</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>The line list is the supplementary data of Garske et al. (2017), filtered as in <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">url</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span></span>
 <span>  <span class="st">"https://raw.githubusercontent.com/epic-ic/chronofix-analysis"</span>,</span>
 <span>  <span class="st">"3c1317d859772a83b46045efc48c47d153bdb808"</span>, <span class="st">"src"</span>, <span class="st">"ebola_fit"</span>,</span>
@@ -141,10 +136,9 @@ filtered as in <a href="https://github.com/epic-ic/chronofix-analysis" class="ex
 <span><span class="op">)</span></span>
 <span><span class="va">ebola</span><span class="op">$</span><span class="va">outcome_report</span><span class="op">[</span><span class="va">ebola</span><span class="op">$</span><span class="va">pathway</span> <span class="op">==</span> <span class="st">"community-alive"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
 <span><span class="va">events</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"case_report"</span>, <span class="st">"hospitalisation"</span>, <span class="st">"outcome_report"</span><span class="op">)</span></span></code></pre></div>
-<p>We keep cases whose first recorded date is before December 2014 and
-sample 500 of them. Each case’s month counts four-week blocks from the
-first recorded date in the sample.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+</details><p>We keep cases whose first recorded date is before December 2014 and sample 500 of them.
+Each case’s month counts four-week blocks from the first recorded date in the sample.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">first</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">pmin</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">[</span><span class="va">events</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ebola</span><span class="op">$</span><span class="va">first</span> <span class="op">&lt;-</span> <span class="va">first</span></span>
 <span><span class="va">ebola</span> <span class="op">&lt;-</span> <span class="va">ebola</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">first</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">first</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2014-12-01"</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -152,9 +146,8 @@ first recorded date in the sample.</p>
 <span><span class="va">ebola</span> <span class="op">&lt;-</span> <span class="va">ebola</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>, <span class="fl">500</span><span class="op">)</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="va">start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">$</span><span class="va">first</span><span class="op">)</span></span>
 <span><span class="va">ebola</span><span class="op">$</span><span class="va">month</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">$</span><span class="va">first</span> <span class="op">-</span> <span class="va">start</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">28</span></span></code></pre></div>
-<p>To see the line list as it stood on a given date, we remove every
-date after it and drop cases with no date left.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+</details><p>To see the line list as it stood on a given date, we remove every date after it and drop cases with no date left.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cut_linelist</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">cut</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">e</span> <span class="kw">in</span> <span class="va">events</span><span class="op">)</span> <span class="va">data</span><span class="op">[[</span><span class="va">e</span><span class="op">]</span><span class="op">]</span><span class="op">[</span><span class="va">data</span><span class="op">[[</span><span class="va">e</span><span class="op">]</span><span class="op">]</span> <span class="op">&gt;</span> <span class="va">cut</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">data</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">data</span><span class="op">[</span><span class="va">events</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span><span class="op">)</span></span>
@@ -162,13 +155,14 @@ date after it and drop cases with no date left.</p>
 <span><span class="va">cuts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2014-09-01"</span>, <span class="st">"2014-10-01"</span>, <span class="st">"2014-11-01"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">cuts</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cut</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu">cut_linelist</span><span class="op">(</span><span class="va">ebola</span>, <span class="va">cut</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 196 298 411</span></span></code></pre></div>
+</details>
 </div>
-<div class="section level2">
-<h2 id="models">Models<a class="anchor" aria-label="anchor" href="#models"></a>
+<div class="section level2" number="2">
+<h2 id="models">
+<span class="header-section-number">2</span> Models<a class="anchor" aria-label="anchor" href="#models"></a>
 </h2>
-<p>The delays are those of the <a href="ebola.html#data-and-model">Ebola
-article</a>.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p>The delays are those of the <a href="ebola.html#data-and-model">Ebola article</a>.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hosp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hospitalised-alive"</span>, <span class="st">"hospitalised-dead"</span><span class="op">)</span></span>
 <span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
 <span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hospitalisation"</span>, <span class="st">"onset"</span><span class="op">)</span>,</span>
@@ -179,9 +173,10 @@ article</a>.</p>
 <span>  <span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"outcome"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>We fit two models. In the first the delays are static. In the second
-the log mean of onset to hospitalisation has a smooth over month.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+</details><p>We fit two models.
+In the first the delays are static.
+In the second the log mean of onset to hospitalisation has a smooth over month.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">delay_formula</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">muhosp</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span></span>
 <span>    <span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">pathway</span>, <span class="va">shape</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">pathway</span>,</span>
@@ -201,15 +196,15 @@ the log mean of onset to hospitalisation has a smooth over month.</p>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"muoutcome"</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span><span class="fu">normal</span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"b"</span>, dpar <span class="op">=</span> <span class="st">"shapeoutcome"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+</details>
 </div>
-<div class="section level2">
-<h2 id="fits">Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
+<div class="section level2" number="3">
+<h2 id="fits">
+<span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>Each model is fitted in real time to each cut, with
-<code>obs_time</code> set to the cut date. The reference is a
-retrospective fit to the final data of the same cases, with
-<code>obs_time = NULL</code>.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<p>Each model is fitted in real time to each cut, with <code>obs_time</code> set to the cut date.
+The reference is a retrospective fit to the final data of the same cases, with <code>obs_time = NULL</code>.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_cd</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">formula</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>    <span class="va">data</span>,</span>
@@ -302,14 +297,15 @@ retrospective fit to the final data of the same cases, with
 <span><span class="co">#&gt; Both chains finished successfully.</span></span>
 <span><span class="co">#&gt; Mean chain execution time: 940.5 seconds.</span></span>
 <span><span class="co">#&gt; Total execution time: 993.8 seconds.</span></span></code></pre></div>
+</details>
 </div>
-<div class="section level2">
-<h2 id="real-time-against-retrospective-estimates">Real-time against retrospective estimates<a class="anchor" aria-label="anchor" href="#real-time-against-retrospective-estimates"></a>
+<div class="section level2" number="4">
+<h2 id="real-time-against-retrospective-estimates">
+<span class="header-section-number">4</span> Real-time against retrospective estimates<a class="anchor" aria-label="anchor" href="#real-time-against-retrospective-estimates"></a>
 </h2>
-<p>For each fit we take the mean of each delay for a case with a first
-date in the week before each cut. We show hospitalised survivors for the
-first three delays and community deaths for onset to outcome report.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>For each fit we take the mean of each delay for a case with a first date in the week before each cut.
+We show hospitalised survivors for the first three delays and community deaths for onset to outcome report.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">estimates</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">cut</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">shown</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hospitalised-alive"</span>, <span class="st">"community-dead"</span><span class="op">)</span></span>
 <span>  <span class="va">rows</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">data</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">shown</span>, <span class="va">fit</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">pathway</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -341,7 +337,7 @@ first three delays and community deaths for onset to outcome report.</p>
 <span>  levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"static"</span>, <span class="st">"monthly"</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Static delays"</span>, <span class="st">"Delays varying by month"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ref</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">fit</span> <span class="op">==</span> <span class="st">"retrospective"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">delay</span>, <span class="va">cut</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -359,14 +355,12 @@ first three delays and community deaths for onset to outcome report.</p>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Cut date"</span>, y <span class="op">=</span> <span class="st">"Mean delay (days)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<div class="float">
+</details><div class="float">
 <img src="figures/real-time-recovery-1.png" alt="plot of chunk recovery"><div class="figcaption">plot of chunk recovery</div>
 </div>
 <p>The points are the real-time estimates, with 66% and 95% intervals.
-The dashed line and band are the retrospective estimate, with a 95%
-interval.</p>
-<p>At the last cut the retrospective median is inside the real-time 95%
-interval for 6 of 8 delays across the two models.</p>
+The dashed line and band are the retrospective estimate, with a 95% interval.</p>
+<p>At the last cut the retrospective median is inside the real-time 95% interval for 6 of 8 delays across the two models.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

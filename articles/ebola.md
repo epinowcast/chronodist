@@ -1,13 +1,13 @@
 # Ebola: comparing chronodist with chronofix
 
-## Introduction
+## 1 Introduction
 
 This article fits `chronodist` and
 [chronofix](https://epic-ic.github.io/chronofix/) to the West African
 Ebola line list analysed in
 [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
 
-### What are we going to do in this article
+### 1.1 What are we going to do in this article
 
 1.  Load 500 cases from the line list.
 2.  Fit `chronodist` with its defaults.
@@ -18,7 +18,7 @@ Ebola line list analysed in
 5.  Compare delays, flagged dates, imputed onsets and speed, then fit
     delays over time and by country.
 
-### What you will learn
+### 1.2 What you will learn
 
 - The three fits agree on most delays. For community deaths,
   `chronodist` puts the mean onset to outcome report at 12 days (90%
@@ -31,18 +31,20 @@ Ebola line list analysed in
   to 173 times the ESS per second of `chronofix`. The default root curve
   costs more but still gives 1 to 7 times.
 
-### What might I need to know before starting
+### 1.3 What might I need to know before starting
 
 Read the [getting started
 article](https://samabbott.co.uk/chronodist/articles/chronodist.md) and
 [chronodist and
 chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.md).
 
-### Packages used in this article
+### 1.4 Packages used in this article
 
 We use `chronodist`, `chronofix`
 (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `brms`,
 `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+
+Code
 
 ``` r
 
@@ -53,7 +55,7 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-## Data
+## 2 Data
 
 The line list is the supplementary data of Garske et al. (2017),
 compiled by the WHO Ebola Response Team. We download it from
@@ -62,6 +64,8 @@ has up to four dates and follows one of four pathways: community or
 hospitalised, alive or dead.
 
 Click to expand for code to download and prepare the line list
+
+Code
 
 ``` r
 
@@ -114,11 +118,13 @@ cases <- sample_cases(500)
 We use 500 of the 7439 cases, as fitting `chronofix` to all of them
 takes hours.
 
-## Model
+## 3 Model
 
 chronofix-analysis gives each pathway its own copy of every delay.
 `chronodist` defines each delay once and puts pathway differences in the
 formula.
+
+Code
 
 ``` r
 
@@ -170,6 +176,8 @@ per pathway of chronofix-analysis. Each runs two chains in parallel.
 
 Click to expand for code to fit chronofix
 
+Code
+
 ``` r
 
 # Earliest recorded date of each case.
@@ -213,6 +221,8 @@ fit_chronofix <- function(cases) {
 }
 ```
 
+Code
+
 ``` r
 
 fit_chronodist <- function(cases, ...) {
@@ -234,6 +244,8 @@ fit_chronodist <- function(cases, ...) {
 }
 ```
 
+Code
+
 ``` r
 
 fits <- list(
@@ -247,9 +259,11 @@ fits <- list(
 )
 ```
 
-## Delay estimates
+## 4 Delay estimates
 
 Click to expand for code to plot the delays
+
+Code
 
 ``` r
 
@@ -270,6 +284,8 @@ p_delays <- draws |>
   epidist::scale_colour_epidist() +
   epidist::theme_epidist()
 ```
+
+Code
 
 ``` r
 
@@ -294,12 +310,14 @@ fit puts the median probability that each event is unrecorded at 0.043
 onset, 0.24 hospitalisation, 0.094 case report, 0.22 outcome report.
 `chronofix` does not model missingness.
 
-## Flagged errors and imputed onsets
+## 5 Flagged errors and imputed onsets
 
 Each fit gives the posterior probability that each recorded date is
 wrong.
 
 Click to expand for code to plot the flagged dates
+
+Code
 
 ``` r
 
@@ -327,6 +345,8 @@ p_flags <- ggplot(flags, aes(x = p_error_cf, y = p_error, colour = model)) +
   epidist::theme_epidist()
 ```
 
+Code
+
 ``` r
 
 p_flags
@@ -344,6 +364,8 @@ mean of its imputed onset over draws, as days before the case’s first
 recorded date.
 
 Click to expand for code to plot the imputed onsets
+
+Code
 
 ``` r
 
@@ -382,6 +404,8 @@ p_onset <- ggplot(imputed, aes(x = first, y = -onset, colour = model)) +
   epidist::theme_epidist()
 ```
 
+Code
+
 ``` r
 
 p_onset
@@ -402,12 +426,14 @@ shows `chronofix` placing them too late while incidence falls. For the
 limits of the root curve, see the [model
 vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
 
-## Speed
+## 6 Speed
 
 We measure speed as the smallest bulk effective sample size (ESS) of the
 delay parameters, divided by the wall time of sampling with two chains
 in parallel, warm-up included. For `chronodist` this leaves out
 compiling the model. We fit all three to 250, 500, 1000, and 2000 cases.
+
+Code
 
 ``` r
 
@@ -427,6 +453,8 @@ scaling <- purrr::map(c(250, 1000, 2000), \(n) {
 ```
 
 Click to expand for code to measure speed and plot it
+
+Code
 
 ``` r
 
@@ -476,6 +504,8 @@ p_speed <- ggplot(speed_long, aes(x = n, y = value, colour = model)) +
   epidist::theme_epidist()
 ```
 
+Code
+
 ``` r
 
 p_speed
@@ -498,7 +528,7 @@ patterns grows more slowly. The gain has more than one source.
 usually gives more effective samples per step. We have not separated the
 two, but we expect most of the gain comes from summing out the dates.
 
-## Delays over time and by country
+## 7 Delays over time and by country
 
 Any delay parameter takes a `brms` formula. Here the log mean of onset
 to hospitalisation has a smooth over time and an effect for each
@@ -507,6 +537,8 @@ vignette](https://epidist.epinowcast.org/articles/ebola.html). Time is
 the two-month period of each case’s first recorded date. Each distinct
 value of a covariate adds a set of delay distributions to compute, so
 coarse periods keep the fit fast.
+
+Code
 
 ``` r
 
@@ -544,6 +576,8 @@ cov_fit <- epidist::epidist(
 
 Click to expand for code to plot the delays over time
 
+Code
+
 ``` r
 
 periods <- seq(0, max(cov_cases$period))
@@ -570,6 +604,8 @@ p_covariates <- ggplot(
   epidist::theme_epidist()
 ```
 
+Code
+
 ``` r
 
 p_covariates
@@ -584,7 +620,7 @@ with its 90% interval. The fit had a largest R-hat of 1.009 and 2
 divergent transitions. The same `brms` formulas work in `chronodist` as
 in `epidist`.
 
-## Going further
+## 8 Going further
 
 - The `epidist` [Ebola
   vignette](https://epidist.epinowcast.org/articles/ebola.html) for more
@@ -607,7 +643,7 @@ in `epidist`.
   vignette](https://epidist.epinowcast.org/articles/approx-inference.html)
   for fitting questions and faster fits.
 
-## Acknowledgements
+## 9 Acknowledgements
 
 The data are from Garske et al. (2017), the WHO Ebola Response Team and
 the ministries of health of Guinea, Liberia and Sierra Leone who
@@ -617,7 +653,7 @@ settings are those of
 licence) and [chronofix](https://github.com/epic-ic/chronofix) by Ed
 Knock and Rebecca Nash.
 
-## References
+## 10 References
 
 - Garske T, et al. (2017). Heterogeneities in the case fatality ratio in
   the West African Ebola outbreak 2013-2016. *Philosophical Transactions

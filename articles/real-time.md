@@ -14,6 +14,8 @@ article](https://samabbott.co.uk/chronodist/articles/ebola.md) at
 several dates. It fits each cut in real time and asks how well the
 estimates recover those from the final data.
 
+Code
+
 ``` r
 
 library(chronodist)
@@ -22,11 +24,13 @@ library(ggplot2)
 library(tidybayes)
 ```
 
-## Data
+## 1 Data
 
 The line list is the supplementary data of Garske et al. (2017),
 filtered as in
 [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
+
+Code
 
 ``` r
 
@@ -60,6 +64,8 @@ We keep cases whose first recorded date is before December 2014 and
 sample 500 of them. Each case’s month counts four-week blocks from the
 first recorded date in the sample.
 
+Code
+
 ``` r
 
 first <- do.call(pmin, c(unname(as.list(ebola[events])), na.rm = TRUE))
@@ -74,6 +80,8 @@ ebola$month <- as.numeric(ebola$first - start) %/% 28
 To see the line list as it stood on a given date, we remove every date
 after it and drop cases with no date left.
 
+Code
+
 ``` r
 
 cut_linelist <- function(data, cut) {
@@ -85,10 +93,12 @@ sapply(cuts, function(cut) nrow(cut_linelist(ebola, cut)))
 #> [1] 196 298 411
 ```
 
-## Models
+## 2 Models
 
 The delays are those of the [Ebola
 article](https://samabbott.co.uk/chronodist/articles/ebola.html#data-and-model).
+
+Code
 
 ``` r
 
@@ -106,6 +116,8 @@ delays <- chronodist_delays(
 
 We fit two models. In the first the delays are static. In the second the
 log mean of onset to hospitalisation has a smooth over month.
+
+Code
 
 ``` r
 
@@ -130,11 +142,13 @@ prior <- c(
 )
 ```
 
-## Fits
+## 3 Fits
 
 Each model is fitted in real time to each cut, with `obs_time` set to
 the cut date. The reference is a retrospective fit to the final data of
 the same cases, with `obs_time = NULL`.
+
+Code
 
 ``` r
 
@@ -232,11 +246,13 @@ for (model in c("static", "monthly")) {
 #> Total execution time: 993.8 seconds.
 ```
 
-## Real-time against retrospective estimates
+## 4 Real-time against retrospective estimates
 
 For each fit we take the mean of each delay for a case with a first date
 in the week before each cut. We show hospitalised survivors for the
 first three delays and community deaths for onset to outcome report.
+
+Code
 
 ``` r
 
@@ -272,6 +288,8 @@ draws$model <- factor(
   labels = c("Static delays", "Delays varying by month")
 )
 ```
+
+Code
 
 ``` r
 

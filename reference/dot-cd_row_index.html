@@ -77,7 +77,8 @@ in epidist's marginal model, Stan then only looks these up.</p>
 <span>  <span class="va">D</span>,</span>
 <span>  <span class="va">n_k</span>,</span>
 <span>  pairs <span class="op">=</span> <span class="fu"><a href="dot-cd_pairs.html">.cd_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span>,</span>
-<span>  far <span class="op">=</span> <span class="fu"><a href="dot-cd_row_far.html">.cd_row_far</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span><span class="op">)</span></span>
+<span>  far <span class="op">=</span> <span class="fu"><a href="dot-cd_row_far.html">.cd_row_far</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span><span class="op">)</span>,</span>
+<span>  split <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -118,6 +119,14 @@ one column per event, <code>-100000</code> or <code>NA</code> where unrecorded.<
 <dd><p>Output of <code><a href="dot-cd_row_far.html">.cd_row_far()</a></code>. Rows far from their observation
 time are indexed as if it were infinite.</p></dd>
 
+
+<dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>
+<dd><p>Whether rows near their observation time sum their roots
+up to their latest recorded date and look the later roots up. <code>FALSE</code>
+sums every root of a near row, which the tests use as the reference.
+The lookup assumes each row's root window ends at its observation
+time, as <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code> builds it.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -131,7 +140,15 @@ latest recorded date;</p></li>
 the basis function (<code>-1</code> for no term, <code>0</code> for a constant) and offset
 of each term of the child's message to the root. Basis functions are
 numbered as in <code><a href="dot-cd_tables.html">.cd_tables()</a></code>;</p></li>
-<li><p><code>far</code>: as <code>far</code>.</p></li>
+<li><p><code>far</code>: as <code>far</code>;</p></li>
+<li><p><code>late</code>: the pathway and recorded pattern of each row with a finite
+observation time, and <code>0</code> for every other row. A root after a row's
+latest recorded date, or after <code>depth * (D - 1)</code> days before its
+observation time if far, makes every record wrong. So the likelihood
+of those roots depends only on the pathway, the pattern and how far
+the observation time is from the cut. The Stan likelihood builds it
+once per stratum, pathway and pattern and looks each row's value up.
+A row without an observation time sums every root, as none is cut.</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
