@@ -61,9 +61,9 @@ this order:
   chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
 - For a worked example on real data, [the Ebola line list compared with
   `chronofix`](https://samabbott.co.uk/chronodist/articles/ebola.html).
-- For estimates part way through an outbreak, [real-time delays during
-  the Ebola
-  epidemic](https://samabbott.co.uk/chronodist/articles/real-time.html).
+- For estimates part way through an outbreak, [real-time delays adjusted
+  for right
+  truncation](https://samabbott.co.uk/chronodist/articles/real-time.html).
 
 ## Installation
 
