@@ -41,6 +41,7 @@ Imports:
     epidist (>= 1.0.0.1000),
     primarycensored (>= 1.6.0.1000),
     stats,
+    tidyr,
     utils
 Suggests:
     BH,
@@ -59,7 +60,6 @@ Suggests:
     rstan,
     testthat (>= 3.0.0),
     tidybayes,
-    tidyr,
     withr
 Remotes:
     epinowcast/epidist,

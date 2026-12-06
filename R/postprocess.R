@@ -102,19 +102,37 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(out)
 }
 
-#' Put the strata of each row before its draws
-#' @param draws Draws of one row of `newdata`.
-#' @param strata `NULL` or the strata columns of `newdata`.
-#' @param i The row of `newdata`.
-#' @return `draws`, with the row's strata columns first.
+#' The draw and row columns of long draws for several rows
+#'
+#' Draws vary fastest, then rows, as in `tidybayes`.
+#' @param index The `index` of [.cd_prepare()].
+#' @param rows Rows of `newdata`.
+#' @param strata `NULL` or the strata columns of `newdata`, put first.
+#' @return A data frame with the strata columns, `.row` and the columns of
+#'   `index`, one row per draw and row.
 #' @keywords internal
-.cd_with_strata <- function(draws, strata, i) {
-  if (is.null(strata)) {
-    return(draws)
+.cd_long_rows <- function(index, rows, strata = NULL) {
+  n_s <- nrow(index)
+  out <- data.frame(
+    .row = rep(rows, each = n_s),
+    index[rep(seq_len(n_s), length(rows)), , drop = FALSE]
+  )
+  if (!is.null(strata)) {
+    out <- cbind(strata[rep(rows, each = n_s), , drop = FALSE], out)
   }
-  out <- cbind(strata[rep(i, nrow(draws)), , drop = FALSE], draws)
   rownames(out) <- NULL
   return(out)
+}
+
+#' Draws of a distributional parameter for several rows
+#' @param prep A `brmsprep` object.
+#' @param dpar Parameter name.
+#' @param rows Rows of `prep`.
+#' @return A numeric vector with draws varying fastest, then rows.
+#' @keywords internal
+.cd_dpar_long <- function(prep, dpar, rows) {
+  x <- brms::get_dpar(prep, dpar, i = rows)
+  return(as.numeric(matrix(x, nrow = prep$ndraws, ncol = length(rows))))
 }
 
 #' Long draws of each delay from a `brmsprep`
@@ -131,23 +149,21 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
                             strata = NULL) {
   delays <- attr(data, "delays")
   spec <- .cd_dpar_spec(data)
+  long <- .cd_long_rows(index, rows, strata)
   out <- lapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
-    by_row <- lapply(rows, function(i) {
-      d <- data.frame(
-        .row = i, index,
-        delay = paste(delays$from[k], "to", delays$to[k]),
-        from = delays$from[k], to = delays$to[k],
-        delay_pathways = toString(delays$pathway[[k]]),
-        family = delays$dist[k],
-        stringsAsFactors = FALSE
-      )
-      for (j in seq_along(fam$dpars)) {
-        d[[fam$dpars[j]]] <- .cd_get_dpar(prep, spec$delay[[k]][j], i)
-      }
-      return(.cd_with_strata(d, strata, i))
-    })
-    return(.cd_add_summaries(do.call(rbind, by_row), fam, probs))
+    d <- data.frame(
+      long,
+      delay = paste(delays$from[k], "to", delays$to[k]),
+      from = delays$from[k], to = delays$to[k],
+      delay_pathways = toString(delays$pathway[[k]]),
+      family = delays$dist[k],
+      stringsAsFactors = FALSE
+    )
+    for (j in seq_along(fam$dpars)) {
+      d[[fam$dpars[j]]] <- .cd_dpar_long(prep, spec$delay[[k]][j], rows)
+    }
+    return(.cd_add_summaries(d, fam, probs))
   })
   return(.cd_new_delay_draws(.cd_rbind_fill(out)))
 }
@@ -257,13 +273,11 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' @return A data frame as returned by [chronodist_prob_draws()].
 #' @keywords internal
 .cd_prob_draws <- function(prep, data, index, rows, strata = NULL) {
-  spec <- .cd_dpar_spec(data)
-  out <- lapply(rows, function(i) {
-    res <- data.frame(.row = i, index)
-    for (dp in c("perror", spec$pmiss)) res[[dp]] <- .cd_get_dpar(prep, dp, i)
-    return(.cd_with_strata(res, strata, i))
-  })
-  return(do.call(rbind, out))
+  out <- .cd_long_rows(index, rows, strata)
+  for (dp in c("perror", .cd_dpar_spec(data)$pmiss)) {
+    out[[dp]] <- .cd_dpar_long(prep, dp, rows)
+  }
+  return(out)
 }
 
 #' Posterior draws of the true dates of each individual
@@ -556,16 +570,13 @@ chronodist_linelist <- function(object, data, m = 10,
       date = as.Date(as.vector(true)), stringsAsFactors = FALSE
     ))
   })
-  out <- unique(long[c(".imputation", ".row", "id", "pathway")])
-  out <- out[order(out$.imputation, out$.row), ]
-  key <- paste(out$.imputation, out$.row)
-  for (e in unique(long$event)) {
-    d <- long[long$event == e, ]
-    out[[e]] <- d$date[match(key, paste(d$.imputation, d$.row))]
-  }
+  wide <- as.data.frame(
+    tidyr::pivot_wider(long, names_from = "event", values_from = "date")
+  )
+  wide <- wide[order(wide$.imputation, wide$.row), ]
   out <- cbind(
-    .imputation = out$.imputation, index[out$.imputation, , drop = FALSE],
-    out[setdiff(names(out), c(".imputation", ".row"))]
+    .imputation = wide$.imputation, index[wide$.imputation, , drop = FALSE],
+    wide[setdiff(names(wide), c(".imputation", ".row"))]
   )
   rownames(out) <- NULL
   return(out)
@@ -580,14 +591,12 @@ chronodist_linelist <- function(object, data, m = 10,
   to_fix <- dates$status %in% c("Highly likely error", "Imputed missing")
   dates$corrected <- dates$recorded
   dates$corrected[to_fix] <- dates$estimate[to_fix]
-  ids <- unique(dates[c(".row", "id", "pathway")])
-  out <- ids
-  for (e in unique(dates$event)) {
-    d <- dates[dates$event == e, ]
-    m <- match(ids$.row, d$.row)
-    out[[e]] <- d$corrected[m]
-    out[[paste0(e, "_status")]] <- d$status[m]
-  }
+  out <- as.data.frame(tidyr::pivot_wider(
+    dates[c(".row", "id", "pathway", "event", "corrected", "status")],
+    names_from = "event", values_from = c("corrected", "status"),
+    names_glue = "{event}_{.value}", names_vary = "slowest"
+  ))
+  names(out) <- sub("_corrected$", "", names(out))
   out$.row <- NULL
   return(out)
 }

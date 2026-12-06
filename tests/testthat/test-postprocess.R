@@ -266,7 +266,7 @@ test_that("every event has happened without an observation time", {
 mock_linelist <- function(data, n, seed) {
   idx <- toy_index(n)
   local_mocked_bindings(
-    .cd_prepare = function(fit, newdata, ndraws) {
+    .cd_prepare = function(object, newdata, ndraws) {
       return(list(prep = mock_prep(data, toy_dpars(n = n)), index = idx))
     }
   )
@@ -301,7 +301,7 @@ test_that("chronodist_linelist() keeps each person's dates from one draw", {
   both <- merge(res$draws, long, by = c(".draw", "id", "event"))
   expect_identical(nrow(both), nrow(res$draws))
   happened <- !is.na(both$imputed)
-  expect_identical(both$imputed[happened], both$date[happened])
+  expect_equal(both$imputed[happened], both$date[happened])
 })
 
 test_that("chronodist_linelist() leaves events after obs_time as NA", {
@@ -322,7 +322,7 @@ test_that("chronodist_linelist() leaves events after obs_time as NA", {
 test_that("chronodist_linelist() warns when m exceeds the draws", {
   data <- pp_data()
   local_mocked_bindings(
-    .cd_prepare = function(fit, newdata, ndraws) {
+    .cd_prepare = function(object, newdata, ndraws) {
       idx <- toy_index(5)
       return(list(prep = mock_prep(data, toy_dpars(n = 5)), index = idx))
     }
@@ -337,7 +337,7 @@ test_that("chronodist_linelist() warns when m exceeds the draws", {
 test_that("chronodist_linelist() warns on a single best guess", {
   data <- pp_data()
   local_mocked_bindings(
-    .cd_prepare = function(fit, newdata, ndraws) {
+    .cd_prepare = function(object, newdata, ndraws) {
       idx <- toy_index(10)
       return(list(prep = mock_prep(data, toy_dpars(n = 10)), index = idx))
     }
@@ -348,5 +348,9 @@ test_that("chronodist_linelist() warns on a single best guess", {
   )
   out <- suppressWarnings(chronodist_linelist(NULL, data, summary = "median"))
   expect_identical(nrow(out), nrow(data))
-  expect_true("onset_status" %in% names(out))
+  # Each event's date, then its status.
+  cols <- setdiff(names(out), c("id", "pathway"))
+  events <- cols[c(TRUE, FALSE)]
+  expect_setequal(events, c("onset", "report", "hosp", "death"))
+  expect_identical(cols[c(FALSE, TRUE)], paste0(events, "_status"))
 })

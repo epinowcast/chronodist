@@ -102,9 +102,12 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
       error = as.vector(attr(rep_dates, "error")[, ev]),
       stringsAsFactors = FALSE
     )
-    return(.cd_with_strata(d, strata, i))
+    return(d)
   })
   out <- do.call(rbind, out)
+  if (!is.null(strata)) {
+    out <- cbind(strata[out$.row, , drop = FALSE], out)
+  }
   rownames(out) <- NULL
   return(out)
 }
