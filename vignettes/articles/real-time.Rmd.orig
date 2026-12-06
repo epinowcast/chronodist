@@ -407,7 +407,7 @@ sims <- map(sim_days, \(day) {
     600, sim_delays,
     mean = truth$mean, sd = truth$sd,
     start = sim_start, end = sim_start + day,
-    growth = 0.05, prop_missing = 0.2, prob_error = 0.05,
+    pgrowth = 0.05, pmiss = 0.2, perror = 0.05,
     obs_time = sim_start + day, max_delay = 40
   )
   return(sim$observed)
@@ -419,6 +419,33 @@ map_int(sims, nrow)
 </details>
 
 As for the Ebola cuts, the adjusted fit sets `obs_time` to the extraction date and the unadjusted fit uses `obs_time = Inf`.
+The simulation draws each earlier event from exponential growth within its day.
+The fits keep the default root curve, as for the Ebola cuts, so they do not assume this growth.
+
+```{r sim-fit-function}
+fit_sim <- function(model_data) {
+  return(epidist(
+    model_data,
+    formula = mu ~ 1, family = lognormal(),
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 101,
+    refresh = 0, silent = 2
+  ))
+}
+```
+
+```{r sim-fit-fast, include = FALSE}
+# Lower settings for local knits only.
+if (nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))) {
+  fit_sim <- function(model_data) {
+    return(epidist(
+      model_data,
+      formula = mu ~ 1, family = lognormal(),
+      backend = "cmdstanr", chains = 1, cores = 1, warmup = 250,
+      iter = 500, seed = 101, refresh = 0, silent = 2
+    ))
+  }
+}
+```
 
 ```{r sim-fit, results = "hide"}
 sim_fits <- expand_grid(day = sim_days, fit = c("adjusted", "unadjusted")) |>
@@ -428,12 +455,7 @@ sim_fits <- expand_grid(day = sim_days, fit = c("adjusted", "unadjusted")) |>
       pathway = "pathway", max_delay = 40, id = "id",
       obs_time = if (fit == "adjusted") sim_start + day else Inf
     )
-    return(epidist(
-      model_data,
-      formula = mu ~ 1, family = lognormal(),
-      backend = "cmdstanr", chains = 2, cores = 2, seed = 101,
-      refresh = 0, silent = 2
-    ))
+    return(fit_sim(model_data))
   }))
 ```
 
@@ -475,26 +497,32 @@ p_sim
 ```{r sim-numbers, include = FALSE}
 sim_summ <- sim_draws |>
   group_by(day, delay, fit) |>
-  median_qi(mean, .width = 0.9) |>
+  median_qi(mean, .width = 0.95) |>
   ungroup()
 sim_text <- function(d, f, dl = "hosp to death") {
   x <- filter(sim_summ, day == paste("Day", d), fit == f, delay == dl)
   return(sprintf(
-    "%.1f (90%% interval %.1f to %.1f)", x$mean, x$.lower, x$.upper
+    "%.1f (95%% interval %.1f to %.1f)", x$mean, x$.lower, x$.upper
   ))
 }
-sim_covered <- function(f) {
-  s <- sim_summ |>
-    filter(fit == f) |>
-    left_join(select(truth, delay, true = mean), by = "delay")
-  return(paste(sum(s$.lower <= s$true & s$.upper >= s$true), "of", nrow(s)))
+# Where the 95% interval of the mean sits against the true mean.
+sim_position <- function(d, f, dl = "hosp to death") {
+  x <- filter(sim_summ, day == paste("Day", d), fit == f, delay == dl)
+  true <- truth$mean[truth$delay == dl]
+  out <- case_when(
+    x$.upper < true ~ "lies below the true mean",
+    x$.lower > true ~ "lies above the true mean",
+    .default = "covers the true mean"
+  )
+  return(out)
 }
 ```
 
 Hospitalisation to death is the last delay in the tree, so its events are the most likely to fall after the extraction date (Figure \@ref(fig:sim)).
 On day 40 the unadjusted fit puts its mean at `r sim_text(40, "unadjusted")` days, against `r sim_text(40, "adjusted")` with the adjustment.
 On day 70 the two fits give `r sim_text(70, "unadjusted")` and `r sim_text(70, "adjusted")` days.
-The true mean is 10 days.
+The true mean is `r truth$mean[3]` days.
+On day 40 the 95% interval of the unadjusted fit `r sim_position(40, "unadjusted")` and that of the adjusted fit `r sim_position(40, "adjusted")`.
 
 # Findings
 
@@ -507,7 +535,7 @@ The true mean is 10 days.
   With one probability of being missing for every event, the adjusted fit read the extra missing outcome reports of community deaths as outcomes still to come.
   Its mean onset to outcome report delay at the November cut was then two to three times the reference.
   With a probability per event, and per pathway for outcome reports, it is close to the reference.
-- In the simulated outbreak the 90% interval of the mean covers the truth for `r sim_covered("adjusted")` adjusted and `r sim_covered("unadjusted")` unadjusted estimates.
+- In the simulated outbreak the unadjusted mean of hospitalisation to death on day 40 is `r sim_text(40, "unadjusted")` days, against a true `r truth$mean[3]`.
 
 # Limits
 
