@@ -215,7 +215,7 @@ test_that("simulate_chronodist() takes an error probability per event", {
     ),
     "perror"
   )
-  # A single value is shared, and draws the same dates as before.
+  # A single value is shared by every event.
   withr::local_seed(4)
   one <- simulate_chronodist(
     50, delays,
