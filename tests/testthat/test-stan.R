@@ -628,13 +628,14 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
       pmf = lapply(1:4, function(k) {
         s <- owner[s, k]
         if (stan_pmf) {
-          return(matrix(stan_gamma_pmf(
-            fns, mu[s, k], shape[s, k], max_d,
+          pmf <- stan_gamma_pmf(
+            fns, mu[s, k], shape[s, k], max_d[k],
             if (is.null(pgrowth)) NULL else pgrowth[s]
-          ), 1))
+          )
+          return(matrix(c(pmf, rep(0, max(max_d) - max_d[k])), 1))
         }
         return(.cd_pmf(
-          "gamma", list(mu[s, k], shape[s, k]), max_d,
+          "gamma", list(mu[s, k], shape[s, k]), max_d[k], max(max_d),
           pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
         ))
       }),
@@ -741,6 +742,57 @@ test_that("the lpmf matches R with strata of different pathways", {
     poison = TRUE
   )
   expect_identical(poisoned[["lp"]], out[["lp"]])
+})
+
+test_that("the lpmf matches R with a limit per delay", {
+  d <- function(x) {
+    return(as.Date("2014-08-01") + x)
+  }
+  ll <- strata_linelist()
+  # Rows far before, without, and near their observation time.
+  ll$obs <- c(d(200), d(30), Inf, d(300), d(10))
+  p <- strata_pars()
+  s <- p$stratum
+  limits <- c(report = 15L, hosp = 20L, outcome = 60L, death = 40L)
+  for (primary in c("uniform", "expgrowth")) {
+    cd_data <- as_epidist_chronodist_model(
+      ll, ebola_delays(),
+      pathway = "pathway", obs_time = "obs", max_delay = limits,
+      primary = primary, pmiss_by_event = FALSE
+    )
+    growth <- primary == "expgrowth"
+    fns <- if (growth) ebola_growth_fns() else ebola_fns()
+    args <- list(
+      fns, cd_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
+      p$perror[s], p$pmiss[s],
+      pgrowth = if (growth) c(0.05, -0.1, 0.02)[s], stan_pmf = growth
+    )
+    fast <- do.call(strata_lpmf, args)
+    full <- do.call(strata_lpmf, c(args, list(near_only = TRUE)))
+    expect_equal(fast[["lp"]], fast[["expected"]], tolerance = 1e-8)
+    expect_equal(fast[["lp"]], full[["lp"]], tolerance = 1e-8)
+  }
+})
+
+test_that("one max_delay for every delay gives the lpmf of one number", {
+  cd_one <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform", pmiss_by_event = FALSE
+  )
+  cd_each <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"),
+    max_delay = c(report = 60, hosp = 60, outcome = 60, death = 60),
+    primary = "uniform", pmiss_by_event = FALSE
+  )
+  p <- strata_pars()
+  lp <- function(cd_data) {
+    return(strata_lpmf(
+      ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
+    )[["lp"]])
+  }
+  expect_identical(lp(cd_each), lp(cd_one))
 })
 
 test_that("threaded slices of the lpmf sum to the whole", {
