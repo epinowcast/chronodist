@@ -944,10 +944,26 @@ matrix chronodist_cf_kinds(real perror, vector pmiss, int win, int entry) {
 real chronodist_leaf_at(int u, int x, array[] int dates, array[,] int cfcol,
                         int ri, matrix cf, vector pmf, vector cdf, int D,
                         int tlim) {
-  real f = chronodist_dcdf(cdf, tlim - u, D);
-  real out = cf[2, cfcol[ri, x]] * f + cf[3, cfcol[ri, x]] * (1 - f);
+  // The bounds checks of chronodist_dcdf() and chronodist_dpmf() are
+  // inline so a constant or zero term adds no autodiff node. This is on the
+  // hot path of every row, and the shared functions made the Ebola gradient
+  // about 2% slower.
+  int y = tlim - u;
+  real b = cf[2, cfcol[ri, x]];
+  real c = cf[3, cfcol[ri, x]];
+  real out;
+  if (y >= D - 1) {
+    out = b;
+  } else if (y < 0) {
+    out = c;
+  } else {
+    out = b * cdf[y + 1] + c * (1 - cdf[y + 1]);
+  }
   if (cfcol[ri, x] > size(dates)) {
-    out += cf[1, cfcol[ri, x]] * chronodist_dpmf(pmf, dates[x] - u, D);
+    int z = dates[x] - u;
+    if (z >= 0 && z < D) {
+      out += cf[1, cfcol[ri, x]] * pmf[z + 1];
+    }
   }
   // A CDF that rounds above 1 can make the message slightly negative. Not
   // fmax(), which would turn a NaN into 0 and hide it.
@@ -982,6 +998,7 @@ real chronodist_path_at(int s, int h, int x, array[] int dates,
                         array[,] int cfcol, int ri, matrix cf, vector pmf_h,
                         vector cdf_h, vector conv, vector cconv, real m_pin,
                         int D, int tlim) {
+  // Bounds checks inline, as in chronodist_leaf_at().
   int L = 2 * D - 1;
   int y = tlim - s;
   real f_h = chronodist_dcdf(cdf_h, y, D);
@@ -989,13 +1006,18 @@ real chronodist_path_at(int s, int h, int x, array[] int dates,
   real c_x = cf[3, cfcol[ri, x]];
   real free = cf[2, cfcol[ri, x]] * f_hx + c_x * (f_h - f_hx);
   if (cfcol[ri, x] > size(dates)) {
-    free += cf[1, cfcol[ri, x]] * chronodist_dpmf(conv, dates[x] - s, L);
+    int z = dates[x] - s;
+    if (z >= 0 && z < L) {
+      free += cf[1, cfcol[ri, x]] * conv[z + 1];
+    }
   }
   real out = cf[2, cfcol[ri, h]] * free
              + cf[3, cfcol[ri, h]] * c_x * (1 - f_h);
   if (cfcol[ri, h] > size(dates)) {
-    out += cf[1, cfcol[ri, h]] * chronodist_dpmf(pmf_h, dates[h] - s, D)
-           * m_pin;
+    int z = dates[h] - s;
+    if (z >= 0 && z < D) {
+      out += cf[1, cfcol[ri, h]] * pmf_h[z + 1] * m_pin;
+    }
   }
   // CDFs that round above 1 or out of order can make it slightly negative.
   return out < 0 ? 0 : out;
