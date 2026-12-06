@@ -1,15 +1,15 @@
-toy_data <- function(real_time = TRUE, D = 6L) {
+toy_data <- function(truncated = TRUE, D = 6L) {
   toy <- toy_structure()
   return(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    max_delay = D, obs_time = if (real_time) as.Date("2025-01-10") else Inf,
+    max_delay = D, obs_time = if (truncated) as.Date("2025-01-10") else Inf,
     primary = "uniform"
   ))
 }
 
 test_that("log_lik is the R likelihood of each row times its count", {
   for (rt in c(TRUE, FALSE)) {
-    data <- toy_data(real_time = rt)
+    data <- toy_data(truncated = rt)
     data$n <- c(1, 3, 2)
     prep <- mock_prep(data, toy_dpars())
     fam <- prep$family
@@ -75,7 +75,7 @@ test_that("posterior_predict reflects missingness and truncation", {
 })
 
 test_that("without truncation every event is replicated as happened", {
-  data <- toy_data(real_time = FALSE, D = 5L)
+  data <- toy_data(truncated = FALSE, D = 5L)
   ndraws <- 2000
   dp <- toy_dpars(n = ndraws)
   dp$perror <- rep(1e-6, ndraws)
