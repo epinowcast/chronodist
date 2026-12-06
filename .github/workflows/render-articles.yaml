@@ -7,7 +7,8 @@
 #
 # The action runs when:
 # - a `.Rmd.orig` or this workflow changes on main
-# - it is run manually
+# - it is run manually. On a branch other than main the knitted output is
+#   committed back to that branch, so a pull request can carry it.
 # - on the first day of each month, to catch changes in chronodist or its
 #   dependencies
 # To knit a vignette locally run the R code in the "Knit vignettes" step from
@@ -89,3 +90,13 @@ jobs:
             vignettes/*.Rmd
             vignettes/figures
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit to branch
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vignettes/*.Rmd vignettes/figures
+          git diff --cached --quiet && exit 0
+          git commit -m "docs: rebuild precompiled vignettes"
+          git push
