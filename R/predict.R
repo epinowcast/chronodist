@@ -101,7 +101,7 @@ NULL
     for (e in up$order[-1]) {
       pmf <- pars$pmf[[st$pdelay[g, e]]]
       lags <- vapply(ss, function(s) {
-        return(sample.int(D, 1, prob = pmf[s, ]) - 1L)
+        return(sample.int(ncol(pmf), 1, prob = pmf[s, ]) - 1L)
       }, integer(1))
       true[, e] <- true[, st$parent[g, e]] + lags
     }
@@ -212,12 +212,14 @@ NULL
     dp <- lapply(spec$delay[[k]], function(x) {
       return(.cd_get_dpar(prep, x, i))
     })
-    key <- list(delays$dist[k], max_delay, dp, pg)
+    key <- list(delays$dist[k], max_delay[k], dp, pg)
     at <- Position(function(x) identical(x, key), cache$keys)
     if (is.na(at)) {
       cache$keys <- c(cache$keys, list(key))
       cache$pmfs <- c(
-        cache$pmfs, list(.cd_pmf(delays$dist[k], dp, max_delay, pg))
+        cache$pmfs, list(.cd_pmf(
+          delays$dist[k], dp, max_delay[k], max(max_delay), pg
+        ))
       )
       at <- length(cache$keys)
     }

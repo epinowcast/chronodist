@@ -176,15 +176,13 @@
 #' @param lo,tc First and last day the root can take.
 #' @param min_obs,max_obs Earliest and latest recorded dates.
 #' @param tlim Observation time.
-#' @param depth Depth of the tree.
-#' @param D Maximum delay.
+#' @param reach Latest an event can fall after the root, from
+#'   [.cd_reach()].
 #' @param near Whether the observation time is close enough to truncate.
 #' @return A list with `days`, the days to sum one by one, and `runs`, a
 #'   two-column matrix of first and last days of constant runs.
 #' @keywords internal
-.cd_closed_days <- function(lo, tc, min_obs, max_obs, tlim, depth, D,
-                            near) {
-  reach <- depth * (D - 1L)
+.cd_closed_days <- function(lo, tc, min_obs, max_obs, tlim, reach, near) {
   iv <- rbind(c(min_obs - reach, max_obs))
   if (near) iv <- rbind(iv, c(tlim - reach + 1L, tlim))
   iv[, 1] <- pmax(iv[, 1], lo)
@@ -223,7 +221,6 @@
 #' @keywords internal
 .cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L) {
   obs <- st$active[g, ] == 1L & !is.na(dates)
-  depth <- st$depth[g]
   near <- !.cd_is_inf(tobs)
   min_obs <- min(dates[obs])
   max_obs <- max(dates[obs])
@@ -266,7 +263,8 @@
       as.vector(root_msg(dates[r]))
   }
   span <- .cd_closed_days(
-    lo, tc, min_obs, max_obs, tlim, depth, D, near
+    lo, tc, min_obs, max_obs, tlim,
+    .cd_reach(st, D)[g], near
   )
   free <- rowSums(
     .cd_root_weight(span$days, tref, win, pars) * root_msg(span$days)
@@ -347,7 +345,7 @@
 #' @param g Pathway of each row.
 #' @param tobs Observation time of each row.
 #' @param st The tree structure from [.cd_delay_structure()].
-#' @param D Maximum delay.
+#' @param D Maximum delay, one for every delay or one per delay.
 #' @param n_k Number of delays.
 #' @param pairs Output of [.cd_pairs()].
 #' @param far Output of [.cd_row_far()]. Rows far from their observation
@@ -370,8 +368,8 @@
 #'   - `far`: as `far`;
 #'   - `late`: the pathway and recorded pattern of each row with a finite
 #'     observation time, and `0` for every other row. A root after a row's
-#'     latest recorded date, or after `depth * (D - 1)` days before its
-#'     observation time if far, makes every record wrong. So the likelihood
+#'     latest recorded date, or after its reach (see [.cd_row_far()]) before
+#'     its observation time if far, makes every record wrong. So the likelihood
 #'     of those roots depends only on the pathway, the pattern and how far
 #'     the observation time is from the cut. The Stan likelihood builds it
 #'     once per stratum, pathway and pattern and looks each row's value up.
@@ -455,11 +453,12 @@
 
 #' Rows far from their observation time
 #'
-#' A row is far when its latest recorded date is at least `depth * (D - 1)`
-#' days before its observation time, or that time is infinite. Every event
-#' below a root up to `depth * (D - 1)` days before the observation time
-#' has happened by then. A later root makes every recorded date wrong. So
-#' a far row's likelihood is a sum over earlier roots without truncation,
+#' A row's reach is the latest an event can fall after its root (see
+#' [.cd_reach()]). A row is far when its latest recorded date is at least
+#' its reach before its observation time, or that time is infinite. Every
+#' event below a root up to the reach before the observation time has
+#' happened by then. A later root makes every recorded date wrong. So a far
+#' row's likelihood is a sum over earlier roots without truncation,
 #' plus a term that depends only on which events are recorded. The Stan
 #' likelihood builds that term once per stratum, pathway and recorded
 #' pattern.
@@ -476,7 +475,7 @@
   rec[!obs] <- NA_integer_
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
   far <- .cd_is_inf(tobs) |
-    max_obs <= tobs - st$depth[g] * (as.integer(D) - 1L)
+    max_obs <= tobs - .cd_reach(st, D)[g]
   return(as.integer(ifelse(far, .cd_row_pattern(dates, g, st), 0L)))
 }
 

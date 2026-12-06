@@ -32,11 +32,12 @@
 #' @param family Delay family name.
 #' @param dpars A list of vectors of the delay's parameters, in family order.
 #' @param D Maximum delay. The pmf covers `0` to `D - 1` days.
+#' @param width Number of days returned. Days from `D` on are zero.
 #' @param pgrowth Optional vector of growth rates for an exponential growth
 #'   primary event distribution.
-#' @return A matrix with one row per draw and `D` columns.
+#' @return A matrix with one row per draw and `width` columns.
 #' @keywords internal
-.cd_pmf <- function(family, dpars, D, pgrowth = NULL) {
+.cd_pmf <- function(family, dpars, D, width = D, pgrowth = NULL) {
   each <- function(x) rep(x, each = D)
   primary <- .cd_primary(pgrowth)
   n <- length(dpars[[1]])
@@ -48,7 +49,8 @@
     ),
     lapply(.cd_native(family, dpars), each)
   ))
-  return(matrix(pmf, nrow = n, ncol = D, byrow = TRUE))
+  pmf <- matrix(pmf, nrow = n, ncol = D, byrow = TRUE)
+  return(cbind(pmf, matrix(0, n, width - D)))
 }
 
 #' Upward pass of the `chronodist` likelihood for one individual
@@ -73,7 +75,8 @@
 #'   curve; otherwise a draw by day matrix of the log root prior over the
 #'   root window, normalised over it).
 #' @param st The tree structure from [.cd_delay_structure()].
-#' @param D Maximum delay.
+#' @param D Maximum delay, one for every delay or one per delay. Each pmf in
+#'   `pars` covers the largest.
 #' @param entry Index of the event that puts an individual in the line list,
 #'   or `0` for the root. An unrecorded entry event must have happened by
 #'   `tobs`. The likelihood is divided by the probability that it has and
@@ -85,12 +88,13 @@
 .cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L) {
   n_s <- length(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
-  depth <- st$depth[g]
+  D <- .cd_limits(D, st)
+  span <- .cd_path_limit(st, D)[g]
   # The root can fall on any day of its window, up to the observation time.
   # A wrong date lets it fall far from every record.
   tc <- min(tref + win - 1L, tobs)
-  lo <- min(tref, min(dates[obs]) - depth * D)
-  days <- lo:(max(tc, max(dates[obs])) + depth * D)
+  lo <- min(tref, min(dates[obs]) - span)
+  days <- lo:(max(tc, max(dates[obs])) + span)
   n <- length(days)
   pe <- pars$perror
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, length(dates))
@@ -113,9 +117,10 @@
   })
   for (e in rev(ord[-1])) {
     bel[[e]] <- evidence(e) * incoming[[e]]
-    pmf <- pars$pmf[[st$pdelay[g, e]]]
+    k <- st$pdelay[g, e]
+    pmf <- pars$pmf[[k]]
     msg <- matrix(0, n_s, n)
-    for (d in 0:(D - 1)) {
+    for (d in 0:(D[k] - 1)) {
       if (d >= n) break
       idx <- seq_len(n - d)
       msg[, idx] <- msg[, idx] + pmf[, d + 1] * bel[[e]][, idx + d]
@@ -199,8 +204,9 @@
 #' unrecorded with probability `pmiss`, so `h_e(x)` is `pmiss` times the
 #' messages from the children of `e` for `x >= 0`. After the observation
 #' time nothing below `e` has happened, so `h_e(x)` is `0` if the entry
-#' event is at or below `e` and `1` otherwise. Past `depth * (D - 1)` days
-#' every event has happened and `h` at the root no longer changes.
+#' event is at or below `e` and `1` otherwise. Past the longest path of
+#' maximum delays less one day every event has happened, and `h` at the root
+#' no longer changes.
 #'
 #' @inheritParams .cd_upward
 #' @return The probability for each draw, averaged over the root falling
@@ -210,16 +216,18 @@
   n_s <- length(pars$perror)
   pm <- .cd_pmiss_matrix(pars$pmiss, n_s, ncol(st$active))
   ord <- st$order[g, st$order[g, ] > 0]
-  L <- min(win, st$depth[g] * (D - 1L) + 1L)
+  D <- .cd_limits(D, st)
+  L <- min(win, .cd_reach(st, D)[g] + 1L)
   h <- lapply(seq_len(ncol(st$active)), function(e) {
     return(matrix(pm[, e], n_s, L))
   })
   after <- as.numeric(seq_len(ncol(st$active)) != entry)
   for (e in rev(ord[-1])) {
-    pmf <- pars$pmf[[st$pdelay[g, e]]]
+    k <- st$pdelay[g, e]
+    pmf <- pars$pmf[[k]]
     msg <- matrix(0, n_s, L)
     for (x in seq_len(L) - 1L) {
-      d <- 0:min(x, D - 1L)
+      d <- 0:min(x, D[k] - 1L)
       msg[, x + 1] <- rowSums(pmf[, d + 1, drop = FALSE] *
         h[[e]][, x - d + 1, drop = FALSE]) +
         after[e] * (1 - rowSums(pmf[, d + 1, drop = FALSE]))
@@ -329,9 +337,9 @@
     for (e in up$order[-1]) {
       tp <- true[s, st$parent[g, e]]
       pmf <- pars$pmf[[st$pdelay[g, e]]][s, ]
-      idx <- match(tp + 0:(D - 1), days)
+      idx <- match(tp + seq_along(pmf) - 1L, days)
       ok <- !is.na(idx)
-      w <- numeric(D)
+      w <- numeric(length(pmf))
       w[ok] <- pmf[ok] * up$bel[[e]][s, idx[ok]]
       true[s, e] <- tp + pick(w) - 1L
     }

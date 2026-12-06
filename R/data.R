@@ -23,19 +23,29 @@
 #'   by a later event, such as hospital admission.
 #' - Use `obs_time = Inf` to fit without truncation.
 #'
-#' By default `max_delay` is `obs_time_threshold` times the longest
-#' recorded delay, plus one day, as
+#' Each delay has its own maximum. By default it is `obs_time_threshold`
+#' times the delay's longest recorded value, plus one day, as
 #' [epidist::as_epidist_marginal_model()] treats observation times beyond
-#' that as having no truncation. The longest recorded delay is the largest
-#' 95th percentile of the delays between recorded dates, one per delay, so
-#' that a few wrong dates do not set it. Delays longer than `max_delay - 1`
-#' days are read as wrong dates, so raise `max_delay` if a delay may have a
-#' longer tail, and lower it to fit faster.
+#' that as having no truncation. The longest recorded value is the 95th
+#' percentile of the delay between recorded dates, so that a few wrong dates
+#' do not set it. A delay with no recorded pair of dates takes the largest
+#' maximum of the others. This default is a heuristic from the recorded
+#' delays. In real time the recorded delays are truncated, so the default is
+#' shorter than the true delays need. Delays longer than their maximum less
+#' one day are read as wrong dates. So set `max_delay` for any delay you
+#' expect to be longer than the line list shows. A value for each delay lets
+#' you raise one delay without slowing the others. Lower a value to fit
+#' faster.
 #'
-#' Rows whose latest recorded date is at least the tree's depth times
-#' `max_delay - 1` days before their observation time cannot be truncated
-#' unless every recorded date is wrong. Their likelihood is computed on a
-#' cheaper path that gives the same value.
+#' As in [epidist::as_epidist_marginal_model()], a row is treated as not
+#' truncated when its observation time is at least its pathway's reach after
+#' its latest recorded date. The reach is the longest sum along a path of
+#' each delay's `max_delay` less one day. A message reports how many rows
+#' this applies to. Unlike `epidist`, `obs_time_threshold` scales each
+#' delay's 95th percentile rather than the longest delay, and each delay is
+#' also capped at its `max_delay` because the likelihood sums over a daily
+#' grid. So treating these rows as not truncated does not change the
+#' likelihood.
 #'
 #' By default each event has its own missingness probability, named `pmiss`
 #' followed by the lower case letters of the event name (for example
@@ -94,18 +104,22 @@
 #'   right truncation. See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
-#'   recorded date less the tree's depth times `max_delay`, the furthest a
-#'   root can fall before a recorded date. This widens the range of wrong
-#'   dates beyond the recorded dates. Erroneous dates are uniform over
+#'   recorded date less the longest sum of maximum delays along a path, the
+#'   furthest a root can fall before a recorded date. This widens the range
+#'   of wrong dates beyond the recorded dates. Erroneous dates are uniform over
 #'   `date_min` to the row's observation time, or to the end of the root
 #'   window when that is `Inf`.
-#' @param max_delay Maximum length of every delay in days. Delays are
-#'   truncated to `0` to `max_delay - 1` days. `NULL` (the default) sets it
-#'   from the recorded delays (see Details).
-#' @param obs_time_threshold Ratio of the default `max_delay` to the
-#'   longest recorded delay, as in
+#' @param max_delay Maximum length of each delay in days. A delay is
+#'   truncated to `0` to `max_delay - 1` days. One number for every delay,
+#'   or a vector named by the delay names of `delays` with one for each.
+#'   `NULL` (the default) sets each from its recorded delays. It also sets
+#'   when a row is treated as not truncated (see Details).
+#' @param obs_time_threshold Ratio of the default `max_delay` of each delay
+#'   to its longest recorded value, as in
 #'   [epidist::as_epidist_marginal_model()]. Must be finite and at least 1.
-#'   Default is 2. Not used when `max_delay` is given.
+#'   Default is 2. Through the default `max_delay` it also sets when a row
+#'   is treated as not truncated (see Details). Not used when `max_delay`
+#'   is given.
 #' @param entry Optional name of the event that puts an individual in the line
 #'   list. It must be in every pathway. `NULL` (the default) means an
 #'   individual enters the line list at their first recorded date, which
@@ -150,7 +164,6 @@ as_epidist_chronodist_model <- function(data, delays,
                                         id = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1)
   checkmate::assert_class(delays, "chronodist_delays")
-  checkmate::assert_count(max_delay, positive = TRUE, null.ok = TRUE)
   checkmate::assert_number(obs_time_threshold, lower = 1, finite = TRUE)
   checkmate::assert_flag(pmiss_by_event)
   fixed_curve <- NULL
@@ -175,11 +188,13 @@ as_epidist_chronodist_model <- function(data, delays,
   data <- data[keep, , drop = FALSE]
   date_mat <- date_mat[keep, , drop = FALSE]
   g <- g[keep]
-  if (is.null(max_delay)) {
-    max_delay <- .cd_default_max_delay(date_mat, g, st, obs_time_threshold)
+  max_delay <- if (is.null(max_delay)) {
+    .cd_default_max_delay(date_mat, g, st, obs_time_threshold, delays$name)
+  } else {
+    .cd_check_max_delay(max_delay, delays$name)
   }
   win <- .cd_root_window(
-    data, date_mat, obs_time, date_min, max(st$depth) * as.integer(max_delay)
+    data, date_mat, obs_time, date_min, max(.cd_path_limit(st, max_delay))
   )
   # A smooth needs at least three days in the window.
   if (primary == "curve" && is.null(fixed_curve) &&
@@ -193,13 +208,27 @@ as_epidist_chronodist_model <- function(data, delays,
     data, date_mat, g, win,
     smooth = primary == "curve" && is.null(fixed_curve)
   )
+  dmat <- as.matrix(out[paste0("cd_d", seq_along(st$events))])
+  untrunc <- .cd_row_far(dmat, g, out$cd_tobs, st, max_delay) > 0L &
+    !.cd_is_inf(out$cd_tobs)
+  if (any(untrunc)) {
+    msg <- c(
+      "Treating {sum(untrunc)} row{?s} as not truncated, as their
+      observation time is at least their pathway's reach after their latest
+      recorded date.",
+      "This does not change the likelihood, as no delay is longer than its
+      {.arg max_delay}.",
+      "Raise {.arg max_delay} to treat fewer rows this way."
+    )
+    cli::cli_inform(stats::setNames(msg, rep("i", 3)))
+  }
   if (!is.null(id)) out$.id <- data[[id]]
 
   attr(out, "delays") <- delays
   attr(out, "structure") <- st
   attr(out, "obs_time") <- as.Date(win$end)
   attr(out, "date_min") <- as.Date(win$start)
-  attr(out, "max_delay") <- as.integer(max_delay)
+  attr(out, "max_delay") <- max_delay
   attr(out, "pmiss_by_event") <- pmiss_by_event
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
@@ -351,19 +380,50 @@ as_epidist_chronodist_model <- function(data, delays,
   return(out)
 }
 
-#' Default maximum delay from the recorded delays, as described in
-#' [as_epidist_chronodist_model()]
+#' Check the maximum delay of each delay
+#'
+#' @param max_delay One maximum delay for every delay, or a vector named by
+#'   the delay names.
+#' @param names The delay names.
+#' @return A named integer vector with one maximum delay per delay, in the
+#'   order of `names`.
+#' @keywords internal
+.cd_check_max_delay <- function(max_delay, names) {
+  checkmate::assert_integerish(
+    max_delay,
+    lower = 1, any.missing = FALSE, min.len = 1
+  )
+  if (length(max_delay) == 1L && is.null(names(max_delay))) {
+    max_delay <- stats::setNames(rep(max_delay, length(names)), names)
+  }
+  if (!setequal(names(max_delay), names) ||
+    length(max_delay) != length(names)) {
+    cli::cli_abort(c(
+      "{.arg max_delay} must be one number or have one value for each
+      delay, named by delay.",
+      i = "The delays are {.val {names}}."
+    ))
+  }
+  out <- as.integer(max_delay[names])
+  return(stats::setNames(out, names))
+}
+
+#' Default maximum delay of each delay from the recorded delays
+#'
+#' As described in [as_epidist_chronodist_model()].
 #'
 #' @param date_mat Matrix of recorded dates as integers, one column per
 #'   event.
 #' @param g Pathway of each row.
 #' @param st The tree structure from [.cd_delay_structure()].
 #' @param obs_time_threshold Ratio of the maximum delay to the longest
-#'   recorded delay.
-#' @return The maximum delay, an integer.
+#'   recorded value of each delay.
+#' @param names The delay names.
+#' @return A named integer vector with one maximum delay per delay.
 #' @keywords internal
-.cd_default_max_delay <- function(date_mat, g, st, obs_time_threshold) {
-  longest <- NULL
+.cd_default_max_delay <- function(date_mat, g, st, obs_time_threshold,
+                                  names) {
+  longest <- rep(NA_real_, length(names))
   for (e in seq_along(st$events)) {
     rows <- which(st$parent[cbind(g, e)] > 0L)
     p <- st$parent[cbind(g[rows], e)]
@@ -374,23 +434,31 @@ as_epidist_chronodist_model <- function(data, delays,
       x <- delay[k == kk]
       x <- x[!is.na(x) & x >= 0L]
       if (length(x) > 0) {
-        longest <- max(longest, stats::quantile(x, 0.95, names = FALSE))
+        longest[kk] <- stats::quantile(x, 0.95, names = FALSE)
       }
     }
   }
-  if (is.null(longest)) {
+  if (all(is.na(longest))) {
     cli::cli_abort(c(
       "No delay is recorded, so {.arg max_delay} cannot be set from the
       data.",
       i = "Give {.arg max_delay}."
     ))
   }
-  max_delay <- as.integer(ceiling(obs_time_threshold * longest) + 1)
-  cli::cli_inform(
-    "Using a {.arg max_delay} of {max_delay} days, {obs_time_threshold}
-    times the longest recorded delay. Give {.arg max_delay} to change it,
-    and lower it to fit faster."
+  filled <- names[is.na(longest)]
+  longest[is.na(longest)] <- max(longest, na.rm = TRUE)
+  max_delay <- stats::setNames(
+    as.integer(ceiling(obs_time_threshold * longest) + 1), names
   )
+  each <- paste0(names, " = ", max_delay, collapse = ", ")
+  msg <- "Using {.arg max_delay} of {each} days, set from the recorded
+    delays. Give {.arg max_delay} to change them, and lower them to fit
+    faster."
+  if (length(filled) > 0) {
+    msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
+      {?it takes/they take} the largest of the others.")
+  }
+  cli::cli_inform(msg)
   return(max_delay)
 }
 

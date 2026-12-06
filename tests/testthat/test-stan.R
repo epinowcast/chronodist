@@ -62,7 +62,7 @@ test_that("the Stan likelihood matches the R likelihood", {
         pars$perror, rep(pars$pmiss, 4), 0, 0L, numeric(1),
         rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
         rows(toy$st$order),
-        toy$st$depth, D, 0L
+        toy$st$depth, toy$st$depth * (D - 1L), D, 0L
       )
       expect_equal(ll_stan, up$loglik + up$lnorm,
         tolerance = 1e-10,
@@ -266,7 +266,8 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
             if (growth) pars$pgrowth else 0,
             as.integer(growth), numeric(1),
             rows(st$active), rows(st$parent), rows(st$pdelay),
-            rows(st$order), st$depth, D, 0L
+            rows(st$order), st$depth,
+            st$depth * (D - 1L), D, 0L
           )
           expect_equal(ll_stan, up$loglik + up$lnorm,
             tolerance = 1e-10,
@@ -309,7 +310,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
       pars$perror, pars$pmiss[1, ], 0, 0L, numeric(1),
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order),
-      toy$st$depth, D, 0L
+      toy$st$depth, toy$st$depth * (D - 1L), D, 0L
     )
     expect_equal(ll_stan, up$loglik + up$lnorm,
       tolerance = 1e-10, label = case
@@ -338,7 +339,8 @@ test_that("the Stan likelihood matches R with an entry event", {
     for (entry in match(c("hosp", "report", "death"), toy$st$events)) {
       lnorm <- fns$chronodist_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
-        toy$st$pdelay[1, ], toy$st$order[1, ], entry, toy$st$depth[1], win,
+        toy$st$pdelay[1, ], toy$st$order[1, ], entry,
+        toy$st$depth[1] * (D - 1L), win,
         pg, as.integer(growth), numeric(1), rep(pars$pmiss, 4), D
       )
       for (case in names(toy_cases())) {
@@ -358,7 +360,7 @@ test_that("the Stan likelihood matches R with an entry event", {
           numeric(1), rows(toy$st$active), rows(toy$st$parent),
           rows(toy$st$pdelay),
           rows(toy$st$order),
-          toy$st$depth, D, entry
+          toy$st$depth, toy$st$depth * (D - 1L), D, entry
         )
         expect_equal(ll_stan - lnorm, up$loglik,
           tolerance = 1e-10,
@@ -565,7 +567,8 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
           cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1,
           rep(0.2, length(st$events)), 0, 0L, numeric(1),
           rows(st$active), rows(st$parent), rows(st$pdelay),
-          rows(st$order), st$depth, D, 0L
+          rows(st$order), st$depth,
+          st$depth * (D - 1L), D, 0L
         ))
       }, numeric(1))
       expect_true(all(is.finite(ll_stan)), label = paste(toString(p), rt))
@@ -628,13 +631,14 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
       pmf = lapply(1:4, function(k) {
         s <- owner[s, k]
         if (stan_pmf) {
-          return(matrix(stan_gamma_pmf(
-            fns, mu[s, k], shape[s, k], max_d,
+          pmf <- stan_gamma_pmf(
+            fns, mu[s, k], shape[s, k], max_d[k],
             if (is.null(pgrowth)) NULL else pgrowth[s]
-          ), 1))
+          )
+          return(matrix(c(pmf, rep(0, max(max_d) - max_d[k])), 1))
         }
         return(.cd_pmf(
-          "gamma", list(mu[s, k], shape[s, k]), max_d,
+          "gamma", list(mu[s, k], shape[s, k]), max_d[k], max(max_d),
           pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
         ))
       }),
@@ -741,6 +745,57 @@ test_that("the lpmf matches R with strata of different pathways", {
     poison = TRUE
   )
   expect_identical(poisoned[["lp"]], out[["lp"]])
+})
+
+test_that("the lpmf matches R with a limit per delay", {
+  d <- function(x) {
+    return(as.Date("2014-08-01") + x)
+  }
+  ll <- strata_linelist()
+  # Rows far before, without, and near their observation time.
+  ll$obs <- c(d(200), d(30), Inf, d(300), d(10))
+  p <- strata_pars()
+  s <- p$stratum
+  limits <- c(report = 15L, hosp = 20L, outcome = 60L, death = 40L)
+  for (primary in c("uniform", "expgrowth")) {
+    cd_data <- as_epidist_chronodist_model(
+      ll, ebola_delays(),
+      pathway = "pathway", obs_time = "obs", max_delay = limits,
+      primary = primary, pmiss_by_event = FALSE
+    )
+    growth <- primary == "expgrowth"
+    fns <- if (growth) ebola_growth_fns() else ebola_fns()
+    args <- list(
+      fns, cd_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
+      p$perror[s], p$pmiss[s],
+      pgrowth = if (growth) c(0.05, -0.1, 0.02)[s], stan_pmf = growth
+    )
+    fast <- do.call(strata_lpmf, args)
+    full <- do.call(strata_lpmf, c(args, list(near_only = TRUE)))
+    expect_equal(fast[["lp"]], fast[["expected"]], tolerance = 1e-8)
+    expect_equal(fast[["lp"]], full[["lp"]], tolerance = 1e-8)
+  }
+})
+
+test_that("one max_delay for every delay gives the lpmf of one number", {
+  cd_one <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
+    primary = "uniform", pmiss_by_event = FALSE
+  )
+  cd_each <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = as.Date("2014-09-10"),
+    max_delay = c(report = 60, hosp = 60, outcome = 60, death = 60),
+    primary = "uniform", pmiss_by_event = FALSE
+  )
+  p <- strata_pars()
+  lp <- function(cd_data) {
+    return(strata_lpmf(
+      ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
+    )[["lp"]])
+  }
+  expect_identical(lp(cd_each), lp(cd_one))
 })
 
 test_that("threaded slices of the lpmf sum to the whole", {
@@ -1061,12 +1116,13 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   if (rix$late > 0L && tobs > tcut) {
     tails <- fns$chronodist_late_tail(
       pmf, st$parent[g, ], st$pdelay[g, ], st$order[g, ], st$active[g, ],
-      ix[[1]], 1L, cf, entry, st$depth[g], win, rho, prior, lq, D
+      ix[[1]], 1L, cf, entry, st$depth[g] * (D - 1L), win, rho, prior, lq, D
     )
     # The lpmf builds the same tail from the unpinned terms.
     r <- st$order[g, 1]
     closed <- fns$chronodist_late_tail_closed(
-      kfree, cf[2, ix[[1]][[1]][r]], st$depth[g], win, rho, prior, lq, D
+      kfree, cf[2, ix[[1]][[1]][r]], st$depth[g] * (D - 1L), win, rho, prior,
+      lq, D
     )
     expect_equal(closed, tails, tolerance = 1e-12)
     late_tail <- tails[tobs - tcut]
@@ -1078,7 +1134,8 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
     prior, lnorm, lq, as.array(wq),
     c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
-    rows(kids$kids), rows(kids$below), rows(pp$index), rows(st$pdelay),
+    st$depth * (D - 1L), rows(kids$kids), rows(kids$below), rows(pp$index),
+    rows(st$pdelay),
     rows(tb$lagid), rows(tb$tailid), late_tail, kfree, D
   ))
 }
@@ -1274,14 +1331,14 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     ix <- .cd_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
     obs <- fns$chronodist_recorded(dates, st$active[1, ])
     grid <- fns$chronodist_grid(
-      dates, obs, st$depth[1], D, tobs, -1000000L, 1000000L
+      dates, obs, st$depth[1] * D, tobs, -1000000L, 1000000L
     )
     lab <- paste("case", i)
     expect_identical(
       as.integer(ix$cfcol[1, ] > length(dates)), as.integer(obs),
       label = lab
     )
-    # The grid starts `depth * D` days before the earliest record.
+    # The grid starts the reach plus the depth before the earliest record.
     expect_identical(
       ix$root[1, ], as.integer(grid[1:2] + c(st$depth[1] * D, 0L)),
       label = lab
@@ -1440,7 +1497,7 @@ test_that("the Stan normaliser matches R", {
       }
       lnorm <- fns$chronodist_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), st$parent[1, ],
-        st$pdelay[1, ], st$order[1, ], entry, st$depth[1], win,
+        st$pdelay[1, ], st$order[1, ], entry, st$depth[1] * (D - 1L), win,
         if (growth) pars$pgrowth[1] else 0, as.integer(growth), numeric(1),
         pm, D
       )
@@ -1598,7 +1655,8 @@ test_that("the Stan likelihood matches R with a root curve", {
         lnorm <- if (rt) {
           fns$chronodist_cond_lnorm(
             lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
-            toy$st$pdelay[1, ], toy$st$order[1, ], entry, toy$st$depth[1],
+            toy$st$pdelay[1, ], toy$st$order[1, ], entry,
+            toy$st$depth[1] * (D - 1L),
             win, 0, 2L, as.vector(lq), pm, D
           )
         } else {
@@ -1613,7 +1671,7 @@ test_that("the Stan likelihood matches R with a root curve", {
           pars$perror, pm, 0, 2L, as.vector(lq),
           rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
           rows(toy$st$order),
-          toy$st$depth, D, entry
+          toy$st$depth, toy$st$depth * (D - 1L), D, entry
         )
         expect_equal(ll_stan - lnorm, up$loglik,
           tolerance = 1e-10,
@@ -1647,7 +1705,8 @@ test_that("the Stan likelihoods give no weight before date_min", {
         sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
         pars$perror, rep(pars$pmiss, 4), if (growth) pars$pgrowth else 0,
         as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
-        rows(st$pdelay), rows(st$order), st$depth, D, 0L
+        rows(st$pdelay), rows(st$order), st$depth,
+        st$depth * (D - 1L), D, 0L
       )
       cf <- stan_closed(fns, dates, 1L, tobs, tref, win, pars, st, D)
       label <- paste(growth, toString(y))

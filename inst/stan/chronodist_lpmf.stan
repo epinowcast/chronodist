@@ -56,9 +56,12 @@ cd_dpar_cases
   *   number of days of the root window, by row.
   * @param stratum,w Stratum and number of individuals of each row.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
+  * @param reach Latest an event can fall after the root, by pathway, as in
+  *   chronodist_ll().
   * @param srange,spaths,spmf First and last row, pathways used and pmf of
   *   each delay, by stratum.
-  * @param D Maximum delay.
+  * @param D Largest maximum delay, the length of every pmf.
+  * @param Dk Maximum delay of each delay. Each pmf is zero from it on.
   * @param NF Number of pathway and recorded pattern combinations.
   * @param entry Entry event, 0 for the root.
   * @param pairs,pair,closed Pairs of delays in sequence, the pair of each
@@ -83,9 +86,11 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
                           array[] int stratum, data array[] real w,
                           array[,] int active, array[,] int parent,
                           array[,] int pdelay, array[,] int order,
-                          array[] int depth, data array[,] int srange,
+                          array[] int depth, array[] int reach,
+                          data array[,] int srange,
                           data array[,] int spaths, data array[,] int spmf,
-                          data int D, data int NF, data int entry,
+                          data int D, data array[] int Dk, data int NF,
+                          data int entry,
                           data array[,] int pairs, data array[,] int pair,
                           data array[] int closed, data array[,] int lags,
                           data array[,] int tails, data array[,] int lagid,
@@ -127,7 +132,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   // The likelihood of roots after every recorded date, by pathway and
   // recorded pattern and by the number of days before the observation
   // time, and the step it was built at.
-  array[NF] vector[max(depth) * (D - 1)] ftail;
+  array[NF] vector[max(reach)] ftail;
   array[NF] int fstep = rep_array(0, NF);
   // The terms of each child's message that pin no recorded date, by
   // pathway and recorded pattern, which near rows look up and the
@@ -171,8 +176,9 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
     profile("cd_pmf") {
       for (k in 1:K) {
         if (used[k] && spmf[s, k] != held[k]) {
-          pmf[k] = chronodist_delay_pmf_k(
-            k, r, cd_dpars_pack, D, primary_params
+          // Each delay is truncated at its own maximum.
+          pmf[k][1:Dk[k]] = chronodist_delay_pmf_k(
+            k, r, cd_dpars_pack, Dk[k], primary_params
           );
           cdf[k] = cumulative_sum(pmf[k]);
           held[k] = spmf[s, k];
@@ -186,8 +192,9 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
         int k2 = pairs[p, 2];
         if (used[k1] && used[k2]
             && pstep[p] < max(kstep[k1], kstep[k2])) {
+          // Each delay is convolved only up to its own maximum.
           array[2] vector[2 * D - 1] pc = chronodist_pair_pmf(
-            pmf[k1], pmf[k2]
+            pmf[k1][1:Dk[k1]], pmf[k2][1:Dk[k2]], 2 * D - 1
           );
           conv[p] = pc[1];
           cconv[p] = pc[2];
@@ -221,7 +228,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           lnorm[h] = chronodist_inf_lnorm(pm, active[h]);
         } else {
           lnorm[h] = chronodist_cond_lnorm(
-            pmf, parent[h], pdelay[h], order[h], entry, depth[h], win[r],
+            pmf, parent[h], pdelay[h], order[h], entry, reach[h], win[r],
             rho, root_prior, lq, pm, D
           );
         }
@@ -250,7 +257,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           int t_ev = fk > 0 ? chronodist_inf_time() : tobs[i];
           int tcut = tobs[i];
           if (fk > 0) {
-            tcut -= depth[g[i]] * (D - 1);
+            tcut -= reach[g[i]];
           } else if (lk > 0) {
             tcut = root[ri, 2];
           }
@@ -271,10 +278,9 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           real tail = 0;
           if (lk > 0 && tobs[i] > tcut) {
             if (fstep[lk] != step) {
-              int reach = depth[g[i]] * (D - 1);
-              ftail[lk][1:reach] = chronodist_late_tail_closed(
+              ftail[lk][1:reach[g[i]]] = chronodist_late_tail_closed(
                 kfree[lk, 1:nk], cf[2, cfcol[ri, order[g[i], 1]]],
-                depth[g[i]], win[i], rho, root_prior, lq, D
+                reach[g[i]], win[i], rho, root_prior, lq, D
               );
               fstep[lk] = step;
             }
@@ -284,14 +290,16 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           lp = chronodist_closed_ll(
             di, g[i], t_ev, tcut, tref[i], win[i], cfcol, root, basis,
             term_offset, ri, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,
-            lwin, lq, wq, cw, fk == 0, order, depth, kids, below, pair,
+            lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
+            pair,
             pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, D
           );
         } else {
           lp = chronodist_ll(
             di, g[i], tobs[i], tref[i], win[i], pmf, cdf,
             chronodist_dpar(perror_dp, i, cd_dpars_pack), pm, rho,
-            root_prior, lq, active, parent, pdelay, order, depth, D, entry
+            root_prior, lq, active, parent, pdelay, order, depth, reach, D,
+            entry
           );
         }
         tgt += w[i] * (lp - lnorm[g[i]]);
@@ -317,9 +325,11 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      array[] int stratum, data array[] real w,
                      array[,] int active, array[,] int parent,
                      array[,] int pdelay, array[,] int order,
-                     array[] int depth, data array[,] int srange,
+                     array[] int depth, array[] int reach,
+                     data array[,] int srange,
                      data array[,] int spaths, data array[,] int spmf,
-                     data int D, data int NF, data int entry,
+                     data int D, data array[] int Dk, data int NF,
+                     data int entry,
                      data array[,] int pairs, data array[,] int pair,
                      data array[] int closed, data array[,] int lags,
                      data array[,] int tails, data array[,] int lagid,
@@ -331,7 +341,8 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      array[] real primary_paramscd_lq_decl) {
   return chronodist_lpmf_impl(
     cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, stratum, w,
-    active, parent, pdelay, order, depth, srange, spaths, spmf, D, NF,
+    active, parent, pdelay, order, depth, reach, srange, spaths, spmf, D,
+    Dk, NF,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
     basis, term_offset, far, late, kids, below, start, primary_params,
     cd_lq_pass, cd_root_prior_id, cd_perror_dp, {cd_pmiss_dp},

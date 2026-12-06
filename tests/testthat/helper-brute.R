@@ -40,12 +40,19 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
   )
 }
 
+# Days `0` to `D - 1` of delay `k`, with `D` one number or one per delay.
+brute_days <- function(D, k) {
+  return(0:(D[min(k, length(D))] - 1))
+}
+
 # Every combination of delays below the root of pathway `g`: the delays'
 # joint probability and each event's time after the root.
 brute_paths <- function(g, pars, st, D, s = 1) {
   nodes <- st$order[g, st$order[g, ] > 0]
   below <- nodes[-1]
-  lags <- expand.grid(rep(list(0:(D - 1)), length(below)))
+  lags <- expand.grid(lapply(below, function(e) {
+    return(brute_days(D, st$pdelay[g, e]))
+  }))
   p <- rep(1, nrow(lags))
   since <- matrix(0L, nrow(lags), length(st$events))
   for (j in seq_along(below)) {
@@ -153,7 +160,7 @@ brute_entry_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
   if (length(ks) == 0) {
     return(log(sum(w)))
   }
-  lags <- expand.grid(rep(list(0:(D - 1)), length(ks)))
+  lags <- expand.grid(lapply(ks, function(k) brute_days(D, k)))
   p <- rep(1, nrow(lags))
   for (j in seq_along(ks)) {
     p <- p * pars$pmf[[ks[j]]][s, lags[[j]] + 1]
@@ -175,12 +182,14 @@ toy_structure <- function() {
   return(list(delays = delays, st = .cd_delay_structure(delays)))
 }
 
+# `D` is one maximum delay or one per delay.
 toy_pars <- function(D, growth = FALSE, n = 2) {
+  D <- rep_len(D, 3)
   pars <- list(
     pmf = list(
-      .cd_pmf("lognormal", list(rep(0.8, n), rep(0.5, n)), D),
-      .cd_pmf("gamma", list(rep(2, n), rep(2, n)), D),
-      .cd_pmf("weibull", list(rep(2.5, n), rep(1.5, n)), D)
+      .cd_pmf("lognormal", list(rep(0.8, n), rep(0.5, n)), D[1], max(D)),
+      .cd_pmf("gamma", list(rep(2, n), rep(2, n)), D[2], max(D)),
+      .cd_pmf("weibull", list(rep(2.5, n), rep(1.5, n)), D[3], max(D))
     ),
     perror = seq(0.05, 0.2, length.out = n),
     pmiss = seq(0.1, 0.3, length.out = n),

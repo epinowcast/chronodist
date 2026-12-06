@@ -14,7 +14,7 @@ test_that("log_lik is the R likelihood of each row times its count", {
     prep <- mock_prep(data, toy_dpars())
     fam <- prep$family
     st <- attr(data, "structure")
-    D <- attr(data, "max_delay")
+    D <- max(attr(data, "max_delay"))
     for (i in seq_len(nrow(data))) {
       ll <- fam$log_lik(i, prep)
       expect_length(ll, prep$ndraws)

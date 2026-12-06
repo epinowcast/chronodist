@@ -4,7 +4,7 @@
 \alias{.cd_pmf}
 \title{Daily delay pmfs for a set of draws}
 \usage{
-.cd_pmf(family, dpars, D, pgrowth = NULL)
+.cd_pmf(family, dpars, D, width = D, pgrowth = NULL)
 }
 \arguments{
 \item{family}{Delay family name.}
@@ -13,11 +13,13 @@
 
 \item{D}{Maximum delay. The pmf covers \code{0} to \code{D - 1} days.}
 
+\item{width}{Number of days returned. Days from \code{D} on are zero.}
+
 \item{pgrowth}{Optional vector of growth rates for an exponential growth
 primary event distribution.}
 }
 \value{
-A matrix with one row per draw and \code{D} columns.
+A matrix with one row per draw and \code{width} columns.
 }
 \description{
 Daily delay pmfs for a set of draws

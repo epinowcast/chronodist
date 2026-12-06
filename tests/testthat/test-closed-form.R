@@ -170,11 +170,11 @@ test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
     hi <- max(dates[obs]) + st$depth[1] * D
     span_rt <- .cd_closed_days(
       lo, min(tobs, hi), min(dates[obs]), max(dates[obs]), tobs,
-      st$depth[1], D, TRUE
+      st$depth[1] * (D - 1L), TRUE
     )
     span_retro <- .cd_closed_days(
       lo, hi, min(dates[obs]), max(dates[obs]), .cd_inf_time,
-      st$depth[1], D, FALSE
+      st$depth[1] * (D - 1L), FALSE
     )
     expect_identical(span_rt, span_retro, label = paste("row", i))
   }

@@ -26,7 +26,7 @@ one column per event, \code{.cd_missing_date} or \code{NA} where unrecorded.}
 
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
-\item{D}{Maximum delay.}
+\item{D}{Maximum delay, one for every delay or one per delay.}
 
 \item{n_k}{Number of delays.}
 
@@ -56,8 +56,8 @@ numbered as in \code{\link[=.cd_tables]{.cd_tables()}};
 \item \code{far}: as \code{far};
 \item \code{late}: the pathway and recorded pattern of each row with a finite
 observation time, and \code{0} for every other row. A root after a row's
-latest recorded date, or after \code{depth * (D - 1)} days before its
-observation time if far, makes every record wrong. So the likelihood
+latest recorded date, or after its reach (see \code{\link[=.cd_row_far]{.cd_row_far()}}) before
+its observation time if far, makes every record wrong. So the likelihood
 of those roots depends only on the pathway, the pattern and how far
 the observation time is from the cut. The Stan likelihood builds it
 once per stratum, pathway and pattern and looks each row's value up.

@@ -11,10 +11,12 @@ test_that("the default max_delay is set from the recorded delays", {
   ll <- max_delay_linelist()
   d <- suppressMessages(as_epidist_chronodist_model(ll, delays))
   q <- stats::quantile(rep(2:5, 10), 0.95, names = FALSE)
-  expect_identical(attr(d, "max_delay"), as.integer(ceiling(2 * q) + 1))
+  expect_identical(
+    unname(attr(d, "max_delay")), as.integer(ceiling(2 * q) + 1)
+  )
   expect_message(
     as_epidist_chronodist_model(ll, delays),
-    "max_delay. of 11 days, 2 times the longest recorded delay"
+    "max_delay. of onsetreport = 11 days, set from the recorded delays"
   )
 })
 
@@ -24,7 +26,7 @@ test_that("obs_time_threshold scales the default max_delay", {
   d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, obs_time_threshold = 3)
   )
-  expect_identical(attr(d, "max_delay"), 16L)
+  expect_identical(unname(attr(d, "max_delay")), 16L)
 })
 
 test_that("a few wrong dates do not set the default max_delay", {
@@ -52,8 +54,9 @@ test_that("the default max_delay uses every delay of every pathway", {
   d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, pathway = "pathway")
   )
-  # The longest delay is hosp to death, 10 days.
-  expect_identical(attr(d, "max_delay"), 21L)
+  expect_identical(
+    attr(d, "max_delay"), c(onsetreport = 3L, onsethosp = 5L, hospdeath = 21L)
+  )
 })
 
 test_that("delays into the same event are kept apart", {
@@ -75,7 +78,9 @@ test_that("delays into the same event are kept apart", {
   d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, pathway = "pathway")
   )
-  expect_identical(attr(d, "max_delay"), 41L)
+  expect_identical(
+    attr(d, "max_delay"), c(onsetdeath = 41L, onsethosp = 3L, hospdeath = 3L)
+  )
 })
 
 test_that("obs_time_threshold must be finite and at least one", {
@@ -96,10 +101,13 @@ test_that("a given max_delay is used as it is", {
   delays <- chronodist_delays("onset", "report")
   ll <- max_delay_linelist()
   expect_no_message(
+    as_epidist_chronodist_model(ll, delays, max_delay = 30),
+    message = "set from the recorded delays"
+  )
+  d <- suppressMessages(
     as_epidist_chronodist_model(ll, delays, max_delay = 30)
   )
-  d <- as_epidist_chronodist_model(ll, delays, max_delay = 30)
-  expect_identical(attr(d, "max_delay"), 30L)
+  expect_identical(attr(d, "max_delay"), c(onsetreport = 30L))
 })
 
 test_that("max_delay must be given when no delay is recorded", {
@@ -143,5 +151,34 @@ test_that("the default max_delay takes earlier rows off the truncated path", {
   latest <- as.integer(obs - ll$report)
   expect_identical(
     n_far(default), sum(latest >= attr(default, "max_delay") - 1L)
+  )
+})
+
+test_that("rows past their reach are reported as not truncated", {
+  delays <- chronodist_delays("onset", "report")
+  ll <- data.frame(
+    onset = as.Date("2025-01-01") + 0:9,
+    report = as.Date("2025-01-03") + 0:9
+  )
+  expect_message(
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = as.Date("2025-03-01"), max_delay = 5
+    ),
+    "Treating 10 rows as not truncated"
+  )
+  expect_message(
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = as.Date("2025-01-14"), max_delay = 5
+    ),
+    "Treating 8 rows as not truncated"
+  )
+  expect_no_message(
+    as_epidist_chronodist_model(
+      ll, delays,
+      obs_time = Inf, max_delay = 5
+    ),
+    message = "not truncated"
   )
 })

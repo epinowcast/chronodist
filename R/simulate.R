@@ -35,9 +35,10 @@
 #' @param entry Optional name of the event that puts an individual in the
 #'   line list, such as hospital admission. It must be in every pathway.
 #'   `NULL` uses the root event.
-#' @param max_delay Maximum length of every delay in days. Delays are
-#'   truncated to `0` to `max_delay - 1` days, as in
-#'   [as_epidist_chronodist_model()]. `Inf` leaves them untruncated.
+#' @param max_delay Maximum length of each delay in days, one number or one
+#'   per delay named by delay, as in [as_epidist_chronodist_model()]. Delays
+#'   are truncated to `0` to `max_delay - 1` days. `Inf` leaves a delay
+#'   untruncated, for every delay or for some.
 #' @return A list of data frames `observed`, `true` and `error`, one row per
 #'   individual in the line list, with columns `id`, `pathway` and one per
 #'   event.
@@ -59,7 +60,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
                                 obs_time = NULL, date_min = start,
                                 entry = NULL, max_delay = 30) {
   checkmate::assert_count(n, positive = TRUE)
-  checkmate::assert_number(max_delay, lower = 1)
+  checkmate::assert_numeric(max_delay, lower = 1, any.missing = FALSE)
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
   checkmate::assert_numeric(sd, lower = 0, len = nrow(delays))
@@ -70,6 +71,13 @@ simulate_chronodist <- function(n, delays, mean, sd,
   checkmate::assert_number(perror, lower = 0, upper = 1)
   st <- .cd_delay_structure(delays)
   delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
+  if (length(max_delay) == 1L && is.null(names(max_delay))) {
+    max_delay <- stats::setNames(rep(max_delay, nrow(delays)), delays$name)
+  }
+  inf <- names(max_delay)[is.infinite(max_delay)]
+  max_delay[inf] <- 1
+  max_delay <- as.numeric(.cd_check_max_delay(max_delay, delays$name))
+  max_delay[delays$name %in% inf] <- Inf
   pmiss <- .cd_per_event(pmiss, st$events, "pmiss")
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))
@@ -94,7 +102,8 @@ simulate_chronodist <- function(n, delays, mean, sd,
       k <- st$pdelay[gi, e]
       true_day[rows, e] <- true_day[rows, st$parent[gi, e]] +
         .cd_rdelay(
-          length(rows), delays$dist[k], mean[k], sd[k], max_delay, pgrowth
+          length(rows), delays$dist[k], mean[k], sd[k], max_delay[[k]],
+          pgrowth
         )
     }
   }

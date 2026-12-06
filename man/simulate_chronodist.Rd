@@ -55,9 +55,10 @@ latest true date, so every event has happened.}
 line list, such as hospital admission. It must be in every pathway.
 \code{NULL} uses the root event.}
 
-\item{max_delay}{Maximum length of every delay in days. Delays are
-truncated to \code{0} to \code{max_delay - 1} days, as in
-\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}. \code{Inf} leaves them untruncated.}
+\item{max_delay}{Maximum length of each delay in days, one number or one
+per delay named by delay, as in \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}. Delays
+are truncated to \code{0} to \code{max_delay - 1} days. \code{Inf} leaves a delay
+untruncated, for every delay or for some.}
 }
 \value{
 A list of data frames \code{observed}, \code{true} and \code{error}, one row per

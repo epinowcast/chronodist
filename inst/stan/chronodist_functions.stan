@@ -217,23 +217,23 @@ array[] int chronodist_recorded(array[] int dates, array[] int active) {
 /**
   * The daily grid an individual's true dates are summed over
   *
-  * The root is summed day by day on the grid from `depth * D` days before
+  * The root is summed day by day on the grid from `span` days before
   * the earliest recorded date, or the window's start if later, to the
   * latest recorded date. Every true date below such a root lies within
-  * `depth * D` days of it. The grid stops at the observation time. Roots outside the grid make every recorded date wrong, and are
+  * `span` days of it. The grid stops at the observation time. Roots outside the grid make every recorded date wrong, and are
   * summed in chronodist_ll() without the grid.
   *
   * @param dates Recorded dates.
   * @param obs Output of chronodist_recorded().
-  * @param depth Depth of the pathway's tree.
-  * @param D Maximum delay.
+  * @param span The pathway's reach plus its depth, more than the latest an
+  *   event can fall after the root.
   * @param tobs Observation time.
   * @param wstart,wend First and last day of the root window.
   * @return {first grid day, last root day, last grid day}.
   * @ingroup chronodist
   */
-array[] int chronodist_grid(array[] int dates, array[] int obs, int depth,
-                            int D, int tobs, int wstart, int wend) {
+array[] int chronodist_grid(array[] int dates, array[] int obs, int span,
+                            int tobs, int wstart, int wend) {
   int min_obs = chronodist_inf_time();
   int max_obs = -chronodist_inf_time();
   for (e in 1:size(dates)) {
@@ -243,9 +243,9 @@ array[] int chronodist_grid(array[] int dates, array[] int obs, int depth,
     }
   }
   int rhi = min(wend, max_obs);
-  int hi = rhi + depth * D;
+  int hi = rhi + span;
   return {
-    max(wstart, min_obs - depth * D), rhi, min(tobs, hi)
+    max(wstart, min_obs - span), rhi, min(tobs, hi)
   };
 }
 
@@ -427,7 +427,8 @@ vector chronodist_convolve_fwd(vector a, vector pmf, int L) {
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
   * @param parent,pdelay The pathway's parent event and delay into each event.
   * @param entry Entry event, 0 for the root.
-  * @param depth Depth of the pathway's tree.
+  * @param reach Latest an event can fall after the root, in days: the
+  *   longest sum along a path of the maximum delays less one.
   * @param win Number of days the root event can fall on, ending at the
   *   observation time.
   * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
@@ -441,7 +442,7 @@ vector chronodist_convolve_fwd(vector a, vector pmf, int L) {
   * @ingroup chronodist
   */
 real chronodist_entry_lnorm(array[] vector pmf, array[] int parent,
-                            array[] int pdelay, int entry, int depth,
+                            array[] int pdelay, int entry, int reach,
                             int win, real pgrowth, int root_prior, vector lq,
                             int D) {
   // Under a root curve the window can extend past this observation time,
@@ -450,14 +451,15 @@ real chronodist_entry_lnorm(array[] vector pmf, array[] int parent,
   if (entry == 0 || parent[entry] == 0) {
     return lmass;
   }
-  int L = depth * (D - 1) + 1;
+  int L = reach + 1;
   vector[L] path = rep_vector(0, L);
   path[1] = 1;
   int len = 1;
   int e = entry;
   while (parent[e] > 0) {
     path = chronodist_convolve_fwd(path, pmf[pdelay[e]], L);
-    len += D - 1;
+    // The path's delays sum to at most `reach` days.
+    len = min(len + D - 1, L);
     e = parent[e];
   }
   vector[L] cdf = cumulative_sum(path);
@@ -482,7 +484,7 @@ real chronodist_entry_lnorm(array[] vector pmf, array[] int parent,
   * observation time. A happened event contributes `b`: pmiss if unrecorded,
   * or the probability of a wrong recorded date. After the observation time
   * nothing below e has happened, so h is 0 there if a recorded or entry
-  * event is at or below e and 1 otherwise. Past depth * (D - 1) days every
+  * event is at or below e and 1 otherwise. Past the pathway's reach every
   * event has happened and h at the root no longer changes.
   *
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
@@ -529,7 +531,7 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
   * likelihood of such roots depends only on which events are recorded. It
   * is the same for every row of a stratum with that pathway and pattern.
   * A row far from its observation time `T`, with its latest recorded date
-  * at least `depth * (D - 1)` days before it, takes the roots on those
+  * at least its reach before it, takes the roots on those
   * last days from here. A row near `T` takes the roots after its latest
   * recorded date. Entry `u` is the likelihood of the roots on the last `u`
   * days before `T`, so a row reads the entry for its number of days.
@@ -544,7 +546,8 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
   *   in R, and the row. Above the number of events means recorded.
   * @param cf Output of chronodist_cf_kinds() for the stratum.
   * @param entry Entry event, 0 for the root.
-  * @param depth Depth of the pathway's tree.
+  * @param reach Latest an event can fall after the root, in days: the
+  *   longest sum along a path of the maximum delays less one.
   * @param win Number of days the root can fall on, ending at `T`.
   * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
   *   grows, and the root prior, as in the group description.
@@ -552,16 +555,15 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
   *   is 2.
   * @param D Maximum delay.
   * @return The prior-weighted likelihood of the roots on the last 1 to
-  *   `depth * (D - 1)` days before `T`.
+  *   `reach` days before `T`.
   * @ingroup chronodist
   */
 vector chronodist_late_tail(array[] vector pmf, array[] int parent,
                             array[] int pdelay, array[] int order,
                             array[] int active, array[,] int cfcol, int ri,
-                            matrix cf, int entry, int depth, int win,
+                            matrix cf, int entry, int reach, int win,
                             real pgrowth, int root_prior, vector lq, int D) {
   int E = size(parent);
-  int reach = depth * (D - 1);
   int n = min(reach, win);
   vector[reach] out = rep_vector(0, reach);
   if (n < 1) {
@@ -598,7 +600,8 @@ vector chronodist_late_tail(array[] vector pmf, array[] int parent,
   * @param parent,pdelay,order The pathway's parent event, delay into each
   *   event and topological order.
   * @param entry Entry event, 0 for the root.
-  * @param depth Depth of the pathway's tree.
+  * @param reach Latest an event can fall after the root, in days: the
+  *   longest sum along a path of the maximum delays less one.
   * @param win Number of days the root event can fall on, ending at the
   *   observation time.
   * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
@@ -612,10 +615,10 @@ vector chronodist_late_tail(array[] vector pmf, array[] int parent,
   */
 real chronodist_none_recorded(array[] vector pmf, array[] int parent,
                               array[] int pdelay, array[] int order,
-                              int entry, int depth, int win, real pgrowth,
+                              int entry, int reach, int win, real pgrowth,
                               int root_prior, vector lq, vector pmiss, int D) {
   int E = size(parent);
-  int L = min(win, depth * (D - 1) + 1);
+  int L = min(win, reach + 1);
   vector[E] late;
   for (e in 1:E) {
     late[e] = e != entry;
@@ -646,7 +649,8 @@ real chronodist_none_recorded(array[] vector pmf, array[] int parent,
   * @param parent,pdelay,order The pathway's parent event, delay into each
   *   event and topological order.
   * @param entry Entry event, 0 for the root.
-  * @param depth Depth of the pathway's tree.
+  * @param reach Latest an event can fall after the root, in days: the
+  *   longest sum along a path of the maximum delays less one.
   * @param win Number of days the root event can fall on, ending at the
   *   observation time.
   * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
@@ -660,13 +664,13 @@ real chronodist_none_recorded(array[] vector pmf, array[] int parent,
   */
 real chronodist_cond_lnorm(array[] vector pmf, array[] int parent,
                            array[] int pdelay, array[] int order, int entry,
-                           int depth, int win, real pgrowth, int root_prior,
+                           int reach, int win, real pgrowth, int root_prior,
                            vector lq, vector pmiss, int D) {
   real lentry = chronodist_entry_lnorm(
-    pmf, parent, pdelay, entry, depth, win, pgrowth, root_prior, lq, D
+    pmf, parent, pdelay, entry, reach, win, pgrowth, root_prior, lq, D
   );
   return log_diff_exp(lentry, log(chronodist_none_recorded(
-    pmf, parent, pdelay, order, entry, depth, win, pgrowth, root_prior, lq,
+    pmf, parent, pdelay, order, entry, reach, win, pgrowth, root_prior, lq,
     pmiss, D
   )));
 }
@@ -766,6 +770,8 @@ vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D,
   * @param lq Log root curve over the root window, used when `root_prior`
   *   is 2.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
+  * @param reach Latest an event can fall after the root, by pathway, as in
+  *   chronodist_late_tail().
   * @param D Maximum delay.
   * @param entry Event that puts an individual in the line list, 0 for the
   *   root. An unrecorded entry event must have happened by `tobs`. The
@@ -780,14 +786,14 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
                    real pgrowth, int root_prior, vector lq,
                    array[,] int active, array[,] int parent,
                    array[,] int pdelay, array[,] int order,
-                   array[] int depth, int D, int entry) {
+                   array[] int depth, array[] int reach, int D, int entry) {
   int E = size(dates);
   int wstart = tref;
   int wlast = wstart + win - 1;
   int wend = min(wlast, tobs);
   array[E] int obs = chronodist_recorded(dates, active[g]);
   array[3] int bounds = chronodist_grid(
-    dates, obs, depth[g], D, tobs, wstart, wend
+    dates, obs, reach[g] + depth[g], tobs, wstart, wend
   );
   int lo = bounds[1];
   int rhi = bounds[2];
@@ -871,7 +877,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   if (wend > after) {
     int u0 = wlast - wend + 1;
     int u1 = wlast - after;
-    int L = depth[g] * (D - 1) + 1;
+    int L = reach[g] + 1;
     // Far enough before the observation time every event has happened.
     if (tobs - wend >= L - 1) {
       off += c_all * sum(w[u0:u1]);
@@ -1367,7 +1373,7 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
   *
   * @param kfree chronodist_kid_free() of each child of the root.
   * @param b_root `B` coefficient of the root.
-  * @param depth Depth of the pathway's tree.
+  * @param reach As in chronodist_late_tail().
   * @param win Number of days the root can fall on, ending at `T`.
   * @param pgrowth,root_prior,lq As in chronodist_late_tail().
   * @param D Maximum delay.
@@ -1375,9 +1381,8 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
   * @ingroup chronodist
   */
 vector chronodist_late_tail_closed(array[] vector kfree, real b_root,
-                                   int depth, int win, real pgrowth,
+                                   int reach, int win, real pgrowth,
                                    int root_prior, vector lq, int D) {
-  int reach = depth * (D - 1);
   int n = min(reach, win);
   vector[reach] out = rep_vector(0, reach);
   if (n < 1) {
@@ -1406,7 +1411,7 @@ vector chronodist_late_tail_closed(array[] vector kfree, real b_root,
   * @param lo,tc First and last day the root can take.
   * @param min_obs,max_obs Earliest and latest recorded dates.
   * @param tlim Observation time.
-  * @param reach Longest path in days, depth * (D - 1).
+  * @param reach As in chronodist_late_tail().
   * @param near Whether the row is near enough its observation time to be
   *   truncated.
   * @return Up to two sorted, disjoint runs of days {first, last}, an empty
@@ -1950,7 +1955,8 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   * entry of a table built once per stratum (chronodist_free_table()). With
   * more children the root's date is summed day by day where the messages
   * vary (chronodist_free_window()). The root falls anywhere in its window,
-  * up to `tcut`, as a wrong date lets it fall far from every record. Where the window starts less than `depth * D`
+  * up to `tcut`, as a wrong date lets it fall far from every record. Where the window starts less than the
+  * pathway's reach plus its depth
   * days before the earliest recorded date, the root's date is summed day by
   * day. Everything that depends only on the row's
   * dates (which dates are recorded, the root's days and the terms of each
@@ -1962,8 +1968,7 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   * @param tobs Observation time relative to the same anchor,
   *   chronodist_inf_time() for none.
   * @param tcut Last day of the root's window summed here. A row far from
-  *   its observation time sums its roots up to `depth * (D - 1)` days before
-  *   it here, with no observation time, and the later roots in `tail`.
+  *   its observation time sums its roots up to its reach before it here, with no observation time, and the later roots in `tail`.
   * @param tref,win First day and number of days of the root window.
   * @param cfcol Evidence coefficient column of each event by row, built
   *   in R. Above the number of events means a recorded date.
@@ -1981,6 +1986,7 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   * @param near Whether the row is near enough its observation time to be
   *   truncated.
   * @param order,depth Pathway tree structure.
+  * @param reach As in chronodist_ll().
   * @param kids,below Children of the root and the leaf below each, by
   *   pathway.
   * @param pair,pdelay As in chronodist_root_msg().
@@ -2002,7 +2008,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
                           array[] vector tab, real rho, int root_prior,
                           real lnorm, vector lq, vector wq, vector cw,
                           int near, array[,] int order,
-                          array[] int depth, array[,] int kids,
+                          array[] int depth, array[] int reach,
+                          array[,] int kids,
                           array[,] int below, array[,] int pair,
                           array[,] int pdelay, array[,] int lagid,
                           array[,] int tailid, real tail,
@@ -2016,7 +2023,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
   int tc = min(wstart + win - 1, tcut);
   int min_obs = root[ri, 1];
   // The first day a delay reaches the root from a recorded date.
-  int reach_lo = min_obs - depth[g] * D;
+  int reach_lo = min_obs - reach[g] - depth[g];
   int r = order[g, 1];
   int n_kids = 0;
   while (n_kids < E && kids[g, n_kids + 1] > 0) {
@@ -2065,7 +2072,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
     free = chronodist_free_window(
       g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
       cconv, wstart, tc, min_obs, root[ri, 2], tobs,
-      depth[g] * (D - 1), near, tref, win, rho, root_prior, lnorm, lq, wq,
+      reach[g], near, tref, win, rho, root_prior, lnorm, lq, wq,
       cw,
       kfree, D
     );
@@ -2255,15 +2262,18 @@ array[] vector chronodist_tables(array[] vector tab, array[] int todo,
 /**
   * Daily pmf and CDF of two delays in sequence
   *
-  * @param p1,p2 Delay pmfs over 0 to D - 1 days.
-  * @return Two vectors over 0 to 2 D - 2 days: the pmf of the sum and its
+  * @param p1,p2 Delay pmfs, each up to its own maximum delay.
+  * @param L Number of days to return, at least the sum of their lengths
+  *   less one.
+  * @return Two vectors over 0 to L - 1 days: the pmf of the sum and its
   *   cumulative sum.
   * @ingroup chronodist
   */
-array[] vector chronodist_pair_pmf(vector p1, vector p2) {
-  int D = num_elements(p1);
-  array[2] vector[2 * D - 1] out;
-  out[1] = chronodist_convolve_fwd(p1, p2, 2 * D - 1);
+array[] vector chronodist_pair_pmf(vector p1, vector p2, int L) {
+  int n = num_elements(p1) + num_elements(p2) - 1;
+  array[2] vector[L] out;
+  out[1] = rep_vector(0, L);
+  out[1][1:n] = chronodist_convolve_fwd(p1, p2, n);
   out[2] = cumulative_sum(out[1]);
   return out;
 }

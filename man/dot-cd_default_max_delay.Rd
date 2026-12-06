@@ -2,10 +2,9 @@
 % Please edit documentation in R/data.R
 \name{.cd_default_max_delay}
 \alias{.cd_default_max_delay}
-\title{Default maximum delay from the recorded delays, as described in
-\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}}
+\title{Default maximum delay of each delay from the recorded delays}
 \usage{
-.cd_default_max_delay(date_mat, g, st, obs_time_threshold)
+.cd_default_max_delay(date_mat, g, st, obs_time_threshold, names)
 }
 \arguments{
 \item{date_mat}{Matrix of recorded dates as integers, one column per
@@ -16,13 +15,14 @@ event.}
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
 \item{obs_time_threshold}{Ratio of the maximum delay to the longest
-recorded delay.}
+recorded value of each delay.}
+
+\item{names}{The delay names.}
 }
 \value{
-The maximum delay, an integer.
+A named integer vector with one maximum delay per delay.
 }
 \description{
-Default maximum delay from the recorded delays, as described in
-\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}
+As described in \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.
 }
 \keyword{internal}

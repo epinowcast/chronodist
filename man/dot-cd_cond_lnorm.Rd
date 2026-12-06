@@ -23,7 +23,8 @@ that at least one date is recorded (see \code{\link[=.cd_cond_lnorm]{.cd_cond_ln
 
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
-\item{D}{Maximum delay.}
+\item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
+\code{pars} covers the largest.}
 }
 \value{
 The log probability for each draw.
