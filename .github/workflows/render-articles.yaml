@@ -23,9 +23,11 @@ on:
     - cron: '0 6 1 * *'
   workflow_dispatch:
 
+# Knits take over an hour, so a newer push queues behind a running knit
+# instead of cancelling it. Otherwise frequent merges stop any knit finishing.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 name: render-articles
 
