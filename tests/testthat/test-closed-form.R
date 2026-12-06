@@ -94,7 +94,7 @@ test_that("the closed form covers depth one trees", {
   delays <- chronodist_delays(
     from = c("onset", "onset"), to = c("report", "death")
   )
-  st <- .delay_structure(delays)
+  st <- .cd_delay_structure(delays)
   D <- 5L
   withr::local_seed(2)
   pars <- list(
@@ -118,11 +118,11 @@ test_that("the closed form applies to depth two trees with path nodes", {
   branching <- chronodist_delays(
     from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "report")
   )
-  expect_false(.cd_closed_ok(1L, .delay_structure(branching)))
+  expect_false(.cd_closed_ok(1L, .cd_delay_structure(branching)))
   deep <- chronodist_delays(
     from = c("onset", "hosp", "icu"), to = c("hosp", "icu", "death")
   )
-  expect_false(.cd_closed_ok(1L, .delay_structure(deep)))
+  expect_false(.cd_closed_ok(1L, .cd_delay_structure(deep)))
 })
 
 test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
@@ -148,7 +148,7 @@ test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
   dcols <- paste0("cd_d", seq_along(st$events))
   for (i in seq_len(nrow(far))) {
     dates <- unlist(far[i, dcols], use.names = FALSE)
-    dates[dates == .missing_date] <- NA
+    dates[dates == .cd_missing_date] <- NA
     tobs <- far$cd_tobs[i]
     obs <- !is.na(dates)
     pfac <- sum(obs) * log(1 - rt$pmiss) + sum(!obs) * log(rt$pmiss)
@@ -173,7 +173,7 @@ test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
       st$depth[1], D, TRUE
     )
     span_retro <- .cd_closed_days(
-      lo, hi, min(dates[obs]), max(dates[obs]), 1000000000L,
+      lo, hi, min(dates[obs]), max(dates[obs]), .cd_inf_time,
       st$depth[1], D, FALSE
     )
     expect_identical(span_rt, span_retro, label = paste("row", i))
@@ -191,7 +191,7 @@ test_that("the children of each root are indexed once per pathway", {
 
 test_that("each row's closed-form indices are built once in R", {
   st <- toy_structure()$st
-  m <- -100000L
+  m <- .cd_missing_date
   dates <- rbind(c(0L, m, 2L, 5L), c(0L, 1L, m, m))
   rt <- .cd_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, 3L)
   # The second row is far from its observation time.

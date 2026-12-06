@@ -5,7 +5,7 @@
 #' to hospitalisation to outcome. Other trees use the grid.
 #'
 #' @param g Pathway index.
-#' @param st The tree structure from [.delay_structure()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
 .cd_closed_ok <- function(g, st) {
@@ -300,7 +300,7 @@
 #' delay followed by the leaf's. Each distinct pair is built once per
 #' stratum in Stan.
 #'
-#' @param st The tree structure from [.delay_structure()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @return A list with `pairs`, a matrix of delay index pairs with at least
 #'   one row, `index`, a pathway by event matrix of each event's pair (`0`
 #'   for none), and `closed`, whether each pathway uses the closed form.
@@ -333,7 +333,7 @@
 
 #' Children of the root of each pathway
 #'
-#' @param st The tree structure from [.delay_structure()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @return A list of pathway by event matrices: `kids`, the children of the
 #'   root in topological order padded with `0`, and `below`, the event below
 #'   each child of the root (`0` for none).
@@ -357,10 +357,10 @@
 #' in epidist's marginal model, Stan then only looks these up.
 #'
 #' @param dates Integer matrix of recorded dates, one row per row of data and
-#'   one column per event, `-100000` or `NA` where unrecorded.
+#'   one column per event, `.cd_missing_date` or `NA` where unrecorded.
 #' @param g Pathway of each row.
 #' @param tobs Observation time of each row.
-#' @param st The tree structure from [.delay_structure()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @param D Maximum delay.
 #' @param n_k Number of delays.
 #' @param pairs Output of [.cd_pairs()].
@@ -399,7 +399,7 @@
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .missing_date
+    dates != .cd_missing_date
   near <- far == 0L
   tlim <- ifelse(near, tobs, .cd_inf_time)
   kind <- ifelse(obs, 1L + (dates > tlim), 0L)
@@ -486,7 +486,7 @@
 #' @keywords internal
 .cd_row_far <- function(dates, g, tobs, st, D) {
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .missing_date
+    dates != .cd_missing_date
   rec <- dates
   rec[!obs] <- NA_integer_
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
@@ -504,7 +504,7 @@
 .cd_row_pattern <- function(dates, g, st) {
   n_e <- ncol(dates)
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .missing_date
+    dates != .cd_missing_date
   pattern <- as.vector(obs %*% 2L^(seq_len(n_e) - 1L))
   return(as.integer((g - 1L) * 2L^n_e + pattern + 1L))
 }
@@ -522,7 +522,7 @@
 #' For rows far from their observation time every CDF term is one, so
 #' without near rows no CDF tables are needed.
 #'
-#' @param st The tree structure from [.delay_structure()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @param n_k Number of delays.
 #' @param near Whether any row is near its observation time.
 #' @param pairs Output of [.cd_pairs()].

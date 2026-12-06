@@ -173,7 +173,7 @@ toy_structure <- function() {
     ),
     chronodist_family("lognormal", oh = "gamma", hd = "weibull")
   )
-  return(list(delays = delays, st = .delay_structure(delays)))
+  return(list(delays = delays, st = .cd_delay_structure(delays)))
 }
 
 toy_pars <- function(D, growth = FALSE, n = 2) {

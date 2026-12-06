@@ -43,7 +43,7 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
   checkmate::assert_character(from, any.missing = FALSE, min.len = 1)
   checkmate::assert_character(to, any.missing = FALSE, len = length(from))
   if (is.null(name)) {
-    name <- gsub("[^a-z]", "", tolower(paste0(from, to)))
+    name <- .cd_name_key(paste0(from, to))
   }
   checkmate::assert_character(name, len = length(from), any.missing = FALSE)
   if (!all(grepl("^[a-z]+$", name[-1]))) {
@@ -64,7 +64,7 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
   )
   delays$pathway <- lapply(pathway, as.character)
   class(delays) <- c("chronodist_delays", "data.frame")
-  .delay_structure(delays)
+  .cd_delay_structure(delays)
   return(delays)
 }
 
@@ -237,6 +237,17 @@ as_chronodist_delays <- function(delay_map) {
   return(fam)
 }
 
+#' Lower case letters of a name
+#'
+#' Used to build delay and parameter names, which must be lower case
+#' letters only.
+#' @param x Character vector.
+#' @return `x` in lower case with everything but letters removed.
+#' @keywords internal
+.cd_name_key <- function(x) {
+  return(gsub("[^a-z]", "", tolower(x)))
+}
+
 #' The family of each delay
 #'
 #' `family` is the family of every delay, except those named in its
@@ -299,7 +310,7 @@ as_chronodist_delays <- function(delay_map) {
 #' @param delays A `chronodist_delays` object.
 #' @return A list with, per delay, its parameter names in family order.
 #' @keywords internal
-.delay_dpars <- function(delays) {
+.cd_delay_dpars <- function(delays) {
   if (is.null(delays$family)) {
     cli::cli_abort(c(
       "The delays have no families yet.",
@@ -320,9 +331,9 @@ as_chronodist_delays <- function(delay_map) {
 #' @param delays A `chronodist_delays` object.
 #' @return A `brmsprior`.
 #' @keywords internal
-.delay_priors <- function(delays) {
+.cd_delay_priors <- function(delays) {
   out <- list()
-  dpars <- .delay_dpars(delays)
+  dpars <- .cd_delay_dpars(delays)
   for (k in seq_len(nrow(delays))) {
     fam <- delays$family[[k]]
     p <- epidist::epidist_family_prior(fam, brms::bf(mu ~ 1))
@@ -439,7 +450,7 @@ as_chronodist_delays <- function(delay_map) {
 #' @return A list with `events`, `pathways` and integer matrices `active`,
 #'   `parent`, `pdelay` and `order` (pathways by events), and `depth`.
 #' @keywords internal
-.delay_structure <- function(delays) {
+.cd_delay_structure <- function(delays) {
   events <- unique(c(delays$from, delays$to))
   pathways <- sort(unique(unlist(delays$pathway)))
   n_e <- length(events)

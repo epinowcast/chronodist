@@ -166,7 +166,7 @@ test_that("conditioning removes the downward bias in pmiss", {
   cond <- uncond <- 0
   for (i in seq_len(nrow(keys))) {
     dates <- c(keys$cd_d1[i], keys$cd_d2[i])
-    dates[dates == -100000L] <- NA
+    dates[dates == .cd_missing_date] <- NA
     up <- .cd_upward(
       dates, 1L, keys$cd_tobs[i], 0L, keys$cd_win[i], pars, st, D,
       d$cd_win[1]

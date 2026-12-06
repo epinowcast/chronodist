@@ -68,7 +68,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
   checkmate::assert_number(prob_error, lower = 0, upper = 1)
-  st <- .delay_structure(delays)
+  st <- .cd_delay_structure(delays)
   delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
   prop_missing <- .cd_per_event(prop_missing, st$events, "prop_missing")
   start <- as.integer(as.Date(start))
@@ -93,7 +93,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
     for (e in ord[-1]) {
       k <- st$pdelay[gi, e]
       true_day[rows, e] <- true_day[rows, st$parent[gi, e]] +
-        .rdelay(
+        .cd_rdelay(
           length(rows), delays$dist[k], mean[k], sd[k], max_delay, growth
         )
     }
@@ -175,7 +175,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
 #' @param growth Exponential growth rate of the primary event within its day.
 #' @return An integer-valued numeric vector of delays in days.
 #' @keywords internal
-.rdelay <- function(n, family, mean, sd, max_delay = Inf, growth = 0) {
+.cd_rdelay <- function(n, family, mean, sd, max_delay = Inf, growth = 0) {
   sim_dist <- .cd_sim_dist(family, mean, sd)
   rprimary <- if (growth == 0) stats::runif else primarycensored::rexpgrowth
   rprimary_args <- if (growth == 0) list() else list(r = growth)

@@ -161,7 +161,7 @@ test_that("late roots are looked up for far rows and split near rows", {
   st <- toy_structure()$st
   D <- 4L
   reach <- max(st$depth) * (D - 1L)
-  m <- .missing_date
+  m <- .cd_missing_date
   dates <- rbind(
     c(0L, 2L, m, m), c(0L, 2L, m, m), c(0L, 2L, m, m), c(0L, 2L, 1L, m)
   )

@@ -1,4 +1,6 @@
-.missing_date <- -100000L
+# A missing date is stored as this in the `cd_d*` columns, so they stay
+# integer and can be passed to Stan.
+.cd_missing_date <- -100000L
 
 #' Prepare a multi-event line list for the `chronodist` model
 #'
@@ -130,7 +132,7 @@ as_epidist_chronodist_model <- function(data, delays,
     primary <- "curve"
   }
   primary <- match.arg(primary)
-  st <- .delay_structure(delays)
+  st <- .cd_delay_structure(delays)
   if (pmiss_by_event) .cd_pmiss_dpars(st$events)
   entry <- .cd_check_entry(entry, st)
   events <- st$events
@@ -231,7 +233,7 @@ as_epidist_chronodist_model <- function(data, delays,
   # Rows of individuals take the first day of the window, so they add no
   # new value of `root_day` to the smooth's basis.
   if (root_curve && is.null(fixed_curve)) out$root_day <- 0L
-  rel[is.na(rel)] <- .missing_date
+  rel[is.na(rel)] <- .cd_missing_date
   for (e in seq_along(events)) {
     out[[paste0("cd_d", e)]] <- as.integer(rel[, e])
   }
@@ -342,7 +344,7 @@ as_epidist_chronodist_model <- function(data, delays,
 
 #' Check the entry event of a line list
 #' @param entry `NULL` or an event name.
-#' @param st The tree structure from [.delay_structure()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @return `NULL` when the line list is defined by the root event of every
 #'   pathway, otherwise `entry`.
 #' @keywords internal
@@ -369,24 +371,26 @@ as_epidist_chronodist_model <- function(data, delays,
 }
 
 #' Index of the entry event
-#' @param data An `epidist_chronodist_model`.
+#' @param entry `NULL` or an event name, as returned by [.cd_check_entry()].
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @return The entry event's index, or `0` when the line list is defined by
 #'   the root event.
 #' @keywords internal
-.cd_entry_index <- function(data) {
-  entry <- attr(data, "entry")
+.cd_entry_index <- function(entry, st) {
   if (is.null(entry)) {
     return(0L)
   }
-  return(match(entry, attr(data, "structure")$events))
+  return(match(entry, st$events))
 }
 
 #' Columns the `chronodist` model passes to Stan
-#' @param data An `epidist_chronodist_model`.
+#'
+#' Their order is the order of the `vint` variables in the model.
+#' @param st The tree structure from [.cd_delay_structure()].
 #' @return Character vector of column names.
 #' @keywords internal
-.cd_vint_cols <- function(data) {
-  n_e <- length(attr(data, "structure")$events)
+.cd_vint_cols <- function(st) {
+  n_e <- length(st$events)
   return(c(
     "cd_pathway", "cd_tobs", "cd_tref", "cd_win",
     paste0("cd_d", seq_len(n_e)), "cd_stratum"
@@ -398,10 +402,9 @@ as_epidist_chronodist_model <- function(data, delays,
 #' @export
 assert_epidist.epidist_chronodist_model <- function(data, ...) {
   checkmate::assert_data_frame(data)
-  checkmate::assert_names(names(data), must.include = c(
-    .cd_vint_cols(data), "y", "n"
-  ))
-  for (col in .cd_vint_cols(data)) {
+  cols <- .cd_vint_cols(attr(data, "structure"))
+  checkmate::assert_names(names(data), must.include = c(cols, "y", "n"))
+  for (col in cols) {
     checkmate::assert_integerish(data[[col]], any.missing = FALSE)
   }
   checkmate::assert_numeric(data$n, lower = 0)

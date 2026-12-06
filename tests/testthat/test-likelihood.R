@@ -133,7 +133,7 @@ test_that("the likelihood recovers per-event missingness", {
     )
     return(sum(vapply(seq_len(nrow(d)), function(i) {
       dates <- unlist(d[i, cols], use.names = FALSE)
-      dates[dates == -100000L] <- NA
+      dates[dates == .cd_missing_date] <- NA
       return(.cd_upward(
         dates, d$cd_pathway[i], d$cd_tobs[i], 0L, d$cd_win[i], pars, st, D,
         d$cd_win[i]

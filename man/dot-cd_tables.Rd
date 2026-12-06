@@ -7,7 +7,7 @@
 .cd_tables(st, n_k, near, pairs = .cd_pairs(st))
 }
 \arguments{
-\item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
 \item{n_k}{Number of delays.}
 

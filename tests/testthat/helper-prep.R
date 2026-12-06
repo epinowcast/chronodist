@@ -8,7 +8,7 @@ mock_prep <- function(data, dpars) {
   )
   ndraws <- length(dpars[[1]])
   n_row <- nrow(data)
-  cols <- .cd_vint_cols(data)
+  cols <- .cd_vint_cols(attr(data, "structure"))
   pdata <- list(Y = data$y, vreal1 = data$n)
   for (j in seq_along(cols)) {
     pdata[[paste0("vint", j)]] <- data[[cols[j]]]

@@ -10,6 +10,6 @@
 Stan code as a string.
 }
 \description{
-The generic \code{chronodist} Stan functions
+Prefixed by \code{\link[=.cd_stan_sentinels]{.cd_stan_sentinels()}}, which the Stan file calls.
 }
 \keyword{internal}

@@ -108,16 +108,16 @@ test_that("weibull and exponential delays match primarycensored's pmf", {
   scale <- 5 / gamma(1 + 1 / shape)
   sd <- scale * sqrt(gamma(1 + 2 / shape) - gamma(1 + 1 / shape)^2)
   expect_delays_match_dpcens(
-    .rdelay(20000, "weibull", 5, sd, max_delay = 15),
+    .cd_rdelay(20000, "weibull", 5, sd, max_delay = 15),
     stats::pweibull, list(shape = shape, scale = scale),
     D = 15, growth = 0
   )
   expect_delays_match_dpcens(
-    .rdelay(20000, "exponential", 3, 3, max_delay = 15, growth = 0.1),
+    .cd_rdelay(20000, "exponential", 3, 3, max_delay = 15, growth = 0.1),
     stats::pexp, list(rate = 1 / 3),
     D = 15, growth = 0.1
   )
-  expect_error(.rdelay(10, "gengamma", 3, 2), "does not simulate")
+  expect_error(.cd_rdelay(10, "gengamma", 3, 2), "does not simulate")
 })
 
 test_that("simulate_chronodist() can leave delays untruncated", {

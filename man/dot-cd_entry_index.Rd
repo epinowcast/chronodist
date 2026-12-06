@@ -4,10 +4,12 @@
 \alias{.cd_entry_index}
 \title{Index of the entry event}
 \usage{
-.cd_entry_index(data)
+.cd_entry_index(entry, st)
 }
 \arguments{
-\item{data}{An \code{epidist_chronodist_model}.}
+\item{entry}{\code{NULL} or an event name, as returned by \code{\link[=.cd_check_entry]{.cd_check_entry()}}.}
+
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 }
 \value{
 The entry event's index, or \code{0} when the line list is defined by

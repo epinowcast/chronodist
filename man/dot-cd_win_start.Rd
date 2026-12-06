@@ -20,9 +20,6 @@ The first day of the window, relative to the anchor.
 \description{
 The window runs from \code{date_min} to the observation time. Under a growth
 prior \code{tref} is the observation time, so the window starts \code{win - 1}
-days before it. Otherwise \code{tref} is the first day of the window. Where
-the window starts before any root the likelihood can reach, \code{tref} is
-set no later than that (see \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}), so rows
-with the same dates share it.
+days before it. Otherwise \code{tref} is the first day of the window.
 }
 \keyword{internal}

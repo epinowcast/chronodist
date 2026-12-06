@@ -138,7 +138,7 @@ test_that("the Stan likelihood matches the R likelihood", {
         dates, 1L, tobs, 0L, 1L, pars, toy$st, D, nerr
       )
       sd <- dates
-      sd[is.na(sd)] <- -100000L
+      sd[is.na(sd)] <- .cd_missing_date
       ll_stan <- stan_ll(
         fns,
         sd, 1L, tobs, 0L, 1L,
@@ -225,7 +225,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
 test_that("the generated lpmf passes gengamma parameters as R does", {
   skip_if_not_installed("flexsurv")
   delays <- with_families(chronodist_delays("onset", "report"), "gengamma")
-  st <- .delay_structure(delays)
+  st <- .cd_delay_structure(delays)
   D <- 8L
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")
@@ -303,7 +303,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], ss[[3]], D,
-      nf(toy$st), .cd_entry_index(data),
+      nf(toy$st), .cd_entry_index(attr(data, "entry"), attr(data, "structure")),
       rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
       .cd_pairs(toy$st)$closed,
       tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
@@ -351,7 +351,7 @@ test_that("strata keep per-row observation times apart", {
     d(1), d(2), d(3), d(4), agg$cd_stratum, agg$n,
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
     rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], ss[[3]], D,
-    nf(toy$st), .cd_entry_index(agg),
+    nf(toy$st), .cd_entry_index(attr(agg, "entry"), attr(agg, "structure")),
     rows(.cd_pairs(toy$st)$pairs), rows(.cd_pairs(toy$st)$index),
     .cd_pairs(toy$st)$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
@@ -373,7 +373,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
     ),
     chronodist_family("lognormal", oh = "gamma", hi = "weibull")
   )
-  st <- .delay_structure(delays)
+  st <- .cd_delay_structure(delays)
   D <- 12L
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
@@ -419,7 +419,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
           t_ev <- if (rt) tobs else .cd_inf_time
           up <- .cd_upward(dates, 1L, t_ev, tref, win, pars, st, D, nerr)
           sd <- dates
-          sd[is.na(sd)] <- -100000L
+          sd[is.na(sd)] <- .cd_missing_date
           ll_stan <- stan_ll(
             fns,
             sd, 1L, t_ev, tref, win, lapply(pmf, function(m) m[1, ]),
@@ -463,7 +463,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
       dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D, nerr
     )
     sd <- dates
-    sd[is.na(sd)] <- -100000L
+    sd[is.na(sd)] <- .cd_missing_date
     ll_stan <- stan_ll(
       fns,
       sd, 1L, x$tobs, 0L, 1L,
@@ -512,7 +512,7 @@ test_that("the Stan likelihood matches R with an entry event", {
           entry = entry
         )
         sd <- dates
-        sd[is.na(sd)] <- -100000L
+        sd[is.na(sd)] <- .cd_missing_date
         ll_stan <- stan_ll(
           fns,
           sd, 1L, x$tobs, x$tobs, win,
@@ -658,7 +658,7 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
   # gave a NaN log density for the Ebola model.
   fns <- ebola_fns()
   delays <- ebola_delays()
-  st <- .delay_structure(delays)
+  st <- .cd_delay_structure(delays)
   D <- 60L
   nerr <- 100L
   dates <- c(
@@ -677,7 +677,7 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
   )
   up <- .cd_upward(dates, g, tobs, 0L, 1L, pars, st, D, 1L)
   sd <- dates
-  sd[is.na(sd)] <- -100000L
+  sd[is.na(sd)] <- .cd_missing_date
   ix <- idx_args(matrix(sd, 1), g, tobs, st, D, 4L)
   os <- one_stratum(1L, nrow(st$active), 4L)
   lp <- fns$chronodist_lpmf(
@@ -839,7 +839,7 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
       pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
     )
     dates <- as.integer(unlist(cd_data[i, dcols]))
-    dates[dates == -100000L] <- NA
+    dates[dates == .cd_missing_date] <- NA
     up <- .cd_upward(
       dates, cd_data$cd_pathway[i], cd_data$cd_tobs[i], cd_data$cd_tref[i],
       cd_data$cd_win[i], pars, st, max_d, cd_data$cd_win[i],
@@ -1007,9 +1007,11 @@ test_that("the lpmf matches R with strata and an entry event", {
   p <- strata_pars()
   out <- strata_lpmf(
     ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
-    entry = .cd_entry_index(cd_data)
+    entry = .cd_entry_index(attr(cd_data, "entry"), attr(cd_data, "structure"))
   )
-  expect_gt(.cd_entry_index(cd_data), 0L)
+  expect_gt(
+    .cd_entry_index(attr(cd_data, "entry"), attr(cd_data, "structure")), 0L
+  )
   expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
 })
 
@@ -1113,7 +1115,7 @@ fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp) {
 
 test_that("tables of unused delays are zero and the rest are unchanged", {
   fns <- ebola_fns()
-  st <- .delay_structure(ebola_delays())
+  st <- .cd_delay_structure(ebola_delays())
   D <- 60L
   pp <- .cd_pairs(st)
   tb <- .cd_tables(st, 4L, TRUE, pp)
@@ -1219,7 +1221,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D, nerr,
     rep(pars$pmiss[s], length(dates))
   }
   stan_dates <- dates
-  stan_dates[is.na(stan_dates)] <- -100000L
+  stan_dates[is.na(stan_dates)] <- .cd_missing_date
   far <- .cd_row_far(matrix(stan_dates, 1), g, tobs, st, D)
   if (!fast && !inf) far <- 0L
   rix <- .cd_row_index(
@@ -1318,7 +1320,7 @@ test_that("the fast path of far and near rows matches the full path", {
     tref <- if (prior == "expgrowth") tobs else tobs - win + 1L
     if (prior == "curve") pars$lroot <- toy_lroot(win)
     entry <- sample(c(0L, seq_along(st$events)), 1)
-    sd <- ifelse(is.na(x$dates), -100000L, x$dates)
+    sd <- ifelse(is.na(x$dates), .cd_missing_date, x$dates)
     far <- .cd_row_far(matrix(sd, 1), 1L, tobs, st, D) > 0L
     n_far <- n_far + far
     # A near row with a record before its observation time has late roots.
@@ -1388,7 +1390,7 @@ test_that("root messages on a run of days match those day by day", {
       )))
     })
     dates <- x$dates
-    dates[is.na(dates)] <- -100000L
+    dates[is.na(dates)] <- .cd_missing_date
     tlim <- if (rt) x$tobs else .cd_inf_time
     ix <- stan_index(.cd_row_index(
       matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
@@ -1474,7 +1476,7 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     rt <- stats::runif(1) < 0.6
     x <- random_case(st, D)
     dates <- x$dates
-    dates[is.na(dates)] <- -100000L
+    dates[is.na(dates)] <- .cd_missing_date
     tobs <- if (rt) x$tobs else .cd_inf_time
     ix <- .cd_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
     obs <- fns$chronodist_recorded(dates, st$active[1, ])
@@ -1493,7 +1495,7 @@ test_that("the R row indices match the Stan grid and recorded dates", {
 test_that("closed-form indices hold across pathways and numbers of children", {
   # Pathway a has one child of the root, b two (one with a leaf below it)
   # and c three, which the tables skip.
-  st <- .delay_structure(chronodist_delays(
+  st <- .cd_delay_structure(chronodist_delays(
     from = c("onset", "onset", "hosp", "onset"),
     to = c("report", "hosp", "death", "test"),
     pathway = list(c("a", "b", "c"), c("b", "c"), c("b", "c"), "c")
@@ -1519,7 +1521,7 @@ test_that("closed-form indices hold across pathways and numbers of children", {
     dates <- as.integer(dates - min(dates, na.rm = TRUE))
     tobs <- if (rt) max(dates, na.rm = TRUE) + sample(0:3, 1) else Inf
     sd <- dates
-    sd[is.na(sd)] <- -100000L
+    sd[is.na(sd)] <- .cd_missing_date
     ix <- .cd_row_index(
       matrix(sd, 1), g, min(tobs, .cd_inf_time), st, D, 4L
     )
@@ -1563,12 +1565,12 @@ test_that("the closed-form Stan likelihood covers one and three children", {
     return(.cd_pmf("lognormal", list(c(m, m + 0.2), c(s, s)), D))
   }
   # one child of the root, with a leaf below it
-  one <- .delay_structure(chronodist_delays(
+  one <- .cd_delay_structure(chronodist_delays(
     from = c("onset", "hosp"), to = c("hosp", "death")
   ))
   # three children of the root, summed day by day; events are in the
   # order onset, hosp, report, death, test
-  three <- .delay_structure(chronodist_delays(
+  three <- .cd_delay_structure(chronodist_delays(
     from = c("onset", "onset", "hosp", "onset"),
     to = c("report", "hosp", "death", "test")
   ))
@@ -1624,7 +1626,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
 test_that("the Stan normaliser matches R", {
   fns <- toy_fns()
   withr::local_seed(20)
-  deep <- .delay_structure(chronodist_delays(
+  deep <- .cd_delay_structure(chronodist_delays(
     from = c("onset", "onset", "hosp", "icu"),
     to = c("report", "hosp", "icu", "death")
   ))
@@ -1686,13 +1688,14 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   cfcol <- list(c(1L, 2L))
   cdf <- c(0.5, up, up)
   msg <- fns$chronodist_leaf_at(
-    0L, 1L, c(-100000L, -100000L), cfcol, 1L, cf, c(0.5, 0.5, 0), cdf,
-    3L, 1L
+    0L, 1L, rep(.cd_missing_date, 2), cfcol, 1L, cf, c(0.5, 0.5, 0),
+    cdf, 3L, 1L
   )
   expect_gte(msg, 0)
   cf[2, 1] <- 0.2
   msg <- fns$chronodist_path_at(
-    0L, 1L, 2L, c(-100000L, -100000L), cfcol, 1L, cf, c(0.5, 0.5, 0),
+    0L, 1L, 2L, rep(.cd_missing_date, 2), cfcol, 1L, cf,
+    c(0.5, 0.5, 0),
     c(0.5, 1, 1), c(0.25, 0.5, 0.25, 0, 0), c(0.25, 0.75, up, up, up), 0,
     3L, 2L
   )
@@ -1809,7 +1812,7 @@ test_that("the Stan likelihood matches R with a root curve", {
           fns$chronodist_inf_lnorm(pm, toy$st$active[1, ])
         }
         sd <- dates
-        sd[is.na(sd)] <- -100000L
+        sd[is.na(sd)] <- .cd_missing_date
         ll_stan <- stan_ll(
           fns,
           sd, 1L, tobs, tref, win,
@@ -1846,7 +1849,7 @@ test_that("the Stan likelihoods give no weight before date_min", {
       bf <- brute_loglik(dates, 1L, tobs, tref, win, pars, st, D, nerr) +
         brute_cond_lnorm(1L, 0L, pars, st, D, win)
       sd <- dates
-      sd[is.na(sd)] <- -100000L
+      sd[is.na(sd)] <- .cd_missing_date
       ll_stan <- stan_ll(
         fns,
         sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
@@ -1900,7 +1903,7 @@ test_that("the lpmf with a root curve matches log_lik", {
     d(1), d(2), d(3), d(4), data$cd_stratum, data$n,
     rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
     rows(toy$st$order), toy$st$depth, ss[[1]], ss[[2]], ss[[3]], D,
-    nf(toy$st), .cd_entry_index(data),
+    nf(toy$st), .cd_entry_index(attr(data, "entry"), attr(data, "structure")),
     rows(pp$pairs), rows(pp$index), pp$closed,
     tab_arg(toy$st, 3L, "lags"), tab_arg(toy$st, 3L, "tails"),
     tab_arg(toy$st, 3L, "lagid"), tab_arg(toy$st, 3L, "tailid")

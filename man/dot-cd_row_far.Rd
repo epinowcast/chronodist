@@ -8,13 +8,13 @@
 }
 \arguments{
 \item{dates}{Integer matrix of recorded dates, one row per row of data and
-one column per event, \code{-100000} or \code{NA} where unrecorded.}
+one column per event, \code{.cd_missing_date} or \code{NA} where unrecorded.}
 
 \item{g}{Pathway of each row.}
 
 \item{tobs}{Observation time of each row.}
 
-\item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
+\item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
 \item{D}{Maximum delay.}
 }
