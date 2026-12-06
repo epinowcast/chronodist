@@ -7,12 +7,14 @@
 .cd_conv_pmf(p1, p2)
 }
 \arguments{
-\item{p1, p2}{Draw by day pmf matrices over \code{0} to \code{D - 1} days.}
+\item{p1, p2}{Draw by day pmf matrices from \code{0} days.}
 }
 \value{
-A draw by day matrix over \code{0} to \code{2 * D - 2} days.
+A draw by day matrix over \code{0} to
+\code{ncol(p1) + ncol(p2) - 2} days.
 }
 \description{
-Daily pmf of the sum of two delays
+The one convolution of the R reference code, as
+\code{chronodist_convolve_fwd()} is in Stan.
 }
 \keyword{internal}
