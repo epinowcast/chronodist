@@ -14,7 +14,7 @@ A \code{brmsprior}.
 }
 \description{
 Takes \code{\link[epidist:epidist_family_prior]{epidist::epidist_family_prior()}} for each delay's family and
-renames its parameters to the delay's. Parameters it gives no prior get
-weakly informative defaults.
+renames its parameters to the delay's. Parameters it gives no prior take
+the defaults in \code{\link[=.cd_priors]{.cd_priors()}}.
 }
 \keyword{internal}

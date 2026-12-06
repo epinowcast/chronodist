@@ -308,26 +308,59 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   )
   covs <- intersect(vars, names(data))
   by_cols <- unique(c("y", setdiff(vint, "cd_stratum"), covs))
+  agg <- .cd_aggregate(data, by_cols)
   # The root curve is shared by every row, so the day of its window does
   # not split rows into strata.
-  covs <- setdiff(covs, "root_day")
+  agg <- .cd_order_strata(agg, data, formula, setdiff(covs, "root_day"))
+  if (.cd_smooth_curve(data)) {
+    agg <- rbind(agg, .cd_window_rows(agg, attr(data, "cd_W")))
+  }
+  agg <- .cd_set_attrs(agg, .cd_extra_attrs(data))
+  class(agg) <- class(data)
+  n_agg <- sum(agg$n > 0)
+  if (n_agg < nrow(data)) {
+    cli::cli_inform(
+      "Aggregated {nrow(data)} individuals to {n_agg} unique patterns."
+    )
+  }
+  return(agg)
+}
+
+#' Sum the rows of a data set that share every model column
+#' @param data An `epidist_chronodist_model`.
+#' @param by_cols The columns rows must share.
+#' @return A data frame with `by_cols` and `n`, the number of individuals.
+#' @keywords internal
+.cd_aggregate <- function(data, by_cols) {
   agg <- stats::aggregate(
     data["n"],
     by = data[by_cols], FUN = sum, drop = TRUE
   )
-  agg <- agg[c(by_cols, "n")]
-  # Rows sharing covariates share every distributional parameter, so the
-  # delay distributions are computed once per stratum. The normaliser and
-  # the range of wrong dates also depend on the row's root window, and on
-  # whether it is truncated.
+  return(agg[c(by_cols, "n")])
+}
+
+#' Sort aggregated rows into strata
+#'
+#' Rows sharing covariates share every distributional parameter, so the
+#' delay distributions are computed once per stratum. The normaliser and
+#' the range of wrong dates also depend on the row's root window, and on
+#' whether it is truncated. Rows are sorted by stratum, so a threaded slice
+#' touches few strata. Strata are ordered by each delay's pmf, fewest pmfs
+#' first, so neighbouring strata share most of them and the lpmf rebuilds a
+#' delay's pmf only when it changes.
+#' @param agg Aggregated rows from [.cd_aggregate()].
+#' @param data The `epidist_chronodist_model` behind them.
+#' @param formula The model formula.
+#' @param covs The covariates that split rows into strata.
+#' @return `agg` sorted, with `cd_stratum` and the attributes `cd_srow`, the
+#'   first row of each stratum, and `cd_spmf`, the pmf of each delay in each
+#'   stratum.
+#' @keywords internal
+.cd_order_strata <- function(agg, data, formula, covs) {
   key <- .cd_key(c(covs, "cd_win"), agg)
   key <- paste(key, .cd_is_inf(agg$cd_tobs), sep = "\r")
   # Each delay's pmf depends only on the covariates of its own parameters.
   dkey <- lapply(.cd_delay_vars(data, formula, covs), .cd_key, data = agg)
-  # Rows are sorted by stratum, so a threaded slice touches few strata.
-  # Strata are ordered by each delay's pmf, fewest pmfs first, so
-  # neighbouring strata share most of them and the lpmf rebuilds a delay's
-  # pmf only when it changes.
   first <- function(k) {
     return(match(k, unique(k)))
   }
@@ -345,17 +378,6 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     vapply(dkey, function(k) first(k[ord])[srow], integer(length(srow))),
     nrow = length(srow)
   )
-  if (.cd_smooth_curve(data)) {
-    agg <- rbind(agg, .cd_window_rows(agg, attr(data, "cd_W")))
-  }
-  agg <- .cd_set_attrs(agg, .cd_extra_attrs(data))
-  class(agg) <- class(data)
-  n_agg <- sum(agg$n > 0)
-  if (n_agg < nrow(data)) {
-    cli::cli_inform(
-      "Aggregated {nrow(data)} individuals to {n_agg} unique patterns."
-    )
-  }
   return(agg)
 }
 
@@ -403,39 +425,48 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   }))
 }
 
+#' Default priors of the `chronodist` model
+#'
+#' The one place the model's default priors are set, on the link scale of
+#' each parameter. They are listed in [as_epidist_chronodist_model()].
+#' @return A named list of prior strings: `delay_mu` and `delay_other` for
+#'   delay parameters without an `epidist` family prior, `perror`, `pmiss`
+#'   (each missingness probability), `pgrowth` and `lroot_sds` (the standard
+#'   deviation of the root curve smooth).
+#' @keywords internal
+.cd_priors <- function() {
+  return(list(
+    delay_mu = "normal(1.5, 1)",
+    delay_other = "normal(0, 1)",
+    perror = "normal(-3, 1.5)",
+    pmiss = "normal(-2, 1.5)",
+    pgrowth = "normal(0, 0.25)",
+    lroot_sds = "normal(0, 1)"
+  ))
+}
+
 #' @method epidist_model_prior epidist_chronodist_model
 #' @importFrom epidist epidist_model_prior
 #' @export
 epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   spec <- .cd_dpar_spec(data)
-  prior <- list(.cd_delay_priors(attr(data, "delays")))
-  prior <- c(prior, list(
-    brms::prior_string("normal(-3, 1.5)", class = "Intercept", dpar = "perror")
-  ))
-  for (dp in spec$pmiss) {
-    prior <- c(prior, list(brms::prior_string(
-      "normal(-2, 1.5)",
-      class = "Intercept", dpar = dp
-    )))
+  defaults <- .cd_priors()
+  intercept <- function(dpar, prior = defaults[[dpar]]) {
+    return(brms::prior_string(prior, class = "Intercept", dpar = dpar))
   }
+  prior <- c(
+    list(.cd_delay_priors(attr(data, "delays")), intercept("perror")),
+    lapply(spec$pmiss, intercept, prior = defaults$pmiss)
+  )
   if ("pgrowth" %in% spec$dpars) {
-    prior <- c(prior, list(brms::prior_string(
-      "normal(0, 0.25)",
-      class = "Intercept", dpar = "pgrowth"
-    )))
+    prior <- c(prior, list(intercept("pgrowth")))
   }
   if ("lroot" %in% spec$dpars) {
     # The curve is normalised over its window, so its level has no effect.
-    prior <- c(prior, list(brms::prior_string(
-      "constant(0)",
-      class = "Intercept", dpar = "lroot"
-    )))
-  }
-  if (.cd_smooth_curve(data)) {
-    prior <- c(prior, list(brms::prior_string(
-      "normal(0, 1)",
-      class = "sds", dpar = "lroot"
-    )))
+    prior <- c(prior, list(
+      intercept("lroot", "constant(0)"),
+      brms::prior_string(defaults$lroot_sds, class = "sds", dpar = "lroot")
+    ))
   }
   return(Reduce(`+`, prior))
 }
@@ -451,73 +482,71 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   tabs <- .cd_tables(
     st, nrow(attr(data, "delays")), any(ix$far[data$n > 0] == 0L), seq_pairs
   )
-  n_b <- nrow(tabs$lagid)
   strata <- .cd_strata(data)
   kids <- .cd_kids(st)
-  sv <- brms::stanvar(
-    block = "functions",
-    scode = .cd_pcd_stan_functions()
-  ) +
-    brms::stanvar(block = "functions", scode = .cd_stan_functions()) +
-    brms::stanvar(block = "functions", scode = .cd_stan_lpmf(data)) +
-    brms::stanvar(x = nrow(st$active), name = "cd_G", scode = "int cd_G;") +
-    brms::stanvar(x = ncol(st$active), name = "cd_E", scode = "int cd_E;") +
-    .cd_int_array_stanvar(st$active, "cd_active", "cd_G, cd_E") +
-    .cd_int_array_stanvar(st$parent, "cd_parent", "cd_G, cd_E") +
-    .cd_int_array_stanvar(st$pdelay, "cd_pdelay", "cd_G, cd_E") +
-    .cd_int_array_stanvar(st$order, "cd_order", "cd_G, cd_E") +
-    .cd_int_array_stanvar(as.array(st$depth), "cd_depth", "cd_G") +
-    brms::stanvar(
-      x = length(.cd_srow(data)), name = "cd_S", scode = "int cd_S;"
-    ) +
-    .cd_int_array_stanvar(strata$range, "cd_srange", "cd_S, 2") +
-    .cd_int_array_stanvar(strata$paths, "cd_spaths", "cd_S, cd_G") +
-    brms::stanvar(
-      x = ncol(strata$pmf), name = "cd_K", scode = "int cd_K;"
-    ) +
-    .cd_int_array_stanvar(strata$pmf, "cd_spmf", "cd_S, cd_K") +
-    brms::stanvar(
-      x = attr(data, "max_delay"), name = "cd_D", scode = "int cd_D;"
-    ) +
-    brms::stanvar(
-      x = .cd_entry_index(attr(data, "entry"), st), name = "cd_entry",
-      scode = "int cd_entry;"
-    ) +
-    brms::stanvar(
-      x = nrow(seq_pairs$pairs), name = "cd_P", scode = "int cd_P;"
-    ) +
-    .cd_int_array_stanvar(seq_pairs$pairs, "cd_pairs", "cd_P, 2") +
-    .cd_int_array_stanvar(seq_pairs$index, "cd_pair", "cd_G, cd_E") +
-    .cd_int_array_stanvar(as.array(seq_pairs$closed), "cd_closed", "cd_G") +
-    brms::stanvar(x = nrow(tabs$lags), name = "cd_NL", scode = "int cd_NL;") +
-    .cd_int_array_stanvar(tabs$lags, "cd_lags", "cd_NL, 2") +
-    brms::stanvar(x = nrow(tabs$tails), name = "cd_NR", scode = "int cd_NR;") +
-    .cd_int_array_stanvar(tabs$tails, "cd_tails", "cd_NR, 2") +
-    brms::stanvar(x = n_b, name = "cd_NB", scode = "int cd_NB;") +
-    .cd_int_array_stanvar(tabs$lagid, "cd_lagid", "cd_NB, cd_NB") +
-    .cd_int_array_stanvar(tabs$tailid, "cd_tailid", "cd_NB, cd_NB + 1") +
-    .cd_int_array_stanvar(ix$cfcol, "cd_cfcol", "N, cd_E") +
-    .cd_int_array_stanvar(ix$root, "cd_root", "N, 2") +
-    .cd_int_array_stanvar(ix$basis, "cd_basis", "N, 2, 5") +
-    .cd_int_array_stanvar(ix$offset, "cd_offset", "N, 2, 5") +
-    .cd_int_array_stanvar(as.array(ix$far), "cd_far", "N") +
-    .cd_int_array_stanvar(as.array(ix$late), "cd_late", "N") +
-    brms::stanvar(
-      x = as.integer(nrow(st$active) * 2L^ncol(st$active)), name = "cd_NF",
-      scode = "int cd_NF;"
-    ) +
-    .cd_int_array_stanvar(kids$kids, "cd_kids", "cd_G, cd_E") +
-    .cd_int_array_stanvar(kids$below, "cd_below", "cd_G, cd_E") +
-    brms::stanvar(
-      block = "parameters", scode = "array[0] real primary_params;",
-      pll_args = "array[] real primary_params"
-    ) +
-    # With threading brms passes `start` and `end` to the likelihood. Without
-    # it, the likelihood takes every row.
-    brms::stanvar(
-      block = "model", position = "start",
-      scode = "int start = 1;\n  int end = N;"
+  # Integer data: scalars, then arrays with their dimensions. The arrays are
+  # passed to the lpmf in this order.
+  scalars <- list(
+    cd_G = nrow(st$active), cd_E = ncol(st$active),
+    cd_S = length(.cd_srow(data)), cd_K = ncol(strata$pmf),
+    cd_D = attr(data, "max_delay"),
+    cd_entry = .cd_entry_index(attr(data, "entry"), st),
+    cd_P = nrow(seq_pairs$pairs), cd_NL = nrow(tabs$lags),
+    cd_NR = nrow(tabs$tails), cd_NB = nrow(tabs$lagid),
+    cd_NF = as.integer(nrow(st$active) * 2L^ncol(st$active))
+  )
+  arrays <- list(
+    cd_active = list(st$active, "cd_G, cd_E"),
+    cd_parent = list(st$parent, "cd_G, cd_E"),
+    cd_pdelay = list(st$pdelay, "cd_G, cd_E"),
+    cd_order = list(st$order, "cd_G, cd_E"),
+    cd_depth = list(as.array(st$depth), "cd_G"),
+    cd_srange = list(strata$range, "cd_S, 2"),
+    cd_spaths = list(strata$paths, "cd_S, cd_G"),
+    cd_spmf = list(strata$pmf, "cd_S, cd_K"),
+    cd_pairs = list(seq_pairs$pairs, "cd_P, 2"),
+    cd_pair = list(seq_pairs$index, "cd_G, cd_E"),
+    cd_closed = list(as.array(seq_pairs$closed), "cd_G"),
+    cd_lags = list(tabs$lags, "cd_NL, 2"),
+    cd_tails = list(tabs$tails, "cd_NR, 2"),
+    cd_lagid = list(tabs$lagid, "cd_NB, cd_NB"),
+    cd_tailid = list(tabs$tailid, "cd_NB, cd_NB + 1"),
+    cd_cfcol = list(ix$cfcol, "N, cd_E"),
+    cd_root = list(ix$root, "N, 2"),
+    cd_basis = list(ix$basis, "N, 2, 5"),
+    cd_offset = list(ix$offset, "N, 2, 5"),
+    cd_far = list(as.array(ix$far), "N"),
+    cd_late = list(as.array(ix$late), "N"),
+    cd_kids = list(kids$kids, "cd_G, cd_E"),
+    cd_below = list(kids$below, "cd_G, cd_E")
+  )
+  sv <- Reduce(`+`, c(
+    list(
+      brms::stanvar(block = "functions", scode = .cd_pcd_stan_functions()),
+      brms::stanvar(block = "functions", scode = .cd_stan_functions()),
+      brms::stanvar(block = "functions", scode = .cd_stan_lpmf(data))
+    ),
+    lapply(names(scalars), function(name) {
+      return(brms::stanvar(
+        x = scalars[[name]], name = name, scode = sprintf("int %s;", name)
+      ))
+    }),
+    unname(Map(function(name, a) {
+      return(.cd_int_array_stanvar(a[[1]], name, a[[2]]))
+    }, names(arrays), arrays)),
+    list(
+      brms::stanvar(
+        block = "parameters", scode = "array[0] real primary_params;",
+        pll_args = "array[] real primary_params"
+      ),
+      # With threading brms passes `start` and `end` to the likelihood.
+      # Without it, the likelihood takes every row.
+      brms::stanvar(
+        block = "model", position = "start",
+        scode = "int start = 1;\n  int end = N;"
+      )
     )
+  ))
   if (identical(attr(data, "primary"), "curve")) {
     sv <- sv + .cd_stan_lq(data, formula)
   }

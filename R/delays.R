@@ -326,8 +326,8 @@ as_chronodist_delays <- function(delay_map) {
 #' Default priors of each delay, from `epidist`
 #'
 #' Takes [epidist::epidist_family_prior()] for each delay's family and
-#' renames its parameters to the delay's. Parameters it gives no prior get
-#' weakly informative defaults.
+#' renames its parameters to the delay's. Parameters it gives no prior take
+#' the defaults in [.cd_priors()].
 #' @param delays A `chronodist_delays` object.
 #' @return A `brmsprior`.
 #' @keywords internal
@@ -345,7 +345,7 @@ as_chronodist_delays <- function(delay_map) {
     }
     extra <- lapply(setdiff(base, have), function(dp) {
       return(brms::prior_string(
-        if (dp == "mu") "normal(1.5, 1)" else "normal(0, 1)",
+        if (dp == "mu") .cd_priors()$delay_mu else .cd_priors()$delay_other,
         class = "Intercept", dpar = if (dp == "mu") "" else dp
       ))
     })

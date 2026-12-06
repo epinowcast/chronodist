@@ -126,8 +126,18 @@ window. A smooth curve adds one row per day of the window, with no
 individuals, to the data \code{brms} sees. They add nothing to the likelihood
 but are counted by \code{loo()} and shown by \code{pp_check()}.
 
-See the default priors with \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} and change them
-with the \code{prior} argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
+The default priors are on the link scale of each parameter.
+\itemize{
+\item Delay parameters take \code{epidist}'s family priors. Any it leaves out take
+\code{normal(1.5, 1)} for the location and \code{normal(0, 1)} otherwise.
+\item \code{perror}: \code{normal(-3, 1.5)}.
+\item \code{pmiss}, or each \verb{pmiss<event>}: \code{normal(-2, 1.5)}.
+\item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
+\item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
+}
+
+See them with \code{\link[epidist:epidist_prior]{epidist::epidist_prior()}} and change them with the \code{prior}
+argument of \code{\link[epidist:epidist]{epidist::epidist()}}.
 }
 \examples{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
