@@ -23,11 +23,6 @@ The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles
 This article cuts the West African Ebola line list of the [Ebola article](ebola.html) at several dates.
 It fits each cut in real time and asks how well the estimates recover those from the final data.
 
-::: {.alert .alert-info}
-This article is precompiled.
-Its fits are run by a GitHub Actions workflow rather than when the website is built.
-:::
-
 ```{r packages}
 library(chronodist)
 library(brms)
