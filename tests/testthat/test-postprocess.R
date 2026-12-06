@@ -357,3 +357,13 @@ test_that("chronodist_linelist() warns on a single best guess", {
   expect_setequal(events, c("onset", "report", "hosp", "death"))
   expect_identical(cols[c(FALSE, TRUE)], paste0(events, "_status"))
 })
+
+test_that("epidist reads the first delay's family from a fit's family", {
+  data <- exp_gg_data()
+  fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
+  expect_s3_class(fam, "chronodist_family")
+  expect_identical(
+    epidist::epidist_delay_family(fam),
+    list(name = "lognormal", dpars = c("mu", "sigma"))
+  )
+})

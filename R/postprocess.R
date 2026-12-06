@@ -59,6 +59,22 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
   ))
 }
 
+#' The delay family of the first delay of a `chronodist` fit
+#'
+#' `epidist` uses it to summarise a `chronodist` fit, with
+#' [epidist::delay_summary_draws()] for example. [chronodist_delay_draws()]
+#' summarises every delay.
+#'
+#' @param family The family of a `chronodist` fit.
+#' @param ... Not used.
+#' @return The value of [epidist::epidist_delay_family()].
+#' @family postprocess
+#' @exportS3Method epidist::epidist_delay_family
+epidist_delay_family.chronodist_family <- function(family, ...) {
+  first <- family$chronodist$delays$family[[1]]
+  return(epidist::epidist_delay_family(first))
+}
+
 #' Variables that define the strata of a fit
 #'
 #' The variables of the formulas of every distributional parameter, as
