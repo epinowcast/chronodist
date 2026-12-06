@@ -40,7 +40,7 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 
 ## What you will learn
 
-- The three fits agree on most delays. For community deaths, `chronodist` puts the mean onset to outcome report at 12 days (90% interval 9 to 17) in both its fits, against 16 (10 to 27) in `chronofix`, because it treats delays over 60 days as errors.
+- The three fits agree on most delays. For community deaths, `chronodist` puts the mean onset to outcome report at 12 days (90% interval 9 to 17) in both its fits, against 16 (10 to 27) in `chronofix`, because it gives delays over 60 days zero probability and so treats them as errors.
 - On this line list the root prior barely moves imputed onsets. On average they fall 3.3 to 3.9 days before the first recorded date in all three fits.
 - The `chronodist` approximation of `chronofix` is the fastest, with 19 to 173 times the ESS per second of `chronofix`. The default root curve costs more but still gives 1 to 7 times.
 
@@ -315,22 +315,40 @@ p_delays
 ```
 
 ```{r perror, include = FALSE}
+# Posterior median and 90% interval of a vector of draws.
+med_qi <- function(x, digits = 2) {
+  qs <- signif(stats::quantile(x, c(0.05, 0.95)), digits)
+  return(sprintf(
+    "%s (90%% interval %s to %s)", signif(median(x), digits), qs[1], qs[2]
+  ))
+}
 perror <- c(
-  purrr::map_dbl(fits[1:2], \(f) median(chronodist_prob_draws(f)$perror)),
-  chronofix = median(fits$chronofix$pars["prob_error", ])
+  purrr::map_chr(fits[1:2], \(f) med_qi(chronodist_prob_draws(f)$perror)),
+  chronofix = med_qi(fits$chronofix$pars["prob_error", ])
 )
 pmiss <- chronodist_prob_draws(fits[[1]]) |>
   select(starts_with("pmiss")) |>
-  purrr::map_dbl(median)
+  purrr::map_chr(med_qi)
 event_labels <- c(
   onset = "onset", casereport = "case report",
   hospitalisation = "hospitalisation",
   outcomereport = "outcome report"
 )
 pmiss_text <- paste(
-  signif(pmiss, 2), event_labels[sub("pmiss", "", names(pmiss), fixed = TRUE)],
+  pmiss, "for",
+  event_labels[sub("pmiss", "", names(pmiss), fixed = TRUE)],
   collapse = ", "
 )
+# Community deaths in the full line list with both dates recorded, and those
+# whose onset to outcome report delay is over 60 days.
+community_delays <- ebola |>
+  filter(
+    pathway == "community-dead", !is.na(onset), !is.na(outcome_report)
+  ) |>
+  mutate(delay = as.numeric(outcome_report - onset))
+n_both <- nrow(community_delays)
+n_long <- sum(community_delays$delay > 60)
+max_long <- max(community_delays$delay)
 # Mean onset to outcome report in community deaths: median (90% interval).
 community <- draws |>
   filter(
@@ -346,10 +364,13 @@ community <- draws |>
 community <- stats::setNames(community$text, community$model)
 ```
 
-The fits differ most for onset to outcome report in community deaths, where some recorded delays are several months long (Figure \@ref(fig:delay-plot)).
-`chronodist` truncates delays at 60 days, so it explains these as errors, while `chronofix` lengthens the delay.
+The fits differ most for onset to outcome report in community deaths (Figure \@ref(fig:delay-plot)).
+In the full line list, `r n_long` of the `r n_both` community deaths with both dates recorded have this delay over 60 days, and the longest is `r max_long` days.
+`chronodist` gives delays over `max_delay`, 60 days here, zero probability, so it has to explain these as wrong dates.
+`chronofix` has no maximum delay, so it can explain some of them with a longer delay instead.
+The line list cannot tell us whether these are late deaths or late reports.
 The posterior median and 90% interval of the mean of this delay are `r community[["chronodist, defaults"]]` days with the defaults, `r community[["chronodist, approximating chronofix"]]` in our approximation of `chronofix` and `r community[["chronofix"]]` in `chronofix`.
-The median probability that a recorded date is wrong is `r signif(perror[1], 2)`, `r signif(perror[2], 2)` and `r signif(perror[3], 2)` in the three fits.
+The posterior median probability that a recorded date is wrong is `r perror[[1]]`, `r perror[[2]]` and `r perror[[3]]` in the three fits.
 With `obs_time = Inf` an unrecorded date is missing.
 The default fit puts the median probability that each event is unrecorded at `r pmiss_text`.
 `chronofix` does not model missingness.
@@ -415,13 +436,15 @@ no_onset <- cases |>
 cf_onset <- fits$chronofix$augmented_data$estimated_dates[
   as.character(no_onset$row_id), "onset",
 ]
-cd_onset <- purrr::map(fits[1:2], \(f) {
+cd_draws <- purrr::map(fits[1:2], \(f) {
   out <- chronodist_date_draws(f, attr(f, "data"), ndraws = 200) |>
     filter(event == "onset", is.na(recorded)) |>
-    summarise(onset = mean(as.numeric(date)), .by = id) |>
-    transmute(row_id = as.integer(id), onset)
+    transmute(row_id = as.integer(id), .draw, onset = as.numeric(date))
   return(out)
 })
+cd_onset <- purrr::map(
+  cd_draws, \(d) summarise(d, onset = mean(onset), .by = row_id)
+)
 imputed <- c(
   list(chronofix = data.frame(
     row_id = no_onset$row_id, onset = rowMeans(cf_onset)
@@ -450,12 +473,20 @@ p_onset
 ```
 
 ```{r onset-numbers, include = FALSE}
-gap <- imputed |>
-  summarise(gap = mean(-onset), .by = model)
-gap <- stats::setNames(gap$gap, gap$model)
+# Mean days from imputed onset to first recorded date in each draw.
+gap_draws <- c(
+  list(chronofix = colMeans(as.numeric(no_onset$first) - cf_onset)),
+  purrr::map(cd_draws, \(d) {
+    out <- d |>
+      inner_join(no_onset, by = "row_id") |>
+      summarise(gap = mean(as.numeric(first) - onset), .by = .draw)
+    return(out$gap)
+  })
+)
+gap <- purrr::map_chr(gap_draws, med_qi)
 ```
 
-On average the imputed onset falls `r round(gap[["chronodist, defaults"]], 1)`, `r round(gap[["chronodist, approximating chronofix"]], 1)` and `r round(gap[["chronofix"]], 1)` days before the first recorded date.
+On average the imputed onset falls `r gap[["chronodist, defaults"]]`, `r gap[["chronodist, approximating chronofix"]]` and `r gap[["chronofix"]]` days before the first recorded date.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
 The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows.
 It also shows `chronofix` placing them too late while incidence falls.
