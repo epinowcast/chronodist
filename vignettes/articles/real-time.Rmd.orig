@@ -141,8 +141,8 @@ p_epicurve <- ggplot(onsets, aes(x = onset, y = n)) +
 p_epicurve
 ```
 
-The line lists hold `r nrow(sims[["40"]])`, `r nrow(sims[["70"]])` and `r nrow(sims[["100"]])` people on days 40, 70 and 100 (Figure \@ref(fig:epicurve)).
-On day 40 many recent cases have events still to come.
+Onsets rise to a peak of `r max(onsets$n)` a day around day 60 and then fall (Figure \@ref(fig:epicurve)).
+The line lists hold `r nrow(sims[["40"]])`, `r nrow(sims[["70"]])` and `r nrow(sims[["100"]])` people on days 40, 70 and 100, so on day 40 many recent cases have events still to come.
 
 # Fits
 
@@ -193,7 +193,7 @@ sim_fits <- expand_grid(day = sim_days, fit = c("adjusted", "unadjusted")) |>
 
 # Estimates against the truth
 
-`chronodist_delay_draws()` gives draws of the mean of each delay (Figure \@ref(fig:estimates)).
+`chronodist_delay_draws()` gives draws of the mean of each delay.
 
 <details><summary>Click to expand for code to plot the estimates against the truth</summary>
 
@@ -243,6 +243,23 @@ sim_text <- function(d, f, dl = "hosp to death") {
     "%.1f (95%% interval %.1f to %.1f)", x$mean, x$.lower, x$.upper
   ))
 }
+# How many of the three delays have an interval below the true mean.
+n_below <- function(d, f) {
+  out <- sim_summ |>
+    filter(day == d, fit == f) |>
+    left_join(select(truth, delay, true = mean), by = "delay") |>
+    summarise(n = sum(.upper < true)) |>
+    pull(n)
+  return(out)
+}
+# The largest gap between the adjusted and unadjusted medians on a day.
+gap_text <- function(d) {
+  x <- sim_summ |>
+    filter(day == d) |>
+    select(delay, fit, mean) |>
+    pivot_wider(names_from = fit, values_from = mean)
+  return(sprintf("%.1f", max(abs(x$adjusted - x$unadjusted))))
+}
 # Where the 95% interval of the mean sits against the true mean.
 sim_position <- function(d, f, dl = "hosp to death") {
   x <- filter(sim_summ, day == d, fit == f, delay == dl)
@@ -274,6 +291,8 @@ width_ratio <- sim_summ |>
   with(sprintf("%.1f", adjusted / unadjusted))
 ```
 
+The 95% interval of the unadjusted mean lies below the truth for `r n_below(40, "unadjusted")`, `r n_below(70, "unadjusted")` and `r n_below(100, "unadjusted")` of the three delays on days 40, 70 and 100, and that of the adjusted mean for `r n_below(40, "adjusted")`, `r n_below(70, "adjusted")` and `r n_below(100, "adjusted")` (Figure \@ref(fig:estimates)).
+The largest gap between the two fits' medians is `r gap_text(40)`, `r gap_text(70)` and `r gap_text(100)` days on days 40, 70 and 100.
 Hospitalisation to death is the last delay in the tree, so its events are the most likely to fall after the extraction date.
 Its true mean is `r truth$mean[3]` days.
 On day 40, while cases grow, the unadjusted fit puts it at `r sim_text(40, "unadjusted")` days and the adjusted fit at `r sim_text(40, "adjusted")`.
