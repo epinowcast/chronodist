@@ -113,7 +113,7 @@ test_that("weibull and exponential delays match primarycensored's pmf", {
     D = 15, growth = 0
   )
   expect_delays_match_dpcens(
-    .cd_rdelay(20000, "exponential", 3, 3, max_delay = 15, growth = 0.1),
+    .cd_rdelay(20000, "exponential", 3, 3, max_delay = 15, pgrowth = 0.1),
     stats::pexp, list(rate = 1 / 3),
     D = 15, growth = 0.1
   )

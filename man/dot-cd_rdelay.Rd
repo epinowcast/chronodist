@@ -4,7 +4,7 @@
 \alias{.cd_rdelay}
 \title{Draw daily delays from a mean and standard deviation}
 \usage{
-.cd_rdelay(n, family, mean, sd, max_delay = Inf, growth = 0)
+.cd_rdelay(n, family, mean, sd, max_delay = Inf, pgrowth = 0)
 }
 \arguments{
 \item{n}{Number of draws.}
@@ -15,7 +15,7 @@
 
 \item{max_delay}{Delays are truncated to \code{0} to \code{max_delay - 1} days.}
 
-\item{growth}{Exponential growth rate of the primary event within its day.}
+\item{pgrowth}{Exponential growth rate of the primary event within its day.}
 }
 \value{
 An integer-valued numeric vector of delays in days.
@@ -26,6 +26,6 @@ matching the daily pmf the likelihood builds with
 \code{\link[primarycensored:dpcens]{primarycensored::dpcens()}}: a primary event window and a secondary event
 window of one day, and truncation at \code{max_delay}. The primary event is
 uniform within its day, or follows \code{\link[primarycensored:rexpgrowth]{primarycensored::rexpgrowth()}} when
-\code{growth} is not zero.
+\code{pgrowth} is not zero.
 }
 \keyword{internal}
