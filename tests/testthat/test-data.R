@@ -268,9 +268,16 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
   expect_false("pmiss" %in% spec$dpars)
   expect_identical(spec$lb[spec$dpars == "pmisshospdate"], 0)
   expect_identical(spec$links[spec$dpars == "pmisshospdate"], "logit")
-  shared <- as_epidist_chronodist_model(
+  # Per-event missingness is the default.
+  default <- as_epidist_chronodist_model(
     ll, delays,
     obs_time = as.Date("2025-01-10"), primary = "uniform"
+  )
+  expect_identical(.cd_dpar_spec(default)$pmiss, spec$pmiss)
+  shared <- as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-10"), pmiss_by_event = FALSE,
+    primary = "uniform"
   )
   expect_true("pmiss" %in% .cd_dpar_spec(shared)$dpars)
   expect_no_error(
