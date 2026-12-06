@@ -134,13 +134,14 @@ prior <- c(
 Each model is fitted in real time to each cut, with `obs_time` set to the cut date.
 The reference is a retrospective fit to the final data of the same cases, with `obs_time = NULL`.
 
-```{r fit}
+```{r fit, results = "hide"}
 fit_cd <- function(data, formula) {
   return(epidist::epidist(
     data,
     formula = formula, family = Gamma(link = "log"), prior = prior,
     backend = "cmdstanr", chains = 2, cores = 2, warmup = 500,
-    iter = 1000, seed = 101, refresh = 0
+    iter = 1000, seed = 101, refresh = 0,
+    show_messages = FALSE, show_exceptions = FALSE
   ))
 }
 fits <- list()
