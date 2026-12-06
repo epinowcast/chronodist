@@ -191,17 +191,17 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' [epidist::epidist_draw_index()]. With a subset of draws, `.chain` and
 #' `.iteration` are `NA`, as in `tidybayes`. With a root curve, rows for the
 #' days of its window are added after those of `newdata`.
-#' @param fit A `brmsfit`.
+#' @param object A `brmsfit`.
 #' @param newdata Data to predict for.
 #' @param ndraws Number of draws, or `NULL` for all of them.
 #' @return A list with `prep`, a `brmsprep`, and `index`, a data frame with
 #'   columns `.chain`, `.iteration` and `.draw`.
 #' @keywords internal
-.cd_prepare <- function(fit, newdata, ndraws = NULL) {
-  if (!is.null(ndraws) && ndraws >= brms::ndraws(fit)) {
+.cd_prepare <- function(object, newdata, ndraws = NULL) {
+  if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
-  info <- fit$family$chronodist
+  info <- object$family$chronodist
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
     !any(newdata$n == 0)) {
     # The root curve is read from rows holding the days of its window,
@@ -210,8 +210,8 @@ chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
       as.data.frame(newdata), .cd_window_rows(as.data.frame(newdata), info$cd_W)
     )
   }
-  prep <- brms::prepare_predictions(fit, newdata = newdata, ndraws = ndraws)
-  index <- as.data.frame(epidist::epidist_draw_index(fit, ndraws = ndraws))
+  prep <- brms::prepare_predictions(object, newdata = newdata, ndraws = ndraws)
+  index <- as.data.frame(epidist::epidist_draw_index(object, ndraws = ndraws))
   return(list(prep = prep, index = index))
 }
 
@@ -273,7 +273,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' missingness probabilities of that draw. The draws are in the long format
 #' of `tidybayes`. [chronodist_dates()] summarises the same samples.
 #'
-#' @param fit A fit from [epidist::epidist()] with an
+#' @param object A fit from [epidist::epidist()] with an
 #'   `epidist_chronodist_model`.
 #' @param data The `epidist_chronodist_model` the model was fitted to, with
 #'   one row per individual. `fit$data` is aggregated to unique patterns, so
@@ -304,10 +304,10 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' head(chronodist_date_draws(fit, data, ndraws = 20))
 #' }
 #' @export
-chronodist_date_draws <- function(fit, data, ndraws = 100) {
+chronodist_date_draws <- function(object, data, ndraws = 100) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
-  pp <- .cd_prepare(fit, data, ndraws)
+  pp <- .cd_prepare(object, data, ndraws)
   return(.cd_date_rows(pp$prep, data, function(s) {
     return(.cd_row_draws(s, pp$index))
   }))
@@ -423,11 +423,11 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' head(chronodist_dates(fit, data))
 #' }
 #' @export
-chronodist_dates <- function(fit, data, ndraws = 100,
+chronodist_dates <- function(object, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
-  pp <- .cd_prepare(fit, data, ndraws)
+  pp <- .cd_prepare(object, data, ndraws)
   out <- .cd_date_rows(pp$prep, data, .cd_row_summary)
   out$status <- .cd_status(out, thresholds)
   return(out)
@@ -515,7 +515,7 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' chronodist_linelist(fit, data, summary = "median")
 #' }
 #' @export
-chronodist_linelist <- function(fit, data, m = 10,
+chronodist_linelist <- function(object, data, m = 10,
                                 summary = c("none", "median"), ...) {
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
@@ -526,10 +526,10 @@ chronodist_linelist <- function(fit, data, m = 10,
        corrected and imputed dates.",
       i = "Use the default imputations and pool results over them."
     ))
-    return(.cd_median_linelist(chronodist_dates(fit, data, ...)))
+    return(.cd_median_linelist(chronodist_dates(object, data, ...)))
   }
   checkmate::assert_count(m, positive = TRUE)
-  pp <- .cd_prepare(fit, data, m)
+  pp <- .cd_prepare(object, data, m)
   if (nrow(pp$index) < m) {
     cli::cli_warn(c(
       "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",
@@ -638,11 +638,11 @@ chronodist_linelist <- function(fit, data, m = 10,
 }
 
 #' The `epidist_chronodist_model` behind a fit
-#' @param fit A fit.
+#' @param object A fit.
 #' @return The fitted data with its attributes.
 #' @keywords internal
-.cd_fit_data <- function(fit) {
-  return(.cd_set_attrs(fit$data, .cd_info(fit)))
+.cd_fit_data <- function(object) {
+  return(.cd_set_attrs(object$data, .cd_info(object)))
 }
 
 #' Posterior draws of the root curve
@@ -676,14 +676,14 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' head(chronodist_root_draws(fit, ndraws = 20))
 #' }
 #' @export
-chronodist_root_draws <- function(fit, ndraws = NULL) {
-  info <- .cd_fit_data(fit)
+chronodist_root_draws <- function(object, ndraws = NULL) {
+  info <- .cd_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
     cli::cli_abort(
-      "{.arg fit} has no root curve. Fit it with {.code primary = \"curve\"}."
+      "{.arg object} has no root curve. Fit it with {.code primary = \"curve\"}."
     )
   }
-  pp <- .cd_prepare(fit, fit$data[1, , drop = FALSE], ndraws)
+  pp <- .cd_prepare(object, object$data[1, , drop = FALSE], ndraws)
   lq <- .cd_row_pars(pp$prep, 1L)$lroot
   W <- ncol(lq)
   n_s <- nrow(lq)
