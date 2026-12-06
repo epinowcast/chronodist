@@ -149,3 +149,72 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   out <- c(out, lapply(dpars, rep_len, length.out = nrow(dates)))
   return(out)
 }
+
+# Skip unless CmdStan is installed for cmdstanr.
+skip_if_no_cmdstan <- function() {
+  skip_if_not_installed("cmdstanr")
+  skip_if(
+    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
+    "CmdStan not installed"
+  )
+  return(invisible(TRUE))
+}
+
+# Compile Stan code with cmdstanr, with the model methods unless
+# `methods = FALSE`. Each build gets its own directory, so builds of the
+# same code that differ in `...`, which goes to cmdstan_model(), keep
+# separate executables.
+compile_cmdstan_model <- function(code, methods = TRUE, ...) {
+  model_dir <- tempfile("cd-model-")
+  dir.create(model_dir)
+  return(cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code, dir = model_dir),
+    compile_model_methods = methods, force_recompile = TRUE, quiet = TRUE,
+    ...
+  ))
+}
+
+# Draw `j` of `fit` as an init list for `mod`, for each of its parameters.
+# Parameters of size zero have no draws and get an empty array.
+draw_init <- function(fit, mod, j) {
+  draws <- posterior::as_draws_rvars(
+    posterior::subset_draws(fit$draws(), draw = j)
+  )
+  pars <- names(mod$variables()$parameters)
+  return(lapply(stats::setNames(pars, pars), function(p) {
+    if (is.null(draws[[p]])) {
+      return(array(numeric(0), dim = 0))
+    }
+    x <- posterior::draws_of(draws[[p]])
+    dims <- dim(x)[-1]
+    if (mod$variables()$parameters[[p]]$dimensions == 0) {
+      return(as.numeric(x))
+    }
+    return(array(as.numeric(x), dim = dims))
+  }))
+}
+
+# Expect the compiled model in `binary`, a raw vector, to hold the
+# primarycensored C++ functions or not. A message of their argument checks
+# is in the binary only if the model calls them: the Stan versions of the
+# same functions do not have it.
+expect_pcd_cpp <- function(binary, linked = TRUE, label = "model") {
+  marker <- charToRaw("dist_id has no C++ version")
+  found <- length(grepRaw(marker, binary, fixed = TRUE)) > 0
+  expect_identical(found, linked, label = label)
+  return(invisible(binary))
+}
+
+# The bytes of a cmdstanr model's executable.
+cmdstan_binary <- function(mod) {
+  path <- mod$exe_file()
+  return(readBin(path, "raw", file.size(path)))
+}
+
+# The bytes of the shared library of an rstan model, which rstan keeps
+# with the model by default (`save_dso = TRUE`).
+rstan_binary <- function(stanmodel) {
+  binary <- stanmodel@dso@.CXXDSOMISC$dso_bin
+  expect_gt(length(binary), 0)
+  return(binary)
+}

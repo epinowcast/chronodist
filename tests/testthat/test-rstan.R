@@ -6,21 +6,6 @@ skip_if_not_installed("rstan")
 skip_if_not_installed("BH")
 skip_if_not_installed("RcppEigen")
 
-rstan_data <- function() {
-  set.seed(1)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  obs <- as.Date("2025-02-20")
-  sim <- simulate_chronodist(
-    40, delays,
-    mean = c(3, 5), sd = c(2, 3),
-    start = as.Date("2025-01-01"), end = obs, obs_time = obs
-  )
-  return(suppressMessages(as_epidist_chronodist_model(
-    sim$observed, delays,
-    obs_time = obs, max_delay = 15
-  )))
-}
-
 # Draw `i` of `fit` as the named parameter list that `rstan::unconstrain_pars()`
 # takes for the model of `template`. Empty parameters have no draws.
 draw_pars <- function(fit, template, i) {
@@ -41,20 +26,17 @@ draw_pars <- function(fit, template, i) {
 }
 
 test_that("a fit with the default rstan backend runs", {
-  data <- rstan_data()
+  data <- two_delay_data()
   fit <- suppressWarnings(suppressMessages(epidist::epidist(
     data,
     family = brms::lognormal(), chains = 1, cores = 1,
     iter = 200, refresh = 0, seed = 1
   )))
   expect_identical(fit$backend, "rstan")
+  expect_pcd_cpp(rstan_binary(fit$fit@stanmodel), label = "rstan model")
   expect_true(all(is.finite(brms::log_lik(fit))))
 
-  skip_if_not_installed("cmdstanr")
-  skip_if(
-    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-    "CmdStan not installed"
-  )
+  skip_if_no_cmdstan()
   cfit <- suppressWarnings(suppressMessages(epidist::epidist(
     data,
     family = brms::lognormal(), backend = "cmdstanr", chains = 1,
