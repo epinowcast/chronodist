@@ -1078,8 +1078,10 @@ test_that("far rows take a fast path with the same lpmf", {
     ix <- .cd_data_index(cd_data)
     expect_identical(ix$far > 0L, c(TRUE, FALSE, TRUE, TRUE, FALSE))
     expect_identical(
-      ix$late > 0L, c(TRUE, primary == "late start", FALSE, TRUE,
-        primary == "late start")
+      ix$late > 0L, c(
+        TRUE, primary == "late start", FALSE, TRUE,
+        primary == "late start"
+      )
     )
     growth <- primary == "expgrowth"
     fns <- if (growth) ebola_growth_fns() else ebola_fns()
