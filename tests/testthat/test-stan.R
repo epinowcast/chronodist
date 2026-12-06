@@ -750,7 +750,7 @@ test_that("the lpmf matches R with a limit per delay", {
     cd_data <- as_epidist_chronodist_model(
       ll, ebola_delays(),
       pathway = "pathway", obs_time = "obs", max_delay = limits,
-      primary = primary, pmiss_by_event = FALSE
+      primary = primary
     )
     growth <- primary == "expgrowth"
     fns <- if (growth) ebola_growth_fns() else ebola_fns()
@@ -770,13 +770,13 @@ test_that("one max_delay for every delay gives the lpmf of one number", {
   cd_one <- as_epidist_chronodist_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
-    primary = "uniform", pmiss_by_event = FALSE
+    primary = "uniform"
   )
   cd_each <- as_epidist_chronodist_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_time = as.Date("2014-09-10"),
     max_delay = c(report = 60, hosp = 60, outcome = 60, death = 60),
-    primary = "uniform", pmiss_by_event = FALSE
+    primary = "uniform"
   )
   p <- strata_pars()
   lp <- function(cd_data) {
@@ -1811,7 +1811,9 @@ test_that("the lpmf matches R with different per-event rates", {
   max_d <- attr(cd_data, "max_delay")
   pars <- list(
     pmf = lapply(1:4, function(k) {
-      return(.cd_pmf("gamma", list(p$mu[1, k], p$shape[1, k]), max_d))
+      return(.cd_pmf(
+        "gamma", list(p$mu[1, k], p$shape[1, k]), max_d[k], max(max_d)
+      ))
     }),
     perror = matrix(pe, 1), pmiss = matrix(pm, 1)
   )
