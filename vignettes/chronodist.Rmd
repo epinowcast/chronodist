@@ -153,10 +153,12 @@ By default the date of each person's first event follows a smooth curve over tim
 The [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root) explains the curve and how to make it more flexible.
 
 ::: {.alert .alert-primary}
-The root curve sets where missing onsets are imputed.
-This matters when incidence grows or falls quickly relative to the delays, and it shows in the imputed onsets.
-In the [growth-rates article](https://samabbott.co.uk/chronodist/articles/growth-rates.html), fits to retrospective line lists gave similar delays with a flat prior, and the flat-prior fit was much faster.
-If you only need the delays from a retrospective line list, use `primary = "uniform"`.
+This curve sets where missing onsets are imputed.
+It matters when incidence grows or falls fast relative to the delays.
+Delay estimates depend on it far less.
+A *flat prior* makes every onset day equally likely.
+In the [growth-rates article](https://samabbott.co.uk/chronodist/articles/growth-rates.html), retrospective fits with a flat prior gave delays similar to the default curve and ran much faster.
+If you only need the delays from a retrospective line list, use a flat prior with `primary = "uniform"`.
 :::
 
 ::: {.alert .alert-primary}
