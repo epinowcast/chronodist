@@ -179,7 +179,7 @@ It still uses daily pmfs, summed-out dates and its own error range.
 - `0 + pathway` in the formula of each delay parameter, for one copy of each delay per pathway.
 - A gamma or lognormal family, the two `chronofix` supports.
 
-The [Ebola article](ebola.html) uses `obs_time = Inf` and pathway formulas, with the default root curve.
+The [Ebola article](ebola.html) fits this setup alongside `chronofix` and the `chronodist` defaults, all with `obs_time = Inf` and pathway formulas.
 
 # Summary {#summary}
 
