@@ -104,7 +104,7 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   names(pm) <- .cd_pmiss_dpars(st$events)
   for (nm in names(pm)) dp[[nm]] <- rep(pm[[nm]], ndraws)
   prep <- mock_prep(data, dp)
-  pars <- .cd_row_pars(prep, 1, prep$family$chronodist)
+  pars <- .cd_row_pars(prep, 1)
   expect_identical(dim(pars$pmiss), c(as.integer(ndraws), length(st$events)))
   expect_identical(unname(pars$pmiss[1, ]), unname(pm))
   dates <- unlist(data[1, paste0("cd_d", 1:4)], use.names = FALSE)
@@ -181,4 +181,27 @@ test_that("depth-two replicates are truncated at the observation time", {
   withr::local_seed(8)
   rep_dates <- .cd_replicate(dates, 1L, tobs, 0L, 1L, pars, st, D, 30L)
   expect_lte(max(rep_dates, na.rm = TRUE), tobs)
+})
+
+test_that(".cd_info() reads the settings from data and from the family", {
+  data <- toy_data()
+  prep <- mock_prep(data, toy_dpars())
+  info <- .cd_info(data)
+  expect_named(info, intersect(.cd_attrs(), names(attributes(data))))
+  same <- setdiff(names(info), "delays")
+  expect_identical(.cd_info(prep)[same], info[same])
+  # The delays of the family carry the fitted families, so they win.
+  attr(data, "delays")$family <- NULL
+  expect_identical(.cd_info(data, prep)$delays, .cd_info(prep)$delays)
+  expect_identical(prep$family$chronodist$spec, .cd_dpar_spec(
+    .cd_set_attrs(data, .cd_info(data, prep))
+  ))
+  expect_error(.cd_info(list(family = list())), "no settings")
+})
+
+test_that(".cd_set_attrs() keeps existing attributes only when asked", {
+  x <- structure(list(), a = 1)
+  expect_identical(attr(.cd_set_attrs(x, list(a = 2, b = 3)), "a"), 2)
+  kept <- .cd_set_attrs(x, list(a = 2, b = 3), overwrite = FALSE)
+  expect_identical(attributes(kept)[c("a", "b")], list(a = 1, b = 3))
 })

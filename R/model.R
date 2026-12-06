@@ -58,8 +58,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     log_lik = .cd_log_lik,
     posterior_predict = .cd_posterior_predict
   )
-  attrs <- attributes(data)
-  fam$chronodist <- attrs[intersect(.cd_attrs(), names(attrs))]
+  fam$chronodist <- c(.cd_info(data), list(spec = spec))
   return(fam)
 }
 
@@ -72,6 +71,69 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     "max_delay", "primary", "pmiss_by_event",
     "entry", "cd_W", "root_lq"
   ))
+}
+
+#' The settings of a `chronodist` model
+#'
+#' The settings are the attributes named in [.cd_attrs()]. Data keep them
+#' as attributes. The family keeps them in `chronodist`, as do a fit and a
+#' `brmsprep` through their family.
+#' @param x An `epidist_chronodist_model`, or anything
+#'   [.cd_family_info()] takes.
+#' @param fit `NULL`, or anything [.cd_family_info()] takes. Its delays,
+#'   which carry the fitted families, replace those of `x`.
+#' @return A named list.
+#' @keywords internal
+.cd_info <- function(x, fit = NULL) {
+  info <- if (is.data.frame(x)) attributes(x) else .cd_family_info(x)
+  info <- info[intersect(.cd_attrs(), names(info))]
+  if (!is.null(fit)) {
+    info$delays <- .cd_family_info(fit)$delays
+  }
+  return(info)
+}
+
+#' What the `chronodist` family keeps of a model
+#'
+#' @param x A `chronodist` family, or an object with one as its `family`,
+#'   such as a `brmsfit` or a `brmsprep`.
+#' @return The settings in [.cd_attrs()] and `spec`, the output of
+#'   [.cd_dpar_spec()].
+#' @keywords internal
+.cd_family_info <- function(x) {
+  # A family's own `family` element is its name.
+  fam <- if (is.list(x$family)) x$family else x
+  info <- fam$chronodist
+  if (is.null(info)) {
+    cli::cli_abort(
+      "Not from an {.cls epidist_chronodist_model}: no settings in the family."
+    )
+  }
+  return(info)
+}
+
+#' Set attributes from a list
+#'
+#' @param x An object.
+#' @param attrs A named list of attributes.
+#' @param overwrite Whether to replace attributes `x` already has.
+#' @return `x` with the attributes set.
+#' @keywords internal
+.cd_set_attrs <- function(x, attrs, overwrite = TRUE) {
+  for (a in names(attrs)) {
+    if (overwrite || is.null(attr(x, a))) attr(x, a) <- attrs[[a]]
+  }
+  return(x)
+}
+
+#' Attributes of a data frame other than its names, row names and class
+#'
+#' @param x A data frame.
+#' @return A named list.
+#' @keywords internal
+.cd_extra_attrs <- function(x) {
+  attrs <- attributes(x)
+  return(attrs[setdiff(names(attrs), c("names", "row.names", "class"))])
 }
 
 #' Distributional parameters of a `chronodist` model
@@ -235,9 +297,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
                                                                   ...) {
   # The delay families were resolved with the family, and the prior and
   # Stan code read them from the data.
-  if (!is.null(family$chronodist$delays)) {
-    attr(data, "delays") <- family$chronodist$delays
-  }
+  data <- .cd_set_attrs(data, .cd_info(data, family))
   vint <- .cd_vint_cols(attr(data, "structure"))
   vars <- setdiff(
     all.vars(brms::brmsterms(formula)$allvars),
@@ -285,10 +345,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   if (.cd_smooth_curve(data)) {
     agg <- rbind(agg, .cd_window_rows(agg, attr(data, "cd_W")))
   }
-  attrs <- attributes(data)
-  for (a in setdiff(names(attrs), c("names", "row.names", "class"))) {
-    attr(agg, a) <- attrs[[a]]
-  }
+  agg <- .cd_set_attrs(agg, .cd_extra_attrs(data))
   class(agg) <- class(data)
   n_agg <- sum(agg$n > 0)
   if (n_agg < nrow(data)) {

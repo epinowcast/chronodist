@@ -151,10 +151,7 @@ NULL
 #'   parameters `pars` as used by [.cd_upward()] and the model `info`.
 #' @keywords internal
 .cd_prep_row <- function(i, prep) {
-  info <- prep$family$chronodist
-  if (is.null(info)) {
-    cli::cli_abort("{.arg prep} is not from a {.pkg chronodist} model.")
-  }
+  info <- .cd_family_info(prep)
   cols <- .cd_vint_cols(info$structure)
   vint <- vapply(
     seq_along(cols), function(j) prep$data[[paste0("vint", j)]][i],
@@ -168,7 +165,7 @@ NULL
     tref = vint[["cd_tref"]], win = vint[["cd_win"]],
     n = prep$data$vreal1[i],
     entry = .cd_entry_index(info$entry, info$structure),
-    pars = .cd_row_pars(prep, i, info, .cd_cache), info = info
+    pars = .cd_row_pars(prep, i, .cd_cache), info = info
   ))
 }
 
@@ -180,14 +177,14 @@ NULL
 #' The `chronodist` parameters of one row
 #'
 #' @inheritParams chronodist-predict
-#' @param info The model attributes, as stored in the family.
 #' @param cache An environment of delay pmfs, keyed by their parameters.
 #' @return A list with `pmf`, `perror`, `pmiss` and `pgrowth` as used by
 #'   [.cd_upward()]. `pmiss` is a draw by event matrix with
 #'   `pmiss_by_event = TRUE`.
 #' @keywords internal
-.cd_row_pars <- function(prep, i, info, cache = new.env()) {
-  spec <- .cd_dpar_spec(do.call(structure, c(list(list()), info)))
+.cd_row_pars <- function(prep, i, cache = new.env()) {
+  info <- .cd_family_info(prep)
+  spec <- info$spec
   delays <- info$delays
   max_delay <- info$max_delay
   pg <- if ("pgrowth" %in% spec$dpars) {

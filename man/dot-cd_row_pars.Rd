@@ -4,14 +4,12 @@
 \alias{.cd_row_pars}
 \title{The \code{chronodist} parameters of one row}
 \usage{
-.cd_row_pars(prep, i, info, cache = new.env())
+.cd_row_pars(prep, i, cache = new.env())
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
 
 \item{i}{Row of the fitted data.}
-
-\item{info}{The model attributes, as stored in the family.}
 
 \item{cache}{An environment of delay pmfs, keyed by their parameters.}
 }

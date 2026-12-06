@@ -60,10 +60,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   )
   # The fit's attributes describe the model, so they fill in any that
   # `newdata` lacks.
-  attrs <- attributes(fit_data)
-  for (a in intersect(.cd_attrs(), names(attrs))) {
-    if (is.null(attr(newdata, a))) attr(newdata, a) <- attrs[[a]]
-  }
+  newdata <- .cd_set_attrs(newdata, .cd_info(object), overwrite = FALSE)
   newdata <- .cd_drop_window_rows(newdata)
   pp <- .cd_prepare(object, newdata, ndraws)
   return(.cd_predicted_draws(

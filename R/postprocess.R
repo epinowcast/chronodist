@@ -365,18 +365,13 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 .cd_date_rows <- function(prep, data, fun) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
-  info <- attributes(data)[.cd_attrs()]
-  # The delay families are set when fitting, so they come from the fit.
-  if (!is.null(prep$family$chronodist$delays)) {
-    info$delays <- prep$family$chronodist$delays
-  }
   date_mat <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
   date_mat[date_mat == .cd_missing_date] <- NA
   entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
   cache <- new.env()
   out <- vector("list", nrow(data))
   for (i in seq_len(nrow(data))) {
-    pars <- .cd_row_pars(prep, i, info, cache)
+    pars <- .cd_row_pars(prep, i, cache)
     dates <- unname(date_mat[i, ])
     g <- data$cd_pathway[i]
     # A wrong date is uniform over the row's root window.
@@ -681,15 +676,7 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' @return The fitted data with its attributes.
 #' @keywords internal
 .cd_fit_data <- function(fit) {
-  info <- fit$family$chronodist
-  if (is.null(info)) {
-    cli::cli_abort(
-      "{.arg fit} was not fitted with an {.cls epidist_chronodist_model}."
-    )
-  }
-  out <- fit$data
-  for (a in names(info)) attr(out, a) <- info[[a]]
-  return(out)
+  return(.cd_set_attrs(fit$data, .cd_info(fit)))
 }
 
 #' Posterior draws of the root curve
@@ -731,10 +718,7 @@ chronodist_root_draws <- function(fit, ndraws = NULL) {
     )
   }
   pp <- .cd_prepare(fit, fit$data[1, , drop = FALSE], ndraws)
-  attrs <- attributes(info)
-  lq <- .cd_row_pars(
-    pp$prep, 1L, attrs[intersect(.cd_attrs(), names(attrs))]
-  )$lroot
+  lq <- .cd_row_pars(pp$prep, 1L)$lroot
   W <- ncol(lq)
   n_s <- nrow(lq)
   return(data.frame(
@@ -758,11 +742,7 @@ chronodist_root_draws <- function(fit, ndraws = NULL) {
   if (all(keep)) {
     return(data)
   }
-  attrs <- attributes(data)
   out <- data[keep, , drop = FALSE]
   rownames(out) <- NULL
-  for (a in setdiff(names(attrs), c("names", "row.names"))) {
-    attr(out, a) <- attrs[[a]]
-  }
-  return(out)
+  return(.cd_set_attrs(out, .cd_extra_attrs(data)))
 }
