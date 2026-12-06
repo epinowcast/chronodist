@@ -38,6 +38,7 @@ Other postprocess:
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
 [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
+[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md),
 [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
 
 ## Examples
@@ -56,15 +57,16 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
+#> Aggregated 98 individuals to 94 unique patterns.
 #> Compiling Stan program...
 #> Start sampling
 head(chronodist_root_draws(fit, ndraws = 20))
 #>   .chain .iteration .draw       date        prior
-#> 1      1         10    10 2024-12-02 0.0005612443
-#> 2      1         95    95 2024-12-02 0.0005501045
-#> 3      1        150   150 2024-12-02 0.0003436809
-#> 4      1        245   245 2024-12-02 0.0001657039
-#> 5      1        265   265 2024-12-02 0.0003914674
-#> 6      1        409   409 2024-12-02 0.0005060331
+#> 1      1        170   170 2024-12-02 2.054824e-04
+#> 2      1        198   198 2024-12-02 3.167434e-05
+#> 3      1        220   220 2024-12-02 6.989870e-04
+#> 4      1        290   290 2024-12-02 2.511990e-04
+#> 5      1        415   415 2024-12-02 1.863273e-03
+#> 6      1        491   491 2024-12-02 6.849015e-04
 # }
 ```

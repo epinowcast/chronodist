@@ -48,6 +48,8 @@ line list
   : Posterior draws of each delay
 - [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
   : Imputed line lists
+- [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+  : Posterior predictive draws of the recorded dates
 - [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
   : Posterior draws of the error and missingness probabilities
 - [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md)

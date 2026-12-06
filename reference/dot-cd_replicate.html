@@ -93,7 +93,8 @@ entry event is after the observation time, are redrawn, up to
 <span>  <span class="va">nerr</span>,</span>
 <span>  err_end <span class="op">=</span> <span class="fu"><a href="dot-cd_win_start.html">.cd_win_start</a></span><span class="op">(</span><span class="va">tref</span>, <span class="va">win</span>, <span class="va">pars</span><span class="op">)</span> <span class="op">+</span> <span class="va">win</span> <span class="op">-</span> <span class="fl">1L</span>,</span>
 <span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
-<span>  max_tries <span class="op">=</span> <span class="fl">100L</span></span>
+<span>  max_tries <span class="op">=</span> <span class="fl">100L</span>,</span>
+<span>  copies <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -155,11 +156,18 @@ that at least one date is recorded (see <code><a href="dot-cd_cond_lnorm.html">.
 <dd><p>Maximum number of times a draw is redrawn so that it is
 in the line list. Draws still outside it are kept.</p></dd>
 
+
+<dt id="arg-copies">copies<a class="anchor" aria-label="anchor" href="#arg-copies"></a></dt>
+<dd><p>Number of individuals with these recorded dates. Each is
+replicated independently for every draw.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A draw by event matrix of replicated recorded dates relative to
-the anchor, <code>NA</code> where unrecorded.</p>
+    <p>A matrix of replicated recorded dates relative to the anchor,
+<code>NA</code> where unrecorded, with one row per copy and draw (draws vary
+fastest) and one column per event. Its <code>error</code> attribute is a logical
+matrix of the same shape, <code>TRUE</code> where the replicated date is wrong.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

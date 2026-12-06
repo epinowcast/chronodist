@@ -63,6 +63,7 @@ Other postprocess:
 [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
+[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md),
 [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),
 [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md)
 
@@ -95,11 +96,11 @@ head(draws)
 #> 5    1      1         78    78 onset to report onset report            all
 #> 6    1      1         86    86 onset to report onset report            all
 #>      family        mu     sigma     mean       sd
-#> 1 lognormal 0.9067075 0.5370857 2.860333 1.653986
-#> 2 lognormal 0.8701349 0.6180892 2.889698 1.971067
-#> 3 lognormal 0.9955347 0.4948788 3.058692 1.611266
-#> 4 lognormal 0.8837860 0.5809752 2.864953 1.815315
-#> 5 lognormal 0.9799878 0.6735329 3.342808 2.532696
-#> 6 lognormal 0.9260735 0.5638986 2.959630 1.810827
+#> 1 lognormal 0.9795603 0.5435485 3.087256 1.809996
+#> 2 lognormal 0.9948241 0.4810847 3.036014 1.549310
+#> 3 lognormal 0.8717250 0.6295504 2.915064 2.032963
+#> 4 lognormal 0.8721429 0.6700368 2.994022 2.253815
+#> 5 lognormal 0.9785907 0.4927505 3.004143 1.574863
+#> 6 lognormal 0.9213974 0.6434759 3.090794 2.213643
 # }
 ```

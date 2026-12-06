@@ -42,6 +42,7 @@ Other postprocess:
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
 [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
+[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md),
 [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md)
 
 ## Examples
@@ -64,12 +65,12 @@ fit <- epidist::epidist(
 #> Compiling Stan program...
 #> Start sampling
 head(chronodist_prob_draws(fit))
-#>   .row .chain .iteration .draw     perror pmissonset pmissreport pmisshosp
-#> 1    1      1          1     1 0.07219921  0.2500058  0.17236273 0.2893262
-#> 2    1      1          2     2 0.03702889  0.1605405  0.09998698 0.1843907
-#> 3    1      1          3     3 0.02925742  0.1436957  0.11869346 0.1787850
-#> 4    1      1          4     4 0.05997625  0.2598078  0.15138461 0.2656052
-#> 5    1      1          5     5 0.03542079  0.1818261  0.16397707 0.2029679
-#> 6    1      1          6     6 0.06652208  0.2148698  0.11291963 0.2705692
+#>   .row .chain .iteration .draw      perror pmissonset pmissreport  pmisshosp
+#> 1    1      1          1     1 0.009378838  0.2020711   0.1957947 0.17317586
+#> 2    1      1          2     2 0.021395825  0.2000916   0.2608531 0.18694182
+#> 3    1      1          3     3 0.025503496  0.1821508   0.2140363 0.17641194
+#> 4    1      1          4     4 0.014909188  0.1541144   0.2776337 0.17205376
+#> 5    1      1          5     5 0.032630798  0.1770790   0.1926651 0.11059105
+#> 6    1      1          6     6 0.028298150  0.1776682   0.1827965 0.09868979
 # }
 ```

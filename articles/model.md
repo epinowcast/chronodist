@@ -336,7 +336,9 @@ censoring and truncation.
   integrates the exact times out using the censored delay distributions
   of `primarycensored`, and aggregates identical observations.
 
-`chronodist` takes the marginal route. Within each day it uses the
+`chronodist` takes the marginal route. This choice is separate from
+building on `epidist`, which has both models. We marginalise because it
+is faster in most settings. Within each day it uses the
 `primarycensored` pmf in Equation [(4.1)](#eq:pmf), as the marginal
 model does. It also sums over which day each event fell on, because a
 recorded date may be wrong or missing. For one delay with both dates

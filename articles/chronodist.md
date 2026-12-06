@@ -24,7 +24,7 @@ instead.
 
 You will need:
 
-- `chronodist`, `ggplot2`, `ggdist` and `dplyr` installed;
+- `chronodist`, `ggplot2`, `ggdist`, `dplyr` and `tidyr` installed;
 - a few minutes for the model to fit.
 
 Code
@@ -32,6 +32,9 @@ Code
 ``` r
 
 library(chronodist)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
 set.seed(101)
 ```
 
@@ -205,39 +208,39 @@ summary(fit)
 #> 
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     2.83      0.67     1.59     4.24 1.00      898
+#> sds(lroot_sroot_day_1)     2.84      0.62     1.76     4.14 1.00     1030
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      773
+#> sds(lroot_sroot_day_1)      887
 #> 
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.96      0.05     0.86     1.07 1.00     1358
-#> sigma_Intercept             -0.42      0.08    -0.57    -0.27 1.00     1287
-#> muonsethosp_Intercept        1.36      0.06     1.25     1.48 1.00     1355
-#> sigmaonsethosp_Intercept    -0.68      0.09    -0.85    -0.49 1.00     1515
-#> muhospdeath_Intercept        1.94      0.06     1.83     2.05 1.01     1500
-#> sigmahospdeath_Intercept    -0.81      0.09    -0.99    -0.62 1.00     1388
-#> perror_Intercept            -3.39      0.26    -3.89    -2.90 1.00     1894
-#> pmissonset_Intercept        -1.24      0.16    -1.54    -0.95 1.01     1331
-#> pmisshosp_Intercept         -1.20      0.21    -1.64    -0.78 1.00     1219
-#> pmissreport_Intercept       -1.20      0.16    -1.52    -0.90 1.00     1007
-#> pmissdeath_Intercept        -1.47      0.28    -2.02    -0.94 1.00     1068
+#> Intercept                    0.97      0.06     0.85     1.07 1.00     1189
+#> sigma_Intercept             -0.42      0.07    -0.55    -0.28 1.00     1193
+#> muonsethosp_Intercept        1.36      0.06     1.25     1.48 1.00     1665
+#> sigmaonsethosp_Intercept    -0.68      0.10    -0.87    -0.49 1.00     1473
+#> muhospdeath_Intercept        1.94      0.06     1.83     2.05 1.00     1839
+#> sigmahospdeath_Intercept    -0.81      0.09    -0.99    -0.62 1.00     2182
+#> perror_Intercept            -3.39      0.24    -3.90    -2.94 1.00     1875
+#> pmissonset_Intercept        -1.25      0.15    -1.54    -0.97 1.00     1665
+#> pmisshosp_Intercept         -1.20      0.21    -1.63    -0.82 1.01     1378
+#> pmissreport_Intercept       -1.21      0.16    -1.53    -0.92 1.00     1305
+#> pmissdeath_Intercept        -1.46      0.26    -1.99    -0.95 1.00     1669
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1           21.76      5.93    11.47    34.34 1.00      518
+#> lroot_sroot_day_1           22.26      5.67    12.60    35.04 1.00      883
 #>                          Tail_ESS
-#> Intercept                     772
-#> sigma_Intercept               748
-#> muonsethosp_Intercept         780
-#> sigmaonsethosp_Intercept      691
-#> muhospdeath_Intercept         718
-#> sigmahospdeath_Intercept      729
-#> perror_Intercept              739
-#> pmissonset_Intercept          711
-#> pmisshosp_Intercept           669
-#> pmissreport_Intercept         699
-#> pmissdeath_Intercept          436
+#> Intercept                     773
+#> sigma_Intercept               746
+#> muonsethosp_Intercept         822
+#> sigmaonsethosp_Intercept      719
+#> muhospdeath_Intercept         752
+#> sigmahospdeath_Intercept      785
+#> perror_Intercept              798
+#> pmissonset_Intercept          799
+#> pmisshosp_Intercept           814
+#> pmissreport_Intercept         799
+#> pmissdeath_Intercept          790
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             502
+#> lroot_sroot_day_1             678
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -264,8 +267,9 @@ draws <- chronodist_delay_draws(fit)
 ```
 
 The draws have [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
-and `autoplot()` methods, which draw each delay with `epidist`’s [plot
-of delay
+and
+[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+methods, which draw each delay with `epidist`’s [plot of delay
 draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html)
 in a panel of its own. `type = "delay"` plots each delay’s continuous
 density, before daily censoring. Figure [5.1](#fig:delay-plot) compares
@@ -301,9 +305,9 @@ ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr> 
-#> 1 hosp to dea…  7.68       6.86       8.77  3.57     2.81     4.91   0.95 median
-#> 2 onset to ho…  4.45       3.97       5.01  2.41     1.89     3.20   0.95 median
-#> 3 onset to re…  3.26       2.92       3.75  2.39     1.88     3.23   0.95 median
+#> 1 hosp to dea…  7.67       6.86       8.68  3.56     2.79     4.88   0.95 median
+#> 2 onset to ho…  4.45       3.98       5.09  2.41     1.82     3.26   0.95 median
+#> 3 onset to re…  3.26       2.89       3.72  2.39     1.89     3.14   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -356,18 +360,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.95 2025-02-19 2025-02-15
+#> 2    1  1 hospital   hosp       <NA>      NA       0.97 2025-02-19 2025-02-16
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.48 2025-02-24 2025-02-20
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-30
+#> 4    1  1 hospital  death       <NA>      NA       0.41 2025-02-24 2025-02-21
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-04 2024-12-31
 #> 6    2  2 hospital   hosp 2025-01-08    0.05       1.00 2025-01-08 2025-01-08
 #>        upper           status
 #> 1 2025-02-14          Correct
-#> 2 2025-02-25  Imputed missing
+#> 2 2025-02-26  Imputed missing
 #> 3 2025-02-18          Correct
 #> 4 2025-03-01 Not yet happened
-#> 5 2025-01-22  Imputed missing
-#> 6 2025-01-29   Possible error
+#> 5 2025-01-25  Imputed missing
+#> 6 2025-01-26   Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -451,7 +455,140 @@ There is no single corrected line list. Run your analysis on each
 imputation and pool the results, for example with Rubin’s rules as in
 `mice::pool()`.
 
-## 7 Next steps
+## 7 Check the model
+
+[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+replicates every person’s recorded dates for a set of posterior draws.
+It is the line list version of
+[`tidybayes::add_predicted_draws()`](https://mjskay.github.io/tidybayes/reference/add_predicted_draws.html),
+which `epidist` uses for [posterior predictive
+checks](https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks).
+Replicated dates can be missing, wrong or not yet happened, so comparing
+them with the line list checks the whole model.
+
+Code
+
+``` r
+
+pred <- chronodist_predicted_draws(fit, ndraws = 50)
+```
+
+Each row is one person, event and draw, with the `recorded` date and its
+replicate `.prediction`.
+
+Click to expand for code to plot the checks
+
+Code
+
+``` r
+
+recorded <- filter(pred, .draw == min(.draw))
+compare <- function(rep, obs) {
+  return(bind_rows(Replicated = rep, Recorded = obs, .id = "data"))
+}
+
+delay_days <- function(x, date) {
+  out <- x |>
+    select(.individual, .draw, event, date = {{ date }}) |>
+    pivot_wider(names_from = event, values_from = date) |>
+    transmute(
+      .draw,
+      `onset to report` = report - onset,
+      `onset to hosp` = hosp - onset,
+      `hosp to death` = death - hosp
+    ) |>
+    pivot_longer(
+      -.draw,
+      names_to = "delay", values_to = "days", values_drop_na = TRUE
+    ) |>
+    mutate(days = as.numeric(days), delay = factor(delay, unique(delay)))
+  return(out)
+}
+check_delays <- compare(
+  delay_days(pred, .prediction), delay_days(recorded, recorded)
+)
+p_delays_check <- ggplot(
+  check_delays,
+  aes(x = days, colour = data, group = interaction(data, .draw))
+) +
+  geom_freqpoly(
+    aes(y = after_stat(density)),
+    data = filter(check_delays, data == "Replicated"),
+    binwidth = 1, alpha = 0.2
+  ) +
+  geom_freqpoly(
+    aes(y = after_stat(density)),
+    data = filter(check_delays, data == "Recorded"),
+    binwidth = 1, linewidth = 1
+  ) +
+  facet_wrap(vars(delay), scales = "free_y") +
+  coord_cartesian(xlim = c(-5, 30)) +
+  labs(x = "Days between recorded dates", y = "Density", colour = NULL) +
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
+
+share_recorded <- function(x, date) {
+  out <- x |>
+    group_by(event, .draw) |>
+    summarise(share = mean(!is.na({{ date }})), .groups = "drop")
+  return(out)
+}
+check_missing <- compare(
+  share_recorded(pred, .prediction), share_recorded(recorded, recorded)
+)
+p_missing_check <- ggplot(check_missing, aes(x = share, y = event)) +
+  ggdist::stat_pointinterval(
+    aes(colour = data),
+    data = filter(check_missing, data == "Replicated")
+  ) +
+  geom_point(
+    aes(colour = data),
+    data = filter(check_missing, data == "Recorded"),
+    shape = 4, size = 3, stroke = 1.5
+  ) +
+  scale_y_discrete(limits = rev(c("onset", "report", "hosp", "death"))) +
+  labs(x = "Share of dates recorded", y = NULL, colour = NULL) +
+  epidist::scale_colour_epidist() +
+  epidist::theme_epidist()
+```
+
+Code
+
+``` r
+
+p_delays_check
+```
+
+![Days between each pair of recorded dates in the line list (thick line)
+and in 50 replicated line lists (thin lines). Wrong dates give the
+tails.](chronodist_files/figure-html/delays-check-1.png)
+
+Figure 7.1: Days between each pair of recorded dates in the line list
+(thick line) and in 50 replicated line lists (thin lines). Wrong dates
+give the tails.
+
+The recorded delays lie among the replicates, so the model reproduces
+them.
+
+Code
+
+``` r
+
+p_missing_check
+```
+
+![Share of each event's dates that are recorded, among people whose
+pathway includes it. Crosses show the line list and intervals the 50
+replicates.](chronodist_files/figure-html/missing-check-1.png)
+
+Figure 7.2: Share of each event’s dates that are recorded, among people
+whose pathway includes it. Crosses show the line list and intervals the
+50 replicates.
+
+Later events are recorded less often because some have not happened by 1
+March, and the replicates show the same pattern.
+
+## 8 Next steps
 
 - See
   [`vignette("model")`](https://samabbott.co.uk/chronodist/articles/model.md)

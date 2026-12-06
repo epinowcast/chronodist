@@ -20,7 +20,8 @@ with `chronofix` it:
   given, so it can be used during an outbreak;
 - supports any delay family that `epidist` and
   [`primarycensored`](https://primarycensored.epinowcast.org/) support;
-- returns draws and plots in the style of `epidist` and `tidybayes`.
+- returns draws and plots in the style of `epidist` and `tidybayes`,
+  including posterior predictive draws of the recorded dates.
 
 See the [model
 vignette](https://samabbott.co.uk/chronodist/articles/model.html) for

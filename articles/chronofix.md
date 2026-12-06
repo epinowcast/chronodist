@@ -89,9 +89,11 @@ discrete, so a model fitted with Hamiltonian Monte Carlo has to sum them
 out in any case. The true dates could be sampled as continuous latent
 times, as the `epidist` [latent
 model](https://epidist.epinowcast.org/articles/model.html#the-latent-model)
-does. Summing them out as well is a choice made for speed. People with
-the same pattern of dates then share one likelihood term. True dates are
-drawn after the fit.
+does. Summing them out as well is a choice made for speed, as it is
+faster in most settings. The choice does not depend on the sampler or on
+`epidist`: a sampler like that of `chronofix` could sum the dates out,
+and Stan could sample them. People with the same pattern of dates then
+share one likelihood term. True dates are drawn after the fit.
 
 In `chronofix` every date and indicator has to be updated at each step,
 so the cost grows with the size of the line list. In the [Ebola

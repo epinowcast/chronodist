@@ -388,6 +388,8 @@ With <code>obs_time = Inf</code> it is one less the probability that every event
 <li>The <a href="https://epidist.epinowcast.org/articles/model.html#the-marginal-model" class="external-link">marginal model</a> integrates the exact times out using the censored delay distributions of <code>primarycensored</code>, and aggregates identical observations.</li>
 </ul>
 <p><code>chronodist</code> takes the marginal route.
+This choice is separate from building on <code>epidist</code>, which has both models.
+We marginalise because it is faster in most settings.
 Within each day it uses the <code>primarycensored</code> pmf in Equation <a href="#eq:pmf">(4.1)</a>, as the marginal model does.
 It also sums over which day each event fell on, because a recorded date may be wrong or missing.
 For one delay with both dates recorded and no errors, each person’s term is the <code>primarycensored</code> pmf of their delay, as in the marginal model.</p>

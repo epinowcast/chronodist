@@ -110,11 +110,14 @@ For the maths behind the model, read <code><a href="../articles/model.html">vign
 <p>You will need:</p>
 <ul>
 <li>
-<code>chronodist</code>, <code>ggplot2</code>, <code>ggdist</code> and <code>dplyr</code> installed;</li>
+<code>chronodist</code>, <code>ggplot2</code>, <code>ggdist</code>, <code>dplyr</code> and <code>tidyr</code> installed;</li>
 <li>a few minutes for the model to fit.</li>
 </ul>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://samabbott.co.uk/chronodist/">chronodist</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyr.tidyverse.org" class="external-link">tidyr</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">101</span><span class="op">)</span></span></code></pre></div>
 </details><p>Setting a seed makes the simulated line list reproducible.</p>
 <div class="section level2" number="1">
@@ -250,39 +253,39 @@ Either backend can thread within chains with <code>threads = brms::threading()</
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Smoothing Spline Hyperparameters:</span></span>
 <span><span class="co">#&gt;                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; sds(lroot_sroot_day_1)     2.83      0.67     1.59     4.24 1.00      898</span></span>
+<span><span class="co">#&gt; sds(lroot_sroot_day_1)     2.84      0.62     1.76     4.14 1.00     1030</span></span>
 <span><span class="co">#&gt;                        Tail_ESS</span></span>
-<span><span class="co">#&gt; sds(lroot_sroot_day_1)      773</span></span>
+<span><span class="co">#&gt; sds(lroot_sroot_day_1)      887</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression Coefficients:</span></span>
 <span><span class="co">#&gt;                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS</span></span>
-<span><span class="co">#&gt; Intercept                    0.96      0.05     0.86     1.07 1.00     1358</span></span>
-<span><span class="co">#&gt; sigma_Intercept             -0.42      0.08    -0.57    -0.27 1.00     1287</span></span>
-<span><span class="co">#&gt; muonsethosp_Intercept        1.36      0.06     1.25     1.48 1.00     1355</span></span>
-<span><span class="co">#&gt; sigmaonsethosp_Intercept    -0.68      0.09    -0.85    -0.49 1.00     1515</span></span>
-<span><span class="co">#&gt; muhospdeath_Intercept        1.94      0.06     1.83     2.05 1.01     1500</span></span>
-<span><span class="co">#&gt; sigmahospdeath_Intercept    -0.81      0.09    -0.99    -0.62 1.00     1388</span></span>
-<span><span class="co">#&gt; perror_Intercept            -3.39      0.26    -3.89    -2.90 1.00     1894</span></span>
-<span><span class="co">#&gt; pmissonset_Intercept        -1.24      0.16    -1.54    -0.95 1.01     1331</span></span>
-<span><span class="co">#&gt; pmisshosp_Intercept         -1.20      0.21    -1.64    -0.78 1.00     1219</span></span>
-<span><span class="co">#&gt; pmissreport_Intercept       -1.20      0.16    -1.52    -0.90 1.00     1007</span></span>
-<span><span class="co">#&gt; pmissdeath_Intercept        -1.47      0.28    -2.02    -0.94 1.00     1068</span></span>
+<span><span class="co">#&gt; Intercept                    0.97      0.06     0.85     1.07 1.00     1189</span></span>
+<span><span class="co">#&gt; sigma_Intercept             -0.42      0.07    -0.55    -0.28 1.00     1193</span></span>
+<span><span class="co">#&gt; muonsethosp_Intercept        1.36      0.06     1.25     1.48 1.00     1665</span></span>
+<span><span class="co">#&gt; sigmaonsethosp_Intercept    -0.68      0.10    -0.87    -0.49 1.00     1473</span></span>
+<span><span class="co">#&gt; muhospdeath_Intercept        1.94      0.06     1.83     2.05 1.00     1839</span></span>
+<span><span class="co">#&gt; sigmahospdeath_Intercept    -0.81      0.09    -0.99    -0.62 1.00     2182</span></span>
+<span><span class="co">#&gt; perror_Intercept            -3.39      0.24    -3.90    -2.94 1.00     1875</span></span>
+<span><span class="co">#&gt; pmissonset_Intercept        -1.25      0.15    -1.54    -0.97 1.00     1665</span></span>
+<span><span class="co">#&gt; pmisshosp_Intercept         -1.20      0.21    -1.63    -0.82 1.01     1378</span></span>
+<span><span class="co">#&gt; pmissreport_Intercept       -1.21      0.16    -1.53    -0.92 1.00     1305</span></span>
+<span><span class="co">#&gt; pmissdeath_Intercept        -1.46      0.26    -1.99    -0.95 1.00     1669</span></span>
 <span><span class="co">#&gt; lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA</span></span>
-<span><span class="co">#&gt; lroot_sroot_day_1           21.76      5.93    11.47    34.34 1.00      518</span></span>
+<span><span class="co">#&gt; lroot_sroot_day_1           22.26      5.67    12.60    35.04 1.00      883</span></span>
 <span><span class="co">#&gt;                          Tail_ESS</span></span>
-<span><span class="co">#&gt; Intercept                     772</span></span>
-<span><span class="co">#&gt; sigma_Intercept               748</span></span>
-<span><span class="co">#&gt; muonsethosp_Intercept         780</span></span>
-<span><span class="co">#&gt; sigmaonsethosp_Intercept      691</span></span>
-<span><span class="co">#&gt; muhospdeath_Intercept         718</span></span>
-<span><span class="co">#&gt; sigmahospdeath_Intercept      729</span></span>
-<span><span class="co">#&gt; perror_Intercept              739</span></span>
-<span><span class="co">#&gt; pmissonset_Intercept          711</span></span>
-<span><span class="co">#&gt; pmisshosp_Intercept           669</span></span>
-<span><span class="co">#&gt; pmissreport_Intercept         699</span></span>
-<span><span class="co">#&gt; pmissdeath_Intercept          436</span></span>
+<span><span class="co">#&gt; Intercept                     773</span></span>
+<span><span class="co">#&gt; sigma_Intercept               746</span></span>
+<span><span class="co">#&gt; muonsethosp_Intercept         822</span></span>
+<span><span class="co">#&gt; sigmaonsethosp_Intercept      719</span></span>
+<span><span class="co">#&gt; muhospdeath_Intercept         752</span></span>
+<span><span class="co">#&gt; sigmahospdeath_Intercept      785</span></span>
+<span><span class="co">#&gt; perror_Intercept              798</span></span>
+<span><span class="co">#&gt; pmissonset_Intercept          799</span></span>
+<span><span class="co">#&gt; pmisshosp_Intercept           814</span></span>
+<span><span class="co">#&gt; pmissreport_Intercept         799</span></span>
+<span><span class="co">#&gt; pmissdeath_Intercept          790</span></span>
 <span><span class="co">#&gt; lroot_Intercept                NA</span></span>
-<span><span class="co">#&gt; lroot_sroot_day_1             502</span></span>
+<span><span class="co">#&gt; lroot_sroot_day_1             678</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS</span></span>
 <span><span class="co">#&gt; and Tail_ESS are effective sample size measures, and Rhat is the potential</span></span>
@@ -298,7 +301,7 @@ All R-hat values are close to one, so the chains agree.</p>
 The means and standard deviations come from <code><a href="https://epidist.epinowcast.org/reference/add_summaries.html" class="external-link">epidist::add_summaries()</a></code>, as for other <code>epidist</code> models.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-</details><p>The draws have <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code>autoplot()</code> methods, which draw each delay with <code>epidist</code>’s <a href="https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html" class="external-link">plot of delay draws</a> in a panel of its own.
+</details><p>The draws have <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> methods, which draw each delay with <code>epidist</code>’s <a href="https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html" class="external-link">plot of delay draws</a> in a panel of its own.
 <code>type = "delay"</code> plots each delay’s continuous density, before daily censoring.
 Figure <a href="#fig:delay-plot">5.1</a> compares them with the delays used to simulate the data.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -317,9 +320,9 @@ So <code>ggdist</code> and <code>tidybayes</code> summaries work on them directl
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 10</span></span></span>
 <span><span class="co">#&gt;   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> hosp to dea…  7.68       6.86       8.77  3.57     2.81     4.91   0.95 median</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> onset to ho…  4.45       3.97       5.01  2.41     1.89     3.20   0.95 median</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> onset to re…  3.26       2.92       3.75  2.39     1.88     3.23   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> hosp to dea…  7.67       6.86       8.68  3.56     2.79     4.88   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> onset to ho…  4.45       3.98       5.09  2.41     1.82     3.26   0.95 median</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> onset to re…  3.26       2.89       3.72  2.39     1.89     3.14   0.95 median</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: .interval &lt;chr&gt;</span></span></span></code></pre></div>
 </details><p><code><a href="../reference/chronodist_prob_draws.html">chronodist_prob_draws()</a></code> gives draws of the error and missingness probabilities.
 <code><a href="../reference/plot_chronodist_probs.html">plot_chronodist_probs()</a></code> shows their 50% and 90% credible intervals with <code>ggdist</code>.
@@ -351,18 +354,18 @@ It returns the probability each recorded date is wrong, the probability each eve
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   .row id  pathway  event   recorded p_error p_happened   estimate      lower</span></span>
 <span><span class="co">#&gt; 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14</span></span>
-<span><span class="co">#&gt; 2    1  1 hospital   hosp       &lt;NA&gt;      NA       0.95 2025-02-19 2025-02-15</span></span>
+<span><span class="co">#&gt; 2    1  1 hospital   hosp       &lt;NA&gt;      NA       0.97 2025-02-19 2025-02-16</span></span>
 <span><span class="co">#&gt; 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18</span></span>
-<span><span class="co">#&gt; 4    1  1 hospital  death       &lt;NA&gt;      NA       0.48 2025-02-24 2025-02-20</span></span>
-<span><span class="co">#&gt; 5    2  2 hospital  onset       &lt;NA&gt;      NA       1.00 2025-01-05 2024-12-30</span></span>
+<span><span class="co">#&gt; 4    1  1 hospital  death       &lt;NA&gt;      NA       0.41 2025-02-24 2025-02-21</span></span>
+<span><span class="co">#&gt; 5    2  2 hospital  onset       &lt;NA&gt;      NA       1.00 2025-01-04 2024-12-31</span></span>
 <span><span class="co">#&gt; 6    2  2 hospital   hosp 2025-01-08    0.05       1.00 2025-01-08 2025-01-08</span></span>
 <span><span class="co">#&gt;        upper           status</span></span>
 <span><span class="co">#&gt; 1 2025-02-14          Correct</span></span>
-<span><span class="co">#&gt; 2 2025-02-25  Imputed missing</span></span>
+<span><span class="co">#&gt; 2 2025-02-26  Imputed missing</span></span>
 <span><span class="co">#&gt; 3 2025-02-18          Correct</span></span>
 <span><span class="co">#&gt; 4 2025-03-01 Not yet happened</span></span>
-<span><span class="co">#&gt; 5 2025-01-22  Imputed missing</span></span>
-<span><span class="co">#&gt; 6 2025-01-29   Possible error</span></span></code></pre></div>
+<span><span class="co">#&gt; 5 2025-01-25  Imputed missing</span></span>
+<span><span class="co">#&gt; 6 2025-01-26   Possible error</span></span></code></pre></div>
 </details><p><em>Not yet happened</em> marks unrecorded events that probably had not happened by the observation time, rather than being missing.</p>
 <p>We can check the flags against the errors we simulated.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
@@ -416,8 +419,108 @@ Run your analysis on each imputation and pool the results, for example with Rubi
 </div>
 </div>
 <div class="section level2" number="7">
+<h2 id="check">
+<span class="header-section-number">7</span> Check the model<a class="anchor" aria-label="anchor" href="#check"></a>
+</h2>
+<p><code><a href="../reference/chronodist_predicted_draws.html">chronodist_predicted_draws()</a></code> replicates every person’s recorded dates for a set of posterior draws.
+It is the line list version of <code><a href="https://mjskay.github.io/tidybayes/reference/add_predicted_draws.html" class="external-link">tidybayes::add_predicted_draws()</a></code>, which <code>epidist</code> uses for <a href="https://epidist.epinowcast.org/articles/faq.html#how-can-i-perform-posterior-predictive-checks" class="external-link">posterior predictive checks</a>.
+Replicated dates can be missing, wrong or not yet happened, so comparing them with the line list checks the whole model.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_predicted_draws.html">chronodist_predicted_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span></code></pre></div>
+</details><p>Each row is one person, event and draw, with the <code>recorded</code> date and its replicate <code>.prediction</code>.</p>
+<details><summary>
+Click to expand for code to plot the checks
+</summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">recorded</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">pred</span>, <span class="va">.draw</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">.draw</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">compare</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">rep</span>, <span class="va">obs</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span>Replicated <span class="op">=</span> <span class="va">rep</span>, Recorded <span class="op">=</span> <span class="va">obs</span>, .id <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">delay_days</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">date</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">x</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">.individual</span>, <span class="va">.draw</span>, <span class="va">event</span>, date <span class="op">=</span> <span class="op">{</span><span class="op">{</span> <span class="va">date</span> <span class="op">}</span><span class="op">}</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">event</span>, values_from <span class="op">=</span> <span class="va">date</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span></span>
+<span>      <span class="va">.draw</span>,</span>
+<span>      `onset to report` <span class="op">=</span> <span class="va">report</span> <span class="op">-</span> <span class="va">onset</span>,</span>
+<span>      `onset to hosp` <span class="op">=</span> <span class="va">hosp</span> <span class="op">-</span> <span class="va">onset</span>,</span>
+<span>      `hosp to death` <span class="op">=</span> <span class="va">death</span> <span class="op">-</span> <span class="va">hosp</span></span>
+<span>    <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
+<span>      <span class="op">-</span><span class="va">.draw</span>,</span>
+<span>      names_to <span class="op">=</span> <span class="st">"delay"</span>, values_to <span class="op">=</span> <span class="st">"days"</span>, values_drop_na <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>    <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>days <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">days</span><span class="op">)</span>, delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">delay</span>, <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">delay</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">check_delays</span> <span class="op">&lt;-</span> <span class="fu">compare</span><span class="op">(</span></span>
+<span>  <span class="fu">delay_days</span><span class="op">(</span><span class="va">pred</span>, <span class="va">.prediction</span><span class="op">)</span>, <span class="fu">delay_days</span><span class="op">(</span><span class="va">recorded</span>, <span class="va">recorded</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">p_delays_check</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span></span>
+<span>  <span class="va">check_delays</span>,</span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">days</span>, colour <span class="op">=</span> <span class="va">data</span>, group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">.draw</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_freqpoly</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes_eval.html" class="external-link">after_stat</a></span><span class="op">(</span><span class="va">density</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">check_delays</span>, <span class="va">data</span> <span class="op">==</span> <span class="st">"Replicated"</span><span class="op">)</span>,</span>
+<span>    binwidth <span class="op">=</span> <span class="fl">1</span>, alpha <span class="op">=</span> <span class="fl">0.2</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_histogram.html" class="external-link">geom_freqpoly</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes_eval.html" class="external-link">after_stat</a></span><span class="op">(</span><span class="va">density</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">check_delays</span>, <span class="va">data</span> <span class="op">==</span> <span class="st">"Recorded"</span><span class="op">)</span>,</span>
+<span>    binwidth <span class="op">=</span> <span class="fl">1</span>, linewidth <span class="op">=</span> <span class="fl">1</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">delay</span><span class="op">)</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_cartesian.html" class="external-link">coord_cartesian</a></span><span class="op">(</span>xlim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">5</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Days between recorded dates"</span>, y <span class="op">=</span> <span class="st">"Density"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">share_recorded</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">date</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">x</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">event</span>, <span class="va">.draw</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>share <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="op">{</span><span class="op">{</span> <span class="va">date</span> <span class="op">}</span><span class="op">}</span><span class="op">)</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">check_missing</span> <span class="op">&lt;-</span> <span class="fu">compare</span><span class="op">(</span></span>
+<span>  <span class="fu">share_recorded</span><span class="op">(</span><span class="va">pred</span>, <span class="va">.prediction</span><span class="op">)</span>, <span class="fu">share_recorded</span><span class="op">(</span><span class="va">recorded</span>, <span class="va">recorded</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">p_missing_check</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">check_missing</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">share</span>, y <span class="op">=</span> <span class="va">event</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggdist</span><span class="fu">::</span><span class="fu"><a href="https://mjskay.github.io/ggdist/reference/stat_pointinterval.html" class="external-link">stat_pointinterval</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">data</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">check_missing</span>, <span class="va">data</span> <span class="op">==</span> <span class="st">"Replicated"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="va">data</span><span class="op">)</span>,</span>
+<span>    data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">check_missing</span>, <span class="va">data</span> <span class="op">==</span> <span class="st">"Recorded"</span><span class="op">)</span>,</span>
+<span>    shape <span class="op">=</span> <span class="fl">4</span>, size <span class="op">=</span> <span class="fl">3</span>, stroke <span class="op">=</span> <span class="fl">1.5</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_y_discrete</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rev.html" class="external-link">rev</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Share of dates recorded"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_delays_check</span></span></code></pre></div>
+</details><div class="figure">
+<span style="display:block;" id="fig:delays-check"></span>
+<img src="chronodist_files/figure-html/delays-check-1.png" alt="Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails."><p class="caption">
+Figure 7.1: Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails.
+</p>
+</div>
+<p>The recorded delays lie among the replicates, so the model reproduces them.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p_missing_check</span></span></code></pre></div>
+</details><div class="figure">
+<span style="display:block;" id="fig:missing-check"></span>
+<img src="chronodist_files/figure-html/missing-check-1.png" alt="Share of each event's dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates."><p class="caption">
+Figure 7.2: Share of each event’s dates that are recorded, among people whose pathway includes it. Crosses show the line list and intervals the 50 replicates.
+</p>
+</div>
+<p>Later events are recorded less often because some have not happened by 1 March, and the replicates show the same pattern.</p>
+</div>
+<div class="section level2" number="8">
 <h2 id="next">
-<span class="header-section-number">7</span> Next steps<a class="anchor" aria-label="anchor" href="#next"></a>
+<span class="header-section-number">8</span> Next steps<a class="anchor" aria-label="anchor" href="#next"></a>
 </h2>
 <ul>
 <li>See <code><a href="../articles/model.html">vignette("model")</a></code> for the likelihood.</li>
