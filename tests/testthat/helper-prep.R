@@ -1,7 +1,8 @@
 # A minimal `brmsprep` for a `chronodist` data set, so the family's
 # `log_lik` and `posterior_predict` can be called without a fit. `dpars` is a
 # named list of parameter values, each a vector over draws shared by every
-# row.
+# row. Parameters the model fixes (see .cd_fixed()) that are not given keep
+# their fixed value, as `brms` keeps them.
 mock_prep <- function(data, dpars) {
   fam <- epidist_family_model.epidist_chronodist_model(
     data, delays_family(attr(data, "delays"))
@@ -13,9 +14,11 @@ mock_prep <- function(data, dpars) {
   for (j in seq_along(cols)) {
     pdata[[paste0("vint", j)]] <- data[[cols[j]]]
   }
+  fixed <- .cd_fixed(data)
+  fixed <- fixed[setdiff(names(fixed), names(dpars))]
   return(structure(
     list(
-      dpars = lapply(dpars, matrix, nrow = ndraws, ncol = n_row),
+      dpars = c(lapply(dpars, matrix, nrow = ndraws, ncol = n_row), fixed),
       ndraws = ndraws, nobs = n_row, data = pdata, family = fam
     ),
     class = "brmsprep"

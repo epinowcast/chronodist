@@ -12,10 +12,10 @@
 \item{prep}{A \code{brmsprep} object.}
 }
 \value{
-\code{TRUE} or \code{FALSE}.
+\code{TRUE} or \code{FALSE}. Errors if \code{prep} lacks the parameter.
 }
 \description{
-\code{brms} keeps a parameter the formula fixes as its value. One that is not
-in the \code{brmsprep} at all is taken as zero too.
+\code{brms} keeps a parameter the formula fixes as its value, and one it
+estimates as a list, as tested by \code{\link[=.cd_is_zero]{.cd_is_zero()}}.
 }
 \keyword{internal}

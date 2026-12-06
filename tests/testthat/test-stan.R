@@ -1724,14 +1724,16 @@ test_that("the lpmf with a root curve matches log_lik", {
 # The lpmf of the Ebola strata line list with per-event offsets. `free`
 # names the offsets the model frees, and `offsets` gives their values, one
 # per row. The rest are fixed at zero.
-offset_lpmf <- function(free, offsets = list(), stratum = 1L) {
+offset_lpmf <- function(free, offsets = list(), fixed_values = list()) {
   cd_data <- as_epidist_chronodist_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_time = as.Date("2014-09-10"), max_delay = 60,
     primary = "uniform"
   )
   fixed <- .cd_fixed(cd_data)
-  attr(cd_data, "cd_fixed") <- fixed[setdiff(names(fixed), free)]
+  fixed <- fixed[setdiff(names(fixed), free)]
+  fixed[names(fixed_values)] <- fixed_values
+  attr(cd_data, "cd_fixed") <- fixed
   cd_data$cd_stratum <- 1L
   attr(cd_data, "cd_srow") <- 1L
   attr(cd_data, "cd_spmf") <- matrix(1L, 1, nrow(attr(cd_data, "delays")))
@@ -1745,8 +1747,22 @@ offset_lpmf <- function(free, offsets = list(), stratum = 1L) {
     list(perror = 0.1, pmiss = 0.2),
     offsets
   )
+  dp <- dp[setdiff(names(dp), names(fixed_values))]
   return(do.call(fns$chronodist_lpmf, cd_lpmf_args(cd_data, dp)))
 }
+
+test_that("a parameter fixed at a value gives the lpmf of that value", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  # A non-zero offset, a delay parameter and a shared probability, each
+  # fixed, against the same values passed as estimated parameters.
+  set <- list(pmissoutcomereport = 1, shape = 3, perror = 0.1)
+  fixed <- offset_lpmf(character(0), fixed_values = set)
+  free <- offset_lpmf("pmissoutcomereport", list(pmissoutcomereport = 1))
+  expect_equal(fixed, free, tolerance = 1e-12)
+  # The fixed non-zero offset is read, so it moves the lpmf.
+  expect_false(isTRUE(all.equal(free, offset_lpmf(character(0)))))
+})
 
 test_that("offsets fixed at zero or freed at zero give the shared lpmf", {
   skip_on_cran()

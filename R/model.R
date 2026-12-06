@@ -274,6 +274,17 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   return(formula)
 }
 
+#' Whether a fixed parameter value is zero
+#'
+#' The one test of whether an offset is fixed at zero, used by the Stan
+#' code and by post-processing, so both skip the same offsets.
+#' @param x A fixed value, or `NULL` for a parameter that is not fixed.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.cd_is_zero <- function(x) {
+  return(is.numeric(x) && length(x) > 0 && all(x == 0))
+}
+
 #' Parameters a `chronodist` model fixes
 #'
 #' @param data An `epidist_chronodist_model`. Its `cd_fixed` attribute,
@@ -867,9 +878,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   }
   fixed <- .cd_fixed(data)
   off_index <- function(dpars) {
-    zero <- vapply(dpars, function(dp) {
-      return(isTRUE(fixed[[dp]] == 0))
-    }, logical(1))
+    zero <- vapply(fixed[dpars], .cd_is_zero, logical(1))
     return(toString(ifelse(zero, 0L, dp_index(dpars))))
   }
   is_fixed <- spec$dpars %in% names(fixed)

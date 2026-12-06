@@ -166,7 +166,7 @@ test_that("the Stan likelihood matches R with per-event errors", {
   }
 })
 
-test_that("the Stan code takes other fixed parameters as one value", {
+test_that("a fit's Stan code fixes and frees parameters by formula", {
   skip_on_cran()
   skip_if_not_installed("cmdstanr")
   skip_if(
@@ -181,12 +181,9 @@ test_that("the Stan code takes other fixed parameters as one value", {
     data,
     formula = f, fn = brms::make_stancode
   ))
-  lines <- strsplit(code, "\n", fixed = TRUE)[[1]]
-  lpmf <- grep("^real chronodist_dpar\\(", lines, value = TRUE)
-  expect_match(lpmf, "real sigma", fixed = TRUE)
-  expect_match(lpmf, "real perror,", fixed = TRUE)
-  expect_match(lpmf, "vector pmissonset", fixed = TRUE)
-  expect_match(lpmf, "real pmisshosp", fixed = TRUE)
+  # The freed offset takes its prior, and a fixed one has none.
+  expect_match(code, "normal_lpdf(Intercept_pmissonset | 0, 1)", fixed = TRUE)
+  expect_no_match(code, "Intercept_pmisshosp", fixed = TRUE)
   mod <- cmdstanr::cmdstan_model(
     cmdstanr::write_stan_file(code),
     compile = FALSE

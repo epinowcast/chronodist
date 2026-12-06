@@ -302,13 +302,16 @@ NULL
 
 #' Whether a parameter of a `brmsprep` is fixed at zero
 #'
-#' `brms` keeps a parameter the formula fixes as its value. One that is not
-#' in the `brmsprep` at all is taken as zero too.
+#' `brms` keeps a parameter the formula fixes as its value, and one it
+#' estimates as a list, as tested by [.cd_is_zero()].
 #' @param prep A `brmsprep` object.
 #' @param dpar Parameter name.
-#' @return `TRUE` or `FALSE`.
+#' @return `TRUE` or `FALSE`. Errors if `prep` lacks the parameter.
 #' @keywords internal
 .cd_zero_dpar <- function(dpar, prep) {
   x <- prep$dpars[[dpar]]
-  return(is.null(x) || (is.numeric(x) && all(x == 0)))
+  if (is.null(x)) {
+    cli::cli_abort("{.val {dpar}} is not in {.arg prep}.")
+  }
+  return(.cd_is_zero(x))
 }
