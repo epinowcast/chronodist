@@ -206,6 +206,14 @@ Functions</h2></td></tr>
 <tr class="separator:ga65d9e8011382382d9b45bc1857dccf4a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga22cb2d6c3dd43d6da3776a5c75f24c2f" id="r_ga22cb2d6c3dd43d6da3776a5c75f24c2f"><td class="memItemLeft" align="right" valign="top">array[] vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga22cb2d6c3dd43d6da3776a5c75f24c2f">chronodist_pair_pmf</a> (vector p1, vector p2)</td></tr>
 <tr class="separator:ga22cb2d6c3dd43d6da3776a5c75f24c2f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga0e74fec7210e70144741a44dc371e08a" id="r_ga0e74fec7210e70144741a44dc371e08a"><td class="memItemLeft" align="right" valign="top">vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga0e74fec7210e70144741a44dc371e08a">chronodist_delay_pmf_k</a> (int k, int i, cd_dpars_decl, data int D, array[] real primary_params)</td></tr>
+<tr class="separator:ga0e74fec7210e70144741a44dc371e08a"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga795847b4aca9437dce2e0fba8763f6bd" id="r_ga795847b4aca9437dce2e0fba8763f6bd"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga795847b4aca9437dce2e0fba8763f6bd">chronodist_dpar</a> (int j, int i, cd_dpars_decl)</td></tr>
+<tr class="separator:ga795847b4aca9437dce2e0fba8763f6bd"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga5f76c68e14892df64668d07472d2ac09" id="r_ga5f76c68e14892df64668d07472d2ac09"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga5f76c68e14892df64668d07472d2ac09">chronodist_lpmf_impl</a> (cd_dpars_decl, array[,] int dates, array[] int g, array[] int tobs, array[] int tref, array[] int win, array[] int stratum, data array[] real w, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, data array[,] int srange, data array[,] int spaths, data array[,] int spmf, data int D, data int NF, data int entry, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cfcol, data array[,] int root, data array[,,] int basis, data array[,,] int term_offset, data array[] int far, data array[] int late, data array[,] int kids, data array[,] int below, int start, array[] real primary_params, vector lq, data int root_prior, data int perror_dp, data array[] int pmiss_dp, data int pgrowth_dp)</td></tr>
+<tr class="separator:ga5f76c68e14892df64668d07472d2ac09"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga979149da1d90a605a3679fa5776cdf48" id="r_ga979149da1d90a605a3679fa5776cdf48"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga979149da1d90a605a3679fa5776cdf48">chronodist_lpmf</a> (array[] int y, cd_dpars_decl, array[] int g, array[] int tobs, array[] int tref, array[] int win, cd_dates_decl, array[] int stratum, data array[] real w, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, data array[,] int srange, data array[,] int spaths, data array[,] int spmf, data int D, data int NF, data int entry, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cfcol, data array[,] int root, data array[,,] int basis, data array[,,] int term_offset, data array[] int far, data array[] int late, data array[,] int kids, data array[,] int below, int start, array[] real primary_paramscd_lq_decl)</td></tr>
+<tr class="separator:ga979149da1d90a605a3679fa5776cdf48"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Description</h2>
 <p>One individual's recorded event dates are explained by true dates on a tree of delays. A recorded date is correct with probability 1 - perror and otherwise uniform over the <code>win</code> days of the root window. A recorded event must have happened by the observation time and is recorded with probability 1 - pmiss, which may differ by event. An unrecorded event is missing or has not happened yet. An observation time of chronodist_inf_time() stands for none, so every event has happened.</p>
@@ -214,7 +222,7 @@ Functions</h2></td></tr>
 <p>Sources:</p><ul>
 <li>The observation model (true dates on a tree of delays, a recorded date that is correct or uniformly wrong, missing dates) is that of chronofix by Ed Knock and Rebecca Nash (MIT licence, <a href="https://github.com/epic-ic/chronofix">https://github.com/epic-ic/chronofix</a>). chronofix samples the true dates and error indicators by MCMC. Here they are summed out instead, and right truncation by the observation time is new.</li>
 <li>Summing out the dates leaf to root is the sum-product algorithm on a tree (Pearl 1988, Probabilistic Reasoning in Intelligent Systems; Kschischang, Frey and Loeliger 2001, doi:10.1109/18.910572).</li>
-<li>The daily delay pmfs come from primarycensored (doi:10.5281/zenodo.13632839) and are built in the lpmf generated by R/model.R, not here.</li>
+<li>The daily delay pmfs come from primarycensored (doi:10.5281/zenodo.13632839) and are built in the lpmf in <a class="el" href="chronodist__lpmf_8stan.html">chronodist_lpmf.stan</a>.</li>
 <li><a class="el" href="#ga412e6f3a81ce4ed982af08e8bab4940f">chronodist_convolve()</a> follows the dot-product convolution of EpiNow2 (see that function).</li>
 <li>Building each delay quantity once per stratum of rows that share their parameters, and looking it up from every row, is the idea behind the aggregation of epidist's marginal model (R/marginal_model.R, epidist 1.0.0, MIT licence). The closed-form tables here are written afresh. </li>
 </ul>
@@ -269,9 +277,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga81192c32ad85f332ed384eac0c816a4b_icgraph.png" border="0" usemap="#agroup__chronodist_ga81192c32ad85f332ed384eac0c816a4b_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga81192c32ad85f332ed384eac0c816a4b_icgraph" id="agroup__chronodist_ga81192c32ad85f332ed384eac0c816a4b_icgraph">
-<area shape="rect" title=" " alt="" coords="177,5,296,31"/>
-<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="5,5,129,31"/>
-<area shape="poly" title=" " alt="" coords="161,21,129,21,129,16,161,16"/>
+<area shape="rect" title=" " alt="" coords="530,5,650,31"/>
+<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="359,5,482,31"/>
+<area shape="poly" title=" " alt="" coords="515,21,482,21,482,16,515,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -317,15 +329,20 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga8af2d5b6be9f9ca99044e7d707ae8e6c_icgraph.png" border="0" usemap="#agroup__chronodist_ga8af2d5b6be9f9ca99044e7d707ae8e6c_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga8af2d5b6be9f9ca99044e7d707ae8e6c_icgraph" id="agroup__chronodist_ga8af2d5b6be9f9ca99044e7d707ae8e6c_icgraph">
-<area shape="rect" title=" " alt="" coords="580,31,724,56"/>
-<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="398,5,521,31"/>
-<area shape="poly" title=" " alt="" coords="564,35,521,29,522,24,565,29"/>
-<area shape="rect" href="group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="386,55,532,80"/>
-<area shape="poly" title=" " alt="" coords="565,57,533,61,532,56,564,52"/>
-<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="193,55,338,80"/>
-<area shape="poly" title=" " alt="" coords="371,70,338,70,338,65,371,65"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,55,145,80"/>
-<area shape="poly" title=" " alt="" coords="177,70,145,70,145,65,177,65"/>
+<area shape="rect" title=" " alt="" coords="934,31,1077,56"/>
+<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="557,5,681,31"/>
+<area shape="poly" title=" " alt="" coords="918,41,681,25,681,20,919,35"/>
+<area shape="rect" href="group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="740,56,886,82"/>
+<area shape="poly" title=" " alt="" coords="919,58,887,62,886,57,918,52"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,31,311,56"/>
+<area shape="poly" title=" " alt="" coords="542,26,312,41,311,36,542,21"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,31,119,56"/>
+<area shape="poly" title=" " alt="" coords="151,46,119,46,119,41,151,41"/>
+<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="546,56,692,82"/>
+<area shape="poly" title=" " alt="" coords="724,72,692,72,692,66,724,66"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,56,498,82"/>
+<area shape="poly" title=" " alt="" coords="531,72,499,72,499,66,531,66"/>
+<area shape="poly" title=" " alt="" coords="343,60,311,56,312,50,344,55"/>
 </map>
 </div>
 
@@ -365,15 +382,19 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The latest step of the delays it is built from, 0 for a constant. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02136">2136</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02137">2137</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga6bb9104748d96373d507db20e739204a_icgraph.png" border="0" usemap="#agroup__chronodist_ga6bb9104748d96373d507db20e739204a_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga6bb9104748d96373d507db20e739204a_icgraph" id="agroup__chronodist_ga6bb9104748d96373d507db20e739204a_icgraph">
-<area shape="rect" title=" " alt="" coords="209,5,360,31"/>
-<area shape="rect" href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6" title=" " alt="" coords="5,5,161,31"/>
-<area shape="poly" title=" " alt="" coords="193,21,161,21,161,16,193,16"/>
+<area shape="rect" title=" " alt="" coords="562,5,714,31"/>
+<area shape="rect" href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6" title=" " alt="" coords="359,5,514,31"/>
+<area shape="poly" title=" " alt="" coords="547,21,515,21,515,16,547,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -413,17 +434,22 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 if every delay the basis function is built from is used. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02088">2088</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02089">2089</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga5fc5214a436e8fa5be38cc477e0f1ad7_icgraph.png" border="0" usemap="#agroup__chronodist_ga5fc5214a436e8fa5be38cc477e0f1ad7_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga5fc5214a436e8fa5be38cc477e0f1ad7_icgraph" id="agroup__chronodist_ga5fc5214a436e8fa5be38cc477e0f1ad7_icgraph">
-<area shape="rect" title=" " alt="" coords="209,31,363,56"/>
-<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="21,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="193,35,144,28,145,23,194,29"/>
-<area shape="rect" href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6" title=" " alt="" coords="5,55,161,80"/>
-<area shape="poly" title=" " alt="" coords="194,57,161,61,161,56,193,52"/>
+<area shape="rect" title=" " alt="" coords="562,31,717,56"/>
+<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="375,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="547,35,498,28,499,23,547,29"/>
+<area shape="rect" href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6" title=" " alt="" coords="359,55,514,80"/>
+<area shape="poly" title=" " alt="" coords="547,57,515,61,514,56,547,52"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,31,311,56"/>
+<area shape="poly" title=" " alt="" coords="360,31,312,37,311,32,359,25"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,31,119,56"/>
+<area shape="poly" title=" " alt="" coords="151,46,119,46,119,41,151,41"/>
+<area shape="poly" title=" " alt="" coords="343,59,311,55,312,50,344,54"/>
 </map>
 </div>
 
@@ -471,6 +497,18 @@ Here is the caller graph for this function:</div>
 <dl class="section return"><dt>Returns</dt><dd>Rows <code>A</code>, <code>B</code> and <code>C</code>. Column <code>kind * E + e</code> is for event <code>e</code> with a record of kind 0 (unrecorded), 1 (recorded by <code>T</code>) or 2 (recorded after <code>T</code>). The row indices built in R give each event's column, so a column above <code>E</code> means a recorded date. </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00911">911</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga9e3777a9090eccd089f2d6357c48522c_icgraph.png" border="0" usemap="#agroup__chronodist_ga9e3777a9090eccd089f2d6357c48522c_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga9e3777a9090eccd089f2d6357c48522c_icgraph" id="agroup__chronodist_ga9e3777a9090eccd089f2d6357c48522c_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,496,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -537,11 +575,15 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gaabb3968db8103040d98343708987105c_icgraph.png" border="0" usemap="#agroup__chronodist_gaabb3968db8103040d98343708987105c_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gaabb3968db8103040d98343708987105c_icgraph" id="agroup__chronodist_gaabb3968db8103040d98343708987105c_icgraph">
-<area shape="rect" title=" " alt="" coords="402,5,562,31"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="193,5,354,31"/>
-<area shape="poly" title=" " alt="" coords="387,21,355,21,355,16,387,16"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="177,21,145,21,145,16,177,16"/>
+<area shape="rect" title=" " alt="" coords="756,5,916,31"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="546,5,708,31"/>
+<area shape="poly" title=" " alt="" coords="740,21,708,21,708,16,740,16"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="531,21,499,21,499,16,531,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -740,7 +782,7 @@ Here is the caller graph for this function:</div>
     <tr><td class="paramname">tcut</td><td>Last day of the root's window summed here. A row far from its observation time sums its roots up to <code>depth * (D - 1)</code> days before it here, with no observation time, and the later roots in <code>tail</code>. </td></tr>
     <tr><td class="paramname">tref,win</td><td>First day and number of days of the root window. </td></tr>
     <tr><td class="paramname">cfcol</td><td>Evidence coefficient column of each event by row, built in R. Above the number of events means a recorded date. </td></tr>
-    <tr><td class="paramname">root</td><td>The day <code>depth * D</code> before the earliest recorded date and the latest recorded date by row, built in R. </td></tr>
+    <tr><td class="paramname">root</td><td>The earliest and the latest recorded date by row, built in R. </td></tr>
     <tr><td class="paramname">basis,term_offset</td><td>As in <a class="el" href="#ga32f4ff8170bbfc6c4c2af219d7de9acf">chronodist_free_table()</a>. </td></tr>
     <tr><td class="paramname">ri</td><td>The row. </td></tr>
     <tr><td class="paramname">cf</td><td>Output of <a class="el" href="#ga9e3777a9090eccd089f2d6357c48522c">chronodist_cf_kinds()</a> for the stratum. </td></tr>
@@ -814,6 +856,18 @@ Here is the call graph for this function:</div>
 <area shape="rect" href="group__chronodist.html#ga17840452ea4accfa158d3c83655955fb" title=" " alt="" coords="615,264,755,290"/>
 <area shape="poly" title=" " alt="" coords="554,272,599,272,599,278,553,277"/>
 <area shape="poly" title=" " alt="" coords="539,199,612,182,613,187,540,205"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga5fce6573f638aba2c1cc8ea8f7765d17_icgraph.png" border="0" usemap="#agroup__chronodist_ga5fce6573f638aba2c1cc8ea8f7765d17_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga5fce6573f638aba2c1cc8ea8f7765d17_icgraph" id="agroup__chronodist_ga5fce6573f638aba2c1cc8ea8f7765d17_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,498,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -931,6 +985,18 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="579,18,628,19,628,24,579,23"/>
 </map>
 </div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_gab34cf8fbe3552dacb6586a7b1213d269_icgraph.png" border="0" usemap="#agroup__chronodist_gab34cf8fbe3552dacb6586a7b1213d269_icgraph" alt=""/></div>
+<map name="agroup__chronodist_gab34cf8fbe3552dacb6586a7b1213d269_icgraph" id="agroup__chronodist_gab34cf8fbe3552dacb6586a7b1213d269_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,514,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -969,11 +1035,15 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga412e6f3a81ce4ed982af08e8bab4940f_icgraph.png" border="0" usemap="#agroup__chronodist_ga412e6f3a81ce4ed982af08e8bab4940f_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga412e6f3a81ce4ed982af08e8bab4940f_icgraph" id="agroup__chronodist_ga412e6f3a81ce4ed982af08e8bab4940f_icgraph">
-<area shape="rect" title=" " alt="" coords="344,5,484,31"/>
-<area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="148,5,296,31"/>
-<area shape="poly" title=" " alt="" coords="329,21,296,21,296,16,329,16"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="698,5,838,31"/>
+<area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="501,5,650,31"/>
+<area shape="poly" title=" " alt="" coords="682,21,650,21,650,16,682,16"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -1020,22 +1090,28 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gab90a3a3b1ddd851c36ee87f6adb43c85_icgraph.png" border="0" usemap="#agroup__chronodist_gab90a3a3b1ddd851c36ee87f6adb43c85_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gab90a3a3b1ddd851c36ee87f6adb43c85_icgraph" id="agroup__chronodist_gab90a3a3b1ddd851c36ee87f6adb43c85_icgraph">
-<area shape="rect" title=" " alt="" coords="633,80,802,106"/>
-<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="430,5,585,31"/>
-<area shape="poly" title=" " alt="" coords="664,77,546,34,547,29,666,72"/>
-<area shape="rect" href="group__chronodist.html#ga4dfdbdeb4e6e663e5fdb067026ef22af" title=" " alt="" coords="442,80,574,106"/>
-<area shape="poly" title=" " alt="" coords="618,96,574,96,574,90,618,90"/>
-<area shape="rect" href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f" title=" " alt="" coords="438,129,577,155"/>
-<area shape="poly" title=" " alt="" coords="645,112,566,131,565,126,644,107"/>
-<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="5,67,161,92"/>
-<area shape="poly" title=" " alt="" coords="415,17,315,19,262,24,209,33,157,49,112,68,110,64,155,44,208,28,261,19,315,14,414,11"/>
-<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="229,43,362,68"/>
-<area shape="poly" title=" " alt="" coords="426,81,362,70,363,65,427,76"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="248,92,342,118"/>
-<area shape="poly" title=" " alt="" coords="426,100,343,105,342,100,426,95"/>
-<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="209,141,382,167"/>
-<area shape="poly" title=" " alt="" coords="448,113,383,133,346,143,344,138,381,128,447,108"/>
-<area shape="poly" title=" " alt="" coords="227,139,208,133,114,95,116,90,210,128,229,134"/>
+<area shape="rect" title=" " alt="" coords="987,84,1155,109"/>
+<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="784,9,939,35"/>
+<area shape="poly" title=" " alt="" coords="1017,81,899,38,901,33,1019,76"/>
+<area shape="rect" href="group__chronodist.html#ga4dfdbdeb4e6e663e5fdb067026ef22af" title=" " alt="" coords="795,84,928,109"/>
+<area shape="poly" title=" " alt="" coords="971,99,928,99,928,94,971,94"/>
+<area shape="rect" href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f" title=" " alt="" coords="368,184,506,209"/>
+<area shape="poly" title=" " alt="" coords="989,116,939,125,701,162,507,190,506,185,701,157,939,119,988,110"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="359,84,514,109"/>
+<area shape="poly" title=" " alt="" coords="768,12,668,9,615,14,563,24,531,36,502,53,455,86,452,81,499,48,529,32,562,19,614,9,668,4,768,7"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,134,311,160"/>
+<area shape="poly" title=" " alt="" coords="369,116,293,136,291,131,368,111"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,134,119,160"/>
+<area shape="poly" title=" " alt="" coords="151,150,119,150,119,145,151,145"/>
+<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="582,34,716,60"/>
+<area shape="poly" title=" " alt="" coords="787,82,707,63,708,58,789,77"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="390,134,484,160"/>
+<area shape="poly" title=" " alt="" coords="787,116,736,125,599,140,484,148,484,142,598,134,735,119,786,110"/>
+<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="562,84,736,109"/>
+<area shape="poly" title=" " alt="" coords="780,99,736,99,736,94,780,94"/>
+<area shape="poly" title=" " alt="" coords="374,150,312,150,312,145,374,145"/>
+<area shape="poly" title=" " alt="" coords="547,99,515,99,515,94,547,94"/>
+<area shape="poly" title=" " alt="" coords="367,182,293,163,294,158,368,177"/>
 </map>
 </div>
 
@@ -1081,26 +1157,31 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga0b8303a57eed9cce44ef0772226accfe_icgraph.png" border="0" usemap="#agroup__chronodist_ga0b8303a57eed9cce44ef0772226accfe_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga0b8303a57eed9cce44ef0772226accfe_icgraph" id="agroup__chronodist_ga0b8303a57eed9cce44ef0772226accfe_icgraph">
-<area shape="rect" title=" " alt="" coords="778,80,891,106"/>
-<area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="402,5,550,31"/>
-<area shape="poly" title=" " alt="" coords="797,74,765,58,729,45,684,34,637,27,550,21,551,16,637,22,685,29,730,40,767,53,800,70"/>
-<area shape="rect" href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe" title=" " alt="" coords="600,55,728,80"/>
-<area shape="poly" title=" " alt="" coords="762,85,728,80,729,74,763,79"/>
-<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="406,55,547,80"/>
-<area shape="poly" title=" " alt="" coords="762,99,683,100,598,95,530,84,531,78,599,90,683,95,762,94"/>
-<area shape="rect" href="group__chronodist.html#ga4a198f74d57c801eeb447ab1dd98473c" title=" " alt="" coords="598,156,730,182"/>
-<area shape="poly" title=" " alt="" coords="791,115,696,158,694,153,788,110"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="226,29,320,55"/>
-<area shape="poly" title=" " alt="" coords="387,31,321,39,320,34,386,26"/>
-<area shape="poly" title=" " alt="" coords="584,70,547,70,547,65,584,65"/>
-<area shape="poly" title=" " alt="" coords="390,59,320,51,321,45,391,54"/>
-<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="405,156,547,182"/>
-<area shape="poly" title=" " alt="" coords="583,172,548,172,548,166,583,166"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,156,145,182"/>
-<area shape="poly" title=" " alt="" coords="389,172,145,172,145,166,389,166"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="193,181,354,207"/>
-<area shape="poly" title=" " alt="" coords="390,182,355,187,354,181,389,177"/>
-<area shape="poly" title=" " alt="" coords="177,185,145,180,146,175,178,179"/>
+<area shape="rect" title=" " alt="" coords="1131,80,1245,106"/>
+<area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="756,5,904,31"/>
+<area shape="poly" title=" " alt="" coords="1151,74,1118,58,1083,45,1037,34,991,27,904,21,904,16,991,22,1038,29,1084,40,1121,53,1154,70"/>
+<area shape="rect" href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe" title=" " alt="" coords="954,55,1082,80"/>
+<area shape="poly" title=" " alt="" coords="1115,85,1082,80,1083,74,1116,79"/>
+<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="759,55,900,80"/>
+<area shape="poly" title=" " alt="" coords="1116,99,1037,100,952,95,883,84,884,78,952,90,1037,95,1116,94"/>
+<area shape="rect" href="group__chronodist.html#ga4a198f74d57c801eeb447ab1dd98473c" title=" " alt="" coords="952,156,1083,182"/>
+<area shape="poly" title=" " alt="" coords="1144,115,1049,158,1047,153,1142,110"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="580,55,674,80"/>
+<area shape="poly" title=" " alt="" coords="760,38,675,59,674,53,759,33"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,80,311,106"/>
+<area shape="poly" title=" " alt="" coords="564,74,312,91,311,85,564,69"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,80,119,106"/>
+<area shape="poly" title=" " alt="" coords="151,96,119,96,119,90,151,90"/>
+<area shape="poly" title=" " alt="" coords="938,70,901,70,901,65,938,65"/>
+<area shape="poly" title=" " alt="" coords="744,70,674,70,674,65,744,65"/>
+<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="759,156,901,182"/>
+<area shape="poly" title=" " alt="" coords="936,172,901,172,901,166,936,166"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,105,498,131"/>
+<area shape="poly" title=" " alt="" coords="756,155,707,146,597,133,499,125,499,120,598,128,708,141,757,150"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="546,156,708,182"/>
+<area shape="poly" title=" " alt="" coords="743,172,708,172,708,166,743,166"/>
+<area shape="poly" title=" " alt="" coords="343,109,311,105,312,100,344,104"/>
+<area shape="poly" title=" " alt="" coords="558,154,481,134,482,129,560,149"/>
 </map>
 </div>
 
@@ -1157,6 +1238,118 @@ Here is the caller graph for this function:</div>
 
 </div>
 </div>
+<a id="ga0e74fec7210e70144741a44dc371e08a" name="ga0e74fec7210e70144741a44dc371e08a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga0e74fec7210e70144741a44dc371e08a">&#9670;&#160;</a></span>chronodist_delay_pmf_k()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">vector chronodist_delay_pmf_k </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>k</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>i</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">cd_dpars_decl</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>D</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]real</td>          <td class="paramname"><span class="paramname"><em>primary_params</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Daily pmf of one delay on one row</p>
+<p>This file is read into R by .cd_stan_lpmf(), which fills in its placeholders for the model's delays, events and root prior, as epidist does for its model chunks. Here they give one case per delay, calling <a class="el" href="#gad68db3176be0a2e26c208cbe5bd47e71">chronodist_delay_pmf()</a> with the delay's primarycensored parameters. The distributional parameters, one vector over rows each, are passed as brms passes them, so they are not copied.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">k</td><td>Delay. </td></tr>
+    <tr><td class="paramname">i</td><td>Row. </td></tr>
+    <tr><td class="paramname">D</td><td>Maximum delay. </td></tr>
+    <tr><td class="paramname">primary_params</td><td>Parameters of the primary distribution that are not distributional parameters. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The pmf over 0 to D - 1 days. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="chronodist__lpmf_8stan_source.html#l00019">19</a> of file <a class="el" href="chronodist__lpmf_8stan_source.html">chronodist_lpmf.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga0e74fec7210e70144741a44dc371e08a_icgraph.png" border="0" usemap="#agroup__chronodist_ga0e74fec7210e70144741a44dc371e08a_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga0e74fec7210e70144741a44dc371e08a_icgraph" id="agroup__chronodist_ga0e74fec7210e70144741a44dc371e08a_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,520,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ga795847b4aca9437dce2e0fba8763f6bd" name="ga795847b4aca9437dce2e0fba8763f6bd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga795847b4aca9437dce2e0fba8763f6bd">&#9670;&#160;</a></span>chronodist_dpar()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real chronodist_dpar </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>j</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>i</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">cd_dpars_decl</td>          <td class="paramname"><span class="paramname"><em></em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>One distributional parameter on one row</p>
+<p>Filled in by .cd_stan_lpmf() with one case per distributional parameter, in the order brms passes them.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">j</td><td>Distributional parameter. </td></tr>
+    <tr><td class="paramname">i</td><td>Row. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Its value on the row. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="chronodist__lpmf_8stan_source.html#l00035">35</a> of file <a class="el" href="chronodist__lpmf_8stan_source.html">chronodist_lpmf.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga795847b4aca9437dce2e0fba8763f6bd_icgraph.png" border="0" usemap="#agroup__chronodist_ga795847b4aca9437dce2e0fba8763f6bd_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga795847b4aca9437dce2e0fba8763f6bd_icgraph" id="agroup__chronodist_ga795847b4aca9437dce2e0fba8763f6bd_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,472,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
+
+</div>
+</div>
 <a id="gaa807ffd4e8c42ab639a718c8094b2525" name="gaa807ffd4e8c42ab639a718c8094b2525"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#gaa807ffd4e8c42ab639a718c8094b2525">&#9670;&#160;</a></span>chronodist_dpmf()</h2>
 
@@ -1197,13 +1390,17 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gaa807ffd4e8c42ab639a718c8094b2525_icgraph.png" border="0" usemap="#agroup__chronodist_gaa807ffd4e8c42ab639a718c8094b2525_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gaa807ffd4e8c42ab639a718c8094b2525_icgraph" id="agroup__chronodist_gaa807ffd4e8c42ab639a718c8094b2525_icgraph">
-<area shape="rect" title=" " alt="" coords="513,5,631,31"/>
-<area shape="rect" href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe" title=" " alt="" coords="337,5,465,31"/>
-<area shape="poly" title=" " alt="" coords="497,21,466,21,466,16,497,16"/>
-<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="148,5,289,31"/>
-<area shape="poly" title=" " alt="" coords="322,21,289,21,289,16,322,16"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="867,5,984,31"/>
+<area shape="rect" href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe" title=" " alt="" coords="691,5,819,31"/>
+<area shape="poly" title=" " alt="" coords="851,21,819,21,819,16,851,16"/>
+<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="501,5,643,31"/>
+<area shape="poly" title=" " alt="" coords="675,21,643,21,643,16,675,16"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -1307,9 +1504,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gaea7752587c5fa9c57ca51da28703e413_icgraph.png" border="0" usemap="#agroup__chronodist_gaea7752587c5fa9c57ca51da28703e413_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gaea7752587c5fa9c57ca51da28703e413_icgraph" id="agroup__chronodist_gaea7752587c5fa9c57ca51da28703e413_icgraph">
-<area shape="rect" title=" " alt="" coords="209,5,364,31"/>
-<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="5,5,161,31"/>
-<area shape="poly" title=" " alt="" coords="193,21,161,21,161,16,193,16"/>
+<area shape="rect" title=" " alt="" coords="562,5,718,31"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="359,5,514,31"/>
+<area shape="poly" title=" " alt="" coords="547,21,515,21,515,16,547,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -1385,9 +1586,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gac416f0b0d2454a7962b093d0f4ec6ec3_icgraph.png" border="0" usemap="#agroup__chronodist_gac416f0b0d2454a7962b093d0f4ec6ec3_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gac416f0b0d2454a7962b093d0f4ec6ec3_icgraph" id="agroup__chronodist_gac416f0b0d2454a7962b093d0f4ec6ec3_icgraph">
-<area shape="rect" title=" " alt="" coords="148,5,288,31"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="501,5,642,31"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -1472,15 +1677,20 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga4dfdbdeb4e6e663e5fdb067026ef22af_icgraph.png" border="0" usemap="#agroup__chronodist_ga4dfdbdeb4e6e663e5fdb067026ef22af_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga4dfdbdeb4e6e663e5fdb067026ef22af_icgraph" id="agroup__chronodist_ga4dfdbdeb4e6e663e5fdb067026ef22af_icgraph">
-<area shape="rect" title=" " alt="" coords="430,55,562,80"/>
-<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="229,5,362,31"/>
-<area shape="poly" title=" " alt="" coords="425,53,350,34,351,29,426,48"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="248,55,342,80"/>
-<area shape="poly" title=" " alt="" coords="414,70,343,70,343,65,414,65"/>
-<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="209,104,382,130"/>
-<area shape="poly" title=" " alt="" coords="426,87,351,106,350,101,425,82"/>
-<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="5,104,161,130"/>
-<area shape="poly" title=" " alt="" coords="193,120,161,120,161,114,193,114"/>
+<area shape="rect" title=" " alt="" coords="784,56,916,82"/>
+<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="582,5,716,31"/>
+<area shape="poly" title=" " alt="" coords="781,54,702,34,703,29,782,49"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="390,57,484,83"/>
+<area shape="poly" title=" " alt="" coords="768,72,484,73,484,67,768,66"/>
+<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="562,107,736,132"/>
+<area shape="poly" title=" " alt="" coords="782,89,703,109,702,103,781,83"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,83,311,108"/>
+<area shape="poly" title=" " alt="" coords="375,81,312,89,311,84,374,75"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,83,119,108"/>
+<area shape="poly" title=" " alt="" coords="151,98,119,98,119,93,151,93"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="359,107,514,132"/>
+<area shape="poly" title=" " alt="" coords="547,122,515,122,515,117,547,117"/>
+<area shape="poly" title=" " alt="" coords="343,111,311,107,312,102,344,106"/>
 </map>
 </div>
 
@@ -1510,19 +1720,24 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga29a144ca151dae6d1c275a698f370bb1_icgraph.png" border="0" usemap="#agroup__chronodist_ga29a144ca151dae6d1c275a698f370bb1_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga29a144ca151dae6d1c275a698f370bb1_icgraph" id="agroup__chronodist_ga29a144ca151dae6d1c275a698f370bb1_icgraph">
-<area shape="rect" title=" " alt="" coords="531,81,644,107"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="344,5,483,31"/>
-<area shape="poly" title=" " alt="" coords="541,77,444,34,446,29,543,72"/>
-<area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="148,57,296,83"/>
-<area shape="poly" title=" " alt="" coords="516,92,296,78,297,72,516,87"/>
-<area shape="rect" href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe" title=" " alt="" coords="350,107,478,132"/>
-<area shape="poly" title=" " alt="" coords="517,107,479,113,478,107,516,102"/>
-<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="151,107,292,132"/>
-<area shape="poly" title=" " alt="" coords="554,118,521,135,484,147,426,155,368,153,314,145,269,136,270,130,315,140,369,148,426,149,483,142,519,130,552,113"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,83,100,108"/>
-<area shape="poly" title=" " alt="" coords="133,86,100,91,100,86,132,81"/>
-<area shape="poly" title=" " alt="" coords="334,122,293,122,293,117,334,117"/>
-<area shape="poly" title=" " alt="" coords="135,110,100,105,100,100,136,105"/>
+<area shape="rect" title=" " alt="" coords="887,81,999,107"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="502,5,642,31"/>
+<area shape="poly" title=" " alt="" coords="906,76,874,59,838,46,788,35,736,27,642,21,642,15,737,22,789,29,840,41,876,55,909,71"/>
+<area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="691,56,839,82"/>
+<area shape="poly" title=" " alt="" coords="871,87,839,82,839,77,872,81"/>
+<area shape="rect" href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe" title=" " alt="" coords="701,105,829,131"/>
+<area shape="poly" title=" " alt="" coords="872,106,830,112,829,107,872,101"/>
+<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="501,107,643,132"/>
+<area shape="poly" title=" " alt="" coords="909,117,876,134,840,146,782,153,723,152,668,145,622,136,623,130,669,140,723,147,781,148,838,141,874,129,907,113"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,31,311,56"/>
+<area shape="poly" title=" " alt="" coords="487,27,311,41,311,35,486,22"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,31,119,56"/>
+<area shape="poly" title=" " alt="" coords="151,46,119,46,119,41,151,41"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,56,453,82"/>
+<area shape="poly" title=" " alt="" coords="675,72,454,72,454,66,675,66"/>
+<area shape="poly" title=" " alt="" coords="343,62,311,57,312,52,344,57"/>
+<area shape="poly" title=" " alt="" coords="685,121,643,122,643,116,685,116"/>
+<area shape="poly" title=" " alt="" coords="512,104,450,85,451,80,514,99"/>
 </map>
 </div>
 
@@ -1705,9 +1920,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga32f4ff8170bbfc6c4c2af219d7de9acf_icgraph.png" border="0" usemap="#agroup__chronodist_ga32f4ff8170bbfc6c4c2af219d7de9acf_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga32f4ff8170bbfc6c4c2af219d7de9acf_icgraph" id="agroup__chronodist_ga32f4ff8170bbfc6c4c2af219d7de9acf_icgraph">
-<area shape="rect" title=" " alt="" coords="193,5,338,31"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="177,21,145,21,145,16,177,16"/>
+<area shape="rect" title=" " alt="" coords="546,5,692,31"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="531,21,499,21,499,16,531,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -1938,9 +2157,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga3ceb7b7d522cfcc9e7066fb375ab97ac_icgraph.png" border="0" usemap="#agroup__chronodist_ga3ceb7b7d522cfcc9e7066fb375ab97ac_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga3ceb7b7d522cfcc9e7066fb375ab97ac_icgraph" id="agroup__chronodist_ga3ceb7b7d522cfcc9e7066fb375ab97ac_icgraph">
-<area shape="rect" title=" " alt="" coords="193,5,354,31"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="177,21,145,21,145,16,177,16"/>
+<area shape="rect" title=" " alt="" coords="546,5,708,31"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="531,21,499,21,499,16,531,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -2010,9 +2233,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gabbef180b73244d1d6a939a01a006fde6_icgraph.png" border="0" usemap="#agroup__chronodist_gabbef180b73244d1d6a939a01a006fde6_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gabbef180b73244d1d6a939a01a006fde6_icgraph" id="agroup__chronodist_gabbef180b73244d1d6a939a01a006fde6_icgraph">
-<area shape="rect" title=" " alt="" coords="148,5,257,31"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="501,5,611,31"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -2048,6 +2275,18 @@ Here is the caller graph for this function:</div>
 <dl class="section return"><dt>Returns</dt><dd>The log probability. </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l00685">685</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_gad918609e12d31803f8671e89d4bd055b_icgraph.png" border="0" usemap="#agroup__chronodist_gad918609e12d31803f8671e89d4bd055b_icgraph" alt=""/></div>
+<map name="agroup__chronodist_gad918609e12d31803f8671e89d4bd055b_icgraph" id="agroup__chronodist_gad918609e12d31803f8671e89d4bd055b_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,500,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -2117,9 +2356,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gadc7dbe4a2fec38a49fcb161aebcb383d_icgraph.png" border="0" usemap="#agroup__chronodist_gadc7dbe4a2fec38a49fcb161aebcb383d_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gadc7dbe4a2fec38a49fcb161aebcb383d_icgraph" id="agroup__chronodist_gadc7dbe4a2fec38a49fcb161aebcb383d_icgraph">
-<area shape="rect" title=" " alt="" coords="148,5,296,31"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="501,5,650,31"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -2166,15 +2409,20 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga1d5da9dbacd7831c0aea96b07a56f94e_icgraph.png" border="0" usemap="#agroup__chronodist_ga1d5da9dbacd7831c0aea96b07a56f94e_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga1d5da9dbacd7831c0aea96b07a56f94e_icgraph" id="agroup__chronodist_ga1d5da9dbacd7831c0aea96b07a56f94e_icgraph">
-<area shape="rect" title=" " alt="" coords="580,31,708,56"/>
-<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="398,5,521,31"/>
-<area shape="poly" title=" " alt="" coords="565,35,521,29,522,24,565,30"/>
-<area shape="rect" href="group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="386,55,532,80"/>
-<area shape="poly" title=" " alt="" coords="565,56,533,61,532,55,565,51"/>
-<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="193,55,338,80"/>
-<area shape="poly" title=" " alt="" coords="371,70,338,70,338,65,371,65"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,55,145,80"/>
-<area shape="poly" title=" " alt="" coords="177,70,145,70,145,65,177,65"/>
+<area shape="rect" title=" " alt="" coords="934,31,1061,56"/>
+<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="557,5,681,31"/>
+<area shape="poly" title=" " alt="" coords="918,41,681,25,681,20,919,36"/>
+<area shape="rect" href="group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="740,56,886,82"/>
+<area shape="poly" title=" " alt="" coords="919,57,887,61,886,56,918,52"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,31,311,56"/>
+<area shape="poly" title=" " alt="" coords="542,26,312,41,311,36,542,21"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,31,119,56"/>
+<area shape="poly" title=" " alt="" coords="151,46,119,46,119,41,151,41"/>
+<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="546,56,692,82"/>
+<area shape="poly" title=" " alt="" coords="724,72,692,72,692,66,724,66"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,56,498,82"/>
+<area shape="poly" title=" " alt="" coords="531,72,499,72,499,66,531,66"/>
+<area shape="poly" title=" " alt="" coords="343,60,311,56,312,50,344,55"/>
 </map>
 </div>
 
@@ -2250,11 +2498,15 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga92bf5e035560506d0ff25a22a6689d49_icgraph.png" border="0" usemap="#agroup__chronodist_ga92bf5e035560506d0ff25a22a6689d49_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga92bf5e035560506d0ff25a22a6689d49_icgraph" id="agroup__chronodist_ga92bf5e035560506d0ff25a22a6689d49_icgraph">
-<area shape="rect" title=" " alt="" coords="386,5,523,31"/>
-<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="193,5,338,31"/>
-<area shape="poly" title=" " alt="" coords="370,21,339,21,339,16,370,16"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="177,21,145,21,145,16,177,16"/>
+<area shape="rect" title=" " alt="" coords="740,5,877,31"/>
+<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="546,5,692,31"/>
+<area shape="poly" title=" " alt="" coords="724,21,692,21,692,16,724,16"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="531,21,499,21,499,16,531,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -2336,6 +2588,18 @@ Here is the caller graph for this function:</div>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>u + 1</code> for <code>u</code> from 0 to <code>2 D - 3</code>. From <code>D - 1</code> days for a leaf, and from <code>2 D - 2</code> days otherwise, the terms are constant: <code>B</code> of the child, times <code>B</code> of its leaf if it has one. </dd></dl>
 
 <p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l01180">1180</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga084efb0f915d1c2b82822c9016460864_icgraph.png" border="0" usemap="#agroup__chronodist_ga084efb0f915d1c2b82822c9016460864_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga084efb0f915d1c2b82822c9016460864_icgraph" id="agroup__chronodist_ga084efb0f915d1c2b82822c9016460864_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,493,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -2392,9 +2656,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gab13c814a639d75bdd92be340b45a3adf_icgraph.png" border="0" usemap="#agroup__chronodist_gab13c814a639d75bdd92be340b45a3adf_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gab13c814a639d75bdd92be340b45a3adf_icgraph" id="agroup__chronodist_gab13c814a639d75bdd92be340b45a3adf_icgraph">
-<area shape="rect" title=" " alt="" coords="177,5,317,31"/>
-<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="5,5,129,31"/>
-<area shape="poly" title=" " alt="" coords="161,21,129,21,129,16,161,16"/>
+<area shape="rect" title=" " alt="" coords="530,5,671,31"/>
+<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="359,5,482,31"/>
+<area shape="poly" title=" " alt="" coords="515,21,482,21,482,16,515,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -2605,6 +2873,18 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="440,31,434,21,438,11,452,5,475,3,500,5,513,12,510,17,498,10,475,8,453,10,441,15,439,20,445,27"/>
 </map>
 </div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga48655685552600f3a08e702d3fb4e7bf_icgraph.png" border="0" usemap="#agroup__chronodist_ga48655685552600f3a08e702d3fb4e7bf_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga48655685552600f3a08e702d3fb4e7bf_icgraph" id="agroup__chronodist_ga48655685552600f3a08e702d3fb4e7bf_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,492,46"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,13,311,38"/>
+<area shape="poly" title=" " alt="" coords="343,28,311,28,311,23,343,23"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,13,119,38"/>
+<area shape="poly" title=" " alt="" coords="151,28,119,28,119,23,151,23"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -2689,23 +2969,27 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga87a180961193cbb3f7e3e54a50afc00f_icgraph.png" border="0" usemap="#agroup__chronodist_ga87a180961193cbb3f7e3e54a50afc00f_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga87a180961193cbb3f7e3e54a50afc00f_icgraph" id="agroup__chronodist_ga87a180961193cbb3f7e3e54a50afc00f_icgraph">
-<area shape="rect" title=" " alt="" coords="773,81,900,106"/>
-<area shape="rect" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5" title=" " alt="" coords="601,54,725,80"/>
-<area shape="poly" title=" " alt="" coords="757,84,725,79,726,74,758,79"/>
-<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="411,109,553,134"/>
-<area shape="poly" title=" " alt="" coords="757,102,554,119,553,113,757,97"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,94,145,120"/>
-<area shape="poly" title=" " alt="" coords="614,51,553,35,451,18,371,9,333,9,292,12,193,35,164,47,136,63,92,96,89,92,133,59,161,42,192,30,291,7,333,3,371,3,452,13,554,30,616,46"/>
-<area shape="poly" title=" " alt="" coords="604,87,528,111,526,106,603,82"/>
-<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="411,44,553,85"/>
-<area shape="poly" title=" " alt="" coords="586,68,554,68,554,63,586,63"/>
-<area shape="poly" title=" " alt="" coords="396,134,298,139,192,135,126,123,127,118,193,130,298,134,395,129"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="197,94,358,120"/>
-<area shape="poly" title=" " alt="" coords="396,118,359,115,359,110,396,113"/>
-<area shape="poly" title=" " alt="" coords="182,110,145,110,145,104,182,104"/>
-<area shape="poly" title=" " alt="" coords="397,85,343,96,342,91,396,80"/>
-<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="193,45,363,70"/>
-<area shape="poly" title=" " alt="" coords="395,64,364,63,364,58,396,59"/>
+<area shape="rect" title=" " alt="" coords="1126,81,1254,106"/>
+<area shape="rect" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5" title=" " alt="" coords="955,54,1078,80"/>
+<area shape="poly" title=" " alt="" coords="1111,84,1078,79,1079,74,1111,79"/>
+<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="765,109,907,134"/>
+<area shape="poly" title=" " alt="" coords="1111,102,908,119,907,113,1111,97"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,94,498,120"/>
+<area shape="poly" title=" " alt="" coords="968,51,906,35,805,18,725,9,686,9,646,12,547,35,517,47,489,63,446,96,443,92,486,59,515,42,546,30,645,7,686,3,725,3,806,13,908,30,969,46"/>
+<area shape="poly" title=" " alt="" coords="958,87,882,111,880,106,956,82"/>
+<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="765,44,907,85"/>
+<area shape="poly" title=" " alt="" coords="939,68,907,68,908,63,939,63"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,94,311,120"/>
+<area shape="poly" title=" " alt="" coords="344,110,311,110,311,104,344,104"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,94,119,120"/>
+<area shape="poly" title=" " alt="" coords="151,110,119,110,119,104,151,104"/>
+<area shape="poly" title=" " alt="" coords="749,134,652,139,546,135,480,123,481,118,547,130,652,134,749,129"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="551,94,712,120"/>
+<area shape="poly" title=" " alt="" coords="749,118,713,115,713,110,750,113"/>
+<area shape="poly" title=" " alt="" coords="535,110,498,110,498,104,535,104"/>
+<area shape="poly" title=" " alt="" coords="750,85,697,96,696,91,749,80"/>
+<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="546,45,717,70"/>
+<area shape="poly" title=" " alt="" coords="749,64,717,63,717,58,749,59"/>
 </map>
 </div>
 
@@ -2816,11 +3100,15 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga27e97ce66e07cbcef33e1f206d40dfbe_icgraph.png" border="0" usemap="#agroup__chronodist_ga27e97ce66e07cbcef33e1f206d40dfbe_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga27e97ce66e07cbcef33e1f206d40dfbe_icgraph" id="agroup__chronodist_ga27e97ce66e07cbcef33e1f206d40dfbe_icgraph">
-<area shape="rect" title=" " alt="" coords="337,5,465,31"/>
-<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="148,5,289,31"/>
-<area shape="poly" title=" " alt="" coords="322,21,289,21,289,16,322,16"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="691,5,819,31"/>
+<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="501,5,643,31"/>
+<area shape="poly" title=" " alt="" coords="675,21,643,21,643,16,675,16"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -2942,9 +3230,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gafeaa483db28e40a2ab9577ab8c4d9152_icgraph.png" border="0" usemap="#agroup__chronodist_gafeaa483db28e40a2ab9577ab8c4d9152_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gafeaa483db28e40a2ab9577ab8c4d9152_icgraph" id="agroup__chronodist_gafeaa483db28e40a2ab9577ab8c4d9152_icgraph">
-<area shape="rect" title=" " alt="" coords="148,5,289,31"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="501,5,643,31"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -3121,6 +3413,745 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="299,380,365,393,364,398,298,385"/>
 </map>
 </div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga3ddeb35f229d11bd9e8bfa64a70f943a_icgraph.png" border="0" usemap="#agroup__chronodist_ga3ddeb35f229d11bd9e8bfa64a70f943a_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga3ddeb35f229d11bd9e8bfa64a70f943a_icgraph" id="agroup__chronodist_ga3ddeb35f229d11bd9e8bfa64a70f943a_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,453,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ga979149da1d90a605a3679fa5776cdf48" name="ga979149da1d90a605a3679fa5776cdf48"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga979149da1d90a605a3679fa5776cdf48">&#9670;&#160;</a></span>chronodist_lpmf()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real chronodist_lpmf </td>
+          <td>(</td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>y</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">cd_dpars_decl</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>g</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>tobs</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>tref</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>win</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">cd_dates_decl</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>stratum</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]real</td>          <td class="paramname"><span class="paramname"><em>w</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>active</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>pdelay</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>order</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>depth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>srange</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>spaths</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>spmf</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>D</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>NF</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>entry</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>pairs</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>pair</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]int</td>          <td class="paramname"><span class="paramname"><em>closed</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>lags</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>tails</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>lagid</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>tailid</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>cfcol</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>root</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>basis</em></span>[,,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>term_offset</em></span>[,,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]int</td>          <td class="paramname"><span class="paramname"><em>far</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]int</td>          <td class="paramname"><span class="paramname"><em>late</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>kids</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>below</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>start</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]real</td>          <td class="paramname"><span class="paramname"><em>primary_paramscd_lq_decl</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Log-likelihood of a slice of rows, as brms calls it</p>
+<p>Packs the recorded dates brms passes, one argument per event, and calls <a class="el" href="#ga5f76c68e14892df64668d07472d2ac09">chronodist_lpmf_impl()</a>.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">y</td><td>Number of recorded dates of each row. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The log-likelihood of the slice. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="chronodist__lpmf_8stan_source.html#l00314">314</a> of file <a class="el" href="chronodist__lpmf_8stan_source.html">chronodist_lpmf.stan</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga979149da1d90a605a3679fa5776cdf48_cgraph.png" border="0" usemap="#agroup__chronodist_ga979149da1d90a605a3679fa5776cdf48_cgraph" alt=""/></div>
+<map name="agroup__chronodist_ga979149da1d90a605a3679fa5776cdf48_cgraph" id="agroup__chronodist_ga979149da1d90a605a3679fa5776cdf48_cgraph">
+<area shape="rect" title=" " alt="" coords="5,1027,119,1052"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,1027,311,1052"/>
+<area shape="poly" title=" " alt="" coords="119,1037,151,1037,151,1042,119,1042"/>
+<area shape="rect" href="group__chronodist.html#ga9e3777a9090eccd089f2d6357c48522c" title=" " alt="" coords="372,325,510,351"/>
+<area shape="poly" title=" " alt="" coords="238,1026,245,900,264,700,279,595,299,497,325,416,340,384,357,360,359,359,362,362,361,364,345,387,330,418,305,498,284,595,269,701,250,901,243,1026"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="372,375,511,400"/>
+<area shape="poly" title=" " alt="" coords="242,1026,429,414,434,416,247,1027"/>
+<area shape="rect" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902" title=" " alt="" coords="1016,848,1165,874"/>
+<area shape="poly" title=" " alt="" coords="265,1024,308,1004,358,986,448,962,524,945,656,924,788,909,958,884,1005,875,1006,880,958,889,789,915,656,930,525,950,449,967,360,991,310,1009,268,1029"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="364,849,519,875"/>
+<area shape="poly" title=" " alt="" coords="245,1025,288,962,320,925,357,892,379,879,382,884,361,896,324,929,292,966,250,1028"/>
+<area shape="rect" href="group__chronodist.html#ga0e74fec7210e70144741a44dc371e08a" title=" " alt="" coords="360,1152,522,1178"/>
+<area shape="poly" title=" " alt="" coords="256,1051,301,1089,360,1131,387,1143,384,1148,358,1135,298,1093,252,1055"/>
+<area shape="rect" href="group__chronodist.html#ga795847b4aca9437dce2e0fba8763f6bd" title=" " alt="" coords="384,1201,498,1227"/>
+<area shape="poly" title=" " alt="" coords="249,1051,290,1117,322,1155,361,1188,371,1194,368,1199,357,1192,318,1159,286,1120,245,1054"/>
+<area shape="rect" href="group__chronodist.html#gad918609e12d31803f8671e89d4bd055b" title=" " alt="" coords="370,1251,512,1276"/>
+<area shape="poly" title=" " alt="" coords="247,1052,260,1088,283,1139,317,1192,337,1216,361,1237,365,1241,362,1245,357,1242,334,1220,313,1195,279,1141,255,1090,242,1053"/>
+<area shape="rect" href="group__chronodist.html#ga084efb0f915d1c2b82822c9016460864" title=" " alt="" coords="374,1300,508,1326"/>
+<area shape="poly" title=" " alt="" coords="245,1052,256,1097,277,1160,311,1228,334,1260,361,1287,365,1290,361,1294,357,1291,330,1263,307,1231,272,1162,251,1098,240,1053"/>
+<area shape="rect" href="group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="374,763,508,804"/>
+<area shape="poly" title=" " alt="" coords="243,1025,283,940,317,886,357,835,386,811,389,815,361,839,321,889,288,943,248,1027"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="611,649,705,675"/>
+<area shape="poly" title=" " alt="" coords="239,1026,248,975,268,901,283,860,303,820,327,782,357,750,384,729,413,711,476,686,539,670,595,663,596,668,540,676,478,691,416,716,387,733,361,753,332,786,307,823,288,862,273,902,253,976,244,1027"/>
+<area shape="rect" href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f" title=" " alt="" coords="589,1300,727,1326"/>
+<area shape="poly" title=" " alt="" coords="271,1050,360,1086,408,1097,448,1101,486,1110,505,1121,525,1138,540,1157,547,1176,550,1214,552,1251,559,1269,573,1287,577,1291,574,1295,569,1291,555,1272,547,1253,544,1215,542,1177,535,1159,521,1141,502,1125,484,1115,447,1106,407,1103,358,1091,269,1055"/>
+<area shape="rect" href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509" title=" " alt="" coords="359,1349,523,1375"/>
+<area shape="poly" title=" " alt="" coords="244,1052,252,1105,271,1181,286,1223,306,1264,331,1303,361,1336,364,1339,360,1343,357,1340,326,1306,301,1267,281,1225,266,1183,247,1106,239,1053"/>
+<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="380,1001,503,1027"/>
+<area shape="poly" title=" " alt="" coords="311,1028,364,1021,364,1026,311,1033"/>
+<area shape="rect" href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6" title=" " alt="" coords="364,1051,519,1076"/>
+<area shape="poly" title=" " alt="" coords="311,1045,348,1050,348,1055,311,1051"/>
+<area shape="rect" href="group__chronodist.html#ga29a144ca151dae6d1c275a698f370bb1" title=" " alt="" coords="1236,424,1349,450"/>
+<area shape="poly" title=" " alt="" coords="478,398,614,444,703,468,793,485,852,490,912,492,1030,484,1138,469,1224,451,1225,456,1139,474,1031,490,912,497,851,496,792,490,701,473,613,449,476,403"/>
+<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="585,699,731,724"/>
+<area shape="poly" title=" " alt="" coords="447,400,456,453,478,530,495,572,516,614,542,652,573,686,576,688,573,692,570,689,537,655,511,616,490,574,473,532,451,454,441,401"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="577,185,739,211"/>
+<area shape="poly" title=" " alt="" coords="506,372,522,361,534,347,541,333,546,304,551,273,558,257,569,240,602,216,605,220,573,244,562,259,556,274,551,305,546,335,538,350,525,365,509,376"/>
+<area shape="rect" href="group__chronodist.html#ga5a6af1c771ff72c9fe79e7a37202724d" title=" " alt="" coords="1025,248,1155,274"/>
+<area shape="poly" title=" " alt="" coords="489,372,649,328,792,293,906,275,1010,264,1010,270,906,281,793,298,651,333,491,377"/>
+<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="804,97,946,123"/>
+<area shape="poly" title=" " alt="" coords="508,372,521,362,538,338,545,315,546,291,544,267,542,243,543,219,551,195,569,171,593,152,619,137,675,116,734,105,788,102,789,108,734,111,677,121,621,142,596,156,573,175,556,197,548,220,547,243,549,267,551,291,550,316,543,341,525,365,511,376"/>
+<area shape="rect" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5" title=" " alt="" coords="1028,43,1152,68"/>
+<area shape="poly" title=" " alt="" coords="508,372,521,362,541,332,550,303,550,274,547,244,543,214,543,183,550,152,569,119,611,74,652,41,695,20,740,7,787,3,839,5,958,18,1035,35,1034,40,958,23,839,10,787,8,741,13,697,25,655,46,614,78,573,122,555,154,548,184,548,214,552,244,556,274,555,304,546,334,525,365,512,376"/>
+<area shape="rect" href="group__chronodist.html#ga92bf5e035560506d0ff25a22a6689d49" title=" " alt="" coords="807,799,944,824"/>
+<area shape="poly" title=" " alt="" coords="706,722,746,741,761,753,770,764,780,775,794,785,803,790,801,795,791,790,776,779,766,768,757,757,743,746,704,727"/>
+<area shape="rect" href="group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="802,949,948,975"/>
+<area shape="poly" title=" " alt="" coords="680,723,713,750,747,786,763,813,771,836,780,859,795,885,820,913,847,937,843,941,816,917,791,888,775,861,766,838,758,815,743,789,709,754,677,727"/>
+<area shape="rect" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c" title=" " alt="" coords="1018,1037,1162,1063"/>
+<area shape="poly" title=" " alt="" coords="928,973,959,984,1053,1027,1050,1032,957,989,926,978"/>
+<area shape="rect" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e" title=" " alt="" coords="1026,963,1154,988"/>
+<area shape="poly" title=" " alt="" coords="949,964,1011,968,1011,973,949,969"/>
+<area shape="poly" title=" " alt="" coords="912,946,957,928,1051,879,1054,884,959,933,914,951"/>
+<area shape="poly" title=" " alt="" coords="1056,849,1050,839,1054,830,1068,823,1090,821,1115,824,1128,831,1125,836,1113,829,1090,827,1069,829,1057,833,1055,839,1061,846"/>
+<area shape="rect" href="group__chronodist.html#gaabb3968db8103040d98343708987105c" title=" " alt="" coords="795,147,956,172"/>
+<area shape="poly" title=" " alt="" coords="733,182,784,173,785,178,734,187"/>
+<area shape="poly" title=" " alt="" coords="739,207,1010,247,1009,252,739,212"/>
+<area shape="poly" title=" " alt="" coords="683,183,732,158,792,132,809,126,810,131,794,137,735,162,685,187"/>
+<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="804,32,946,73"/>
+<area shape="poly" title=" " alt="" coords="670,183,720,135,755,108,791,83,799,78,802,83,794,87,758,112,724,139,674,187"/>
+<area shape="rect" href="group__chronodist.html#ga54d5f569d1b82015a2dbed1159b77909" title=" " alt="" coords="799,449,952,475"/>
+<area shape="poly" title=" " alt="" coords="665,211,679,254,705,315,743,380,767,410,794,436,799,439,796,444,791,440,763,414,738,383,700,317,674,256,660,212"/>
+<area shape="rect" href="group__chronodist.html#ga87a180961193cbb3f7e3e54a50afc00f" title=" " alt="" coords="1229,69,1356,95"/>
+<area shape="poly" title=" " alt="" coords="947,103,1213,85,1214,90,947,108"/>
+<area shape="poly" title=" " alt="" coords="928,94,1021,70,1023,75,929,99"/>
+<area shape="rect" href="group__chronodist.html#ga4a198f74d57c801eeb447ab1dd98473c" title=" " alt="" coords="1024,172,1156,198"/>
+<area shape="poly" title=" " alt="" coords="925,121,959,132,1043,163,1041,168,957,137,924,126"/>
+<area shape="poly" title=" " alt="" coords="1153,61,1214,69,1213,74,1152,66"/>
+<area shape="rect" href="group__chronodist.html#ga0b8303a57eed9cce44ef0772226accfe" title=" " alt="" coords="1236,347,1349,372"/>
+<area shape="poly" title=" " alt="" coords="1123,196,1151,212,1176,234,1193,261,1200,286,1206,310,1224,334,1227,336,1224,340,1220,337,1202,312,1194,288,1188,263,1172,237,1148,216,1121,200"/>
+<area shape="poly" title=" " alt="" coords="947,51,1013,52,1013,57,947,56"/>
+<area shape="poly" title=" " alt="" coords="895,473,927,503,960,543,1005,622,1040,703,1067,777,1084,833,1079,834,1062,779,1035,705,1000,624,956,546,923,507,891,477"/>
+<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="580,849,736,875"/>
+<area shape="poly" title=" " alt="" coords="519,859,565,859,565,865,519,865"/>
+<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="571,800,745,826"/>
+<area shape="poly" title=" " alt="" coords="500,846,583,827,584,832,502,851"/>
+<area shape="rect" href="group__chronodist.html#gab90a3a3b1ddd851c36ee87f6adb43c85" title=" " alt="" coords="1006,1100,1174,1126"/>
+<area shape="poly" title=" " alt="" coords="670,874,729,960,764,1006,794,1035,841,1060,892,1079,943,1093,991,1101,990,1107,942,1098,890,1084,839,1065,791,1039,760,1009,725,963,666,877"/>
+<area shape="rect" href="group__chronodist.html#gaa478c6219516540311466f9083e4798c" title=" " alt="" coords="793,848,958,874"/>
+<area shape="poly" title=" " alt="" coords="736,859,777,859,777,864,736,864"/>
+<area shape="poly" title=" " alt="" coords="958,858,1000,858,1000,863,958,863"/>
+<area shape="poly" title=" " alt="" coords="944,845,956,835,968,815,977,789,985,724,984,645,979,561,974,476,974,398,982,331,991,305,1004,283,1010,277,1014,280,1008,286,996,307,987,333,979,398,980,476,985,561,989,645,990,724,982,790,973,817,960,839,948,849"/>
+<area shape="poly" title=" " alt="" coords="720,824,799,841,798,847,719,829"/>
+<area shape="rect" href="group__chronodist.html#ga4dfdbdeb4e6e663e5fdb067026ef22af" title=" " alt="" coords="809,999,942,1024"/>
+<area shape="poly" title=" " alt="" coords="731,824,747,835,761,854,769,873,771,912,774,950,781,968,795,986,798,988,794,992,791,989,776,970,768,951,766,912,764,875,757,857,743,839,728,828"/>
+<area shape="poly" title=" " alt="" coords="904,1022,1007,1073,1046,1091,1044,1096,1005,1078,902,1027"/>
+<area shape="poly" title=" " alt="" coords="508,768,561,762,622,760,685,767,746,785,762,796,772,809,780,822,794,835,802,839,800,844,791,839,776,826,767,812,758,800,744,790,684,772,621,766,561,767,508,773"/>
+<area shape="poly" title=" " alt="" coords="676,646,728,614,800,581,841,570,882,566,922,571,959,587,990,611,1015,640,1036,673,1053,709,1076,777,1088,832,1082,833,1071,778,1048,711,1032,676,1011,643,986,615,957,591,920,576,882,571,842,575,802,586,730,619,679,651"/>
+<area shape="poly" title=" " alt="" coords="658,648,667,592,689,509,707,463,729,418,757,377,791,340,828,319,884,301,1009,272,1010,277,885,306,831,324,794,344,761,380,734,421,712,465,695,510,673,593,663,649"/>
+<area shape="poly" title=" " alt="" coords="707,664,728,671,746,684,761,703,769,723,771,761,774,799,781,817,795,835,797,837,793,841,791,839,776,820,768,800,766,762,764,724,757,706,743,688,725,676,705,669"/>
+<area shape="poly" title=" " alt="" coords="707,663,728,671,747,684,771,723,780,761,779,799,772,837,765,874,763,911,771,948,795,986,798,989,794,993,791,989,766,950,757,912,759,874,766,836,773,799,775,762,766,725,743,688,726,675,705,668"/>
+<area shape="rect" href="group__chronodist.html#gac416f0b0d2454a7962b093d0f4ec6ec3" title=" " alt="" coords="805,651,946,676"/>
+<area shape="poly" title=" " alt="" coords="705,660,790,660,790,666,705,665"/>
+<area shape="rect" href="group__chronodist.html#gabbef180b73244d1d6a939a01a006fde6" title=" " alt="" coords="821,700,930,726"/>
+<area shape="poly" title=" " alt="" coords="706,670,806,694,805,699,705,676"/>
+<area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="1016,297,1164,323"/>
+<area shape="poly" title=" " alt="" coords="659,648,671,599,695,528,712,489,734,451,760,416,791,385,827,366,880,349,1000,322,1002,327,881,354,829,371,794,390,764,419,738,454,717,491,700,530,676,600,664,649"/>
+<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="805,400,946,426"/>
+<area shape="poly" title=" " alt="" coords="661,648,676,607,702,549,740,488,764,459,791,435,796,431,799,436,794,439,768,463,744,491,707,552,680,609,666,650"/>
+<area shape="rect" href="group__chronodist.html#ga263f1dd59d95ddc7d933e15b282be0e4" title=" " alt="" coords="806,749,944,775"/>
+<area shape="poly" title=" " alt="" coords="707,668,746,684,762,697,771,711,780,724,794,736,802,740,799,745,791,740,776,727,766,714,758,701,743,688,705,673"/>
+<area shape="rect" href="group__chronodist.html#gaf226515c6e7ad2fcb7c9fccf76405ece" title=" " alt="" coords="806,601,944,627"/>
+<area shape="poly" title=" " alt="" coords="705,649,798,628,799,634,706,654"/>
+<area shape="poly" title=" " alt="" coords="1114,321,1259,413,1256,418,1111,326"/>
+<area shape="poly" title=" " alt="" coords="1147,321,1223,340,1221,345,1145,326"/>
+<area shape="rect" href="group__chronodist.html#ga412e6f3a81ce4ed982af08e8bab4940f" title=" " alt="" coords="1222,297,1363,323"/>
+<area shape="poly" title=" " alt="" coords="1165,307,1207,307,1207,313,1165,313"/>
+<area shape="poly" title=" " alt="" coords="937,424,1006,434,1119,439,1221,438,1221,443,1119,445,1006,439,936,429"/>
+<area shape="poly" title=" " alt="" coords="935,397,1006,384,1118,370,1220,361,1220,367,1119,375,1006,389,935,402"/>
+<area shape="rect" href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe" title=" " alt="" coords="1026,399,1154,424"/>
+<area shape="poly" title=" " alt="" coords="946,410,1011,409,1011,415,946,415"/>
+<area shape="poly" title=" " alt="" coords="1155,417,1221,425,1220,430,1154,422"/>
+<area shape="poly" title=" " alt="" coords="1142,396,1224,374,1225,379,1144,401"/>
+<area shape="poly" title=" " alt="" coords="712,1297,744,1286,833,1248,919,1205,1052,1132,1055,1136,922,1210,835,1253,746,1291,714,1302"/>
+<area shape="poly" title=" " alt="" coords="505,1024,525,1036,537,1049,543,1063,548,1090,554,1115,561,1126,573,1136,589,1143,609,1148,660,1150,721,1145,788,1133,924,1099,1034,1066,1036,1071,925,1105,789,1138,722,1150,660,1156,608,1153,587,1148,570,1140,557,1129,549,1117,543,1091,538,1064,532,1052,522,1040,502,1028"/>
+<area shape="poly" title=" " alt="" coords="498,998,571,986,660,972,699,973,746,986,762,998,771,1011,779,1024,794,1034,838,1048,874,1051,911,1045,957,1034,1009,1017,1054,994,1056,999,1011,1022,959,1039,912,1050,874,1056,837,1054,791,1039,775,1028,766,1014,758,1001,744,991,698,978,660,978,572,991,499,1003"/>
+<area shape="rect" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b" title=" " alt="" coords="598,1001,718,1027"/>
+<area shape="poly" title=" " alt="" coords="503,1011,583,1011,583,1017,503,1017"/>
+<area shape="rect" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7" title=" " alt="" coords="581,1201,735,1227"/>
+<area shape="poly" title=" " alt="" coords="505,1023,525,1036,540,1054,547,1073,551,1109,554,1145,560,1163,573,1180,588,1192,585,1196,569,1184,555,1165,548,1146,545,1110,542,1074,535,1057,522,1040,502,1027"/>
+<area shape="rect" href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf" title=" " alt="" coords="588,1051,728,1076"/>
+<area shape="poly" title=" " alt="" coords="502,1025,584,1044,583,1049,500,1030"/>
+<area shape="rect" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c" title=" " alt="" coords="588,1100,728,1126"/>
+<area shape="poly" title=" " alt="" coords="502,1025,525,1036,540,1049,549,1062,558,1075,573,1087,581,1091,579,1096,570,1091,554,1078,545,1065,536,1052,522,1040,500,1030"/>
+<area shape="poly" title=" " alt="" coords="494,1075,525,1093,542,1116,550,1138,557,1159,573,1180,591,1192,588,1197,570,1184,552,1162,545,1140,538,1118,522,1097,491,1079"/>
+<area shape="rect" href="group__chronodist.html#ga6bb9104748d96373d507db20e739204a" title=" " alt="" coords="582,1251,734,1276"/>
+<area shape="poly" title=" " alt="" coords="497,1075,525,1094,539,1113,546,1132,549,1168,552,1204,559,1221,573,1238,576,1240,572,1244,569,1241,555,1223,547,1205,544,1169,541,1133,534,1115,521,1097,494,1079"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ga5f76c68e14892df64668d07472d2ac09" name="ga5f76c68e14892df64668d07472d2ac09"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga5f76c68e14892df64668d07472d2ac09">&#9670;&#160;</a></span>chronodist_lpmf_impl()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real chronodist_lpmf_impl </td>
+          <td>(</td>
+          <td class="paramtype">cd_dpars_decl</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>dates</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>g</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>tobs</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>tref</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>win</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>stratum</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]real</td>          <td class="paramname"><span class="paramname"><em>w</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>active</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>parent</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>pdelay</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array int</td>          <td class="paramname"><span class="paramname"><em>order</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>depth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>srange</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>spaths</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>spmf</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>D</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>NF</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>entry</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>pairs</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>pair</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]int</td>          <td class="paramname"><span class="paramname"><em>closed</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>lags</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>tails</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>lagid</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>tailid</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>cfcol</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>root</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>basis</em></span>[,,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>term_offset</em></span>[,,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]int</td>          <td class="paramname"><span class="paramname"><em>far</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]int</td>          <td class="paramname"><span class="paramname"><em>late</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>kids</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array int</td>          <td class="paramname"><span class="paramname"><em>below</em></span>[,], </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>start</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]real</td>          <td class="paramname"><span class="paramname"><em>primary_params</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>lq</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>root_prior</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>perror_dp</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data array[]int</td>          <td class="paramname"><span class="paramname"><em>pmiss_dp</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>pgrowth_dp</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Log-likelihood of a slice of rows</p>
+<p>The body of <a class="el" href="#ga979149da1d90a605a3679fa5776cdf48">chronodist_lpmf()</a>. Rows are sorted by stratum, and every parameter is shared within a stratum, so each delay pmf, pair of delays, table and normaliser is built once per stratum, and again only when it changes. Pathways the closed form covers use <a class="el" href="#ga5fce6573f638aba2c1cc8ea8f7765d17">chronodist_closed_ll()</a> and the others <a class="el" href="#ga3ddeb35f229d11bd9e8bfa64a70f943a">chronodist_ll()</a>.</p>
+<p>The distributional parameters, one vector over rows each, come first, as brms passes them. They are read with <a class="el" href="#ga795847b4aca9437dce2e0fba8763f6bd">chronodist_dpar()</a> and <a class="el" href="#ga0e74fec7210e70144741a44dc371e08a">chronodist_delay_pmf_k()</a> rather than packed into one array, which would copy every one of them on each call.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">dates</td><td>Recorded date of each event by row, relative to the row's earliest. </td></tr>
+    <tr><td class="paramname">g,tobs,tref,win</td><td>Pathway, observation time, and first day and number of days of the root window, by row. </td></tr>
+    <tr><td class="paramname">stratum,w</td><td>Stratum and number of individuals of each row. </td></tr>
+    <tr><td class="paramname">active,parent,pdelay,order,depth</td><td>Pathway tree structure. </td></tr>
+    <tr><td class="paramname">srange,spaths,spmf</td><td>First and last row, pathways used and pmf of each delay, by stratum. </td></tr>
+    <tr><td class="paramname">D</td><td>Maximum delay. </td></tr>
+    <tr><td class="paramname">NF</td><td>Number of pathway and recorded pattern combinations. </td></tr>
+    <tr><td class="paramname">entry</td><td>Entry event, 0 for the root. </td></tr>
+    <tr><td class="paramname">pairs,pair,closed</td><td>Pairs of delays in sequence, the pair of each event with a leaf below it, and whether the closed form covers each pathway. </td></tr>
+    <tr><td class="paramname">lags,tails,lagid,tailid</td><td>Closed-form tables and their indices. </td></tr>
+    <tr><td class="paramname">cfcol,root,basis,term_offset,far,late</td><td>Row indices built in R. </td></tr>
+    <tr><td class="paramname">kids,below</td><td>Children of the root and the leaf below each. </td></tr>
+    <tr><td class="paramname">start</td><td>First row of the slice. </td></tr>
+    <tr><td class="paramname">primary_params</td><td>As in <a class="el" href="#ga0e74fec7210e70144741a44dc371e08a">chronodist_delay_pmf_k()</a>. </td></tr>
+    <tr><td class="paramname">lq</td><td>Log root curve over the root window, or a vector of one 0. </td></tr>
+    <tr><td class="paramname">root_prior</td><td>The root prior, as in the group description. </td></tr>
+    <tr><td class="paramname">perror_dp,pmiss_dp,pgrowth_dp</td><td>Index of <code>perror</code>, of each event's <code>pmiss</code> and of <code>pgrowth</code> among the distributional parameters, 0 without growth. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The log-likelihood of the slice. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="chronodist__lpmf_8stan_source.html#l00080">80</a> of file <a class="el" href="chronodist__lpmf_8stan_source.html">chronodist_lpmf.stan</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga5f76c68e14892df64668d07472d2ac09_cgraph.png" border="0" usemap="#agroup__chronodist_ga5f76c68e14892df64668d07472d2ac09_cgraph" alt=""/></div>
+<map name="agroup__chronodist_ga5f76c68e14892df64668d07472d2ac09_cgraph" id="agroup__chronodist_ga5f76c68e14892df64668d07472d2ac09_cgraph">
+<area shape="rect" title=" " alt="" coords="5,1061,150,1087"/>
+<area shape="rect" href="group__chronodist.html#ga9e3777a9090eccd089f2d6357c48522c" title=" " alt="" coords="211,353,348,379"/>
+<area shape="poly" title=" " alt="" coords="77,1061,83,935,102,733,117,626,138,527,163,445,179,413,196,389,197,387,201,390,200,392,183,415,168,447,143,528,123,627,107,733,89,935,82,1061"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="210,403,350,428"/>
+<area shape="poly" title=" " alt="" coords="80,1060,268,443,273,444,85,1062"/>
+<area shape="rect" href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902" title=" " alt="" coords="854,876,1004,902"/>
+<area shape="poly" title=" " alt="" coords="104,1058,147,1039,197,1021,363,978,494,956,627,939,796,912,843,903,844,908,797,917,628,944,495,961,364,983,198,1026,149,1044,107,1063"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="202,884,358,910"/>
+<area shape="poly" title=" " alt="" coords="84,1060,127,997,159,960,196,927,218,914,220,919,199,931,163,964,131,1000,89,1063"/>
+<area shape="rect" href="group__chronodist.html#ga0e74fec7210e70144741a44dc371e08a" title=" " alt="" coords="199,1184,360,1210"/>
+<area shape="poly" title=" " alt="" coords="93,1085,137,1127,167,1150,199,1171,209,1176,207,1180,196,1175,164,1155,134,1131,89,1089"/>
+<area shape="rect" href="group__chronodist.html#ga795847b4aca9437dce2e0fba8763f6bd" title=" " alt="" coords="223,1233,336,1259"/>
+<area shape="poly" title=" " alt="" coords="88,1086,129,1150,161,1188,199,1220,210,1226,207,1231,196,1224,158,1192,125,1154,84,1089"/>
+<area shape="rect" href="group__chronodist.html#gad918609e12d31803f8671e89d4bd055b" title=" " alt="" coords="209,1283,350,1308"/>
+<area shape="poly" title=" " alt="" coords="86,1087,99,1123,123,1173,156,1225,176,1249,199,1269,204,1273,201,1277,196,1274,173,1252,152,1228,118,1175,94,1125,81,1088"/>
+<area shape="rect" href="group__chronodist.html#ga084efb0f915d1c2b82822c9016460864" title=" " alt="" coords="213,1332,347,1358"/>
+<area shape="poly" title=" " alt="" coords="84,1087,95,1131,116,1194,150,1261,173,1292,199,1319,203,1322,200,1326,196,1323,169,1295,146,1264,111,1196,90,1132,79,1088"/>
+<area shape="rect" href="group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="430,770,563,811"/>
+<area shape="poly" title=" " alt="" coords="80,1060,93,1022,117,971,151,916,172,891,196,869,248,838,305,816,362,801,414,793,415,798,363,807,307,821,250,843,199,874,176,895,155,919,122,973,98,1024,85,1062"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="450,671,544,696"/>
+<area shape="poly" title=" " alt="" coords="79,1060,92,1016,114,952,149,882,170,848,196,818,222,793,251,772,314,737,378,711,434,694,435,699,379,716,317,742,254,776,225,797,200,821,175,851,153,884,119,954,97,1017,84,1062"/>
+<area shape="rect" href="group__chronodist.html#ga22cb2d6c3dd43d6da3776a5c75f24c2f" title=" " alt="" coords="211,1135,349,1160"/>
+<area shape="poly" title=" " alt="" coords="110,1085,199,1121,217,1127,215,1132,197,1126,108,1090"/>
+<area shape="rect" href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509" title=" " alt="" coords="198,1381,362,1407"/>
+<area shape="poly" title=" " alt="" coords="83,1087,91,1139,110,1215,125,1256,145,1297,169,1335,200,1368,203,1371,199,1375,196,1372,165,1338,140,1300,120,1258,105,1216,86,1140,77,1087"/>
+<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="218,1036,342,1062"/>
+<area shape="poly" title=" " alt="" coords="149,1063,202,1056,203,1061,150,1068"/>
+<area shape="rect" href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6" title=" " alt="" coords="202,1085,358,1111"/>
+<area shape="poly" title=" " alt="" coords="150,1080,187,1085,186,1090,149,1085"/>
+<area shape="rect" href="group__chronodist.html#ga29a144ca151dae6d1c275a698f370bb1" title=" " alt="" coords="1075,452,1187,478"/>
+<area shape="poly" title=" " alt="" coords="317,426,453,472,541,496,632,513,690,519,750,520,869,512,977,497,1063,479,1064,484,978,502,870,518,750,525,690,524,631,518,540,501,452,477,315,431"/>
+<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="424,720,569,746"/>
+<area shape="poly" title=" " alt="" coords="286,429,296,481,318,556,334,597,355,637,381,674,412,707,415,709,412,714,408,711,377,678,351,640,329,599,313,558,290,482,280,430"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="416,200,577,226"/>
+<area shape="poly" title=" " alt="" coords="345,400,360,390,373,375,380,362,386,333,391,302,397,286,408,269,429,248,452,232,456,236,432,252,412,272,402,288,396,303,391,334,385,363,377,378,364,394,348,404"/>
+<area shape="rect" href="group__chronodist.html#ga5a6af1c771ff72c9fe79e7a37202724d" title=" " alt="" coords="864,276,994,302"/>
+<area shape="poly" title=" " alt="" coords="328,400,488,356,631,321,744,304,848,292,849,298,745,309,632,326,489,361,329,405"/>
+<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="643,60,785,86"/>
+<area shape="poly" title=" " alt="" coords="346,400,360,390,378,365,385,341,387,316,385,291,382,265,383,239,391,213,408,186,430,163,456,144,512,114,571,93,627,80,628,85,573,98,515,118,459,148,434,167,412,189,396,215,389,240,388,265,390,290,392,316,391,342,382,367,364,393,350,404"/>
+<area shape="rect" href="group__chronodist.html#gac858e7a4adc75f0dce85b482f0bd9cb5" title=" " alt="" coords="867,9,990,35"/>
+<area shape="poly" title=" " alt="" coords="347,400,360,390,382,357,390,324,389,291,384,258,379,224,378,190,386,155,408,120,454,78,508,47,567,26,628,12,690,5,749,3,852,8,851,14,749,8,690,10,629,17,568,31,510,52,457,83,412,124,391,158,383,191,384,224,389,257,395,291,395,324,387,359,364,393,350,404"/>
+<area shape="rect" href="group__chronodist.html#ga92bf5e035560506d0ff25a22a6689d49" title=" " alt="" coords="645,827,783,852"/>
+<area shape="poly" title=" " alt="" coords="560,744,585,756,601,771,610,786,618,800,633,813,640,818,637,822,630,818,614,803,605,788,597,774,582,760,558,749"/>
+<area shape="rect" href="group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="641,977,787,1003"/>
+<area shape="poly" title=" " alt="" coords="568,744,585,756,601,776,610,795,615,832,617,871,623,891,634,913,657,942,684,966,680,970,653,946,629,916,618,893,612,871,610,833,605,796,596,778,582,760,565,748"/>
+<area shape="rect" href="group__chronodist.html#ga8af2d5b6be9f9ca99044e7d707ae8e6c" title=" " alt="" coords="857,1065,1000,1091"/>
+<area shape="poly" title=" " alt="" coords="767,1001,798,1012,891,1055,889,1060,796,1017,765,1006"/>
+<area shape="rect" href="group__chronodist.html#ga1d5da9dbacd7831c0aea96b07a56f94e" title=" " alt="" coords="865,991,992,1016"/>
+<area shape="poly" title=" " alt="" coords="788,992,850,996,849,1001,788,997"/>
+<area shape="poly" title=" " alt="" coords="751,974,796,956,890,907,892,912,798,961,753,979"/>
+<area shape="poly" title=" " alt="" coords="895,877,888,867,892,858,906,852,929,849,954,852,966,859,964,864,952,857,929,855,908,857,896,861,894,867,899,874"/>
+<area shape="rect" href="group__chronodist.html#gaabb3968db8103040d98343708987105c" title=" " alt="" coords="634,175,794,200"/>
+<area shape="poly" title=" " alt="" coords="578,201,618,196,619,201,578,206"/>
+<area shape="poly" title=" " alt="" coords="575,224,849,272,848,277,574,229"/>
+<area shape="poly" title=" " alt="" coords="516,197,581,147,604,120,614,108,630,96,641,90,644,95,633,100,618,112,608,124,585,151,519,202"/>
+<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="643,110,785,151"/>
+<area shape="poly" title=" " alt="" coords="532,197,643,154,645,159,534,202"/>
+<area shape="rect" href="group__chronodist.html#ga54d5f569d1b82015a2dbed1159b77909" title=" " alt="" coords="638,477,790,503"/>
+<area shape="poly" title=" " alt="" coords="504,225,517,271,542,336,580,405,605,437,633,464,637,467,634,471,630,468,601,440,576,408,537,338,512,273,499,227"/>
+<area shape="rect" href="group__chronodist.html#ga87a180961193cbb3f7e3e54a50afc00f" title=" " alt="" coords="1068,35,1195,60"/>
+<area shape="poly" title=" " alt="" coords="785,66,1052,50,1052,55,786,71"/>
+<area shape="poly" title=" " alt="" coords="771,57,856,37,857,42,772,62"/>
+<area shape="rect" href="group__chronodist.html#ga4a198f74d57c801eeb447ab1dd98473c" title=" " alt="" coords="863,111,994,136"/>
+<area shape="poly" title=" " alt="" coords="772,84,857,104,856,109,771,89"/>
+<area shape="poly" title=" " alt="" coords="991,27,1052,35,1052,40,991,33"/>
+<area shape="rect" href="group__chronodist.html#ga0b8303a57eed9cce44ef0772226accfe" title=" " alt="" coords="1074,375,1188,400"/>
+<area shape="poly" title=" " alt="" coords="996,132,1015,146,1034,173,1042,201,1043,228,1040,255,1037,282,1038,308,1045,335,1063,362,1064,363,1061,367,1059,365,1041,337,1033,309,1032,282,1035,255,1038,228,1037,202,1029,176,1011,149,993,137"/>
+<area shape="poly" title=" " alt="" coords="771,107,795,96,893,41,895,46,798,101,773,112"/>
+<area shape="rect" href="group__chronodist.html#ga327cc9f374caf1f489f6fb53f655eb0d" title=" " alt="" coords="862,160,996,186"/>
+<area shape="poly" title=" " alt="" coords="786,142,847,154,846,159,785,147"/>
+<area shape="poly" title=" " alt="" coords="733,501,766,532,799,571,843,650,879,731,905,805,923,861,917,862,900,807,874,733,838,652,794,574,762,535,730,505"/>
+<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="419,884,574,910"/>
+<area shape="poly" title=" " alt="" coords="358,894,403,894,403,900,358,900"/>
+<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="410,835,583,860"/>
+<area shape="poly" title=" " alt="" coords="339,881,422,862,423,867,340,886"/>
+<area shape="rect" href="group__chronodist.html#gab90a3a3b1ddd851c36ee87f6adb43c85" title=" " alt="" coords="845,1128,1013,1154"/>
+<area shape="poly" title=" " alt="" coords="509,909,568,991,604,1035,633,1063,680,1088,731,1107,782,1120,830,1129,829,1134,780,1125,729,1112,678,1093,630,1067,600,1039,564,995,505,912"/>
+<area shape="rect" href="group__chronodist.html#gaa478c6219516540311466f9083e4798c" title=" " alt="" coords="631,876,797,902"/>
+<area shape="poly" title=" " alt="" coords="575,891,616,890,616,895,575,897"/>
+<area shape="poly" title=" " alt="" coords="797,886,838,886,838,892,797,892"/>
+<area shape="poly" title=" " alt="" coords="783,873,795,863,807,843,815,817,823,752,823,673,818,589,813,504,812,426,821,359,830,333,843,311,849,305,853,308,847,315,835,335,826,361,818,426,818,504,823,589,828,673,829,752,820,818,812,845,799,867,786,877"/>
+<area shape="poly" title=" " alt="" coords="568,858,628,870,627,875,567,864"/>
+<area shape="rect" href="group__chronodist.html#ga4dfdbdeb4e6e663e5fdb067026ef22af" title=" " alt="" coords="648,1027,780,1052"/>
+<area shape="poly" title=" " alt="" coords="570,859,585,870,600,888,607,906,610,943,613,979,620,996,633,1014,636,1016,633,1020,629,1017,615,999,608,980,605,944,602,908,595,891,582,873,567,863"/>
+<area shape="poly" title=" " alt="" coords="743,1050,846,1101,885,1119,882,1124,844,1106,740,1055"/>
+<area shape="poly" title=" " alt="" coords="563,809,585,820,599,831,609,842,619,852,633,863,642,867,640,872,630,867,615,856,605,846,596,835,582,824,560,813"/>
+<area shape="poly" title=" " alt="" coords="516,668,568,637,640,607,680,597,721,593,761,599,798,615,829,639,854,668,875,702,892,737,915,805,926,860,921,861,910,807,887,739,870,704,850,672,825,643,795,619,759,604,721,599,681,602,642,612,570,642,518,673"/>
+<area shape="poly" title=" " alt="" coords="497,670,507,615,529,533,546,489,568,445,596,404,630,368,667,347,723,329,848,300,849,305,724,334,669,352,633,372,600,407,573,448,551,491,534,535,512,616,502,671"/>
+<area shape="poly" title=" " alt="" coords="545,685,566,693,585,706,601,726,608,746,610,786,612,825,619,844,633,863,635,865,632,869,629,867,614,847,607,826,605,786,603,747,596,728,582,709,564,698,544,690"/>
+<area shape="poly" title=" " alt="" coords="545,684,567,692,585,706,600,726,611,745,619,784,618,823,610,862,603,900,601,938,609,976,619,995,633,1014,637,1017,633,1021,629,1017,614,997,604,978,596,938,598,899,605,861,612,823,614,785,606,747,596,728,581,709,564,697,544,689"/>
+<area shape="rect" href="group__chronodist.html#gac416f0b0d2454a7962b093d0f4ec6ec3" title=" " alt="" coords="644,679,784,704"/>
+<area shape="poly" title=" " alt="" coords="544,683,628,686,628,691,544,688"/>
+<area shape="rect" href="group__chronodist.html#gabbef180b73244d1d6a939a01a006fde6" title=" " alt="" coords="659,728,769,754"/>
+<area shape="poly" title=" " alt="" coords="545,693,648,721,647,726,543,698"/>
+<area shape="rect" href="group__chronodist.html#gadc7dbe4a2fec38a49fcb161aebcb383d" title=" " alt="" coords="855,325,1003,351"/>
+<area shape="poly" title=" " alt="" coords="498,670,510,622,534,552,552,515,573,478,599,443,630,413,666,394,718,377,839,350,840,356,720,382,668,399,633,418,603,447,578,480,557,517,539,554,515,623,503,671"/>
+<area shape="rect" href="group__chronodist.html#gafeaa483db28e40a2ab9577ab8c4d9152" title=" " alt="" coords="643,428,785,454"/>
+<area shape="poly" title=" " alt="" coords="500,669,515,629,541,573,580,514,603,487,630,463,635,459,638,464,633,467,607,490,584,517,546,576,520,631,505,671"/>
+<area shape="rect" href="group__chronodist.html#ga263f1dd59d95ddc7d933e15b282be0e4" title=" " alt="" coords="645,777,783,803"/>
+<area shape="poly" title=" " alt="" coords="546,689,585,705,601,720,610,735,618,750,633,764,640,768,637,773,630,768,614,753,605,738,597,724,582,710,543,694"/>
+<area shape="rect" href="group__chronodist.html#gaf226515c6e7ad2fcb7c9fccf76405ece" title=" " alt="" coords="645,629,783,655"/>
+<area shape="poly" title=" " alt="" coords="544,672,629,656,630,661,545,677"/>
+<area shape="poly" title=" " alt="" coords="953,349,1098,441,1095,446,950,354"/>
+<area shape="poly" title=" " alt="" coords="985,349,1061,368,1060,373,984,354"/>
+<area shape="rect" href="group__chronodist.html#ga412e6f3a81ce4ed982af08e8bab4940f" title=" " alt="" coords="1061,325,1201,351"/>
+<area shape="poly" title=" " alt="" coords="1003,336,1046,336,1046,341,1003,341"/>
+<area shape="poly" title=" " alt="" coords="775,452,845,462,958,467,1059,466,1059,471,958,473,844,468,774,457"/>
+<area shape="poly" title=" " alt="" coords="773,425,844,412,957,398,1058,389,1059,395,957,403,845,417,774,430"/>
+<area shape="rect" href="group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe" title=" " alt="" coords="865,427,993,452"/>
+<area shape="poly" title=" " alt="" coords="785,438,849,437,849,443,785,443"/>
+<area shape="poly" title=" " alt="" coords="994,445,1060,453,1059,459,993,450"/>
+<area shape="poly" title=" " alt="" coords="981,424,1063,402,1064,407,982,429"/>
+<area shape="poly" title=" " alt="" coords="349,1159,364,1170,379,1189,385,1210,386,1250,388,1288,396,1306,412,1321,433,1335,453,1343,473,1346,491,1345,533,1335,583,1321,630,1307,677,1289,765,1246,841,1200,896,1161,899,1166,844,1204,768,1250,679,1294,632,1312,584,1326,534,1340,492,1350,472,1351,452,1348,431,1340,408,1326,391,1309,383,1290,381,1251,380,1211,374,1192,360,1173,346,1163"/>
+<area shape="poly" title=" " alt="" coords="343,1058,364,1071,375,1084,382,1097,387,1124,393,1150,400,1161,411,1171,428,1178,448,1183,499,1184,561,1178,628,1165,765,1129,875,1094,877,1099,766,1135,629,1170,562,1183,499,1190,447,1188,426,1183,409,1175,395,1164,388,1152,382,1126,377,1099,371,1087,360,1075,341,1063"/>
+<area shape="poly" title=" " alt="" coords="337,1033,410,1021,498,1008,537,1009,584,1021,600,1031,609,1043,618,1054,632,1062,677,1075,713,1078,750,1073,796,1062,848,1045,893,1022,895,1027,850,1050,797,1067,751,1078,713,1083,676,1081,630,1067,615,1058,605,1046,596,1035,582,1026,536,1014,499,1013,410,1026,338,1038"/>
+<area shape="rect" href="group__chronodist.html#ga81192c32ad85f332ed384eac0c816a4b" title=" " alt="" coords="437,1036,556,1062"/>
+<area shape="poly" title=" " alt="" coords="342,1046,421,1046,421,1052,342,1052"/>
+<area shape="rect" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7" title=" " alt="" coords="420,1236,574,1262"/>
+<area shape="poly" title=" " alt="" coords="344,1058,364,1071,378,1089,386,1108,389,1144,392,1180,399,1197,412,1215,427,1227,423,1231,408,1219,394,1200,387,1181,384,1144,381,1109,374,1092,360,1075,341,1062"/>
+<area shape="rect" href="group__chronodist.html#gab13c814a639d75bdd92be340b45a3adf" title=" " alt="" coords="426,1085,567,1111"/>
+<area shape="poly" title=" " alt="" coords="340,1060,423,1079,422,1084,339,1065"/>
+<area shape="rect" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c" title=" " alt="" coords="426,1135,567,1160"/>
+<area shape="poly" title=" " alt="" coords="341,1060,363,1071,379,1084,388,1097,397,1109,411,1121,420,1126,418,1131,409,1126,393,1113,384,1100,375,1087,361,1075,339,1065"/>
+<area shape="poly" title=" " alt="" coords="346,1109,364,1120,382,1144,389,1168,395,1192,412,1215,429,1227,426,1231,408,1219,390,1194,384,1170,377,1147,360,1124,344,1114"/>
+<area shape="rect" href="group__chronodist.html#ga6bb9104748d96373d507db20e739204a" title=" " alt="" coords="421,1285,572,1311"/>
+<area shape="poly" title=" " alt="" coords="349,1109,364,1120,379,1140,386,1159,389,1198,391,1236,398,1254,412,1272,414,1274,410,1278,408,1276,393,1257,386,1237,383,1198,381,1161,374,1142,360,1124,346,1114"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga5f76c68e14892df64668d07472d2ac09_icgraph.png" border="0" usemap="#agroup__chronodist_ga5f76c68e14892df64668d07472d2ac09_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga5f76c68e14892df64668d07472d2ac09_icgraph" id="agroup__chronodist_ga5f76c68e14892df64668d07472d2ac09_icgraph">
+<area shape="rect" title=" " alt="" coords="167,5,311,31"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -3225,20 +4256,24 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gac858e7a4adc75f0dce85b482f0bd9cb5_icgraph.png" border="0" usemap="#agroup__chronodist_gac858e7a4adc75f0dce85b482f0bd9cb5_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gac858e7a4adc75f0dce85b482f0bd9cb5_icgraph" id="agroup__chronodist_gac858e7a4adc75f0dce85b482f0bd9cb5_icgraph">
-<area shape="rect" title=" " alt="" coords="601,28,725,54"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,28,145,54"/>
-<area shape="poly" title=" " alt="" coords="599,27,553,18,452,9,373,9,193,25,145,31,145,26,192,20,373,4,452,4,554,13,600,21"/>
-<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="411,28,553,54"/>
-<area shape="poly" title=" " alt="" coords="586,44,554,44,554,38,586,38"/>
-<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="411,78,553,119"/>
-<area shape="poly" title=" " alt="" coords="606,62,550,80,548,75,605,57"/>
-<area shape="poly" title=" " alt="" coords="395,44,145,44,145,38,395,38"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="197,79,358,104"/>
-<area shape="poly" title=" " alt="" coords="413,61,333,81,332,76,412,55"/>
-<area shape="poly" title=" " alt="" coords="208,77,129,57,130,52,209,72"/>
-<area shape="poly" title=" " alt="" coords="396,98,359,97,359,92,396,93"/>
-<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="193,128,363,154"/>
-<area shape="poly" title=" " alt="" coords="397,119,343,130,342,125,396,114"/>
+<area shape="rect" title=" " alt="" coords="955,28,1078,54"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,28,498,54"/>
+<area shape="poly" title=" " alt="" coords="953,27,907,18,806,9,727,9,547,25,499,31,498,26,546,20,727,4,806,4,907,13,954,21"/>
+<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="765,28,907,54"/>
+<area shape="poly" title=" " alt="" coords="939,44,908,44,908,38,939,38"/>
+<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="765,78,907,119"/>
+<area shape="poly" title=" " alt="" coords="960,62,903,80,902,75,958,57"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,28,311,54"/>
+<area shape="poly" title=" " alt="" coords="344,44,311,44,311,38,344,38"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,28,119,54"/>
+<area shape="poly" title=" " alt="" coords="151,44,119,44,119,38,151,38"/>
+<area shape="poly" title=" " alt="" coords="749,44,499,44,499,38,749,38"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="551,79,712,104"/>
+<area shape="poly" title=" " alt="" coords="767,61,687,81,686,76,766,55"/>
+<area shape="poly" title=" " alt="" coords="562,77,482,57,484,52,563,72"/>
+<area shape="poly" title=" " alt="" coords="749,98,713,97,713,92,749,93"/>
+<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="546,128,717,154"/>
+<area shape="poly" title=" " alt="" coords="750,119,697,130,696,125,749,114"/>
 </map>
 </div>
 
@@ -3355,9 +4390,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga3cf66e5559f75119fd44ca01853542e3_icgraph.png" border="0" usemap="#agroup__chronodist_ga3cf66e5559f75119fd44ca01853542e3_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga3cf66e5559f75119fd44ca01853542e3_icgraph" id="agroup__chronodist_ga3cf66e5559f75119fd44ca01853542e3_icgraph">
-<area shape="rect" title=" " alt="" coords="209,5,382,31"/>
-<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="5,5,161,31"/>
-<area shape="poly" title=" " alt="" coords="193,21,161,21,161,16,193,16"/>
+<area shape="rect" title=" " alt="" coords="562,5,736,31"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="359,5,514,31"/>
+<area shape="poly" title=" " alt="" coords="547,21,515,21,515,16,547,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -3390,7 +4429,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Two vectors over 0 to 2 D - 2 days: the pmf of the sum and its cumulative sum. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02262">2262</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02263">2263</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3399,6 +4438,18 @@ Here is the call graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="5,5,144,31"/>
 <area shape="rect" href="group__chronodist.html#gab90a3a3b1ddd851c36ee87f6adb43c85" title=" " alt="" coords="192,5,360,31"/>
 <area shape="poly" title=" " alt="" coords="144,16,176,16,176,21,144,21"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga22cb2d6c3dd43d6da3776a5c75f24c2f_icgraph.png" border="0" usemap="#agroup__chronodist_ga22cb2d6c3dd43d6da3776a5c75f24c2f_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga22cb2d6c3dd43d6da3776a5c75f24c2f_icgraph" id="agroup__chronodist_ga22cb2d6c3dd43d6da3776a5c75f24c2f_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,497,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -3518,14 +4569,18 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga4a198f74d57c801eeb447ab1dd98473c_icgraph.png" border="0" usemap="#agroup__chronodist_ga4a198f74d57c801eeb447ab1dd98473c_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga4a198f74d57c801eeb447ab1dd98473c_icgraph" id="agroup__chronodist_ga4a198f74d57c801eeb447ab1dd98473c_icgraph">
-<area shape="rect" title=" " alt="" coords="592,5,724,31"/>
-<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="402,5,544,31"/>
-<area shape="poly" title=" " alt="" coords="577,21,545,21,545,16,577,16"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="387,21,145,21,145,16,387,16"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="193,31,354,56"/>
-<area shape="poly" title=" " alt="" coords="387,32,355,36,354,31,386,26"/>
-<area shape="poly" title=" " alt="" coords="177,34,145,30,146,24,178,29"/>
+<area shape="rect" title=" " alt="" coords="946,5,1077,31"/>
+<area shape="rect" href="group__chronodist.html#ga6416e0cfd5c0a24b6657f3e08e06012a" title=" " alt="" coords="756,5,898,31"/>
+<area shape="poly" title=" " alt="" coords="931,21,898,21,898,16,931,16"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="740,21,499,21,499,16,740,16"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="546,31,708,56"/>
+<area shape="poly" title=" " alt="" coords="741,32,709,36,708,31,740,26"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+<area shape="poly" title=" " alt="" coords="531,34,499,30,499,24,531,29"/>
 </map>
 </div>
 
@@ -3570,7 +4625,19 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for each delay into an event of a used pathway, 0 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02110">2110</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02111">2111</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_gae80fdf54055e70d3f2f1dc37c57c9509_icgraph.png" border="0" usemap="#agroup__chronodist_gae80fdf54055e70d3f2f1dc37c57c9509_icgraph" alt=""/></div>
+<map name="agroup__chronodist_gae80fdf54055e70d3f2f1dc37c57c9509_icgraph" id="agroup__chronodist_gae80fdf54055e70d3f2f1dc37c57c9509_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,523,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+</map>
+</div>
 
 </div>
 </div>
@@ -3608,9 +4675,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga263f1dd59d95ddc7d933e15b282be0e4_icgraph.png" border="0" usemap="#agroup__chronodist_ga263f1dd59d95ddc7d933e15b282be0e4_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga263f1dd59d95ddc7d933e15b282be0e4_icgraph" id="agroup__chronodist_ga263f1dd59d95ddc7d933e15b282be0e4_icgraph">
-<area shape="rect" title=" " alt="" coords="148,5,286,31"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="501,5,640,31"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -3674,15 +4745,19 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga327cc9f374caf1f489f6fb53f655eb0d_icgraph.png" border="0" usemap="#agroup__chronodist_ga327cc9f374caf1f489f6fb53f655eb0d_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga327cc9f374caf1f489f6fb53f655eb0d_icgraph" id="agroup__chronodist_ga327cc9f374caf1f489f6fb53f655eb0d_icgraph">
-<area shape="rect" title=" " alt="" coords="601,31,736,56"/>
-<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="411,23,553,64"/>
-<area shape="poly" title=" " alt="" coords="586,46,553,46,553,41,586,41"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="197,5,358,31"/>
-<area shape="poly" title=" " alt="" coords="395,35,359,31,359,26,396,30"/>
-<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="193,55,363,80"/>
-<area shape="poly" title=" " alt="" coords="396,56,364,60,363,55,396,51"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="182,21,145,21,145,16,182,16"/>
+<area shape="rect" title=" " alt="" coords="955,31,1089,56"/>
+<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="765,23,907,64"/>
+<area shape="poly" title=" " alt="" coords="939,46,907,46,907,41,939,41"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="551,5,712,31"/>
+<area shape="poly" title=" " alt="" coords="749,35,712,31,713,26,750,30"/>
+<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="546,55,717,80"/>
+<area shape="poly" title=" " alt="" coords="750,56,718,60,717,55,749,51"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="535,21,498,21,498,16,535,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -3731,35 +4806,43 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gad6c6a9aa6d39721297f4c5c80206c902_icgraph.png" border="0" usemap="#agroup__chronodist_gad6c6a9aa6d39721297f4c5c80206c902_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gad6c6a9aa6d39721297f4c5c80206c902_icgraph" id="agroup__chronodist_gad6c6a9aa6d39721297f4c5c80206c902_icgraph">
-<area shape="rect" title=" " alt="" coords="643,188,793,214"/>
-<area shape="poly" title=" " alt="" coords="754,176,742,169,718,167,696,169,685,173,682,179,688,186,684,189,677,179,681,170,695,163,718,161,743,164,756,171"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="248,5,342,31"/>
-<area shape="poly" title=" " alt="" coords="685,181,643,152,594,125,536,97,490,79,381,45,342,33,344,28,383,40,492,74,538,92,597,120,646,148,688,176"/>
-<area shape="rect" href="group__chronodist.html#gaa478c6219516540311466f9083e4798c" title=" " alt="" coords="430,135,595,160"/>
-<area shape="poly" title=" " alt="" coords="650,186,564,164,566,158,652,181"/>
-<area shape="rect" href="group__chronodist.html#ga54d5f569d1b82015a2dbed1159b77909" title=" " alt="" coords="436,241,589,267"/>
-<area shape="poly" title=" " alt="" coords="652,221,566,243,564,238,650,216"/>
-<area shape="rect" href="group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="440,291,586,316"/>
-<area shape="poly" title=" " alt="" coords="689,226,646,254,596,282,569,293,567,288,594,277,643,250,686,221"/>
-<area shape="poly" title=" " alt="" coords="486,125,440,84,381,45,342,30,344,25,383,40,443,80,490,121"/>
-<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="218,55,373,80"/>
-<area shape="poly" title=" " alt="" coords="469,130,381,94,348,84,350,78,383,89,471,125"/>
-<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="229,104,362,130"/>
-<area shape="poly" title=" " alt="" coords="414,136,362,129,363,124,415,131"/>
-<area shape="rect" href="group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="229,154,362,194"/>
-<area shape="poly" title=" " alt="" coords="415,162,363,169,362,163,415,157"/>
-<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="209,219,382,244"/>
-<area shape="poly" title=" " alt="" coords="472,170,383,209,347,221,345,216,381,204,470,165"/>
-<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="5,207,161,232"/>
-<area shape="poly" title=" " alt="" coords="219,89,210,94,173,121,141,152,96,208,92,204,137,149,170,117,207,89,216,84"/>
-<area shape="poly" title=" " alt="" coords="193,228,161,227,161,221,193,223"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="215,268,376,294"/>
-<area shape="poly" title=" " alt="" coords="421,268,377,274,376,268,421,263"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="13,280,153,306"/>
-<area shape="poly" title=" " alt="" coords="199,289,153,292,153,286,199,284"/>
-<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="223,317,368,343"/>
-<area shape="poly" title=" " alt="" coords="425,317,369,324,368,319,424,312"/>
-<area shape="poly" title=" " alt="" coords="207,317,153,308,154,302,208,312"/>
+<area shape="rect" title=" " alt="" coords="997,129,1146,155"/>
+<area shape="poly" title=" " alt="" coords="1107,117,1095,110,1072,108,1050,110,1038,114,1036,120,1042,127,1037,130,1031,120,1035,111,1049,104,1072,102,1097,105,1110,112"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="602,30,696,56"/>
+<area shape="poly" title=" " alt="" coords="998,128,696,57,697,51,999,122"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,97,311,123"/>
+<area shape="poly" title=" " alt="" coords="1035,123,994,99,948,78,844,40,797,30,735,20,629,10,545,11,463,26,360,56,308,77,265,99,262,94,306,72,358,51,461,21,545,6,629,4,736,15,798,24,845,35,950,73,997,95,1038,118"/>
+<area shape="rect" href="group__chronodist.html#gaa478c6219516540311466f9083e4798c" title=" " alt="" coords="784,129,949,155"/>
+<area shape="poly" title=" " alt="" coords="981,144,950,144,950,139,981,139"/>
+<area shape="rect" href="group__chronodist.html#ga54d5f569d1b82015a2dbed1159b77909" title=" " alt="" coords="790,204,942,229"/>
+<area shape="poly" title=" " alt="" coords="1021,163,905,205,903,200,1019,158"/>
+<area shape="rect" href="group__chronodist.html#gad6f7d9bda1fffa557bdba6d5e9c7fdda" title=" " alt="" coords="793,304,940,329"/>
+<area shape="poly" title=" " alt="" coords="1045,167,885,305,881,301,1042,163"/>
+<area shape="poly" title=" " alt="" coords="587,53,359,87,300,99,299,94,359,82,586,48"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,97,119,123"/>
+<area shape="poly" title=" " alt="" coords="151,112,119,112,119,107,151,107"/>
+<area shape="poly" title=" " alt="" coords="832,123,787,95,735,70,696,56,698,51,737,65,789,91,834,118"/>
+<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="571,80,727,105"/>
+<area shape="poly" title=" " alt="" coords="791,128,708,109,710,103,792,122"/>
+<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="582,230,716,256"/>
+<area shape="poly" title=" " alt="" coords="830,165,737,214,690,232,688,227,735,209,828,160"/>
+<area shape="rect" href="group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="370,167,503,207"/>
+<area shape="poly" title=" " alt="" coords="791,161,736,170,613,182,504,188,504,182,612,176,735,164,790,155"/>
+<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="562,129,736,155"/>
+<area shape="poly" title=" " alt="" coords="768,144,736,144,736,139,768,139"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="359,97,514,123"/>
+<area shape="poly" title=" " alt="" coords="556,103,515,106,515,101,555,97"/>
+<area shape="poly" title=" " alt="" coords="344,112,311,112,311,107,344,107"/>
+<area shape="poly" title=" " alt="" coords="367,163,273,126,275,121,369,158"/>
+<area shape="poly" title=" " alt="" coords="546,129,514,124,515,119,547,124"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="568,280,730,305"/>
+<area shape="poly" title=" " alt="" coords="821,238,737,271,702,282,701,276,735,266,819,233"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="367,280,506,305"/>
+<area shape="poly" title=" " alt="" coords="553,295,507,295,507,290,553,290"/>
+<area shape="poly" title=" " alt="" coords="408,271,252,125,256,121,412,267"/>
+<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="576,329,722,355"/>
+<area shape="poly" title=" " alt="" coords="778,329,723,336,722,331,777,324"/>
+<area shape="poly" title=" " alt="" coords="575,327,495,309,496,303,576,322"/>
 </map>
 </div>
 
@@ -3834,28 +4917,35 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga5a6af1c771ff72c9fe79e7a37202724d_icgraph.png" border="0" usemap="#agroup__chronodist_ga5a6af1c771ff72c9fe79e7a37202724d_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga5a6af1c771ff72c9fe79e7a37202724d_icgraph" id="agroup__chronodist_ga5a6af1c771ff72c9fe79e7a37202724d_icgraph">
-<area shape="rect" title=" " alt="" coords="643,61,774,87"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="226,5,365,31"/>
-<area shape="poly" title=" " alt="" coords="671,56,635,39,595,26,535,16,474,12,365,14,365,9,474,7,536,11,596,21,637,34,673,51"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="432,36,593,62"/>
-<area shape="poly" title=" " alt="" coords="627,66,594,62,594,57,628,61"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="248,75,342,100"/>
-<area shape="poly" title=" " alt="" coords="628,79,343,89,343,83,628,74"/>
-<area shape="rect" href="group__chronodist.html#gaa478c6219516540311466f9083e4798c" title=" " alt="" coords="430,149,595,175"/>
-<area shape="poly" title=" " alt="" coords="665,96,545,151,543,146,663,91"/>
-<area shape="poly" title=" " alt="" coords="416,38,365,31,366,25,417,33"/>
-<area shape="poly" title=" " alt="" coords="465,146,381,114,342,102,344,97,383,109,467,141"/>
-<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="218,124,373,150"/>
-<area shape="poly" title=" " alt="" coords="414,153,373,149,374,143,415,148"/>
-<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="229,173,362,199"/>
-<area shape="poly" title=" " alt="" coords="415,176,363,181,362,176,414,170"/>
-<area shape="rect" href="group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="229,223,362,264"/>
-<area shape="poly" title=" " alt="" coords="463,184,383,214,354,225,352,220,381,209,461,179"/>
-<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="209,288,382,314"/>
-<area shape="poly" title=" " alt="" coords="491,189,445,234,415,257,383,278,356,290,353,285,381,273,412,253,441,230,488,185"/>
-<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="5,207,161,232"/>
-<area shape="poly" title=" " alt="" coords="227,157,210,163,111,209,108,204,208,158,226,152"/>
-<area shape="poly" title=" " alt="" coords="229,285,208,278,110,235,112,230,210,273,231,280"/>
+<area shape="rect" title=" " alt="" coords="997,53,1127,79"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="579,16,719,42"/>
+<area shape="poly" title=" " alt="" coords="1025,48,988,31,948,18,889,10,828,9,719,18,719,13,828,3,889,4,950,13,990,26,1027,43"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="786,28,947,54"/>
+<area shape="poly" title=" " alt="" coords="981,58,947,54,948,49,982,53"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="602,65,696,91"/>
+<area shape="poly" title=" " alt="" coords="982,71,697,79,697,74,981,66"/>
+<area shape="rect" href="group__chronodist.html#gaa478c6219516540311466f9083e4798c" title=" " alt="" coords="784,141,949,167"/>
+<area shape="poly" title=" " alt="" coords="1019,88,898,143,896,138,1017,83"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,92,311,118"/>
+<area shape="poly" title=" " alt="" coords="565,42,360,77,289,94,287,89,358,71,564,37"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,92,119,118"/>
+<area shape="poly" title=" " alt="" coords="151,107,119,107,119,102,151,102"/>
+<area shape="poly" title=" " alt="" coords="770,38,719,35,719,30,770,33"/>
+<area shape="poly" title=" " alt="" coords="587,85,312,103,311,97,586,79"/>
+<area shape="poly" title=" " alt="" coords="819,137,735,105,696,93,697,88,737,100,821,132"/>
+<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="571,115,727,140"/>
+<area shape="poly" title=" " alt="" coords="768,145,727,140,728,134,769,139"/>
+<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="582,164,716,190"/>
+<area shape="poly" title=" " alt="" coords="768,167,716,172,716,167,768,162"/>
+<area shape="rect" href="group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="370,211,503,252"/>
+<area shape="poly" title=" " alt="" coords="845,180,798,220,768,240,736,254,676,267,614,268,555,262,503,252,504,247,556,257,614,263,675,261,735,249,766,235,795,216,841,176"/>
+<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="562,213,736,239"/>
+<area shape="poly" title=" " alt="" coords="818,175,737,205,701,215,700,210,735,200,816,170"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="359,117,514,143"/>
+<area shape="poly" title=" " alt="" coords="556,131,515,132,515,126,556,126"/>
+<area shape="poly" title=" " alt="" coords="343,121,311,117,312,111,344,115"/>
+<area shape="poly" title=" " alt="" coords="389,205,259,120,262,116,392,200"/>
+<area shape="poly" title=" " alt="" coords="577,211,561,204,503,175,456,146,459,141,505,170,563,200,579,206"/>
 </map>
 </div>
 
@@ -3918,20 +5008,26 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gaa478c6219516540311466f9083e4798c_icgraph.png" border="0" usemap="#agroup__chronodist_gaa478c6219516540311466f9083e4798c_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gaa478c6219516540311466f9083e4798c_icgraph" id="agroup__chronodist_gaa478c6219516540311466f9083e4798c_icgraph">
-<area shape="rect" title=" " alt="" coords="430,112,595,138"/>
-<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="218,5,373,31"/>
-<area shape="poly" title=" " alt="" coords="480,105,435,74,381,45,353,34,354,29,383,40,438,69,483,100"/>
-<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="229,55,362,80"/>
-<area shape="poly" title=" " alt="" coords="446,110,346,84,348,78,447,105"/>
-<area shape="rect" href="group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="229,104,362,145"/>
-<area shape="poly" title=" " alt="" coords="414,128,363,128,363,122,414,122"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="248,169,342,195"/>
-<area shape="poly" title=" " alt="" coords="447,145,344,172,342,167,446,140"/>
-<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="209,219,382,244"/>
-<area shape="poly" title=" " alt="" coords="483,149,438,180,383,210,354,221,353,216,381,205,435,176,480,145"/>
-<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="5,112,161,138"/>
-<area shape="poly" title=" " alt="" coords="223,39,210,45,149,80,102,114,99,109,146,75,207,40,221,34"/>
-<area shape="poly" title=" " alt="" coords="221,216,207,210,146,175,99,140,102,136,149,170,210,205,223,211"/>
+<area shape="rect" title=" " alt="" coords="784,104,949,130"/>
+<area shape="rect" href="group__chronodist.html#gaea7752587c5fa9c57ca51da28703e413" title=" " alt="" coords="571,5,727,31"/>
+<area shape="poly" title=" " alt="" coords="832,98,787,70,735,45,705,34,707,29,737,40,789,66,834,93"/>
+<area shape="rect" href="group__chronodist.html#ga3d0df4d0968b587758a10f1b47d710a3" title=" " alt="" coords="582,55,716,80"/>
+<area shape="poly" title=" " alt="" coords="791,103,708,84,710,78,792,97"/>
+<area shape="rect" href="group__chronodist.html#ga48655685552600f3a08e702d3fb4e7bf" title=" " alt="" coords="370,144,503,185"/>
+<area shape="poly" title=" " alt="" coords="789,136,736,145,613,158,504,165,504,159,612,152,735,140,789,131"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="390,209,484,235"/>
+<area shape="poly" title=" " alt="" coords="819,138,736,166,600,198,485,218,484,213,599,192,735,161,817,133"/>
+<area shape="rect" href="group__chronodist.html#ga3cf66e5559f75119fd44ca01853542e3" title=" " alt="" coords="562,104,736,130"/>
+<area shape="poly" title=" " alt="" coords="768,120,736,120,736,114,768,114"/>
+<area shape="rect" href="group__chronodist.html#gab34cf8fbe3552dacb6586a7b1213d269" title=" " alt="" coords="359,95,514,120"/>
+<area shape="poly" title=" " alt="" coords="580,39,563,45,507,71,461,97,458,92,505,66,561,40,578,34"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,152,311,178"/>
+<area shape="poly" title=" " alt="" coords="376,128,287,154,285,149,374,123"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,152,119,178"/>
+<area shape="poly" title=" " alt="" coords="151,168,119,168,119,162,151,162"/>
+<area shape="poly" title=" " alt="" coords="355,168,312,168,312,162,355,162"/>
+<area shape="poly" title=" " alt="" coords="374,207,285,181,287,176,376,202"/>
+<area shape="poly" title=" " alt="" coords="547,115,515,114,515,108,547,110"/>
 </map>
 </div>
 
@@ -4069,12 +5165,16 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga6416e0cfd5c0a24b6657f3e08e06012a_icgraph.png" border="0" usemap="#agroup__chronodist_ga6416e0cfd5c0a24b6657f3e08e06012a_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga6416e0cfd5c0a24b6657f3e08e06012a_icgraph" id="agroup__chronodist_ga6416e0cfd5c0a24b6657f3e08e06012a_icgraph">
-<area shape="rect" title=" " alt="" coords="402,5,544,31"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="387,21,145,21,145,16,387,16"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="193,31,354,56"/>
-<area shape="poly" title=" " alt="" coords="387,32,355,36,354,31,386,26"/>
-<area shape="poly" title=" " alt="" coords="177,34,145,30,146,24,178,29"/>
+<area shape="rect" title=" " alt="" coords="756,5,898,31"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="740,21,499,21,499,16,740,16"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="546,31,708,56"/>
+<area shape="poly" title=" " alt="" coords="741,32,709,36,708,31,740,26"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
+<area shape="poly" title=" " alt="" coords="531,34,499,30,499,24,531,29"/>
 </map>
 </div>
 
@@ -4210,13 +5310,17 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga450792e8fd78e15d01b94e833b360003_icgraph.png" border="0" usemap="#agroup__chronodist_ga450792e8fd78e15d01b94e833b360003_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga450792e8fd78e15d01b94e833b360003_icgraph" id="agroup__chronodist_ga450792e8fd78e15d01b94e833b360003_icgraph">
-<area shape="rect" title=" " alt="" coords="411,23,553,64"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="197,5,358,31"/>
-<area shape="poly" title=" " alt="" coords="395,35,359,31,359,26,396,30"/>
-<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="193,55,363,80"/>
-<area shape="poly" title=" " alt="" coords="396,56,364,60,363,55,396,51"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="182,21,145,21,145,16,182,16"/>
+<area shape="rect" title=" " alt="" coords="765,23,907,64"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="551,5,712,31"/>
+<area shape="poly" title=" " alt="" coords="749,35,712,31,713,26,750,30"/>
+<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="546,55,717,80"/>
+<area shape="poly" title=" " alt="" coords="750,56,718,60,717,55,749,51"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="535,21,498,21,498,16,535,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -4427,11 +5531,15 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga54d5f569d1b82015a2dbed1159b77909_icgraph.png" border="0" usemap="#agroup__chronodist_ga54d5f569d1b82015a2dbed1159b77909_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga54d5f569d1b82015a2dbed1159b77909_icgraph" id="agroup__chronodist_ga54d5f569d1b82015a2dbed1159b77909_icgraph">
-<area shape="rect" title=" " alt="" coords="402,5,554,31"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="193,5,354,31"/>
-<area shape="poly" title=" " alt="" coords="387,21,354,21,354,16,387,16"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="177,21,145,21,145,16,177,16"/>
+<area shape="rect" title=" " alt="" coords="756,5,908,31"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="546,5,708,31"/>
+<area shape="poly" title=" " alt="" coords="740,21,708,21,708,16,740,16"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="531,21,499,21,499,16,531,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -4475,15 +5583,19 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga17840452ea4accfa158d3c83655955fb_icgraph.png" border="0" usemap="#agroup__chronodist_ga17840452ea4accfa158d3c83655955fb_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga17840452ea4accfa158d3c83655955fb_icgraph" id="agroup__chronodist_ga17840452ea4accfa158d3c83655955fb_icgraph">
-<area shape="rect" title=" " alt="" coords="601,31,742,56"/>
-<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="411,23,553,64"/>
-<area shape="poly" title=" " alt="" coords="586,46,553,46,553,41,586,41"/>
-<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="197,5,358,31"/>
-<area shape="poly" title=" " alt="" coords="395,35,359,31,359,26,396,30"/>
-<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="193,55,363,80"/>
-<area shape="poly" title=" " alt="" coords="396,56,364,60,363,55,396,51"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="182,21,145,21,145,16,182,16"/>
+<area shape="rect" title=" " alt="" coords="955,31,1095,56"/>
+<area shape="rect" href="group__chronodist.html#ga450792e8fd78e15d01b94e833b360003" title=" " alt="" coords="765,23,907,64"/>
+<area shape="poly" title=" " alt="" coords="940,46,907,46,907,41,940,41"/>
+<area shape="rect" href="group__chronodist.html#ga3ceb7b7d522cfcc9e7066fb375ab97ac" title=" " alt="" coords="551,5,712,31"/>
+<area shape="poly" title=" " alt="" coords="749,35,712,31,713,26,750,30"/>
+<area shape="rect" href="group__chronodist.html#gaa1e7cf28550257e8d30f16a71f49f815" title=" " alt="" coords="546,55,717,80"/>
+<area shape="poly" title=" " alt="" coords="750,56,718,60,717,55,749,51"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="535,21,498,21,498,16,535,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -4529,9 +5641,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gaf226515c6e7ad2fcb7c9fccf76405ece_icgraph.png" border="0" usemap="#agroup__chronodist_gaf226515c6e7ad2fcb7c9fccf76405ece_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gaf226515c6e7ad2fcb7c9fccf76405ece_icgraph" id="agroup__chronodist_gaf226515c6e7ad2fcb7c9fccf76405ece_icgraph">
-<area shape="rect" title=" " alt="" coords="148,5,286,31"/>
-<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="5,5,100,31"/>
-<area shape="poly" title=" " alt="" coords="132,21,100,21,100,16,132,16"/>
+<area shape="rect" title=" " alt="" coords="501,5,640,31"/>
+<area shape="rect" href="group__chronodist.html#ga3ddeb35f229d11bd9e8bfa64a70f943a" title=" " alt="" coords="359,5,453,31"/>
+<area shape="poly" title=" " alt="" coords="486,21,454,21,454,16,486,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -4623,7 +5739,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The lag tables, then the tail tables, each padded to 4 D - 3 days, then a vector whose first entries are the growth-weighted mass of each pmf basis function (0 for CDFs). </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02201">2201</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02202">2202</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4642,6 +5758,18 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="96,153,178,189,194,195,192,200,176,194,94,158"/>
 <area shape="rect" href="group__chronodist.html#ga171b162a7c842d08acd5c5d9f65b183c" title=" " alt="" coords="184,252,324,278"/>
 <area shape="poly" title=" " alt="" coords="82,154,122,195,149,219,178,239,187,243,185,248,175,243,145,223,118,199,78,157"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_ga65d9e8011382382d9b45bc1857dccf4a_icgraph.png" border="0" usemap="#agroup__chronodist_ga65d9e8011382382d9b45bc1857dccf4a_icgraph" alt=""/></div>
+<map name="agroup__chronodist_ga65d9e8011382382d9b45bc1857dccf4a_icgraph" id="agroup__chronodist_ga65d9e8011382382d9b45bc1857dccf4a_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,482,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -4699,7 +5827,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for each table to build again, lag tables first. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02163">2163</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="chronodist__functions_8stan_source.html#l02164">2164</a> of file <a class="el" href="chronodist__functions_8stan_source.html">chronodist_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4710,6 +5838,18 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="161,31,194,27,195,32,161,36"/>
 <area shape="rect" href="group__chronodist.html#ga5fc5214a436e8fa5be38cc477e0f1ad7" title=" " alt="" coords="209,55,363,80"/>
 <area shape="poly" title=" " alt="" coords="161,50,194,54,193,59,161,55"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__chronodist_gad1cd93fc3a742d7428c88337197d4dc6_icgraph.png" border="0" usemap="#agroup__chronodist_gad1cd93fc3a742d7428c88337197d4dc6_icgraph" alt=""/></div>
+<map name="agroup__chronodist_gad1cd93fc3a742d7428c88337197d4dc6_icgraph" id="agroup__chronodist_gad1cd93fc3a742d7428c88337197d4dc6_icgraph">
+<area shape="rect" title=" " alt="" coords="359,5,514,31"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -4767,9 +5907,13 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_ga171b162a7c842d08acd5c5d9f65b183c_icgraph.png" border="0" usemap="#agroup__chronodist_ga171b162a7c842d08acd5c5d9f65b183c_icgraph" alt=""/></div>
 <map name="agroup__chronodist_ga171b162a7c842d08acd5c5d9f65b183c_icgraph" id="agroup__chronodist_ga171b162a7c842d08acd5c5d9f65b183c_icgraph">
-<area shape="rect" title=" " alt="" coords="177,5,317,31"/>
-<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="5,5,129,31"/>
-<area shape="poly" title=" " alt="" coords="161,21,129,21,129,16,161,16"/>
+<area shape="rect" title=" " alt="" coords="530,5,671,31"/>
+<area shape="rect" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a" title=" " alt="" coords="359,5,482,31"/>
+<area shape="poly" title=" " alt="" coords="515,21,482,21,482,16,515,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="343,21,311,21,311,16,343,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
@@ -4904,11 +6048,15 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__chronodist_gad6f7d9bda1fffa557bdba6d5e9c7fdda_icgraph.png" border="0" usemap="#agroup__chronodist_gad6f7d9bda1fffa557bdba6d5e9c7fdda_icgraph" alt=""/></div>
 <map name="agroup__chronodist_gad6f7d9bda1fffa557bdba6d5e9c7fdda_icgraph" id="agroup__chronodist_gad6f7d9bda1fffa557bdba6d5e9c7fdda_icgraph">
-<area shape="rect" title=" " alt="" coords="386,5,532,31"/>
-<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="193,5,338,31"/>
-<area shape="poly" title=" " alt="" coords="371,21,338,21,338,16,371,16"/>
-<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="5,5,145,31"/>
-<area shape="poly" title=" " alt="" coords="177,21,145,21,145,16,177,16"/>
+<area shape="rect" title=" " alt="" coords="740,5,886,31"/>
+<area shape="rect" href="group__chronodist.html#ga32f4ff8170bbfc6c4c2af219d7de9acf" title=" " alt="" coords="546,5,692,31"/>
+<area shape="poly" title=" " alt="" coords="724,21,692,21,692,16,724,16"/>
+<area shape="rect" href="group__chronodist.html#ga5fce6573f638aba2c1cc8ea8f7765d17" title=" " alt="" coords="359,5,498,31"/>
+<area shape="poly" title=" " alt="" coords="531,21,499,21,499,16,531,16"/>
+<area shape="rect" href="group__chronodist.html#ga5f76c68e14892df64668d07472d2ac09" title=" " alt="" coords="167,5,311,31"/>
+<area shape="poly" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
+<area shape="rect" href="group__chronodist.html#ga979149da1d90a605a3679fa5776cdf48" title=" " alt="" coords="5,5,119,31"/>
+<area shape="poly" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
 </map>
 </div>
 
