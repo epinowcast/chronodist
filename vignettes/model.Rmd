@@ -135,10 +135,10 @@ Branches are independent given their parent's date.
 The report date and the hospital admission date both depend on the onset date, but not on each other.
 
 ::: {.alert .alert-warning}
-When an event in the middle of a chain has no recorded date, its true day is summed over but its time within that day is not.
-Each delay is applied from the start of the day.
-Two delays that are each half a day long can then add up to zero or one day, but not to a fraction of a day.
-This slightly blurs the total delay through that event.
+An event in the middle of a chain has one time within its day.
+That time ends the delay into the event and starts the delay out of it.
+Each delay's pmf integrates over the time within the day on its own, so the two delays do not share it.
+This slightly widens the total delay through that event, whether or not its date is recorded.
 The effect is small when delays are several days long, and grows as delays approach a day.
 :::
 
