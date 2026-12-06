@@ -10,8 +10,7 @@
 \item{data}{An \code{epidist_chronodist_model}.}
 }
 \value{
-\code{character(0)} outside real time, \code{"pmiss"} when shared, or one
-name per event, in event order.
+\code{"pmiss"} when shared, or one name per event, in event order.
 }
 \description{
 Missingness dpar names of a \code{chronodist} model

@@ -8,7 +8,7 @@ test_that("the R likelihood with a root curve matches brute force", {
   tref <- -6L
   W <- 25L
   for (rt in c(TRUE, FALSE)) {
-    pars <- toy_pars(D, real_time = rt)
+    pars <- toy_pars(D)
     pars$lroot <- toy_lroot(W)
     for (entry in c(0L, 3L)) {
       if (!rt && entry > 0L) next
@@ -18,13 +18,14 @@ test_that("the R likelihood with a root curve matches brute force", {
           match(toy$st$events, c("onset", "report", "hosp", "death"))
         ]
         win <- x$tobs - tref + 1L
+        tobs <- if (rt) x$tobs else Inf
         up <- .cd_upward(
-          dates, 1L, x$tobs, tref, win, pars, toy$st, D, nerr,
+          dates, 1L, tobs, tref, win, pars, toy$st, D, nerr,
           entry = entry
         )
         for (s in 1:2) {
           bf <- brute_loglik(
-            dates, 1L, x$tobs, tref, win, pars, toy$st, D, nerr,
+            dates, 1L, tobs, tref, win, pars, toy$st, D, nerr,
             s = s, entry = entry
           )
           expect_equal(up$loglik[s], bf,
@@ -85,7 +86,7 @@ test_that("a root curve spans date_min to obs_time", {
   expect_identical(data$root_day, rep(0L, 3))
   given <- curve_data(primary = "curve", date_min = as.Date("2024-12-20"))
   expect_identical(attr(given, "cd_W"), 22L)
-  expect_identical(attr(given, "n_err_days"), 22L)
+  expect_identical(given$cd_win[1], 22L)
 })
 
 test_that("a smooth root curve is computed once from the brms basis", {
@@ -228,7 +229,7 @@ test_that("log_lik reads the smooth root curve from the window rows", {
   rw <- .cd_prep_row(1L, prep)
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, attr(data, "structure"),
-    5L, attr(data, "n_err_days")
+    5L, data$cd_win[1]
   )
   expect_equal(ll[, 1], up$loglik * rw$n, tolerance = 1e-12)
 })
@@ -247,7 +248,7 @@ test_that("log_lik uses a fixed root curve", {
   rw <- .cd_prep_row(1L, prep)
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, attr(data, "structure"),
-    5L, attr(data, "n_err_days")
+    5L, data$cd_win[1]
   )
   expect_equal(ll, up$loglik, tolerance = 1e-12)
 })

@@ -1,24 +1,21 @@
-test_that(".cd_true_summary() keeps imputed real-time dates by tobs", {
+test_that(".cd_true_summary() keeps imputed dates by tobs", {
   # The unrecorded event happens by tobs = 10 in 60% of draws, but its
   # most common draw (day 11) is after tobs.
   true_ev <- cbind(
     recorded = rep(5, 10),
     unrecorded = c(rep(11, 4), 8, 8, 9, 9, 10, 10)
   )
-  rt <- .cd_true_summary(true_ev, c(FALSE, TRUE), tobs = 10, real_time = TRUE)
+  rt <- .cd_true_summary(true_ev, c(FALSE, TRUE), tobs = 10)
   expect_true(all(rt$estimate[2] <= 10, rt$upper[2] <= 10))
   expect_identical(rt$estimate[1], 5)
-  retro <- .cd_true_summary(
-    true_ev, c(FALSE, TRUE),
-    tobs = 10, real_time = FALSE
-  )
+  retro <- .cd_true_summary(true_ev, c(FALSE, TRUE), tobs = Inf)
   expect_identical(retro$estimate[2], 10)
 })
 
 test_that(".cd_true_summary() estimates each date by its median", {
   # Skewed draws: the mode (8) sits away from the median (9).
   true_ev <- cbind(c(8, 8, 8, 9, 9, 10, 12, 14, 15))
-  out <- .cd_true_summary(true_ev, FALSE, tobs = 20, real_time = FALSE)
+  out <- .cd_true_summary(true_ev, FALSE, tobs = 20)
   expect_identical(out$estimate, 9)
   expect_identical(out$lower, 8)
   expect_identical(out$upper, 15)
@@ -26,15 +23,15 @@ test_that(".cd_true_summary() estimates each date by its median", {
 
 test_that(".cd_true_summary() gives NA when an event never happens", {
   true_ev <- cbind(rep(12, 5))
-  out <- .cd_true_summary(true_ev, TRUE, tobs = 10, real_time = TRUE)
+  out <- .cd_true_summary(true_ev, TRUE, tobs = 10)
   expect_true(is.na(out$estimate))
   expect_true(is.na(out$lower))
 })
 
-pp_data <- function(real_time = TRUE) {
+pp_data <- function() {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_time = if (real_time) as.Date("2025-01-10"),
+    max_delay = 6L, obs_time = as.Date("2025-01-10"),
     primary = "uniform"
   ))
 }
@@ -136,7 +133,7 @@ test_that(".cd_row_summary() summarises the same samples as the draws", {
   expect_length(unique(data$.obs_time), 1L)
   withr::local_seed(3)
   summ <- .cd_date_rows(prep, data, function(s) {
-    return(.cd_row_summary(s, real_time = TRUE))
+    return(.cd_row_summary(s))
   })
   withr::local_seed(3)
   draws <- .cd_date_rows(prep, data, function(s) {
@@ -167,7 +164,7 @@ test_that(".cd_row_summary() summarises one row's samples", {
     error = cbind(rep(FALSE, 4), rep(NA, 4)),
     tobs = as.numeric(as.Date("2025-01-05"))
   )
-  out <- .cd_row_summary(s, real_time = TRUE)
+  out <- .cd_row_summary(s)
   expect_identical(out$p_error, c(0, NA))
   expect_identical(out$p_happened, c(1, 0.75))
   expect_identical(out$estimate, as.Date(c("2025-01-02", "2025-01-04")))
@@ -214,10 +211,16 @@ test_that(".cd_delay_draws() summarises exponential and gengamma delays", {
   expect_equal(gg$Q, c(0.8, 0.8), tolerance = 1e-12)
 })
 
-test_that(".cd_p_happened() is one without an observation time", {
-  true_ev <- cbind(c(5, 12, 12, 8), c(11, 11, 9, 9))
-  expect_identical(.cd_p_happened(true_ev, 10, real_time = TRUE), c(0.5, 0.5))
-  expect_identical(.cd_p_happened(true_ev, 10, real_time = FALSE), c(1, 1))
+test_that("every event has happened without an observation time", {
+  s <- list(
+    row = 1L, id = 1L, pathway = "all", events = c("a", "b"),
+    recorded = as.Date(c("2025-01-02", NA)),
+    true = cbind(c(5, 12, 12, 8), c(11, 11, 9, 9)) + 20000,
+    error = cbind(rep(FALSE, 4), rep(NA, 4)), tobs = 20010
+  )
+  expect_identical(.cd_row_summary(s)$p_happened, c(0.5, 0.5))
+  s$tobs <- Inf
+  expect_identical(.cd_row_summary(s)$p_happened, c(1, 1))
 })
 
 mock_linelist <- function(data, n, seed) {

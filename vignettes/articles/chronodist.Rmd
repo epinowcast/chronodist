@@ -113,10 +113,10 @@ About one in twenty recorded dates is wrong, as simulated.
 We give the pathway column, the date the line list was extracted and the maximum delay.
 
 ::: {.alert .alert-primary}
-Give `obs_time` if you know when the line list was extracted.
-Unrecorded events may then not have happened yet, which corrects right truncation and adds `pmiss`.
+An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
+Give `obs_time` if you know when the line list was extracted, otherwise it is the latest recorded date.
 It can also name a column of per-row extraction dates.
-Without `obs_time` unrecorded dates are missing at random.
+Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are missing only.
 :::
 
 ```{r data}
@@ -276,6 +276,6 @@ Run your analysis on each imputation and pool the results, for example with Rubi
 - Any distributional parameter takes a `brms` formula, for example `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_chronodist_model()`.
 - See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data.
-- See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for the same line list partway through the epidemic, with delays that vary over time and by country.
+- See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for fits to the data available at each date of the epidemic, with delays that vary over time and by country.
 
 # References {-}

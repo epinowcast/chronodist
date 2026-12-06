@@ -52,7 +52,7 @@ cf_file <- file.path(cache, paste0("bench-chronofix", tag, ".rds"))
 if (which %in% c("both", "chronodist")) {
   data <- as_epidist_chronodist_model(
     ebola, cd_delays(),
-    pathway = "pathway", max_delay = max_delay,
+    pathway = "pathway", obs_time = Inf, max_delay = max_delay,
     id = "row_id"
   )
   fit <- cd_fit_timed(data, chains, warmup = warmup, sampling = draws, seed)

@@ -13,8 +13,8 @@
 \item{g}{Group index.}
 
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
-delay), \code{perror}, \code{pmiss} (\code{NULL} when not in real time; a vector of
-draws, or a draw by event matrix for per-event missingness), \code{pgrowth}
+delay), \code{perror}, \code{pmiss} (a vector of draws, or a draw by event matrix
+for per-event missingness), \code{pgrowth}
 (\code{NULL} without a growth prior) and \code{lroot} (\code{NULL} without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).}

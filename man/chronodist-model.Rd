@@ -16,7 +16,7 @@ can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 \details{
 The distributional parameters are, for each delay, its location and second
 parameter (see \code{\link[=chronodist_delays]{chronodist_delays()}}), \code{perror} (logit link), \code{pmiss}
-(logit link, real-time fits only, or one \verb{pmiss<event>} per event with
+(logit link, or one \verb{pmiss<event>} per event with
 \code{pmiss_by_event = TRUE}), \code{pgrowth} (identity link, with
 \code{primary = "expgrowth"}) and \code{lroot}, the log root curve (with
 \code{primary = "curve"}). Each takes a \code{brms} formula, for example

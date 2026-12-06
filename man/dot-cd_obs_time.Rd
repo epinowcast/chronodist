@@ -7,15 +7,17 @@
 .cd_obs_time(obs_time, data, date_mat)
 }
 \arguments{
-\item{obs_time}{\code{NULL}, a date, or the name of a column of \code{data}.}
+\item{obs_time}{\code{NULL}, a date, \code{Inf}, or the name of a column of
+\code{data}.}
 
 \item{data}{The line list.}
 
 \item{date_mat}{Matrix of recorded dates as integers.}
 }
 \value{
-An integer vector with one observation time per row. With
-\code{obs_time = NULL} every row gets the latest recorded date.
+A numeric vector with one observation time per row, as days
+since the epoch, \code{Inf} for no truncation. With \code{obs_time = NULL} every
+row gets the latest recorded date.
 }
 \description{
 Observation time of each row of a line list

@@ -17,13 +17,10 @@
 #' individual, so `posterior_predict` replicates it for one individual of
 #' each pattern. For each draw the true date of the root event is drawn from
 #' its posterior given the recorded dates. The later true dates are then
-#' simulated forward from the delays, as in [simulate_chronodist()]. In a
-#' real-time fit an event is recorded if it has happened by the observation
-#' time and is not missing, which has probability `1 - pmiss`. As the
-#' likelihood is conditioned on at least one recorded date, so are the
-#' replicates. A retrospective fit does not model missingness, so the
-#' recorded pattern is kept and the replicated response equals the observed
-#' one.
+#' simulated forward from the delays, as in [simulate_chronodist()]. An
+#' event is recorded if it has happened by the observation time and is not
+#' missing, which has probability `1 - pmiss`. As the likelihood is
+#' conditioned on at least one recorded date, so are the replicates.
 #'
 #' @param i Row of the fitted data.
 #' @param prep A `brmsprep` object.
@@ -42,7 +39,7 @@ NULL
   rw <- .cd_prep_row(i, prep)
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    rw$info$structure, rw$info$max_delay, rw$info$n_err_days,
+    rw$info$structure, rw$info$max_delay, rw$win,
     entry = rw$entry
   )
   return(rw$n * up$loglik)
@@ -55,12 +52,9 @@ NULL
   }
   rw <- .cd_prep_row(i, prep)
   info <- rw$info
-  if (!isTRUE(info$real_time)) {
-    return(rep(sum(!is.na(rw$dates)), prep$ndraws))
-  }
   rep_dates <- .cd_replicate(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    info$structure, info$max_delay, info$n_err_days,
+    info$structure, info$max_delay, rw$win,
     entry = rw$entry
   )
   return(as.integer(rowSums(!is.na(rep_dates))))
@@ -80,12 +74,13 @@ NULL
 #' @param max_tries Maximum number of times a draw is redrawn so that it is
 #'   in the line list. Draws still outside it are kept.
 #' @param err_end Last day, relative to the anchor, an erroneous date can
-#'   take. Defaults to `tobs`.
+#'   take. Defaults to the last day of the root window.
 #' @return A draw by event matrix of replicated recorded dates relative to
 #'   the anchor, `NA` where unrecorded.
 #' @keywords internal
 .cd_replicate <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
-                          err_end = tobs, entry = 0L, max_tries = 100L) {
+                          err_end = .cd_win_start(tref, win, pars) + win - 1L,
+                          entry = 0L, max_tries = 100L) {
   up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, nerr, entry)
   n_s <- length(pars$perror)
   n_e <- length(dates)
@@ -107,10 +102,8 @@ NULL
     }
     return(true)
   }
-  # Outside real time every event has happened.
-  tlim <- if (is.null(pars$pmiss)) Inf else tobs
+  tlim <- tobs
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
-  if (is.null(pmiss)) pmiss <- matrix(0, n_s, n_e)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
     happened <- !is.na(true) & true <= tlim

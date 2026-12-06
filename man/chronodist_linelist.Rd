@@ -39,8 +39,8 @@ imputation and pool the results, for example with Rubin's rules as in
 \code{mice::pool()}.
 }
 \details{
-In a real-time fit an unrecorded event that has not happened by the
-observation time in a draw stays \code{NA} in that imputation.
+An unrecorded event that has not happened by the observation time in a
+draw stays \code{NA} in that imputation.
 
 \code{summary = "median"} instead returns a single best guess in the style of
 \code{chronofix_linelist()}. Recorded dates are kept unless they are highly

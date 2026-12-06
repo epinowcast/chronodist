@@ -11,7 +11,7 @@
 #'
 #' The distributional parameters are, for each delay, its location and second
 #' parameter (see [chronodist_delays()]), `perror` (logit link), `pmiss`
-#' (logit link, real-time fits only, or one `pmiss<event>` per event with
+#' (logit link, or one `pmiss<event>` per event with
 #' `pmiss_by_event = TRUE`), `pgrowth` (identity link, with
 #' `primary = "expgrowth"`) and `lroot`, the log root curve (with
 #' `primary = "curve"`). Each takes a `brms` formula, for example
@@ -50,10 +50,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     vars = c(
       paste0("vint", seq_len(5 + n_e), "[start:end]"), "vreal1[start:end]",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
-      "cd_srange", "cd_spaths", "cd_spmf", "cd_D", "cd_log_nerr", "cd_entry",
+      "cd_srange", "cd_spaths", "cd_spmf", "cd_D", "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
-      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_kids",
+      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_far", "cd_kids",
       "cd_below", "start", "primary_params",
       if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
@@ -71,8 +71,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' @keywords internal
 .cd_attrs <- function() {
   return(c(
-    "delays", "structure", "obs_time", "date_min", "n_err_days",
-    "max_delay", "real_time", "primary", "pmiss_by_event",
+    "delays", "structure", "obs_time", "date_min",
+    "max_delay", "primary", "pmiss_by_event",
     "entry", "cd_W", "root_lq"
   ))
 }
@@ -129,13 +129,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 
 #' Missingness dpar names of a `chronodist` model
 #' @param data An `epidist_chronodist_model`.
-#' @return `character(0)` outside real time, `"pmiss"` when shared, or one
-#'   name per event, in event order.
+#' @return `"pmiss"` when shared, or one name per event, in event order.
 #' @keywords internal
 .cd_pmiss_names <- function(data) {
-  if (!isTRUE(attr(data, "real_time"))) {
-    return(character(0))
-  }
   if (isTRUE(attr(data, "pmiss_by_event"))) {
     return(.cd_pmiss_dpars(attr(data, "structure")$events))
   }
@@ -254,10 +250,11 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   )
   agg <- agg[c(by_cols, "n")]
   # Rows sharing covariates share every distributional parameter, so the
-  # delay distributions are computed once per stratum. In real time the
-  # normaliser also depends on the row's observation window.
-  key_cols <- c(covs, if (isTRUE(attr(data, "real_time"))) "cd_win")
-  key <- .cd_key(key_cols, agg)
+  # delay distributions are computed once per stratum. The normaliser and
+  # the range of wrong dates also depend on the row's root window, and on
+  # whether it is truncated.
+  key <- .cd_key(c(covs, "cd_win"), agg)
+  key <- paste(key, .cd_is_inf(agg$cd_tobs), sep = "\r")
   # Each delay's pmf depends only on the covariates of its own parameters.
   dkey <- lapply(.cd_delay_vars(data, formula, covs), .cd_key, data = agg)
   # Rows are sorted by stratum, so a threaded slice touches few strata.
@@ -386,12 +383,11 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
                                                       ...) {
   st <- attr(data, "structure")
   seq_pairs <- .cd_pairs(st)
+  ix <- .cd_data_index(data)
   tabs <- .cd_tables(
-    st, nrow(attr(data, "delays")), isTRUE(attr(data, "real_time")),
-    seq_pairs
+    st, nrow(attr(data, "delays")), any(ix$far[data$n > 0] == 0L), seq_pairs
   )
   n_b <- nrow(tabs$lagid)
-  ix <- .cd_data_index(data)
   strata <- .cd_strata(data)
   kids <- .cd_kids(st)
   sv <- brms::stanvar(
@@ -420,10 +416,6 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       x = attr(data, "max_delay"), name = "cd_D", scode = "int cd_D;"
     ) +
     brms::stanvar(
-      x = log(attr(data, "n_err_days")), name = "cd_log_nerr",
-      scode = "real cd_log_nerr;"
-    ) +
-    brms::stanvar(
       x = .cd_entry_index(data), name = "cd_entry", scode = "int cd_entry;"
     ) +
     brms::stanvar(
@@ -443,6 +435,11 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     .cd_int_array_stanvar(ix$root, "cd_root", "N, 2") +
     .cd_int_array_stanvar(ix$basis, "cd_basis", "N, 2, 5") +
     .cd_int_array_stanvar(ix$offset, "cd_offset", "N, 2, 5") +
+    .cd_int_array_stanvar(as.array(ix$far), "cd_far", "N") +
+    brms::stanvar(
+      x = as.integer(nrow(st$active) * 2L^ncol(st$active)), name = "cd_NF",
+      scode = "int cd_NF;"
+    ) +
     .cd_int_array_stanvar(kids$kids, "cd_kids", "cd_G, cd_E") +
     .cd_int_array_stanvar(kids$below, "cd_below", "cd_G, cd_E") +
     brms::stanvar(
@@ -659,21 +656,24 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     ))
   }, character(1))
   dates <- paste0("d", seq_len(n_e))
-  # Outside real time there is no entry event and the recorded pattern is
-  # missing at random, so the likelihood is not normalised.
-  real_time <- length(spec$pmiss) > 0
+  gr <- if (growth) "pgrowth[i]" else "0"
   lnorm_code <- c(
     "    {",
     "      int i = r;",
     "      for (h in 1:G) {",
-    "        if (gused[h]) {",
+    "        if (!gused[h]) {",
+    "          continue;",
+    "        }",
+    "        if (tobs[i] >= 1000000000) {",
+    "          lnorm[h] = chronodist_inf_lnorm(pm, active[h]);",
+    "        } else {",
     sprintf(
       paste(
         "          lnorm[h] = chronodist_cond_lnorm(pmf, parent[h],",
         "pdelay[h], order[h], entry, depth[h], win[i], %s, %d, lq,",
         "pm, D);"
       ),
-      if (growth) "pgrowth[i]" else "0", root_code
+      gr, root_code
     ),
     "        }",
     "      }",
@@ -697,14 +697,14 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    array[,] int order, array[] int depth,",
       "    data array[,] int srange, data array[,] int spaths,",
       "    data array[,] int spmf,",
-      "    data int D, data real log_nerr, data int entry,",
+      "    data int D, data int NF, data int entry,",
       "    data array[,] int pairs, data array[,] int pair,",
       "    data array[] int closed, data array[,] int lags,",
       "    data array[,] int tails, data array[,] int lagid,",
       "    data array[,] int tailid, data array[,] int cfcol,",
       "    data array[,] int root, data array[,,] int basis,",
-      "    data array[,,] int term_offset, data array[,] int kids,",
-      "    data array[,] int below, int start,",
+      "    data array[,,] int term_offset, data array[] int far,",
+      "    data array[,] int kids, data array[,] int below, int start,",
       sprintf(
         "    array[] real primary_params%s) {",
         if (root_curve) ", vector lq" else ""
@@ -743,6 +743,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "  real rho;",
       "  real lwin;",
       "  real tgt = 0;",
+      # The late-root likelihood of far rows, by pathway and recorded
+      # pattern, and the step it was built at.
+      "  array[NF] real ftail;",
+      "  array[NF] int fstep = rep_array(0, NF);",
       if (!root_curve) "  vector[1] lq = rep_vector(0, 1);",
       # The root curve's weights and their running sums, for the closed
       # form.
@@ -770,7 +774,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
       "    {",
       "      int i = r;",
       sprintf(
-        "      pm[%d] = %s;", seq_len(n_e), .cd_stan_pmiss_at(spec$pmiss, n_e)
+        "      pm[%d] = %s[i];", seq_len(n_e), rep_len(spec$pmiss, n_e)
       ),
       if (growth) {
         c(
@@ -781,8 +785,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         c("      rho = 0;", "      lwin = log(win[i]);")
       },
       "    }",
-      "    int rt = pm[1] >= 0;",
-      "    cf = chronodist_cf_kinds(perror[r], pm, rt, log_nerr, entry);",
+      # A wrong date is uniform over the row's root window.
+      "    cf = chronodist_cf_kinds(perror[r], pm, log(win[r]), entry);",
       stage("cd_pmf", c(
         "    {",
         "      int i = r;",
@@ -827,7 +831,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         ))
       },
       "    lnorm = rep_array(0, G);",
-      if (real_time) stage("cd_lnorm", lnorm_code),
+      stage("cd_lnorm", lnorm_code),
       stage("cd_rows", c(
         "    for (i in r:r_hi) {",
         if (root_curve) {
@@ -841,23 +845,44 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
         # check sizes once per row.
         sprintf("      di[%d] = %s[i];", seq_len(n_e), dates),
         "      real lp;",
+        "      int ri = start + i - 1;",
         "      if (closed[g[i]]) {",
-        "        lp = chronodist_closed_ll(di, g[i], tobs[i], tref[i],",
-        "          win[i], cfcol, root, basis, term_offset, start + i - 1,",
+        # A far row sums its early roots with no observation time, and adds
+        # the late roots, which make every record wrong.
+        "        int fk = far[ri];",
+        "        int t_ev = fk > 0 ? 1000000000 : tobs[i];",
+        "        int tcut = tobs[i];",
+        "        if (fk > 0) {",
+        "          tcut -= depth[g[i]] * (D - 1);",
+        "        }",
+        "        real tail = 0;",
+        "        if (fk > 0 && tobs[i] < 1000000000) {",
+        "          if (fstep[fk] != step) {",
+        "            ftail[fk] = chronodist_far_tail(pmf, parent[g[i]],",
+        "              pdelay[g[i]], order[g[i]], active[g[i]], cfcol, ri, cf,",
+        sprintf(
+          "              entry, depth[g[i]], win[i], %s, %d, lq, D);",
+          gr, root_code
+        ),
+        "            fstep[fk] = step;",
+        "          }",
+        "          tail = ftail[fk];",
+        "        }",
+        "        lp = chronodist_closed_ll(di, g[i], t_ev, tcut, tref[i],",
+        "          win[i], cfcol, root, basis, term_offset, ri,",
         "          cf, pmf, cdf, conv, cconv, tab,",
         sprintf(
-          "          rho, %d, lwin, wq, cw, rt, order, depth, kids, below,",
+          "          rho, %d, lwin, wq, cw, fk == 0, order, depth, kids,",
           root_code
         ),
-        "          pair,",
-        "          pdelay, lagid, tailid, D);",
+        "          below, pair, pdelay, lagid, tailid, tail, D);",
         "      } else {",
         "        lp = chronodist_ll(di, g[i], tobs[i], tref[i], win[i],",
         sprintf(
           "          pmf, cdf, perror[i], pm, rho, %d, lq, active, parent,",
           root_code
         ),
-        "          pdelay, order, depth, D, log_nerr, entry);",
+        "          pdelay, order, depth, D, log(win[i]), entry);",
         "      }",
         "      tgt += w[i] * (lp - lnorm[g[i]]);",
         "    }"
@@ -868,19 +893,6 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     ),
     collapse = "\n"
   ))
-}
-
-#' Stan expressions for each event's missingness probability in row `i`
-#' @param pmiss Missingness dpar names, as in [.cd_pmiss_names()].
-#' @param n_e Number of events.
-#' @return One Stan expression per event, `-1` for every event outside real
-#'   time.
-#' @keywords internal
-.cd_stan_pmiss_at <- function(pmiss, n_e) {
-  if (length(pmiss) == 0) {
-    return(rep("-1", n_e))
-  }
-  return(paste0(rep_len(pmiss, n_e), "[i]"))
 }
 
 #' Rows that hold the days of the root window

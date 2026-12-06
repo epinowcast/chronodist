@@ -37,12 +37,13 @@
 #'   `NA` where unrecorded.
 #' @param g Group index.
 #' @param tobs,tref,win Observation time, reference time of the root prior
-#'   and number of days in the root window, as in the prepared data. `tref`
+#'   and number of days in the root window, as in the prepared data. `tobs`
+#'   is `Inf`, or at least `.cd_inf_time`, for no truncation. `tref`
 #'   is the observation time under a growth prior and the first day of the
 #'   window otherwise (see [.cd_win_start()]).
 #' @param pars A list with `pmf` (a list of draw by day matrices, one per
-#'   delay), `perror`, `pmiss` (`NULL` when not in real time; a vector of
-#'   draws, or a draw by event matrix for per-event missingness), `pgrowth`
+#'   delay), `perror`, `pmiss` (a vector of draws, or a draw by event matrix
+#'   for per-event missingness), `pgrowth`
 #'   (`NULL` without a growth prior) and `lroot` (`NULL` without a root
 #'   curve; otherwise a draw by day matrix of the log root prior over the
 #'   root window, normalised over it).
@@ -51,9 +52,8 @@
 #' @param nerr Number of days an erroneous date can take.
 #' @param entry Index of the event that puts an individual in the line list,
 #'   or `0` for the root. An unrecorded entry event must have happened by
-#'   `tobs`. In real time the likelihood is divided by the probability that
-#'   it has and that at least one date is recorded (see
-#'   [.cd_cond_lnorm()]).
+#'   `tobs`. The likelihood is divided by the probability that it has and
+#'   that at least one date is recorded (see [.cd_cond_lnorm()]).
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.cd_cond_lnorm()]), the grid and the
 #'   beliefs.
@@ -61,31 +61,27 @@
 .cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
                        entry = 0L) {
   n_s <- length(pars$perror)
-  real_time <- !is.null(pars$pmiss)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   depth <- st$depth[g]
-  # The root can fall on any day of its window, up to the observation time
-  # in real time. A wrong date lets it fall far from every record.
+  # The root can fall on any day of its window, up to the observation time.
+  # A wrong date lets it fall far from every record.
   first <- .cd_win_start(tref, win, pars)
-  tc <- first + win - 1L
-  if (real_time) tc <- min(tc, tobs)
+  tc <- min(first + win - 1L, tobs)
   lo <- min(first, min(dates[obs]) - depth * D)
   days <- lo:(max(tc, max(dates[obs])) + depth * D)
   n <- length(days)
-  tlim <- if (real_time) tobs else Inf
+  tlim <- tobs
   pe <- pars$perror
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, length(dates))
   evidence <- function(e) {
-    kept <- if (real_time) 1 - pmiss[, e] else rep(1, n_s)
+    kept <- 1 - pmiss[, e]
     if (obs[e]) {
       ev <- outer(kept * pe / nerr, as.numeric(days <= tlim))
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe)
-    } else if (real_time) {
+    } else {
       ev <- outer(pmiss[, e], as.numeric(days <= tlim)) +
         matrix(as.numeric(days > tlim & e != entry), n_s, n, byrow = TRUE)
-    } else {
-      ev <- matrix(1, n_s, n)
     }
     return(ev)
   }
@@ -110,7 +106,7 @@
   root_prior <- .cd_root_prior(days, tref, win, pars)
   root_prior[, days > tc | days < first] <- 0
   bel[[r]] <- evidence(r) * incoming[[r]] * root_prior
-  lnorm <- .cd_cond_lnorm(pars, g, entry, st, D, win)
+  lnorm <- .cd_cond_lnorm(pars, g, entry, st, D, win, tobs)
   return(list(
     loglik = log(rowSums(bel[[r]])) - lnorm, lnorm = lnorm,
     grid = days, bel = bel, order = ord,
@@ -190,25 +186,27 @@
 
 #' Log probability that an individual is in the line list
 #'
-#' The normalising constant of the likelihood of one individual. In real
-#' time an individual is in the line list only if their entry event has
-#' happened by the observation time and at least one of their dates is
-#' recorded. Its probability is that of entry (see [.cd_entry_lnorm()])
-#' less that of entry with nothing recorded (see [.cd_none_recorded()]).
-#' Both average over the root prior, so they depend on the delays, the
-#' missingness and the growth rate only, and are the same for every
-#' individual in a stratum and pathway. Outside real time unrecorded dates
-#' are missing at random, so the recorded pattern carries no information
-#' and only entry is conditioned on.
+#' The normalising constant of the likelihood of one individual. An
+#' individual is in the line list only if their entry event has happened by
+#' the observation time and at least one of their dates is recorded. Its
+#' probability is that of entry (see [.cd_entry_lnorm()]) less that of
+#' entry with nothing recorded (see [.cd_none_recorded()]). Both average
+#' over the root prior, so they depend on the delays, the missingness and
+#' the growth rate only, and are the same for every individual in a stratum
+#' and pathway. Without truncation every event has happened, so the
+#' probability is that of at least one recorded date.
 #'
 #' @inheritParams .cd_upward
 #' @return The log probability for each draw.
 #' @keywords internal
-.cd_cond_lnorm <- function(pars, g, entry, st, D, win) {
-  lentry <- .cd_entry_lnorm(pars, g, entry, st, D, win)
-  if (is.null(pars$pmiss)) {
-    return(lentry)
+.cd_cond_lnorm <- function(pars, g, entry, st, D, win, tobs) {
+  if (.cd_is_inf(tobs)) {
+    n_s <- length(pars$perror)
+    pm <- .cd_pmiss_matrix(pars$pmiss, n_s, ncol(st$active))
+    on <- st$active[g, ] == 1L
+    return(log1p(-apply(pm[, on, drop = FALSE], 1, prod)))
   }
+  lentry <- .cd_entry_lnorm(pars, g, entry, st, D, win)
   return(log(exp(lentry) - .cd_none_recorded(pars, g, entry, st, D, win)))
 }
 
@@ -277,9 +275,9 @@
   ks <- .cd_entry_path(g, entry, st)
   w_all <- .cd_root_weights(pars, win)
   if (length(ks) == 0) {
-    # Only a root curve in real time can give the days up to the
-    # observation time less than full mass.
-    if (is.null(pars$lroot) || is.null(pars$pmiss)) {
+    # Only a root curve can give the days up to the observation time less
+    # than full mass.
+    if (is.null(pars$lroot)) {
       return(rep(0, n_s))
     }
     return(log(rowSums(w_all)))
@@ -313,16 +311,13 @@
 
 #' Missingness probabilities as a draw by event matrix
 #'
-#' @param pmiss `NULL`, a vector of draws shared by every event, or a draw by
-#'   event matrix.
+#' @param pmiss A vector of draws shared by every event, or a draw by event
+#'   matrix.
 #' @param n_s Number of draws.
 #' @param n_e Number of events.
-#' @return `NULL` or a draw by event matrix.
+#' @return A draw by event matrix.
 #' @keywords internal
 .cd_pmiss_matrix <- function(pmiss, n_s, n_e) {
-  if (is.null(pmiss)) {
-    return(NULL)
-  }
   if (is.matrix(pmiss)) {
     return(pmiss[rep_len(seq_len(nrow(pmiss)), n_s), , drop = FALSE])
   }

@@ -25,7 +25,7 @@ test_that("as_epidist_chronodist_model() stores relative dates", {
   expect_identical(d$cd_tobs, c(9L, 5L))
   expect_identical(d$age, c(10, 20))
   # Wrong dates start a tree's depth of max_delay before the earliest date.
-  expect_identical(attr(d, "n_err_days"), 15L)
+  expect_identical(d$cd_win[1], 15L)
 })
 
 test_that("as_epidist_chronodist_model() keeps distant observation times", {
@@ -225,7 +225,7 @@ test_that("strata share each delay's pmf by that delay's covariates", {
   )
 })
 
-test_that("real-time strata split rows by observation window", {
+test_that("strata split rows by observation window", {
   delays <- chronodist_delays("onset", "report")
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-01", "2025-01-02")),
@@ -246,7 +246,8 @@ test_that("real-time strata split rows by observation window", {
   agg <- agg_of("obs")
   expect_identical(max(agg$cd_stratum), 2L)
   expect_length(unique(agg$cd_win[agg$cd_stratum == 1L]), 1L)
-  # Outside real time there is no normaliser, so strata stay coarse.
+  # With one observation time every row shares a window, so strata stay
+  # coarse.
   expect_identical(max(agg_of(NULL)$cd_stratum), 1L)
 })
 
@@ -272,12 +273,11 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
     obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
   expect_true("pmiss" %in% .cd_dpar_spec(shared)$dpars)
-  expect_error(
+  expect_no_error(
     as_epidist_chronodist_model(
       ll, delays,
       pmiss_by_event = TRUE, primary = "uniform"
-    ),
-    "obs_time"
+    )
   )
   prior <- epidist::epidist_model_prior(d, NULL)
   expect_true("pmisshospdate" %in% prior$dpar)
@@ -302,8 +302,8 @@ test_that("an entry event sets the root window and is checked", {
     obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
   expect_null(attr(plain, "entry"))
-  # The root window spans date_min to obs_time, or to the latest recorded
-  # date outside real time. By default it starts a tree's depth of
+  # The root window spans date_min to obs_time, which defaults to the
+  # latest recorded date. By default it starts a tree's depth of
   # max_delay before the earliest recorded date.
   expect_identical(plain$cd_win, c(8L + 2L * 30L, 8L + 2L * 30L))
   retro <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
@@ -315,12 +315,11 @@ test_that("an entry event sets the root window and is checked", {
     ),
     "entry"
   )
-  expect_error(
+  expect_no_error(
     as_epidist_chronodist_model(
       ll, delays,
       entry = "hosp", primary = "uniform"
-    ),
-    "obs_time"
+    )
   )
   grouped <- chronodist_delays(
     c("onset", "onset"), c("report", "hosp"),
@@ -340,7 +339,7 @@ test_that("an entry event sets the root window and is checked", {
   )
 })
 
-test_that("obs_time sets the observation model", {
+test_that("every row has an observation time", {
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-02")),
@@ -351,7 +350,6 @@ test_that("obs_time sets the observation model", {
     ll, delays,
     obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   )
-  expect_true(attr(rt, "real_time"))
   expect_true("pmiss" %in% .cd_dpar_spec(rt)$dpars)
   expect_identical(rt$cd_tobs, c(9L, 8L))
   expect_null(attr(rt, "type"))
@@ -359,15 +357,14 @@ test_that("obs_time sets the observation model", {
     ll, delays,
     max_delay = 5, primary = "uniform"
   )
-  expect_false(attr(retro, "real_time"))
-  expect_false(any(startsWith(.cd_dpar_spec(retro)$dpars, "pmiss")))
-  expect_false("pmiss" %in% epidist::epidist_model_prior(retro, NULL)$dpar)
+  # By default the observation time is the latest recorded date.
+  expect_true("pmiss" %in% .cd_dpar_spec(retro)$dpars)
+  expect_true("pmiss" %in% epidist::epidist_model_prior(retro, NULL)$dpar)
   expect_identical(retro$cd_win, c(9L, 9L))
-  # Erroneous dates, and the root window, end at the latest recorded date.
   expect_identical(
     as.integer(attr(retro, "obs_time")), as.integer(as.Date("2025-01-04"))
   )
-  expect_identical(attr(retro, "n_err_days"), 4L + 5L)
+  expect_identical(retro$cd_win[1], 4L + 5L)
   expect_identical(retro$cd_tobs, c(3L, 2L))
   expect_error(
     as_epidist_chronodist_model(
@@ -390,15 +387,13 @@ test_that("obs_time can name a column of per-row extraction dates", {
     ll, delays,
     obs_time = "extracted", max_delay = 5, primary = "uniform"
   )
-  expect_true(attr(d, "real_time"))
   expect_identical(d$cd_tobs, c(4L, 8L))
   expect_identical(as.integer(d$.obs_time), as.integer(ll$extracted))
-  # The root window is per row; erroneous dates end at the latest extraction.
+  # The root window, and the range of wrong dates, are per row.
   expect_identical(d$cd_win, c(10L, 15L))
   expect_identical(
     as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-10"))
   )
-  expect_identical(attr(d, "n_err_days"), 15L)
   one <- as_epidist_chronodist_model(
     ll[2, ], delays,
     obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
@@ -435,8 +430,7 @@ test_that("each model type has default priors for its parameters", {
   expect_true(all(c("perror", "pmiss", "pgrowth") %in% prior$dpar))
   retro <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
   prior <- epidist::epidist_model_prior(retro, NULL)
-  expect_true("perror" %in% prior$dpar)
-  expect_false("pmiss" %in% prior$dpar)
+  expect_true(all(c("perror", "pmiss") %in% prior$dpar))
 })
 
 test_that("rows with no recorded date do not set the observation time", {
@@ -456,7 +450,7 @@ test_that("rows with no recorded date do not set the observation time", {
   expect_identical(
     as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-05"))
   )
-  expect_identical(attr(d, "n_err_days"), 5L + 30L)
+  expect_identical(d$cd_win[1], 5L + 30L)
 })
 
 test_that("the default date_min keeps the full root support", {
@@ -485,7 +479,7 @@ test_that("the default date_min keeps the full root support", {
   pars <- toy_pars(D)
   up <- .cd_upward(
     dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
-    toy$st, D, attr(data, "n_err_days")
+    toy$st, D, data$cd_win[1]
   )
   root <- up$bel[[up$order[1]]]
   expect_true(all(root[, up$grid >= -2L * (D - 1L) & up$grid <= 0L] > 0))
@@ -494,7 +488,7 @@ test_that("the default date_min keeps the full root support", {
       up$loglik[s],
       brute_loglik(
         dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
-        toy$st, D, attr(data, "n_err_days"),
+        toy$st, D, data$cd_win[1],
         s = s
       ),
       tolerance = 1e-10

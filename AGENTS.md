@@ -18,7 +18,7 @@ Where this file and those standards disagree, this file wins for chronodist.
 1. Keep the model simple and correct, and extend `brms` and epidist rather than building beside them.
 2. Before writing new code, look for it in epidist, `brms` and primarycensored, then EpiNow2 and cfrnow.
    For example, threading comes from `brms`, delay pmfs from primarycensored, and post-processing and plots from epidist, tidybayes and ggdist.
-3. The data set the observation model, as in epidist: give `obs_time` for a real-time fit and leave it out for a retrospective one.
+3. The data set the observation model, as in epidist: every row has an observation time, the latest recorded date by default, and `obs_time = Inf` switches truncation off.
 4. Follow epidist for the structure of the docs, its callouts and its API style, and link to its docs rather than restating them.
 5. Show results with plots rather than tables, and let numbers make the case for speed or accuracy without claims.
 

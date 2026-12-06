@@ -4,14 +4,12 @@
 \alias{.cd_status}
 \title{Status of each date, following \code{chronofix_linelist()}}
 \usage{
-.cd_status(x, thresholds, real_time)
+.cd_status(x, thresholds)
 }
 \arguments{
 \item{x}{Output rows of \code{\link[=chronodist_dates]{chronodist_dates()}}.}
 
 \item{thresholds}{Error probability thresholds.}
-
-\item{real_time}{Whether unrecorded events may not have happened yet.}
 }
 \value{
 A character vector.

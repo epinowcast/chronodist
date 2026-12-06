@@ -7,15 +7,15 @@
 .cd_pmiss_matrix(pmiss, n_s, n_e)
 }
 \arguments{
-\item{pmiss}{\code{NULL}, a vector of draws shared by every event, or a draw by
-event matrix.}
+\item{pmiss}{A vector of draws shared by every event, or a draw by event
+matrix.}
 
 \item{n_s}{Number of draws.}
 
 \item{n_e}{Number of events.}
 }
 \value{
-\code{NULL} or a draw by event matrix.
+A draw by event matrix.
 }
 \description{
 Missingness probabilities as a draw by event matrix

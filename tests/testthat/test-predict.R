@@ -1,26 +1,25 @@
-toy_data <- function(real_time = TRUE, D = 6L) {
+toy_data <- function(truncated = TRUE, D = 6L) {
   toy <- toy_structure()
   return(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    max_delay = D, obs_time = if (real_time) as.Date("2025-01-10"),
+    max_delay = D, obs_time = if (truncated) as.Date("2025-01-10") else Inf,
     primary = "uniform"
   ))
 }
 
 test_that("log_lik is the R likelihood of each row times its count", {
   for (rt in c(TRUE, FALSE)) {
-    data <- toy_data(real_time = rt)
+    data <- toy_data(truncated = rt)
     data$n <- c(1, 3, 2)
-    prep <- mock_prep(data, toy_dpars(real_time = rt))
+    prep <- mock_prep(data, toy_dpars())
     fam <- prep$family
     st <- attr(data, "structure")
     D <- attr(data, "max_delay")
-    nerr <- attr(data, "n_err_days")
     for (i in seq_len(nrow(data))) {
       ll <- fam$log_lik(i, prep)
       expect_length(ll, prep$ndraws)
       expect_true(all(is.finite(ll)))
-      dp <- toy_dpars(real_time = rt)
+      dp <- toy_dpars()
       pars <- list(
         pmf = list(
           .cd_pmf("lognormal", list(dp$mu, dp$sigma), D),
@@ -33,7 +32,7 @@ test_that("log_lik is the R likelihood of each row times its count", {
       dates[dates == .missing_date] <- NA
       up <- .cd_upward(
         dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
-        data$cd_win[i], pars, st, D, nerr
+        data$cd_win[i], pars, st, D, data$cd_win[i]
       )
       expect_equal(ll, data$n[i] * up$loglik, tolerance = 1e-10)
     }
@@ -75,13 +74,17 @@ test_that("posterior_predict reflects missingness and truncation", {
   expect_lt(mean(yrep_trunc), mean(yrep) - 1)
 })
 
-test_that("a retrospective fit replicates the recorded pattern", {
-  data <- toy_data(real_time = FALSE)
+test_that("without truncation every event is replicated as happened", {
+  data <- toy_data(truncated = FALSE, D = 5L)
+  ndraws <- 2000
+  dp <- toy_dpars(n = ndraws)
+  dp$perror <- rep(1e-6, ndraws)
+  dp$pmiss <- rep(0.3, ndraws)
   withr::local_seed(4)
-  prep <- mock_prep(data, toy_dpars(n = 50, real_time = FALSE))
-  for (i in seq_len(nrow(data))) {
-    expect_true(all(prep$family$posterior_predict(i, prep) == data$y[i]))
-  }
+  prep <- mock_prep(data, dp)
+  yrep <- prep$family$posterior_predict(1, prep)
+  # Each of four events is recorded with probability 0.7, given at least one.
+  expect_equal(mean(yrep), 4 * 0.7 / (1 - 0.3^4), tolerance = 0.05)
 })
 
 test_that("log_lik and posterior_predict use per-event missingness", {
@@ -108,7 +111,7 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   dates[dates == .missing_date] <- NA
   up <- .cd_upward(
     dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
-    data$cd_win[1], pars, st, D, attr(data, "n_err_days")
+    data$cd_win[1], pars, st, D, data$cd_win[1]
   )
   expect_equal(
     prep$family$log_lik(1, prep), data$n[1] * up$loglik,

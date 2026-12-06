@@ -27,7 +27,7 @@
 #'   recorded date is wrong. `prop_missing` may also give one probability
 #'   per event, named by event or in the event order of `delays`.
 #' @param obs_time The date the line list is extracted. Defaults to the
-#'   latest true date, giving a retrospective line list.
+#'   latest true date, so every event has happened.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
 #'   `start`.
 #' @param entry Optional name of the event that puts an individual in the
@@ -113,7 +113,7 @@ simulate_chronodist <- function(n, delays, mean, sd, start, end, growth = 0,
   observed[wrong] <- date_min - 1 +
     sample.int(obs_time - date_min + 1, length(wrong), replace = TRUE)
   error[!recorded] <- NA
-  entry <- .cd_check_entry(entry, st, TRUE)
+  entry <- .cd_check_entry(entry, st)
   entry_day <- if (is.null(entry)) root_day else true_day[, entry]
   keep <- entry_day <= obs_time & rowSums(recorded) > 0
   to_df <- function(m, as_date = TRUE) {

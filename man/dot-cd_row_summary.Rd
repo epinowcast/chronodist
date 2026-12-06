@@ -4,12 +4,10 @@
 \alias{.cd_row_summary}
 \title{Summarise one row's true dates}
 \usage{
-.cd_row_summary(s, real_time)
+.cd_row_summary(s)
 }
 \arguments{
 \item{s}{One row's samples, as passed to \code{fun} by \code{\link[=.cd_date_rows]{.cd_date_rows()}}.}
-
-\item{real_time}{Logical, whether the fit is in real time.}
 }
 \value{
 A data frame as returned by \code{\link[=chronodist_dates]{chronodist_dates()}}, without

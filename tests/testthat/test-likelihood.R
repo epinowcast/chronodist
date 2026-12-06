@@ -4,19 +4,21 @@ test_that("the R likelihood matches brute-force enumeration", {
   nerr <- 20L
   for (rt in c(TRUE, FALSE)) {
     for (growth in c(FALSE, TRUE)) {
-      pars <- toy_pars(D, real_time = rt, growth = growth)
+      pars <- toy_pars(D, growth = growth)
       win <- if (growth) 15L else 1L
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
         dates <- x$dates[
           match(toy$st$events, c("onset", "report", "hosp", "death"))
         ]
+        # Without truncation the observation time is infinite.
+        tobs <- if (rt) x$tobs else Inf
         up <- .cd_upward(
-          dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr
+          dates, 1L, tobs, x$tobs, win, pars, toy$st, D, nerr
         )
         for (s in 1:2) {
           bf <- brute_loglik(
-            dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D, nerr,
+            dates, 1L, tobs, x$tobs, win, pars, toy$st, D, nerr,
             s = s
           )
           expect_equal(up$loglik[s], bf,
@@ -134,7 +136,7 @@ test_that("the likelihood recovers per-event missingness", {
       dates[dates == -100000L] <- NA
       return(.cd_upward(
         dates, d$cd_pathway[i], d$cd_tobs[i], 0L, d$cd_win[i], pars, st, D,
-        attr(d, "n_err_days")
+        d$cd_win[i]
       )$loglik)
     }, numeric(1))))
   }
@@ -222,7 +224,7 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
     return(sum(vapply(seq_len(nrow(d)), function(i) {
       return(.cd_upward(
         c(d$cd_d1[i], d$cd_d2[i]), 1L, d$cd_tobs[i], d$cd_tref[i],
-        d$cd_win[i], pars, st, D, attr(d, "n_err_days"),
+        d$cd_win[i], pars, st, D, d$cd_win[i],
         entry = entry
       )$loglik)
     }, numeric(1))))

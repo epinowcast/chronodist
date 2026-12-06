@@ -190,8 +190,8 @@ chronodist_delay_draws <- function(fit, newdata = NULL, ndraws = NULL,
 #'
 #' @inheritParams chronodist_delay_draws
 #' @return A data frame with columns `.row`, `.chain`, `.iteration`,
-#'   `.draw`, `perror` and, for a real-time fit, `pmiss` or one
-#'   `pmiss<event>` column per event.
+#'   `.draw`, `perror` and `pmiss`, or one `pmiss<event>` column per
+#'   event.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -247,8 +247,8 @@ chronodist_prob_draws <- function(fit, newdata = NULL, ndraws = NULL) {
 #'   and draw. Columns are `.row`, `id`, `pathway`, `event`, `.chain`,
 #'   `.iteration`, `.draw`, the `recorded` date, the sampled true `date`
 #'   and `error`, whether the recorded date is wrong in that draw (`NA` if
-#'   it is unrecorded). In a real-time fit a true date after the observation
-#'   time means the event has not happened yet.
+#'   it is unrecorded). A true date after the observation time means the
+#'   event has not happened yet.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -294,7 +294,6 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 .cd_date_rows <- function(prep, data, fun) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
-  nerr <- attr(data, "n_err_days")
   info <- attributes(data)[.cd_attrs()]
   date_mat <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
   date_mat[date_mat == .missing_date] <- NA
@@ -305,6 +304,8 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
     pars <- .cd_row_pars(prep, i, info, cache)
     dates <- unname(date_mat[i, ])
     g <- data$cd_pathway[i]
+    # A wrong date is uniform over the row's root window.
+    nerr <- data$cd_win[i]
     up <- .cd_upward(
       dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
       st, max_delay, nerr,
@@ -353,8 +354,8 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' Summarises the same samples as [chronodist_date_draws()]. This gives the
 #' same outputs as `chronofix`: the posterior probability that each recorded
 #' date is wrong and a posterior for every true date, including those that
-#' are missing or wrong. In a real-time fit it also gives the probability
-#' that an unrecorded event has already happened.
+#' are missing or wrong. It also gives the probability that an unrecorded
+#' event has already happened.
 #'
 #' @inheritParams chronodist_date_draws
 #' @param thresholds Posterior error probabilities above which a recorded
@@ -362,9 +363,9 @@ chronodist_date_draws <- function(fit, data, ndraws = 100) {
 #' @return A data frame with one row per individual and event in their
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
-#'   time (`p_happened`, one without `obs_time`), the posterior median
-#'   (`estimate`) and 95% interval of the true date, and a `status`. In a
-#'   real-time fit the true date of an unrecorded event is summarised over
+#'   time (`p_happened`, one with `obs_time = Inf`), the posterior median
+#'   (`estimate`) and 95% interval of the true date, and a `status`. The
+#'   true date of an unrecorded event is summarised over
 #'   the draws in which it has happened by the observation time, so an
 #'   imputed date is never after it.
 #'   It is `NA` if the event has not happened in any draw.
@@ -391,58 +392,37 @@ chronodist_dates <- function(fit, data, ndraws = 100,
   checkmate::assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(fit, data, ndraws)
-  real_time <- isTRUE(attr(data, "real_time"))
-  out <- .cd_date_rows(pp$prep, data, function(s) {
-    return(.cd_row_summary(s, real_time))
-  })
-  out$status <- .cd_status(out, thresholds, real_time)
+  out <- .cd_date_rows(pp$prep, data, .cd_row_summary)
+  out$status <- .cd_status(out, thresholds)
   return(out)
 }
 
 #' Summarise one row's true dates
 #' @inheritParams .cd_row_draws
-#' @param real_time Logical, whether the fit is in real time.
 #' @return A data frame as returned by [chronodist_dates()], without
 #'   `status`.
 #' @keywords internal
-.cd_row_summary <- function(s, real_time) {
-  summ <- .cd_true_summary(s$true, is.na(s$recorded), s$tobs, real_time)
+.cd_row_summary <- function(s) {
+  summ <- .cd_true_summary(s$true, is.na(s$recorded), s$tobs)
   return(data.frame(
     .row = s$row, id = s$id, pathway = s$pathway, event = s$events,
     recorded = s$recorded, p_error = colMeans(s$error),
-    p_happened = .cd_p_happened(s$true, s$tobs, real_time),
+    p_happened = colMeans(s$true <= s$tobs),
     estimate = as.Date(summ$estimate), lower = as.Date(summ$lower),
     upper = as.Date(summ$upper), stringsAsFactors = FALSE
   ))
 }
 
-#' Probability that each event has happened by the observation time
-#' @param true_ev A draw by event matrix of true dates.
-#' @param tobs Observation time on the same scale.
-#' @param real_time Whether the fit has an observation time.
-#' @return One probability per event. Without an observation time every
-#'   event is assumed to have happened, so each is one.
-#' @keywords internal
-.cd_p_happened <- function(true_ev, tobs, real_time) {
-  if (!real_time) {
-    return(rep(1, ncol(true_ev)))
-  }
-  return(colMeans(true_ev <= tobs))
-}
-
 #' Status of each date, following `chronofix_linelist()`
 #' @param x Output rows of [chronodist_dates()].
 #' @param thresholds Error probability thresholds.
-#' @param real_time Whether unrecorded events may not have happened yet.
 #' @return A character vector.
 #' @keywords internal
-.cd_status <- function(x, thresholds, real_time) {
+.cd_status <- function(x, thresholds) {
   status <- rep("Correct", nrow(x))
   unrecorded <- is.na(x$recorded)
   status[unrecorded] <- "Imputed missing"
-  if (real_time) {
-    status[unrecorded & x$p_happened < 0.5] <- "Not yet happened"
-  }
+  status[unrecorded & x$p_happened < 0.5] <- "Not yet happened"
   pe <- x$p_error
   status[!unrecorded & pe >= thresholds[1]] <- "Possible error"
   status[!unrecorded & pe >= thresholds[2]] <- "Likely error"
@@ -459,8 +439,8 @@ chronodist_dates <- function(fit, data, ndraws = 100,
 #' imputation and pool the results, for example with Rubin's rules as in
 #' `mice::pool()`.
 #'
-#' In a real-time fit an unrecorded event that has not happened by the
-#' observation time in a draw stays `NA` in that imputation.
+#' An unrecorded event that has not happened by the observation time in a
+#' draw stays `NA` in that imputation.
 #'
 #' `summary = "median"` instead returns a single best guess in the style of
 #' `chronofix_linelist()`. Recorded dates are kept unless they are highly
@@ -528,13 +508,10 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' @return A data frame as returned by [chronodist_linelist()].
 #' @keywords internal
 .cd_imputations <- function(prep, data, index) {
-  real_time <- isTRUE(attr(data, "real_time"))
   long <- .cd_date_rows(prep, data, function(s) {
     true <- s$true
-    if (real_time) {
-      later <- sweep(true > s$tobs, 2, is.na(s$recorded), "&")
-      true[later] <- NA
-    }
+    later <- sweep(true > s$tobs, 2, is.na(s$recorded), "&")
+    true[later] <- NA
     n_s <- nrow(true)
     return(data.frame(
       .imputation = rep(seq_len(n_s), length(s$events)),
@@ -582,16 +559,15 @@ chronodist_linelist <- function(fit, data, m = 10,
 #' Posterior median and 95% interval of each event's true date
 #'
 #' The median and interval are quantiles of type 1, so each is a date.
-#' For an unrecorded event in a real-time fit the summary is over the draws
-#' in which the event has happened by the observation time, as that is the
-#' date a missing event would be imputed with.
+#' For an unrecorded event the summary is over the draws in which the
+#' event has happened by the observation time, as that is the date a
+#' missing event would be imputed with.
 #' @param true_ev Matrix of true date draws, draws by events.
 #' @param unrecorded Logical, whether each event is unrecorded.
 #' @param tobs Observation time on the same scale as `true_ev`.
-#' @param real_time Logical, whether the fit is in real time.
 #' @return A list of numeric vectors `estimate`, `lower` and `upper`.
 #' @keywords internal
-.cd_true_summary <- function(true_ev, unrecorded, tobs, real_time) {
+.cd_true_summary <- function(true_ev, unrecorded, tobs) {
   n_ev <- ncol(true_ev)
   out <- list(
     estimate = rep(NA_real_, n_ev), lower = rep(NA_real_, n_ev),
@@ -599,7 +575,7 @@ chronodist_linelist <- function(fit, data, m = 10,
   )
   for (e in seq_len(n_ev)) {
     x <- true_ev[, e]
-    if (real_time && unrecorded[e]) {
+    if (unrecorded[e]) {
       x <- x[x <= tobs]
     }
     if (length(x) == 0) {

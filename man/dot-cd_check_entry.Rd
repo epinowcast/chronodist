@@ -4,14 +4,12 @@
 \alias{.cd_check_entry}
 \title{Check the entry event of a line list}
 \usage{
-.cd_check_entry(entry, st, real_time)
+.cd_check_entry(entry, st)
 }
 \arguments{
 \item{entry}{\code{NULL} or an event name.}
 
 \item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
-
-\item{real_time}{Whether the fit is in real time.}
 }
 \value{
 \code{NULL} when the line list is defined by the root event of every

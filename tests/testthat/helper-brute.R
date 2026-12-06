@@ -1,11 +1,12 @@
 # Brute-force likelihood: enumerate the root's day in its window, every
 # delay below it and every error indicator. The window starts on `tref`, or
-# `win - 1` days before it under growth, and in real time the root falls by
-# `tobs`. With an `entry` event the individual is in the line list only if
-# that event happened by `tobs`, so an unrecorded entry event must have
-# happened. In real time the likelihood is divided by the probability of
-# being in the line list: the entry event by `tobs` and at least one date
-# recorded.
+# `win - 1` days before it under growth, and the root falls by `tobs`. With
+# an `entry` event the individual is in the line list only if that event
+# happened by `tobs`, so an unrecorded entry event must have happened. The
+# likelihood is divided by the probability of being in the line list: the
+# entry event by `tobs` and at least one date recorded. With
+# `pars$pmiss = NULL` it is the old retrospective likelihood instead:
+# unrecorded dates are missing at random and nothing truncates.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1,
                          entry = 0L) {
   real_time <- !is.null(pars$pmiss)
@@ -35,7 +36,9 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, nerr, s = 1,
     }
     total <- total + w[j] * sum(lik)
   }
-  return(log(total) - brute_cond_lnorm(g, entry, pars, st, D, win, s))
+  return(
+    log(total) - brute_cond_lnorm(g, entry, pars, st, D, win, s, tobs)
+  )
 }
 
 # Every combination of delays below the root of pathway `g`: the delays'
@@ -76,11 +79,15 @@ brute_pm <- function(pars, n_e, s = 1) {
 
 # Log probability of being in the line list, by enumerating the root's
 # position in its window and every delay: the entry event has happened by
-# `tobs` and, in real time, at least one date is recorded. An event that
-# has happened is unrecorded with probability `pmiss`; one that has not is
-# never recorded.
-brute_cond_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
+# `tobs` and at least one date is recorded. An event that has happened is
+# unrecorded with probability `pmiss`; one that has not is never recorded.
+brute_cond_lnorm <- function(g, entry, pars, st, D, win, s = 1,
+                             tobs = win - 1L) {
   real_time <- !is.null(pars$pmiss)
+  if (real_time && is.infinite(tobs)) {
+    nodes <- st$order[g, st$order[g, ] > 0]
+    return(log1p(-prod(brute_pm(pars, length(st$events), s)[nodes])))
+  }
   if (!real_time) {
     if (entry == 0L) {
       return(0)
@@ -167,7 +174,7 @@ toy_structure <- function() {
   return(list(delays = delays, st = .delay_structure(delays)))
 }
 
-toy_pars <- function(D, real_time = TRUE, growth = FALSE, n = 2) {
+toy_pars <- function(D, growth = FALSE, n = 2) {
   pars <- list(
     pmf = list(
       .cd_pmf("lognormal", list(rep(0.8, n), rep(0.5, n)), D),
@@ -175,7 +182,7 @@ toy_pars <- function(D, real_time = TRUE, growth = FALSE, n = 2) {
       .cd_pmf("weibull", list(rep(2.5, n), rep(1.5, n)), D)
     ),
     perror = seq(0.05, 0.2, length.out = n),
-    pmiss = if (real_time) seq(0.1, 0.3, length.out = n) else NULL,
+    pmiss = seq(0.1, 0.3, length.out = n),
     pgrowth = if (growth) seq(-0.05, 0.1, length.out = n) else NULL
   )
   return(pars)
@@ -221,13 +228,13 @@ random_case <- function(st, D) {
   return(list(dates = dates[match(st$events, ev)], tobs = tobs))
 }
 
-random_pars <- function(D, real_time, growth, per_event, n_e) {
-  pars <- toy_pars(D, real_time = real_time, growth = growth)
+random_pars <- function(D, growth, per_event, n_e) {
+  pars <- toy_pars(D, growth = growth)
   pars$pmf <- lapply(pars$pmf, function(m) {
     p <- m * matrix(stats::runif(length(m), 0.5, 1.5), nrow(m))
     return(p / rowSums(p))
   })
-  if (real_time && per_event) {
+  if (per_event) {
     pars$pmiss <- matrix(stats::runif(2 * n_e, 0.05, 0.6), 2, n_e)
   }
   return(pars)

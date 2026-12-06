@@ -3,11 +3,11 @@
   *
   * One individual's recorded event dates are explained by true dates on a
   * tree of delays. A recorded date is correct with probability 1 - perror
-  * and otherwise uniform over the `nerr` days a date can take. In real time
-  * (pmiss >= 0) a recorded event must have happened by the observation time
-  * and is recorded with probability 1 - pmiss, which may differ by event; an
-  * unrecorded event is missing or has not happened yet. With pmiss < 0
-  * unrecorded events are missing at random, as in chronofix.
+  * and otherwise uniform over the `nerr` days a date can take. A recorded
+  * event must have happened by the observation time and is recorded with
+  * probability 1 - pmiss, which may differ by event. An unrecorded event is
+  * missing or has not happened yet. An observation time of 1000000000
+  * stands for none, so every event has happened.
   *
   * The true dates are summed out by passing messages from the leaves of the
   * tree to its root. For trees of depth one or two in which every event
@@ -22,7 +22,7 @@
   *   chronofix by Ed Knock and Rebecca Nash (MIT licence,
   *   https://github.com/epic-ic/chronofix). chronofix samples the true
   *   dates and error indicators by MCMC. Here they are summed out instead,
-  *   and real-time truncation (pmiss >= 0) is new.
+  *   and right truncation by the observation time is new.
   * - Summing out the dates leaf to root is the sum-product algorithm on a
   *   tree (Pearl 1988, Probabilistic Reasoning in Intelligent Systems;
   *   Kschischang, Frey and Loeliger 2001, doi:10.1109/18.910572).
@@ -171,8 +171,7 @@ array[] int chronodist_recorded(array[] int dates, array[] int active) {
   * The root is summed day by day on the grid from `depth * D` days before
   * the earliest recorded date, or the window's start if later, to the
   * latest recorded date. Every true date below such a root lies within
-  * `depth * D` days of it. In real time the grid stops at the observation
-  * time. Roots outside the grid make every recorded date wrong, and are
+  * `depth * D` days of it. The grid stops at the observation time. Roots outside the grid make every recorded date wrong, and are
   * summed in chronodist_ll() without the grid.
   *
   * @param dates Recorded dates.
@@ -180,14 +179,12 @@ array[] int chronodist_recorded(array[] int dates, array[] int active) {
   * @param depth Depth of the pathway's tree.
   * @param D Maximum delay.
   * @param tobs Observation time.
-  * @param real_time Whether the observation time truncates the grid.
   * @param wstart,wend First and last day of the root window.
   * @return {first grid day, last root day, last grid day}.
   * @ingroup chronodist
   */
 array[] int chronodist_grid(array[] int dates, array[] int obs, int depth,
-                            int D, int tobs, int real_time, int wstart,
-                            int wend) {
+                            int D, int tobs, int wstart, int wend) {
   int min_obs = 1000000000;
   int max_obs = -1000000000;
   for (e in 1:size(dates)) {
@@ -199,7 +196,7 @@ array[] int chronodist_grid(array[] int dates, array[] int obs, int depth,
   int rhi = min(wend, max_obs);
   int hi = rhi + depth * D;
   return {
-    max(wstart, min_obs - depth * D), rhi, real_time ? min(tobs, hi) : hi
+    max(wstart, min_obs - depth * D), rhi, min(tobs, hi)
   };
 }
 
@@ -296,22 +293,18 @@ vector chronodist_leaf_fill(vector msg, int from, int to, int lo, int date,
   * @param obs Whether the leaf is recorded.
   * @param pmf,cdf Delay pmf and its cumulative sum.
   * @param D Maximum delay.
-  * @param tlim Observation time (a large number outside real time).
+  * @param tlim Observation time.
   * @param perror,pmiss Error and missingness probabilities.
-  * @param real_time Whether unrecorded events may not have happened.
   * @param log_kept,log_err As in chronodist_evidence().
   * @return Log message for each parent grid day.
   * @ingroup chronodist
   */
 vector chronodist_leaf_msg(int n, int lo, int date, int obs, vector pmf,
                            vector cdf, int D, int tlim, real perror,
-                           real pmiss, int real_time, real log_kept,
-                           real log_err) {
+                           real pmiss, real log_kept, real log_err) {
+  // Days whose children may fall after the observation time.
   int near_t = max(1, tlim - D + 3 - lo);
   if (!obs) {
-    if (!real_time) {
-      return rep_vector(0, n);
-    }
     vector[n] msg = rep_vector(log(pmiss), n);
     for (j in near_t:n) {
       real fc = chronodist_dcdf(cdf, tlim - lo - j + 1, D);
@@ -324,7 +317,7 @@ vector chronodist_leaf_msg(int n, int lo, int date, int obs, vector pmf,
     max(1, date - D + 2 - lo), min(n, date - lo + 1), lo, date, pmf, cdf, D,
     tlim, perror, log_kept, log_err
   );
-  if (real_time) {
+  if (near_t <= n) {
     msg = chronodist_leaf_fill(
       msg, near_t, n, lo, date, pmf, cdf, D, tlim, perror, log_kept, log_err
     );
@@ -471,6 +464,63 @@ vector chronodist_far_root(array[] vector pmf, array[] int parent,
 }
 
 /**
+  * Likelihood of the late roots of a row far from its observation time
+  *
+  * A row is far when its latest recorded date is at least
+  * `depth * (D - 1)` days before its observation time `T`. A root on one of
+  * those last `depth * (D - 1)` days falls after every recorded date, so
+  * every recorded date is wrong. The likelihood of those roots depends only
+  * on which events are recorded, so it is the same for every row of a
+  * stratum with that pathway and pattern.
+  * The root window must end at `T`, as as_epidist_chronodist_model()
+  * builds it.
+  *
+  * @param pmf Daily pmf of each delay over 0 to D - 1 days.
+  * @param parent,pdelay,order The pathway's parent event, delay into each
+  *   event and topological order.
+  * @param active Whether each event is in the pathway.
+  * @param cfcol,ri Evidence coefficient column of each event by row, built
+  *   in R, and the row. Above the number of events means recorded.
+  * @param cf Output of chronodist_cf_kinds() for the stratum.
+  * @param entry Entry event, 0 for the root.
+  * @param depth Depth of the pathway's tree.
+  * @param win Number of days the root can fall on, ending at `T`.
+  * @param pgrowth,growth Growth rate of the root prior, and the prior: 0
+  *   for flat, 1 for growth and 2 for the root curve `lq`.
+  * @param lq Log root curve over the root window, used when growth is 2.
+  * @param D Maximum delay.
+  * @return The prior-weighted likelihood of roots after
+  *   `T - depth * (D - 1)`.
+  * @ingroup chronodist
+  */
+real chronodist_far_tail(array[] vector pmf, array[] int parent,
+                         array[] int pdelay, array[] int order,
+                         array[] int active, array[,] int cfcol, int ri,
+                         matrix cf, int entry, int depth, int win,
+                         real pgrowth, int growth, vector lq, int D) {
+  int E = size(parent);
+  int L = depth * (D - 1) + 1;
+  int n = min(L - 1, win);
+  if (n < 1) {
+    return 0;
+  }
+  vector[E] b = rep_vector(1, E);
+  vector[E] late = rep_vector(0, E);
+  for (e in 1:E) {
+    if (active[e]) {
+      // Every recorded date is wrong, so each event gives its B coefficient.
+      b[e] = cf[2, cfcol[ri, e]];
+      late[e] = cfcol[ri, e] <= E && e != entry;
+    }
+  }
+  vector[L] hr = chronodist_far_root(
+    pmf, parent, pdelay, order, b, late, L, D
+  );
+  vector[win] lw = chronodist_root_lw(win, pgrowth, growth, lq);
+  return dot_product(exp(lw[1:n]), hr[1:n]);
+}
+
+/**
   * Probability of entry with no date recorded
   *
   * The root message of chronodist_far_root() with every date unrecorded,
@@ -516,13 +566,12 @@ real chronodist_none_recorded(array[] vector pmf, array[] int parent,
 /**
   * Log probability that an individual is in the line list
   *
-  * In real time an individual is in the line list only if their entry
-  * event has happened by the observation time and at least one of their
-  * dates is recorded. Its probability is that of entry, from
+  * An individual is in the line list only if their entry event has
+  * happened by the observation time and at least one of their dates is
+  * recorded. Its probability is that of entry, from
   * chronodist_entry_lnorm(), less that of entry with nothing recorded, from
-  * chronodist_none_recorded(). Outside real time unrecorded dates are
-  * missing at random and only entry is conditioned on. The same for every
-  * individual sharing parameters and a pathway.
+  * chronodist_none_recorded(). The same for every individual sharing
+  * parameters, a pathway and a root window.
   *
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
   * @param parent,pdelay,order The pathway's parent event, delay into each
@@ -534,8 +583,7 @@ real chronodist_none_recorded(array[] vector pmf, array[] int parent,
   * @param pgrowth,growth Growth rate of the root prior, and the prior: 0
   *   for flat, 1 for growth and 2 for the root curve `lq`.
   * @param lq Log root curve over the root window, used when growth is 2.
-  * @param pmiss Missingness probability of each event, negative outside
-  *   real time.
+  * @param pmiss Missingness probability of each event.
   * @param D Maximum delay.
   * @return The log probability.
   * @ingroup chronodist
@@ -544,11 +592,6 @@ real chronodist_cond_lnorm(array[] vector pmf, array[] int parent,
                            array[] int pdelay, array[] int order, int entry,
                            int depth, int win, real pgrowth, int growth,
                            vector lq, vector pmiss, int D) {
-  if (pmiss[1] < 0) {
-    // Outside real time there is no entry event other than the root, and
-    // the root window ends at the latest date, so it holds all the mass.
-    return 0;
-  }
   real lentry = chronodist_entry_lnorm(
     pmf, parent, pdelay, entry, depth, win, pgrowth, growth, lq, D
   );
@@ -556,6 +599,27 @@ real chronodist_cond_lnorm(array[] vector pmf, array[] int parent,
     pmf, parent, pdelay, order, entry, depth, win, pgrowth, growth, lq,
     pmiss, D
   )));
+}
+
+/**
+  * Log probability that an individual is in a line list without truncation
+  *
+  * With an infinite observation time every event has happened, so an
+  * individual is in the line list if at least one date is recorded.
+  *
+  * @param pmiss Missingness probability of each event.
+  * @param active Whether each event is in the pathway.
+  * @return The log probability.
+  * @ingroup chronodist
+  */
+real chronodist_inf_lnorm(vector pmiss, array[] int active) {
+  real none = 1;
+  for (e in 1:num_elements(pmiss)) {
+    if (active[e]) {
+      none *= pmiss[e];
+    }
+  }
+  return log1m(none);
 }
 
 /**
@@ -707,14 +771,13 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
                    array[,] int pdelay, array[,] int order,
                    array[] int depth, int D, real log_nerr, int entry) {
   int E = size(dates);
-  int real_time = pmiss[1] >= 0;
-  int tlim = real_time ? tobs : 1000000000;
+  int tlim = tobs;
   int wstart = chronodist_win_start(tref, win, growth);
   int wlast = wstart + win - 1;
-  int wend = real_time ? min(wlast, tobs) : wlast;
+  int wend = min(wlast, tobs);
   array[E] int obs = chronodist_recorded(dates, active[g]);
   array[3] int bounds = chronodist_grid(
-    dates, obs, depth[g], D, tobs, real_time, wstart, wend
+    dates, obs, depth[g], D, tobs, wstart, wend
   );
   int lo = bounds[1];
   int rhi = bounds[2];
@@ -731,12 +794,8 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   }
   real log_err = log(perror) - log_nerr;
   real log_ok = log_sum_exp(log1m(perror), log_err);
-  vector[E] log_kept = rep_vector(0, E);
-  vector[E] log_miss = rep_vector(0, E);
-  if (real_time) {
-    log_kept = log1m(pmiss);
-    log_miss = log(pmiss);
-  }
+  vector[E] log_kept = log1m(pmiss);
+  vector[E] log_miss = log(pmiss);
   int r = order[g, 1];
   real grid_ll = negative_infinity();
   if (rhi >= lo) {
@@ -764,7 +823,7 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
       } else {
         incoming[parent[g, e]] += chronodist_leaf_msg(
           n, lo, dates[e], obs[e], pmf[k], cdf[k], D, tlim, perror,
-          pmiss[e], real_time, log_kept[e], log_err
+          pmiss[e], log_kept[e], log_err
         );
       }
     }
@@ -804,10 +863,11 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   if (wend > after) {
     int u0 = wlast - wend + 1;
     int u1 = wlast - after;
-    if (!real_time) {
+    int L = depth[g] * (D - 1) + 1;
+    // Far enough before the observation time every event has happened.
+    if (tlim - wend >= L - 1) {
       off += c_all * sum(w[u0:u1]);
     } else {
-      int L = depth[g] * (D - 1) + 1;
       vector[L] hr = chronodist_far_root(
         pmf, parent[g], pdelay[g], order[g], b, late, L, D
       );
@@ -831,7 +891,6 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   *
   * @param perror Error probability.
   * @param pmiss Missingness probability of each event.
-  * @param real_time Whether unrecorded events may not have happened.
   * @param log_nerr Log number of days an erroneous date can take.
   * @param entry Entry event, 0 for the root.
   * @return Rows `A`, `B` and `C`. Column `kind * E + e` is for event `e`
@@ -840,20 +899,15 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   *   column, so a column above `E` means a recorded date.
   * @ingroup chronodist
   */
-matrix chronodist_cf_kinds(real perror, vector pmiss, int real_time,
-                           real log_nerr, int entry) {
+matrix chronodist_cf_kinds(real perror, vector pmiss, real log_nerr,
+                           int entry) {
   int E = num_elements(pmiss);
   matrix[3, 3 * E] cf = rep_matrix(0, 3, 3 * E);
   real err = exp(log(perror) - log_nerr);
   for (e in 1:E) {
-    real kept = 1;
-    if (real_time) {
-      kept = 1 - pmiss[e];
-      cf[2, e] = pmiss[e];
-      cf[3, e] = e != entry;
-    } else {
-      cf[2, e] = 1;
-    }
+    real kept = 1 - pmiss[e];
+    cf[2, e] = pmiss[e];
+    cf[3, e] = e != entry;
     cf[1, E + e] = kept * (1 - perror);
     cf[2, E + e] = kept * err;
     cf[2, 2 * E + e] = kept * err;
@@ -1214,18 +1268,19 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
   * @param min_obs,max_obs Earliest and latest recorded dates.
   * @param tlim Observation time.
   * @param reach Longest path in days, depth * (D - 1).
-  * @param real_time Whether the observation time truncates.
+  * @param near Whether the row is near enough its observation time to be
+  *   truncated.
   * @return Up to two sorted, disjoint runs of days {first, last}, an empty
   *   one with first > last.
   * @ingroup chronodist
   */
 array[,] int chronodist_closed_days(int lo, int tc, int min_obs,
                                    int max_obs, int tlim, int reach,
-                                   int real_time) {
+                                   int near) {
   array[2, 2] int iv;
   iv[1] = {max(lo, min_obs - reach), min(tc, max_obs)};
   iv[2] = {1, 0};
-  if (real_time) {
+  if (near) {
     iv[2] = {max(lo, tlim - reach + 1), min(tc, tlim)};
   }
   if (iv[1, 1] > iv[1, 2]) {
@@ -1519,7 +1574,8 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
   * with leaf `x` below it gives
   * `A_e m_x(d_e) f_e(d_e - t) + B_e A_x f_ex(d_x - t) +
   * B_e (B_x - C_x) F_ex(T - t) + (B_e - C_e) C_x F_e(T - t) + C_e C_x`.
-  * Outside real time every CDF is one and folds into the constant. The
+  * Far from the observation time every CDF is one and folds into the
+  * constant. The
   * basis function and offset of each term are in the row indices built in
   * R.
   *
@@ -1530,12 +1586,13 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
   *   in R, and the row.
   * @param cf Output of chronodist_cf_kinds().
   * @param m_pin Message from `x` to `e` on `e`'s recorded date.
-  * @param real_time Whether the observation time truncates.
+  * @param near Whether the row is near enough its observation time to be
+  *   truncated.
   * @return The coefficient.
   * @ingroup chronodist
   */
 real chronodist_kid_coef(int j, int e, int x, array[,] int cfcol, int ri,
-                         matrix cf, real m_pin, int real_time) {
+                         matrix cf, real m_pin, int near) {
   real b_e = cf[2, cfcol[ri, e]];
   real c_e = cf[3, cfcol[ri, e]];
   if (x == 0) {
@@ -1545,7 +1602,7 @@ real chronodist_kid_coef(int j, int e, int x, array[,] int cfcol, int ri,
     if (j == 2) {
       return b_e - c_e;
     }
-    return real_time ? c_e : b_e;
+    return near ? c_e : b_e;
   }
   if (j == 1) {
     return cf[1, cfcol[ri, e]] * m_pin;
@@ -1561,7 +1618,7 @@ real chronodist_kid_coef(int j, int e, int x, array[,] int cfcol, int ri,
   if (j == 4) {
     return (b_e - c_e) * c_x;
   }
-  return real_time ? c_e * c_x : b_e * b_x;
+  return near ? c_e * c_x : b_e * b_x;
 }
 
 /**
@@ -1582,7 +1639,8 @@ real chronodist_kid_coef(int j, int e, int x, array[,] int cfcol, int ri,
   *   child's message, by row, built in R.
   * @param cf Output of chronodist_cf_kinds().
   * @param m1,m2 chronodist_m_pin() of each child.
-  * @param real_time Whether the observation time truncates.
+  * @param near Whether the row is near enough its observation time to be
+  *   truncated.
   * @param lo,tc First and last day the root can take.
   * @param tref Growth reference time.
   * @param rho,growth As in chronodist_term_sum().
@@ -1597,7 +1655,7 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
                            array[,] int below, array[,] int cfcol,
                            array[,,] int basis, array[,,] int term_offset,
                            int ri,
-                           matrix cf, real m1, real m2, int real_time,
+                           matrix cf, real m1, real m2, int near,
                            int lo, int tc, int tref, real rho, int growth,
                            real lnorm, array[] vector tab,
                            array[,] int lagid, array[,] int tailid, int K,
@@ -1615,7 +1673,7 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
     for (j in 1:5) {
       int b = basis[ri, 1, j];
       if (b >= 0) {
-        s += chronodist_kid_coef(j, e1, x1, cfcol, ri, cf, m1, real_time)
+        s += chronodist_kid_coef(j, e1, x1, cfcol, ri, cf, m1, near)
              * chronodist_term_sum(
                b, term_offset[ri, 1, j], 0, 0, lo, tc, tref, rho, growth,
                lnorm, tab, lagid, tailid, K, P, D
@@ -1635,7 +1693,7 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
     for (i in 1:5) {
       int b2 = basis[ri, 2, i];
       if (b2 >= 0) {
-        inner += chronodist_kid_coef(i, e2, x2, cfcol, ri, cf, m2, real_time)
+        inner += chronodist_kid_coef(i, e2, x2, cfcol, ri, cf, m2, near)
                  * chronodist_term_sum(
                    b1, term_offset[ri, 1, j], b2, term_offset[ri, 2, i], lo,
                    tc, tref, rho, growth, lnorm, tab, lagid, tailid, K, P,
@@ -1643,7 +1701,7 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
                  );
       }
     }
-    s += chronodist_kid_coef(j, e1, x1, cfcol, ri, cf, m1, real_time) * inner;
+    s += chronodist_kid_coef(j, e1, x1, cfcol, ri, cf, m1, near) * inner;
   }
   // Signed coefficients such as B - C can cancel to slightly below zero.
   return s < 0 ? 0 : s;
@@ -1667,7 +1725,8 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
   * @param min_obs,max_obs Earliest and latest recorded dates.
   * @param tlim Observation time.
   * @param reach Longest path in days.
-  * @param real_time Whether the observation time truncates.
+  * @param near Whether the row is near enough its observation time to be
+  *   truncated.
   * @param tref,win Growth reference time and root window.
   * @param pgrowth,growth Growth rate, and the prior: 0 for flat, 1 for
   *   growth and 2 for a root curve.
@@ -1685,11 +1744,11 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
                             array[] vector cdf, array[] vector conv,
                             array[] vector cconv, int lo, int tc,
                             int min_obs, int max_obs, int tlim, int reach,
-                            int real_time, int tref, int win, real pgrowth,
+                            int near, int tref, int win, real pgrowth,
                             int growth, real lnorm, vector wq, vector cw,
                             int D) {
   array[2, 2] int iv = chronodist_closed_days(
-    lo, tc, min_obs, max_obs, tlim, reach, real_time
+    lo, tc, min_obs, max_obs, tlim, reach, near
   );
   real free = 0;
   int next = lo;
@@ -1750,8 +1809,7 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   * entry of a table built once per stratum (chronodist_free_table()). With
   * more children the root's date is summed day by day where the messages
   * vary (chronodist_free_window()). The root falls anywhere in its window,
-  * up to the observation time in real time, as a wrong date lets it fall
-  * far from every record. Where the window starts less than `depth * D`
+  * up to `tcut`, as a wrong date lets it fall far from every record. Where the window starts less than `depth * D`
   * days before the earliest recorded date, the root's date is summed day by
   * day. Everything that depends only on the row's
   * dates (which dates are recorded, the root's days and the terms of each
@@ -1759,7 +1817,11 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   *
   * @param dates Recorded dates relative to the earliest, -100000 if missing.
   * @param g Pathway index.
-  * @param tobs Observation time relative to the same anchor.
+  * @param tobs Observation time relative to the same anchor, 1000000000
+  *   for none.
+  * @param tcut Last day of the root's window summed here. A row far from
+  *   its observation time sums its roots up to `depth * (D - 1)` days before
+  *   it here, with no observation time, and the later roots in `tail`.
   * @param tref,win Growth reference time and root window.
   * @param cfcol Evidence coefficient column of each event by row, built
   *   in R. Above the number of events means a recorded date.
@@ -1777,42 +1839,41 @@ real chronodist_free_window(int g, array[,] int kids, array[,] int below,
   *   curve.
   * @param lnorm Log normalising constant of the root prior.
   * @param wq,cw As in chronodist_free_window().
-  * @param real_time Whether unrecorded events may not have happened.
+  * @param near Whether the row is near enough its observation time to be
+  *   truncated.
   * @param order,depth Pathway tree structure.
   * @param kids,below Children of the root and the leaf below each, by
   *   pathway.
   * @param pair,pdelay As in chronodist_root_msg().
   * @param lagid,tailid Index of each combination of basis functions in the
   *   lag and tail tables of `tab`.
+  * @param tail Likelihood of the roots after `tcut`, added to the sum.
   * @param D Maximum delay.
   * @return The log-likelihood, before normalising by the probability of
   *   entry. It is floored at 1e-300, so an impossible row gives about
   *   -690 rather than -inf.
   * @ingroup chronodist
   */
-real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
-                          int win, array[,] int cfcol, array[,] int root,
+real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
+                          int tref, int win, array[,] int cfcol, array[,] int root,
                           array[,,] int basis, array[,,] int term_offset,
                           int ri, matrix cf, array[] vector pmf,
                           array[] vector cdf, array[] vector conv, array[] vector cconv,
                           array[] vector tab, real rho, int growth,
                           real lnorm, vector wq, vector cw,
-                          int real_time, array[,] int order,
+                          int near, array[,] int order,
                           array[] int depth, array[,] int kids,
                           array[,] int below, array[,] int pair,
                           array[,] int pdelay, array[,] int lagid,
-                          array[,] int tailid, int D) {
+                          array[,] int tailid, real tail, int D) {
   int E = size(dates);
   int K = size(pmf);
   int P = size(conv);
-  int tlim = real_time ? tobs : 1000000000;
-  // The root can fall on any day of its window, up to the observation time
-  // in real time. A wrong date lets it fall far from every record.
+  int tlim = tobs;
+  // The root can fall on any day of its window, up to `tcut`. A wrong date
+  // lets it fall far from every record.
   int wstart = chronodist_win_start(tref, win, growth);
-  int tc = wstart + win - 1;
-  if (real_time) {
-    tc = min(tc, tobs);
-  }
+  int tc = min(wstart + win - 1, tcut);
   // The first day a delay reaches the root from a recorded date.
   int reach_lo = root[ri, 1];
   int r = order[g, 1];
@@ -1851,19 +1912,19 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tref,
     }
     free = chronodist_free_table(
       g, n_kids, kids, below, cfcol, basis, term_offset, ri, cf, m1, m2,
-      real_time, wstart, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K,
+      near, wstart, tc, tref, rho, growth, lnorm, tab, lagid, tailid, K,
       P, D
     );
   } else {
     free = chronodist_free_window(
       g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
       cconv, wstart, tc, reach_lo + depth[g] * D, root[ri, 2], tlim,
-      depth[g] * (D - 1), real_time, tref, win, rho, growth, lnorm, wq, cw,
+      depth[g] * (D - 1), near, tref, win, rho, growth, lnorm, wq, cw,
       D
     );
   }
   // Floored as the grid floors its messages.
-  return log(lik + cf[2, cfcol[ri, r]] * free + 1e-300);
+  return log(lik + cf[2, cfcol[ri, r]] * free + tail + 1e-300);
 }
 
 /**

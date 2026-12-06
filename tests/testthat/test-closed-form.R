@@ -6,17 +6,18 @@ test_that("the closed form matches the grid likelihood on random cases", {
     D <- sample(3:7, 1)
     rt <- stats::runif(1) < 0.6
     growth <- stats::runif(1) < 0.5
-    pars <- random_pars(D, rt, growth, stats::runif(1) < 0.5, 4)
+    pars <- random_pars(D, growth, stats::runif(1) < 0.5, 4)
     x <- random_case(st, D)
     win <- sample(c(1L, 9L, 20L), 1)
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     tref <- x$tobs - sample(0:3, 1)
+    tobs <- if (rt) x$tobs else Inf
     up <- .cd_upward(
-      x$dates, 1L, x$tobs, tref, win, pars, st, D, 20L,
+      x$dates, 1L, tobs, tref, win, pars, st, D, 20L,
       entry = entry
     )
     cf <- .cd_closed(
-      x$dates, 1L, x$tobs, tref, win, pars, st, D, 20L,
+      x$dates, 1L, tobs, tref, win, pars, st, D, 20L,
       entry = entry
     )
     expect_equal(cf, up$loglik,
@@ -33,20 +34,22 @@ test_that("the closed form matches brute-force enumeration", {
   ev <- c("onset", "report", "hosp", "death")
   for (rt in c(TRUE, FALSE)) {
     for (growth in c(FALSE, TRUE)) {
-      pars <- toy_pars(D, real_time = rt, growth = growth)
+      pars <- toy_pars(D, growth = growth)
       if (rt) pars$pmiss <- toy_pmiss_event()[, match(toy$st$events, ev)]
       win <- if (growth) 15L else 3L
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
-        # Observation times past the end of the grid as well.
-        for (tobs in unique(c(x$tobs, x$tobs + 9L))) {
+        # Observation times past the end of the grid as well, and none.
+        times <- if (rt) unique(c(x$tobs, x$tobs + 9L)) else Inf
+        for (tobs in times) {
+          tref <- if (is.finite(tobs)) tobs else x$tobs
           cf <- .cd_closed(
-            dates, 1L, tobs, tobs, win, pars, toy$st, D, nerr
+            dates, 1L, tobs, tref, win, pars, toy$st, D, nerr
           )
           for (s in 1:2) {
             bf <- brute_loglik(
-              dates, 1L, tobs, tobs, win, pars, toy$st, D, nerr,
+              dates, 1L, tobs, tref, win, pars, toy$st, D, nerr,
               s = s
             )
             expect_equal(cf[s], bf,
@@ -122,10 +125,10 @@ test_that("the closed form applies to depth two trees with path nodes", {
   expect_false(.cd_closed_ok(1L, .delay_structure(deep)))
 })
 
-test_that("a distant obs_time gives the no-obs_time likelihood times pmiss", {
+test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
   # With the root window ending long before obs_time every truncation term
-  # is one, so rows differ from obs_time = NULL only by the missingness terms
-  # and the conditioning on a recorded date.
+  # is one, so rows differ from the old retrospective likelihood only by the
+  # missingness terms and the conditioning on a recorded date.
   toy <- toy_structure()
   st <- toy$st
   D <- 5L
@@ -140,7 +143,8 @@ test_that("a distant obs_time gives the no-obs_time likelihood times pmiss", {
     obs_time = as.Date("2025-12-01"), max_delay = D, primary = "uniform"
   )
   rt <- toy_pars(D)
-  retro <- toy_pars(D, real_time = FALSE)
+  retro <- toy_pars(D)
+  retro$pmiss <- NULL
   dcols <- paste0("cd_d", seq_along(st$events))
   for (i in seq_len(nrow(far))) {
     dates <- unlist(far[i, dcols], use.names = FALSE)
@@ -149,11 +153,13 @@ test_that("a distant obs_time gives the no-obs_time likelihood times pmiss", {
     obs <- !is.na(dates)
     pfac <- sum(obs) * log(1 - rt$pmiss) + sum(!obs) * log(rt$pmiss)
     up_rt <- .cd_upward(dates, 1L, tobs, 0L, 10L, rt, st, D, 30L)
-    up_retro <- .cd_upward(dates, 1L, tobs, 0L, 10L, retro, st, D, 30L)
-    expect_equal(
-      up_rt$loglik + up_rt$lnorm - pfac, up_retro$loglik,
-      tolerance = 1e-12, label = paste("row", i)
-    )
+    for (s in 1:2) {
+      expect_equal(
+        up_rt$loglik[s] + up_rt$lnorm[s] - pfac[s],
+        brute_loglik(dates, 1L, Inf, 0L, 10L, retro, st, D, 30L, s = s),
+        tolerance = 1e-10, label = paste("row", i)
+      )
+    }
     expect_equal(
       .cd_closed(dates, 1L, tobs, 0L, 10L, rt, st, D, 30L), up_rt$loglik,
       tolerance = 1e-10
@@ -187,7 +193,9 @@ test_that("each row's closed-form indices are built once in R", {
   st <- toy_structure()$st
   m <- -100000L
   dates <- rbind(c(0L, m, 2L, 5L), c(0L, 1L, m, m))
-  rt <- .cd_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, TRUE, 3L)
+  rt <- .cd_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, 3L)
+  # The second row is far from its observation time.
+  expect_identical(rt$far == 0L, c(TRUE, FALSE))
   # Each event's column of evidence coefficients, by whether it is recorded.
   expect_identical(rt$cfcol[1, ], c(5L, 2L, 7L, 8L))
   # The first day a delay reaches the root from a record, and the latest record.
@@ -197,7 +205,7 @@ test_that("each row's closed-form indices are built once in R", {
   expect_identical(rt$offset[1, 1, ], c(2L, 8L, 0L, 0L, 0L))
   expect_identical(rt$basis[1, 2, ], c(-1L, 7L, 8L, 5L, 0L))
   expect_identical(rt$offset[1, 2, ], c(0L, 5L, 8L, 8L, 0L))
-  retro <- .cd_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, FALSE, 3L)
+  retro <- rt
   expect_identical(retro$cfcol[2, ], c(5L, 6L, 3L, 4L))
   expect_identical(retro$root[2, ], c(-8L, 1L))
   expect_identical(retro$basis[2, 1, ], c(-1L, -1L, 0L, -1L, -1L))

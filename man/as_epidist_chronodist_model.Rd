@@ -24,33 +24,32 @@ as_epidist_chronodist_model(
 
 \item{pathway}{Optional name of a column giving each individual's
 pathway. Its values must match the pathways in \code{delays}. The pathway is
-assumed known. In real time this means a pathway must not encode an
-outcome that has not happened yet. The column is kept, so it can also be
+assumed known, so it must not encode an outcome that may not have
+happened by the observation time. The column is kept, so it can also be
 used in formulas.}
 
 \item{obs_time}{The date the line list was extracted, or the name of a
-column of per-row extraction dates. It truncates every event and adds
-\code{pmiss}. \code{NULL} (the default) for no truncation, with unrecorded dates
-missing at random. See Details.}
+column of per-row extraction dates. \code{NULL} (the default) uses the latest
+recorded date. \code{Inf}, for all rows or for some rows of a column, is no
+right truncation. See Details.}
 
 \item{date_min}{The earliest date an erroneous date can take, and the
 first day of the root window (see Details). Defaults to the earliest
 recorded date less the tree's depth times \code{max_delay}, the furthest a
 root can fall before a recorded date. This widens the range of wrong
 dates beyond the recorded dates. Erroneous dates are uniform over
-\code{date_min} to the latest \code{obs_time}, or to the latest recorded date
-when \code{obs_time} is \code{NULL}.}
+\code{date_min} to the row's observation time, or to the end of the root
+window when that is \code{Inf}.}
 
 \item{max_delay}{Maximum length of every delay in days. Delays are
 truncated to \code{0} to \code{max_delay - 1} days.}
 
 \item{pmiss_by_event}{Logical. Whether each event has its own missingness
-probability rather than one shared by every event. Needs \code{obs_time}.}
+probability rather than one shared by every event.}
 
 \item{entry}{Optional name of the event that puts an individual in the line
 list. It must be in every pathway. \code{NULL} (the default) or the root
-event means the line list is defined by the root event. Needs
-\code{obs_time}.}
+event means the line list is defined by the root event.}
 
 \item{primary}{The distribution of each primary event within its day, and
 the prior on the date of the root event. \code{"curve"} (the default) is
@@ -74,36 +73,35 @@ event into an \code{epidist_chronodist_model} object for \code{\link[epidist:epi
 Individuals with no recorded date are dropped, as they cannot appear in a
 line list.
 
-Whether \code{obs_time} is given sets the observation model.
-
-With \code{obs_time}:
+Every row has an observation time, as in
+\code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}.
+By default it is the latest recorded date.
 \itemize{
 \item An unrecorded event is missing, with probability \code{pmiss}, or has not
-happened by \code{obs_time}.
-\item Recorded dates must be on or before \code{obs_time}.
+happened by the observation time.
+\item Recorded dates must be on or before the observation time.
 \item This corrects the right truncation of every delay.
 \item Each likelihood is conditioned on at least one recorded date.
 \item With \code{entry}, each likelihood is also conditioned on the entry event
-having happened by \code{obs_time}. Use it for a line list defined by a later
-event, such as hospital admission.
+having happened by the observation time. Use it for a line list defined
+by a later event, such as hospital admission.
+\item Use \code{obs_time = Inf} to fit without truncation.
 }
 
-With \code{obs_time = NULL} (the default):
-\itemize{
-\item Every event is assumed to have happened.
-\item Unrecorded dates are missing at random, as in \code{chronofix}.
-\item There is no truncation and no \code{pmiss}.
-\item Erroneous dates fall up to the latest recorded date.
-\item \code{entry} and \code{pmiss_by_event} are not available.
-}
+Rows whose latest recorded date is at least the tree's depth times
+\code{max_delay - 1} days before their observation time cannot be truncated
+unless every recorded date is wrong. Their likelihood is computed on a
+cheaper path that gives the same value.
 
 By default one \code{pmiss} applies to every event. With \code{pmiss_by_event = TRUE}
 each event gets its own missingness probability, named \code{pmiss} followed
 by the lower case letters of the event name (for example \code{pmissonset} and
 \code{pmissdeath}). Each takes its own formula, such as \code{pmissdeath ~ site}.
+A pathway with a single event cannot inform \code{pmiss}, so its prior alone
+sets it there.
 
-The root event falls in the \emph{root window}, from \code{date_min} to the
-observation time, or to the latest recorded date without \code{obs_time}.
+The root event falls in the \emph{root window}, from \code{date_min} to the latest
+finite observation time, or to the latest recorded date if that is later.
 
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
@@ -135,10 +133,12 @@ ll <- data.frame(
   report = as.Date(c("2025-01-04", "2025-01-06")),
   hosp = as.Date(c(NA, "2025-01-05"))
 )
-# With obs_time: unrecorded events may not have happened by then
-as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
-# Without: every event has happened and unrecorded dates are missing
+# Observed up to the latest recorded date
 as_epidist_chronodist_model(ll, delays)
+# Observed up to a later date
+as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
+# No right truncation
+as_epidist_chronodist_model(ll, delays, obs_time = Inf)
 }
 \seealso{
 Other chronodist_model:
