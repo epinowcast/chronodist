@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#d08000"/>
+    </marker>
+  </defs>
+  <rect width="880" height="300" fill="white"/>
+  <text x="20" y="28" font-weight="bold">Messages run from the leaves up to the root</text>
+  <!-- tree edges (delays) -->
+  <g stroke="#bbb" stroke-width="1.5">
+    <line x1="150" y1="150" x2="330" y2="80"/>
+    <line x1="150" y1="150" x2="330" y2="220"/>
+    <line x1="400" y1="220" x2="580" y2="220"/>
+  </g>
+  <!-- message arrows (child to parent) -->
+  <g stroke="#d08000" stroke-width="2.5" fill="none" marker-end="url(#arr)">
+    <path d="M320,70 Q240,90 160,130"/>
+    <path d="M575,205 Q490,190 410,205"/>
+    <path d="M320,232 Q240,215 165,170"/>
+  </g>
+  <g fill="#e8eef7" stroke="#335c99" stroke-width="1.5">
+    <rect x="70" y="130" width="80" height="40" rx="8"/>
+    <rect x="330" y="60" width="80" height="40" rx="8"/>
+    <rect x="330" y="200" width="70" height="40" rx="8"/>
+    <rect x="580" y="200" width="70" height="40" rx="8"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="110" y="155">onset</text>
+    <text x="370" y="85">report</text>
+    <text x="365" y="225">hosp</text>
+    <text x="615" y="225">death</text>
+  </g>
+  <g font-size="12" fill="#7a4b00">
+    <text x="215" y="72">m_report(s)</text>
+    <text x="455" y="185">m_death(s)</text>
+    <text x="215" y="250">m_hosp(s)</text>
+  </g>
+  <g font-size="11" fill="#444">
+    <text x="420" y="78">leaf: closed form</text>
+    <text x="660" y="218">leaf: closed form</text>
+    <text x="300" y="268">inner event: convolve the delay pmf</text>
+    <text x="300" y="282">with ℓ_hosp(t) m_death(t)</text>
+    <text x="20" y="200">root: sum over its day s</text>
+    <text x="20" y="214">L = Σ q(s) ℓ_onset(s)</text>
+    <text x="20" y="228">× m_report(s) m_hosp(s)</text>
+  </g>
+  <text x="700" y="90" font-size="12" fill="#555">m_e(s): probability of all</text>
+  <text x="700" y="106" font-size="12" fill="#555">dates recorded at or below e,</text>
+  <text x="700" y="122" font-size="12" fill="#555">given its parent is on day s</text>
+</svg>

@@ -16,6 +16,8 @@ navbar:
       menu:
       - text: The chronodist model
         href: articles/model.html
+      - text: chronodist and chronofix
+        href: articles/chronofix.html
       - text: "──── Case studies ────"
         href: null
       - text: Ebola line list compared with chronofix
@@ -43,6 +45,7 @@ articles:
   navbar: ~
   contents:
   - model
+  - articles/chronofix
 - title: Case studies
   navbar: ~
   contents:
