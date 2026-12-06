@@ -14,7 +14,7 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
   paths <- brute_paths(g, pars, st, D, s)
   pm <- if (real_time) brute_pm(pars, length(dates), s)
   w <- rev(brute_root_weights(pars, win, s))
-  pe <- pars$perror[s]
+  pe <- brute_pe(pars, length(dates), s)
   total <- 0
   for (j in seq_len(win)) {
     root <- tref + j - 1L
@@ -26,7 +26,7 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
       lik <- lik * if (!is.na(dates[e])) {
         kept <- if (real_time) 1 - pm[e] else 1
         # the error indicator summed out
-        (te <= tlim) * kept * ((1 - pe) * (te == dates[e]) + pe / win)
+        (te <= tlim) * kept * ((1 - pe[e]) * (te == dates[e]) + pe[e] / win)
       } else if (real_time) {
         ifelse(te <= tlim, pm[e], as.numeric(e != entry))
       } else {
@@ -83,6 +83,14 @@ brute_pm <- function(pars, n_e, s = 1) {
   return(rep(pars$pmiss[s], n_e))
 }
 
+# Error probability of each event for draw `s`.
+brute_pe <- function(pars, n_e, s = 1) {
+  if (is.matrix(pars$perror)) {
+    return(pars$perror[s, ])
+  }
+  return(rep(pars$perror[s], n_e))
+}
+
 # Log probability of being in the line list, by enumerating the root's
 # position in its window and every delay: the entry event has happened by
 # `tobs` and at least one date is recorded. An event that has happened is
@@ -128,7 +136,7 @@ brute_record_loglik <- function(dates, g, pars, st, D, win, s = 1,
   paths <- brute_paths(g, pars, st, D, s)
   pm <- brute_pm(pars, length(st$events), s)
   w <- brute_root_weights(pars, win, s)
-  pe <- pars$perror[s]
+  pe <- brute_pe(pars, length(dates), s)
   tobs <- win - 1L
   total <- 0
   for (u in 0:(win - 1)) {
@@ -139,7 +147,8 @@ brute_record_loglik <- function(dates, g, pars, st, D, win, s = 1,
       lik <- lik * if (is.na(dates[e])) {
         ifelse(te <= tobs, pm[e], as.numeric(e != entry))
       } else {
-        (te <= tobs) * (1 - pm[e]) * ((1 - pe) * (te == dates[e]) + pe / win)
+        (te <= tobs) * (1 - pm[e]) *
+          ((1 - pe[e]) * (te == dates[e]) + pe[e] / win)
       }
     }
     total <- total + w[u + 1] * sum(lik)
@@ -238,7 +247,7 @@ random_case <- function(st, D) {
   return(list(dates = dates[match(st$events, ev)], tobs = tobs))
 }
 
-random_pars <- function(D, growth, per_event, n_e) {
+random_pars <- function(D, growth, per_event, n_e, error_by_event = FALSE) {
   pars <- toy_pars(D, growth = growth)
   pars$pmf <- lapply(pars$pmf, function(m) {
     p <- m * matrix(stats::runif(length(m), 0.5, 1.5), nrow(m))
@@ -246,6 +255,9 @@ random_pars <- function(D, growth, per_event, n_e) {
   })
   if (per_event) {
     pars$pmiss <- matrix(stats::runif(2 * n_e, 0.05, 0.6), 2, n_e)
+  }
+  if (error_by_event) {
+    pars$perror <- matrix(stats::runif(2 * n_e, 0.01, 0.4), 2, n_e)
   }
   return(pars)
 }

@@ -3,7 +3,7 @@ toy_data <- function(truncated = TRUE, D = 6L) {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
     max_delay = D, obs_time = if (truncated) as.Date("2025-01-10") else Inf,
-    pmiss_by_event = FALSE, primary = "uniform"
+     primary = "uniform"
   ))
 }
 
@@ -92,21 +92,26 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   D <- 5L
   data <- as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    max_delay = D, pmiss_by_event = TRUE,
+    max_delay = D,
     obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
   st <- attr(data, "structure")
   ndraws <- 2000
   dp <- toy_dpars(n = ndraws)
-  dp$pmiss <- NULL
+  dp$pmiss <- rep(0.3, ndraws)
   dp$perror <- rep(1e-6, ndraws)
+  # Each event's missingness is the shared one moved by its offset.
   pm <- c(0.1, 0.5, 0.2, 0.7)
-  names(pm) <- .cd_pmiss_dpars(st$events)
-  for (nm in names(pm)) dp[[nm]] <- rep(pm[[nm]], ndraws)
+  names(pm) <- .cd_offset_dpars(st$events)$pmiss
+  for (nm in names(pm)) {
+    dp[[nm]] <- rep(stats::qlogis(pm[[nm]]) - stats::qlogis(0.3), ndraws)
+  }
   prep <- mock_prep(data, dp)
   pars <- .cd_row_pars(prep, 1)
   expect_identical(dim(pars$pmiss), c(as.integer(ndraws), length(st$events)))
-  expect_identical(unname(pars$pmiss[1, ]), unname(pm))
+  expect_equal(unname(pars$pmiss[1, ]), unname(pm), tolerance = 1e-12)
+  # Error offsets that are not given are zero, so perror is shared.
+  expect_null(dim(pars$perror))
   dates <- unlist(data[1, paste0("cd_d", 1:4)], use.names = FALSE)
   dates[dates == .cd_missing_date] <- NA
   up <- .cd_upward(

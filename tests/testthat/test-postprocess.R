@@ -32,7 +32,7 @@ pp_data <- function() {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_time = as.Date("2025-01-10"),
-    pmiss_by_event = FALSE, primary = "uniform"
+     primary = "uniform"
   ))
 }
 
@@ -90,7 +90,7 @@ test_that("the default newdata has one row per stratum, not per root day", {
   data <- as_epidist_chronodist_model(
     ll, delays,
     max_delay = 6L, obs_time = as.Date("2025-01-10"),
-    pmiss_by_event = FALSE, primary = "curve"
+     primary = "curve"
   )
   fam <- epidist::epidist_family(data, delays_family(delays))
   form <- epidist::epidist_formula(data, fam, brms::bf(mu ~ 1, perror ~ site))
