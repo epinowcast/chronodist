@@ -1,5 +1,5 @@
 
-# Line List Date Correction and Delay Estimation with `epidist` <a href="https://samabbott.co.uk/chronodist/"><img src="man/figures/logo.png" align="right" height="139" alt="chronodist website" /></a>
+# Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists <a href="https://samabbott.co.uk/chronodist/"><img src="man/figures/logo.png" align="right" height="139" alt="chronodist website" /></a>
 
 <!-- badges: start -->
 
@@ -209,13 +209,13 @@ Package citation information
 citation("chronodist")
 To cite package 'chronodist' in publications use:
 
-  Abbott S (2026). _chronodist: Line List Date Correction and Delay
-  Estimation with 'epidist'_. <https://github.com/seabbs/chronodist>.
+  Abbott S (2026). _chronodist: Real-Time Delay Estimation and Date
+  Imputation from Error-Prone Line Lists_. <https://github.com/seabbs/chronodist>.
 
 A BibTeX entry for LaTeX users is
 
   @Manual{,
-    title = {chronodist: Line List Date Correction and Delay Estimation with 'epidist'},
+    title = {chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists},
     author = {Sam Abbott},
     year = {2026},
     url = {https://github.com/seabbs/chronodist},
