@@ -33,7 +33,7 @@ on:
   workflow_dispatch:
     inputs:
       files:
-        description: 'Regular expression for the files to knit (all if empty)'
+        description: 'Regular expression for the names or paths to knit, such as ^ebola$ (all if empty)'
         required: false
         default: ''
 
@@ -71,15 +71,22 @@ jobs:
         env:
           PATTERN: ${{ inputs.files }}
         run: |
+          # The pattern is matched against the name, such as `ebola`, and
+          # the path, such as `vignettes/articles/ebola.Rmd.orig`.
           files=$(
             ls vignettes/*.Rmd.orig vignettes/articles/*.Rmd.orig |
               jq -R -s -c --arg p "$PATTERN" '
-                split("\n") | map(select(length > 0 and test($p))) |
-                map({path: ., name: (split("/")[-1] | sub("[.]Rmd[.]orig$"; ""))})
+                split("\n") | map(select(length > 0)) |
+                map({path: ., name: (split("/")[-1] | sub("[.]Rmd[.]orig$"; ""))}) |
+                map(select((.name | test($p)) or (.path | test($p))))
               '
           )
-          echo "files=$files" >> "$GITHUB_OUTPUT"
           echo "$files"
+          if [ "$files" = "[]" ]; then
+            echo "::error::No .Rmd.orig file matches '$PATTERN'"
+            exit 1
+          fi
+          echo "files=$files" >> "$GITHUB_OUTPUT"
 
   knit:
     needs: list
