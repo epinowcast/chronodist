@@ -49,8 +49,7 @@ articles:
   - model
   - chronofix
   - articles/growth-rates
-  # articles/joint-delays is listed again once it is knitted; it needs
-  # epinowcast/epidist#840 to compile its epidist fits.
+  # joint-delays is not listed: it has no knitted .Rmd yet.
 - title: Case studies
   navbar: ~
   contents:
