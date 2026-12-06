@@ -271,21 +271,19 @@ The `lroot` formula takes any `brms` smooth of `root_day` alone. More
 basis functions follow sharper changes, but fit more slowly and give a
 noisier curve.
 
-![Mean error in imputed missing onsets by the day of each person's
-earliest recorded date. Simulated outbreak that rises then falls,
-analysed part way through with 40% of onsets missing, over 8 replicates.
-The root curve here was a random walk on the growth rate rather than the
-default smooth.](figures/chronodist-root-curve-bias.png)
+![Mean error in imputed missing onsets, with 90% intervals over
+posterior draws, by when each person was first recorded. Simulated line
+list of 400 people that rises then falls, with 70% of onsets missing,
+from the growth-rate article.](figures/chronodist-root-curve-bias.png)
 
-Figure 5.4: Mean error in imputed missing onsets by the day of each
-person’s earliest recorded date. Simulated outbreak that rises then
-falls, analysed part way through with 40% of onsets missing, over 8
-replicates. The root curve here was a random walk on the growth rate
-rather than the default smooth.
+Figure 5.4: Mean error in imputed missing onsets, with 90% intervals
+over posterior draws, by when each person was first recorded. Simulated
+line list of 400 people that rises then falls, with 70% of onsets
+missing, from the growth-rate article.
 
 Figure [5.4](#fig:root-curve-bias) shows why the root prior matters. A
-flat or growth prior pulls imputed onsets early while cases rise and
-late once they fall. A curve removes most of that bias.
+flat or growth prior pulls imputed onsets early while cases rise. A
+curve removes most of that bias.
 
 The curve needs no case counts. Root events of the people who would be
 in the line list form a point process with intensity proportional to
@@ -555,6 +553,20 @@ incidence itself, renewal models such as
 [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and nowcasting models such
 as [`epinowcast`](https://package.epinowcast.org) use case counts and a
 model of transmission, and are the better tool.
+
+The [growth-rate
+article](https://samabbott.co.uk/chronodist/articles/growth-rates.html)
+fits simulated line lists that grow, stay flat, decline, or rise and
+fall. Over everyone, the default curve imputes missing onsets within 0.5
+days of the truth on average in each. A flat prior and `chronofix` are
+each up to 1.2 days out. For people first recorded in the first two
+weeks of a growing line list, a flat prior imputes onsets 16 days too
+early and the default curve 0.4 days too late. Around a sharp peak the
+default curve puts 24% of onsets in the peak week, against 32% of the
+true onsets, and 27% with `k = 15`. Near the observation time of a
+declining line list few people are recorded, and the default curve is
+very uncertain there. The delay estimates do not depend much on the root
+prior.
 
 ## References
 

@@ -21,6 +21,12 @@
   What chronodist keeps from chronofix, where it differs, and the
   trade-off of each choice
 
+- [Epidemic phase and the root-date
+  prior](https://samabbott.co.uk/chronodist/articles/growth-rates.md):
+
+  How the prior on the date of the first event biases imputed dates and
+  delays when incidence grows or declines
+
 ### Case studies
 
 - [Ebola: comparing chronodist with

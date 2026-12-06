@@ -151,7 +151,9 @@ are options.
 The curve removes most of the bias in imputed onsets when cases rise and
 fall. It is slower to fit, it smooths sharp peaks, and it is uncertain
 near the observation time. A flat prior is simpler, and matters less
-when few root dates are missing.
+when few root dates are missing. The [growth-rate
+article](https://samabbott.co.uk/chronodist/articles/growth-rates.md)
+compares the priors on simulated outbreaks.
 
 ### 5.5 The error range
 
