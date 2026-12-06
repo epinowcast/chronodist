@@ -27,6 +27,7 @@ epinowcast
 eq
 ev
 frac
+gengamma
 hD
 knitr
 lfloor
@@ -54,6 +55,7 @@ seabbs
 smooth's
 stanvar
 svg
+th
 u
 untruncated
 zenodo
