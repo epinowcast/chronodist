@@ -41,6 +41,13 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   # A subset of draws has no chain or iteration, as in tidybayes.
   expect_true(all(is.na(dd$.chain) & is.na(dd$.iteration)))
   expect_setequal(dd$.draw, 1:10)
+  # epidist's own summaries describe the first delay, with no family given.
+  ds <- epidist::delay_summary_draws(fit, ndraws = 10)
+  expect_identical(nrow(ds), 10L)
+  expect_equal(
+    ds$mean, dd$mean[dd$delay == "onset to report"],
+    tolerance = 1e-10
+  )
   all_draws <- chronodist_prob_draws(fit)
   expect_identical(all_draws$.iteration, 1:100)
   expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)
