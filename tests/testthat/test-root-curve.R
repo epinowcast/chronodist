@@ -225,7 +225,7 @@ test_that("log_lik reads the smooth root curve from the window rows", {
   prep$dpars$lroot <- cbind(matrix(0, 2, nrow(tdata) - W), lq + 3)
   ll <- vapply(seq_len(nrow(tdata)), .cd_log_lik, numeric(2), prep = prep)
   expect_identical(ll[, nrow(tdata)], c(0, 0))
-  pars <- .cd_row_pars(prep, 1L, attributes(data)[.cd_attrs()])
+  pars <- .cd_row_pars(prep, 1L)
   expect_equal(pars$lroot, lq, tolerance = 1e-12)
   rw <- .cd_prep_row(1L, prep)
   up <- .cd_upward(
@@ -240,7 +240,7 @@ test_that("log_lik uses a fixed root curve", {
   inc <- data.frame(date = days, incidence = exp(0.2 * seq_along(days)))
   data <- curve_data(primary = inc, date_min = as.Date("2025-01-01"))
   prep <- mock_prep(data, toy_dpars())
-  pars <- .cd_row_pars(prep, 1L, attributes(data)[.cd_attrs()])
+  pars <- .cd_row_pars(prep, 1L)
   expect_equal(
     pars$lroot, matrix(attr(data, "root_lq"), 2, 10, byrow = TRUE),
     tolerance = 1e-12

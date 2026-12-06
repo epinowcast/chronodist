@@ -1680,8 +1680,9 @@ test_that("the lpmf with a root curve matches log_lik", {
   withr::local_seed(5)
   lq <- toy_lroot(W, n = 1)
   dp <- toy_dpars(n = 1)
+  # log_lik with the curve fixed at `lq`, which the lpmf takes as data.
+  attr(data, "root_lq") <- as.vector(lq)
   prep <- mock_prep(data, dp)
-  prep$family$chronodist$root_lq <- as.vector(lq)
   ll <- vapply(seq_len(nrow(data)), .cd_log_lik, numeric(1), prep = prep)
   lpmf_args <- cd_lpmf_args(data, c(dp, lroot = 0))
   lpmf_args$lq <- as.vector(lq)
