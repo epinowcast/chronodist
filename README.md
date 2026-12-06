@@ -75,10 +75,6 @@ pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
 
 This also installs `epidist`, `brms` and `primarycensored`.
 
-On x86-64 Linux, `RcppEigen` 0.5 can stop the default `rstan` backend
-from compiling models. If it does, install `RcppEigen` 0.3.4.0.2 with
-`pak::pak("RcppEigen@0.3.4.0.2")` or use the `cmdstanr` backend below.
-
 You can install a specific commit or tag in the same way, for example to
 try an unreleased feature.
 
@@ -113,11 +109,6 @@ cmdstanr::install_cmdstan()
 ```
 
 CmdStan only needs installing once per machine.
-
-On x86-64 Linux, `rstan` can fail to compile the model with `RcppEigen`
-0.5 ([rstan#1204](https://github.com/stan-dev/rstan/issues/1204)). If it
-does, install the older `RcppEigen` with
-`pak::pak("RcppEigen@0.3.4.0.2")` or use `backend = "cmdstanr"`.
 
 </details>
 
