@@ -12,7 +12,14 @@
 - [The chronodist
   model](https://samabbott.co.uk/chronodist/articles/model.md):
 
-  The likelihood behind chronodist, and how it compares with chronofix
+  The delay tree, the observation model and the likelihood behind
+  chronodist
+
+- [chronodist and
+  chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.md):
+
+  What chronodist keeps from chronofix, where it differs, and the
+  trade-off of each choice
 
 ### Case studies
 

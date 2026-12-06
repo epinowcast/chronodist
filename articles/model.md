@@ -1,29 +1,43 @@
 # The chronodist model
 
-This page sets out the model `chronodist` fits. It is for readers who
-want to know what the likelihood assumes and how it compares with
-`chronofix`. To fit a model first, read the [getting started
+## 1 Introduction
+
+### 1.1 What are we going to do
+
+We set out the model `chronodist` fits, one piece at a time.
+
+1.  The delays between events, arranged as a tree.
+2.  How true dates become recorded dates: errors, missing dates and the
+    observation time.
+3.  The prior on the date of each person’s first event.
+4.  The likelihood, and how it is computed.
+5.  How the true dates are recovered after the fit.
+
+### 1.2 What you will learn
+
+- What the likelihood assumes about each recorded date.
+- How one observation time handles right truncation, and how
+  `obs_time = Inf` switches it off.
+- How the model relates to the `epidist` and `primarycensored` models.
+- What the model cannot do.
+
+### 1.3 What might I need to know
+
+The page assumes you know what a delay distribution is and why censoring
+and truncation matter. The `epidist` [model
+vignette](https://epidist.epinowcast.org/articles/model.html) covers
+both for a single delay. To fit a model first, read the [getting started
 article](https://samabbott.co.uk/chronodist/articles/chronodist.html).
+For how this model differs from `chronofix` ([Knock and Nash
+2026](#ref-chronofix)), read [chronodist and
+chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
 
-The model follows `chronofix` ([Knock and Nash 2026](#ref-chronofix)).
-`chronofix` treats the true dates and error indicators as latent
-variables and samples them with the parameters. This extends the latent
-variable approach of Ward et al. ([2022](#ref-ward2022transmission)) to
-wrong and missing dates. `epidist` provides the same approach for a
-single delay as its [latent
-model](https://epidist.epinowcast.org/articles/model.html#the-latent-model).
+### 1.4 Packages
 
-`chronodist` sums the true dates and error indicators out of the
-likelihood rather than sampling them. The error indicators are discrete,
-so a model fitted with Hamiltonian Monte Carlo has to sum them out in
-any case. The true dates could instead be sampled as continuous latent
-times, as the `epidist` latent model does. Summing them out as well is a
-choice made for speed. It leaves only the model parameters to sample,
-and it lets people with the same pattern of dates share one likelihood
-term. The model is fitted through `epidist` ([Howes et al.
-2026](#ref-epidist)) and `brms` ([Bürkner 2017](#ref-brms)).
+This page fits no models. Its one code example uses `brms` ([Bürkner
+2017](#ref-brms)).
 
-## 1 Overview
+## 2 Overview
 
 ![The model for one person. A: events are linked by delays on a tree
 with one root. B: each event has a true date, which is never observed
@@ -31,13 +45,13 @@ directly. A recorded date can be correct or wrong, an event can be
 missing, and an event can be unrecorded because it has not happened by
 the observation time.](figures/model-schematic.svg)
 
-Figure 1.1: The model for one person. A: events are linked by delays on
+Figure 2.1: The model for one person. A: events are linked by delays on
 a tree with one root. B: each event has a true date, which is never
 observed directly. A recorded date can be correct or wrong, an event can
 be missing, and an event can be unrecorded because it has not happened
 by the observation time.
 
-Figure [1.1](#fig:schematic) shows the pieces of the model.
+Figure [2.1](#fig:schematic) shows the pieces of the model.
 
 - The events that can happen to a person, such as onset, report,
   hospital admission and death, are linked by delays. The delays form a
@@ -53,9 +67,12 @@ Figure [1.1](#fig:schematic) shows the pieces of the model.
 The model asks which delay distributions and error and missingness
 probabilities best explain what was recorded for everyone in the line
 list. It adds up the probability of the recorded dates over every
-possible set of true dates.
+possible set of true dates. The true dates and error indicators are
+summed out rather than sampled, so only the model parameters are
+sampled. The model is fitted through `epidist` ([Howes et al.
+2026](#ref-epidist)) and `brms`.
 
-## 2 Notation
+## 3 Notation
 
 Each individual \\i\\ follows a *pathway* \\g_i\\, the set of events
 \\\mathcal{E}\_g\\ that can happen to them. For example, a “hospital”
@@ -82,7 +99,7 @@ the delay’s parameters.
 For example, `muhospdeath ~ pathway` lets the mean log hospital
 admission to death delay differ between pathways.
 
-## 3 The delays
+## 4 The delays
 
 Each delay \\k\\ has a continuous distribution with density \\f_k\\. Its
 family can be any that both `epidist` and `primarycensored` ([Abbott,
@@ -94,7 +111,7 @@ Dates are recorded to the day, so the model uses a daily version of each
 delay. Let \\p_k(d)\\ be the probability that the child event falls
 \\d\\ days after the day of its parent: \\ p_k(d) = \Pr\left(\lfloor
 t^\*\_e \rfloor - \lfloor t^\*\_{\pi(e)} \rfloor = d\right), \quad d =
-0, \dots, D - 1, \tag{3.1} \\ where \\t^\*\\ are the continuous event
+0, \dots, D - 1, \tag{4.1} \\ where \\t^\*\\ are the continuous event
 times.
 
 This is the double censored probability mass function of
@@ -104,10 +121,10 @@ each. The parent’s time within its day is uniform by default. With
 (`pgrowth`). The pmf is truncated at the maximum delay \\D\\
 (`max_delay`) and normalised over \\0, \dots, D - 1\\.
 
-### 3.1 Several delays
+### 4.1 Several delays
 
 A pathway with several delays chains them along the tree. In Figure
-[1.1](#fig:schematic)A the onset to death time is the onset to hospital
+[2.1](#fig:schematic)A the onset to death time is the onset to hospital
 admission delay followed by the hospital admission to death delay. Each
 delay has its own distribution and parameters.
 
@@ -128,23 +145,42 @@ This slightly blurs the total delay through that event. The effect is
 small when delays are several days long, and grows as delays approach a
 day.
 
-## 4 The observation model
+## 5 The observation model
 
-### 4.1 Errors
+Each row of the line list has an observation time \\T\\. Every piece of
+the observation model below is set relative to it.
+
+### 5.1 Errors
+
+![The error model for one recorded date. With probability \$1 -
+\epsilon\$ the date is the true date. Otherwise it is uniform over the
+\$N\$ days from \`date_min\` to \$T\$.](figures/model-errors.svg)
+
+Figure 5.1: The error model for one recorded date. With probability
+\\1 - \epsilon\\ the date is the true date. Otherwise it is uniform over
+the \\N\\ days from `date_min` to \\T\\.
 
 A recorded date is correct with probability \\1 - \epsilon\\ (`perror`).
 Otherwise it is uniform over the \\N\\ days from `date_min` to the
 observation time \\T\\, so \\N\\ is set row by row. By default
 `date_min` is the earliest recorded date less the tree’s depth times
-`max_delay`, the furthest a root can fall before a recorded date. This
-widens the range of wrong dates beyond the recorded dates. Given a true
-date \\t\\ and that the event is recorded, the probability of the
+`max_delay`, the furthest a root can fall before a recorded date. Given
+a true date \\t\\ and that the event is recorded, the probability of the
 recorded date \\y\\ is \\ \Pr(y \mid t) = (1 - \epsilon)\\ \mathbb{1}(y
-= t) + \frac{\epsilon}{N}. \tag{4.1} \\ The second term applies whatever
+= t) + \frac{\epsilon}{N}. \tag{5.1} \\ The second term applies whatever
 the true date is. So when the true date lies in the range, an erroneous
 date can fall on it.
 
-### 4.2 Missing dates and right truncation
+### 5.2 Missing dates and the observation time
+
+![The observation time. For an early case every event has happened by
+\$T\$, so an unrecorded date is missing. For a recent case an unrecorded
+death may be missing or may not have happened
+yet.](figures/model-observation-time.svg)
+
+Figure 5.2: The observation time. For an early case every event has
+happened by \\T\\, so an unrecorded date is missing. For a recent case
+an unrecorded death may be missing or may not have happened yet.
 
 An unrecorded event is either missing or has not happened yet. An event
 that has happened by \\T\\ is unrecorded with probability \\\mu\\
@@ -159,10 +195,12 @@ Each event \\e\\ has an *evidence* function \\\ell_e(t)\\, the
 probability of what was recorded for it given its true date \\t\\. For a
 recorded event, \\ \ell_e(t) = \mathbb{1}(t \le T)\\ (1 - \mu)
 \left\[(1 - \epsilon)\\ \mathbb{1}(y_e = t) +
-\frac{\epsilon}{N}\right\]. \tag{4.2} \\ For an unrecorded event, \\
-\ell_e(t) = \mu\\ \mathbb{1}(t \le T) + \mathbb{1}(t \> T). \tag{4.3} \\
+\frac{\epsilon}{N}\right\]. \tag{5.2} \\ For an unrecorded event, \\
+\ell_e(t) = \mu\\ \mathbb{1}(t \le T) + \mathbb{1}(t \> T). \tag{5.3} \\
 The second term corrects for right truncation. It applies to every delay
-in the tree, not only the first.
+in the tree, not only the first. For a row whose dates are all long
+before \\T\\, as for the early case in Figure [5.2](#fig:obs-time), no
+event can fall after \\T\\, so the second term drops out.
 
 A pathway with one event cannot inform \\\mu\\, as its one date is
 always recorded. There the prior on \\\mu\\ alone sets it.
@@ -174,7 +212,17 @@ assumed to have happened, so an unrecorded event is missing. Then
 otherwise. The root window and \\N\\ then end at the latest recorded
 date, or at the latest finite observation time of other rows.
 
-### 4.3 The root event
+### 5.3 The root event
+
+![The default root prior. A smooth curve over the root window, from
+\`date_min\` to \$T\$, gives the prior probability of each root date. A
+missing root date is weighted by the curve and by the person's other
+recorded dates.](figures/model-root-curve.svg)
+
+Figure 5.3: The default root prior. A smooth curve over the root window,
+from `date_min` to \\T\\, gives the prior probability of each root date.
+A missing root date is weighted by the curve and by the person’s other
+recorded dates.
 
 The root event’s date has a prior \\q(t_r)\\. The `primary` argument of
 [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
@@ -182,7 +230,7 @@ sets it.
 
 - `"curve"`, the default, is a smooth curve over calendar time,
   estimated with the delays.
-- `"uniform"` is flat, the prior of `chronofix`.
+- `"uniform"` is flat.
 - `"expgrowth"` follows exponential growth at rate \\\rho\\ (`pgrowth`).
 - A data frame of `date` and `incidence` gives a fixed curve, for
   example one estimated by `epinowcast` ([Abbott et al.
@@ -203,10 +251,9 @@ and the standard deviation of the smooth has a \\\text{Normal}(0, 1)\\
 prior. A window of one or two days is too short for a curve, so the
 prior is then flat.
 
-This default is a middle ground. It lets the growth rate change over the
-window, but not quickly. When an outbreak changes faster than that,
-raise `k`, loosen the prior on the standard deviation, or both. Pass
-them to
+This default lets the growth rate change over the window, but not
+quickly. When an outbreak changes faster than that, raise `k`, loosen
+the prior on the standard deviation, or both. Pass them to
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 as its `formula` and `prior`.
 
@@ -228,13 +275,13 @@ analysed part way through with 40% of onsets missing, over 8 replicates.
 The root curve here was a random walk on the growth rate rather than the
 default smooth.](figures/chronodist-root-curve-bias.png)
 
-Figure 4.1: Mean error in imputed missing onsets by the day of each
+Figure 5.4: Mean error in imputed missing onsets by the day of each
 person’s earliest recorded date. Simulated outbreak that rises then
 falls, analysed part way through with 40% of onsets missing, over 8
 replicates. The root curve here was a random walk on the growth rate
 rather than the default smooth.
 
-Figure [4.1](#fig:root-curve-bias) shows why the root prior matters. A
+Figure [5.4](#fig:root-curve-bias) shows why the root prior matters. A
 flat or growth prior pulls imputed onsets early while cases rise and
 late once they fall. A curve removes most of that bias.
 
@@ -242,12 +289,12 @@ The curve needs no case counts. Root events of the people who would be
 in the line list form a point process with intensity proportional to
 \\\exp\\\eta(t)\\\\. Given how many people are in the line list, each
 person’s root date follows \\q(t)\\ restricted to those who are in it by
-\\T\\. This is the likelihood in Section [5](#likelihood), with the
-normalisation in Equation [(4.4)](#eq:entry) taken over the curve. Only
+\\T\\. This is the likelihood in Section [6](#likelihood), with the
+normalisation in Equation [(5.4)](#eq:entry) taken over the curve. Only
 the shape of \\\eta\\ enters, so its level is fixed. Section
 [10](#limitations) sets out what the curve can and cannot do.
 
-### 4.4 Entry to the line list
+### 5.4 Entry to the line list
 
 By default an individual is in the line list once their root event has
 happened. Many line lists are defined by a later event instead. For
@@ -259,28 +306,33 @@ The `entry` argument of
 names that event. Each individual’s likelihood is then divided by the
 probability that their entry event happened by \\T\\: \\
 \Pr(t\_{\text{entry}} \le T) = \sum\_{u = 0}^{W - 1} q(T - u)\\
-F\_{\text{path}}(u), \tag{4.4} \\ where \\F\_{\text{path}}\\ is the cdf
+F\_{\text{path}}(u), \tag{5.4} \\ where \\F\_{\text{path}}\\ is the cdf
 of the sum of the delays on the path from the root to the entry event.
-The root prior spans `date_min` to \\T\\.
 
-## 5 The likelihood
+## 6 The likelihood
 
-The likelihood of individual \\i\\ sums over all true dates: \\ L_i =
-\sum\_{\\t_e\\} q(t_r)\\ \ell_r(t_r) \prod\_{e \ne r}
-p\_{k(e)}\\\left(t_e - t\_{\pi(e)}\right) \ell_e(t_e). \tag{5.1} \\ The
-error indicators are already summed out in Equations [(4.2)](#eq:ev-obs)
-and [(4.3)](#eq:ev-miss). With an entry event, \\L_i\\ is divided by
-Equation [(4.4)](#eq:entry). An individual with no recorded date is not
-in the line list, so \\L_i\\ is divided instead by the probability that
-the entry event happened by \\T\\ and at least one date is recorded.
-That is Equation [(4.4)](#eq:entry) less the same sum over the root with
-every date unrecorded, where an unrecorded event contributes \\\mu\\ if
-it happened by \\T\\ and \\1\\ otherwise. It is the same for every
-individual in a pathway with the same parameters and root window. With
-`obs_time = Inf` it is one less the probability that every event is
-missing.
+We build the likelihood of one individual in three steps.
 
-### 5.1 How this relates to epidist and primarycensored
+First, multiply the root prior, each delay and each event’s evidence,
+and add over every set of true dates: \\ L_i = \sum\_{\\t_e\\} q(t_r)\\
+\ell_r(t_r) \prod\_{e \ne r} p\_{k(e)}\\\left(t_e - t\_{\pi(e)}\right)
+\ell_e(t_e). \tag{6.1} \\ The error indicators are already summed out in
+Equations [(5.2)](#eq:ev-obs) and [(5.3)](#eq:ev-miss).
+
+Second, condition on being in the line list. With an entry event, divide
+\\L_i\\ by Equation [(5.4)](#eq:entry).
+
+Third, condition on at least one recorded date. An individual with no
+recorded date is not in the line list. So \\L_i\\ is divided instead by
+the probability that the entry event happened by \\T\\ and at least one
+date is recorded. That is Equation [(5.4)](#eq:entry) less the same sum
+with every date unrecorded. There an unrecorded event contributes
+\\\mu\\ if it happened by \\T\\ and \\1\\ otherwise. This term is the
+same for every individual in a pathway with the same parameters and root
+window. With `obs_time = Inf` it is one less the probability that every
+event is missing.
+
+### 6.1 How this relates to epidist and primarycensored
 
 `epidist` fits one delay at a time with two models that correct for
 censoring and truncation.
@@ -296,7 +348,7 @@ censoring and truncation.
   of `primarycensored`, and aggregates identical observations.
 
 `chronodist` takes the marginal route. Within each day it uses the
-`primarycensored` pmf in Equation [(3.1)](#eq:pmf), as the marginal
+`primarycensored` pmf in Equation [(4.1)](#eq:pmf), as the marginal
 model does. It also sums over which day each event fell on, because a
 recorded date may be wrong or missing. For one delay with both dates
 recorded and no errors, each person’s term is the `primarycensored` pmf
@@ -305,11 +357,9 @@ of their delay, as in the marginal model.
 Right truncation is handled differently. The `epidist` models divide
 each delay by the probability that it ended by \\T\\, given its primary
 event. `chronodist` instead keeps people whose later events have not
-happened, as unrecorded events (Equation [(4.3)](#eq:ev-miss)). The term
+happened, as unrecorded events (Equation [(5.3)](#eq:ev-miss)). The term
 \\\mathbb{1}(t \> T)\\ in that equation lets those events fall after
-\\T\\, which corrects the delays leading to them. With an entry event,
-the likelihood is divided by the probability of entry by \\T\\ (Equation
-[(4.4)](#eq:entry)).
+\\T\\, which corrects the delays leading to them.
 
 `chronofix` is the latent model’s counterpart. It samples the true
 times, and it also samples the error indicators.
@@ -317,25 +367,35 @@ times, and it also samples the error indicators.
 If you use `chronodist`, please also cite `primarycensored` and
 `epidist`, as `epidist` asks for its marginal model.
 
-## 6 Computation
+## 7 Computation
 
-Equation [(5.1)](#eq:lik) is a sum over every combination of true dates.
+Equation [(6.1)](#eq:lik) is a sum over every combination of true dates.
 `chronodist` computes it exactly. Nothing in this section changes the
 model.
 
-### 6.1 Message passing
+### 7.1 Message passing
+
+![Message passing for the pathway in the overview. Each event sends its
+parent a message, the probability of everything recorded at or below it
+given the parent's day. Leaves have closed forms. The root combines its
+children's messages with the root prior.](figures/model-messages.svg)
+
+Figure 7.1: Message passing for the pathway in the overview. Each event
+sends its parent a message, the probability of everything recorded at or
+below it given the parent’s day. Leaves have closed forms. The root
+combines its children’s messages with the root prior.
 
 The sum over true dates factorises along the tree. A *message*
 \\m_e(s)\\ is the probability of everything recorded at or below event
 \\e\\, given that its parent falls on day \\s\\. Messages are passed
 from each event to its parent, starting at the leaves: \\ m\_{e}(s) =
 \sum\_{d = 0}^{D - 1} p\_{k(e)}(d)\\ \ell_e(s + d) \prod\_{c \in
-\mathcal{C}(e)} m\_{c}(s + d). \tag{6.1} \\ The likelihood is then a sum
+\mathcal{C}(e)} m\_{c}(s + d). \tag{7.1} \\ The likelihood is then a sum
 over the root’s date: \\ L_i = \sum\_{s} q(s)\\ \ell_r(s) \prod\_{c \in
-\mathcal{C}(r)} m\_{c}(s). \tag{6.2} \\ This is the sum-product
+\mathcal{C}(r)} m\_{c}(s). \tag{7.2} \\ This is the sum-product
 algorithm on a tree.
 
-### 6.2 The grid
+### 7.2 The grid
 
 The root can fall on any day of the root window. Near the recorded dates
 the sums run over a daily grid. The grid runs from \\\min_e y_e - hD\\
@@ -353,9 +413,9 @@ the grid. It and everything below it are then unrecorded with
 probability one. That mass is added to the message in closed form, as
 one minus the delay’s cdf.
 
-### 6.3 Leaves in closed form
+### 7.3 Leaves in closed form
 
-For a leaf, the message in Equation [(6.1)](#eq:msg) has a closed form.
+For a leaf, the message in Equation [(7.1)](#eq:msg) has a closed form.
 Let \\F_k\\ be the cdf of \\p_k\\. For a recorded leaf, \\ m_e(s) = (1 -
 \mu) \left\[(1 - \epsilon)\\ p\_{k}(y_e - s) + \frac{\epsilon}{N}
 F\_{k}(T - s)\right\]. \\ For an unrecorded leaf, \\ m_e(s) = \mu
@@ -370,9 +430,9 @@ truncation, so their messages are those for `obs_time = Inf` times the
 sum depends only on the pathway and which events are recorded. It is
 computed once per draw for each such pattern.
 
-### 6.4 Inner events
+### 7.4 Inner events
 
-Inner events use the full convolution in Equation [(6.1)](#eq:msg). Each
+Inner events use the full convolution in Equation [(7.1)](#eq:msg). Each
 day is one dot product of the delay pmf with the child’s belief. The
 belief is first scaled by its maximum to avoid underflow.
 
@@ -383,7 +443,7 @@ forward in time with a reversed pmf. Here the message runs back from a
 child’s date to its parent’s, so the forward pmf is used and no reversal
 is needed.
 
-### 6.5 Sharing work across individuals
+### 7.5 Sharing work across individuals
 
 Dates are stored relative to each individual’s earliest recorded date.
 This changes nothing in the likelihood and keeps each row’s grid short.
@@ -393,16 +453,16 @@ This changes nothing in the likelihood and keeps each row’s grid short.
     likelihood of a row is \\n \log L_i\\.
 2.  Delay pmfs are built once per stratum. A *stratum* is a set of rows
     with the same covariates, and so the same distributional parameters.
-    Each delay’s pmf in Equation [(3.1)](#eq:pmf) is computed once per
+    Each delay’s pmf in Equation [(4.1)](#eq:pmf) is computed once per
     stratum rather than once per row. The entry probability in Equation
-    [(4.4)](#eq:entry) is computed once per stratum and pathway.
+    [(5.4)](#eq:entry) is computed once per stratum and pathway.
 
 An R version of the likelihood convolves every event, leaves included.
 It is an independent check of the closed forms used in Stan. The tests
 compare the two. They also compare the R version with a brute-force sum
 over every combination of true dates.
 
-## 7 Priors
+## 8 Priors
 
 Each delay takes its default priors from `epidist` for its family. The
 intercept of the error probability has a \\\text{Normal}(-3, 1.5)\\
@@ -414,14 +474,14 @@ intercept is fixed at zero, as only its shape enters the likelihood. Any
 of these can be changed through the `prior` argument of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
 
-## 8 Reconstructing the true dates
+## 9 Reconstructing the true dates
 
 The fit gives posterior draws of the parameters but not of the true
 dates.
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
 recovers them for each draw by forward filtering, backward sampling.
 
-1.  Run the upward pass of Equation [(6.1)](#eq:msg) and keep each
+1.  Run the upward pass of Equation [(7.1)](#eq:msg) and keep each
     event’s belief \\b_e(t) = \ell_e(t) \prod\_{c} m_c(t)\\.
 2.  Draw the root date from \\q(s)\\ b_r(s)\\.
 3.  Moving down the tree, draw each event’s date given its parent’s:
@@ -441,82 +501,6 @@ posterior median and 95% interval of every true date and the probability
 that an unrecorded event has happened. Dates are flagged as possible,
 likely and highly likely errors at error probabilities of 0.05, 0.5 and
 0.95, as in `chronofix`.
-
-## 9 Comparison with chronofix
-
-### 9.1 How chronofix works
-
-`chronofix` ([Knock and Nash 2026](#ref-chronofix)) fits the model in
-Figure [1.1](#fig:schematic) by data augmentation. Each recorded date
-gets a latent true time and a latent indicator of whether it is wrong.
-Each missing date gets a latent true time. A Metropolis-Hastings sampler
-updates these latent values and the delay parameters in turn.
-
-Given the latent true times, each delay’s likelihood is just the density
-of the gap between parent and child. This makes the model easy to write
-down and to extend. Each group of people, such as those who died and
-those who recovered, has its own set of events and its own copy of each
-delay.
-
-### 9.2 Strengths and limitations of chronofix
-
-`chronofix` has these strengths.
-
-- It models the true dates, wrong dates and missing dates of a person
-  jointly, so each date is checked against all the others.
-- True times are continuous, so there is no daily approximation within a
-  chain of delays.
-- It gives each recorded date a probability of being wrong, and a
-  corrected line list, in a form field teams can use.
-
-It also makes assumptions that can bias its estimates.
-
-- No right truncation. Every event in a group is assumed to have
-  happened. During an outbreak, people with long delays have often not
-  reached their later events yet. Treating those events as missing at
-  random leaves the long delays out, so every delay looks too short. The
-  bias is largest for the delays furthest down the tree, such as
-  hospital admission to death.
-- A flat prior on the first event. There is no term for the date of the
-  root event, so a missing onset is equally likely on any day of the
-  date range. During growth, recent onsets are more common than early
-  ones. A flat prior then pushes imputed onsets too early, which makes
-  delays from onset too long. In decline the bias runs the other way.
-- The error range. A wrong date is uniform over the date range, other
-  than the true day. By default that range runs from 30 days before the
-  earliest recorded date to 30 days after the latest. The width of the
-  range sets how likely any one wrong date is. A wider range makes each
-  wrong date less likely, so the model leans towards explaining an
-  outlying date with a longer delay rather than an error. The range also
-  lets true and wrong dates fall after the line list was extracted,
-  which cannot happen.
-- One error and one delay model per group. There are no covariates.
-  Differences by place, time or age need separate groups, and groups
-  share no information.
-- Cost. Every latent date and indicator has to be updated at each step,
-  so the cost grows with the size of the line list.
-
-### 9.3 What chronodist changes
-
-`chronodist` keeps the tree of delays, the uniform error model and the
-outputs of `chronofix`. The outputs are the probability that each
-recorded date is wrong, a posterior for every true date, error flags at
-the same thresholds and imputed line lists. The table sets out what
-differs.
-
-|  | `chronofix` | `chronodist` |
-|----|----|----|
-| Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
-| Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
-| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from a tree’s depth of `max_delay` before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
-| Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
-| Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared or per event. It is needed to tell missing events from those that have not happened. |
-| Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
-| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md) converts a `chronofix` delay map. |
-| Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
-| Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
-| Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
-| Priors | Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays. | `epidist` defaults for each family. Normal priors on the logit scale for the error and missingness probabilities (Section [7](#priors)). |
 
 ## 10 Assumptions and limitations
 
@@ -542,7 +526,7 @@ differs.
 
 A flat or exponential growth prior on the root date cannot follow an
 outbreak that rises and then falls. Missing root dates are then imputed
-with bias, as in Figure [4.1](#fig:root-curve-bias). The default curve
+with bias, as in Figure [5.4](#fig:root-curve-bias). The default curve
 follows a rise and fall, but it has limits of its own.
 
 - It is a smooth of the log daily number of line-listed root events. It
@@ -553,7 +537,7 @@ follows a rise and fall, but it has limits of its own.
   It smooths sharp peaks and fast changes in growth, so imputed root
   dates near a sharp peak are pulled towards its flanks. Raise `k` or
   loosen the prior when the outbreak changes faster (Section
-  [4.3](#root)).
+  [5.3](#root)).
 - The basis functions spread over the whole root window. The same `k`
   therefore gives a smoother curve over a longer window.
 - Near \\T\\ the curve is a nowcast from the line list alone. Recent

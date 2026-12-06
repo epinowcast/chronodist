@@ -1,0 +1,233 @@
+# chronodist and chronofix
+
+## 1 Introduction
+
+### 1.1 What are we going to do
+
+`chronodist` follows `chronofix` ([Knock and Nash
+2026](#ref-chronofix)), by Ed Knock and Rebecca Nash. `chronofix` treats
+the true dates and error indicators of a line list as latent variables
+and samples them with the delay parameters. This extends the latent
+variable approach of Ward et al. ([2022](#ref-ward2022transmission)) to
+wrong and missing dates. We set out what `chronodist` keeps from
+`chronofix` and where it differs. Each difference is a design choice
+with a cost, and we say where `chronofix` does better.
+
+### 1.2 What you will learn
+
+- What the two packages share.
+- Six places where they differ, and the trade-off of each.
+- How to set up a `chronofix`-like model in `chronodist`, as an
+  approximation.
+
+### 1.3 What might I need to know
+
+The page assumes you have read [the chronodist
+model](https://samabbott.co.uk/chronodist/articles/model.html). For
+`chronofix` itself, see its
+[documentation](https://epic-ic.github.io/chronofix/). The [Ebola
+article](https://samabbott.co.uk/chronodist/articles/ebola.md) fits both
+packages to the same line list.
+
+### 1.4 Packages
+
+This page runs no code.
+
+## 2 Two models side by side
+
+![One person's onset and hospital admission in each model. A: chronofix
+samples a continuous true time and an error indicator for each date. B:
+chronodist sums over every whole day each event could fall on, and draws
+dates after the fit.](figures/chronofix-chronodist.svg)
+
+Figure 2.1: One person’s onset and hospital admission in each model. A:
+chronofix samples a continuous true time and an error indicator for each
+date. B: chronodist sums over every whole day each event could fall on,
+and draws dates after the fit.
+
+## 3 How chronofix works
+
+`chronofix` fits the model by data augmentation. Each recorded date gets
+a latent true time and a latent indicator of whether it is wrong. Each
+missing date gets a latent true time. A Metropolis-Hastings sampler
+updates these latent values and the delay parameters in turn.
+
+Given the latent true times, each delay’s likelihood is just the density
+of the gap between parent and child. This makes the model easy to write
+down and to extend. Each group of people, such as those who died and
+those who recovered, has its own set of events and its own copy of each
+delay.
+
+`chronofix` has these strengths.
+
+- It models the true dates, wrong dates and missing dates of a person
+  jointly, so each date is checked against all the others.
+- True times are continuous, so there is no daily approximation within a
+  chain of delays.
+- It gives each recorded date a probability of being wrong, and a
+  corrected line list, in a form field teams can use.
+
+## 4 What chronodist keeps
+
+`chronodist` keeps the tree of delays, the uniform error model and the
+outputs of `chronofix`. The outputs are the probability that each
+recorded date is wrong, a posterior for every true date, error flags at
+the same thresholds and imputed line lists.
+[`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md)
+converts a `chronofix` delay map.
+
+## 5 Where chronodist differs
+
+### 5.1 Summing out the latent dates
+
+`chronofix` samples every latent date and indicator. `chronodist` sums
+them out of the likelihood and samples only the parameters, with
+Hamiltonian Monte Carlo in Stan through `brms`. The error indicators are
+discrete, so a model fitted with Hamiltonian Monte Carlo has to sum them
+out in any case. The true dates could be sampled as continuous latent
+times, as the `epidist` [latent
+model](https://epidist.epinowcast.org/articles/model.html#the-latent-model)
+does. Summing them out as well is a choice made for speed. People with
+the same pattern of dates then share one likelihood term. True dates are
+drawn after the fit.
+
+In `chronofix` every date and indicator has to be updated at each step,
+so the cost grows with the size of the line list. In the [Ebola
+article](https://samabbott.co.uk/chronodist/articles/ebola.md)
+`chronodist` gives more effective samples per second at every size we
+tried. But `chronofix` is easier to write down and to extend, as each
+new piece is one more conditional update. A change to the `chronodist`
+likelihood also needs a change to the Stan code and its R reference.
+
+### 5.2 Whole days
+
+`chronofix` uses continuous true times and continuous delay densities.
+`chronodist` uses whole days, with the double censored daily pmfs of
+`primarycensored`, truncated at a maximum delay.
+
+Daily pmfs match how dates are recorded and allow the sum over true
+dates. `chronofix` does better within a chain of delays. `chronodist`
+sums over the day of an unrecorded inner event but not its time within
+the day, which blurs the total delay through it. The effect is small for
+delays of several days. Truncating at `max_delay` also means a very long
+recorded delay is read as an error rather than a long delay. The [Ebola
+article](https://samabbott.co.uk/chronodist/articles/ebola.md) shows
+this for community deaths.
+
+### 5.3 Right truncation
+
+`chronofix` assumes every event in a group has happened. During an
+outbreak, people with long delays have often not reached their later
+events yet. Treating those events as missing at random leaves the long
+delays out, so every delay looks too short. The bias is largest for the
+delays furthest down the tree, such as hospital admission to death.
+
+`chronodist` gives every row an observation time, the latest recorded
+date by default. An unrecorded event is either missing or has not
+happened by then. This corrects right truncation in every delay.
+`obs_time = Inf` assumes every event has happened, as `chronofix` does.
+
+The cost is that, to tell missing events from those not yet happened,
+`chronodist` has to estimate the probability that a date is missing. It
+assumes this does not depend on how long ago the event happened. For a
+line list analysed after the outbreak, `obs_time = Inf` gives the same
+assumption as `chronofix` and needs no missingness model to separate the
+two. The [real-time
+article](https://samabbott.co.uk/chronodist/articles/real-time.md) shows
+how well real-time fits recover the final estimates.
+
+### 5.4 The root prior
+
+`chronofix` has no term for the date of the root event, so a missing
+onset is equally likely on any day of the date range. During growth,
+recent onsets are more common than early ones. A flat prior then pushes
+imputed onsets too early, which makes delays from onset too long. In
+decline the bias runs the other way.
+
+`chronodist` puts a smooth curve over calendar time on the root date by
+default, estimated with the delays. Flat and exponential growth priors
+are options.
+
+The curve removes most of the bias in imputed onsets when cases rise and
+fall. It is slower to fit, it smooths sharp peaks, and it is uncertain
+near the observation time. A flat prior is simpler, and matters less
+when few root dates are missing.
+
+### 5.5 The error range
+
+In `chronofix` a wrong date is uniform over the date range, other than
+the true day. By default that range runs from 30 days before the
+earliest recorded date to 30 days after the latest. The width of the
+range sets how likely any one wrong date is. A wider range makes each
+wrong date less likely, so the model leans towards explaining an
+outlying date with a longer delay rather than an error. The range also
+lets true and wrong dates fall after the line list was extracted, which
+cannot happen.
+
+In `chronodist` a wrong date is uniform from `date_min` to the
+observation time. By default `date_min` is a tree’s depth of `max_delay`
+before the earliest recorded date. A wrong date can fall on the true
+day, and true dates are not bounded by the range.
+
+Neither range is right for every line list, and both set how readily a
+date is called wrong. The `chronodist` range ends at the observation
+time, so no date falls after extraction. Its default start depends on
+`max_delay`, so a longer maximum delay widens it.
+
+### 5.6 Groups and covariates
+
+In `chronofix` each group has its own copy of each delay, with no
+covariates. Differences by place, time or age need separate groups, and
+groups share no information.
+
+In `chronodist` a delay is shared across the pathways it applies to.
+Every delay parameter and the error, missingness and growth parameters
+take a `brms` formula, including random effects.
+
+Shared delays and formulas let groups borrow strength and let delays
+vary with covariates. They also mean more choices to make and check. The
+`chronofix` set-up is simpler to explain, and separate groups cannot
+bias one another.
+
+## 6 A chronofix-like model in chronodist
+
+`chronodist` can be set up to be close to `chronofix`. This is our
+approximation. It still uses daily pmfs, summed-out dates and its own
+error range.
+
+- `obs_time = Inf`, so every event is assumed to have happened.
+- `primary = "uniform"`, for a flat root prior.
+- `0 + pathway` in the formula of each delay parameter, for one copy of
+  each delay per pathway.
+- A gamma or lognormal family, the two `chronofix` supports.
+
+The [Ebola
+article](https://samabbott.co.uk/chronodist/articles/ebola.md) uses
+`obs_time = Inf` and pathway formulas, with the default root curve.
+
+## 7 Summary
+
+|  | `chronofix` | `chronodist` |
+|----|----|----|
+| Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
+| Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
+| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from a tree’s depth of `max_delay` before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
+| Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
+| Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared or per event. It is needed to tell missing events from those that have not happened. |
+| Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
+| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md) converts a `chronofix` delay map. |
+| Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
+| Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
+| Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
+| Priors | Beta on the error probability. Gamma and inverse gamma for gamma delays. Normal and gamma (on the precision) for lognormal delays. | `epidist` defaults for each family. Normal priors on the logit scale for the error and missingness probabilities. |
+
+## References
+
+Knock, Ed, and Rebecca Nash. 2026. *Chronofix: Probabilistic Line List
+Date Correction and Delay Estimation*.
+<https://github.com/epic-ic/chronofix>.
+
+Ward, Thomas, Rachel Christie, Robert S Paton, Fergus Cumming, and
+Christopher E Overton. 2022. “Transmission Dynamics of Monkeypox in the
+United Kingdom: Contact Tracing Study.” *BMJ* 379.
+<https://doi.org/10.1136/bmj-2022-073153>.

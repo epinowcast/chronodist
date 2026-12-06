@@ -5,8 +5,8 @@ This article fits `chronodist` and
 Ebola line list analysed in
 [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis). It
 compares delay estimates, the dates each package flags as wrong and
-speed. For how the two models differ, see the [comparison in the model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#chronofix).
+speed. For how the two models differ, see [chronodist and
+chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.md).
 For a real-time fit of the same line list, see the [real-time
 article](https://samabbott.co.uk/chronodist/articles/real-time.md).
 

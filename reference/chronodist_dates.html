@@ -38,6 +38,7 @@ event has already happened."><meta property="og:image" content="https://samabbot
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/model.html">The chronodist model</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola line list compared with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays during the Ebola epidemic</a></li>
@@ -143,16 +144,16 @@ It is <code>NA</code> if the event has not happened in any draw.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Start sampling</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_dates</span><span class="op">(</span><span class="va">fit</span>, <span class="va">data</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .row id pathway  event   recorded p_error p_happened   estimate      lower</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1  1     all  onset 2025-01-22       0          1 2025-01-22 2025-01-22</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1  1     all report 2025-01-23       0          1 2025-01-23 2025-01-23</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1  1     all   hosp       &lt;NA&gt;      NA          1 2025-01-26 2025-01-23</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    2  2     all  onset 2025-02-25       0          1 2025-02-25 2025-02-25</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    2  2     all report 2025-02-27       0          1 2025-02-27 2025-02-27</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    2  2     all   hosp 2025-03-06       0          1 2025-03-06 2025-03-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1  1     all  onset 2025-01-22    0.00          1 2025-01-22 2025-01-22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1  1     all report 2025-01-23    0.01          1 2025-01-23 2025-01-23</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1  1     all   hosp       &lt;NA&gt;      NA          1 2025-01-26 2025-01-24</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    2  2     all  onset 2025-02-25    0.00          1 2025-02-25 2025-02-25</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    2  2     all report 2025-02-27    0.00          1 2025-02-27 2025-02-27</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    2  2     all   hosp 2025-03-06    0.00          1 2025-03-06 2025-03-06</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        upper          status</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-22         Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-23         Correct</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2025-02-02 Imputed missing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 2025-02-03 Imputed missing</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4 2025-02-25         Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5 2025-02-27         Correct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6 2025-03-06         Correct</span>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="880" height="330" fill="white"/>
+  <text x="20" y="28" font-weight="bold">Two people in the same line list, extracted at time T</text>
+  <!-- region after T -->
+  <rect x="660" y="45" width="190" height="230" fill="#f6e3e3"/>
+  <text x="755" y="64" font-size="12" text-anchor="middle" fill="#b03030">after T: cannot be recorded</text>
+  <line x1="660" y1="45" x2="660" y2="280" stroke="#b03030" stroke-dasharray="5,4" stroke-width="1.5"/>
+  <text x="660" y="318" font-size="12" text-anchor="middle" fill="#b03030">observation time T</text>
+  <line x1="150" y1="280" x2="860" y2="280" stroke="#333" stroke-width="1.2" marker-end="url(#arr)"/>
+  <text x="855" y="300" font-size="12" text-anchor="end">day</text>
+  <!-- person 1 -->
+  <text x="20" y="100" font-weight="bold" font-size="13">Early case</text>
+  <g font-size="12" text-anchor="end">
+    <text x="145" y="94">onset</text>
+    <text x="145" y="119">hosp</text>
+    <text x="145" y="144">death</text>
+  </g>
+  <g stroke="#ddd"><line x1="150" y1="90" x2="850" y2="90"/><line x1="150" y1="115" x2="850" y2="115"/><line x1="150" y1="140" x2="850" y2="140"/></g>
+  <g fill="#335c99"><circle cx="200" cy="90" r="6"/><circle cx="250" cy="115" r="6"/><circle cx="340" cy="140" r="6"/></g>
+  <text x="360" y="120" font-size="11" fill="#444">every event long before T:</text>
+  <text x="360" y="134" font-size="11" fill="#444">an unrecorded date can only be missing</text>
+  <!-- person 2 -->
+  <text x="20" y="200" font-weight="bold" font-size="13">Recent case</text>
+  <g font-size="12" text-anchor="end">
+    <text x="145" y="194">onset</text>
+    <text x="145" y="219">hosp</text>
+    <text x="145" y="244">death</text>
+  </g>
+  <g stroke="#ddd"><line x1="150" y1="190" x2="850" y2="190"/><line x1="150" y1="215" x2="850" y2="215"/><line x1="150" y1="240" x2="850" y2="240"/></g>
+  <g fill="#335c99"><circle cx="560" cy="190" r="6"/><circle cx="610" cy="215" r="6"/></g>
+  <circle cx="760" cy="240" r="6" fill="white" stroke="#335c99" stroke-width="2"/>
+  <text x="360" y="258" font-size="11" fill="#444">death unrecorded: missing (μ) or not yet happened</text>
+  <text x="680" y="226" font-size="11" fill="#444">possible true date</text>
+  <!-- legend -->
+  <circle cx="160" cy="312" r="5" fill="#335c99"/>
+  <text x="170" y="316" font-size="11">recorded date</text>
+  <circle cx="270" cy="312" r="5" fill="white" stroke="#335c99" stroke-width="2"/>
+  <text x="280" y="316" font-size="11">unrecorded event</text>
+</svg>

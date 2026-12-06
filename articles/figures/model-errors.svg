@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="880" height="260" fill="white"/>
+  <text x="20" y="28" font-weight="bold">Where a recorded date can fall, given the true date t</text>
+  <!-- axes -->
+  <line x1="80" y1="210" x2="840" y2="210" stroke="#333" stroke-width="1.2" marker-end="url(#arr)"/>
+  <line x1="80" y1="210" x2="80" y2="50" stroke="#333" stroke-width="1.2" marker-end="url(#arr)"/>
+  <text x="835" y="232" font-size="12" text-anchor="end">recorded date y</text>
+  <text x="70" y="60" font-size="12" text-anchor="end">Pr(y | t)</text>
+  <!-- uniform band from date_min to T -->
+  <rect x="140" y="185" width="560" height="25" fill="#f3dfb8" stroke="#d08000" stroke-width="1.2"/>
+  <text x="420" y="202" font-size="12" text-anchor="middle" fill="#7a4b00">wrong date: ε / N on each of the N days</text>
+  <!-- spike at true date -->
+  <rect x="452" y="70" width="16" height="115" fill="#335c99"/>
+  <text x="480" y="82" font-size="12" fill="#335c99">correct: 1 − ε</text>
+  <text x="460" y="250" font-size="12" text-anchor="middle" fill="#335c99">t</text>
+  <line x1="460" y1="210" x2="460" y2="216" stroke="#335c99" stroke-width="1.5"/>
+  <!-- limits -->
+  <line x1="140" y1="45" x2="140" y2="215" stroke="#555" stroke-dasharray="3,3"/>
+  <text x="140" y="250" font-size="12" text-anchor="middle">date_min</text>
+  <line x1="700" y1="45" x2="700" y2="215" stroke="#b03030" stroke-dasharray="5,4" stroke-width="1.5"/>
+  <text x="700" y="250" font-size="12" text-anchor="middle" fill="#b03030">observation time T</text>
+  <text x="710" y="110" font-size="12" fill="#b03030">nothing is recorded</text>
+  <text x="710" y="126" font-size="12" fill="#b03030">after T</text>
+</svg>

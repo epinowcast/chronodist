@@ -38,6 +38,7 @@ are in the long format of tidybayes."><meta property="og:image" content="https:/
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/model.html">The chronodist model</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola line list compared with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays during the Ebola epidemic</a></li>
@@ -125,12 +126,12 @@ Each draw's <code>prior</code> sums to one over the root window.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Start sampling</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_root_draws</span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .chain .iteration .draw       date        prior</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1         10    10 2024-12-02 0.0005015608</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      1         95    95 2024-12-02 0.0006094353</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3      1        150   150 2024-12-02 0.0002486007</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4      1        245   245 2024-12-02 0.0009504487</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      1        265   265 2024-12-02 0.0004981336</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6      1        409   409 2024-12-02 0.0002503122</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      1         10    10 2024-12-02 0.0005898922</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      1         95    95 2024-12-02 0.0002028703</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      1        150   150 2024-12-02 0.0002614315</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      1        245   245 2024-12-02 0.0006396429</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      1        265   265 2024-12-02 0.0004403641</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      1        409   409 2024-12-02 0.0001004047</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

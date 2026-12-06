@@ -41,8 +41,10 @@ this order:
 
 - To get started, [fitting a model to a line list with wrong and missing
   dates](https://samabbott.co.uk/chronodist/articles/chronodist.html).
-- For the likelihood and how it relates to `chronofix`, the [model
+- For the likelihood, the [model
   guide](https://samabbott.co.uk/chronodist/articles/model.html).
+- For how the model differs from `chronofix`, [chronodist and
+  chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
 - For a worked example on real data, [the Ebola line list compared with
   `chronofix`](https://samabbott.co.uk/chronodist/articles/ebola.html).
 - For estimates part way through an outbreak, [real-time delays during
