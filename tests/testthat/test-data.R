@@ -446,7 +446,7 @@ test_that("each model type has default priors for its parameters", {
   )
   prior <- epidist::epidist_model_prior(rt, NULL)
   expect_true(all(c("perror", "pmissonset", "pgrowth") %in% prior$dpar))
-  # The growth rate prior is epidist's.
+  # The growth rate prior matches epidist's meta model.
   expect_identical(prior$prior[prior$dpar == "pgrowth"], "normal(0, 0.25)")
   retro <- as_epidist_chronodist_model(ll, delays, primary = "uniform")
   prior <- epidist::epidist_model_prior(retro, NULL)
@@ -525,4 +525,28 @@ test_that("the default root prior is a smooth curve", {
   d <- as_epidist_chronodist_model(ll, delays, max_delay = 5)
   expect_identical(attr(d, "primary"), "curve")
   expect_true(.cd_smooth_curve(d))
+})
+
+test_that("the default priors are pinned", {
+  delays <- with_families(
+    chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  )
+  onset <- as.Date("2025-01-01") + 0:9
+  ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
+  prior_of <- function(prior, dpar, class = "Intercept") {
+    return(prior$prior[prior$dpar == dpar & prior$class == class])
+  }
+  curve <- suppressMessages(as_epidist_chronodist_model(ll, delays))
+  prior <- epidist::epidist_model_prior(curve, NULL)
+  expect_identical(prior_of(prior, "perror"), "normal(-3, 1.5)")
+  for (dp in c("pmissonset", "pmissreport", "pmisshosp")) {
+    expect_identical(prior_of(prior, dp), "normal(-2, 1.5)")
+  }
+  expect_identical(prior_of(prior, "lroot", "sds"), "normal(0, 1)")
+  expect_identical(prior_of(prior, "lroot"), "constant(0)")
+  flat <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, primary = "uniform")
+  )
+  prior <- epidist::epidist_model_prior(flat, NULL)
+  expect_false(any(prior$dpar == "lroot"))
 })

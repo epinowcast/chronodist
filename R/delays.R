@@ -334,6 +334,7 @@ as_chronodist_delays <- function(delay_map) {
 .cd_delay_priors <- function(delays) {
   out <- list()
   dpars <- .cd_delay_dpars(delays)
+  defaults <- .cd_priors()
   for (k in seq_len(nrow(delays))) {
     fam <- delays$family[[k]]
     p <- epidist::epidist_family_prior(fam, brms::bf(mu ~ 1))
@@ -345,7 +346,7 @@ as_chronodist_delays <- function(delay_map) {
     }
     extra <- lapply(setdiff(base, have), function(dp) {
       return(brms::prior_string(
-        if (dp == "mu") .cd_priors()$delay_mu else .cd_priors()$delay_other,
+        if (dp == "mu") defaults$delay_mu else defaults$delay_other,
         class = "Intercept", dpar = if (dp == "mu") "" else dp
       ))
     })

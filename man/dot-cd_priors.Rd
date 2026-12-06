@@ -7,10 +7,8 @@
 .cd_priors()
 }
 \value{
-A named list of prior strings: \code{delay_mu} and \code{delay_other} for
-delay parameters without an \code{epidist} family prior, \code{perror}, \code{pmiss}
-(each missingness probability), \code{pgrowth} and \code{lroot_sds} (the standard
-deviation of the root curve smooth).
+A named list of prior strings: \code{delay_mu}, \code{delay_other},
+\code{perror}, \code{pmiss}, \code{pgrowth} and \code{lroot_sds}.
 }
 \description{
 The one place the model's default priors are set, on the link scale of

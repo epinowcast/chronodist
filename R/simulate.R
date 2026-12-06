@@ -166,18 +166,18 @@ simulate_chronodist <- function(n, delays, mean, sd,
 #' [primarycensored::dpcens()]: a primary event window and a secondary event
 #' window of one day, and truncation at `max_delay`. The primary event is
 #' uniform within its day, or follows [primarycensored::rexpgrowth()] when
-#' `growth` is not zero.
+#' `pgrowth` is not zero.
 #'
 #' @param n Number of draws.
 #' @param family Delay family.
 #' @param mean,sd Mean and standard deviation.
 #' @param max_delay Delays are truncated to `0` to `max_delay - 1` days.
-#' @param growth Exponential growth rate of the primary event within its day.
+#' @param pgrowth Exponential growth rate of the primary event within its day.
 #' @return An integer-valued numeric vector of delays in days.
 #' @keywords internal
-.cd_rdelay <- function(n, family, mean, sd, max_delay = Inf, growth = 0) {
+.cd_rdelay <- function(n, family, mean, sd, max_delay = Inf, pgrowth = 0) {
   sim_dist <- .cd_sim_dist(family, mean, sd)
-  primary <- .cd_primary(if (growth != 0) growth)
+  primary <- .cd_primary(if (pgrowth != 0) pgrowth)
   return(do.call(primarycensored::rpcens, c(
     list(
       n = n, rdist = sim_dist$rdist, pwindow = 1, swindow = 1, L = 0,

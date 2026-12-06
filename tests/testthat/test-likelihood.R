@@ -234,3 +234,31 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
   expect_identical(grid[which.max(with_entry)], 6)
   expect_lt(grid[which.max(without)], 6)
 })
+
+test_that(".cd_pmf() matches dpcens() called once per draw", {
+  D <- 15L
+  mu <- c(1.5, 2)
+  shape <- c(2, 4)
+  pgrowth <- c(0.1, -0.2)
+  pmf <- .cd_pmf("gamma", list(mu, shape), D, pgrowth = pgrowth)
+  expect_identical(dim(pmf), c(2L, D))
+  for (i in 1:2) {
+    one <- primarycensored::dpcens(
+      0:(D - 1), stats::pgamma,
+      pwindow = 1, swindow = 1, L = 0, D = D,
+      dprimary = primarycensored::dexpgrowth,
+      primary_args = list(r = pgrowth[i]),
+      shape = shape[i], rate = shape[i] / mu[i]
+    )
+    expect_equal(pmf[i, ], one, tolerance = 1e-12)
+  }
+  flat <- .cd_pmf("gamma", list(mu, shape), D)
+  for (i in 1:2) {
+    one <- primarycensored::dpcens(
+      0:(D - 1), stats::pgamma,
+      pwindow = 1, swindow = 1, L = 0, D = D,
+      shape = shape[i], rate = shape[i] / mu[i]
+    )
+    expect_equal(flat[i, ], one, tolerance = 1e-12)
+  }
+})
