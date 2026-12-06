@@ -428,7 +428,8 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #'
 #' The one place the model's default priors are set, on the link scale of
 #' each parameter. They are listed in [as_epidist_chronodist_model()].
-#' @return A named list of prior strings.
+#' @return A named list of prior strings: `delay_mu`, `delay_other`,
+#'   `perror`, `pmiss`, `pgrowth` and `lroot_sds`.
 #' @keywords internal
 .cd_priors <- function() {
   return(list(

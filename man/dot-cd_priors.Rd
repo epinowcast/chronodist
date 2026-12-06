@@ -7,7 +7,8 @@
 .cd_priors()
 }
 \value{
-A named list of prior strings.
+A named list of prior strings: \code{delay_mu}, \code{delay_other},
+\code{perror}, \code{pmiss}, \code{pgrowth} and \code{lroot_sds}.
 }
 \description{
 The one place the model's default priors are set, on the link scale of
