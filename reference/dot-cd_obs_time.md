@@ -12,7 +12,7 @@ Observation time of each row of a line list
 
 - obs_time:
 
-  `NULL`, a date, or the name of a column of `data`.
+  `NULL`, a date, `Inf`, or the name of a column of `data`.
 
 - data:
 
@@ -24,5 +24,6 @@ Observation time of each row of a line list
 
 ## Value
 
-An integer vector with one observation time per row. With
-`obs_time = NULL` every row gets the latest recorded date.
+A numeric vector with one observation time per row, as days since the
+epoch, `Inf` for no truncation. With `obs_time = NULL` every row gets
+the latest recorded date.

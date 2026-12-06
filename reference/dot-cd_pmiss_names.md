@@ -16,5 +16,4 @@ Missingness dpar names of a `chronodist` model
 
 ## Value
 
-`character(0)` outside real time, `"pmiss"` when shared, or one name per
-event, in event order.
+`"pmiss"` when shared, or one name per event, in event order.

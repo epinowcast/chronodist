@@ -5,7 +5,7 @@ Check the entry event of a line list
 ## Usage
 
 ``` r
-.cd_check_entry(entry, st, real_time)
+.cd_check_entry(entry, st)
 ```
 
 ## Arguments
@@ -18,10 +18,6 @@ Check the entry event of a line list
 
   The tree structure from
   [`.delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-delay_structure.md).
-
-- real_time:
-
-  Whether the fit is in real time.
 
 ## Value
 

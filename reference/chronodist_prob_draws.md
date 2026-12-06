@@ -29,8 +29,7 @@ chronodist_prob_draws(fit, newdata = NULL, ndraws = NULL)
 ## Value
 
 A data frame with columns `.row`, `.chain`, `.iteration`, `.draw`,
-`perror` and, for a real-time fit, `pmiss` or one `pmiss<event>` column
-per event.
+`perror` and `pmiss`, or one `pmiss<event>` column per event.
 
 ## See also
 
@@ -61,12 +60,12 @@ fit <- epidist::epidist(
 #> Compiling Stan program...
 #> Start sampling
 head(chronodist_prob_draws(fit))
-#>   .row .chain .iteration .draw     perror
-#> 1    1      1          1     1 0.04111305
-#> 2    1      1          2     2 0.07628797
-#> 3    1      1          3     3 0.07084514
-#> 4    1      1          4     4 0.06740062
-#> 5    1      1          5     5 0.04677366
-#> 6    1      1          6     6 0.05731479
+#>   .row .chain .iteration .draw     perror     pmiss
+#> 1    1      1          1     1 0.04890856 0.1580817
+#> 2    1      1          2     2 0.05756972 0.2331262
+#> 3    1      1          3     3 0.04919539 0.1486037
+#> 4    1      1          4     4 0.04241496 0.1471866
+#> 5    1      1          5     5 0.02651293 0.2108217
+#> 6    1      1          6     6 0.01739576 0.2032718
 # }
 ```

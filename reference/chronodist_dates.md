@@ -4,8 +4,8 @@ Summarises the same samples as
 [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md).
 This gives the same outputs as `chronofix`: the posterior probability
 that each recorded date is wrong and a posterior for every true date,
-including those that are missing or wrong. In a real-time fit it also
-gives the probability that an unrecorded event has already happened.
+including those that are missing or wrong. It also gives the probability
+that an unrecorded event has already happened.
 
 ## Usage
 
@@ -43,12 +43,11 @@ chronodist_dates(fit, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
 A data frame with one row per individual and event in their group,
 giving the recorded date, the posterior probability it is wrong
 (`p_error`), the probability the event has happened by the observation
-time (`p_happened`, one without `obs_time`), the posterior median
-(`estimate`) and 95% interval of the true date, and a `status`. In a
-real-time fit the true date of an unrecorded event is summarised over
-the draws in which it has happened by the observation time, so an
-imputed date is never after it. It is `NA` if the event has not happened
-in any draw.
+time (`p_happened`, one with `obs_time = Inf`), the posterior median
+(`estimate`) and 95% interval of the true date, and a `status`. The true
+date of an unrecorded event is summarised over the draws in which it has
+happened by the observation time, so an imputed date is never after it.
+It is `NA` if the event has not happened in any draw.
 
 ## See also
 

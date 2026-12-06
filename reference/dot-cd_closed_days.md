@@ -7,7 +7,7 @@ constant. Those runs are summed in closed form.
 ## Usage
 
 ``` r
-.cd_closed_days(lo, tc, min_obs, max_obs, tlim, depth, D, real_time)
+.cd_closed_days(lo, tc, min_obs, max_obs, tlim, depth, D, near)
 ```
 
 ## Arguments
@@ -32,9 +32,9 @@ constant. Those runs are summed in closed form.
 
   Maximum delay.
 
-- real_time:
+- near:
 
-  Whether the observation time truncates.
+  Whether the observation time is close enough to truncate.
 
 ## Value
 

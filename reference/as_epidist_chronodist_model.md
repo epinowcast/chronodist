@@ -36,16 +36,17 @@ as_epidist_chronodist_model(
 - pathway:
 
   Optional name of a column giving each individual's pathway. Its values
-  must match the pathways in `delays`. The pathway is assumed known. In
-  real time this means a pathway must not encode an outcome that has not
-  happened yet. The column is kept, so it can also be used in formulas.
+  must match the pathways in `delays`. The pathway is assumed known, so
+  it must not encode an outcome that may not have happened by the
+  observation time. The column is kept, so it can also be used in
+  formulas.
 
 - obs_time:
 
   The date the line list was extracted, or the name of a column of
-  per-row extraction dates. It truncates every event and adds `pmiss`.
-  `NULL` (the default) for no truncation, with unrecorded dates missing
-  at random. See Details.
+  per-row extraction dates. `NULL` (the default) uses the latest
+  recorded date. `Inf`, for all rows or for some rows of a column, is no
+  right truncation. See Details.
 
 - date_min:
 
@@ -54,8 +55,8 @@ as_epidist_chronodist_model(
   the tree's depth times `max_delay`, the furthest a root can fall
   before a recorded date. This widens the range of wrong dates beyond
   the recorded dates. Erroneous dates are uniform over `date_min` to the
-  latest `obs_time`, or to the latest recorded date when `obs_time` is
-  `NULL`.
+  row's observation time, or to the end of the root window when that is
+  `Inf`.
 
 - max_delay:
 
@@ -65,13 +66,13 @@ as_epidist_chronodist_model(
 - pmiss_by_event:
 
   Logical. Whether each event has its own missingness probability rather
-  than one shared by every event. Needs `obs_time`.
+  than one shared by every event.
 
 - entry:
 
   Optional name of the event that puts an individual in the line list.
   It must be in every pathway. `NULL` (the default) or the root event
-  means the line list is defined by the root event. Needs `obs_time`.
+  means the line list is defined by the root event.
 
 - primary:
 
@@ -97,43 +98,40 @@ A data frame of class `epidist_chronodist_model`.
 Individuals with no recorded date are dropped, as they cannot appear in
 a line list.
 
-Whether `obs_time` is given sets the observation model.
-
-With `obs_time`:
+Every row has an observation time, as in
+[`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
+By default it is the latest recorded date.
 
 - An unrecorded event is missing, with probability `pmiss`, or has not
-  happened by `obs_time`.
+  happened by the observation time.
 
-- Recorded dates must be on or before `obs_time`.
+- Recorded dates must be on or before the observation time.
 
 - This corrects the right truncation of every delay.
 
 - Each likelihood is conditioned on at least one recorded date.
 
 - With `entry`, each likelihood is also conditioned on the entry event
-  having happened by `obs_time`. Use it for a line list defined by a
-  later event, such as hospital admission.
+  having happened by the observation time. Use it for a line list
+  defined by a later event, such as hospital admission.
 
-With `obs_time = NULL` (the default):
+- Use `obs_time = Inf` to fit without truncation.
 
-- Every event is assumed to have happened.
-
-- Unrecorded dates are missing at random, as in `chronofix`.
-
-- There is no truncation and no `pmiss`.
-
-- Erroneous dates fall up to the latest recorded date.
-
-- `entry` and `pmiss_by_event` are not available.
+Rows whose latest recorded date is at least the tree's depth times
+`max_delay - 1` days before their observation time cannot be truncated
+unless every recorded date is wrong. Their likelihood is computed on a
+cheaper path that gives the same value.
 
 By default one `pmiss` applies to every event. With
 `pmiss_by_event = TRUE` each event gets its own missingness probability,
 named `pmiss` followed by the lower case letters of the event name (for
 example `pmissonset` and `pmissdeath`). Each takes its own formula, such
-as `pmissdeath ~ site`.
+as `pmissdeath ~ site`. A pathway with a single event cannot inform
+`pmiss`, so its prior alone sets it there.
 
-The root event falls in the *root window*, from `date_min` to the
-observation time, or to the latest recorded date without `obs_time`.
+The root event falls in the *root window*, from `date_min` to the latest
+finite observation time, or to the latest recorded date if that is
+later.
 
 By default (`primary = "curve"`) the root's date follows a curve over
 the root window. The log of the curve is the distributional parameter
@@ -176,7 +174,15 @@ ll <- data.frame(
   report = as.Date(c("2025-01-04", "2025-01-06")),
   hosp = as.Date(c(NA, "2025-01-05"))
 )
-# With obs_time: unrecorded events may not have happened by then
+# Observed up to the latest recorded date
+as_epidist_chronodist_model(ll, delays)
+#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
+#> 1 2025-01-01 2025-01-06          1       5     -30     36        0       0
+#> 2 2025-01-05 2025-01-06          1       1     -34     36        0 -100000
+#>   cd_d2   cd_d3 cd_stratum y n
+#> 1     3 -100000          1 2 1
+#> 2     1       0          1 2 1
+# Observed up to a later date
 as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 #>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
 #> 1 2025-01-01 2025-01-10          1       9     -30     40        0       0
@@ -184,11 +190,11 @@ as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 #>   cd_d2   cd_d3 cd_stratum y n
 #> 1     3 -100000          1 2 1
 #> 2     1       0          1 2 1
-# Without: every event has happened and unrecorded dates are missing
-as_epidist_chronodist_model(ll, delays)
-#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1
-#> 1 2025-01-01 2025-01-06          1       5     -30     36        0       0
-#> 2 2025-01-05 2025-01-06          1       1     -34     36        0 -100000
+# No right truncation
+as_epidist_chronodist_model(ll, delays, obs_time = Inf)
+#>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win root_day   cd_d1
+#> 1 2025-01-01       Inf          1 1000000000     -30     36        0       0
+#> 2 2025-01-05       Inf          1 1000000000     -34     36        0 -100000
 #>   cd_d2   cd_d3 cd_stratum y n
 #> 1     3 -100000          1 2 1
 #> 2     1       0          1 2 1

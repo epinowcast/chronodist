@@ -5,7 +5,7 @@ Summarise one row's true dates
 ## Usage
 
 ``` r
-.cd_row_summary(s, real_time)
+.cd_row_summary(s)
 ```
 
 ## Arguments
@@ -14,10 +14,6 @@ Summarise one row's true dates
 
   One row's samples, as passed to `fun` by
   [`.cd_date_rows()`](https://samabbott.co.uk/chronodist/reference/dot-cd_date_rows.md).
-
-- real_time:
-
-  Logical, whether the fit is in real time.
 
 ## Value
 

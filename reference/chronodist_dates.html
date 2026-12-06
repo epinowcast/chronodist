@@ -8,12 +8,12 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Summarise the true dates of each individual — chronodist_dates"><meta name="description" content="Summarises the same samples as chronodist_date_draws(). This gives the
 same outputs as chronofix: the posterior probability that each recorded
 date is wrong and a posterior for every true date, including those that
-are missing or wrong. In a real-time fit it also gives the probability
-that an unrecorded event has already happened."><meta property="og:description" content="Summarises the same samples as chronodist_date_draws(). This gives the
+are missing or wrong. It also gives the probability that an unrecorded
+event has already happened."><meta property="og:description" content="Summarises the same samples as chronodist_date_draws(). This gives the
 same outputs as chronofix: the posterior probability that each recorded
 date is wrong and a posterior for every true date, including those that
-are missing or wrong. In a real-time fit it also gives the probability
-that an unrecorded event has already happened."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+are missing or wrong. It also gives the probability that an unrecorded
+event has already happened."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -68,8 +68,8 @@ that an unrecorded event has already happened."><meta property="og:image" conten
     <p>Summarises the same samples as <code><a href="chronodist_date_draws.html">chronodist_date_draws()</a></code>. This gives the
 same outputs as <code>chronofix</code>: the posterior probability that each recorded
 date is wrong and a posterior for every true date, including those that
-are missing or wrong. In a real-time fit it also gives the probability
-that an unrecorded event has already happened.</p>
+are missing or wrong. It also gives the probability that an unrecorded
+event has already happened.</p>
     </div>
 
     <div class="section level2">
@@ -106,9 +106,9 @@ date is a possible, likely and highly likely error, as in <code>chronofix</code>
     <p>A data frame with one row per individual and event in their
 group, giving the recorded date, the posterior probability it is wrong
 (<code>p_error</code>), the probability the event has happened by the observation
-time (<code>p_happened</code>, one without <code>obs_time</code>), the posterior median
-(<code>estimate</code>) and 95% interval of the true date, and a <code>status</code>. In a
-real-time fit the true date of an unrecorded event is summarised over
+time (<code>p_happened</code>, one with <code>obs_time = Inf</code>), the posterior median
+(<code>estimate</code>) and 95% interval of the true date, and a <code>status</code>. The
+true date of an unrecorded event is summarised over
 the draws in which it has happened by the observation time, so an
 imputed date is never after it.
 It is <code>NA</code> if the event has not happened in any draw.</p>

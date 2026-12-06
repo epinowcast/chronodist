@@ -123,10 +123,11 @@ converts the line list into an `epidist` model object. We give the
 pathway column, the date the line list was extracted and the maximum
 delay.
 
-Give `obs_time` if you know when the line list was extracted. Unrecorded
-events may then not have happened yet, which corrects right truncation
-and adds `pmiss`. It can also name a column of per-row extraction dates.
-Without `obs_time` unrecorded dates are missing at random.
+An unrecorded event may be missing or may not have happened yet, which
+corrects right truncation. Give `obs_time` if you know when the line
+list was extracted, otherwise it is the latest recorded date. It can
+also name a column of per-row extraction dates. Use `obs_time = Inf` to
+fit without truncation, so that unrecorded dates are missing only.
 
 Code
 
@@ -200,33 +201,33 @@ summary(fit)
 #> 
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     2.82      0.61     1.74     4.03 1.00      792
+#> sds(lroot_sroot_day_1)     2.86      0.62     1.78     4.14 1.00      787
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      662
+#> sds(lroot_sroot_day_1)      812
 #> 
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.96      0.06     0.87     1.07 1.00     1435
-#> sigma_Intercept             -0.42      0.07    -0.55    -0.29 1.00     1440
-#> muonsethosp_Intercept        1.36      0.06     1.25     1.48 1.00     1365
-#> sigmaonsethosp_Intercept    -0.68      0.09    -0.86    -0.50 1.00     1211
-#> muhospdeath_Intercept        1.93      0.05     1.83     2.04 1.00     1148
-#> sigmahospdeath_Intercept    -0.81      0.10    -1.00    -0.62 1.00     1231
-#> perror_Intercept            -3.40      0.23    -3.90    -2.96 1.00     1279
-#> pmiss_Intercept             -1.23      0.10    -1.43    -1.05 1.00     1230
+#> Intercept                    0.96      0.06     0.85     1.07 1.00     1316
+#> sigma_Intercept             -0.41      0.07    -0.55    -0.28 1.00     1996
+#> muonsethosp_Intercept        1.37      0.06     1.26     1.47 1.00     1292
+#> sigmaonsethosp_Intercept    -0.68      0.10    -0.87    -0.48 1.00     2241
+#> muhospdeath_Intercept        1.93      0.05     1.83     2.03 1.01     1756
+#> sigmahospdeath_Intercept    -0.82      0.09    -0.99    -0.64 1.00     1385
+#> perror_Intercept            -3.41      0.26    -3.93    -2.94 1.00     2323
+#> pmiss_Intercept             -1.24      0.10    -1.42    -1.05 1.00     1714
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1           22.15      5.49    12.49    34.08 1.00      647
+#> lroot_sroot_day_1           21.78      5.97    11.32    34.84 1.00      589
 #>                          Tail_ESS
-#> Intercept                     762
-#> sigma_Intercept               584
-#> muonsethosp_Intercept         565
-#> sigmaonsethosp_Intercept      799
-#> muhospdeath_Intercept         662
-#> sigmahospdeath_Intercept      584
-#> perror_Intercept              740
-#> pmiss_Intercept               745
+#> Intercept                     581
+#> sigma_Intercept               720
+#> muonsethosp_Intercept         701
+#> sigmaonsethosp_Intercept      440
+#> muhospdeath_Intercept         873
+#> sigmahospdeath_Intercept      799
+#> perror_Intercept              572
+#> pmiss_Intercept               698
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             648
+#> lroot_sroot_day_1             586
 #> 
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -290,9 +291,9 @@ ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr> 
-#> 1 hosp to dea…  7.63       6.84       8.63  3.52     2.74     4.72   0.95 median
-#> 2 onset to ho…  4.44       3.95       5.08  2.39     1.86     3.23   0.95 median
-#> 3 onset to re…  3.27       2.91       3.70  2.40     1.88     3.13   0.95 median
+#> 1 hosp to dea…  7.60       6.85       8.53  3.50     2.77     4.68   0.95 median
+#> 2 onset to ho…  4.47       3.99       5.02  2.40     1.84     3.30   0.95 median
+#> 3 onset to re…  3.26       2.91       3.74  2.42     1.90     3.17   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -341,18 +342,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.95 2025-02-18 2025-02-16
+#> 2    1  1 hospital   hosp       <NA>      NA       0.95 2025-02-19 2025-02-16
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.42 2025-02-25 2025-02-19
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-30
-#> 6    2  2 hospital   hosp 2025-01-08    0.13       1.00 2025-01-08 2025-01-08
+#> 4    1  1 hospital  death       <NA>      NA       0.45 2025-02-24 2025-02-20
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-31
+#> 6    2  2 hospital   hosp 2025-01-08    0.14       1.00 2025-01-08 2025-01-08
 #>        upper           status
 #> 1 2025-02-14          Correct
-#> 2 2025-02-25  Imputed missing
+#> 2 2025-02-26  Imputed missing
 #> 3 2025-02-18          Correct
 #> 4 2025-02-28 Not yet happened
-#> 5 2025-02-26  Imputed missing
-#> 6 2025-03-01   Possible error
+#> 5 2025-02-23  Imputed missing
+#> 6 2025-02-25   Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -451,8 +452,8 @@ imputation and pool the results, for example with Rubin’s rules as in
   fit to real data.
 - See the [real-time
   article](https://samabbott.co.uk/chronodist/articles/real-time.html)
-  for the same line list partway through the epidemic, with delays that
-  vary over time and by country.
+  for fits to the data available at each date of the epidemic, with
+  delays that vary over time and by country.
 
 ## References
 

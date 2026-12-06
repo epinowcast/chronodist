@@ -78,7 +78,7 @@ simulate_chronodist(
 - obs_time:
 
   The date the line list is extracted. Defaults to the latest true date,
-  giving a retrospective line list.
+  so every event has happened.
 
 - date_min:
 
@@ -115,10 +115,10 @@ sim <- simulate_chronodist(
 )
 head(sim$observed)
 #>   id pathway      onset     report       hosp
-#> 1  1     all       <NA> 2025-01-03 2025-01-09
-#> 2  2     all       <NA>       <NA> 2025-02-16
-#> 3  3     all       <NA> 2025-01-22 2025-01-23
-#> 4  4     all 2025-02-10 2025-02-13 2025-02-15
-#> 5  5     all 2025-02-03 2025-02-09 2025-02-09
-#> 6  6     all 2025-01-06 2025-01-09       <NA>
+#> 1  1     all       <NA> 2025-01-22 2025-01-24
+#> 2  2     all 2025-02-10 2025-02-12 2025-02-14
+#> 3  3     all 2025-02-03 2025-02-04 2025-02-15
+#> 4  4     all 2025-01-06 2025-01-12       <NA>
+#> 5  5     all 2025-02-07 2025-02-10 2025-02-12
+#> 6  6     all 2025-01-16 2025-01-17 2025-01-21
 ```

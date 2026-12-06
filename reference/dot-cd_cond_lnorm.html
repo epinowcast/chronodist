@@ -5,25 +5,23 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Log probability that an individual is in the line list — .cd_cond_lnorm"><meta name="description" content="The normalising constant of the likelihood of one individual. In real
-time an individual is in the line list only if their entry event has
-happened by the observation time and at least one of their dates is
-recorded. Its probability is that of entry (see .cd_entry_lnorm())
-less that of entry with nothing recorded (see .cd_none_recorded()).
-Both average over the root prior, so they depend on the delays, the
-missingness and the growth rate only, and are the same for every
-individual in a stratum and pathway. Outside real time unrecorded dates
-are missing at random, so the recorded pattern carries no information
-and only entry is conditioned on."><meta property="og:description" content="The normalising constant of the likelihood of one individual. In real
-time an individual is in the line list only if their entry event has
-happened by the observation time and at least one of their dates is
-recorded. Its probability is that of entry (see .cd_entry_lnorm())
-less that of entry with nothing recorded (see .cd_none_recorded()).
-Both average over the root prior, so they depend on the delays, the
-missingness and the growth rate only, and are the same for every
-individual in a stratum and pathway. Outside real time unrecorded dates
-are missing at random, so the recorded pattern carries no information
-and only entry is conditioned on."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Log probability that an individual is in the line list — .cd_cond_lnorm"><meta name="description" content="The normalising constant of the likelihood of one individual. An
+individual is in the line list only if their entry event has happened by
+the observation time and at least one of their dates is recorded. Its
+probability is that of entry (see .cd_entry_lnorm()) less that of
+entry with nothing recorded (see .cd_none_recorded()). Both average
+over the root prior, so they depend on the delays, the missingness and
+the growth rate only, and are the same for every individual in a stratum
+and pathway. Without truncation every event has happened, so the
+probability is that of at least one recorded date."><meta property="og:description" content="The normalising constant of the likelihood of one individual. An
+individual is in the line list only if their entry event has happened by
+the observation time and at least one of their dates is recorded. Its
+probability is that of entry (see .cd_entry_lnorm()) less that of
+entry with nothing recorded (see .cd_none_recorded()). Both average
+over the root prior, so they depend on the delays, the missingness and
+the growth rate only, and are the same for every individual in a stratum
+and pathway. Without truncation every event has happened, so the
+probability is that of at least one recorded date."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -75,21 +73,20 @@ and only entry is conditioned on."><meta property="og:image" content="https://sa
     </div>
 
     <div class="ref-description section level2">
-    <p>The normalising constant of the likelihood of one individual. In real
-time an individual is in the line list only if their entry event has
-happened by the observation time and at least one of their dates is
-recorded. Its probability is that of entry (see <code><a href="dot-cd_entry_lnorm.html">.cd_entry_lnorm()</a></code>)
-less that of entry with nothing recorded (see <code><a href="dot-cd_none_recorded.html">.cd_none_recorded()</a></code>).
-Both average over the root prior, so they depend on the delays, the
-missingness and the growth rate only, and are the same for every
-individual in a stratum and pathway. Outside real time unrecorded dates
-are missing at random, so the recorded pattern carries no information
-and only entry is conditioned on.</p>
+    <p>The normalising constant of the likelihood of one individual. An
+individual is in the line list only if their entry event has happened by
+the observation time and at least one of their dates is recorded. Its
+probability is that of entry (see <code><a href="dot-cd_entry_lnorm.html">.cd_entry_lnorm()</a></code>) less that of
+entry with nothing recorded (see <code><a href="dot-cd_none_recorded.html">.cd_none_recorded()</a></code>). Both average
+over the root prior, so they depend on the delays, the missingness and
+the growth rate only, and are the same for every individual in a stratum
+and pathway. Without truncation every event has happened, so the
+probability is that of at least one recorded date.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_cond_lnorm</span><span class="op">(</span><span class="va">pars</span>, <span class="va">g</span>, <span class="va">entry</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">win</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_cond_lnorm</span><span class="op">(</span><span class="va">pars</span>, <span class="va">g</span>, <span class="va">entry</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">win</span>, <span class="va">tobs</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -98,8 +95,8 @@ and only entry is conditioned on.</p>
 
 <dl><dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
 <dd><p>A list with <code>pmf</code> (a list of draw by day matrices, one per
-delay), <code>perror</code>, <code>pmiss</code> (<code>NULL</code> when not in real time; a vector of
-draws, or a draw by event matrix for per-event missingness), <code>pgrowth</code>
+delay), <code>perror</code>, <code>pmiss</code> (a vector of draws, or a draw by event matrix
+for per-event missingness), <code>pgrowth</code>
 (<code>NULL</code> without a growth prior) and <code>lroot</code> (<code>NULL</code> without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).</p></dd>
@@ -112,9 +109,8 @@ root window, normalised over it).</p></dd>
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
 <dd><p>Index of the event that puts an individual in the line list,
 or <code>0</code> for the root. An unrecorded entry event must have happened by
-<code>tobs</code>. In real time the likelihood is divided by the probability that
-it has and that at least one date is recorded (see
-<code>.cd_cond_lnorm()</code>).</p></dd>
+<code>tobs</code>. The likelihood is divided by the probability that it has and
+that at least one date is recorded (see <code>.cd_cond_lnorm()</code>).</p></dd>
 
 
 <dt id="arg-st">st<a class="anchor" aria-label="anchor" href="#arg-st"></a></dt>

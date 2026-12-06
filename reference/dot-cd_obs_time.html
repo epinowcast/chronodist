@@ -70,7 +70,8 @@
 
 
 <dl><dt id="arg-obs-time">obs_time<a class="anchor" aria-label="anchor" href="#arg-obs-time"></a></dt>
-<dd><p><code>NULL</code>, a date, or the name of a column of <code>data</code>.</p></dd>
+<dd><p><code>NULL</code>, a date, <code>Inf</code>, or the name of a column of
+<code>data</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -83,8 +84,9 @@
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>An integer vector with one observation time per row. With
-<code>obs_time = NULL</code> every row gets the latest recorded date.</p>
+    <p>A numeric vector with one observation time per row, as days
+since the epoch, <code>Inf</code> for no truncation. With <code>obs_time = NULL</code> every
+row gets the latest recorded date.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

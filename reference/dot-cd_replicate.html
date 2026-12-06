@@ -90,7 +90,7 @@ entry event is after the observation time, are redrawn, up to
 <span>  <span class="va">st</span>,</span>
 <span>  <span class="va">D</span>,</span>
 <span>  <span class="va">nerr</span>,</span>
-<span>  err_end <span class="op">=</span> <span class="va">tobs</span>,</span>
+<span>  err_end <span class="op">=</span> <span class="fu"><a href="dot-cd_win_start.html">.cd_win_start</a></span><span class="op">(</span><span class="va">tref</span>, <span class="va">win</span>, <span class="va">pars</span><span class="op">)</span> <span class="op">+</span> <span class="va">win</span> <span class="op">-</span> <span class="fl">1L</span>,</span>
 <span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  max_tries <span class="op">=</span> <span class="fl">100L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -111,15 +111,16 @@ entry event is after the observation time, are redrawn, up to
 
 <dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
 <dd><p>Observation time, reference time of the root prior
-and number of days in the root window, as in the prepared data. <code>tref</code>
+and number of days in the root window, as in the prepared data. <code>tobs</code>
+is <code>Inf</code>, or at least <code>.cd_inf_time</code>, for no truncation. <code>tref</code>
 is the observation time under a growth prior and the first day of the
 window otherwise (see <code><a href="dot-cd_win_start.html">.cd_win_start()</a></code>).</p></dd>
 
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
 <dd><p>A list with <code>pmf</code> (a list of draw by day matrices, one per
-delay), <code>perror</code>, <code>pmiss</code> (<code>NULL</code> when not in real time; a vector of
-draws, or a draw by event matrix for per-event missingness), <code>pgrowth</code>
+delay), <code>perror</code>, <code>pmiss</code> (a vector of draws, or a draw by event matrix
+for per-event missingness), <code>pgrowth</code>
 (<code>NULL</code> without a growth prior) and <code>lroot</code> (<code>NULL</code> without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).</p></dd>
@@ -139,15 +140,14 @@ root window, normalised over it).</p></dd>
 
 <dt id="arg-err-end">err_end<a class="anchor" aria-label="anchor" href="#arg-err-end"></a></dt>
 <dd><p>Last day, relative to the anchor, an erroneous date can
-take. Defaults to <code>tobs</code>.</p></dd>
+take. Defaults to the last day of the root window.</p></dd>
 
 
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
 <dd><p>Index of the event that puts an individual in the line list,
 or <code>0</code> for the root. An unrecorded entry event must have happened by
-<code>tobs</code>. In real time the likelihood is divided by the probability that
-it has and that at least one date is recorded (see
-<code><a href="dot-cd_cond_lnorm.html">.cd_cond_lnorm()</a></code>).</p></dd>
+<code>tobs</code>. The likelihood is divided by the probability that it has and
+that at least one date is recorded (see <code><a href="dot-cd_cond_lnorm.html">.cd_cond_lnorm()</a></code>).</p></dd>
 
 
 <dt id="arg-max-tries">max_tries<a class="anchor" aria-label="anchor" href="#arg-max-tries"></a></dt>

@@ -104,15 +104,16 @@ pathways <code><a href="dot-cd_closed_ok.html">.cd_closed_ok()</a></code> accept
 
 <dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
 <dd><p>Observation time, reference time of the root prior
-and number of days in the root window, as in the prepared data. <code>tref</code>
+and number of days in the root window, as in the prepared data. <code>tobs</code>
+is <code>Inf</code>, or at least <code>.cd_inf_time</code>, for no truncation. <code>tref</code>
 is the observation time under a growth prior and the first day of the
 window otherwise (see <code><a href="dot-cd_win_start.html">.cd_win_start()</a></code>).</p></dd>
 
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
 <dd><p>A list with <code>pmf</code> (a list of draw by day matrices, one per
-delay), <code>perror</code>, <code>pmiss</code> (<code>NULL</code> when not in real time; a vector of
-draws, or a draw by event matrix for per-event missingness), <code>pgrowth</code>
+delay), <code>perror</code>, <code>pmiss</code> (a vector of draws, or a draw by event matrix
+for per-event missingness), <code>pgrowth</code>
 (<code>NULL</code> without a growth prior) and <code>lroot</code> (<code>NULL</code> without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).</p></dd>
@@ -133,9 +134,8 @@ root window, normalised over it).</p></dd>
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
 <dd><p>Index of the event that puts an individual in the line list,
 or <code>0</code> for the root. An unrecorded entry event must have happened by
-<code>tobs</code>. In real time the likelihood is divided by the probability that
-it has and that at least one date is recorded (see
-<code><a href="dot-cd_cond_lnorm.html">.cd_cond_lnorm()</a></code>).</p></dd>
+<code>tobs</code>. The likelihood is divided by the probability that it has and
+that at least one date is recorded (see <code><a href="dot-cd_cond_lnorm.html">.cd_cond_lnorm()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

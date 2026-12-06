@@ -68,7 +68,16 @@ in epidist's marginal model, Stan then only looks these up.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_row_index</span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">real_time</span>, <span class="va">n_k</span>, pairs <span class="op">=</span> <span class="fu"><a href="dot-cd_pairs.html">.cd_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_row_index</span><span class="op">(</span></span>
+<span>  <span class="va">dates</span>,</span>
+<span>  <span class="va">g</span>,</span>
+<span>  <span class="va">tobs</span>,</span>
+<span>  <span class="va">st</span>,</span>
+<span>  <span class="va">D</span>,</span>
+<span>  <span class="va">n_k</span>,</span>
+<span>  pairs <span class="op">=</span> <span class="fu"><a href="dot-cd_pairs.html">.cd_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span>,</span>
+<span>  far <span class="op">=</span> <span class="fu"><a href="dot-cd_row_far.html">.cd_row_far</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -96,16 +105,17 @@ one column per event, <code>-100000</code> or <code>NA</code> where unrecorded.<
 <dd><p>Maximum delay.</p></dd>
 
 
-<dt id="arg-real-time">real_time<a class="anchor" aria-label="anchor" href="#arg-real-time"></a></dt>
-<dd><p>Whether the observation time truncates.</p></dd>
-
-
 <dt id="arg-n-k">n_k<a class="anchor" aria-label="anchor" href="#arg-n-k"></a></dt>
 <dd><p>Number of delays.</p></dd>
 
 
 <dt id="arg-pairs">pairs<a class="anchor" aria-label="anchor" href="#arg-pairs"></a></dt>
 <dd><p>Output of <code><a href="dot-cd_pairs.html">.cd_pairs()</a></code>.</p></dd>
+
+
+<dt id="arg-far">far<a class="anchor" aria-label="anchor" href="#arg-far"></a></dt>
+<dd><p>Output of <code><a href="dot-cd_row_far.html">.cd_row_far()</a></code>. Rows far from their observation
+time are indexed as if it were infinite.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -119,7 +129,8 @@ latest recorded date;</p></li>
 <li><p><code>basis</code> and <code>offset</code>, by child of the root (up to two) and term (five):
 the basis function (<code>-1</code> for no term, <code>0</code> for a constant) and offset
 of each term of the child's message to the root. Basis functions are
-numbered as in <code><a href="dot-cd_tables.html">.cd_tables()</a></code>.</p></li>
+numbered as in <code><a href="dot-cd_tables.html">.cd_tables()</a></code>;</p></li>
+<li><p><code>far</code>: as <code>far</code>.</p></li>
 </ul></div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

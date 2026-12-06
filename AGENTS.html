@@ -75,7 +75,7 @@
 <h2 id="principles">Principles<a class="anchor" aria-label="anchor" href="#principles"></a></h2>
 <ol style="list-style-type: decimal"><li>Keep the model simple and correct, and extend <code>brms</code> and epidist rather than building beside them.</li>
 <li>Before writing new code, look for it in epidist, <code>brms</code> and primarycensored, then EpiNow2 and cfrnow. For example, threading comes from <code>brms</code>, delay pmfs from primarycensored, and post-processing and plots from epidist, tidybayes and ggdist.</li>
-<li>The data set the observation model, as in epidist: give <code>obs_time</code> for a real-time fit and leave it out for a retrospective one.</li>
+<li>The data set the observation model, as in epidist: every row has an observation time, the latest recorded date by default, and <code>obs_time = Inf</code> switches truncation off.</li>
 <li>Follow epidist for the structure of the docs, its callouts and its API style, and link to its docs rather than restating them.</li>
 <li>Show results with plots rather than tables, and let numbers make the case for speed or accuracy without claims.</li>
 </ol></div>

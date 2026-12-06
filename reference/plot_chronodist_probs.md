@@ -1,8 +1,7 @@
 # Plot the error and missingness probabilities
 
 Shows the posterior median and credible intervals of the probability
-that a recorded date is wrong and, in a real-time fit, that a date is
-missing, with
+that a recorded date is wrong and that a date is missing, with
 [`ggdist::stat_pointinterval()`](https://mjskay.github.io/ggdist/reference/stat_pointinterval.html).
 
 ## Usage

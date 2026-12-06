@@ -1,0 +1,46 @@
+# Rows far from their observation time
+
+A row is far when its latest recorded date is at least `depth * (D - 1)`
+days before its observation time, or that time is infinite. Every event
+below a root up to `depth * (D - 1)` days before the observation time
+has happened by then. A later root makes every recorded date wrong. So a
+far row's likelihood is a sum over earlier roots without truncation,
+plus a term that depends only on which events are recorded. The Stan
+likelihood builds that term once per stratum, pathway and recorded
+pattern.
+
+## Usage
+
+``` r
+.cd_row_far(dates, g, tobs, st, D)
+```
+
+## Arguments
+
+- dates:
+
+  Integer matrix of recorded dates, one row per row of data and one
+  column per event, `-100000` or `NA` where unrecorded.
+
+- g:
+
+  Pathway of each row.
+
+- tobs:
+
+  Observation time of each row.
+
+- st:
+
+  The tree structure from
+  [`.delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-delay_structure.md).
+
+- D:
+
+  Maximum delay.
+
+## Value
+
+An integer vector, `0` for a row near its observation time and otherwise
+the index of its pathway and recorded pattern, from `1` to the number of
+pathways times `2^E`.

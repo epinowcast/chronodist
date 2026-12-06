@@ -7,9 +7,9 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Coefficients of the evidence each event's record gives — .cd_evidence_coef"><meta name="description" content="The evidence about an event's true date t is
 A * 1(t = date) + B * 1(t &amp;lt;= T) + C * 1(t &amp;gt; T), with T the
-observation time in real time and infinite otherwise."><meta property="og:description" content="The evidence about an event's true date t is
+observation time."><meta property="og:description" content="The evidence about an event's true date t is
 A * 1(t = date) + B * 1(t &amp;lt;= T) + C * 1(t &amp;gt; T), with T the
-observation time in real time and infinite otherwise."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+observation time."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -63,7 +63,7 @@ observation time in real time and infinite otherwise."><meta property="og:image"
     <div class="ref-description section level2">
     <p>The evidence about an event's true date <code>t</code> is
 <code>A * 1(t = date) + B * 1(t &lt;= T) + C * 1(t &gt; T)</code>, with <code>T</code> the
-observation time in real time and infinite otherwise.</p>
+observation time.</p>
     </div>
 
     <div class="section level2">
@@ -86,8 +86,8 @@ observation time in real time and infinite otherwise.</p>
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
 <dd><p>A list with <code>pmf</code> (a list of draw by day matrices, one per
-delay), <code>perror</code>, <code>pmiss</code> (<code>NULL</code> when not in real time; a vector of
-draws, or a draw by event matrix for per-event missingness), <code>pgrowth</code>
+delay), <code>perror</code>, <code>pmiss</code> (a vector of draws, or a draw by event matrix
+for per-event missingness), <code>pgrowth</code>
 (<code>NULL</code> without a growth prior) and <code>lroot</code> (<code>NULL</code> without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).</p></dd>
@@ -98,15 +98,14 @@ root window, normalised over it).</p></dd>
 
 
 <dt id="arg-tlim">tlim<a class="anchor" aria-label="anchor" href="#arg-tlim"></a></dt>
-<dd><p>Observation time, or a large number outside real time.</p></dd>
+<dd><p>Observation time.</p></dd>
 
 
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
 <dd><p>Index of the event that puts an individual in the line list,
 or <code>0</code> for the root. An unrecorded entry event must have happened by
-<code>tobs</code>. In real time the likelihood is divided by the probability that
-it has and that at least one date is recorded (see
-<code><a href="dot-cd_cond_lnorm.html">.cd_cond_lnorm()</a></code>).</p></dd>
+<code>tobs</code>. The likelihood is divided by the probability that it has and
+that at least one date is recorded (see <code><a href="dot-cd_cond_lnorm.html">.cd_cond_lnorm()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -39,8 +39,8 @@ A data frame with one row per individual, event in their group and draw.
 Columns are `.row`, `id`, `pathway`, `event`, `.chain`, `.iteration`,
 `.draw`, the `recorded` date, the sampled true `date` and `error`,
 whether the recorded date is wrong in that draw (`NA` if it is
-unrecorded). In a real-time fit a true date after the observation time
-means the event has not happened yet.
+unrecorded). A true date after the observation time means the event has
+not happened yet.
 
 ## See also
 

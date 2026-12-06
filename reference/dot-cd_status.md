@@ -5,7 +5,7 @@ Status of each date, following `chronofix_linelist()`
 ## Usage
 
 ``` r
-.cd_status(x, thresholds, real_time)
+.cd_status(x, thresholds)
 ```
 
 ## Arguments
@@ -18,10 +18,6 @@ Status of each date, following `chronofix_linelist()`
 - thresholds:
 
   Error probability thresholds.
-
-- real_time:
-
-  Whether unrecorded events may not have happened yet.
 
 ## Value
 

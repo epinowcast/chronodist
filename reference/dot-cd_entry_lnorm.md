@@ -19,11 +19,10 @@ the same for every individual in a stratum and pathway.
 - pars:
 
   A list with `pmf` (a list of draw by day matrices, one per delay),
-  `perror`, `pmiss` (`NULL` when not in real time; a vector of draws, or
-  a draw by event matrix for per-event missingness), `pgrowth` (`NULL`
-  without a growth prior) and `lroot` (`NULL` without a root curve;
-  otherwise a draw by day matrix of the log root prior over the root
-  window, normalised over it).
+  `perror`, `pmiss` (a vector of draws, or a draw by event matrix for
+  per-event missingness), `pgrowth` (`NULL` without a growth prior) and
+  `lroot` (`NULL` without a root curve; otherwise a draw by day matrix
+  of the log root prior over the root window, normalised over it).
 
 - g:
 
@@ -33,8 +32,8 @@ the same for every individual in a stratum and pathway.
 
   Index of the event that puts an individual in the line list, or `0`
   for the root. An unrecorded entry event must have happened by `tobs`.
-  In real time the likelihood is divided by the probability that it has
-  and that at least one date is recorded (see
+  The likelihood is divided by the probability that it has and that at
+  least one date is recorded (see
   [`.cd_cond_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_cond_lnorm.md)).
 
 - st:

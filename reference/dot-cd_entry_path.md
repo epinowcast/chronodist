@@ -18,8 +18,8 @@ Delays on the path from the root to the entry event
 
   Index of the event that puts an individual in the line list, or `0`
   for the root. An unrecorded entry event must have happened by `tobs`.
-  In real time the likelihood is divided by the probability that it has
-  and that at least one date is recorded (see
+  The likelihood is divided by the probability that it has and that at
+  least one date is recorded (see
   [`.cd_cond_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_cond_lnorm.md)).
 
 - st:

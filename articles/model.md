@@ -28,14 +28,14 @@ term. The model is fitted through `epidist` ([Howes et al.
 ![The model for one person. A: events are linked by delays on a tree
 with one root. B: each event has a true date, which is never observed
 directly. A recorded date can be correct or wrong, an event can be
-missing, and in real time an event can be unrecorded because it has not
-happened by the observation time.](figures/model-schematic.svg)
+missing, and an event can be unrecorded because it has not happened by
+the observation time.](figures/model-schematic.svg)
 
 Figure 1.1: The model for one person. A: events are linked by delays on
 a tree with one root. B: each event has a true date, which is never
 observed directly. A recorded date can be correct or wrong, an event can
-be missing, and in real time an event can be unrecorded because it has
-not happened by the observation time.
+be missing, and an event can be unrecorded because it has not happened
+by the observation time.
 
 Figure [1.1](#fig:schematic) shows the pieces of the model.
 
@@ -47,8 +47,8 @@ Figure [1.1](#fig:schematic) shows the pieces of the model.
   date plus a delay drawn from that delay’s distribution.
 - The line list holds the recorded dates. A recorded date is either
   correct or wrong. A wrong date can fall on any day in a fixed range.
-- An event with no recorded date is either missing or, in real time, has
-  not happened yet.
+- An event with no recorded date is either missing or has not happened
+  yet.
 
 The model asks which delay distributions and error and missingness
 probabilities best explain what was recorded for everyone in the line
@@ -71,7 +71,9 @@ Within a pathway the events form a tree.
 
 Each event has a true date \\t_e\\, counted in whole days. The line list
 holds a recorded date \\y_e\\ for some events and nothing for the rest.
-The *observation time* \\T\\ is the day the line list was extracted.
+The *observation time* \\T\\ is the day the line list was extracted. By
+default it is the latest recorded date. `obs_time` sets it for every
+row, or row by row as a column.
 
 A delay may apply to several pathways. It then has one set of parameters
 in all of them. Differences between pathways go in the `brms` formula of
@@ -132,21 +134,22 @@ day.
 
 A recorded date is correct with probability \\1 - \epsilon\\ (`perror`).
 Otherwise it is uniform over the \\N\\ days from `date_min` to the
-observation time \\T\\. By default `date_min` is the earliest recorded
-date less the tree’s depth times `max_delay`, the furthest a root can
-fall before a recorded date. This widens the range of wrong dates beyond
-the recorded dates. Given a true date \\t\\ and that the event is
-recorded, the probability of the recorded date \\y\\ is \\ \Pr(y \mid t)
-= (1 - \epsilon)\\ \mathbb{1}(y = t) + \frac{\epsilon}{N}. \tag{4.1} \\
-The second term applies whatever the true date is. So when the true date
-lies in the range, an erroneous date can fall on it.
+observation time \\T\\, so \\N\\ is set row by row. By default
+`date_min` is the earliest recorded date less the tree’s depth times
+`max_delay`, the furthest a root can fall before a recorded date. This
+widens the range of wrong dates beyond the recorded dates. Given a true
+date \\t\\ and that the event is recorded, the probability of the
+recorded date \\y\\ is \\ \Pr(y \mid t) = (1 - \epsilon)\\ \mathbb{1}(y
+= t) + \frac{\epsilon}{N}. \tag{4.1} \\ The second term applies whatever
+the true date is. So when the true date lies in the range, an erroneous
+date can fall on it.
 
-### 4.2 Missing dates and real-time truncation
+### 4.2 Missing dates and right truncation
 
-With `obs_time` given, an unrecorded event is either missing or has not
-happened yet. An event that has happened by \\T\\ is unrecorded with
-probability \\\mu\\ (`pmiss`). An event after \\T\\ cannot be recorded.
-Recorded dates, correct or not, are on or before \\T\\.
+An unrecorded event is either missing or has not happened yet. An event
+that has happened by \\T\\ is unrecorded with probability \\\mu\\
+(`pmiss`). An event after \\T\\ cannot be recorded. Recorded dates,
+correct or not, are on or before \\T\\.
 
 By default one \\\mu\\ applies to every event. With
 `pmiss_by_event = TRUE` each event \\e\\ has its own \\\mu_e\\, and each
@@ -161,14 +164,15 @@ recorded event, \\ \ell_e(t) = \mathbb{1}(t \le T)\\ (1 - \mu)
 The second term corrects for right truncation. It applies to every delay
 in the tree, not only the first.
 
-With `obs_time = NULL`, the default, every event is assumed to have
-happened. Unrecorded dates are missing at random and \\\mu\\ is dropped.
-Then \\\ell_e(t) = (1 - \epsilon)\\ \mathbb{1}(y_e = t) + \epsilon / N\\
-for a recorded event and \\\ell_e(t) = 1\\ otherwise. This matches
-`chronofix`. \\N\\ then ends at the latest recorded date. For an
-individual whose dates are long before \\T\\, every \\\mathbb{1}(t \le
-T)\\ is one. Their likelihood then differs from this one only by the
-\\\mu\\ terms.
+A pathway with one event cannot inform \\\mu\\, as its one date is
+always recorded. There the prior on \\\mu\\ alone sets it.
+
+Use `obs_time = Inf` to fit without truncation. Every event is then
+assumed to have happened, so an unrecorded event is missing. Then
+\\\ell_e(t) = (1 - \mu) \left\[(1 - \epsilon)\\ \mathbb{1}(y_e = t) +
+\epsilon / N\right\]\\ for a recorded event and \\\ell_e(t) = \mu\\
+otherwise. The root window and \\N\\ then end at the latest recorded
+date, or at the latest finite observation time of other rows.
 
 ### 4.3 The root event
 
@@ -186,9 +190,8 @@ sets it.
   2026](#ref-epinow2)).
 
 The prior is zero outside the *root window*, the \\W\\ days from
-`date_min` to \\T\\. Without `obs_time`, \\T\\ is the latest recorded
-date. With exponential growth, \\ q(t_r) = \frac{\exp\\\rho (t_r -
-T)\\}{\sum\_{j = 0}^{W - 1} \exp(-\rho j)}. \\
+`date_min` to \\T\\. With exponential growth, \\ q(t_r) =
+\frac{\exp\\\rho (t_r - T)\\}{\sum\_{j = 0}^{W - 1} \exp(-\rho j)}. \\
 
 Neither a flat nor a growth prior can follow an outbreak that rises and
 then falls. The default curve can. It is shared by everyone, \\ q(t) =
@@ -221,13 +224,13 @@ noisier curve.
 
 ![Mean error in imputed missing onsets by the day of each person's
 earliest recorded date. Simulated outbreak that rises then falls,
-analysed in real time with 40% of onsets missing, over 8 replicates. The
-root curve here was a random walk on the growth rate rather than the
+analysed part way through with 40% of onsets missing, over 8 replicates.
+The root curve here was a random walk on the growth rate rather than the
 default smooth.](figures/chronodist-root-curve-bias.png)
 
 Figure 4.1: Mean error in imputed missing onsets by the day of each
 person’s earliest recorded date. Simulated outbreak that rises then
-falls, analysed in real time with 40% of onsets missing, over 8
+falls, analysed part way through with 40% of onsets missing, over 8
 replicates. The root curve here was a random walk on the growth rate
 rather than the default smooth.
 
@@ -258,8 +261,7 @@ probability that their entry event happened by \\T\\: \\
 \Pr(t\_{\text{entry}} \le T) = \sum\_{u = 0}^{W - 1} q(T - u)\\
 F\_{\text{path}}(u), \tag{4.4} \\ where \\F\_{\text{path}}\\ is the cdf
 of the sum of the delays on the path from the root to the entry event.
-The root prior spans `date_min` to \\T\\. Entry conditioning needs
-`obs_time`.
+The root prior spans `date_min` to \\T\\.
 
 ## 5 The likelihood
 
@@ -268,15 +270,15 @@ The likelihood of individual \\i\\ sums over all true dates: \\ L_i =
 p\_{k(e)}\\\left(t_e - t\_{\pi(e)}\right) \ell_e(t_e). \tag{5.1} \\ The
 error indicators are already summed out in Equations [(4.2)](#eq:ev-obs)
 and [(4.3)](#eq:ev-miss). With an entry event, \\L_i\\ is divided by
-Equation [(4.4)](#eq:entry). In real time an individual with no recorded
-date is not in the line list, so \\L_i\\ is divided instead by the
-probability that the entry event happened by \\T\\ and at least one date
-is recorded. That is Equation [(4.4)](#eq:entry) less the same sum over
-the root with every date unrecorded, where an unrecorded event
-contributes \\\mu\\ if it happened by \\T\\ and \\1\\ otherwise. It is
-the same for every individual in a pathway with the same parameters.
-Retrospective fits treat unrecorded dates as missing at random and are
-not conditioned.
+Equation [(4.4)](#eq:entry). An individual with no recorded date is not
+in the line list, so \\L_i\\ is divided instead by the probability that
+the entry event happened by \\T\\ and at least one date is recorded.
+That is Equation [(4.4)](#eq:entry) less the same sum over the root with
+every date unrecorded, where an unrecorded event contributes \\\mu\\ if
+it happened by \\T\\ and \\1\\ otherwise. It is the same for every
+individual in a pathway with the same parameters and root window. With
+`obs_time = Inf` it is one less the probability that every event is
+missing.
 
 ### 5.1 How this relates to epidist and primarycensored
 
@@ -338,7 +340,7 @@ algorithm on a tree.
 The root can fall on any day of the root window. Near the recorded dates
 the sums run over a daily grid. The grid runs from \\\min_e y_e - hD\\
 to \\\max_e y_e + hD\\, where \\h\\ is the depth of the pathway’s tree.
-In real time it stops at \\T\\.
+It stops at \\T\\.
 
 A root before the grid or after the latest recorded date makes every
 recorded date wrong. Before the grid every event has happened, so the
@@ -354,13 +356,19 @@ one minus the delay’s cdf.
 ### 6.3 Leaves in closed form
 
 For a leaf, the message in Equation [(6.1)](#eq:msg) has a closed form.
-Let \\F_k\\ be the cdf of \\p_k\\. For a recorded leaf in real time, \\
-m_e(s) = (1 - \mu) \left\[(1 - \epsilon)\\ p\_{k}(y_e - s) +
-\frac{\epsilon}{N} F\_{k}(T - s)\right\]. \\ For an unrecorded leaf in
-real time, \\ m_e(s) = \mu F\_{k}(T - s) + 1 - F\_{k}(T - s). \\ Outside
-real time \\F_k(T - s)\\ is replaced by one. These messages are constant
-except within \\D\\ days of \\y_e\\ or of \\T\\, so only those days are
-computed.
+Let \\F_k\\ be the cdf of \\p_k\\. For a recorded leaf, \\ m_e(s) = (1 -
+\mu) \left\[(1 - \epsilon)\\ p\_{k}(y_e - s) + \frac{\epsilon}{N}
+F\_{k}(T - s)\right\]. \\ For an unrecorded leaf, \\ m_e(s) = \mu
+F\_{k}(T - s) + 1 - F\_{k}(T - s). \\ With `obs_time = Inf`, \\F_k(T -
+s)\\ is replaced by one. These messages are constant except within \\D\\
+days of \\y_e\\ or of \\T\\, so only those days are computed.
+
+A row whose dates all fall long before \\T\\ takes a cheaper path with
+the same value. Its roots up to \\h(D - 1)\\ days before \\T\\ see no
+truncation, so their messages are those for `obs_time = Inf` times the
+\\\mu\\ terms. For later roots every recorded date is wrong, so their
+sum depends only on the pathway and which events are recorded. It is
+computed once per draw for each such pattern.
 
 ### 6.4 Inner events
 
@@ -429,10 +437,10 @@ returns these draws.
 returns each draw as an imputed line list.
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
 summarises them as the probability each recorded date is wrong, the
-posterior median and 95% interval of every true date and, in real time,
-the probability that an unrecorded event has happened. Dates are flagged
-as possible, likely and highly likely errors at error probabilities of
-0.05, 0.5 and 0.95, as in `chronofix`.
+posterior median and 95% interval of every true date and the probability
+that an unrecorded event has happened. Dates are flagged as possible,
+likely and highly likely errors at error probabilities of 0.05, 0.5 and
+0.95, as in `chronofix`.
 
 ## 9 Comparison with chronofix
 
@@ -501,8 +509,8 @@ differs.
 | Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
 | Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
 | Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from a tree’s depth of `max_delay` before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
-| Real time | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. |
-| Missingness | Not modelled. Missing dates are imputed. | In real time the probability a date is missing is a parameter, shared or per event. It is needed to tell missing events from those that have not happened. |
+| Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
+| Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared or per event. It is needed to tell missing events from those that have not happened. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
 | Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md) converts a `chronofix` delay map. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
@@ -512,8 +520,8 @@ differs.
 
 ## 10 Assumptions and limitations
 
-- Each individual’s pathway is known. In real time a pathway must not
-  encode an outcome that has not happened yet.
+- Each individual’s pathway is known. A pathway must not encode an
+  outcome that has not happened by the observation time.
 - The line list is defined by its root event, or by one entry event
   given as `entry`. The entry probability uses the root prior, so it is
   only as good as that prior and the choice of `date_min`.
@@ -525,10 +533,10 @@ differs.
   for every event of an individual. Real errors often fall near the true
   date, such as typos and swapped day and month, and differ between
   events.
-- Individuals with no recorded date are dropped, and in real time the
-  likelihood is conditioned on at least one recorded date. The
-  probability of that uses the root prior over `date_min` to \\T\\, as
-  entry conditioning does.
+- Individuals with no recorded date are dropped, and the likelihood is
+  conditioned on at least one recorded date. The probability of that
+  uses the root prior over `date_min` to \\T\\, as entry conditioning
+  does.
 
 ### 10.1 The root curve
 

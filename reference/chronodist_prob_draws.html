@@ -89,8 +89,8 @@ row of the fitted data, which is enough for an intercept-only model.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with columns <code>.row</code>, <code>.chain</code>, <code>.iteration</code>,
-<code>.draw</code>, <code>perror</code> and, for a real-time fit, <code>pmiss</code> or one
-<code>pmiss&lt;event&gt;</code> column per event.</p>
+<code>.draw</code>, <code>perror</code> and <code>pmiss</code>, or one <code>pmiss&lt;event&gt;</code> column per
+event.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -121,13 +121,13 @@ row of the fitted data, which is enough for an intercept-only model.</p></dd>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Compiling Stan program...</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Start sampling</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">chronodist_prob_draws</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .row .chain .iteration .draw     perror</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1      1          1     1 0.04111305</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1      1          2     2 0.07628797</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1      1          3     3 0.07084514</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1      1          4     4 0.06740062</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    1      1          5     5 0.04677366</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    1      1          6     6 0.05731479</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .row .chain .iteration .draw     perror     pmiss</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1    1      1          1     1 0.04890856 0.1580817</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2    1      1          2     2 0.05756972 0.2331262</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3    1      1          3     3 0.04919539 0.1486037</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    1      1          4     4 0.04241496 0.1471866</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    1      1          5     5 0.02651293 0.2108217</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    1      1          6     6 0.01739576 0.2032718</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

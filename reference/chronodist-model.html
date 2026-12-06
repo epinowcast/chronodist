@@ -86,7 +86,7 @@ can be fitted by <code>brms</code> with Hamiltonian Monte Carlo.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The distributional parameters are, for each delay, its location and second
 parameter (see <code><a href="chronodist_delays.html">chronodist_delays()</a></code>), <code>perror</code> (logit link), <code>pmiss</code>
-(logit link, real-time fits only, or one <code>pmiss&lt;event&gt;</code> per event with
+(logit link, or one <code>pmiss&lt;event&gt;</code> per event with
 <code>pmiss_by_event = TRUE</code>), <code>pgrowth</code> (identity link, with
 <code>primary = "expgrowth"</code>) and <code>lroot</code>, the log root curve (with
 <code>primary = "curve"</code>). Each takes a <code>brms</code> formula, for example

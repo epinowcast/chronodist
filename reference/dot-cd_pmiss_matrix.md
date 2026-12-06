@@ -12,8 +12,7 @@ Missingness probabilities as a draw by event matrix
 
 - pmiss:
 
-  `NULL`, a vector of draws shared by every event, or a draw by event
-  matrix.
+  A vector of draws shared by every event, or a draw by event matrix.
 
 - n_s:
 
@@ -25,4 +24,4 @@ Missingness probabilities as a draw by event matrix
 
 ## Value
 
-`NULL` or a draw by event matrix.
+A draw by event matrix.
