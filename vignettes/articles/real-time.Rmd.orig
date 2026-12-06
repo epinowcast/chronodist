@@ -253,7 +253,7 @@ We show hospitalised survivors for the first three delays and community deaths f
 
 ```{r estimates}
 mean_delays <- function(fit, cut) {
-  rows <- fit$data |>
+  rows <- epidist_strata(fit) |>
     filter(pathway %in% c("hospitalised-alive", "community-dead")) |>
     distinct(pathway, .keep_all = TRUE) |>
     mutate(month = as.numeric(cut - 7 - start) %/% 28)
@@ -351,8 +351,10 @@ worst <- function(f) {
   return(largest)
 }
 covered <- function(f) {
-  s <- filter(summ, fit == f)
-  return(paste(sum(s$.lower <= 0 & s$.upper >= 0), "of", nrow(s)))
+  counts <- summ |>
+    filter(fit == f) |>
+    summarise(covers = sum(.lower <= 0 & .upper >= 0), total = n())
+  return(paste(counts$covers, "of", counts$total))
 }
 describe <- function(f) {
   w <- worst(f)
