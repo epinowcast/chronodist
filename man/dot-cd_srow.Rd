@@ -7,7 +7,8 @@
 .cd_srow(data)
 }
 \arguments{
-\item{data}{An \code{epidist_chronodist_model}.}
+\item{data}{An \code{epidist_chronodist_model} after
+\code{\link[epidist:epidist_transform_data_model]{epidist::epidist_transform_data_model()}}.}
 }
 \value{
 The first row of each stratum.
