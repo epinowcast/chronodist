@@ -29,17 +29,13 @@ knitr::opts_chunk$set(
 ## What are we going to do
 
 `chronodist` is built on packages from the [epinowcast](https://www.epinowcast.org/) community.
-`primarycensored` [@primarycensored] gives its daily delay distributions.
-`epidist` [@epidist] gives its data preparation, priors and post-processing.
-`brms` [@brms] fits it and gives every parameter a formula.
-`epinowcast` [@epinowcast] and `EpiNow2` [@epinow2] estimate incidence, which `chronodist` can use as a fixed prior on the date of each person's first event.
 We set out how the `chronodist` model relates to the `epidist` models, and what it uses from each package.
 
 ## What you will learn
 
 - How the `chronodist` model relates to the latent and marginal models of `epidist`.
 - Why right truncation is handled differently from `epidist`.
-- Which parts of `primarycensored`, `epidist` and `brms` `chronodist` uses.
+- Which parts of `primarycensored`, `epidist` and `brms` `chronodist` uses (Table \@ref(tab:packages)).
 - How `chronodist` can work with `epinowcast` and `EpiNow2`, and what is not supported.
 
 ## What might I need to know
@@ -47,6 +43,24 @@ We set out how the `chronodist` model relates to the `epidist` models, and what 
 The page assumes you have read [the chronodist model](https://samabbott.co.uk/chronodist/articles/model.html).
 The `epidist` [model vignette](https://epidist.epinowcast.org/articles/model.html) sets out its latent and marginal models for a single delay.
 For how `chronodist` differs from `chronofix` [@chronofix], read [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
+
+# Overview {#overview}
+
+`chronodist` builds on three packages and can take input from two more (Table \@ref(tab:packages)).
+`primarycensored` [@primarycensored] gives the daily delay distributions.
+`epidist` [@epidist] fits the model and gives its priors and post-processing.
+`brms` [@brms] gives every parameter a formula.
+`epinowcast` [@epinowcast] and `EpiNow2` [@epinow2] estimate incidence, which can be the prior on the date of each person's first event.
+The sections below take the `epidist` models first, then each package in turn.
+
+| Package | What `chronodist` uses |
+|---|---|
+| `primarycensored` | The double censored daily pmf of each delay in Stan and R, and its family lookups. |
+| `epidist` | The model type and fitting through `epidist::epidist()`, family parameters, default priors, primary event distributions, strata, summaries and plots. |
+| `brms` | A formula on every model parameter, priors, `loo` and posterior predictive checks. |
+| `epinowcast` and `EpiNow2` | An optional fixed root curve, given as a data frame of `date` and `incidence`. |
+
+Table: (\#tab:packages) What `chronodist` uses from each package.
 
 # How this relates to the epidist models {#epidist-models}
 
@@ -84,7 +98,7 @@ If you use `chronodist`, please also cite `primarycensored` and `epidist`, as `e
 
 # primarycensored {#primarycensored}
 
-`primarycensored` gives the distribution of a delay when its primary and secondary event times are each known only to a window, with optional truncation [@park2024estimating; @charniga2024best].
+`primarycensored` (Table \@ref(tab:packages), `primarycensored` row) gives the distribution of a delay when its primary and secondary event times are each known only to a window, with optional truncation [@park2024estimating; @charniga2024best].
 `chronodist` uses it in three ways.
 
 - In Stan, each delay's daily pmf is `primarycensored_sone_pmf_vectorized()`, with one day windows and truncation at `max_delay`.
@@ -98,12 +112,12 @@ These are the lognormal, gamma, Weibull, exponential and generalised gamma.
 
 # epidist {#epidist}
 
-`epidist` fits a delay model through a set of generic functions, one method per model type.
+`epidist` fits a delay model through a set of generic functions, one method per model type (Table \@ref(tab:packages), `epidist` row).
 `chronodist` adds a model type.
 `as_epidist_chronodist_model()` returns a data frame of class `epidist_chronodist_model`.
 `chronodist` gives this class methods for the `epidist` generics that set the family, formula, priors, Stan code and data.
 `epidist::epidist()` then fits it as it fits its own latent and marginal models.
-Its likelihood is a `brms` custom family, written in Stan.
+Its likelihood is written in Stan and given to `brms` as a custom family.
 
 `chronodist` also uses these parts of `epidist`.
 
@@ -116,7 +130,7 @@ Its likelihood is a `brms` custom family, written in Stan.
 
 # brms {#brms}
 
-In `brms` a distributional parameter is any parameter of the likelihood that can be given its own formula.
+In `brms` a distributional parameter is any parameter of the likelihood that can be given its own formula (Table \@ref(tab:packages), `brms` row).
 In `chronodist` these are the parameters of each delay, the error probability `perror`, each missingness probability, the growth rate `pgrowth` and the log root curve `lroot`.
 The first delay's parameters keep the family's names, such as `mu` and `sigma`.
 The parameters of each later delay add its name, as in `muhospdeath`.
@@ -129,7 +143,7 @@ Either the `rstan` or the `cmdstanr` backend can fit the model, with threading w
 
 # epinowcast and EpiNow2 {#incidence}
 
-`epinowcast` and `EpiNow2` estimate incidence from case counts.
+`epinowcast` and `EpiNow2` estimate incidence from case counts (Table \@ref(tab:packages), last row).
 `chronodist` estimates delays from a line list.
 
 An incidence curve from either package can be the prior on the root date.
@@ -142,18 +156,8 @@ It is treated as known, with no uncertainty.
 The delays can also go the other way.
 `chronodist_delay_draws()` gives posterior draws of each delay's parameters.
 These can be summarised into the delay distributions that `EpiNow2` takes.
-`chronodist` has no function for this.
-We have not tested it.
+`chronodist` has no function for this conversion.
 `chronodist` delays are truncated at `max_delay`.
 Check that the summary matches the maximum delay set in `EpiNow2`.
-
-# Summary {#summary}
-
-| Package | What `chronodist` uses |
-|---|---|
-| `primarycensored` | The double censored daily pmf of each delay in Stan and R, and its family lookups. |
-| `epidist` | The model type and fitting through `epidist::epidist()`, family parameters, default priors, primary event distributions, strata, summaries and plots. |
-| `brms` | The custom family, a formula on every distributional parameter, priors, `loo` and posterior predictive checks. |
-| `epinowcast` and `EpiNow2` | An optional fixed root curve, given as a data frame of `date` and `incidence`. |
 
 # References {-}
