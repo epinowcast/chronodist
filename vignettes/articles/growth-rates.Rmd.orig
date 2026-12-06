@@ -229,7 +229,9 @@ summarise_fit <- function(fit, model_data, sim, primary) {
     seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
     rhat = max(conv$rhat, na.rm = TRUE),
     ess = min(conv$ess_bulk, na.rm = TRUE),
-    divergent = epidist_diagnostics(fit)$divergent_transitions
+    divergent = epidist_diagnostics(fit)$divergent_transitions,
+    # Mean leapfrog steps per iteration after warm-up.
+    steps = mean(brms::nuts_params(fit, pars = "n_leapfrog__")$Value)
   ))
 }
 ```
@@ -570,7 +572,8 @@ conv <- by_model |>
       map(\(f) {
         return(tibble(
           seconds = f$seconds, rhat = f$rhat, ess = f$ess,
-          divergent = f$divergent
+          divergent = f$divergent,
+          steps = if (is.null(f$steps)) NA else f$steps
         ))
       }) |>
       bind_rows(.id = "phase")
@@ -578,17 +581,23 @@ conv <- by_model |>
   }) |>
   bind_rows(.id = "model")
 secs <- conv |>
-  summarise(seconds = mean(seconds), ess_s = mean(ess / seconds), .by = model)
+  mutate(ess_s = ess / seconds) |>
+  summarise(
+    seconds = mean(seconds), ess_s = mean(ess_s), steps = mean(steps),
+    .by = model
+  )
 ess_s <- pull(secs, ess_s, name = model)
+steps <- pull(secs, steps, name = model)
 secs <- pull(secs, seconds, name = model)
 ```
 
 Times are the wall time of sampling with two chains in parallel.
 On average a `chronodist` fit took `r round(secs[["curve"]])` seconds with the default curve, `r round(secs[["uniform"]])` with a flat prior and `r round(secs[["expgrowth"]])` with growth.
 The curve with `k = 5` took `r round(secs[["curve, k = 5"]])` seconds and with `k = 15` `r round(secs[["curve, k = 15"]])` seconds.
-The smallest bulk ESS per second averaged `r signif(ess_s[["curve"]], 2)` with the default curve, `r signif(ess_s[["curve, k = 5"]], 2)` with `k = 5` and `r signif(ess_s[["uniform"]], 2)` with a flat prior.
-A curve costs more per step than a flat prior, as the weight of each root day differs.
-A larger `k` also needs more steps, as the data pin each extra wiggle of the curve.
+The smallest bulk ESS of the `b_` coefficients per second, averaged over line lists, was `r signif(ess_s[["curve"]], 2)` with the default curve, `r signif(ess_s[["curve, k = 5"]], 2)` with `k = 5` and `r signif(ess_s[["uniform"]], 2)` with a flat prior.
+The sampler took `r round(steps[["curve"]], 1)` leapfrog steps per iteration with the default curve, `r round(steps[["curve, k = 5"]], 1)` with `k = 5` and `r round(steps[["uniform"]], 1)` with a flat prior.
+A curve also costs more per step than a flat prior, as each root day has its own weight.
+For people first recorded near the peak, imputed onsets were `r bi("peaked", "curve, k = 5", "middle two weeks")` days out with `k = 5` and `r bi("peaked", "curve", "middle two weeks")` with the default.
 Raise `k` when following changes in the growth rate matters more than speed.
 A `chronofix` fit took `r round(secs[["chronofix"]] / 60)` minutes.
 Across all fits the largest R-hat of the main parameters (the `b_` coefficients in `chronodist`, the delay means and error probability in `chronofix`) was `r round(max(conv$rhat), 3)` and the smallest bulk effective sample size was `r round(min(conv$ess))`.
