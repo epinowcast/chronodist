@@ -1,23 +1,22 @@
-# Rebuilds the precompiled articles and opens a pull request with them.
+# Rebuilds the precompiled vignettes and opens a pull request with them.
 #
-# Articles whose fits are too slow for the pkgdown job are written as
-# `vignettes/articles/<name>.Rmd.orig`. This workflow knits each one to
-# `<name>.Rmd`, with its figures in `vignettes/articles/figures/`, so pkgdown
-# renders the stored output without fitting anything. Articles are left out
-# of the package build, so CRAN never fits a model.
+# Every vignette that fits a model is written as `vignettes/<name>.Rmd.orig`.
+# This workflow knits each one to `<name>.Rmd`, with its figures in
+# `vignettes/figures/`, so the package build and pkgdown render the stored
+# output without fitting anything. `R CMD check` never fits a model.
 #
 # The action runs when:
-# - an `.Rmd.orig` or this workflow changes on main
+# - a `.Rmd.orig` or this workflow changes on main
 # - it is run manually
 # - on the first day of each month, to catch changes in chronodist or its
 #   dependencies
-# To knit an article locally run the R code in the "Knit articles" step from
+# To knit a vignette locally run the R code in the "Knit vignettes" step from
 # the package root.
 on:
   push:
     branches: [main]
     paths:
-      - 'vignettes/articles/*.Rmd.orig'
+      - 'vignettes/*.Rmd.orig'
       - .github/workflows/render-articles.yaml
   schedule:
     - cron: '0 6 1 * *'
@@ -57,9 +56,13 @@ jobs:
           cmdstan-version: 'latest'
           num-cores: 2
 
-      - name: Knit articles
+      - name: Knit vignettes
         run: |
-          setwd(file.path("vignettes", "articles"))
+          setwd("vignettes")
+          # Outside a bookdown render knitr writes a plain markdown image,
+          # with no chunk label, so \@ref(fig:label) resolves to "??". This
+          # makes knitr write the labelled figure that bookdown numbers.
+          knitr::opts_knit$set(bookdown.internal.label = TRUE)
           for (file in list.files(pattern = "[.]Rmd[.]orig$")) {
             message("knitting ", file)
             out <- sub("[.]orig$", "", file)
@@ -74,15 +77,15 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: peter-evans/create-pull-request@v8
         with:
-          commit-message: "docs: rebuild precompiled articles"
-          title: "docs: rebuild precompiled articles"
+          commit-message: "docs: rebuild precompiled vignettes"
+          title: "docs: rebuild precompiled vignettes"
           body: |
-            Automated rebuild of the precompiled articles from their
+            Automated rebuild of the precompiled vignettes from their
             `.Rmd.orig` sources.
-          branch: rebuild-precompiled-articles
+          branch: rebuild-precompiled-vignettes
           reviewers: seabbs
           labels: "documentation"
           add-paths: |
-            vignettes/articles/*.Rmd
-            vignettes/articles/figures
+            vignettes/*.Rmd
+            vignettes/figures
           token: ${{ secrets.GITHUB_TOKEN }}

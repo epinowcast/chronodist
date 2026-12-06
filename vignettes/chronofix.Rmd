@@ -12,7 +12,7 @@ vignette: >
   %\VignetteIndexEntry{chronodist and chronofix}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
-bibliography: ../references.bib
+bibliography: references.bib
 ---
 
 ```{r setup, include = FALSE}
@@ -44,7 +44,7 @@ Each difference is a design choice with a cost, and we say where `chronofix` doe
 
 The page assumes you have read [the chronodist model](https://samabbott.co.uk/chronodist/articles/model.html).
 For `chronofix` itself, see its [documentation](https://epic-ic.github.io/chronofix/).
-The [Ebola article](ebola.html) fits both packages to the same line list.
+The [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits both packages to the same line list.
 
 ## Packages
 
@@ -94,7 +94,7 @@ People with the same pattern of dates then share one likelihood term.
 True dates are drawn after the fit.
 
 In `chronofix` every date and indicator has to be updated at each step, so the cost grows with the size of the line list.
-In the [Ebola article](ebola.html) `chronodist` gives more effective samples per second at every size we tried.
+In the [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) `chronodist` gives more effective samples per second at every size we tried.
 But `chronofix` is easier to write down and to extend, as each new piece is one more conditional update.
 A change to the `chronodist` likelihood also needs a change to the Stan code and its R reference.
 
@@ -108,7 +108,7 @@ Daily pmfs match how dates are recorded and allow the sum over true dates.
 `chronodist` sums over the day of an unrecorded inner event but not its time within the day, which blurs the total delay through it.
 The effect is small for delays of several days.
 Truncating at `max_delay` also means a very long recorded delay is read as an error rather than a long delay.
-The [Ebola article](ebola.html) shows this for community deaths.
+The [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) shows this for community deaths.
 
 ## Right truncation {#truncation}
 
@@ -125,7 +125,7 @@ This corrects right truncation in every delay.
 The cost is that, to tell missing events from those not yet happened, `chronodist` has to estimate the probability that a date is missing.
 It assumes this does not depend on how long ago the event happened.
 For a line list analysed after the outbreak, `obs_time = Inf` gives the same assumption as `chronofix` and needs no missingness model to separate the two.
-The [real-time article](real-time.html) shows how well real-time fits recover the final estimates.
+The [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) shows how well real-time fits recover the final estimates.
 
 ## The root prior {#root}
 
@@ -140,7 +140,7 @@ Flat and exponential growth priors are options.
 The curve removes most of the bias in imputed onsets when cases rise and fall.
 It is slower to fit, it smooths sharp peaks, and it is uncertain near the observation time.
 A flat prior is simpler, and matters less when few root dates are missing.
-The [growth-rate article](growth-rates.html) compares the priors on simulated outbreaks.
+The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rates.html) compares the priors on simulated outbreaks.
 
 ## The error range {#errors}
 
@@ -181,7 +181,7 @@ It still uses daily pmfs, summed-out dates and its own error range.
 - `0 + pathway` in the formula of each delay parameter, for one copy of each delay per pathway.
 - A gamma or lognormal family, the two `chronofix` supports.
 
-The [Ebola article](ebola.html) fits this setup alongside `chronofix` and the `chronodist` defaults, all with `obs_time = Inf` and pathway formulas.
+The [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits this setup alongside `chronofix` and the `chronodist` defaults, all with `obs_time = Inf` and pathway formulas.
 
 # Summary {#summary}
 

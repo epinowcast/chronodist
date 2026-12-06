@@ -40,18 +40,18 @@ articles:
 - title: Getting started
   navbar: ~
   contents:
-  - articles/chronodist
+  - chronodist
 - title: Explanation
   navbar: ~
   contents:
   - model
-  - articles/chronofix
-  - articles/growth-rates
+  - chronofix
+  - growth-rates
 - title: Case studies
   navbar: ~
   contents:
-  - articles/ebola
-  - articles/real-time
+  - ebola
+  - real-time
 
 reference:
 - title: Delays

@@ -34,7 +34,6 @@
 ^AGENTS\.md$
 ^CLAUDE\.md$
 ^dev$
-^vignettes/articles$
 ^CRAN-SUBMISSION$
 ^inst/make_hexsticker\.R$
 ^codecov\.yml$

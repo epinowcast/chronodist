@@ -19,13 +19,16 @@ test_*.png
 /doc/
 /Meta/
 vignettes/**_cache/
-vignettes/articles/cache/
 vignettes/*_files/
 *.pdf
 .vscode/
 vignettes/figures/*
 !vignettes/figures/chronodist-*.png
 !vignettes/figures/chronofix-*.png
+!vignettes/figures/chronofix-*.svg
+!vignettes/figures/ebola-*.png
+!vignettes/figures/growth-rates-*.png
+!vignettes/figures/real-time-*.png
 !vignettes/figures/model-*.svg
 design/
 *.o

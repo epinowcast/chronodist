@@ -29,9 +29,9 @@ The pkgdown site follows the four kinds of documentation, in this order.
 | Group | Holds | Where |
 |---|---|---|
 | Home | The README | `README.Rmd` |
-| Tutorials | Getting started, then worked examples | `vignettes/articles/` |
-| How-to guides | Task pages and the FAQ | `vignettes/articles/` |
-| Explanation | The model and its likelihood, and how it differs from chronofix | `vignettes/articles/` |
+| Tutorials | Getting started, then worked examples | `vignettes/` |
+| How-to guides | Task pages and the FAQ | `vignettes/` |
+| Explanation | The model and its likelihood, and how it differs from chronofix | `vignettes/` |
 | Reference | Function reference, grouped by `@family` | `_pkgdown.yml` |
 
 A group with no pages is left out.
@@ -78,5 +78,5 @@ Every exported function appears in the reference index.
 Model fits and Stan compiles are heavy, and this package is often worked on by several agents on one machine.
 Check load with `uptime` before a fit or benchmark, and wait if it exceeds the core count.
 Use one chain on one core for checks.
-Pages that fit models live in `vignettes/articles/`, so pkgdown runs them live and `R CMD check` does not.
-Keep their fits small, and precompute one only if it is too slow to run in the pkgdown workflow.
+Pages that fit models are precompiled from `vignettes/<name>.Rmd.orig` by the render-articles workflow, so neither pkgdown nor `R CMD check` fits them.
+Keep their fits small.

@@ -1,6 +1,17 @@
 ---
 title: "Epidemic phase and the root-date prior"
 description: "How the prior on the date of the first event biases imputed dates and delays when incidence grows or declines"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
+vignette: >
+  %\VignetteIndexEntry{Epidemic phase and the root-date prior}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 ---
 
 
@@ -8,7 +19,7 @@ description: "How the prior on the date of the first event biases imputed dates 
 # Introduction
 
 When a person's onset date is missing, `chronodist` imputes it from their later dates.
-Where it lands depends on the prior on the [root date](model.html#root), the date of the first event.
+Where it lands depends on the prior on the [root date](https://samabbott.co.uk/chronodist/articles/model.html#root), the date of the first event.
 The default prior is a smooth curve over time, `lroot ~ s(root_day, k = 5)`.
 A flat prior, as in `chronofix`, makes onsets equally likely on every day.
 
@@ -29,8 +40,8 @@ A flat prior, as in `chronofix`, makes onsets equally likely on every day.
 
 ## What might I need to know before starting
 
-Read the [getting started article](chronodist.html) and the [root date section of the model vignette](model.html#root).
-For a fit to real data, see the [Ebola article](ebola.html).
+Read the [getting started article](https://samabbott.co.uk/chronodist/articles/chronodist.html) and the [root date section of the model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root).
+For a fit to real data, see the [Ebola article](https://samabbott.co.uk/chronodist/articles/ebola.html).
 
 ## Packages used in this article
 
@@ -474,7 +485,7 @@ It smooths the peak.
 In the week around the peak it holds 24% of onsets, against 32% of the true onsets.
 With `k = 15` it holds 27%.
 Raising `k` moved the imputed onsets little here, -0.5 days against -0.5 over everyone.
-For the limits of the root curve, see the [model vignette](model.html#root-limitations).
+For the limits of the root curve, see the [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
 
 # Computation
 
