@@ -19,13 +19,13 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 
 ## What you will learn
 
-- FINDING_DELAYS
-- FINDING_ONSETS
-- FINDING_SPEED
+- The three fits agree on most delays. For community deaths, `chronodist` puts the mean onset to outcome report at 12 days (90% interval 9 to 17) with either prior, against 16 (10 to 27) in `chronofix`, because it treats delays over 60 days as errors.
+- On this line list the root prior barely moves imputed onsets. On average they fall 3.3 to 3.9 days before the first recorded date in all three fits.
+- The flat-prior `chronodist` fit is the fastest, with 19 to 173 times the ESS per second of `chronofix`. The default root curve costs more but still gives 1 to 7 times.
 
 ## What might I need to know before starting
 
-Read the [getting started article](chronodist.html) and the [comparison with chronofix](model.html#chronofix) in the model vignette.
+Read the [getting started article](chronodist.html) and [chronodist and chronofix](chronofix.html).
 
 ## Packages used in this article
 
@@ -227,20 +227,20 @@ fits <- list(
 )
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 335.6 seconds.
-#> Chain 2 finished in 348.5 seconds.
+#> Chain 1 finished in 176.7 seconds.
+#> Chain 2 finished in 185.4 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 342.0 seconds.
-#> Total execution time: 348.8 seconds.
+#> Mean chain execution time: 181.0 seconds.
+#> Total execution time: 185.6 seconds.
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 25.5 seconds.
-#> Chain 2 finished in 26.5 seconds.
+#> Chain 1 finished in 12.9 seconds.
+#> Chain 2 finished in 13.0 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 26.0 seconds.
-#> Total execution time: 26.7 seconds.
+#> Mean chain execution time: 12.9 seconds.
+#> Total execution time: 13.1 seconds.
 ```
 
 # Delay estimates
@@ -274,8 +274,11 @@ p_delays
 The figure shows the posterior median and 66% and 95% intervals of each delay's mean.
 The fits differ most for onset to outcome report in community deaths, where some recorded delays are several months long.
 `chronodist` truncates delays at 60 days, so it explains these as errors, while `chronofix` lengthens the delay.
-The median probability that a recorded date is wrong is 0.015, 0.015 and 0.014 in the three fits.
-The fits treat unrecorded dates as missing at random, so they estimate no missingness probability.
+The posterior median and 90% interval of the mean of this delay are 12 (9 to 17) days with the defaults, 12 (9 to 17) with a flat prior and 16 (10 to 27) in `chronofix`.
+The median probability that a recorded date is wrong is 0.015, 0.016 and 0.014 in the three fits.
+With `obs_time = Inf` an unrecorded date is missing.
+The default fit puts the median probability that each event is unrecorded at 0.043 onset, 0.24 hospitalisation, 0.094 case report, 0.22 outcome report.
+`chronofix` does not model missingness.
 
 # Flagged errors and imputed onsets
 
@@ -320,7 +323,7 @@ p_flags
 
 
 
-At a probability of at least 0.5, the fits flag 21, 23 and 17 of 1643 recorded dates.
+At a probability of at least 0.5, the fits flag 22, 23 and 17 of 1643 recorded dates.
 
 The next figure shows, for each case with no onset date, the posterior mean of its imputed onset over draws, as days before the case's first recorded date.
 
@@ -374,7 +377,7 @@ p_onset
 
 
 
-On average the imputed onset falls 3.8, 3.2 and 3.3 days before the first recorded date.
+On average the imputed onset falls 3.9, 3.7 and 3.3 days before the first recorded date.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
 The [growth-rate article](growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows.
 It also shows `chronofix` placing them too late while incidence falls.
@@ -402,52 +405,52 @@ scaling <- purrr::map(c(250, 1000, 2000), \(n) {
 })
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 317.5 seconds.
-#> Chain 2 finished in 353.5 seconds.
+#> Chain 1 finished in 95.3 seconds.
+#> Chain 2 finished in 98.0 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 335.5 seconds.
-#> Total execution time: 353.9 seconds.
+#> Mean chain execution time: 96.7 seconds.
+#> Total execution time: 98.2 seconds.
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 2 finished in 46.7 seconds.
-#> Chain 1 finished in 46.8 seconds.
+#> Chain 2 finished in 10.8 seconds.
+#> Chain 1 finished in 11.8 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 46.8 seconds.
-#> Total execution time: 47.1 seconds.
+#> Mean chain execution time: 11.3 seconds.
+#> Total execution time: 12.0 seconds.
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 908.1 seconds.
-#> Chain 2 finished in 1023.9 seconds.
+#> Chain 1 finished in 494.5 seconds.
+#> Chain 2 finished in 500.5 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 966.0 seconds.
-#> Total execution time: 1024.3 seconds.
+#> Mean chain execution time: 497.5 seconds.
+#> Total execution time: 500.8 seconds.
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 2 finished in 30.6 seconds.
-#> Chain 1 finished in 32.1 seconds.
+#> Chain 2 finished in 18.4 seconds.
+#> Chain 1 finished in 19.5 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 31.3 seconds.
-#> Total execution time: 32.3 seconds.
+#> Mean chain execution time: 19.0 seconds.
+#> Total execution time: 19.6 seconds.
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 1 finished in 2021.5 seconds.
-#> Chain 2 finished in 2149.0 seconds.
+#> Chain 1 finished in 1119.3 seconds.
+#> Chain 2 finished in 1136.1 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 2085.2 seconds.
-#> Total execution time: 2149.8 seconds.
+#> Mean chain execution time: 1127.7 seconds.
+#> Total execution time: 1136.5 seconds.
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 2 finished in 45.0 seconds.
-#> Chain 1 finished in 46.9 seconds.
+#> Chain 1 finished in 26.9 seconds.
+#> Chain 2 finished in 27.7 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 46.0 seconds.
-#> Total execution time: 47.2 seconds.
+#> Mean chain execution time: 27.3 seconds.
+#> Total execution time: 27.9 seconds.
 ```
 
 <details><summary>Click to expand for code to measure speed and plot it</summary>
@@ -511,9 +514,9 @@ p_speed
 
 
 
-With 500 cases the fits took 348, 27 and 783 seconds.
-Across these sizes the default `chronodist` gave 2 to 4 times the ESS per second of `chronofix`, and the flat prior 8 to 120 times.
-The two `chronodist` fits to 500 cases had a largest R-hat of 1.013 and 0 divergent transitions.
+With 500 cases the fits took 185, 13 and 440 seconds.
+Across these sizes the default `chronodist` gave 1 to 7 times the ESS per second of `chronofix`, and the flat prior 19 to 173 times.
+The two `chronodist` fits to 500 cases had a largest R-hat of 1.011 and 0 divergent transitions.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates, and the number of patterns grows more slowly.
 
@@ -558,12 +561,12 @@ cov_fit <- epidist::epidist(
 )
 #> Running MCMC with 2 parallel chains...
 #>
-#> Chain 2 finished in 447.9 seconds.
-#> Chain 1 finished in 452.3 seconds.
+#> Chain 2 finished in 481.9 seconds.
+#> Chain 1 finished in 496.6 seconds.
 #>
 #> Both chains finished successfully.
-#> Mean chain execution time: 450.1 seconds.
-#> Total execution time: 452.5 seconds.
+#> Mean chain execution time: 489.2 seconds.
+#> Total execution time: 496.8 seconds.
 ```
 
 <details><summary>Click to expand for code to plot the delays over time</summary>
@@ -609,13 +612,13 @@ p_covariates
 
 
 The figure shows the mean delay for hospitalised cases who survived, with its 90% interval.
-The fit had a largest R-hat of 1.005 and 2 divergent transitions.
+The fit had a largest R-hat of 1.009 and 2 divergent transitions.
 The same `brms` formulas work in `chronodist` as in `epidist`.
 
 # Going further
 
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
-- The [comparison with chronofix](model.html#chronofix) in the model vignette for how the two models differ.
+- [chronodist and chronofix](chronofix.html) for how the two models differ.
 - The [real-time article](real-time.html) for fits to the data available at each date, with right truncation.
 - The [growth-rate article](growth-rates.html) for a flat prior on onset dates against the default curve.
 - The [model vignette](model.html) for the likelihood.

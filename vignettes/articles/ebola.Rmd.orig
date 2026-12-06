@@ -29,9 +29,9 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 
 ## What you will learn
 
-- FINDING_DELAYS
-- FINDING_ONSETS
-- FINDING_SPEED
+- The three fits agree on most delays. For community deaths, `chronodist` puts the mean onset to outcome report at 12 days (90% interval 9 to 17) with either prior, against 16 (10 to 27) in `chronofix`, because it treats delays over 60 days as errors.
+- On this line list the root prior barely moves imputed onsets. On average they fall 3.3 to 3.9 days before the first recorded date in all three fits.
+- The flat-prior `chronodist` fit is the fastest, with 19 to 173 times the ESS per second of `chronofix`. The default root curve costs more but still gives 1 to 7 times.
 
 ## What might I need to know before starting
 
@@ -306,11 +306,25 @@ pmiss_text <- paste(
   signif(pmiss, 2), event_labels[sub("pmiss", "", names(pmiss), fixed = TRUE)],
   collapse = ", "
 )
+# Mean onset to outcome report in community deaths: median (90% interval).
+community <- draws |>
+  filter(
+    delay == "onset to outcome_report", pathway == "community-dead"
+  ) |>
+  summarise(
+    text = sprintf(
+      "%.0f (%.0f to %.0f)", median(mean),
+      stats::quantile(mean, 0.05), stats::quantile(mean, 0.95)
+    ),
+    .by = model
+  )
+community <- stats::setNames(community$text, community$model)
 ```
 
 The figure shows the posterior median and 66% and 95% intervals of each delay's mean.
 The fits differ most for onset to outcome report in community deaths, where some recorded delays are several months long.
 `chronodist` truncates delays at 60 days, so it explains these as errors, while `chronofix` lengthens the delay.
+The posterior median and 90% interval of the mean of this delay are `r community[["chronodist"]]` days with the defaults, `r community[["chronodist, flat prior"]]` with a flat prior and `r community[["chronofix"]]` in `chronofix`.
 The median probability that a recorded date is wrong is `r signif(perror[1], 2)`, `r signif(perror[2], 2)` and `r signif(perror[3], 2)` in the three fits.
 With `obs_time = Inf` an unrecorded date is missing.
 The default fit puts the median probability that each event is unrecorded at `r pmiss_text`.
