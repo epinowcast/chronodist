@@ -231,6 +231,8 @@ head(dates)
 
 We can check the flags against the errors we simulated.
 
+<details><summary>Click to expand for code to match the flags with the simulated errors</summary>
+
 ```{r check-errors}
 sim_err <- stats::reshape(
   sim$error,
@@ -243,6 +245,8 @@ check <- merge(dates, sim_err[c("id", "event", "error")], by = c("id", "event"))
 check <- check[!is.na(check$recorded), ]
 flagged <- check$p_error >= 0.5
 ```
+
+</details>
 
 Of the `r sum(check$error)` simulated errors, `r sum(flagged & check$error)` are flagged with an error probability of at least 0.5.
 So are `r sum(flagged & !check$error)` of the `r sum(!check$error)` correct dates.
@@ -258,19 +262,30 @@ plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
 `chronodist_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
 Figure \@ref(fig:linelist) shows one person's dates across the imputations.
 
-```{r linelist, fig.cap = "One person's imputed dates in each of 10 imputed line lists.", fig.width = 6, fig.height = 3}
+```{r imputed}
 imputed <- chronodist_linelist(fit, data, m = 10)
+```
+
+<details><summary>Click to expand for code to plot one person's imputed dates</summary>
+
+```{r linelist-prep}
 events <- c("onset", "report", "hosp", "death")
 person <- stats::reshape(
   imputed[imputed$id == imputed$id[1], c(".imputation", events)],
   direction = "long", idvar = ".imputation", varying = events,
   v.names = "date", timevar = "event", times = events
 )
-ggplot2::ggplot(
+p_linelist <- ggplot2::ggplot(
   person, ggplot2::aes(x = date, y = .imputation, colour = event)
 ) +
   ggplot2::geom_point(na.rm = TRUE) +
   ggplot2::labs(x = "Date", y = "Imputation", colour = "Event")
+```
+
+</details>
+
+```{r linelist, fig.cap = "One person's imputed dates in each of 10 imputed line lists.", fig.width = 6, fig.height = 3}
+p_linelist
 ```
 
 ::: {.alert .alert-warning}

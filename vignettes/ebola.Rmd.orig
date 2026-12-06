@@ -212,6 +212,8 @@ fit_chronofix <- function(cases) {
 
 </details>
 
+<details><summary>Click to expand for code to fit chronodist</summary>
+
 ```{r fit-chronodist}
 fit_chronodist <- function(cases, ...) {
   model_data <- as_epidist_chronodist_model(
@@ -231,6 +233,8 @@ fit_chronodist <- function(cases, ...) {
   return(fit)
 }
 ```
+
+</details>
 
 ```{r fit, cache = TRUE, results = "hide"}
 fits <- list(
@@ -498,6 +502,8 @@ We measure speed as the smallest bulk effective sample size (ESS) of the delay p
 For `chronodist` this leaves out compiling the model.
 We fit all three to `r knitr::combine_words(c(250, 500, 1000, 2000))` cases (Figure \@ref(fig:scaling-plot)).
 
+<details><summary>Click to expand for code to fit each size</summary>
+
 ```{r scaling, cache = TRUE, results = "hide"}
 scaling <- purrr::map(c(250, 1000, 2000), \(n) {
   sampled <- sample_cases(n)
@@ -513,6 +519,8 @@ scaling <- purrr::map(c(250, 1000, 2000), \(n) {
   return(list(n = nrow(sampled), fits = fits))
 })
 ```
+
+</details>
 
 <details><summary>Click to expand for code to measure speed and plot it</summary>
 
@@ -614,7 +622,9 @@ Here the log mean of onset to hospitalisation has a smooth over time and an effe
 Time is the two-month period of each case's first recorded date.
 Each distinct value of a covariate adds a set of delay distributions to compute, so coarse periods keep the fit fast.
 
-```{r covariates, cache = TRUE, results = "hide"}
+<details><summary>Click to expand for code to add periods and set the priors</summary>
+
+```{r covariates-data}
 # Two-month periods keep the number of delay strata small.
 recorded <- first_recorded(cases)
 cov_cases <- cases |>
@@ -622,6 +632,17 @@ cov_cases <- cases |>
     period = as.numeric(recorded - min(recorded)) %/% 56,
     country = factor(country)
   )
+# Country effects are contrasts with Guinea, so centre them on no change.
+cov_prior <- c(prior, prior(normal(0, 0.5),
+  class = "b", dpar = "muhosp", coef = "countryLiberia"
+), prior(normal(0, 0.5),
+  class = "b", dpar = "muhosp", coef = "countrySierraLeone"
+))
+```
+
+</details>
+
+```{r covariates, cache = TRUE, results = "hide"}
 cov_formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
   muhosp ~ 0 + outcome + country + s(period, k = 4), shapehosp ~ 0 + outcome,
@@ -629,12 +650,6 @@ cov_formula <- bf(
   mudeath ~ 1, shapedeath ~ 1,
   perror ~ 1
 )
-# Country effects are contrasts with Guinea, so centre them on no change.
-cov_prior <- c(prior, prior(normal(0, 0.5),
-  class = "b", dpar = "muhosp", coef = "countryLiberia"
-), prior(normal(0, 0.5),
-  class = "b", dpar = "muhosp", coef = "countrySierraLeone"
-))
 cov_data <- as_epidist_chronodist_model(
   cov_cases, delays,
   pathway = "pathway", obs_time = Inf, max_delay = 60, id = "row_id"

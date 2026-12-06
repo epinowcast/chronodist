@@ -72,11 +72,16 @@ Onset to report has a mean of 5 days and onset to hospitalisation a mean of 8.
 70% of onsets are missing, so most onsets are imputed.
 5% of recorded dates are wrong.
 
-```{r simulate-setup}
+```{r delays}
 delays <- chronodist_delays(
   c("onset", "onset"), c("report", "hosp"),
   name = c("report", "hosp")
 )
+```
+
+<details><summary>Click to expand for code to simulate the line lists</summary>
+
+```{r simulate-setup}
 truth <- c(
   "onset to report" = 5, "onset to hosp" = 8, "missing onset" = 0.7,
   error = 0.05
@@ -93,8 +98,6 @@ growth <- list(
   peaked = c(0.1, -0.1)
 )
 ```
-
-<details><summary>Click to expand for code to simulate the line lists</summary>
 
 ```{r simulate}
 simulate_phase <- function(r, seed) {
@@ -231,6 +234,8 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 
 </details>
 
+<details><summary>Click to expand for code to fit chronodist</summary>
+
 ```{r fit-chronodist}
 fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1)) {
   model_data <- as_epidist_chronodist_model(
@@ -247,6 +252,8 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1)) {
   return(summarise_fit(fit, model_data, sim, primary))
 }
 ```
+
+</details>
 
 <details><summary>Click to expand for code to fit chronofix</summary>
 

@@ -108,6 +108,8 @@ start <- min(ebola$first)
 
 To see the line list as it stood on a given date, we remove every date after it and drop cases with no date left.
 
+<details><summary>Click to expand for code to cut the line list at each date</summary>
+
 ```{r cut}
 cut_linelist <- function(data, cut) {
   cut_data <- data |>
@@ -118,6 +120,8 @@ cut_linelist <- function(data, cut) {
 cuts <- as.Date(c("2014-09-01", "2014-10-01", "2014-11-01"))
 map_int(cuts, \(cut) nrow(cut_linelist(ebola, cut)))
 ```
+
+</details>
 
 # Models
 
@@ -157,6 +161,11 @@ delay_formula <- function(muhosp) {
 }
 static <- delay_formula(muhosp ~ 0 + outcome)
 monthly <- delay_formula(muhosp ~ 0 + outcome + s(month, k = 4))
+```
+
+<details><summary>Click to expand for code to set the priors</summary>
+
+```{r priors}
 prior <- c(
   prior(normal(2, 1), class = "b"),
   prior(normal(1, 1), class = "b", dpar = "shape"),
@@ -168,6 +177,8 @@ prior <- c(
 )
 ```
 
+</details>
+
 # Fits
 
 For each model and cut we fit three times:
@@ -175,6 +186,8 @@ For each model and cut we fit three times:
 - **Adjusted**: the cut line list with `obs_time` set to the cut date.
 - **Unadjusted**: the cut line list with `obs_time = Inf`, so every unrecorded date is treated as missing.
 - **Reference**: the final data of the same cases, with `obs_time = Inf`.
+
+<details><summary>Click to expand for code to fit each model at each date</summary>
 
 ```{r fit-function}
 fit_cd <- function(data, formula) {
@@ -227,6 +240,8 @@ fits <- expand_grid(
     return(fit_cd(prepare(cut, fit), model_formula))
   }))
 ```
+
+</details>
 
 The reference keeps every case whose first recorded date is on or before the cut, with all its later dates.
 
