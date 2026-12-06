@@ -15,7 +15,7 @@ knitr::opts_chunk$set(
 
 This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronofix/) to the West African Ebola line list analysed in [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
 It compares delay estimates, the dates each package flags as wrong and speed.
-For how the two models differ, see the [comparison in the model vignette](model.html#chronofix).
+For how the two models differ, see [chronodist and chronofix](chronofix.html).
 For a real-time fit of the same line list, see the [real-time article](real-time.html).
 
 The fits are run by the scripts in `data-raw/` of the package source, and this article loads small files of their results.

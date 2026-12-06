@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="880" height="260" fill="white"/>
+  <text x="20" y="28" font-weight="bold">The root curve: one prior on root dates, shared by everyone</text>
+  <line x1="80" y1="210" x2="840" y2="210" stroke="#333" stroke-width="1.2" marker-end="url(#arr)"/>
+  <text x="840" y="200" font-size="12" text-anchor="end">root date</text>
+  <!-- curve: rises then falls -->
+  <path d="M120,200 C220,195 300,90 400,75 C500,62 560,140 640,170 C680,182 700,186 720,188" fill="none" stroke="#335c99" stroke-width="3"/>
+  <path d="M120,200 L120,210 L720,210 L720,188 C700,186 680,182 640,170 C560,140 500,62 400,75 C300,90 220,195 120,200 Z" fill="#e8eef7" opacity="0.8"/>
+  <path d="M120,200 C220,195 300,90 400,75 C500,62 560,140 640,170 C680,182 700,186 720,188" fill="none" stroke="#335c99" stroke-width="3"/>
+  <text x="420" y="60" font-size="12" fill="#335c99">q(t) ∝ exp{η(t)}, η a smooth of root_day</text>
+  <!-- window limits -->
+  <line x1="120" y1="45" x2="120" y2="215" stroke="#555" stroke-dasharray="3,3"/>
+  <text x="120" y="250" font-size="12" text-anchor="middle">date_min</text>
+  <line x1="720" y1="45" x2="720" y2="215" stroke="#b03030" stroke-dasharray="5,4" stroke-width="1.5"/>
+  <text x="720" y="250" font-size="12" text-anchor="middle" fill="#b03030">T</text>
+  <text x="420" y="250" font-size="12" text-anchor="middle">root window: W days</text>
+  <!-- a missing onset -->
+  <g stroke="#d08000" stroke-width="2"><line x1="470" y1="120" x2="470" y2="210" stroke-dasharray="2,3"/></g>
+  <circle cx="470" cy="210" r="5" fill="white" stroke="#d08000" stroke-width="2"/>
+  <text x="480" y="135" font-size="11" fill="#7a4b00">a missing onset is weighted</text>
+  <text x="480" y="149" font-size="11" fill="#7a4b00">by q(t) and by the person's other dates</text>
+  <text x="740" y="120" font-size="11" fill="#555">last weeks: few root</text>
+  <text x="740" y="134" font-size="11" fill="#555">events recorded yet,</text>
+  <text x="740" y="148" font-size="11" fill="#555">so the curve is uncertain</text>
+</svg>
