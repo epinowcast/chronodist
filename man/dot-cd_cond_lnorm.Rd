@@ -4,12 +4,12 @@
 \alias{.cd_cond_lnorm}
 \title{Log probability that an individual is in the line list}
 \usage{
-.cd_cond_lnorm(pars, g, entry, st, D, win)
+.cd_cond_lnorm(pars, g, entry, st, D, win, tobs)
 }
 \arguments{
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
-delay), \code{perror}, \code{pmiss} (\code{NULL} when not in real time; a vector of
-draws, or a draw by event matrix for per-event missingness), \code{pgrowth}
+delay), \code{perror}, \code{pmiss} (a vector of draws, or a draw by event matrix
+for per-event missingness), \code{pgrowth}
 (\code{NULL} without a growth prior) and \code{lroot} (\code{NULL} without a root
 curve; otherwise a draw by day matrix of the log root prior over the
 root window, normalised over it).}
@@ -18,9 +18,8 @@ root window, normalised over it).}
 
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by
-\code{tobs}. In real time the likelihood is divided by the probability that
-it has and that at least one date is recorded (see
-\code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}).}
+\code{tobs}. The likelihood is divided by the probability that it has and
+that at least one date is recorded (see \code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}).}
 
 \item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
 
@@ -30,15 +29,14 @@ it has and that at least one date is recorded (see
 The log probability for each draw.
 }
 \description{
-The normalising constant of the likelihood of one individual. In real
-time an individual is in the line list only if their entry event has
-happened by the observation time and at least one of their dates is
-recorded. Its probability is that of entry (see \code{\link[=.cd_entry_lnorm]{.cd_entry_lnorm()}})
-less that of entry with nothing recorded (see \code{\link[=.cd_none_recorded]{.cd_none_recorded()}}).
-Both average over the root prior, so they depend on the delays, the
-missingness and the growth rate only, and are the same for every
-individual in a stratum and pathway. Outside real time unrecorded dates
-are missing at random, so the recorded pattern carries no information
-and only entry is conditioned on.
+The normalising constant of the likelihood of one individual. An
+individual is in the line list only if their entry event has happened by
+the observation time and at least one of their dates is recorded. Its
+probability is that of entry (see \code{\link[=.cd_entry_lnorm]{.cd_entry_lnorm()}}) less that of
+entry with nothing recorded (see \code{\link[=.cd_none_recorded]{.cd_none_recorded()}}). Both average
+over the root prior, so they depend on the delays, the missingness and
+the growth rate only, and are the same for every individual in a stratum
+and pathway. Without truncation every event has happened, so the
+probability is that of at least one recorded date.
 }
 \keyword{internal}

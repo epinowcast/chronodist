@@ -17,8 +17,8 @@ row of the fitted data, which is enough for an intercept-only model.}
 }
 \value{
 A data frame with columns \code{.row}, \code{.chain}, \code{.iteration},
-\code{.draw}, \code{perror} and, for a real-time fit, \code{pmiss} or one
-\verb{pmiss<event>} column per event.
+\code{.draw}, \code{perror} and \code{pmiss}, or one \verb{pmiss<event>} column per
+event.
 }
 \description{
 The draws are in the long format of \code{tidybayes}, with one row per draw

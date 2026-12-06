@@ -42,7 +42,7 @@ recorded date is wrong. \code{prop_missing} may also give one probability
 per event, named by event or in the event order of \code{delays}.}
 
 \item{obs_time}{The date the line list is extracted. Defaults to the
-latest true date, giving a retrospective line list.}
+latest true date, so every event has happened.}
 
 \item{date_min}{Earliest date an erroneous date can take. Defaults to
 \code{start}.}

@@ -97,7 +97,9 @@ test_that("the observation time defaults to the latest recorded date", {
     ll, toy$delays,
     max_delay = 6L, obs_time = as.Date(latest)
   )
-  expect_identical(attr(data, "obs_time"), as.Date(latest))
+  expect_identical(
+    as.numeric(attr(data, "obs_time")), as.numeric(as.Date(latest))
+  )
   expect_identical(data$cd_tobs, given$cd_tobs)
   expect_true("pmiss" %in% .cd_dpar_spec(data)$dpars)
   # One observation time gives every row the same range of wrong dates,
@@ -128,7 +130,9 @@ test_that("obs_time = Inf turns truncation off but keeps the window", {
   expect_identical(.cd_is_inf(mixed$cd_tobs), c(FALSE, FALSE, TRUE))
   # The window ends at the latest finite observation time, and each row's
   # range of wrong dates ends at its own.
-  expect_identical(attr(mixed, "obs_time"), as.Date("2025-01-12"))
+  expect_identical(
+    as.numeric(attr(mixed, "obs_time")), as.numeric(as.Date("2025-01-12"))
+  )
   expect_identical(diff(mixed$cd_win[1:2]), 3L)
   expect_identical(mixed$cd_win[3], mixed$cd_win[2])
 })
@@ -146,7 +150,8 @@ test_that("rows far from their observation time are flagged", {
   expect_identical(far[2], 0L)
   expect_gt(far[3], 0L)
   # Rows with the same pathway and recorded events share a key.
-  expect_identical(far[1], .cd_row_far(dates[2, , drop = FALSE], 1L,
+  expect_identical(far[1], .cd_row_far(
+    dates[2, , drop = FALSE], 1L,
     .cd_inf_time, st, D
   ))
   expect_false(far[3] == far[1])

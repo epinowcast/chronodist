@@ -4,7 +4,7 @@
 \alias{.cd_true_summary}
 \title{Posterior median and 95\% interval of each event's true date}
 \usage{
-.cd_true_summary(true_ev, unrecorded, tobs, real_time)
+.cd_true_summary(true_ev, unrecorded, tobs)
 }
 \arguments{
 \item{true_ev}{Matrix of true date draws, draws by events.}
@@ -12,16 +12,14 @@
 \item{unrecorded}{Logical, whether each event is unrecorded.}
 
 \item{tobs}{Observation time on the same scale as \code{true_ev}.}
-
-\item{real_time}{Logical, whether the fit is in real time.}
 }
 \value{
 A list of numeric vectors \code{estimate}, \code{lower} and \code{upper}.
 }
 \description{
 The median and interval are quantiles of type 1, so each is a date.
-For an unrecorded event in a real-time fit the summary is over the draws
-in which the event has happened by the observation time, as that is the
-date a missing event would be imputed with.
+For an unrecorded event the summary is over the draws in which the
+event has happened by the observation time, as that is the date a
+missing event would be imputed with.
 }
 \keyword{internal}

@@ -117,7 +117,7 @@ autoplot.chronodist_delay_draws <- function(object,
 #' Plot the error and missingness probabilities
 #'
 #' Shows the posterior median and credible intervals of the probability
-#' that a recorded date is wrong and, in a real-time fit, that a date is
+#' that a recorded date is wrong and that a date is
 #' missing, with [ggdist::stat_pointinterval()].
 #'
 #' @param draws Output of [chronodist_prob_draws()].

@@ -54,7 +54,7 @@ test_that(".cd_dpar_spec() gives each delay suffixed parameters", {
     max_delay = 10, primary = "expgrowth"
   )
   spec2 <- .cd_dpar_spec(d2)
-  expect_false("pmiss" %in% spec2$dpars)
+  expect_true("pmiss" %in% spec2$dpars)
   expect_true("pgrowth" %in% spec2$dpars)
 })
 

@@ -43,7 +43,7 @@ test_that("the conditioned likelihood sums to one over line list records", {
         ]
       }
       for (entry in c(0L, match(c("hosp", "death"), ev))) {
-        lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win)
+        lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win, win - 1L)
         for (s in 1:2) {
           total <- sum(exp(apply(
             recs, 1, brute_record_loglik,
@@ -68,9 +68,9 @@ test_that("the normaliser matches brute-force enumeration", {
   for (win in c(1L, 3L, 6L, 25L)) {
     for (growth in c(FALSE, TRUE)) {
       for (per_event in c(FALSE, TRUE)) {
-        pars <- random_pars(D, TRUE, growth, per_event, length(ev))
+        pars <- random_pars(D, growth, per_event, length(ev))
         for (entry in c(0L, match(c("report", "hosp", "death"), ev))) {
-          lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win)
+          lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win, win - 1L)
           for (s in 1:2) {
             expect_equal(
               lnorm[s],
@@ -85,11 +85,16 @@ test_that("the normaliser matches brute-force enumeration", {
   }
 })
 
-test_that("retrospective fits are not conditioned on a recorded date", {
+test_that("without truncation only a recorded date is conditioned on", {
   toy <- toy_structure()
   D <- 4L
-  pars <- toy_pars(D, real_time = FALSE)
-  expect_identical(.cd_cond_lnorm(pars, 1L, 0L, toy$st, D, 10L), c(0, 0))
+  pars <- toy_pars(D)
+  on <- sum(toy$st$active[1, ])
+  expect_equal(
+    .cd_cond_lnorm(pars, 1L, 0L, toy$st, D, 10L, Inf),
+    log1p(-pars$pmiss^on),
+    tolerance = 1e-12
+  )
 })
 
 test_that("the R likelihood is the conditioned record probability", {
@@ -164,7 +169,7 @@ test_that("conditioning removes the downward bias in pmiss", {
     dates[dates == -100000L] <- NA
     up <- .cd_upward(
       dates, 1L, keys$cd_tobs[i], 0L, keys$cd_win[i], pars, st, D,
-      attr(d, "n_err_days")
+      d$cd_win[1]
     )
     cond <- cond + n[[i]] * up$loglik
     uncond <- uncond + n[[i]] * (up$loglik + up$lnorm)

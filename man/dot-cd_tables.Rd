@@ -4,14 +4,14 @@
 \alias{.cd_tables}
 \title{Tables the closed-form likelihood sums the root's date with}
 \usage{
-.cd_tables(st, n_k, real_time, pairs = .cd_pairs(st))
+.cd_tables(st, n_k, near, pairs = .cd_pairs(st))
 }
 \arguments{
 \item{st}{The tree structure from \code{\link[=.delay_structure]{.delay_structure()}}.}
 
 \item{n_k}{Number of delays.}
 
-\item{real_time}{Whether the fit is in real time.}
+\item{near}{Whether any row is near its observation time.}
 
 \item{pairs}{Output of \code{\link[=.cd_pairs]{.cd_pairs()}}.}
 }
@@ -31,6 +31,7 @@ With two children of the root, the sum over the root's date of a product
 of two terms is a lag table when one term is a pmf (\code{lags}), and a tail
 sum of a CDF or of the product of two CDFs otherwise (\code{tails}, with \code{0}
 for a single CDF). Only the combinations some pathway needs are listed.
-Outside real time every CDF term is one, so no CDF tables are needed.
+For rows far from their observation time every CDF term is one, so
+without near rows no CDF tables are needed.
 }
 \keyword{internal}

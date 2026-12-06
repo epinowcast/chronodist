@@ -54,31 +54,26 @@
 #'
 #' The evidence about an event's true date `t` is
 #' `A * 1(t = date) + B * 1(t <= T) + C * 1(t > T)`, with `T` the
-#' observation time in real time and infinite otherwise.
+#' observation time.
 #'
 #' @inheritParams .cd_upward
 #' @param obs Whether each event is recorded.
-#' @param tlim Observation time, or a large number outside real time.
+#' @param tlim Observation time.
 #' @return A list of draw by event matrices `A`, `B` and `C`.
 #' @keywords internal
 .cd_evidence_coef <- function(dates, obs, pars, nerr, tlim, entry) {
   n_s <- length(pars$perror)
   n_e <- length(dates)
-  real_time <- !is.null(pars$pmiss)
   pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
-  kept <- if (real_time) 1 - pmiss else matrix(1, n_s, n_e)
+  kept <- 1 - pmiss
   pe <- matrix(pars$perror, n_s, n_e)
   ok <- obs & !is.na(dates) & dates <= tlim
   pinned <- kept * (1 - pe) * rep(ok, each = n_s)
   before <- kept * pe / nerr
   after <- matrix(0, n_s, n_e)
   un <- !obs
-  if (real_time) {
-    before[, un] <- pmiss[, un]
-    after[, un & seq_len(n_e) != entry] <- 1
-  } else {
-    before[, un] <- 1
-  }
+  before[, un] <- pmiss[, un]
+  after[, un & seq_len(n_e) != entry] <- 1
   return(list(A = pinned, B = before, C = after))
 }
 
@@ -192,15 +187,15 @@
 #' @param tlim Observation time.
 #' @param depth Depth of the tree.
 #' @param D Maximum delay.
-#' @param real_time Whether the observation time truncates.
+#' @param near Whether the observation time is close enough to truncate.
 #' @return A list with `days`, the days to sum one by one, and `runs`, a
 #'   two-column matrix of first and last days of constant runs.
 #' @keywords internal
 .cd_closed_days <- function(lo, tc, min_obs, max_obs, tlim, depth, D,
-                            real_time) {
+                            near) {
   reach <- depth * (D - 1L)
   iv <- rbind(c(min_obs - reach, max_obs))
-  if (real_time) iv <- rbind(iv, c(tlim - reach + 1L, tlim))
+  if (near) iv <- rbind(iv, c(tlim - reach + 1L, tlim))
   iv[, 1] <- pmax(iv[, 1], lo)
   iv[, 2] <- pmin(iv[, 2], tc)
   iv <- iv[iv[, 1] <= iv[, 2], , drop = FALSE]
@@ -237,9 +232,9 @@
 #' @keywords internal
 .cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, nerr,
                        entry = 0L) {
-  real_time <- !is.null(pars$pmiss)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   depth <- st$depth[g]
+  near <- !.cd_is_inf(tobs)
   min_obs <- min(dates[obs])
   max_obs <- max(dates[obs])
   # Under a root curve the reference is the grid, which the Stan closed
@@ -250,12 +245,11 @@
       entry = entry
     )$loglik)
   }
-  # The root can fall on any day of its window, up to the observation time
-  # in real time. A wrong date lets it fall far from every record.
+  # The root can fall on any day of its window, up to the observation time.
+  # A wrong date lets it fall far from every record.
   lo <- .cd_win_start(tref, win, pars)
-  tc <- lo + win - 1L
-  if (real_time) tc <- min(tc, tobs)
-  tlim <- if (real_time) tobs else 1000000000L
+  tc <- min(lo + win - 1L, tobs)
+  tlim <- if (near) tobs else .cd_inf_time
   ord <- st$order[g, st$order[g, ] > 0]
   r <- ord[1]
   parent <- st$parent[g, ]
@@ -286,7 +280,7 @@
       as.vector(root_msg(dates[r]))
   }
   span <- .cd_closed_days(
-    lo, tc, min_obs, max_obs, tlim, depth, D, real_time
+    lo, tc, min_obs, max_obs, tlim, depth, D, near
   )
   free <- rowSums(
     .cd_root_weight(span$days, tref, win, pars) * root_msg(span$days)
@@ -297,7 +291,7 @@
       .cd_root_wsum(a, span$runs[i, 2], tref, win, pars)
   }
   lik <- lik + ctx$cf$B[, r] * free
-  return(log(lik) - .cd_cond_lnorm(pars, g, entry, st, D, win))
+  return(log(lik) - .cd_cond_lnorm(pars, g, entry, st, D, win, tobs))
 }
 
 #' Pairs of delays in sequence used by the closed-form likelihood
@@ -368,9 +362,10 @@
 #' @param tobs Observation time of each row.
 #' @param st The tree structure from [.delay_structure()].
 #' @param D Maximum delay.
-#' @param real_time Whether the observation time truncates.
 #' @param n_k Number of delays.
 #' @param pairs Output of [.cd_pairs()].
+#' @param far Output of [.cd_row_far()]. Rows far from their observation
+#'   time are indexed as if it were infinite.
 #' @return A list of integer arrays, each with one row per row of data:
 #'   - `cfcol`, by event: the column of the event's evidence coefficients in
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
@@ -381,16 +376,18 @@
 #'   - `basis` and `offset`, by child of the root (up to two) and term (five):
 #'     the basis function (`-1` for no term, `0` for a constant) and offset
 #'     of each term of the child's message to the root. Basis functions are
-#'     numbered as in [.cd_tables()].
+#'     numbered as in [.cd_tables()];
+#'   - `far`: as `far`.
 #' @keywords internal
-.cd_row_index <- function(dates, g, tobs, st, D, real_time, n_k,
-                          pairs = .cd_pairs(st)) {
+.cd_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .cd_pairs(st),
+                          far = .cd_row_far(dates, g, tobs, st, D)) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .missing_date
-  tlim <- if (real_time) tobs else 1000000000L
+  near <- far == 0L
+  tlim <- ifelse(near, tobs, .cd_inf_time)
   kind <- ifelse(obs, 1L + (dates > tlim), 0L)
   cfcol <- kind * n_e + rep(seq_len(n_e), each = n)
   rec <- dates
@@ -402,7 +399,8 @@
   root[!is.finite(root)] <- 0L
   ix <- list(
     cfcol = unname(cfcol), root = unname(root),
-    basis = array(-1L, c(n, 2L, 5L)), offset = array(0L, c(n, 2L, 5L))
+    basis = array(-1L, c(n, 2L, 5L)), offset = array(0L, c(n, 2L, 5L)),
+    far = as.integer(far)
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -423,16 +421,16 @@
       at_e <- i[obs[i, e]]
       ix <- term(ix, at_e, j, 1L, k, dates[at_e, e])
       if (x == 0L) {
-        if (real_time) ix <- term(ix, i, j, 2L, n_k + k, tlim[i])
+        i_near <- i[near[i]]
+        ix <- term(ix, i_near, j, 2L, n_k + k, tlim[i_near])
         ix <- term(ix, i, j, 3L, 0L, 0L)
         next
       }
       at_x <- i[obs[i, x]]
       ix <- term(ix, at_x, j, 2L, 2L * n_k + p, dates[at_x, x])
-      if (real_time) {
-        ix <- term(ix, i, j, 3L, 2L * n_k + n_p + p, tlim[i])
-        ix <- term(ix, i, j, 4L, n_k + k, tlim[i])
-      }
+      i_near <- i[near[i]]
+      ix <- term(ix, i_near, j, 3L, 2L * n_k + n_p + p, tlim[i_near])
+      ix <- term(ix, i_near, j, 4L, n_k + k, tlim[i_near])
       ix <- term(ix, i, j, 5L, 0L, 0L)
     }
   }
@@ -448,8 +446,38 @@
   dates <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
   return(.cd_row_index(
     dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
-    isTRUE(attr(data, "real_time")), nrow(attr(data, "delays"))
+    nrow(attr(data, "delays"))
   ))
+}
+
+#' Rows far from their observation time
+#'
+#' A row is far when its latest recorded date is at least `depth * (D - 1)`
+#' days before its observation time, or that time is infinite. Every event
+#' below a root up to `depth * (D - 1)` days before the observation time
+#' has happened by then. A later root makes every recorded date wrong. So
+#' a far row's likelihood is a sum over earlier roots without truncation,
+#' plus a term that depends only on which events are recorded. The Stan
+#' likelihood builds that term once per stratum, pathway and recorded
+#' pattern.
+#'
+#' @inheritParams .cd_row_index
+#' @return An integer vector, `0` for a row near its observation time and
+#'   otherwise the index of its pathway and recorded pattern, from `1` to
+#'   the number of pathways times `2^E`.
+#' @keywords internal
+.cd_row_far <- function(dates, g, tobs, st, D) {
+  n_e <- ncol(dates)
+  obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
+    dates != .missing_date
+  rec <- dates
+  rec[!obs] <- NA_integer_
+  max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
+  far <- .cd_is_inf(tobs) |
+    max_obs <= tobs - st$depth[g] * (as.integer(D) - 1L)
+  pattern <- as.vector(obs %*% 2L^(seq_len(n_e) - 1L))
+  key <- (g - 1L) * 2L^n_e + pattern + 1L
+  return(as.integer(ifelse(far, key, 0L)))
 }
 
 #' Tables the closed-form likelihood sums the root's date with
@@ -462,11 +490,12 @@
 #' of two terms is a lag table when one term is a pmf (`lags`), and a tail
 #' sum of a CDF or of the product of two CDFs otherwise (`tails`, with `0`
 #' for a single CDF). Only the combinations some pathway needs are listed.
-#' Outside real time every CDF term is one, so no CDF tables are needed.
+#' For rows far from their observation time every CDF term is one, so
+#' without near rows no CDF tables are needed.
 #'
 #' @param st The tree structure from [.delay_structure()].
 #' @param n_k Number of delays.
-#' @param real_time Whether the fit is in real time.
+#' @param near Whether any row is near its observation time.
 #' @param pairs Output of [.cd_pairs()].
 #' @return A list with `lags` and `tails`, two-column matrices of basis
 #'   function pairs with at least one row, and `lagid` and `tailid`, basis
@@ -474,7 +503,7 @@
 #'   combination's position in the Stan tables, which hold the lag tables
 #'   and then the tail tables.
 #' @keywords internal
-.cd_tables <- function(st, n_k, real_time, pairs = .cd_pairs(st)) {
+.cd_tables <- function(st, n_k, near, pairs = .cd_pairs(st)) {
   n_p <- nrow(pairs$pairs)
   n_b <- 2L * n_k + 2L * n_p
   is_pmf <- function(b) {
@@ -494,7 +523,7 @@
       } else {
         c(k, 2L * n_k + p, 2L * n_k + n_p + p, n_k + k)
       }
-      if (!real_time) b <- b[is_pmf(b)]
+      if (!near) b <- b[is_pmf(b)]
       return(b)
     })
     one <- unlist(basis)

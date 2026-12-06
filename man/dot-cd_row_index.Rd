@@ -4,7 +4,16 @@
 \alias{.cd_row_index}
 \title{Closed-form indices of each row}
 \usage{
-.cd_row_index(dates, g, tobs, st, D, real_time, n_k, pairs = .cd_pairs(st))
+.cd_row_index(
+  dates,
+  g,
+  tobs,
+  st,
+  D,
+  n_k,
+  pairs = .cd_pairs(st),
+  far = .cd_row_far(dates, g, tobs, st, D)
+)
 }
 \arguments{
 \item{dates}{Integer matrix of recorded dates, one row per row of data and
@@ -18,11 +27,12 @@ one column per event, \code{-100000} or \code{NA} where unrecorded.}
 
 \item{D}{Maximum delay.}
 
-\item{real_time}{Whether the observation time truncates.}
-
 \item{n_k}{Number of delays.}
 
 \item{pairs}{Output of \code{\link[=.cd_pairs]{.cd_pairs()}}.}
+
+\item{far}{Output of \code{\link[=.cd_row_far]{.cd_row_far()}}. Rows far from their observation
+time are indexed as if it were infinite.}
 }
 \value{
 A list of integer arrays, each with one row per row of data:
@@ -36,7 +46,8 @@ latest recorded date;
 \item \code{basis} and \code{offset}, by child of the root (up to two) and term (five):
 the basis function (\code{-1} for no term, \code{0} for a constant) and offset
 of each term of the child's message to the root. Basis functions are
-numbered as in \code{\link[=.cd_tables]{.cd_tables()}}.
+numbered as in \code{\link[=.cd_tables]{.cd_tables()}};
+\item \code{far}: as \code{far}.
 }
 }
 \description{

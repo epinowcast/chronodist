@@ -8,32 +8,33 @@
 #' Individuals with no recorded date are dropped, as they cannot appear in a
 #' line list.
 #'
-#' Whether `obs_time` is given sets the observation model.
-#'
-#' With `obs_time`:
+#' Every row has an observation time, as in
+#' [epidist::as_epidist_marginal_model()].
+#' By default it is the latest recorded date.
 #' - An unrecorded event is missing, with probability `pmiss`, or has not
-#'   happened by `obs_time`.
-#' - Recorded dates must be on or before `obs_time`.
+#'   happened by the observation time.
+#' - Recorded dates must be on or before the observation time.
 #' - This corrects the right truncation of every delay.
 #' - Each likelihood is conditioned on at least one recorded date.
 #' - With `entry`, each likelihood is also conditioned on the entry event
-#'   having happened by `obs_time`. Use it for a line list defined by a later
-#'   event, such as hospital admission.
+#'   having happened by the observation time. Use it for a line list defined
+#'   by a later event, such as hospital admission.
+#' - Use `obs_time = Inf` to fit without truncation.
 #'
-#' With `obs_time = NULL` (the default):
-#' - Every event is assumed to have happened.
-#' - Unrecorded dates are missing at random, as in `chronofix`.
-#' - There is no truncation and no `pmiss`.
-#' - Erroneous dates fall up to the latest recorded date.
-#' - `entry` and `pmiss_by_event` are not available.
+#' Rows whose latest recorded date is at least the tree's depth times
+#' `max_delay - 1` days before their observation time cannot be truncated
+#' unless every recorded date is wrong. Their likelihood is computed on a
+#' cheaper path that gives the same value.
 #'
 #' By default one `pmiss` applies to every event. With `pmiss_by_event = TRUE`
 #' each event gets its own missingness probability, named `pmiss` followed
 #' by the lower case letters of the event name (for example `pmissonset` and
 #' `pmissdeath`). Each takes its own formula, such as `pmissdeath ~ site`.
+#' A pathway with a single event cannot inform `pmiss`, so its prior alone
+#' sets it there.
 #'
-#' The root event falls in the *root window*, from `date_min` to the
-#' observation time, or to the latest recorded date without `obs_time`.
+#' The root event falls in the *root window*, from `date_min` to the latest
+#' finite observation time, or to the latest recorded date if that is later.
 #'
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
@@ -62,28 +63,27 @@
 #' @param delays A [chronodist_delays()] object.
 #' @param pathway Optional name of a column giving each individual's
 #'   pathway. Its values must match the pathways in `delays`. The pathway is
-#'   assumed known. In real time this means a pathway must not encode an
-#'   outcome that has not happened yet. The column is kept, so it can also be
+#'   assumed known, so it must not encode an outcome that may not have
+#'   happened by the observation time. The column is kept, so it can also be
 #'   used in formulas.
 #' @param obs_time The date the line list was extracted, or the name of a
-#'   column of per-row extraction dates. It truncates every event and adds
-#'   `pmiss`. `NULL` (the default) for no truncation, with unrecorded dates
-#'   missing at random. See Details.
+#'   column of per-row extraction dates. `NULL` (the default) uses the latest
+#'   recorded date. `Inf`, for all rows or for some rows of a column, is no
+#'   right truncation. See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   recorded date less the tree's depth times `max_delay`, the furthest a
 #'   root can fall before a recorded date. This widens the range of wrong
 #'   dates beyond the recorded dates. Erroneous dates are uniform over
-#'   `date_min` to the latest `obs_time`, or to the latest recorded date
-#'   when `obs_time` is `NULL`.
+#'   `date_min` to the row's observation time, or to the end of the root
+#'   window when that is `Inf`.
 #' @param max_delay Maximum length of every delay in days. Delays are
 #'   truncated to `0` to `max_delay - 1` days.
 #' @param entry Optional name of the event that puts an individual in the line
 #'   list. It must be in every pathway. `NULL` (the default) or the root
-#'   event means the line list is defined by the root event. Needs
-#'   `obs_time`.
+#'   event means the line list is defined by the root event.
 #' @param pmiss_by_event Logical. Whether each event has its own missingness
-#'   probability rather than one shared by every event. Needs `obs_time`.
+#'   probability rather than one shared by every event.
 #' @param primary The distribution of each primary event within its day, and
 #'   the prior on the date of the root event. `"curve"` (the default) is
 #'   uniform within the day, with a smooth root curve over calendar time as
@@ -103,10 +103,12 @@
 #'   report = as.Date(c("2025-01-04", "2025-01-06")),
 #'   hosp = as.Date(c(NA, "2025-01-05"))
 #' )
-#' # With obs_time: unrecorded events may not have happened by then
-#' as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
-#' # Without: every event has happened and unrecorded dates are missing
+#' # Observed up to the latest recorded date
 #' as_epidist_chronodist_model(ll, delays)
+#' # Observed up to a later date
+#' as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
+#' # No right truncation
+#' as_epidist_chronodist_model(ll, delays, obs_time = Inf)
 as_epidist_chronodist_model <- function(data, delays,
                                         pathway = NULL, obs_time = NULL,
                                         date_min = NULL, max_delay = 30,
@@ -118,11 +120,7 @@ as_epidist_chronodist_model <- function(data, delays,
   checkmate::assert_data_frame(data, min.rows = 1)
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_count(max_delay, positive = TRUE)
-  real_time <- !is.null(obs_time)
   checkmate::assert_flag(pmiss_by_event)
-  if (pmiss_by_event && !real_time) {
-    cli::cli_abort("{.arg pmiss_by_event} needs {.arg obs_time}.")
-  }
   fixed_curve <- NULL
   if (is.data.frame(primary)) {
     fixed_curve <- primary
@@ -131,7 +129,7 @@ as_epidist_chronodist_model <- function(data, delays,
   primary <- match.arg(primary)
   st <- .delay_structure(delays)
   if (pmiss_by_event) .cd_pmiss_dpars(st$events)
-  entry <- .cd_check_entry(entry, st, real_time)
+  entry <- .cd_check_entry(entry, st)
   events <- st$events
   checkmate::assert_names(names(data), must.include = events)
   dates <- lapply(data[events], as.Date)
@@ -176,7 +174,14 @@ as_epidist_chronodist_model <- function(data, delays,
   if (any(date_mat[keep, , drop = FALSE] > row_obs, na.rm = TRUE)) {
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
   }
-  obs_time <- max(row_obs)
+  inf <- is.infinite(row_obs)
+  # The root window ends at the latest finite observation time, or at the
+  # latest recorded date if that is later. Rows without truncation take its
+  # end as theirs.
+  obs_time <- as.integer(
+    max(c(row_obs[!inf], date_mat[keep, , drop = FALSE]), na.rm = TRUE)
+  )
+  row_end <- as.integer(ifelse(inf, obs_time, row_obs))
   # By default the window starts as far before the earliest recorded date
   # as a root can fall, so no root is cut off.
   date_min <- if (is.null(date_min)) {
@@ -204,17 +209,22 @@ as_epidist_chronodist_model <- function(data, delays,
   g <- g[keep]
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
-  # The root window runs from `date_min` to the observation time, or to the
-  # latest recorded date outside real time.
-  tobs <- as.integer(row_obs - anchor)
+  # The root window of each row runs from `date_min` to its observation
+  # time, or to the end of the whole window without truncation.
+  tobs <- ifelse(inf, .cd_inf_time, row_end - anchor)
+  tobs <- as.integer(tobs)
   out$.anchor <- as.Date(anchor)
   out$.obs_time <- as.Date(row_obs)
   out$cd_pathway <- g
   out$cd_tobs <- tobs
   growth <- primary == "expgrowth"
   root_curve <- primary == "curve"
-  out$cd_tref <- as.integer(if (growth) tobs else date_min - anchor)
-  out$cd_win <- as.integer(row_obs - date_min + 1L)
+  out$cd_tref <- as.integer(
+    if (growth) row_end - anchor else date_min - anchor
+  )
+  # Days in the row's root window, which are also the days a wrong date
+  # can fall on.
+  out$cd_win <- as.integer(row_end - date_min + 1L)
   # Rows of individuals take the first day of the window, so they add no
   # new value of `root_day` to the smooth's basis.
   if (root_curve && is.null(fixed_curve)) out$root_day <- 0L
@@ -232,9 +242,7 @@ as_epidist_chronodist_model <- function(data, delays,
   attr(out, "structure") <- st
   attr(out, "obs_time") <- as.Date(obs_time)
   attr(out, "date_min") <- as.Date(date_min)
-  attr(out, "n_err_days") <- obs_time - date_min + 1L
   attr(out, "max_delay") <- as.integer(max_delay)
-  attr(out, "real_time") <- real_time
   attr(out, "pmiss_by_event") <- pmiss_by_event
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
@@ -277,11 +285,13 @@ as_epidist_chronodist_model <- function(data, delays,
 }
 
 #' Observation time of each row of a line list
-#' @param obs_time `NULL`, a date, or the name of a column of `data`.
+#' @param obs_time `NULL`, a date, `Inf`, or the name of a column of
+#'   `data`.
 #' @param data The line list.
 #' @param date_mat Matrix of recorded dates as integers.
-#' @return An integer vector with one observation time per row. With
-#'   `obs_time = NULL` every row gets the latest recorded date.
+#' @return A numeric vector with one observation time per row, as days
+#'   since the epoch, `Inf` for no truncation. With `obs_time = NULL` every
+#'   row gets the latest recorded date.
 #' @keywords internal
 .cd_obs_time <- function(obs_time, data, date_mat) {
   n <- nrow(data)
@@ -290,24 +300,50 @@ as_epidist_chronodist_model <- function(data, delays,
   }
   if (is.character(obs_time) && length(obs_time) == 1 &&
     obs_time %in% names(data)) {
-    out <- as.integer(as.Date(data[[obs_time]]))
+    out <- .cd_as_time(data[[obs_time]])
     if (anyNA(out)) {
       cli::cli_abort("Column {.val {obs_time}} has missing dates.")
     }
     return(out)
   }
   checkmate::assert_scalar(obs_time)
-  return(rep(as.integer(as.Date(obs_time)), n))
+  return(rep(.cd_as_time(obs_time), n))
+}
+
+#' Dates as days since the epoch, keeping `Inf`
+#' @param x Dates, or `Inf`.
+#' @return A numeric vector.
+#' @keywords internal
+.cd_as_time <- function(x) {
+  if (is.numeric(x) && !inherits(x, "Date")) {
+    out <- rep(NA_real_, length(x))
+    out[is.infinite(x) & x > 0] <- Inf
+    fin <- is.finite(x)
+    out[fin] <- as.numeric(as.Date(x[fin]))
+    return(out)
+  }
+  return(as.numeric(as.Date(x)))
+}
+
+# Rows with `obs_time = Inf` hold this in `cd_tobs`. It is far beyond any
+# date, so no event counts as not yet happened.
+.cd_inf_time <- 1000000000L
+
+#' Whether an observation time is infinite
+#' @param tobs Observation times, relative or absolute.
+#' @return A logical vector.
+#' @keywords internal
+.cd_is_inf <- function(tobs) {
+  return(tobs >= .cd_inf_time)
 }
 
 #' Check the entry event of a line list
 #' @param entry `NULL` or an event name.
 #' @param st The tree structure from [.delay_structure()].
-#' @param real_time Whether the fit is in real time.
 #' @return `NULL` when the line list is defined by the root event of every
 #'   pathway, otherwise `entry`.
 #' @keywords internal
-.cd_check_entry <- function(entry, st, real_time) {
+.cd_check_entry <- function(entry, st) {
   if (is.null(entry)) {
     return(NULL)
   }
@@ -325,9 +361,6 @@ as_epidist_chronodist_model <- function(data, delays,
   }
   if (all(st$order[, 1] == e)) {
     return(NULL)
-  }
-  if (!real_time) {
-    cli::cli_abort("{.arg entry} needs {.arg obs_time}.")
   }
   return(entry)
 }

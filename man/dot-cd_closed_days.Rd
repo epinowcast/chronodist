@@ -4,7 +4,7 @@
 \alias{.cd_closed_days}
 \title{Root days on which the closed-form messages vary}
 \usage{
-.cd_closed_days(lo, tc, min_obs, max_obs, tlim, depth, D, real_time)
+.cd_closed_days(lo, tc, min_obs, max_obs, tlim, depth, D, near)
 }
 \arguments{
 \item{lo, tc}{First and last day the root can take.}
@@ -17,7 +17,7 @@
 
 \item{D}{Maximum delay.}
 
-\item{real_time}{Whether the observation time truncates.}
+\item{near}{Whether the observation time is close enough to truncate.}
 }
 \value{
 A list with \code{days}, the days to sum one by one, and \code{runs}, a

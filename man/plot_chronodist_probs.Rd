@@ -19,7 +19,7 @@ A \code{ggplot} object.
 }
 \description{
 Shows the posterior median and credible intervals of the probability
-that a recorded date is wrong and, in a real-time fit, that a date is
+that a recorded date is wrong and that a date is
 missing, with \code{\link[ggdist:stat_pointinterval]{ggdist::stat_pointinterval()}}.
 }
 \examples{
