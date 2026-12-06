@@ -613,6 +613,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #' @keywords internal
 .cd_int_array_stanvar <- function(x, name, dims) {
   commas <- strrep(",", nchar(gsub("[^,]", "", dims)))
+  # rstan reads a vector of length one as a scalar unless it has a dim.
+  if (is.null(dim(x))) {
+    x <- as.array(x)
+  }
   return(brms::stanvar(
     x = x, name = name,
     scode = sprintf("array[%s] int %s;", dims, name),
