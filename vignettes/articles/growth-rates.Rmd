@@ -513,8 +513,8 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 
 Times are the wall time of sampling with two chains in parallel.
-On average a `chronodist` fit took 111 seconds with the default curve, 11 with a flat prior and 138 with growth.
-The curve with `k = 15` took 208 seconds.
+On average a `chronodist` fit took 115 seconds with the default curve, 11 with a flat prior and 139 with growth.
+The curve with `k = 15` took 214 seconds.
 A `chronofix` fit took 18 minutes.
 Across all fits the largest R-hat of the main parameters (the `b_` coefficients in `chronodist`, the delay means and error probability in `chronofix`) was 1.006 and the smallest bulk effective sample size was 1150.
 The `chronodist` fits had 0 divergent transitions.

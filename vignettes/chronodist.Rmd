@@ -201,39 +201,39 @@ summary(fit)
 #>
 #> Smoothing Spline Hyperparameters:
 #>                        Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> sds(lroot_sroot_day_1)     2.85      0.59     1.78     4.03 1.00      853
+#> sds(lroot_sroot_day_1)     2.79      0.63     1.62     4.12 1.00      922
 #>                        Tail_ESS
-#> sds(lroot_sroot_day_1)      786
+#> sds(lroot_sroot_day_1)      591
 #>
 #> Regression Coefficients:
 #>                          Estimate Est.Error l-95% CI u-95% CI Rhat Bulk_ESS
-#> Intercept                    0.96      0.06     0.84     1.08 1.00     1743
-#> sigma_Intercept             -0.42      0.07    -0.56    -0.27 1.00     1554
-#> muonsethosp_Intercept        1.36      0.06     1.24     1.47 1.00     1647
-#> sigmaonsethosp_Intercept    -0.68      0.09    -0.86    -0.48 1.00     2336
-#> muhospdeath_Intercept        1.94      0.05     1.84     2.05 1.00     1638
-#> sigmahospdeath_Intercept    -0.81      0.10    -0.99    -0.61 1.00     1331
-#> perror_Intercept            -3.39      0.24    -3.87    -2.94 1.00     1382
-#> pmissonset_Intercept        -1.25      0.15    -1.53    -0.97 1.00     1835
-#> pmisshosp_Intercept         -1.20      0.23    -1.65    -0.79 1.01     1631
-#> pmissreport_Intercept       -1.21      0.16    -1.51    -0.90 1.00     1060
-#> pmissdeath_Intercept        -1.48      0.27    -2.03    -0.99 1.00     1730
+#> Intercept                    0.96      0.05     0.86     1.06 1.00     1289
+#> sigma_Intercept             -0.42      0.07    -0.56    -0.28 1.00     1482
+#> muonsethosp_Intercept        1.36      0.06     1.25     1.47 1.00     1475
+#> sigmaonsethosp_Intercept    -0.68      0.09    -0.85    -0.51 1.00     1322
+#> muhospdeath_Intercept        1.94      0.06     1.82     2.05 1.00     1903
+#> sigmahospdeath_Intercept    -0.80      0.10    -0.99    -0.60 1.00     1446
+#> perror_Intercept            -3.40      0.26    -3.97    -2.92 1.00     1496
+#> pmissonset_Intercept        -1.25      0.15    -1.55    -0.95 1.00     1633
+#> pmisshosp_Intercept         -1.20      0.21    -1.61    -0.81 1.02     1724
+#> pmissreport_Intercept       -1.20      0.14    -1.49    -0.92 1.01     1366
+#> pmissdeath_Intercept        -1.45      0.28    -2.01    -0.96 1.00     1759
 #> lroot_Intercept              0.00      0.00     0.00     0.00   NA       NA
-#> lroot_sroot_day_1           22.57      5.84    12.42    34.97 1.01      592
+#> lroot_sroot_day_1           21.87      5.69    12.15    34.43 1.00      790
 #>                          Tail_ESS
-#> Intercept                     557
-#> sigma_Intercept               785
-#> muonsethosp_Intercept         739
-#> sigmaonsethosp_Intercept      731
-#> muhospdeath_Intercept         614
-#> sigmahospdeath_Intercept      680
-#> perror_Intercept              748
-#> pmissonset_Intercept          748
-#> pmisshosp_Intercept           596
-#> pmissreport_Intercept         720
-#> pmissdeath_Intercept          763
+#> Intercept                     548
+#> sigma_Intercept               582
+#> muonsethosp_Intercept         794
+#> sigmaonsethosp_Intercept      620
+#> muhospdeath_Intercept         790
+#> sigmahospdeath_Intercept      838
+#> perror_Intercept              585
+#> pmissonset_Intercept          621
+#> pmisshosp_Intercept           772
+#> pmissreport_Intercept         695
+#> pmissdeath_Intercept          838
 #> lroot_Intercept                NA
-#> lroot_sroot_day_1             563
+#> lroot_sroot_day_1             631
 #>
 #> Draws were sampled using sampling(NUTS). For each parameter, Bulk_ESS
 #> and Tail_ESS are effective sample size measures, and Rhat is the potential
@@ -278,9 +278,9 @@ ggdist::median_qi(dplyr::group_by(draws, delay), mean, sd)
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.66       6.89       8.76  3.56     2.80     4.86   0.95 median
-#> 2 onset to ho…  4.45       3.97       5.04  2.41     1.89     3.27   0.95 median
-#> 3 onset to re…  3.26       2.88       3.73  2.39     1.88     3.18   0.95 median
+#> 1 hosp to dea…  7.65       6.79       8.65  3.62     2.77     4.93   0.95 median
+#> 2 onset to ho…  4.45       3.99       4.99  2.40     1.89     3.16   0.95 median
+#> 3 onset to re…  3.26       2.91       3.70  2.39     1.89     3.13   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -316,19 +316,19 @@ It returns the probability each recorded date is wrong, the probability each eve
 dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
-#> 1    1  1 hospital  onset 2025-02-14    0.01       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.96 2025-02-19 2025-02-16
+#> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
+#> 2    1  1 hospital   hosp       <NA>      NA       0.98 2025-02-19 2025-02-16
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.40 2025-02-24 2025-02-20
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2024-12-30
-#> 6    2  2 hospital   hosp 2025-01-08    0.11       1.00 2025-01-08 2025-01-08
+#> 4    1  1 hospital  death       <NA>      NA       0.45 2025-02-25 2025-02-20
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2025-01-01
+#> 6    2  2 hospital   hosp 2025-01-08    0.17       1.00 2025-01-08 2025-01-08
 #>        upper           status
 #> 1 2025-02-14          Correct
-#> 2 2025-02-27  Imputed missing
+#> 2 2025-02-26  Imputed missing
 #> 3 2025-02-18          Correct
-#> 4 2025-02-28 Not yet happened
-#> 5 2025-02-20  Imputed missing
-#> 6 2025-02-24   Possible error
+#> 4 2025-03-01 Not yet happened
+#> 5 2025-02-25  Imputed missing
+#> 6 2025-03-01   Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not happened by the observation time, rather than being missing.
