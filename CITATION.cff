@@ -7,7 +7,7 @@ cff-version: 1.2.0
 message: 'To cite package "chronodist" in publications use:'
 type: software
 license: MIT
-title: 'chronodist: Line List Date Correction and Delay Estimation with ''epidist'''
+title: 'chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists'
 version: 0.1.0
 abstract: Estimates the delays between events in an epidemiological line list, such
   as onset to hospital admission and admission to death, while allowing for recorded
@@ -15,15 +15,17 @@ abstract: Estimates the delays between events in an epidemiological line list, s
   Builds on the model of 'chronofix' by Knock and Nash (2026) <https://github.com/epic-ic/chronofix>,
   which corrects line list dates by sampling the true dates, following the latent
   variable approach of Ward et al. (2022) <https://doi.org/10.1136/bmj-2022-073153>.
-  Here the true dates and error indicators are marginalised out, so the model is fitted
-  with 'epidist' and 'brms' and every delay, the error probability and the missingness
+  Here the true dates and error indicators are marginalised out, which is faster than
+  sampling them in most settings. Separately, the model is a custom family for 'epidist',
+  so it is fitted with 'brms' and every delay, the error probability and the missingness
   probability can take a 'brms' formula. The date of the first event in each row is
   given a smooth latent incidence curve, rather than the flat prior of 'chronofix',
   which reduces bias in the imputed dates and the delays when cases are growing or
   falling. Right truncation at the observation time is accounted for across every
-  delay, and the censored delay distributions come from 'primarycensored', following
-  Park et al. (2024) <https://doi.org/10.1101/2024.01.12.24301247> and Charniga et
-  al. (2024) <https://doi.org/10.1371/journal.pcbi.1012520>.
+  delay, and the censored delay distributions come from 'primarycensored' (Abbott
+  et al. 2026) <https://doi.org/10.5281/zenodo.13632839>, building on Park et al.
+  (2024) <https://doi.org/10.1101/2024.01.12.24301247> and Charniga et al. (2024)
+  <https://doi.org/10.1371/journal.pcbi.1012520>.
 authors:
 - family-names: Abbott
   given-names: Sam
@@ -31,7 +33,7 @@ authors:
   orcid: https://orcid.org/0000-0001-8057-8037
 preferred-citation:
   type: manual
-  title: 'chronodist: Line List Date Correction and Delay Estimation with ''epidist'''
+  title: 'chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists'
   authors:
   - family-names: Abbott
     given-names: Sam
