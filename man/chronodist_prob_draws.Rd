@@ -27,6 +27,8 @@ for a Laplace kernel and \code{errorsd} for a normal kernel, in days. With
 a mixture it has the weight of each error family, such as
 \code{errorthetauniform} and \code{errorthetalaplace}, which sum to one. These
 are shared by every event.
+\code{pmiss} is left out when no row is truncated and the model fixes it
+for every event.
 }
 \description{
 Also returns the parameters of an error kernel or mixture. The draws
