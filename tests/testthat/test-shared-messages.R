@@ -36,7 +36,12 @@ deep_delays <- function() {
 deep_shift_base <- function() {
   return(list(
     c(0, 2, 3, 5, 9), c(0, 1, NA, NA, 7), c(NA, 2, 0, 1, NA),
-    c(0, 12, 1, 3, NA), c(NA, NA, NA, 0, 4)
+    c(0, 12, 1, 3, NA), c(NA, NA, NA, 0, 4),
+    # Rows that differ from the first only in the root's date, including a
+    # root long before every other record and one after them all, and a
+    # row with only its root recorded.
+    c(1, 2, 3, 5, 9), c(NA, 2, 3, 5, 9), c(-30, 0, 1, 3, 7),
+    c(12, 0, 1, 2, 5), c(0, NA, NA, NA, NA)
   ))
 }
 
@@ -140,6 +145,16 @@ test_that("rows share a pattern only when their messages are the same", {
   expect_identical(md[1, ], md[2, ])
   md <- .cd_row_patterns(dd, c(1L, 1L), c(12L, 13L), far_deep, deep, D)
   expect_false(md[1, 1] == md[2, 1])
+  # Grid rows also leave the root's own date out, as the root adds its
+  # evidence row by row.
+  dr <- rbind(
+    c(0L, 2L, 3L, 5L, 9L), c(1L, 2L, 3L, 5L, 9L), c(NA, 2L, 3L, 5L, 9L),
+    c(0L, 2L, 4L, 5L, 9L)
+  )
+  far_r <- .cd_row_far(dr, rep(1L, 4), rep(300L, 4), deep, D)
+  mr <- .cd_row_patterns(dr, rep(1L, 4), rep(300L, 4), far_r, deep, D)
+  expect_identical(mr[1:3, 1], rep(mr[1, 1], 3))
+  expect_false(mr[4, 1] == mr[1, 1])
 })
 
 test_that("shared closed-form messages leave the lpmf unchanged", {
