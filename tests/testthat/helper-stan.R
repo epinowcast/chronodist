@@ -68,7 +68,7 @@ stan_index <- function(ix) {
   return(list(
     cfcol = rows(ix$cfcol), root = rows(ix$root),
     basis = slabs(ix$basis), term_offset = slabs(ix$offset),
-    far = as.array(ix$far), late = as.array(ix$late),
+    crow = rows(cbind(ix$far, ix$late)),
     mpat = rows(ix$mpat)
   ))
 }
@@ -76,7 +76,10 @@ stan_index <- function(ix) {
 # Output of .cd_kids() as the lpmf's named arguments.
 stan_kids <- function(st) {
   kids <- .cd_kids(st)
-  return(list(kids = rows(kids$kids), below = rows(kids$below)))
+  kb <- .cd_pack_kids(kids)
+  return(list(kb = lapply(seq_len(dim(kb)[1]), function(g) {
+    return(list(kb[g, 1, ], kb[g, 2, ]))
+  })))
 }
 
 # The row and pathway indices of a prepared data set, as the lpmf's named
@@ -106,7 +109,7 @@ data_strata_args <- function(data) {
   }
   s <- .cd_strata(data)
   return(list(
-    srange = rows(s$range), spaths = rows(s$paths), spmf = rows(s$pmf)
+    strata = rows(cbind(s$range, s$paths, s$pmf))
   ))
 }
 
