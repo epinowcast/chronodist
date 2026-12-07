@@ -487,7 +487,8 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
 - Missingness does not depend on how long ago the event happened.
   In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
   The model reads such a date as missing at random, not as a date still to be recorded.
-- One error probability and one error family apply to every event of an individual.
+- One error family applies to every event of an individual.
+  Each event can have its own error probability through its offset (Section \@ref(missing)).
   Errors such as swapped day and month fall neither near the true date nor uniformly.
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
