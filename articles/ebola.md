@@ -22,8 +22,8 @@ Ebola line list analysed in
 Table [1.1](#tab:summary-table) compares the three fits.
 
 - The fits agree on most delays. The mean onset to outcome report in
-  community deaths is 20 (90% interval 11 to 32) days with `chronodist`
-  defaults, 19 (90% interval 10 to 32) with `chronodist` with the
+  community deaths is 23 (90% interval 13 to 38) days with `chronodist`
+  defaults, 21 (90% interval 10 to 35) with `chronodist` with the
   settings of `chronofix` and 16 (90% interval 9.6 to 27) with
   `chronofix`.
 - `chronodist` defaults and `chronodist` with the settings of
@@ -33,27 +33,27 @@ Table [1.1](#tab:summary-table) compares the three fits.
   imputed rather than on the delays.
 - The root prior changes where onsets are imputed over the epidemic,
   most for cases recorded when incidence changes fast (Figure
-  [5.2](#fig:onset-plot)). On average they fall 3.8 (90% interval 2.5 to
-  7.1) days before the first recorded date with `chronodist` defaults,
-  3.6 (90% interval 1.7 to 6.2) with `chronodist` with the settings of
+  [5.2](#fig:onset-plot)). On average they fall 3.8 (90% interval 2.2
+  to 8) days before the first recorded date with `chronodist` defaults,
+  3.5 (90% interval 2.3 to 7) with `chronodist` with the settings of
   `chronofix` and 3.2 (90% interval 1.7 to 6.4) with `chronofix`. The
   [growth-rate
   article](https://chronodist.epinowcast.org/articles/growth-rates.md)
   shows that the root prior matters when incidence grows or falls
   quickly.
-- At 500 cases `chronodist` gives 109 times the ESS per second of
-  `chronofix` with the settings of `chronofix`, and 30 times with its
+- At 500 cases `chronodist` gives 60 times the ESS per second of
+  `chronofix` with the settings of `chronofix`, and 12 times with its
   own defaults. Both stay faster at every size from 250 to 5000 cases.
   On the full line list of 7439 cases, which we do not fit with
-  `chronofix`, `chronodist` defaults took 1255 seconds and `chronodist`
-  with the settings of `chronofix` 192 seconds.
+  `chronofix`, `chronodist` defaults took 1936 seconds and `chronodist`
+  with the settings of `chronofix` 257 seconds.
 
 | Measure | chronodist, defaults | chronodist, chronofix settings | chronofix |
 |:---|:---|:---|:---|
-| Community-death mean onset to outcome report (days) | 20 (90% interval 11 to 32) | 19 (90% interval 10 to 32) | 16 (90% interval 9.6 to 27) |
-| P(recorded date is wrong) | 0.012 (90% interval 0.0078 to 0.018) | 0.013 (90% interval 0.0085 to 0.019) | 0.014 (90% interval 0.0086 to 0.02) |
-| Days from imputed onset to first recorded date | 3.8 (90% interval 2.5 to 7.1) | 3.6 (90% interval 1.7 to 6.2) | 3.2 (90% interval 1.7 to 6.4) |
-| ESS per second relative to chronofix, 500 cases | 30 | 109 | 1 |
+| Community-death mean onset to outcome report (days) | 23 (90% interval 13 to 38) | 21 (90% interval 10 to 35) | 16 (90% interval 9.6 to 27) |
+| P(recorded date is wrong) | 0.019 (90% interval 0.014 to 0.025) | 0.02 (90% interval 0.015 to 0.028) | 0.014 (90% interval 0.0086 to 0.02) |
+| Days from imputed onset to first recorded date | 3.8 (90% interval 2.2 to 8) | 3.5 (90% interval 2.3 to 7) | 3.2 (90% interval 1.7 to 6.4) |
+| ESS per second relative to chronofix, 500 cases | 12 | 60 | 1 |
 
 Table 1.1: Posterior median and 90% interval of each measure by fit, and
 ESS per second relative to chronofix. {.table}
@@ -370,15 +370,14 @@ mean and standard deviation of each delay, by pathway and fit. Each
 panel has its own axis.
 
 The fits differ most for onset to outcome report in community deaths
-(Figure [4.1](#fig:delay-plot)). Its mean is 20 (90% interval 11 to 32)
-days with `chronodist` defaults, 19 (90% interval 10 to 32) with
+(Figure [4.1](#fig:delay-plot)). Its mean is 23 (90% interval 13 to 38)
+days with `chronodist` defaults, 21 (90% interval 10 to 35) with
 `chronodist` with the settings of `chronofix` and 16 (90% interval 9.6
 to 27) with `chronofix` (Table [1.1](#tab:summary-table)). The 90%
 intervals of all three overlap, so the line list does not separate these
 estimates. The posterior median probability that a recorded date is
-wrong is 0.012 (90% interval 0.0078 to 0.018), 0.013 (90% interval
-0.0085 to 0.019) and 0.014 (90% interval 0.0086 to 0.02) in the same
-order.
+wrong is 0.019 (90% interval 0.014 to 0.025), 0.02 (90% interval 0.015
+to 0.028) and 0.014 (90% interval 0.0086 to 0.02) in the same order.
 
 ## 5 Flagged errors and imputed onsets
 
@@ -428,8 +427,8 @@ probabilities.
 
 Figure [5.1](#fig:flags-plot) plots each recorded date’s probability of
 being wrong in each `chronodist` fit against `chronofix`. At a
-probability of at least 0.5, `chronodist` defaults flags 16,
-`chronodist` with the settings of `chronofix` 17 and `chronofix` 17 of
+probability of at least 0.5, `chronodist` defaults flags 27,
+`chronodist` with the settings of `chronofix` 31 and `chronofix` 17 of
 1643 recorded dates. At that threshold both `chronodist` fits agree with
 `chronofix` on at least 99% of recorded dates.
 
@@ -491,8 +490,8 @@ The fits impute onsets differently over the epidemic (Figure
 cases, so it moves onsets for cases recorded when incidence changes
 fast, while the flat prior of the other two fits treats every day alike.
 On average the imputed onsets fall 3.2 to 3.8 days before the first
-recorded date. That is 3.8 (90% interval 2.5 to 7.1) days with
-`chronodist` defaults, 3.6 (90% interval 1.7 to 6.2) with `chronodist`
+recorded date. That is 3.8 (90% interval 2.2 to 8) days with
+`chronodist` defaults, 3.5 (90% interval 2.3 to 7) with `chronodist`
 with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with
 `chronofix`. The flat prior assumes onsets are as likely on every day,
 while the root curve follows the rise and fall of the epidemic. The
@@ -619,13 +618,13 @@ no point there. Both axes are on the log scale.
 
 Figure [6.1](#fig:scaling-plot) shows run time and ESS per second at
 each size. Across the 5 sizes, `chronodist` with the settings of
-`chronofix` gave 30 to 213 times the ESS per second of `chronofix`, and
-`chronodist` defaults 12 to 40 times. On the full line list of 7439
-cases `chronodist` defaults took 1255 seconds at 0.92 ESS per second,
-and `chronodist` with the settings of `chronofix` took 192 seconds at
-5.5 ESS per second. From 250 to 7439 cases the run time changed by a
-factor of 18.4 for `chronodist` defaults and 7.9 for `chronodist` with
-the settings of `chronofix`, and from 250 to 5000 cases by 14.6 for
+`chronofix` gave 21 to 110 times the ESS per second of `chronofix`, and
+`chronodist` defaults 6 to 16 times. On the full line list of 7439 cases
+`chronodist` defaults took 1936 seconds at 0.31 ESS per second, and
+`chronodist` with the settings of `chronofix` took 257 seconds at 4.9
+ESS per second. From 250 to 7439 cases the run time changed by a factor
+of 20.3 for `chronodist` defaults and 8.7 for `chronodist` with the
+settings of `chronofix`, and from 250 to 5000 cases by 14.6 for
 `chronofix`. `chronofix` updates every case’s dates at each step, so its
 cost grows with the number of cases. `chronodist` sums over the dates of
 each unique pattern of recorded dates and calendar position, and the

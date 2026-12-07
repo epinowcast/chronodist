@@ -633,26 +633,26 @@ This section shows that the error kernels are the costly choice.
 
 | Line list           | Fit               | Seconds | Max Rhat | Min bulk ESS |
 |:--------------------|:------------------|--------:|---------:|-------------:|
-| shared              | default           |     241 |    1.005 |         3284 |
-| per-event missing   | default           |     206 |    1.002 |         2777 |
-| per-event missing   | pmiss by event    |     200 |    1.004 |         2159 |
-| two sites           | default           |     182 |    1.012 |         3101 |
-| two sites           | pmiss by site     |     200 |    1.003 |         2404 |
-| per-event errors    | default           |     238 |    1.009 |         3167 |
-| per-event errors    | perror by event   |     244 |    1.002 |         1871 |
-| near and far errors | default           |     209 |    1.005 |         2830 |
-| near and far errors | laplace           |     831 |    1.005 |         2291 |
-| near and far errors | uniform + laplace |     876 |    1.010 |         1549 |
+| shared              | default           |     137 |    1.005 |         3284 |
+| per-event missing   | default           |     122 |    1.002 |         2777 |
+| per-event missing   | pmiss by event    |     124 |    1.004 |         2159 |
+| two sites           | default           |     115 |    1.012 |         3101 |
+| two sites           | pmiss by site     |     126 |    1.003 |         2404 |
+| per-event errors    | default           |     138 |    1.009 |         3167 |
+| per-event errors    | perror by event   |     147 |    1.002 |         1871 |
+| near and far errors | default           |     123 |    1.005 |         2830 |
+| near and far errors | laplace           |     657 |    1.005 |         2291 |
+| near and far errors | uniform + laplace |     736 |    1.010 |         1549 |
 
 Table 6.1: Sampling time with two chains in parallel, and convergence,
 by line list and fit. {.table}
 
 Table [6.1](#tab:cost) shows the time each fit took. Each is a single
-run, and the default alone took from 182 to 241 seconds on different
+run, and the default alone took from 115 to 138 seconds on different
 line lists, so only large differences say something. On the same line
 list the error kernels took about five times as long as the uniform
-default: 831 seconds for the Laplace kernel and 876 for the mixture,
-against 209.
+default: 657 seconds for the Laplace kernel and 736 for the mixture,
+against 123.
 
 ## 7 Summary
 

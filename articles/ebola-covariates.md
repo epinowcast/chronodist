@@ -198,7 +198,7 @@ fit <- epidist(
 )
 ```
 
-The fit had a largest R-hat of 1.014 and 0 divergent transitions.
+The fit had a largest R-hat of 1.015 and 0 divergent transitions.
 
 ## 5 Delays over time and by country
 
@@ -254,8 +254,8 @@ intervals.
 
 Figure [5.1](#fig:covariates-plot) shows the mean delay for hospitalised
 cases who survived. In the period with the most cases, from August 2014,
-it is 5.2 (90% interval 4.4 to 6.0) days in Guinea, 5.2 (90% interval
-4.5 to 6.2) in Liberia and 4.0 (90% interval 3.3 to 4.9) in Sierra
+it is 5.2 (90% interval 4.5 to 6.0) days in Guinea, 5.3 (90% interval
+4.5 to 6.3) in Liberia and 3.9 (90% interval 3.3 to 4.8) in Sierra
 Leone. The first and last periods hold few cases. The same `brms`
 formulas work in `chronodist` as in `epidist`.
 

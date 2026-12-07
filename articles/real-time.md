@@ -372,7 +372,7 @@ lines are the true means.
 Hospitalisation to death is the last delay in the tree, so its events
 are the most likely to fall after a cut (Figure
 [2.2](#fig:sim-estimates)). Its true mean is 10 days. On day 40 the
-retrospective fit gives 10.9 (95% interval 9.8 to 12.4) days. The
+retrospective fit gives 10.9 (95% interval 9.9 to 12.4) days. The
 real-time unadjusted fit gives 8.3 (95% interval 7.2 to 9.4) and the
 real-time adjusted fit 9.4 (95% interval 8.3 to 11.1). On day 70, just
 after the peak, the retrospective fit gives 10.2 (95% interval 9.7 to
@@ -580,9 +580,9 @@ community deaths.
 
 The real-time unadjusted fit is furthest from the retrospective fit for
 onset to outcome report in November (Figure
-[3.1](#fig:ebola-estimates)). There the retrospective fit gives 30.2
-(95% interval 12.2 to 64.1) days, the real-time unadjusted fit 9.4 (95%
-interval 6.0 to 16.8) and the real-time adjusted fit 10.9 (95% interval
+[3.1](#fig:ebola-estimates)). There the retrospective fit gives 29.3
+(95% interval 9.3 to 55.2) days, the real-time unadjusted fit 9.5 (95%
+interval 5.7 to 19.3) and the real-time adjusted fit 10.9 (95% interval
 6.9 to 23.6).
 
 Click to expand for code to refit the November cut with the
@@ -638,17 +638,17 @@ adjusted fit only sees the first set, so its estimate stays short.
 - In the simulated outbreak on day 40, hospitalisation to death has a
   mean of 8.3 (95% interval 7.2 to 9.4) days in the real-time unadjusted
   fit, 9.4 (95% interval 8.3 to 11.1) in the real-time adjusted fit and
-  10.9 (95% interval 9.8 to 12.4) in the retrospective fit, against a
+  10.9 (95% interval 9.9 to 12.4) in the retrospective fit, against a
   true 10. By day 100 only 3% of the final dates of the people in the
   line list fall after the cut, and the real-time unadjusted fit gives
   9.8 (95% interval 9.4 to 10.2).
 - In the Ebola line list, onset to outcome report in November has a mean
-  of 9.4 (95% interval 6.0 to 16.8) days in the real-time unadjusted
+  of 9.5 (95% interval 5.7 to 19.3) days in the real-time unadjusted
   fit, 10.9 (95% interval 6.9 to 23.6) in the real-time adjusted fit and
-  30.2 (95% interval 12.2 to 64.1) in the retrospective fit. 17% of the
+  29.3 (95% interval 9.3 to 55.2) in the retrospective fit. 17% of the
   final outcome report dates of these cases fall after the cut, against
   6% of all their dates, and for the other delays the real-time
-  unadjusted and retrospective medians differ by at most 0.7 days.
+  unadjusted and retrospective medians differ by at most 0.5 days.
 
 ## 5 Limits
 
