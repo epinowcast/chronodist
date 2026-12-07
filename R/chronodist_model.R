@@ -962,7 +962,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "vreal1[start:end]",
       "cd_tree", "cd_depth",
       "cd_reach", "cd_strata", "cd_D", "cd_Dk",
-      "cd_NF", "cd_entry",
+      "cd_NF", "cd_entry", "cd_error_reach",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
       "cd_cix", "cd_basis", "cd_crow", "cd_kb", "cd_cmp", "start",
@@ -1201,25 +1201,137 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 
 #' Largest shift of an error kernel
 #'
-#' Where each kernel falls below 1% of its peak at the median of the default
-#' intercept prior of its parameter: `s log(100)` for a Laplace kernel of
-#' scale `s` and `sd sqrt(2 log(100))` for a normal kernel, rounded up. A
-#' mixture takes the largest. The reach is data in Stan, so it is set when
-#' the family is built, from the default prior.
+#' Where each kernel falls below 1% of its peak: `s log(100)` for a Laplace
+#' kernel of scale `s` and `sd sqrt(2 log(100))` for a normal kernel,
+#' rounded up, with the scale at a high quantile of its prior (see
+#' [.cd_scale_bound()]). A mixture takes the largest. The reach sizes Stan
+#' arrays, so it is set when the Stan code is built, from the prior the fit
+#' uses. Without one it uses the default priors. A reach that reaches past
+#' the longest range of wrong dates is cut to it, with a warning.
 #' @param error The error family, as in [chronodist_family()].
+#' @param prior A `brmsprior` of the fit, or `NULL` for the default priors.
+#' @param data,formula The transformed data and the formula, used to bound a
+#'   scale that has predictors. `NULL` without a prior.
 #' @return The reach in days, `0` without a kernel.
 #' @keywords internal
-.cd_error_reach <- function(error) {
+.cd_error_reach <- function(error, prior = NULL, data = NULL,
+                            formula = NULL) {
+  drop_to <- c(laplace = log(100), normal = sqrt(2 * log(100)))
+  size <- c(laplace = "errorscale", normal = "errorsd")
   reach <- 0L
-  if ("laplace" %in% error) {
-    s <- exp(.cd_prior_median("errorscale"))
-    reach <- max(reach, as.integer(ceiling(s * log(100))))
+  for (kind in intersect(names(size), error)) {
+    s <- exp(.cd_scale_bound(size[[kind]], prior, data, formula))
+    reach <- max(reach, as.integer(ceiling(s * drop_to[[kind]])))
   }
-  if ("normal" %in% error) {
-    s <- exp(.cd_prior_median("errorsd"))
-    reach <- max(reach, as.integer(ceiling(s * sqrt(2 * log(100)))))
+  limit <- if (!is.null(data) && "cd_ewin" %in% names(data)) {
+    max(data$cd_ewin) - 1L
+  }
+  if (!is.null(limit) && reach > limit) {
+    cli::cli_warn(c(
+      "The error kernel's prior reaches {reach} days, longer than the
+      window of wrong dates, so it is cut to {limit} days.",
+      i = "Narrow the prior on the kernel's scale if wrong dates cannot
+      fall that far from the true date."
+    ))
+    reach <- as.integer(limit)
   }
   return(reach)
+}
+
+#' High quantile of a kernel scale's prior, on the log scale
+#'
+#' The `.cd_reach_quantile()` quantile of the intercept prior of `dpar`.
+#' With predictors, each fixed effect adds the same quantile of the size of
+#' its coefficient times its largest centred value in `data`, as `brms`
+#' centres the predictors of the intercept. A coefficient with a flat prior,
+#' or a term that is not a fixed effect, cannot be bounded this way, so it
+#' is left out with a warning.
+#' @param dpar `errorscale` or `errorsd`.
+#' @inheritParams .cd_error_reach
+#' @return The bound on the log scale.
+#' @keywords internal
+.cd_scale_bound <- function(dpar, prior = NULL, data = NULL, formula = NULL) {
+  p_hi <- .cd_reach_quantile()
+  default <- .cd_prior_quantile(.cd_priors()[[dpar]], p_hi)
+  if (is.null(prior)) {
+    return(default)
+  }
+  rows <- prior[prior$dpar == dpar, , drop = FALSE]
+  int <- rows$prior[rows$class == "Intercept" & !nzchar(rows$coef)]
+  bound <- if (length(int) == 1L && nzchar(int)) {
+    .cd_prior_quantile(int, p_hi)
+  } else {
+    default
+  }
+  rhs <- if (!is.null(formula)) formula$pforms[[dpar]]
+  if (is.null(rhs)) {
+    return(bound)
+  }
+  terms_rhs <- attr(stats::terms(rhs), "term.labels")
+  fixed <- terms_rhs[!grepl("|", terms_rhs, fixed = TRUE) &
+    !grepl("^(s|t2|te|gp|mo|me|mi|cs)\\(", terms_rhs)]
+  if (length(fixed) < length(terms_rhs)) {
+    cli::cli_warn(c(
+      "Only the fixed effects of {.code {dpar}} bound the error kernel's
+      reach.",
+      i = "Its other terms can lengthen the kernel past the reach."
+    ))
+  }
+  if (length(fixed) == 0L) {
+    return(bound)
+  }
+  x <- stats::model.matrix(
+    stats::reformulate(fixed), as.data.frame(data[data$n > 0, , drop = FALSE])
+  )[, -1L, drop = FALSE]
+  spread <- apply(abs(sweep(x, 2, colMeans(x))), 2, max)
+  for (coef in colnames(x)) {
+    pr <- rows$prior[rows$class == "b" & rows$coef == coef]
+    if (length(pr) == 0L || !nzchar(pr)) {
+      pr <- rows$prior[rows$class == "b" & !nzchar(rows$coef)]
+    }
+    if (length(pr) == 0L || !nzchar(pr)) {
+      cli::cli_warn(c(
+        "The coefficient {.val {coef}} of {.code {dpar}} has a flat prior,
+        so it cannot bound the error kernel's reach.",
+        i = "Give it a proper prior, such as
+        {.code prior(normal(0, 1), class = \"b\", dpar = \"{dpar}\")}."
+      ))
+      next
+    }
+    size <- max(abs(.cd_prior_quantile(pr, c(1 - p_hi, p_hi))))
+    bound <- bound + size * spread[[coef]]
+  }
+  return(bound)
+}
+
+#' Quantile of the scale prior that sets the error kernel's reach
+#' @return The quantile.
+#' @keywords internal
+.cd_reach_quantile <- function() {
+  return(0.9)
+}
+
+#' Quantiles of a normal or Student t prior
+#' @param prior A prior string, such as `"normal(log(3), 0.5)"`.
+#' @param p Probabilities.
+#' @return The quantiles. Other priors give an error.
+#' @keywords internal
+.cd_prior_quantile <- function(prior, p) {
+  expr <- str2lang(prior)
+  pars <- lapply(as.list(expr)[-1], eval, envir = baseenv())
+  shape <- as.character(expr[[1]])
+  if (shape == "normal") {
+    return(stats::qnorm(p, pars[[1]], pars[[2]]))
+  }
+  if (shape == "student_t") {
+    return(pars[[2]] + pars[[3]] * stats::qt(p, pars[[1]]))
+  }
+  return(cli::cli_abort(c(
+    "The error kernel's reach is set from a normal or Student t prior on its
+    scale, not {.code {prior}}.",
+    i = "Use {.code normal()} or {.code student_t()} for the scale's
+    intercept and coefficients."
+  )))
 }
 
 #' Reach of a model's error kernels
@@ -1239,15 +1351,6 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 .cd_or_zero <- function(x) {
   x[is.na(x)] <- 0L
   return(x)
-}
-
-#' Median of a parameter's default normal prior, on the link scale
-#' @param dpar A parameter with a default prior in [.cd_priors()].
-#' @return The prior mean.
-#' @keywords internal
-.cd_prior_median <- function(dpar) {
-  prior <- str2lang(.cd_priors()[[dpar]])
-  return(eval(prior[[2]], baseenv()))
 }
 
 #' Whether a `chronodist` model has a smooth root curve
@@ -1966,6 +2069,14 @@ epidist_stancode.epidist_chronodist_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
+  # `epidist()` passes the prior the fit will use, so the kernel's reach,
+  # which sizes Stan arrays, follows it.
+  prior <- list(...)$prior
+  if (!is.null(prior)) {
+    attr(data, "error_reach") <- .cd_error_reach(
+      .cd_error(data), prior, data, formula
+    )
+  }
   st <- attr(data, "structure")
   seq_pairs <- .cd_pairs(st)
   comp <- .cd_components(data)
@@ -1983,6 +2094,7 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_S = length(.cd_srow(data)), cd_K = ncol(strata$pmf),
     cd_D = max(attr(data, "max_delay")),
     cd_entry = .cd_entry_index(attr(data, "entry"), st),
+    cd_error_reach = .cd_error_reach_of(data),
     cd_P = nrow(seq_pairs$pairs), cd_NL = nrow(tabs$lags),
     cd_NR = nrow(tabs$tails), cd_NB = nrow(tabs$lagid),
     cd_NF = as.integer(nrow(st$active) * 2L^ncol(st$active)),
@@ -2584,7 +2696,6 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_error_kind = toString(match(.cd_error(data), .cd_error_kinds())),
     cd_error_size_dp = toString(.cd_or_zero(dp_index(spec$error$size))),
     cd_error_theta_dp = toString(.cd_or_zero(dp_index(spec$error$theta))),
-    cd_error_reach = as.character(.cd_error_reach_of(data)),
     cd_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),

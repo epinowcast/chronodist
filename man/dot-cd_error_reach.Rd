@@ -4,19 +4,26 @@
 \alias{.cd_error_reach}
 \title{Largest shift of an error kernel}
 \usage{
-.cd_error_reach(error)
+.cd_error_reach(error, prior = NULL, data = NULL, formula = NULL)
 }
 \arguments{
 \item{error}{The error family, as in \code{\link[=chronodist_family]{chronodist_family()}}.}
+
+\item{prior}{A \code{brmsprior} of the fit, or \code{NULL} for the default priors.}
+
+\item{data, formula}{The transformed data and the formula, used to bound a
+scale that has predictors. \code{NULL} without a prior.}
 }
 \value{
 The reach in days, \code{0} without a kernel.
 }
 \description{
-Where each kernel falls below 1\% of its peak at the median of the default
-intercept prior of its parameter: \verb{s log(100)} for a Laplace kernel of
-scale \code{s} and \verb{sd sqrt(2 log(100))} for a normal kernel, rounded up. A
-mixture takes the largest. The reach is data in Stan, so it is set when
-the family is built, from the default prior.
+Where each kernel falls below 1\% of its peak: \verb{s log(100)} for a Laplace
+kernel of scale \code{s} and \verb{sd sqrt(2 log(100))} for a normal kernel,
+rounded up, with the scale at a high quantile of its prior (see
+\code{\link[=.cd_scale_bound]{.cd_scale_bound()}}). A mixture takes the largest. The reach sizes Stan
+arrays, so it is set when the Stan code is built, from the prior the fit
+uses. Without one it uses the default priors. A reach that reaches past
+the longest range of wrong dates is cut to it, with a warning.
 }
 \keyword{internal}

@@ -612,7 +612,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      array[] int depth, array[] int reach,
                      data array[,] int strata,
                      data int D, data array[] int Dk, data int NF,
-                     data int entry,
+                     data int entry, data int error_reach,
                      data array[,] int pairs, data array[,] int pair,
                      data array[] int closed, data array[,] int lags,
                      data array[,] int tails, data array[,] int lagid,
@@ -637,6 +637,6 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
     primary_params,
     cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,
     {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp, {cd_error_kind},
-    {cd_error_size_dp}, {cd_error_theta_dp}, cd_error_reach
+    {cd_error_size_dp}, {cd_error_theta_dp}, error_reach
   );
 }

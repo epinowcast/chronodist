@@ -414,6 +414,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
     object,
     newdata = newdata, ndraws = ndraws, draw_ids = draw_ids, ...
   )
+  .cd_check_reach(prep)
   index <- as.data.frame(
     epidist::epidist_draw_index(object, ndraws = prep$ndraws)
   )
@@ -1203,4 +1204,40 @@ chronodist_root_draws <- function(object, ndraws = NULL, ...) {
   out <- data[keep, , drop = FALSE]
   rownames(out) <- NULL
   return(.cd_set_attrs(out, .cd_extra_attrs(data)))
+}
+
+#' Warn when a fit's error kernel may be cut by its reach
+#'
+#' The reach is set before fitting from the prior on each kernel's scale
+#' (see [.cd_error_reach()]). If the posterior puts the scale higher, the
+#' kernel the fit used was cut short of where it would fall below 1% of
+#' its peak.
+#' @param prep A `brmsprep` of a `chronodist` fit.
+#' @return `NULL`, invisibly. It warns when the 99th percentile of a kernel's
+#'   posterior scale needs a longer reach than the fit used.
+#' @keywords internal
+.cd_check_reach <- function(prep) {
+  info <- .cd_family_info(prep)
+  reach <- .cd_error_or_default_reach(prep$data$cd_error_reach, info)
+  kinds <- .cd_error_or_uniform(info$error)
+  drop_to <- c(laplace = log(100), normal = sqrt(2 * log(100)))
+  size <- c(laplace = "errorscale", normal = "errorsd")
+  for (kind in intersect(names(size), kinds)) {
+    if (!size[[kind]] %in% info$spec$dpars) next
+    s <- stats::quantile(
+      as.numeric(brms::get_dpar(prep, size[[kind]])), 0.99,
+      names = FALSE
+    )
+    needed <- as.integer(ceiling(s * drop_to[[kind]]))
+    if (needed > reach) {
+      cli::cli_warn(c(
+        "The posterior of {.code {size[[kind]]}} needs an error kernel
+        reaching {needed} days, but the fit used {reach}.",
+        i = "Wrong dates further from their true date than {reach} days
+        were read as uniform. Refit with a wider prior on
+        {.code {size[[kind]]}}."
+      ))
+    }
+  }
+  return(invisible(NULL))
 }

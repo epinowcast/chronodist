@@ -173,10 +173,13 @@ There are three error families.
 - `"normal"`: as `"laplace"`, with weights $\exp\{-k^2 / (2 \sigma_e^2)\}$ and standard deviation $\sigma_e$ (`errorsd`).
 
 Each kernel is cut to the days from `date_min` to $T$ and to shifts of at most $M$ days, and renormalised.
-The *reach* $M$ is where the kernel at the median of the default prior on its scale falls below 1% of its peak.
-That is 14 days for `"laplace"` and 10 days for `"normal"`.
+The *reach* $M$ is where the kernel falls below 1% of its peak, with its scale at the 90th percentile of the prior in use.
+Under the default priors that is 27 days for `"laplace"` and 18 days for `"normal"`.
+A wider prior on the scale gives a longer reach.
+With predictors on the scale, each fixed effect adds its coefficient's 90th percentile times the largest centred value of its predictor.
 It is part of the model, and a wrong date further from its true date than $M$ has no probability under a kernel.
-It is set when the data are prepared, from the default prior, so a changed prior on the scale does not move it.
+A reach longer than the range of wrong dates is cut to it, with a warning.
+After fitting, the post-processing functions warn when the posterior's 99th percentile of the scale needs a longer reach than the fit used.
 
 Several error families form a *mixture*, as in `brms::mixture()`.
 For example `error = c("uniform", "laplace")` reads a wrong date as near its true date or as anywhere in the range.
