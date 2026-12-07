@@ -341,6 +341,78 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   return(list(prep = prep, index = index))
 }
 
+#' Posterior draws of the pathway probabilities
+#'
+#' The probability of each pathway, from the `ppath` parameters, in the long
+#' format of `tidybayes`, with one row per draw, row of `newdata` and
+#' pathway. Each `ppath` parameter is the log-odds of its pathway against
+#' the first, so the probabilities are a softmax and sum to one. They are in
+#' the model when some row has more than one possible pathway, or the
+#' formula names a `ppath` parameter (see [as_epidist_chronodist_model()]).
+#' Covariates of the `ppath` formulas are taken from `newdata`.
+#'
+#' @inheritParams chronodist_prob_draws
+#' @return A `tibble` with the strata columns of `newdata`, then `.row`,
+#'   `.chain`, `.iteration` and `.draw`, then `pathway` and `prob`.
+#' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(
+#'   c("onset", "onset"), c("death", "recovery"),
+#'   pathway = list("died", "recovered")
+#' )
+#' sim <- simulate_chronodist(
+#'   200, delays,
+#'   mean = c(10, 15), sd = c(4, 5),
+#'   pathway_probs = c(died = 0.2, recovered = 0.8),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+#'   obs_date = as.Date("2025-03-01")
+#' )
+#' # Only a recorded outcome tells the pathway.
+#' obs <- sim$observed
+#' obs$pathway <- ifelse(
+#'   !is.na(obs$death), "died", ifelse(!is.na(obs$recovery), "recovered", NA)
+#' )
+#' data <- as_epidist_chronodist_model(
+#'   obs, delays,
+#'   pathway = "pathway", obs_date = as.Date("2025-03-01")
+#' )
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_pathway_draws(fit))
+#' }
+#' @export
+chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL) {
+  fit_data <- .cd_fit_data(object)
+  if (is.null(newdata)) newdata <- .cd_default_newdata(object)
+  pp <- .cd_prepare(object, newdata, ndraws)
+  rows <- seq_len(nrow(newdata))
+  pathways <- attr(fit_data, "structure")$pathways
+  lpp <- lapply(rows, function(i) {
+    return(.cd_row_lpp(pp$prep, i))
+  })
+  if (is.null(lpp[[1]])) {
+    cli_abort(c(
+      "The pathway probabilities are not in the model.",
+      i = "They are when some row has more than one possible pathway, or
+      when the formula names a {.code ppath} parameter."
+    ))
+  }
+  out <- .cd_long_rows(
+    pp$index, rows, .cd_strata_cols(object, newdata)
+  )
+  probs <- exp(do.call(rbind, lpp))
+  n <- nrow(out)
+  out <- out[rep(seq_len(n), length(pathways)), , drop = FALSE]
+  out$pathway <- rep(pathways, each = n)
+  out$prob <- as.vector(probs)
+  rownames(out) <- NULL
+  return(tibble::as_tibble(out))
+}
+
 #' Posterior draws of the error and missingness probabilities
 #'
 #' Also returns the parameters of an error kernel or mixture. The draws

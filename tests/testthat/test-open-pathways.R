@@ -364,12 +364,12 @@ test_that("chronodist_pathway_draws() gives each pathway's probability", {
   )
   out <- chronodist_pathway_draws(NULL, newdata = data[1:2, ])
   expect_s3_class(out, "tbl_df")
-  expect_identical(
-    names(out), c(".row", ".chain", ".iteration", ".draw", "pathway", "prob")
+  expect_named(
+    out, c(".row", ".chain", ".iteration", ".draw", "pathway", "prob")
   )
-  expect_identical(nrow(out), 2L * ndraws * 2L)
+  expect_identical(nrow(out), 12L)
   sums <- tapply(out$prob, paste(out$.row, out$.draw), sum)
-  expect_equal(unname(sums), rep(1, 2 * ndraws), tolerance = 1e-12)
+  expect_equal(as.vector(sums), rep(1, 2 * ndraws), tolerance = 1e-12)
   dead <- out[out$pathway == "dead" & out$.row == 1, ]
   expect_equal(dead$prob, stats::plogis(ppath), tolerance = 1e-12)
 })

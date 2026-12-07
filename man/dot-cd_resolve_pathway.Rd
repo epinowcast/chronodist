@@ -2,7 +2,7 @@
 % Please edit documentation in R/chronodist_model.R
 \name{.cd_resolve_pathway}
 \alias{.cd_resolve_pathway}
-\title{Pathway of each individual in a line list}
+\title{Possible pathways of each individual in a line list}
 \usage{
 .cd_resolve_pathway(data, pathway, st, date_mat)
 }
@@ -10,17 +10,23 @@
 \item{data}{The line list.}
 
 \item{pathway}{\code{NULL} for a single pathway, or the name of the column of
-\code{data} giving each individual's pathway.}
+\code{data} giving each individual's pathway or possible pathways.}
 
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
 \item{date_mat}{Matrix of recorded dates from \code{\link[=.cd_date_matrix]{.cd_date_matrix()}}.}
 }
 \value{
-The index of each individual's pathway in \code{st$pathways}.
+A list with \code{g}, the index in \code{st$pathways} of each individual's
+first possible pathway, and \code{paths}, a bitmask of their possible
+pathways, with bit \code{k - 1} for pathway \code{k}.
 }
 \description{
-Checks that every pathway is in \code{delays} and that nobody has a date for
-an event outside their pathway.
+Reads each individual's possible pathways from the \code{pathway} column. A
+character value is one pathway and \code{NA} is any pathway. A list-column
+gives a set of pathways, where \code{NA} or an empty element is any pathway.
+A recorded date for an event a pathway does not have removes that
+pathway. Checks that every pathway is in \code{delays} and that everyone has
+a possible pathway left.
 }
 \keyword{internal}
