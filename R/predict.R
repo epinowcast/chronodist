@@ -39,12 +39,63 @@ NULL
     return(rep(0, prep$ndraws))
   }
   rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+  lpp <- .cd_row_lpp(prep, i)
+  if (!is.null(lpp)) {
+    st <- rw$info$structure
+    pars <- rep(list(rw$pars), length(st$pathways))
+    return(rw$n * .cd_mix_loglik(
+      rw$dates, .cd_row_set(prep, i, rw$g), lpp, rw$tobs, rw$tref, rw$win,
+      pars, st, rw$info$max_delay,
+      entry = rw$entry, ewin = rw$ewin
+    ))
+  }
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
     rw$info$structure, rw$info$max_delay,
     entry = rw$entry, ewin = rw$ewin
   )
   return(rw$n * up$loglik)
+}
+
+#' Possible pathways of a row of a fit
+#'
+#' Read from the components of the Stan data, `cd_cmp` and `cd_crow`.
+#' @param prep A `brmsprep` object.
+#' @param i Row of the fitted data.
+#' @param g The row's pathway, used when the data have no components.
+#' @return Indices of the row's possible pathways.
+#' @keywords internal
+.cd_row_set <- function(prep, i, g) {
+  cmp <- prep$data$cd_cmp
+  if (is.null(cmp)) {
+    return(g)
+  }
+  comps <- seq(cmp[i, 1], length.out = cmp[i, 2])
+  return(as.integer(prep$data$cd_crow[comps, 3]))
+}
+
+#' Log probability of each pathway for a row of a fit
+#'
+#' The softmax of `0` and the `ppath` parameters, by draw.
+#' @param prep A `brmsprep` object.
+#' @param i Row of the fitted data.
+#' @return A draw by pathway matrix, or `NULL` when the pathway
+#'   probabilities are not in the model.
+#' @keywords internal
+.cd_row_lpp <- function(prep, i) {
+  ppath <- .cd_family_info(prep)$spec$ppath
+  fixed <- vapply(ppath, function(dp) {
+    x <- prep$dpars[[dp]]
+    return(is.numeric(x) && length(x) == 1L)
+  }, logical(1))
+  if (length(ppath) == 0 || all(fixed)) {
+    return(NULL)
+  }
+  eta <- cbind(0, vapply(ppath, function(dp) {
+    return(.cd_get_dpar(prep, dp, i))
+  }, numeric(prep$ndraws)))
+  m <- apply(eta, 1, max)
+  return(eta - (m + log(rowSums(exp(eta - m)))))
 }
 
 #' @rdname chronodist-predict
