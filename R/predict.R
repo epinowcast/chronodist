@@ -69,9 +69,10 @@ NULL
 #' by the observation time with probability `1 - pmiss`, or as in
 #' [chronodist_predicted_draws()] when `pmiss` is fixed without truncation.
 #' A recorded date is wrong with probability `perror`, in which case it
-#' is uniform over the `win` days ending at `err_end`. Draws with no recorded date, or whose
-#' entry event is after the observation time, are redrawn, up to
-#' `max_tries` times, so that every replicate is in the line list.
+#' is uniform over the `win` days ending at `err_end`. Draws with no
+#' recorded date, or whose entry event is after the observation time, are
+#' redrawn, up to `max_tries` times, so that every replicate is in the line
+#' list.
 #'
 #' @inheritParams .cd_upward
 #' @param max_tries Maximum number of times a draw is redrawn so that it is
