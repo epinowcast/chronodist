@@ -266,6 +266,38 @@ test_that("the curve's predictor code stops on statements it does not know", {
   expect_error(.cd_lroot_code("model {\n}"), "cannot evaluate")
 })
 
+test_that("brms writes the root curve's code in the form chronodist reads", {
+  # chronodist reruns these statements from brms's code (see
+  # .cd_lroot_code()). A brms release that writes them another way fails
+  # here, so the reader is checked against it before it is used.
+  code <- curve_build(
+    lroot ~ s(root_day, k = 3) + gp(root_day, k = 5) + (1 | site)
+  )
+  stmts <- trimws(strsplit(code, "\n", fixed = TRUE)[[1]])
+  model <- stmts[seq(grep("^model \\{", stmts), length(stmts))]
+  expect_true(all(c(
+    "vector[N] lroot = rep_vector(0.0, N);",
+    paste0(
+      "lroot += Intercept_lroot + Xs_lroot * bs_lroot",
+      " + Zs_lroot_1_1 * s_lroot_1_1 + gp_pred_lroot_1[Jgp_lroot_1];"
+    ),
+    "lroot[n] += r_1_lroot_1[J_1[n]] * Z_1_lroot_1[n];",
+    "vector[Nsubgp_lroot_1] gp_pred_lroot_1 = Xgp_lroot_1 * rgp_lroot_1;"
+  ) %in% model), label = paste("brms", utils::packageVersion("brms")))
+  expect_true(any(startsWith(
+    model, "vector[NBgp_lroot_1] rgp_lroot_1 = sqrt(spd_gp_exp_quad("
+  )))
+})
+
+test_that("an unknown form of the curve's code names the brms version", {
+  expect_error(
+    .cd_lroot_code("model {\n}"),
+    as.character(utils::packageVersion("brms")),
+    fixed = TRUE
+  )
+  expect_error(.cd_lroot_code("model {\n}"), .cd_brms_tested(), fixed = TRUE)
+})
+
 test_that("the root curve's default priors follow its terms", {
   priors <- function(lroot) {
     p <- .cd_curve_priors(brms::bf(mu ~ 1, lroot), "normal(0, 1)")

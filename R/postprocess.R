@@ -52,6 +52,7 @@
 chronodist_delay_parameter_draws <- function(object, newdata = NULL, ...) {
   fit_data <- .cd_fit_data(object)
   if (is.null(newdata)) newdata <- object$data
+  newdata <- .cd_drop_window_rows(newdata)
   pp <- .cd_prepare(object, newdata, ...)
   return(.cd_delay_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),

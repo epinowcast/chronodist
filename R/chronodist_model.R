@@ -1796,11 +1796,7 @@ epidist_stancode.epidist_chronodist_model <- function(
   other <- grepl("\\blroot\\b|_lroot_", stmts, perl = TRUE) & !used &
     !grepl("_lp[dm]f\\(", stmts) & !startsWith(stmts, "//")
   if (!any(decl) || any(other)) {
-    cli_abort(c(
-      "The root curve's {.code lroot} formula has a term chronodist cannot
-       evaluate on the days of the root window.",
-      i = "Its Stan code is {.code {stmts[other][1]}}."
-    ))
+    .cd_lroot_abort(c(i = "Its Stan code is {.code {stmts[other][1]}}."))
   }
   # Data with a row per row of the data, as brms declares it.
   by_n <- regmatches(code_lines, regexec(
@@ -1832,9 +1828,7 @@ epidist_stancode.epidist_chronodist_model <- function(
     return(any(in_whole) || any(in_rows))
   }, logical(1))
   if (any(left)) {
-    cli_abort(c(
-      "The root curve's {.code lroot} formula has a term chronodist cannot
-       evaluate on the days of the root window.",
+    .cd_lroot_abort(c(
       i = "It indexes {.code {by_n[left][1]}} in a way chronodist does not
            know."
     ))
@@ -1849,6 +1843,40 @@ epidist_stancode.epidist_chronodist_model <- function(
   # nolint next: nonportable_path_linter.
   out <- gsub("\\b(rgp|gp_pred)_lroot_", "cd_\\1_lroot_", out, perl = TRUE)
   return(out)
+}
+
+#' The `brms` version the root curve's code is read from in the tests
+#' @return A version string.
+#' @keywords internal
+.cd_brms_tested <- function() {
+  return("2.23.0")
+}
+
+#' Stop when the root curve's `brms` code is not in a known form
+#'
+#' The curve's predictor is read from the Stan code `brms` writes (see
+#' [.cd_lroot_code()]), so a `brms` release that writes it another way
+#' stops here, naming the version, rather than giving a wrong curve.
+#' @param detail Named lines for [cli::cli_abort()] on what was found.
+#' @param envir The environment `detail` is evaluated in.
+#' @keywords internal
+.cd_lroot_abort <- function(detail, envir = parent.frame()) {
+  versions <- sprintf(
+    "tested with {.pkg brms} %s. This is {.pkg brms} %s.",
+    .cd_brms_tested(), as.character(utils::packageVersion("brms"))
+  )
+  cli_abort(c(
+    "The root curve's {.code lroot} formula has a term chronodist cannot
+     evaluate on the days of the root window.",
+    detail,
+    "*" = paste(
+      "chronodist reads the curve from the Stan code {.pkg brms} writes,",
+      versions
+    ),
+    ">" = "Please report this, with the formula, at
+           {.url https://github.com/epinowcast/chronodist/issues}."
+  ), call = NULL, .envir = envir)
+  return(invisible(NULL))
 }
 
 #' An integer array `stanvar` that `reduce_sum` threading can pass on

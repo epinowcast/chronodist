@@ -39,3 +39,34 @@ test_that("a fitted root curve per site is the curve brms predicts", {
     )
   }
 })
+
+test_that("a fit with the default root curve gives draws for its data rows", {
+  withr::local_seed(2)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_chronodist(
+    60, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  data <- suppressMessages(as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 20
+  ))
+  expect_identical(attr(data, "primary"), "curve")
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    family = brms::lognormal(), backend = "cmdstanr", chains = 1,
+    iter = 100, refresh = 0, seed = 1
+  )))
+  n_rows <- sum(fit$data$n > 0)
+  # The rows that hold the days of the root window have no delays to draw.
+  draws <- chronodist_delay_parameter_draws(fit)
+  expect_length(unique(draws$.row), n_rows)
+  expected_rows <- as.integer(n_rows * brms::ndraws(fit) * nrow(delays))
+  expect_identical(nrow(draws), expected_rows)
+  # They add nothing to the log-likelihood.
+  ll <- brms::log_lik(fit)
+  expect_true(all(ll[, fit$data$n == 0] == 0))
+  expect_true(all(is.finite(ll[, fit$data$n > 0])))
+})
