@@ -740,3 +740,12 @@ test_that("without truncation the root window ends near the last first date", {
     day("2025-01-10") + 9
   )
 })
+
+test_that("as_epidist_chronodist_model() dispatches on data, as epidist does", {
+  expect_true(utils::isS3stdGeneric(as_epidist_chronodist_model))
+  expect_true(is.function(
+    utils::getS3method("as_epidist_chronodist_model", "data.frame")
+  ))
+  delays <- chronodist_delays("onset", "report")
+  expect_error(as_epidist_chronodist_model(1:3, delays), "data frame")
+})
