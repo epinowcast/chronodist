@@ -101,7 +101,7 @@ knitr::kable(
 ## What you will learn
 
 - A flat prior, as in `chronofix`, imputes onsets too early for people first recorded early in growth, and too late for people first recorded late in a decline.
-- This bias grows with the growth rate. At 5% a day it reaches 10 days or more, and at 3% a day a few days with short delays.
+- This bias grows with the growth rate. At 5% a day it is about 10 days, and at 3% a day a few days with short delays.
 - Long delays make it larger at 3% growth and at the end of a decline.
 - Over everyone, and when incidence is flat, a flat prior is close to the truth, because errors at the two ends of a line list cancel.
 - The default curve imputes onsets close to the truth in every window, except a few days late in a decline with long delays.
