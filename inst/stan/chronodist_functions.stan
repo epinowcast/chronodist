@@ -2404,8 +2404,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
       kw = nr < ewin - 1 ? nr : ewin - 1;
     }
   }
-  // Sliced only when a kernel applies: rstan's Stan rejects a slice of an
-  // empty matrix, even an empty one.
+  // rstan rejects the slice `kwt[1:0]`, so slice only when a kernel applies.
   matrix[kw, cols(kwt)] wk;
   if (kw > 0) {
     wk = kwt[1:kw];
