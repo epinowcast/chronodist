@@ -19,8 +19,10 @@
 #' its posterior given the recorded dates. The later true dates are then
 #' simulated forward from the delays, as in [simulate_chronodist()]. An
 #' event is recorded if it has happened by the observation time and is not
-#' missing, which has probability `1 - pmiss`. As the likelihood is
-#' conditioned on at least one recorded date, so are the replicates.
+#' missing, which has probability `1 - pmiss`. When no row is truncated and
+#' the model fixes `pmiss`, each replicate records the events the individual
+#' has recorded. As the likelihood is conditioned on at least one recorded
+#' date, so are the replicates.
 #'
 #' @param i Row of the fitted data.
 #' @param prep A `brmsprep` object.
@@ -64,7 +66,9 @@ NULL
 #'
 #' Draws the true root date from its posterior, simulates the later true
 #' dates forward from the delays and records each event that has happened
-#' by the observation time with probability `1 - pmiss`. A recorded date is
+#' by the observation time with probability `1 - pmiss`. Without truncation
+#' and with `pmiss` fixed for every event, each replicate keeps the events
+#' the row has recorded instead. A recorded date is
 #' wrong with probability `perror`, in which case it is uniform over the
 #' `win` days ending at `err_end`. Draws with no recorded date, or whose
 #' entry event is after the observation time, are redrawn, up to
@@ -109,11 +113,18 @@ NULL
   }
   pmiss <- .cd_event_matrix(pars$pmiss, NROW(pars$perror), n_e)
   perror <- .cd_event_matrix(pars$perror, NROW(pars$perror), n_e)
+  # Without truncation a fixed pmiss says nothing about which events are
+  # recorded, so each replicate keeps the row's recorded events.
+  keep_pattern <- isTRUE(pars$pmiss_fixed) && .cd_is_inf(tobs)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
     happened <- !is.na(true) & true <= tobs
-    recorded <- happened &
-      matrix(stats::runif(length(ss) * n_e) >= pmiss[ss, ], length(ss), n_e)
+    recorded <- if (keep_pattern) {
+      happened & matrix(!is.na(dates), length(ss), n_e, byrow = TRUE)
+    } else {
+      happened &
+        matrix(stats::runif(length(ss) * n_e) >= pmiss[ss, ], length(ss), n_e)
+    }
     return(list(true = true, recorded = recorded))
   }
   # Only individuals whose entry event has happened and who have a recorded
@@ -311,6 +322,7 @@ NULL
     }),
     perror = perror,
     pmiss = .cd_event_prob(prep, "pmiss", spec$offsets$pmiss, i),
+    pmiss_fixed = .cd_pmiss_fixed(prep, spec$offsets$pmiss),
     pgrowth = pg,
     lroot = if ("lroot" %in% spec$dpars) {
       .cd_root_curve(prep, cache)
@@ -390,4 +402,21 @@ NULL
     cli::cli_abort("{.val {dpar}} is not in {.arg prep}.")
   }
   return(.cd_is_zero(x))
+}
+
+#' Whether a `brmsprep` fixes the missingness probability of every event
+#'
+#' True when `pmiss` is one fixed value and every per-event offset of it is
+#' fixed at `0`, as when no row of the data is truncated (see
+#' [.cd_untruncated()]).
+#' @param prep A `brmsprep` object.
+#' @param offsets The `pmiss` offset of each event.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.cd_pmiss_fixed <- function(prep, offsets) {
+  x <- prep$dpars$pmiss
+  return(
+    is.numeric(x) && length(x) == 1L &&
+      all(vapply(offsets, .cd_zero_dpar, logical(1), prep = prep))
+  )
 }

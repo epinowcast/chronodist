@@ -2109,3 +2109,47 @@ test_that("the Stan likelihoods match R with error kernels", {
     expect_equal(grid, expected, tolerance = 1e-10, label = label)
   }
 })
+
+test_that("without truncation a fixed pmiss moves the lpmf by a constant", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  cd_data <- as_epidist_chronodist_model(
+    strata_linelist(), ebola_delays(),
+    pathway = "pathway", obs_time = Inf, max_delay = 60,
+    primary = "uniform"
+  )
+  expect_identical(.cd_fixed(cd_data)$pmiss, 0.5)
+  cd_data$cd_stratum <- 1L
+  attr(cd_data, "cd_srow") <- 1L
+  attr(cd_data, "cd_spmf") <- matrix(1L, 1, nrow(attr(cd_data, "delays")))
+  p <- strata_pars()
+  delay_dpars <- function(shift) {
+    return(stats::setNames(
+      as.list(
+        c(p$mu[1, ] + shift, p$shape[1, ])[as.vector(rbind(1:4, 5:8))]
+      ),
+      unlist(.cd_delay_dpars(attr(cd_data, "delays")))
+    ))
+  }
+  fixed_fns <- compile_cd_functions(cd_data)
+  free_data <- cd_data
+  attr(free_data, "cd_fixed") <- .cd_fixed(cd_data)[
+    setdiff(names(.cd_fixed(cd_data)), "pmiss")
+  ]
+  free_fns <- compile_cd_functions(free_data)
+  lp <- function(shift, pmiss) {
+    dp <- c(delay_dpars(shift), list(perror = 0.1))
+    if (is.null(pmiss)) {
+      return(do.call(fixed_fns$chronodist_lpmf, cd_lpmf_args(cd_data, dp)))
+    }
+    return(do.call(
+      free_fns$chronodist_lpmf,
+      cd_lpmf_args(free_data, c(dp, list(pmiss = pmiss)))
+    ))
+  }
+  gap <- function(shift) {
+    return(lp(shift, NULL) - lp(shift, 0.2))
+  }
+  expect_equal(gap(0), gap(0.3), tolerance = 1e-10)
+  expect_false(isTRUE(all.equal(lp(0, NULL), lp(0.3, NULL))))
+})

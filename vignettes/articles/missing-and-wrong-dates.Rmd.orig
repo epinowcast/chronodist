@@ -88,7 +88,7 @@ knitr::kable(
 
 ## What you will learn
 
-- When every event has happened, `pmiss` does not affect the delays, so the shared default is enough for them.
+- When every event has happened, `pmiss` does not affect the delays, so `chronodist` leaves it out unless the formula names it or one of its offsets.
 - In a line list cut before every event has happened, the shared default can read the extra unrecorded dates of an often missing event as events still to come. In this line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate.
 - A covariate on the shared `pmiss` recovers rates that differ by site. Here the delays were the same with and without it.
 - A shared `perror` averages over events, and the delays change little when one event is wrong more often.
@@ -413,7 +413,7 @@ rd <- function(res, d, s = "mean") {
 When every event has happened, an unrecorded date can only be missing.
 Each row's likelihood is then its delays and errors times $\mu$ for each unrecorded event and $1 - \mu$ for each recorded one, divided by the probability that at least one date is recorded.
 The missingness terms do not depend on the true dates, so `pmiss` cannot move the delays, `perror` or the imputed dates.
-It only reports how often dates are missing.
+So `chronodist` fixes `pmiss` when no row is truncated, unless the formula names it or one of its offsets.
 In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of `r rd(fit_retro_default, "hosp to death")` days and the per-event fit `r rd(fit_retro_event, "hosp to death")`, against a truth of 10.
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.
 

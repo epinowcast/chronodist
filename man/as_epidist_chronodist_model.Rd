@@ -152,6 +152,13 @@ when this is likely.
 A pathway with a single event cannot inform \code{pmiss}, so its prior alone
 sets it there.
 
+When every row has \code{obs_time = Inf}, an unrecorded event can only be
+missing. The \code{pmiss} terms then do not depend on the true dates, so
+\code{pmiss} cannot move the delays, \code{perror} or the imputed dates. It is then
+fixed and leaves the model, unless the formula names it or one of its
+offsets, for example \code{brms::bf(mu ~ 1, pmiss ~ 1)} or
+\code{brms::bf(mu ~ 1, pmisshosp ~ 1)}.
+
 The root event falls in the \emph{root window}, from \code{date_min} to the latest
 finite observation time, or to the latest recorded date if that is later.
 
@@ -181,7 +188,8 @@ The default priors are on the link scale of each parameter.
 \item \code{perror}: \code{normal(-3, 1.5)}.
 \item \code{errorscale} and \code{errorsd}, with an error kernel: \code{normal(log(3), 0.5)}.
 \item Each mixing weight of an error mixture: \code{logistic(0, 1)}, as in \code{brms}.
-\item \code{pmiss}: \code{normal(-2, 1.5)}.
+\item \code{pmiss}, when some row is truncated or the formula names it:
+\code{normal(-2, 1.5)}.
 \item Each \verb{perror<event>} and \verb{pmiss<event>} offset named by the formula:
 \code{normal(0, 1)}, which shrinks the event towards the shared value.
 \item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.

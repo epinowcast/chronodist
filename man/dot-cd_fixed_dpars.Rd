@@ -18,7 +18,10 @@ formulas free it.
 The one list of distributional parameters that are fixed at a value
 unless the model formula frees them. \code{\link[=.cd_fix_dpars]{.cd_fix_dpars()}} applies it when
 the formula is built. Each per-event offset of \code{perror} and \code{pmiss} is
-fixed at \code{0}, and freed by a formula of its own. Add a parameter here to
-make it optional in the same way.
+fixed at \code{0}, and freed by a formula of its own. When every row has
+\code{obs_time = Inf}, \code{pmiss} is fixed at \code{0.5} too (see
+\code{\link[=.cd_untruncated]{.cd_untruncated()}}), and freed by a formula for it or for any of its
+offsets. Add a parameter here to make it optional in the
+same way.
 }
 \keyword{internal}

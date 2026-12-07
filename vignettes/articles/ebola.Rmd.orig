@@ -183,10 +183,7 @@ formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
   muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
-  mudeath ~ 1, shapedeath ~ 1,
-  # Events are missing at different rates. Onset takes the shared rate.
-  pmisscasereport ~ 1, pmisshospitalisation ~ 1, pmissoutcomereport ~ 1,
-  perror ~ 1
+  mudeath ~ 1, shapedeath ~ 1, perror ~ 1
 )
 # `0 + x` terms have flat priors by default.
 prior <- c(
@@ -206,6 +203,7 @@ The three fits are:
 - *chronofix*: `chronofix` itself, with the settings of chronofix-analysis.
 
 Both `chronodist` fits use `obs_time = Inf`, which turns off right truncation, so an unrecorded date is missing.
+The probability that a date is missing then does not inform the delays, so `chronodist` leaves it out of the model.
 `chronofix` does not model right truncation either.
 None of the models in this article are set up for a real-time outbreak.
 For `chronodist` set up for real-time use, see the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html).

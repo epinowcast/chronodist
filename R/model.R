@@ -363,8 +363,11 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' The one list of distributional parameters that are fixed at a value
 #' unless the model formula frees them. [.cd_fix_dpars()] applies it when
 #' the formula is built. Each per-event offset of `perror` and `pmiss` is
-#' fixed at `0`, and freed by a formula of its own. Add a parameter here to
-#' make it optional in the same way.
+#' fixed at `0`, and freed by a formula of its own. When every row has
+#' `obs_time = Inf`, `pmiss` is fixed at `0.5` too (see
+#' [.cd_untruncated()]), and freed by a formula for it or for any of its
+#' offsets. Add a parameter here to make it optional in the
+#' same way.
 #' @param data An `epidist_chronodist_model`.
 #' @return A named list, one element per parameter, each a list with
 #'   `value`, the value it is fixed at, and `freed_by`, the parameters whose
@@ -379,7 +382,29 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     return(list(value = 0, freed_by = dp))
   })
   names(out) <- offsets
+  if (.cd_untruncated(data)) {
+    # Without truncation pmiss only adds a constant to the log likelihood,
+    # so the value it is fixed at does not matter.
+    # Naming an offset frees pmiss too, so the offset has a rate to shift.
+    pmiss_offsets <- .cd_offset_dpars(attr(data, "structure")$events)$pmiss
+    out$pmiss <- list(value = 0.5, freed_by = c("pmiss", pmiss_offsets))
+  }
   return(out)
+}
+
+#' Whether no row of a line list is truncated
+#'
+#' Without truncation every unrecorded event has happened, so the
+#' likelihood is `pmiss` to the number of unrecorded events, times
+#' `1 - pmiss` to the number recorded, over the probability of a recorded
+#' date, times a part that does not depend on `pmiss`. `pmiss` then does not
+#' inform the delays, the error probability or the true dates, and fixing it
+#' only adds a constant to the log likelihood.
+#' @param data An `epidist_chronodist_model`.
+#' @return `TRUE` when every row has `obs_time = Inf`.
+#' @keywords internal
+.cd_untruncated <- function(data) {
+  return(all(.cd_is_inf(data$cd_tobs)))
 }
 
 #' Fix parameters unless the formula frees them
