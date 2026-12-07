@@ -146,6 +146,8 @@ sample_cases <- function(n, seed = 20161208) {
   return(out)
 }
 cases <- sample_cases(500)
+# Line list sizes for the speed comparison.
+sizes <- c(250, 500, 1000, 2000, 5000)
 ```
 
 We use 500 of the 7439 cases, as fitting `chronofix` to all of them
@@ -519,7 +521,6 @@ Code
 ``` r
 
 # The main fits use 500 cases, so the other sizes are fitted here.
-sizes <- c(250, 500, 1000, 2000, 5000)
 scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
   sampled <- sample_cases(n)
   fits <- list(
