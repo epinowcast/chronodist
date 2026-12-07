@@ -20,6 +20,10 @@ navbar:
         href: articles/chronofix.html
       - text: chronodist and the epinowcast ecosystem
         href: articles/ecosystem.html
+      - text: Epidemic phase and the root-date prior
+        href: articles/growth-rates.html
+      - text: When to model delays jointly
+        href: articles/joint-delays.html
       - text: "──── Case studies ────"
         href: null
       - text: Ebola line list compared with chronofix
