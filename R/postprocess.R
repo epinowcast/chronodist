@@ -409,7 +409,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
   for (dp in names(probs)) {
     x <- .cd_event_matrix(probs[[dp]], n, length(events))
     # A probability shared by every event repeats on each event's row.
-    x <- x[, rep_len(seq_len(ncol(x)), length(events)), drop = FALSE]
+    if (ncol(x) == 1L) x <- x[, rep(1L, length(events)), drop = FALSE]
     out[[dp]] <- as.vector(x)
   }
   out[names(err)] <- lapply(err, rep, times = length(events))
