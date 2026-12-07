@@ -10,6 +10,15 @@ date can be recorded, as in the [observation time
 schematic](https://samabbott.co.uk/chronodist/articles/model.html#missing)
 of the model vignette.
 
+With `obs_time` set, an unrecorded event near it is either missing or
+has not happened yet. The probability that a date is missing, `pmiss`,
+weighs the two. So in real time `pmiss` can shift the delays, while in a
+line list where every event has happened it only reports how often dates
+are missing. The [missing and wrong dates
+article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html#missing-dates)
+compares the choices for `pmiss` on line lists cut before every event
+has happened.
+
 On each extraction date, or cut, we compare three fits to the same
 people.
 

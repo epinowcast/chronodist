@@ -110,6 +110,10 @@
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right truncation.
 <code>chronodist</code> adjusts for it with <code>obs_time</code>, the last day a date can be recorded, as in the <a href="../articles/model.html#missing">observation time schematic</a> of the model vignette.</p>
+<p>With <code>obs_time</code> set, an unrecorded event near it is either missing or has not happened yet.
+The probability that a date is missing, <code>pmiss</code>, weighs the two.
+So in real time <code>pmiss</code> can shift the delays, while in a line list where every event has happened it only reports how often dates are missing.
+The <a href="missing-and-wrong-dates.html#missing-dates">missing and wrong dates article</a> compares the choices for <code>pmiss</code> on line lists cut before every event has happened.</p>
 <p>On each extraction date, or cut, we compare three fits to the same people.</p>
 <ul>
 <li>
