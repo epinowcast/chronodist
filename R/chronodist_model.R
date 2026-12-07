@@ -85,10 +85,9 @@
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' finite observation time, or to the latest recorded date if that is later.
 #' For a row with `obs_date = Inf` the root window instead ends at the 99th
-#' percentile of the first recorded dates of such rows, plus the longest
-#' delay, as a root falls on or before its row's first recorded date unless
-#' that date is wrong. Its wrong dates can still fall up to the latest
-#' recorded date.
+#' percentile of the first recorded dates of such rows, as a root falls on
+#' or before its row's first recorded date unless that date is wrong. Its
+#' wrong dates can still fall up to the latest recorded date.
 #'
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
@@ -256,8 +255,7 @@ as_epidist_chronodist_model.data.frame <- function(
     .cd_check_max_delay(max_delay, delays$name)
   }
   win <- .cd_root_window(
-    data, date_mat, obs_date, date_min, max(.cd_path_limit(st, max_delay)),
-    max(max_delay) - 1L
+    data, date_mat, obs_date, date_min, max(.cd_path_limit(st, max_delay))
   )
   # A smooth needs at least three days in the window.
   if (primary == "curve" && is.null(root_curve) &&
@@ -432,18 +430,16 @@ new_epidist_chronodist_model <- function(data) {
 #' The window runs from `date_min` to the latest finite observation time,
 #' or to the latest recorded date if that is later. Wrong dates can fall on
 #' any day of it. A row's root window ends at its observation time. Without
-#' censoring it ends `margin` days after the 99th percentile of the rows'
-#' first recorded dates, as a root falls on or before its row's first
-#' recorded date unless that date is wrong. The percentile keeps a row
-#' whose every date is wrong and late from moving it, and the margin
-#' covers a first recorded date that is wrong and early.
+#' censoring it ends at the 99th percentile of the rows' first recorded
+#' dates, as a root falls on or before its row's first recorded date unless
+#' that date is wrong. The percentile keeps a row whose every date is wrong
+#' and late from moving it. Any margin past it holds no roots, and a
+#' growing root prior puts its most mass there.
 #' @param data The line list, rows with no recorded date dropped.
 #' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
 #' @param obs_date,date_min As in [as_epidist_chronodist_model()].
 #' @param reach The furthest a root can fall before a recorded date, in
 #'   days.
-#' @param margin Days the root window runs past the first recorded dates
-#'   without censoring, the longest delay.
 #' @return A list with `row_obs`, each row's observation time (`Inf` for
 #'   no censoring), `inf`, whether it is `Inf`, `row_end`, the last day a
 #'   row's wrong dates can fall on, `row_root_end`, the end of each row's
@@ -451,8 +447,7 @@ new_epidist_chronodist_model <- function(data) {
 #'   window, and `root_end`, the last day of any root window. Days are
 #'   integers since the epoch.
 #' @keywords internal
-.cd_root_window <- function(data, date_mat, obs_date, date_min, reach,
-                            margin = 0L) {
+.cd_root_window <- function(data, date_mat, obs_date, date_min, reach) {
   row_obs <- .cd_obs_time(obs_date, data, date_mat)
   if (any(date_mat > row_obs, na.rm = TRUE)) {
     cli_abort("Recorded dates must be on or before {.arg obs_date}.")
@@ -477,7 +472,7 @@ new_epidist_chronodist_model <- function(data) {
     first_rec <- apply(date_mat[inf, , drop = FALSE], 1, min, na.rm = TRUE)
     inf_end <- min(
       last,
-      as.integer(stats::quantile(first_rec, 0.99, type = 1)) + margin
+      as.integer(stats::quantile(first_rec, 0.99, type = 1))
     )
     row_root_end[inf] <- inf_end
   }

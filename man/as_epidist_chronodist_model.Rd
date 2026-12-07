@@ -174,10 +174,9 @@ offsets, for example \code{brms::bf(mu ~ 1, pmiss ~ 1)} or
 The root event falls in the \emph{root window}, from \code{date_min} to the latest
 finite observation time, or to the latest recorded date if that is later.
 For a row with \code{obs_date = Inf} the root window instead ends at the 99th
-percentile of the first recorded dates of such rows, plus the longest
-delay, as a root falls on or before its row's first recorded date unless
-that date is wrong. Its wrong dates can still fall up to the latest
-recorded date.
+percentile of the first recorded dates of such rows, as a root falls on
+or before its row's first recorded date unless that date is wrong. Its
+wrong dates can still fall up to the latest recorded date.
 
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
