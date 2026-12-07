@@ -31,7 +31,7 @@ test_that(".cd_true_summary() gives NA when an event never happens", {
 pp_data <- function() {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"),
+    max_delay = 6L, obs_date = as.Date("2025-01-10"),
     primary = "uniform"
   ))
 }
@@ -89,7 +89,7 @@ test_that("the default newdata has one row per stratum, not per root day", {
   delays <- toy_structure()$delays
   data <- as_epidist_chronodist_model(
     ll, delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"),
+    max_delay = 6L, obs_date = as.Date("2025-01-10"),
     primary = "curve"
   )
   fam <- epidist::epidist_family(data, delays_family(delays))
@@ -186,7 +186,7 @@ test_that("the default newdata takes the strata variables asked for", {
   delays <- toy_structure()$delays
   data <- as_epidist_chronodist_model(
     ll, delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
   fam <- epidist::epidist_family(data, delays_family(delays))
   form <- epidist::epidist_formula(
@@ -289,8 +289,8 @@ test_that(".cd_row_summary() summarises the same samples as the draws", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 50))
   idx <- toy_index(50)
-  tobs <- as.numeric(data$.obs_time)[1]
-  expect_length(unique(data$.obs_time), 1L)
+  tobs <- as.numeric(data$.obs_date)[1]
+  expect_length(unique(data$.obs_date), 1L)
   withr::local_seed(3)
   summ <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_summary(s))
@@ -342,7 +342,7 @@ exp_gg_data <- function() {
   )
   return(as_epidist_chronodist_model(
     toy_linelist(), delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   ))
 }
 
@@ -472,7 +472,7 @@ test_that("chronodist_linelist() keeps each person's dates from one draw", {
   )
 })
 
-test_that("chronodist_linelist() leaves events after obs_time as NA", {
+test_that("chronodist_linelist() leaves events after obs_date as NA", {
   data <- pp_data()
   res <- mock_linelist(data, n = 50, seed = 6)
   later <- is.na(res$draws$recorded) &

@@ -189,9 +189,9 @@ end <- start + 89
 peak <- start + 44
 date_min <- start
 # The simulation runs on until every event has happened, and the fits
-# assume so with obs_time = Inf.
+# assume so with obs_date = Inf.
 sim_end <- end + 150
-obs_time <- Inf
+obs_date <- Inf
 ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 # Each line list: its daily growth rate before and after the peak, and its
 # delays.
@@ -232,7 +232,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        perror = 0.05, obs_time = sim_end, date_min = date_min,
+        perror = 0.05, obs_date = sim_end, date_min = date_min,
         max_delay = Inf
       ))
     }
@@ -276,7 +276,7 @@ sims <- pmap(
 </details>
 
 Each line list keeps everyone with an onset in the period, whenever their later events fall.
-Every event has happened, and the fits use `obs_time = Inf`, so nothing is right truncated and the root prior is the only thing that differs between fits.
+Every event has happened, and the fits use `obs_date = Inf`, so nothing is right truncated and the root prior is the only thing that differs between fits.
 A line list collected during an outbreak would usually be right truncated.
 The [real-time article](real-time.html) covers that case.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
@@ -368,7 +368,7 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
                            dmin = date_min) {
   model_data <- as_epidist_chronodist_model(
     sim$observed, delays,
-    obs_time = obs_time, date_min = dmin, primary = primary, id = "id"
+    obs_date = obs_date, date_min = dmin, primary = primary, id = "id"
   )
   fit <- epidist(
     model_data,
@@ -388,7 +388,7 @@ limits <- sims |>
   map(\(s) {
     model_data <- as_epidist_chronodist_model(
       s$observed, delays,
-      obs_time = obs_time, id = "id"
+      obs_date = obs_date, id = "id"
     )
     return(as_tibble(as.list(attr(model_data, "max_delay"))))
   }) |>
@@ -538,7 +538,7 @@ There a flat prior is `r bi(ll("declining 5%", "long"), "uniform")` days out.
 The default curve is `r bi(ll("declining 5%", "long"), "curve")` days out and exponential growth `r bi(ll("declining 5%", "long"), "expgrowth")`.
 
 Exponential growth assumes one growth rate over the whole root window.
-With `obs_time = Inf` that window ends at the latest recorded date, which here is up to `r days_after` days after the last onset, as late reports and wrong dates fall after it.
+With `obs_date = Inf` that window ends at the latest recorded date, which here is up to `r days_after` days after the last onset, as late reports and wrong dates fall after it.
 In a decline those days carry little weight, and exponential growth estimates a daily rate of `r rate(ll("declining 5%", "long"))` with long delays and `r rate(ll("declining 5%"))` with short delays, against the simulated -0.05.
 In growth it has to fit onsets that rise and then stop, and estimates `r rate(ll("growing 5%", "long"))` with long delays and `r rate(ll("growing 5%"))` with short delays, against 0.05.
 The default curve is not tied to one rate, so it follows the onsets up to the end of the period.
@@ -688,7 +688,7 @@ This section refits one line list with the default range of wrong dates.
 ```{r date-min-default, eval = FALSE, include = FALSE}
 dmin_list <- ll("growing 5%")
 dmin_default <- sims[[dmin_list]]$observed |>
-  as_epidist_chronodist_model(delays, obs_time = obs_time, id = "id") |>
+  as_epidist_chronodist_model(delays, obs_date = obs_date, id = "id") |>
   attr("date_min")
 ```
 

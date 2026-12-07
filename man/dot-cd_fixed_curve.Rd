@@ -4,13 +4,13 @@
 \alias{.cd_fixed_curve}
 \title{A fixed root curve from an incidence curve}
 \usage{
-.cd_fixed_curve(curve, date_min, obs_time)
+.cd_fixed_curve(curve, date_min, obs_date)
 }
 \arguments{
 \item{curve}{A data frame with columns \code{date} and \code{incidence}, such as
 the median incidence by date from \code{epinowcast} or \code{EpiNow2}.}
 
-\item{date_min, obs_time}{First and last day of the root window, as
+\item{date_min, obs_date}{First and last day of the root window, as
 integers.}
 }
 \value{

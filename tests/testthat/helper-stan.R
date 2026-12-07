@@ -262,10 +262,10 @@ two_delay_data <- function(n = 40) {
   sim <- simulate_chronodist(
     n, delays,
     mean = c(3, 5), sd = c(2, 3),
-    start = as.Date("2025-01-01"), end = obs, obs_time = obs
+    start = as.Date("2025-01-01"), end = obs, obs_date = obs
   )
   return(suppressMessages(as_epidist_chronodist_model(
     sim$observed, delays,
-    obs_time = obs, max_delay = 15
+    obs_date = obs, max_delay = 15
   )))
 }

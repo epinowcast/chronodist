@@ -536,7 +536,7 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
       pathway = st$pathways[g],
       events = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
-      tobs = as.numeric(data$.obs_time[i]),
+      tobs = as.numeric(data$.obs_date[i]),
       true = anchor + smp$true[, ev, drop = FALSE],
       error = smp$error[, ev, drop = FALSE]
     ))
@@ -579,7 +579,7 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
 #' @return A `tibble` with one row per individual and event in their
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
-#'   time (`p_happened`, one with `obs_time = Inf`), the posterior median
+#'   time (`p_happened`, one with `obs_date = Inf`), the posterior median
 #'   (`estimate`) and 95% interval of the true date, and a `status`. The
 #'   true date of an unrecorded event is summarised over
 #'   the draws in which it has happened by the observation time, so an

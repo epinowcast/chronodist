@@ -188,10 +188,10 @@ test_that("the default max_delay takes earlier rows off the truncated path", {
   }
   fixed <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = obs, max_delay = 30
+    obs_date = obs, max_delay = 30
   )
   default <- suppressMessages(
-    as_epidist_chronodist_model(ll, delays, obs_time = obs)
+    as_epidist_chronodist_model(ll, delays, obs_date = obs)
   )
   expect_gt(n_far(default), n_far(fixed))
   # Rows within a tree's depth of max_delay of the observation time stay
@@ -211,21 +211,21 @@ test_that("rows past their reach are reported as not truncated", {
   expect_message(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = as.Date("2025-03-01"), max_delay = 5
+      obs_date = as.Date("2025-03-01"), max_delay = 5
     ),
     "Treating 10 rows as not truncated"
   )
   expect_message(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = as.Date("2025-01-14"), max_delay = 5
+      obs_date = as.Date("2025-01-14"), max_delay = 5
     ),
     "Treating 8 rows as not truncated"
   )
   expect_no_message(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = Inf, max_delay = 5
+      obs_date = Inf, max_delay = 5
     ),
     message = "not truncated"
   )

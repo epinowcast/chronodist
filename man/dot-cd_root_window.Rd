@@ -4,14 +4,14 @@
 \alias{.cd_root_window}
 \title{Observation times and root window of a line list}
 \usage{
-.cd_root_window(data, date_mat, obs_time, date_min, reach, margin = 0L)
+.cd_root_window(data, date_mat, obs_date, date_min, reach, margin = 0L)
 }
 \arguments{
 \item{data}{The line list, rows with no recorded date dropped.}
 
 \item{date_mat}{Matrix of recorded dates from \code{\link[=.cd_date_matrix]{.cd_date_matrix()}}.}
 
-\item{obs_time, date_min}{As in \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.}
+\item{obs_date, date_min}{As in \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.}
 
 \item{reach}{The furthest a root can fall before a recorded date, in
 days.}

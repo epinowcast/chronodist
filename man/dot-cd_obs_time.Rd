@@ -4,10 +4,10 @@
 \alias{.cd_obs_time}
 \title{Observation time of each row of a line list}
 \usage{
-.cd_obs_time(obs_time, data, date_mat)
+.cd_obs_time(obs_date, data, date_mat)
 }
 \arguments{
-\item{obs_time}{\code{NULL}, a date, \code{Inf}, or the name of a column of
+\item{obs_date}{\code{NULL}, a date, \code{Inf}, or the name of a column of
 \code{data}.}
 
 \item{data}{The line list.}
@@ -16,7 +16,7 @@
 }
 \value{
 A numeric vector with one observation time per row, as days
-since the epoch, \code{Inf} for no truncation. With \code{obs_time = NULL} every
+since the epoch, \code{Inf} for no truncation. With \code{obs_date = NULL} every
 row gets the latest recorded date.
 }
 \description{

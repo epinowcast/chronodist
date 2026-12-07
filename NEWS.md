@@ -23,6 +23,7 @@ See [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chron
 
 ## Interface
 
+- The observation date is `obs_date` in `as_epidist_chronodist_model()`, `simulate_chronodist()`, `plot_chronodist_dates()` and `plot_chronodist_events()`, and the model data's column is `.obs_date`, as `epidist` names date arguments. `obs_date = Inf` means nothing is truncated ([#340](https://github.com/seabbs/chronodist/pull/340)).
 - `chronodist_prob_draws()`, `chronodist_root_draws()`, `chronodist_date_draws()`, `chronodist_dates()`, `chronodist_linelist()` and `chronodist_predicted_draws()` return tibbles, as `epidist`'s post-processing does ([#340](https://github.com/seabbs/chronodist/pull/340)).
 - `epidist_newdata()` has a method for the `chronodist` model, `new_epidist_chronodist_model()` is exported, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does ([#325](https://github.com/seabbs/chronodist/pull/325)).
 - A fixed root curve is given with the new `root_curve` argument of `as_epidist_chronodist_model()`, and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"` ([#325](https://github.com/seabbs/chronodist/pull/325)).

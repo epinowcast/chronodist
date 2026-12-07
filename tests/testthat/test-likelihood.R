@@ -219,11 +219,11 @@ test_that("the likelihood recovers per-event missingness", {
     mean = c(3, 4), sd = c(1.5, 2),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-15"),
     pmiss = c(onset = 0.4, report = 0.05, hosp = 0.2),
-    perror = 0.02, obs_time = as.Date("2025-02-10")
+    perror = 0.02, obs_date = as.Date("2025-02-10")
   )
   d <- as_epidist_chronodist_model(
     sim$observed, delays,
-    obs_time = as.Date("2025-02-10"), max_delay = 12, primary = "uniform"
+    obs_date = as.Date("2025-02-10"), max_delay = 12, primary = "uniform"
   )
   st <- attr(d, "structure")
   D <- 12L
@@ -309,17 +309,17 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
   withr::local_seed(4)
   delays <- chronodist_delays("onset", "hosp")
   start <- as.Date("2025-01-01")
-  obs_time <- as.Date("2025-02-15")
+  obs_date <- as.Date("2025-02-15")
   sim <- simulate_chronodist(
     3000, delays,
     mean = 6, sd = 3, start = start,
-    end = obs_time, pgrowth = 0.1, pmiss = 0, perror = 0,
-    obs_time = obs_time, entry = "hosp"
+    end = obs_date, pgrowth = 0.1, pmiss = 0, perror = 0,
+    obs_date = obs_date, entry = "hosp"
   )
   obs <- sim$observed[sample.int(nrow(sim$observed), 150), ]
   d <- as_epidist_chronodist_model(
     obs, delays,
-    obs_time = obs_time, date_min = start, max_delay = 20,
+    obs_date = obs_date, date_min = start, max_delay = 20,
     primary = "expgrowth", entry = "hosp"
   )
   st <- attr(d, "structure")

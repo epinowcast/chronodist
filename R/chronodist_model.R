@@ -21,7 +21,7 @@
 #' - With `entry`, each likelihood is also conditioned on the entry event
 #'   having happened by the observation time. Use it for a line list defined
 #'   by a later event, such as hospital admission.
-#' - Use `obs_time = Inf` to fit without truncation.
+#' - Use `obs_date = Inf` to fit without truncation.
 #'
 #' Each delay has its own maximum. By default it is `obs_time_threshold`
 #' times the delay's longest recorded value, plus one day, as
@@ -73,7 +73,7 @@
 #' A pathway with a single event cannot inform `pmiss`, so its prior alone
 #' sets it there.
 #'
-#' When every row has `obs_time = Inf`, an unrecorded event can only be
+#' When every row has `obs_date = Inf`, an unrecorded event can only be
 #' missing. The `pmiss` terms then do not depend on the true dates, so
 #' `pmiss` cannot move the delays, `perror` or the imputed dates. It is then
 #' fixed and leaves the model, unless the formula names it or one of its
@@ -82,7 +82,7 @@
 #'
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' finite observation time, or to the latest recorded date if that is later.
-#' For a row with `obs_time = Inf` the root window instead ends at the 99th
+#' For a row with `obs_date = Inf` the root window instead ends at the 99th
 #' percentile of the first recorded dates of such rows, plus the longest
 #' delay, as a root falls on or before its row's first recorded date unless
 #' that date is wrong. Its wrong dates can still fall up to the latest
@@ -130,10 +130,11 @@
 #'   assumed known, so it must not encode an outcome that may not have
 #'   happened by the observation time. The column is kept, so it can also be
 #'   used in formulas.
-#' @param obs_time The date the line list was extracted, or the name of a
+#' @param obs_date The date the line list was extracted, or the name of a
 #'   column of per-row extraction dates. `NULL` (the default) uses the latest
 #'   recorded date. `Inf`, for all rows or for some rows of a column, is no
-#'   right truncation. See Details.
+#'   right truncation. As in [epidist::as_epidist_linelist_data()],
+#'   `obs_date` is a date. See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
 #'   recorded date less the longest sum of maximum delays along a path, the
@@ -183,11 +184,11 @@
 #' # Observed up to the latest recorded date
 #' as_epidist_chronodist_model(ll, delays)
 #' # Observed up to a later date
-#' as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
+#' as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #' # No right truncation
-#' as_epidist_chronodist_model(ll, delays, obs_time = Inf)
+#' as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 as_epidist_chronodist_model <- function(data, delays,
-                                        pathway = NULL, obs_time = NULL,
+                                        pathway = NULL, obs_date = NULL,
                                         date_min = NULL, max_delay = NULL,
                                         obs_time_threshold = 2,
                                         entry = NULL,
@@ -229,7 +230,7 @@ as_epidist_chronodist_model <- function(data, delays,
     .cd_check_max_delay(max_delay, delays$name)
   }
   win <- .cd_root_window(
-    data, date_mat, obs_time, date_min, max(.cd_path_limit(st, max_delay)),
+    data, date_mat, obs_date, date_min, max(.cd_path_limit(st, max_delay)),
     max(max_delay) - 1L
   )
   # A smooth needs at least three days in the window.
@@ -262,7 +263,7 @@ as_epidist_chronodist_model <- function(data, delays,
 
   attr(out, "delays") <- delays
   attr(out, "structure") <- st
-  attr(out, "obs_time") <- as.Date(win$end)
+  attr(out, "obs_date") <- as.Date(win$end)
   attr(out, "date_min") <- as.Date(win$start)
   attr(out, "max_delay") <- max_delay
   attr(out, "entry") <- entry
@@ -312,7 +313,7 @@ as_epidist_chronodist_model <- function(data, delays,
 epidist_newdata.epidist_chronodist_model <- function(data, ...) {
   out <- tidyr::expand(as.data.frame(data), ...)
   own <- c(
-    ".anchor", ".obs_time", .cd_vint_cols(attr(data, "structure")),
+    ".anchor", ".obs_date", .cd_vint_cols(attr(data, "structure")),
     "root_day", "y"
   )
   own <- setdiff(intersect(own, names(data)), names(out))
@@ -412,7 +413,7 @@ new_epidist_chronodist_model <- function(data) {
 #' covers a first recorded date that is wrong and early.
 #' @param data The line list, rows with no recorded date dropped.
 #' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
-#' @param obs_time,date_min As in [as_epidist_chronodist_model()].
+#' @param obs_date,date_min As in [as_epidist_chronodist_model()].
 #' @param reach The furthest a root can fall before a recorded date, in
 #'   days.
 #' @param margin Days the root window runs past the first recorded dates
@@ -424,11 +425,11 @@ new_epidist_chronodist_model <- function(data) {
 #'   window, and `root_end`, the last day of any root window. Days are
 #'   integers since the epoch.
 #' @keywords internal
-.cd_root_window <- function(data, date_mat, obs_time, date_min, reach,
+.cd_root_window <- function(data, date_mat, obs_date, date_min, reach,
                             margin = 0L) {
-  row_obs <- .cd_obs_time(obs_time, data, date_mat)
+  row_obs <- .cd_obs_time(obs_date, data, date_mat)
   if (any(date_mat > row_obs, na.rm = TRUE)) {
-    cli_abort("Recorded dates must be on or before {.arg obs_time}.")
+    cli_abort("Recorded dates must be on or before {.arg obs_date}.")
   }
   inf <- is.infinite(row_obs)
   last <- as.integer(max(c(row_obs[!inf], date_mat), na.rm = TRUE))
@@ -479,7 +480,7 @@ new_epidist_chronodist_model <- function(data) {
   anchor <- apply(date_mat, 1, min, na.rm = TRUE)
   rel <- date_mat - anchor
   out$.anchor <- as.Date(anchor)
-  out$.obs_time <- as.Date(win$row_obs)
+  out$.obs_date <- as.Date(win$row_obs)
   out$cd_pathway <- g
   out$cd_tobs <- as.integer(
     ifelse(win$inf, .cd_inf_time, win$row_end - anchor)
@@ -620,19 +621,19 @@ new_epidist_chronodist_model <- function(data) {
 #'
 #' @param curve A data frame with columns `date` and `incidence`, such as
 #'   the median incidence by date from `epinowcast` or `EpiNow2`.
-#' @param date_min,obs_time First and last day of the root window, as
+#' @param date_min,obs_date First and last day of the root window, as
 #'   integers.
 #' @return The log of the curve over the window, normalised over it.
 #' @keywords internal
-.cd_fixed_curve <- function(curve, date_min, obs_time) {
+.cd_fixed_curve <- function(curve, date_min, obs_date) {
   assert_names(names(curve), must.include = c("date", "incidence"))
   assert_numeric(curve$incidence, any.missing = FALSE)
-  days <- date_min:obs_time
+  days <- date_min:obs_date
   at <- match(days, as.integer(as.Date(curve$date)))
   if (anyNA(at)) {
     cli_abort(c(
       "The root curve must cover every day from {.arg date_min} to the
-      latest {.arg obs_time}.",
+      latest {.arg obs_date}.",
       x = "It has no value on {sum(is.na(at))} of them."
     ))
   }
@@ -644,29 +645,29 @@ new_epidist_chronodist_model <- function(data) {
 }
 
 #' Observation time of each row of a line list
-#' @param obs_time `NULL`, a date, `Inf`, or the name of a column of
+#' @param obs_date `NULL`, a date, `Inf`, or the name of a column of
 #'   `data`.
 #' @param data The line list.
 #' @param date_mat Matrix of recorded dates as integers.
 #' @return A numeric vector with one observation time per row, as days
-#'   since the epoch, `Inf` for no truncation. With `obs_time = NULL` every
+#'   since the epoch, `Inf` for no truncation. With `obs_date = NULL` every
 #'   row gets the latest recorded date.
 #' @keywords internal
-.cd_obs_time <- function(obs_time, data, date_mat) {
+.cd_obs_time <- function(obs_date, data, date_mat) {
   n <- nrow(data)
-  if (is.null(obs_time)) {
+  if (is.null(obs_date)) {
     return(rep(max(date_mat, na.rm = TRUE), n))
   }
-  if (is.character(obs_time) && length(obs_time) == 1 &&
-    obs_time %in% names(data)) {
-    out <- .cd_as_time(data[[obs_time]])
+  if (is.character(obs_date) && length(obs_date) == 1 &&
+    obs_date %in% names(data)) {
+    out <- .cd_as_time(data[[obs_date]])
     if (anyNA(out)) {
-      cli_abort("Column {.val {obs_time}} has missing dates.")
+      cli_abort("Column {.val {obs_date}} has missing dates.")
     }
     return(out)
   }
-  assert_scalar(obs_time)
-  return(rep(.cd_as_time(obs_time), n))
+  assert_scalar(obs_date)
+  return(rep(.cd_as_time(obs_date), n))
 }
 
 #' Dates as days since the epoch, keeping `Inf`
@@ -684,7 +685,7 @@ new_epidist_chronodist_model <- function(data) {
   return(as.numeric(as.Date(x)))
 }
 
-# Rows with `obs_time = Inf` hold this in `cd_tobs`. It is far beyond any
+# Rows with `obs_date = Inf` hold this in `cd_tobs`. It is far beyond any
 # date, so no event counts as not yet happened.
 .cd_inf_time <- 1000000000L
 
@@ -883,7 +884,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' @keywords internal
 .cd_attrs <- function() {
   return(c(
-    "delays", "structure", "obs_time", "date_min",
+    "delays", "structure", "obs_date", "date_min",
     "max_delay", "primary",
     "entry", "cd_W", "root_lq", "cd_fixed", "error", "error_reach"
   ))
@@ -1158,7 +1159,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' unless the model formula frees them. [.cd_fix_dpars()] applies it when
 #' the formula is built. Each per-event offset of `perror` and `pmiss` is
 #' fixed at `0`, and freed by a formula of its own. When every row has
-#' `obs_time = Inf`, `pmiss` is fixed at `0.5` too (see
+#' `obs_date = Inf`, `pmiss` is fixed at `0.5` too (see
 #' [.cd_untruncated()]), and freed by a formula for it or for any of its
 #' offsets. Add a parameter here to make it optional in the same way.
 #' @param data An `epidist_chronodist_model`.
@@ -1189,7 +1190,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' so the value it is fixed at does not matter. The model vignette's
 #' missingness section shows why.
 #' @param data An `epidist_chronodist_model`.
-#' @return `TRUE` when every row has `obs_time = Inf`.
+#' @return `TRUE` when every row has `obs_date = Inf`.
 #' @keywords internal
 .cd_untruncated <- function(data) {
   return(all(.cd_is_inf(data$cd_tobs)))

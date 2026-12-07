@@ -203,7 +203,7 @@ date_pairs <- function(line_list) {
 }
 chronodist_data <- map(line_lists, \(x) {
   delays <- if ("death" %in% names(x)) chain_delays else one_delay
-  out <- as_epidist_chronodist_model(x, delays, obs_time = Inf, id = "id")
+  out <- as_epidist_chronodist_model(x, delays, obs_date = Inf, id = "id")
   return(out)
 })
 as_marginal <- function(stacked) {
@@ -457,7 +457,7 @@ epidist(
 )
 chronodist_age <- as_epidist_chronodist_model(
   left_join(sim$observed, ages, by = "id"), chain_delays,
-  obs_time = Inf, id = "id"
+  obs_date = Inf, id = "id"
 )
 epidist(
   chronodist_age,

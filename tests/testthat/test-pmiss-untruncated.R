@@ -2,10 +2,10 @@
 # the error probability or the true dates, so it is fixed unless the formula
 # names it.
 
-untruncated_data <- function(obs_time = Inf) {
+untruncated_data <- function(obs_date = Inf) {
   return(suppressMessages(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_time = obs_time, primary = "uniform"
+    max_delay = 6L, obs_date = obs_date, primary = "uniform"
   )))
 }
 

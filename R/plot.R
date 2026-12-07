@@ -243,7 +243,7 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 #'
 #' @param data An `epidist_chronodist_model` from
 #'   [as_epidist_chronodist_model()].
-#' @param obs_time The observation time to mark with a dashed vertical
+#' @param obs_date The observation time to mark with a dashed vertical
 #'   line, as a date. If `NULL`, the default, no line is drawn.
 #' @param by A string naming a column of `data` to colour the individuals
 #'   by. Events then have their own shapes. If `NULL`, the default, events
@@ -262,7 +262,7 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 #' )
 #' data <- as_epidist_chronodist_model(sim$observed, delays)
 #' plot_chronodist_events(data, n = 50)
-plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
+plot_chronodist_events <- function(data, obs_date = NULL, by = NULL,
                                    n = 200) {
   .cd_check_ggplot2()
   if (!is_epidist_chronodist_model(data)) {
@@ -329,9 +329,9 @@ plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
       epidist::scale_colour_epidist() +
       ggplot2::labs(colour = by, shape = "Event")
   }
-  if (!is.null(obs_time)) {
+  if (!is.null(obs_date)) {
     p <- p + ggplot2::geom_vline(
-      xintercept = as.Date(obs_time), linetype = "dashed", colour = "grey30"
+      xintercept = as.Date(obs_date), linetype = "dashed", colour = "grey30"
     )
   }
   return(p +
@@ -366,7 +366,7 @@ plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
 #' @param dates Output of [chronodist_dates()].
 #' @param ids Individuals to show. Defaults to those with a likely error.
 #' @param n Maximum number of individuals to show.
-#' @param obs_time Optional observation time, drawn as a dashed line.
+#' @param obs_date Optional observation time, drawn as a dashed line.
 #' @return A `ggplot` object.
 #' @family plot
 #' @examples
@@ -388,7 +388,7 @@ plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
 #' }
 #' @export
 plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
-                                  obs_time = NULL) {
+                                  obs_date = NULL) {
   .cd_check_ggplot2()
   assert_data_frame(dates)
   assert_names(
@@ -412,7 +412,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   d$shown <- d$estimate
   d$shown[d$kind == "Recorded"] <- d$recorded[d$kind == "Recorded"]
   late <- d$kind == "Not yet happened"
-  d$shown[late] <- if (is.null(obs_time)) NA else as.Date(obs_time)
+  d$shown[late] <- if (is.null(obs_date)) NA else as.Date(obs_date)
   first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
   d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
   d$kind <- factor(d$kind, levels = names(.cd_status_shapes()))
@@ -438,9 +438,9 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     ) +
     ggplot2::scale_shape_manual(values = .cd_status_shapes(), drop = TRUE) +
     epidist::scale_colour_epidist()
-  if (!is.null(obs_time)) {
+  if (!is.null(obs_date)) {
     p <- p + ggplot2::geom_vline(
-      xintercept = as.Date(obs_time), linetype = "dashed", colour = "grey30"
+      xintercept = as.Date(obs_date), linetype = "dashed", colour = "grey30"
     )
   }
   p <- p +

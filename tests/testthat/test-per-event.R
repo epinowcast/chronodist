@@ -136,7 +136,7 @@ test_that("the Stan likelihood matches R with per-event errors", {
   )
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
+    obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
   fns <- compile_cd_functions(data)
   ev <- c("onset", "report", "hosp", "death")
@@ -234,7 +234,7 @@ test_that("simulate_chronodist() takes an error probability per event", {
 test_that("probability draws report each event from shared and offset", {
   data <- as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
   events <- attr(data, "structure")$events
   dp <- toy_dpars(n = 3)

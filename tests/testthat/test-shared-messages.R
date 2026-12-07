@@ -136,7 +136,7 @@ test_that("rows share a pattern only when their messages are the same", {
   )
   ix <- .cd_data_index(suppressMessages(as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = Inf, max_delay = D
+    obs_date = Inf, max_delay = D
   )))
   expect_identical(ix$mpat[1:3, 1], rep(ix$mpat[1, 1], 3))
   expect_false(ix$mpat[4, 1] == ix$mpat[1, 1])
@@ -184,7 +184,7 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
     for (obs in list(as.Date("2025-01-25"), Inf)) {
       data <- suppressMessages(as_epidist_chronodist_model(
         ll, toy$delays,
-        obs_time = obs, max_delay = D, primary = primary
+        obs_date = obs, max_delay = D, primary = primary
       ))
       fns <- compile_cd_functions(data)
       pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {
@@ -224,7 +224,7 @@ test_that("shared grid messages leave the lpmf unchanged", {
     for (obs in list(as.Date("2025-03-01"), Inf)) {
       data <- suppressMessages(as_epidist_chronodist_model(
         ll, delays,
-        obs_time = obs, max_delay = D, primary = primary
+        obs_date = obs, max_delay = D, primary = primary
       ))
       expect_false(any(.cd_pairs(attr(data, "structure"))$closed == 1L))
       fns <- compile_cd_functions(data)
@@ -279,7 +279,7 @@ test_that("rows with different offsets never share messages", {
     ll$x <- rep(c(0, 1, 0, 1, 0), each = n_base)
     raw <- suppressMessages(as_epidist_chronodist_model(
       ll, cs$delays,
-      obs_time = cs$obs, max_delay = cs$D, primary = "uniform"
+      obs_date = cs$obs, max_delay = cs$D, primary = "uniform"
     ))
     perror_off <- paste0("perror", cs$perror_ev)
     f <- brms::bf(mu ~ 1, pmissdeath ~ x) +

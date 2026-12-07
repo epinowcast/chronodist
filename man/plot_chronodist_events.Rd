@@ -4,13 +4,13 @@
 \alias{plot_chronodist_events}
 \title{Plot the recorded dates of each individual}
 \usage{
-plot_chronodist_events(data, obs_time = NULL, by = NULL, n = 200)
+plot_chronodist_events(data, obs_date = NULL, by = NULL, n = 200)
 }
 \arguments{
 \item{data}{An \code{epidist_chronodist_model} from
 \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.}
 
-\item{obs_time}{The observation time to mark with a dashed vertical
+\item{obs_date}{The observation time to mark with a dashed vertical
 line, as a date. If \code{NULL}, the default, no line is drawn.}
 
 \item{by}{A string naming a column of \code{data} to colour the individuals

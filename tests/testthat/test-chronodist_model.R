@@ -9,13 +9,13 @@ test_that("as_epidist_chronodist_model() stores relative dates", {
   expect_message(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
+      obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
     ),
     "no recorded dates"
   )
   d <- suppressMessages(as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
+    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   ))
   expect_s3_class(d, "epidist_chronodist_model")
   expect_identical(nrow(d), 2L)
@@ -37,7 +37,7 @@ test_that("as_epidist_chronodist_model() keeps distant observation times", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-06-01"), max_delay = 5, primary = "uniform"
+    obs_date = as.Date("2025-06-01"), max_delay = 5, primary = "uniform"
   )
   expect_identical(d$cd_tobs, 151L)
   expect_identical(d$cd_win, 157L)
@@ -58,7 +58,7 @@ test_that("as_epidist_chronodist_model() checks its inputs", {
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = as.Date("2025-01-06"), primary = "uniform"
+      obs_date = as.Date("2025-01-06"), primary = "uniform"
     ),
     "on or before"
   )
@@ -91,7 +91,7 @@ test_that("transforming the data aggregates identical patterns", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-03-01"), date_min = as.Date("2024-12-01"),
+    obs_date = as.Date("2025-03-01"), date_min = as.Date("2024-12-01"),
     max_delay = 5, primary = "uniform"
   )
   fam <- epidist::epidist_family(d, epidist::lognormal())
@@ -122,7 +122,7 @@ test_that("covariates in dpar formulas survive aggregation", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-03-01"), max_delay = 5, primary = "uniform"
+    obs_date = as.Date("2025-03-01"), max_delay = 5, primary = "uniform"
   )
   fam <- epidist::epidist_family(d, epidist::lognormal())
   form <- epidist::epidist_formula(
@@ -161,7 +161,7 @@ test_that("covariates in dpar formulas survive aggregation", {
   )
   for (case in cases) {
     d <- do.call(as_epidist_chronodist_model, c(
-      list(ll, delays, obs_time = as.Date("2025-03-01"), max_delay = 5),
+      list(ll, delays, obs_date = as.Date("2025-03-01"), max_delay = 5),
       case$args
     ))
     fam <- epidist::epidist_family(d, epidist::lognormal())
@@ -189,7 +189,7 @@ test_that("strata share each delay's pmf by that delay's covariates", {
   agg_of <- function(form, ...) {
     d <- as_epidist_chronodist_model(
       ll, delays,
-      obs_time = as.Date("2025-03-01"), max_delay = 5, ...
+      obs_date = as.Date("2025-03-01"), max_delay = 5, ...
     )
     fam <- epidist::epidist_family(d, epidist::lognormal())
     form <- epidist::epidist_formula(d, fam, form)
@@ -232,10 +232,10 @@ test_that("strata split rows by observation window", {
     report = as.Date(c("2025-01-03", "2025-01-03", "2025-01-04")),
     obs = as.Date(c("2025-01-10", "2025-01-20", "2025-01-10"))
   )
-  agg_of <- function(obs_time) {
+  agg_of <- function(obs_date) {
     d <- as_epidist_chronodist_model(
       ll, delays,
-      obs_time = obs_time, max_delay = 5, primary = "uniform"
+      obs_date = obs_date, max_delay = 5, primary = "uniform"
     )
     fam <- epidist::epidist_family(d, epidist::lognormal())
     form <- epidist::epidist_formula(d, fam, mu ~ 1)
@@ -261,7 +261,7 @@ test_that("each event has error and missingness offsets", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), primary = "uniform"
+    obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
   spec <- .cd_dpar_spec(d)
   offsets <- c(
@@ -288,17 +288,17 @@ test_that("an entry event sets the root window and is checked", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"),
+    obs_date = as.Date("2025-01-10"),
     date_min = as.Date("2025-01-01"), entry = "hosp", primary = "uniform"
   )
   expect_identical(attr(d, "entry"), "hosp")
   expect_identical(d$cd_win, c(10L, 10L))
   plain <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 30, primary = "uniform"
+    obs_date = as.Date("2025-01-10"), max_delay = 30, primary = "uniform"
   )
   expect_null(attr(plain, "entry"))
-  # The root window spans date_min to obs_time, which defaults to the
+  # The root window spans date_min to obs_date, which defaults to the
   # latest recorded date. By default it starts a tree's depth of
   # max_delay before the earliest recorded date.
   expect_identical(plain$cd_win, c(8L + 2L * 30L, 8L + 2L * 30L))
@@ -310,7 +310,7 @@ test_that("an entry event sets the root window and is checked", {
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = as.Date("2025-01-10"), entry = "admission", primary = "uniform"
+      obs_date = as.Date("2025-01-10"), entry = "admission", primary = "uniform"
     ),
     "entry"
   )
@@ -331,7 +331,7 @@ test_that("an entry event sets the root window and is checked", {
   expect_error(
     as_epidist_chronodist_model(
       ll2, grouped,
-      pathway = "grp", obs_time = as.Date("2025-01-10"), entry = "hosp",
+      pathway = "grp", obs_date = as.Date("2025-01-10"), entry = "hosp",
       primary = "uniform"
     ),
     "every pathway"
@@ -349,7 +349,7 @@ test_that("every row has an observation time", {
   )
   rt <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
+    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   )
   expect_true("pmissonset" %in% .cd_dpar_spec(rt)$dpars)
   expect_identical(rt$cd_tobs, c(9L, 8L))
@@ -365,7 +365,7 @@ test_that("every row has an observation time", {
   )
   expect_identical(retro$cd_win, c(9L, 9L))
   expect_identical(
-    as.integer(attr(retro, "obs_time")), as.integer(as.Date("2025-01-04"))
+    as.integer(attr(retro, "obs_date")), as.integer(as.Date("2025-01-04"))
   )
   expect_identical(retro$cd_win[1], 4L + 5L)
   expect_identical(retro$cd_tobs, c(3L, 2L))
@@ -378,7 +378,7 @@ test_that("every row has an observation time", {
   )
 })
 
-test_that("obs_time can name a column of per-row extraction dates", {
+test_that("obs_date can name a column of per-row extraction dates", {
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-02")),
@@ -388,25 +388,25 @@ test_that("obs_time can name a column of per-row extraction dates", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = "extracted", max_delay = 5, primary = "uniform"
+    obs_date = "extracted", max_delay = 5, primary = "uniform"
   )
   expect_identical(d$cd_tobs, c(4L, 8L))
-  expect_identical(as.integer(d$.obs_time), as.integer(ll$extracted))
+  expect_identical(as.integer(d$.obs_date), as.integer(ll$extracted))
   # The root window, and the range of wrong dates, are per row.
   expect_identical(d$cd_win, c(10L, 15L))
   expect_identical(
-    as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-10"))
+    as.integer(attr(d, "obs_date")), as.integer(as.Date("2025-01-10"))
   )
   one <- as_epidist_chronodist_model(
     ll[2, ], delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
+    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   )
   expect_identical(d$cd_tobs[2], one$cd_tobs)
   ll$extracted[1] <- as.Date("2025-01-02")
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = "extracted", primary = "uniform"
+      obs_date = "extracted", primary = "uniform"
     ),
     "on or before"
   )
@@ -414,7 +414,7 @@ test_that("obs_time can name a column of per-row extraction dates", {
   expect_error(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = "extracted", primary = "uniform"
+      obs_date = "extracted", primary = "uniform"
     )
   )
 })
@@ -429,7 +429,7 @@ test_that("each model type has default priors for its parameters", {
   )
   rt <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), primary = "expgrowth"
+    obs_date = as.Date("2025-01-10"), primary = "expgrowth"
   )
   prior <- epidist::epidist_model_prior(rt, NULL)
   expect_true(all(c("perror", "pmissonset", "pgrowth") %in% prior$dpar))
@@ -450,12 +450,12 @@ test_that("rows with no recorded date do not set the observation time", {
   d <- suppressMessages(
     as_epidist_chronodist_model(
       ll, delays,
-      obs_time = "extracted", max_delay = 30, primary = "uniform"
+      obs_date = "extracted", max_delay = 30, primary = "uniform"
     )
   )
   expect_identical(nrow(d), 1L)
   expect_identical(
-    as.integer(attr(d, "obs_time")), as.integer(as.Date("2025-01-05"))
+    as.integer(attr(d, "obs_date")), as.integer(as.Date("2025-01-05"))
   )
   expect_identical(d$cd_win[1], 5L + 30L)
 })
@@ -474,7 +474,7 @@ test_that("the default date_min keeps the full root support", {
   )
   data <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = D, primary = "uniform"
+    obs_date = as.Date("2025-01-10"), max_delay = D, primary = "uniform"
   )
   expect_identical(
     as.numeric(attr(data, "date_min")),
@@ -640,7 +640,7 @@ events_data <- function() {
   )
   return(suppressMessages(as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
+    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   )))
 }
 
@@ -682,7 +682,7 @@ test_that("plot_chronodist_events() draws each recorded date", {
   # Individuals are numbered by their earliest recorded date.
   first <- tapply(built$date, built$case, min)
   expect_false(is.unsorted(first))
-  line <- plot_chronodist_events(data, obs_time = as.Date("2025-01-10"))
+  line <- plot_chronodist_events(data, obs_date = as.Date("2025-01-10"))
   expect_length(line$layers, length(p$layers) + 1L)
   expect_length(unique(plot_chronodist_events(data, n = 2)$data$case), 2L)
   # A row with no recorded dates is left out, with a message.
@@ -706,7 +706,7 @@ test_that("without truncation the root window ends near the last first date", {
   ll$report[3] <- as.Date("2025-06-01")
   data <- suppressMessages(as_epidist_chronodist_model(
     ll, delays,
-    obs_time = Inf, max_delay = 10, primary = "uniform"
+    obs_date = Inf, max_delay = 10, primary = "uniform"
   ))
   # Days since the epoch, as the window is held in whole days.
   ends <- function(width) {
@@ -720,7 +720,7 @@ test_that("without truncation the root window ends near the last first date", {
   # A finite observation time sets both ends, as before.
   fin <- suppressMessages(as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-06-10"), max_delay = 10, primary = "uniform"
+    obs_date = as.Date("2025-06-10"), max_delay = 10, primary = "uniform"
   ))
   expect_identical(fin$cd_win, fin$cd_ewin)
   # One row whose every date is wrong and late does not move the end.
@@ -731,7 +731,7 @@ test_that("without truncation the root window ends near the last first date", {
   many <- rbind(many, late[nrow(late), ])
   data_late <- suppressMessages(as_epidist_chronodist_model(
     many, delays,
-    obs_time = Inf, max_delay = 10, primary = "uniform"
+    obs_date = Inf, max_delay = 10, primary = "uniform"
   ))
   expect_identical(
     as.numeric(unique(

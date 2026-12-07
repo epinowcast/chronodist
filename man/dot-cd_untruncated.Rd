@@ -10,7 +10,7 @@
 \item{data}{An \code{epidist_chronodist_model}.}
 }
 \value{
-\code{TRUE} when every row has \code{obs_time = Inf}.
+\code{TRUE} when every row has \code{obs_date = Inf}.
 }
 \description{
 Without truncation \code{pmiss} only adds a constant to the log likelihood,

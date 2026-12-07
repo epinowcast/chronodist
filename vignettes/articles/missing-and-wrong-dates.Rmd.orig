@@ -149,7 +149,7 @@ simulate_line_list <- function(seed, n = 600, pmiss = 0.2, perror = 0.05,
     n, delays,
     mean = true_delays$mean, sd = true_delays$sd,
     start = start, end = end, pgrowth = 0.02,
-    pmiss = pmiss, perror = perror, obs_time = obs, max_delay = 60, ...
+    pmiss = pmiss, perror = perror, obs_date = obs, max_delay = 60, ...
   )
   return(mutate(sim$observed, id = row_number()))
 }
@@ -227,7 +227,7 @@ fit_chronodist <- function(sim, formula = brms::bf(mu ~ 1),
                            error = "uniform", obs = end) {
   model_data <- as_epidist_chronodist_model(
     sim, delays,
-    obs_time = obs, id = "id"
+    obs_date = obs, id = "id"
   )
   fit <- epidist(
     model_data,
@@ -303,7 +303,7 @@ fit_retro_event <- fit_chronodist(retro, by_event, obs = Inf)
 ```
 
 Each richer model is fitted to the line list it is built for.
-The line list extracted after every event has happened is fitted without truncation (`obs_time = Inf`), with the default and with the per-event offsets.
+The line list extracted after every event has happened is fitted without truncation (`obs_date = Inf`), with the default and with the per-event offsets.
 Onset takes the shared `pmiss` in the per-event fit, and the other events each have an offset.
 
 ```{r max-delay, include = FALSE}
