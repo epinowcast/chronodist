@@ -69,6 +69,15 @@ NULL
 #' each draw it is the mean number of recorded dates over `copies`
 #' replicates of the row from [.cd_replicate()], the same replicates
 #' `posterior_predict` draws one of. A root-window row keeps its response.
+#'
+#' It is not computed exactly. A row is in the line list only if at least
+#' one of its dates is recorded and its entry event has happened, so the
+#' expected count is conditioned on that. The condition depends on which
+#' events have happened together, through the shared root date and the
+#' delays between events, so the expectation needs the joint distribution
+#' of the events that have happened. A sum over events of the probability
+#' that each has happened times `1 - pmiss` leaves out this conditioning.
+#' The replicates apply the same conditioning as `posterior_predict`.
 #' @param prep A `brmsprep` object.
 #' @param copies Number of replicates averaged for each draw and row.
 #' @return A matrix with one row per draw and one column per row of `prep`.
