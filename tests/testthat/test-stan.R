@@ -5,6 +5,34 @@ skip_if(
   "CmdStan not installed"
 )
 
+# No error kernel: the shift weights of the kernels of `chronodist_ll()`.
+no_kernel <- function() {
+  return(matrix(0, 0, 0))
+}
+
+# The error families of draw `s` of `pars` as the Stan likelihoods take
+# them: the uniform family's mixing weight, the weights of each kernel's
+# shifts up to `pars$error_reach` days, one column per kernel, and the
+# kernels' mixing weights.
+stan_errors <- function(fns, pars, s = 1L) {
+  kinds <- .cd_error_parts(pars)
+  theta <- .cd_error_theta(pars, length(pars$perror))[s, ]
+  kern <- which(kinds != "uniform")
+  reach <- pars$error_reach
+  if (is.null(reach)) reach <- 0L
+  kwt <- vapply(kern, function(c) {
+    size <- if (kinds[c] == "laplace") pars$errorscale[s] else pars$errorsd[s]
+    return(fns$chronodist_error_w(
+      match(kinds[c], .cd_error_kinds()), size, reach
+    ))
+  }, numeric(reach))
+  return(list(
+    pu = sum(theta[kinds == "uniform"]),
+    kwt = matrix(kwt, reach, length(kern)),
+    kth = as.array(theta[kern])
+  ))
+}
+
 # The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
 stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...) {
   return(fns$chronodist_ll(
@@ -59,7 +87,8 @@ test_that("the Stan likelihood matches the R likelihood", {
         fns,
         sd, 1L, tobs, 0L, 1L,
         lapply(pars$pmf, function(m) m[1, ]),
-        pars$perror, rep(pars$pmiss, 4), 0, 0L, numeric(1),
+        pars$perror, 1, no_kernel(), numeric(0),
+        rep(pars$pmiss, 4), 0, 0L, numeric(1),
         rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
         rows(toy$st$order),
         toy$st$depth, toy$st$depth * (D - 1L), D, 0L
@@ -171,6 +200,93 @@ test_that("log_lik sums to the Stan lpmf of the data", {
   }
 })
 
+test_that("log_lik sums to the Stan lpmf with error kernels", {
+  toy <- toy_structure()
+  D <- 6L
+  for (error in list("laplace", c("uniform", "normal"))) {
+    data <- as_epidist_chronodist_model(
+      toy_linelist(), toy$delays,
+      max_delay = D, obs_time = as.Date("2025-01-10"), primary = "uniform",
+      pmiss_by_event = FALSE
+    )
+    attr(data, "error") <- error
+    attr(data, "error_reach") <- .cd_error_reach(error)
+    data$n <- c(1, 3, 2)
+    fns <- compile_cd_functions(data)
+    dp <- toy_dpars(n = 1)
+    dp$perror <- 0.3
+    spec <- .cd_dpar_spec(data)
+    extra <- list(errorscale = 2, errorsd = 1.5, errorthetanormal = 0.4)
+    dp <- c(dp, extra[intersect(names(extra), spec$dpars)])
+    prep <- mock_prep(data, dp)
+    ll <- vapply(
+      seq_len(nrow(data)), prep$family$log_lik, numeric(1),
+      prep = prep
+    )
+    lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(data, dp))
+    expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(error))
+  }
+})
+
+test_that("the Stan likelihoods match R with error kernels", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  withr::local_seed(226)
+  kinds <- list(
+    "laplace", "normal", c("uniform", "laplace"),
+    c("normal", "uniform", "laplace")
+  )
+  for (i in 1:120) {
+    D <- sample(c(4L, 7L), 1)
+    rt <- stats::runif(1) < 0.6
+    growth <- stats::runif(1) < 0.5
+    pars <- random_pars(D, growth, stats::runif(1) < 0.5, 4)
+    kind <- kinds[[sample.int(length(kinds), 1)]]
+    theta <- stats::runif(length(kind))
+    pars <- toy_errors(pars, kind, theta = theta / sum(theta))
+    pars$errorscale <- stats::runif(2, 0.5, 5)
+    pars$errorsd <- stats::runif(2, 0.5, 4)
+    pars$error_reach <- sample.int(12L, 1)
+    pars$perror <- stats::runif(2, 0.05, 0.5)
+    x <- random_case(st, D)
+    entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
+    # The root window ends at the observation time and starts on or before
+    # the earliest record, as the data build it.
+    tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 30L), 1)
+    win <- x$tobs - tref + 1L
+    tobs <- if (rt) x$tobs else Inf
+    up <- .cd_upward(
+      x$dates, 1L, tobs, tref, win, pars, st, D,
+      entry = entry
+    )
+    expected <- up$loglik[1] + up$lnorm[1]
+    label <- paste(toString(kind), D, i)
+    args <- list(fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry)
+    if (expected == -Inf) {
+      expect_lt(do.call(stan_closed, args), -600, label = label)
+      next
+    }
+    expect_equal(do.call(stan_closed, args), expected,
+      tolerance = 1e-10, label = label
+    )
+    expect_equal(do.call(stan_closed, c(args, list(fast = TRUE))), expected,
+      tolerance = 1e-10, label = label
+    )
+    err <- stan_errors(fns, pars)
+    sd <- ifelse(is.na(x$dates), .cd_missing_date, x$dates)
+    pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
+    grid <- stan_ll(
+      fns, sd, 1L, if (rt) x$tobs else .cd_inf_time, tref, win,
+      lapply(pars$pmf, function(m) m[1, ]), pars$perror[1], err$pu,
+      err$kwt, err$kth, pm, if (growth) pars$pgrowth[1] else 0,
+      as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
+      rows(st$pdelay), rows(st$order), st$depth, st$depth * (D - 1L), D,
+      entry
+    )
+    expect_equal(grid, expected, tolerance = 1e-10, label = label)
+  }
+})
+
 test_that("strata keep per-row observation times apart", {
   # Each row's normaliser depends on its own window, so rows with different
   # observation times must not share a stratum.
@@ -257,7 +373,8 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
           ll_stan <- stan_ll(
             fns,
             sd, 1L, t_ev, tref, win, lapply(pmf, function(m) m[1, ]),
-            pars$perror, rep(pars$pmiss, length(st$events)),
+            pars$perror, 1, no_kernel(), numeric(0),
+            rep(pars$pmiss, length(st$events)),
             if (growth) pars$pgrowth else 0,
             as.integer(growth), numeric(1),
             rows(st$active), rows(st$parent), rows(st$pdelay),
@@ -301,7 +418,8 @@ test_that("the Stan likelihood matches R with per-event missingness", {
       fns,
       sd, 1L, x$tobs, 0L, 1L,
       lapply(pars$pmf, function(m) m[1, ]),
-      pars$perror, pars$pmiss[1, ], 0, 0L, numeric(1),
+      pars$perror, 1, no_kernel(), numeric(0),
+      pars$pmiss[1, ], 0, 0L, numeric(1),
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order),
       toy$st$depth, toy$st$depth * (D - 1L), D, 0L
@@ -349,7 +467,8 @@ test_that("the Stan likelihood matches R with an entry event", {
           fns,
           sd, 1L, x$tobs, x$tobs, win,
           lapply(pars$pmf, function(m) m[1, ]),
-          pars$perror, rep(pars$pmiss, 4), pg, as.integer(growth),
+          pars$perror, 1, no_kernel(), numeric(0),
+          rep(pars$pmiss, 4), pg, as.integer(growth),
           numeric(1), rows(toy$st$active), rows(toy$st$parent),
           rows(toy$st$pdelay),
           rows(toy$st$order),
@@ -555,7 +674,7 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
         return(stan_ll(
           fns,
           as.integer(unlist(cd_data[i, dcols])), cd_data$cd_pathway[i],
-          cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1,
+          cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1, 1, no_kernel(), numeric(0),
           rep(0.2, length(st$events)), 0, 0L, numeric(1),
           rows(st$active), rows(st$parent), rows(st$pdelay),
           rows(st$order), st$depth,
@@ -1056,16 +1175,18 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   }
   stan_dates <- dates
   stan_dates[is.na(stan_dates)] <- .cd_missing_date
-  far <- .cd_row_far(matrix(stan_dates, 1), g, tobs, st, D)
+  shift <- if (err$pu < 1) pars$error_reach else 0L
+  far <- .cd_row_far(matrix(stan_dates, 1), g, tobs, st, D, shift)
   if (!fast && !inf) far <- 0L
   rix <- .cd_row_index(
     matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
-    far = far, split = fast
+    far = far, split = fast, kw = shift
   )
   ix <- stan_index(rix)
   kids <- .cd_kids(st)
   pe <- .cd_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
-  cf <- fns$chronodist_cf_kinds(pe, pm, win, entry)
+  err <- stan_errors(fns, pars, s)
+  cf <- fns$chronodist_cf_kinds(pe, err$pu, pm, win, entry)
   lnorm <- if (growth) fns$chronodist_root_lnorm(rho, win) else log(win)
   # A root curve: its weights and their running sums, as the lpmf builds
   # them once per log density.
@@ -1083,7 +1204,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     t_ev <- .cd_inf_time
     tcut <- tobs - st$depth[g] * (D - 1L)
   } else if (rix$late > 0L) {
-    tcut <- rix$root[1, 2]
+    tcut <- min(rix$root[1, 2] + shift, tobs)
   }
   # A split near row looks up the terms of each child's message that pin no
   # recorded date.
@@ -1120,7 +1241,8 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
     st$depth * (D - 1L), rows(kids$kids), rows(kids$below), rows(pp$index),
     rows(st$pdelay),
-    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, D, numeric(0), 0L
+    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, err$kwt, err$kth, D,
+    numeric(0), 0L
   ))
 }
 
@@ -1231,7 +1353,7 @@ test_that("root messages on a run of days match those day by day", {
       far = as.integer(!rt)
     ))
     cf <- fns$chronodist_cf_kinds(
-      rep(pars$perror[1], 4), rep(pars$pmiss[1], 4), 20L, 0L
+      rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),
@@ -1239,10 +1361,13 @@ test_that("root messages on a run of days match those day by day", {
       conv, lapply(conv, cumsum), D, tlim
     )
     a <- x$tobs - sample(-3:(3 * D), 1)
+    no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
     n <- sample.int(2 * D, 1)
-    vec <- do.call(fns$chronodist_root_msg_vec, c(list(a, n), args))
+    vec <- do.call(
+      fns$chronodist_root_msg_vec, c(list(a, n), args, no_ks)
+    )
     by_day <- vapply(a + seq_len(n) - 1L, function(s) {
-      return(do.call(fns$chronodist_root_msg, c(list(s), args)))
+      return(do.call(fns$chronodist_root_msg, c(list(s), args, no_ks)))
     }, numeric(1))
     expect_equal(pmax(vec, 0), by_day, tolerance = 1e-12, label = i)
     # The terms that pin no recorded date, looked up by days before the
@@ -1254,7 +1379,8 @@ test_that("root messages on a run of days match those day by day", {
       ))
     })
     cached <- do.call(
-      fns$chronodist_root_msg_cached, c(list(a, n), args, list(kfree))
+      fns$chronodist_root_msg_cached,
+      c(list(a, n), args, list(kfree), no_ks)
     )
     expect_equal(cached, vec, tolerance = 1e-12, label = i)
   }
@@ -1314,7 +1440,7 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     ix <- .cd_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
     obs <- fns$chronodist_recorded(dates, st$active[1, ])
     grid <- fns$chronodist_grid(
-      dates, obs, st$depth[1] * D, tobs, -1000000L, 1000000L
+      dates, obs, st$depth[1] * D, tobs, -1000000L, 1000000L, 0L
     )
     lab <- paste("case", i)
     expect_identical(
@@ -1523,7 +1649,7 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   cdf <- c(0.5, up, up)
   msg <- fns$chronodist_leaf_at(
     0L, 1L, rep(.cd_missing_date, 2), cfcol, 1L, cf, c(0.5, 0.5, 0),
-    cdf, 3L, 1L
+    cdf, 3L, 1L, numeric(0), 0L
   )
   expect_gte(msg, 0)
   cf[2, 1] <- 0.2
@@ -1531,7 +1657,7 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
     0L, 1L, 2L, rep(.cd_missing_date, 2), cfcol, 1L, cf,
     c(0.5, 0.5, 0),
     c(0.5, 1, 1), c(0.25, 0.5, 0.25, 0, 0), c(0.25, 0.75, up, up, up), 0,
-    3L, 2L
+    3L, 2L, numeric(0), numeric(0), 0L
   )
   expect_gte(msg, 0)
   # In a whole likelihood the negative message gave NaN.
@@ -1650,7 +1776,8 @@ test_that("the Stan likelihood matches R with a root curve", {
           fns,
           sd, 1L, tobs, tref, win,
           lapply(pars$pmf, function(m) m[1, ]),
-          pars$perror, pm, 0, 2L, as.vector(lq),
+          pars$perror, 1, no_kernel(), numeric(0),
+          pm, 0, 2L, as.vector(lq),
           rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
           rows(toy$st$order),
           toy$st$depth, toy$st$depth * (D - 1L), D, entry
@@ -1685,7 +1812,8 @@ test_that("the Stan likelihoods give no weight before date_min", {
       ll_stan <- stan_ll(
         fns,
         sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
-        pars$perror, rep(pars$pmiss, 4), if (growth) pars$pgrowth else 0,
+        pars$perror, 1, no_kernel(), numeric(0),
+        rep(pars$pmiss, 4), if (growth) pars$pgrowth else 0,
         as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
         rows(st$pdelay), rows(st$order), st$depth,
         st$depth * (D - 1L), D, 0L
