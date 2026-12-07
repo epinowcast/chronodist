@@ -91,6 +91,8 @@
 #' - Delay parameters take `epidist`'s family priors. Any it leaves out take
 #'   `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
 #' - `perror`: `normal(-3, 1.5)`.
+#' - `errorscale` and `errorsd`, with an error kernel: `normal(log(3), 0.5)`.
+#' - Each mixing weight of an error mixture: `logistic(0, 1)`, as in `brms`.
 #' - `pmiss`: `normal(-2, 1.5)`.
 #' - Each `perror<event>` and `pmiss<event>` offset named by the formula:
 #'   `normal(0, 1)`, which shrinks the event towards the shared value.

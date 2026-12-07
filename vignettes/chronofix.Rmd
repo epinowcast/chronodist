@@ -60,7 +60,7 @@ Table \@ref(tab:compare) compares the two models feature by feature.
 |---|---|---|
 | Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
 | Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
-| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Uniform over every day from `date_min` to the observation time. By default this runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
+| Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Set by an error family. The default is uniform over every day from `date_min` to the observation time. Kernels near the true date and mixtures are also available. By default the range runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
 | Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
 | Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
@@ -184,24 +184,30 @@ It is slower to fit, it smooths sharp peaks, and it is uncertain near the observ
 A flat prior is simpler, and matters less when few root dates are missing.
 The [growth-rate article](https://samabbott.co.uk/chronodist/articles/growth-rates.html) compares the priors on simulated outbreaks.
 
-## The error range {#errors}
+## The error model {#errors}
 
-In `chronofix` a wrong date is uniform over the date range, other than the true day (Table \@ref(tab:compare), Wrong dates row).
+This section sets the `chronofix` error model beside the error families of `chronodist`.
+
+In `chronodist` an error family sets where a wrong date falls (Table \@ref(tab:compare), Wrong dates row).
+The default, `"uniform"`, spreads it over every day from `date_min` to the observation time.
+The `"laplace"` and `"normal"` families put it near the true date, and a mixture such as `c("uniform", "laplace")` does both.
+The [model article](model.html#errors) gives the details.
+Apart from the true day, the `chronodist` error model is strictly more general than the `chronofix` one.
+
+The `chronofix` error model is the uniform family over another range.
+There a wrong date is uniform over the date range, other than the true day.
 By default that range runs from 30 days before the earliest recorded date to 30 days after the latest.
-The width of the range sets how likely any one wrong date is.
-A wider range makes each wrong date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
-The range also lets true and wrong dates fall after the line list was extracted, which cannot happen.
+Setting `date_min` 30 days before the earliest record matches its start.
+Two differences remain.
+A `chronofix` wrong date cannot fall on the true day, and its range can end after the line list was extracted, which cannot happen.
 
-In `chronodist` a wrong date is uniform from `date_min` to the observation time.
-By default `date_min` is the longest sum of maximum delays along a path before the earliest recorded date.
-A wrong date can fall on the true day, and true dates are not bounded by the range.
-
-The `chronodist` range follows from the line list rather than a fixed margin.
-It ends at the observation time, so no date falls after extraction.
+The width of the range sets how likely any one uniform wrong date is.
+A wider range makes each such date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
+The `chronodist` range ends at the observation time, so no date falls after extraction.
 It starts far enough back that any root that could lead to a recorded date is in it.
 The start can be set with `date_min`, and the end row by row with `obs_time`.
-As in `chronofix`, the width of the range sets how readily a date is called wrong.
-The default start moves back as `max_delay` grows, so a longer maximum delay makes each wrong date a little less likely.
+The default start moves back as `max_delay` grows, so a longer maximum delay makes each uniform wrong date a little less likely.
+A kernel does not depend on the range, so a mixture with a kernel weakens its pull on dates close to their true date.
 
 ## Groups and covariates {#covariates}
 

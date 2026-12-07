@@ -149,19 +149,46 @@ Every piece of the observation model below is set relative to it.
 
 ## Errors {#errors}
 
-```{r errors, echo = FALSE, fig.cap = "The error model for one recorded date. With probability $1 - \\epsilon$ the date is the true date. Otherwise it is uniform over the $N$ days from `date_min` to $T$.", out.width = "90%"}
+This section sets out the general error model, then its uniform setting, the default.
+
+A recorded date is correct with probability $1 - \epsilon$ (`perror`).
+Otherwise it is wrong, and an *error family* sets where it falls.
+Given a true date $t$ and that the event is recorded, the probability of the recorded date $y$ is
+$$
+\Pr(y \mid t) = (1 - \epsilon)\, \mathbb{1}(y = t) + \epsilon\, f(y \mid t), (\#eq:error)
+$$
+where $f$ is the error family.
+`chronodist_family(error = ...)` chooses it, as a family chooses a delay's distribution.
+There are three error families.
+
+- `"uniform"`: $f(y \mid t) = 1 / N$ over the $N$ days from `date_min` to the observation time $T$, so $N$ is set row by row.
+  It applies whatever the true date is, so a wrong date can fall on it.
+- `"laplace"`: a *kernel* centred on the true date.
+  A wrong date falls $k$ days from $t$, for $1 \le |k| \le M$, with probability proportional to $\exp(-|k| / s)$.
+  The scale $s$ (`errorscale`) is in days.
+- `"normal"`: as `"laplace"`, with weights $\exp\{-k^2 / (2 \sigma_e^2)\}$ and standard deviation $\sigma_e$ (`errorsd`).
+
+Each kernel is cut to the days from `date_min` to $T$ and to shifts of at most $M$ days, and renormalised.
+The *reach* $M$ is where the kernel at the median of the default prior on its scale falls below 1% of its peak.
+That is 14 days for `"laplace"` and 10 days for `"normal"`.
+It is part of the model, and a wrong date further from its true date than $M$ has no probability under a kernel.
+It is set when the data are prepared, from the default prior, so a changed prior on the scale does not move it.
+
+Several error families form a *mixture*, as in `brms::mixture()`.
+For example `error = c("uniform", "laplace")` reads a wrong date as near its true date or as anywhere in the range.
+Each family after the first has a mixing weight, `errorthetalaplace` here, on the scale of a softmax with the first family as reference.
+The scales and the mixing weights take `brms` formulas, like every other parameter.
+
+The default family is uniform (Figure \@ref(fig:errors)).
+`date_min` defaults to the earliest recorded date less the longest sum of maximum delays along a path, the furthest a root can fall before a recorded date.
+The uniform family is also the fastest.
+With a kernel each record spreads its evidence over $2M$ days, so each gradient is slower.
+
+```{r errors, echo = FALSE, fig.cap = "The default uniform error family for one recorded date. With probability $1 - \\epsilon$ the date is the true date. Otherwise it is uniform over the $N$ days from `date_min` to $T$.", out.width = "90%"}
 knitr::include_graphics(file.path("figures", "model-errors.svg"))
 ```
 
-A recorded date is correct with probability $1 - \epsilon$ (`perror`).
-Otherwise it is uniform over the $N$ days from `date_min` to the observation time $T$, so $N$ is set row by row (Figure \@ref(fig:errors)).
-By default `date_min` is the earliest recorded date less the longest sum of maximum delays along a path, the furthest a root can fall before a recorded date.
-Given a true date $t$ and that the event is recorded, the probability of the recorded date $y$ is
-$$
-\Pr(y \mid t) = (1 - \epsilon)\, \mathbb{1}(y = t) + \frac{\epsilon}{N}. (\#eq:error)
-$$
-The second term applies whatever the true date is.
-So when the true date lies in the range, an erroneous date can fall on it.
+Figure \@ref(fig:errors) shows the uniform family: the true date takes weight $1 - \epsilon$ plus $\epsilon / N$, and every other day $\epsilon / N$.
 
 ## Missing dates and the observation time {#missing}
 
@@ -426,6 +453,7 @@ They also compare the R version with a brute-force sum over every combination of
 
 Each delay takes its default priors from `epidist` for its family.
 The intercept of the error probability has a $\text{Normal}(-3, 1.5)$ prior on the logit scale.
+The intercepts of the kernel scales `errorscale` and `errorsd` have $\text{Normal}(\log 3, 0.5)$ priors on the log scale, and those of the mixing weights $\text{Logistic}(0, 1)$ priors, as in `brms`.
 The intercept of the missingness probability has a $\text{Normal}(-2, 1.5)$ prior on the logit scale.
 The intercept of each per-event offset that a formula names has a $\text{Normal}(0, 1)$ prior, which shrinks the event towards the shared probability.
 The growth rate has a $\text{Normal}(0, 0.1)$ prior.
@@ -443,6 +471,7 @@ The fit gives posterior draws of the parameters but not of the true dates.
 3. Moving down the tree, draw each event's date given its parent's: $\Pr(t_e = t_{\pi(e)} + d) \propto p_{k(e)}(d)\, b_e(t_{\pi(e)} + d)$.
 4. A recorded date is an error if it differs from the drawn true date.
    If they match it is still an error with probability $(\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}$.
+   Under a mixture $\epsilon$ is replaced by $\epsilon$ times the uniform family's weight, as a kernel never records the true date.
 
 `chronodist_date_draws()` returns these draws.
 `chronodist_linelist()` returns each draw as an imputed line list.
@@ -458,8 +487,8 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
 - Missingness does not depend on how long ago the event happened.
   In practice a date can be missing at one extraction and recorded at a later one, such as an onset filled in after follow-up.
   The model reads such a date as missing at random, not as a date still to be recorded.
-- Wrong dates are uniform over a fixed range, with one error probability for every event of an individual.
-  Real errors often fall near the true date, such as typos and swapped day and month, and differ between events.
+- One error probability and one error family apply to every event of an individual.
+  Errors such as swapped day and month fall neither near the true date nor uniformly.
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
 
