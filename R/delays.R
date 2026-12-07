@@ -103,7 +103,7 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
 #' @param error The error family, or several for a mixture: any of
 #'   `"uniform"` (the default), `"laplace"` and `"normal"`.
 #' @return A `brmsfamily` with `delay_families` and `error` elements.
-#' @family delays
+#' @family family
 #' @export
 #' @examples
 #' delays <- chronodist_delays(

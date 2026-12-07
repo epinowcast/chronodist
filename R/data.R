@@ -604,6 +604,15 @@ as_epidist_chronodist_model <- function(data, delays,
   ))
 }
 
+#' Check an `epidist_chronodist_model` object
+#'
+#' Checks the columns the likelihood reads are present and are whole
+#' numbers.
+#'
+#' @inheritParams epidist::assert_epidist
+#' @param ... Not used.
+#' @returns `NULL`, invisibly, or an error.
+#' @family chronodist_model
 #' @method assert_epidist epidist_chronodist_model
 #' @importFrom epidist assert_epidist
 #' @export
