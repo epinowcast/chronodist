@@ -29,9 +29,19 @@
 #' time within that day, which is an approximation.
 #'
 #' @name chronodist-model
-#' @keywords internal
+#' @family chronodist_model
 NULL
 
+#' Create the model-specific component of the `chronodist` custom family
+#'
+#' Sets each delay's family and the error family from [chronodist_family()],
+#' and builds the `brms` custom family with every distributional parameter of
+#' the model (see [chronodist-model]).
+#'
+#' @inheritParams epidist::epidist_family_model
+#' @param ... Not used.
+#' @returns A `brms` custom family object.
+#' @family chronodist_model
 #' @method epidist_family_model epidist_chronodist_model
 #' @importFrom epidist epidist_family_model
 #' @export
@@ -412,6 +422,16 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   return(fixed)
 }
 
+#' Define the model-specific component of the `chronodist` custom formula
+#'
+#' Adds the variables the likelihood reads from the data, and fixes the
+#' distributional parameters the formula leaves out, such as offsets it does
+#' not name.
+#'
+#' @inheritParams epidist::epidist_formula_model
+#' @param ... Not used.
+#' @returns A `brmsformula` object.
+#' @family chronodist_model
 #' @method epidist_formula_model epidist_chronodist_model
 #' @importFrom epidist epidist_formula_model
 #' @export
@@ -483,6 +503,15 @@ epidist_formula_model.epidist_chronodist_model <- function(data, formula,
   return(invisible(NULL))
 }
 
+#' Transform data for the `chronodist` model
+#'
+#' Records the delay and error families on the data, and groups rows that
+#' share a likelihood so each is evaluated once, with a weight `n`.
+#'
+#' @inheritParams epidist::epidist_transform_data_model
+#' @param ... Not used.
+#' @returns An `epidist_chronodist_model` object, ready for `brms`.
+#' @family chronodist_model
 #' @method epidist_transform_data_model epidist_chronodist_model
 #' @importFrom epidist epidist_transform_data_model
 #' @export
@@ -643,6 +672,19 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   ))
 }
 
+#' Default priors for the `chronodist` model
+#'
+#' The priors of every delay's parameters, the error and missingness
+#' probabilities and their offsets, the error family, and `pgrowth` and the
+#' root curve where the model has them. They are listed in
+#' [as_epidist_chronodist_model()]. Change them with the `prior` argument of
+#' [epidist::epidist()].
+#'
+#' @inheritParams epidist::epidist_model_prior
+#' @param formula The model's formula, from [epidist::epidist_formula()].
+#' @param ... Not used.
+#' @returns A `brmsprior` object.
+#' @family chronodist_model
 #' @method epidist_model_prior epidist_chronodist_model
 #' @importFrom epidist epidist_model_prior
 #' @export
@@ -676,6 +718,17 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   return(Reduce(`+`, prior))
 }
 
+#' The `chronodist` likelihood as Stan code for `brms`
+#'
+#' The Stan functions of the likelihood and the data it needs, as `brms`
+#' stan variables.
+#'
+#' @inheritParams epidist::epidist_stancode
+#' @param family The model's family, from [epidist::epidist_family()].
+#' @param formula The model's formula, from [epidist::epidist_formula()].
+#' @param ... Not used.
+#' @returns A `stanvars` object.
+#' @family chronodist_model
 #' @method epidist_stancode epidist_chronodist_model
 #' @importFrom epidist epidist_stancode
 #' @export

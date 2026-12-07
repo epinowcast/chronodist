@@ -80,22 +80,33 @@ articles:
   - articles/missing-and-wrong-dates
 
 reference:
-- title: Delays
-  desc: Specifying the delays between events
+- title: Data preparation
+- subtitle: Delays
+  desc: Functions for specifying the delays between events
   contents:
   - has_concept("delays")
-- title: Data preparation
-  desc: Preparing a line list for the model
+- title: Models
+- subtitle: chronodist model
+  desc: Preparing a line list for the model, and the model's methods for the `epidist` generics
   contents:
   - has_concept("chronodist_model")
-- title: Simulation
-  contents:
-  - has_concept("simulate")
-- title: Post-processing
-  desc: Posterior draws in tidybayes format, corrected dates and the corrected line list
+- title: Model fitting
+- subtitle: Postprocess
+  desc: Posterior draws in `tidybayes` format, corrected dates and the corrected line list
   contents:
   - has_concept("postprocess")
 - title: Plotting
-  desc: Plots of the delays, probabilities and corrected dates
+- subtitle: Plotting
+  desc: Functions for plotting the delays, probabilities and corrected dates
   contents:
   - has_concept("plot")
+- title: Model specification
+- subtitle: Family
+  desc: Functions for specifying the delay and error families
+  contents:
+  - has_concept("family")
+- title: Simulation and Data
+- subtitle: Simulation
+  desc: Tools for simulating line lists
+  contents:
+  - has_concept("simulate")

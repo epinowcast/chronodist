@@ -71,9 +71,4 @@ do.call(
   c(list(dist[1]), stats::setNames(as.list(dist[-1]), delays$name[-1]))
 )
 }
-\seealso{
-Other delays:
-\code{\link[=as_chronodist_delays]{as_chronodist_delays()}},
-\code{\link[=chronodist_delays]{chronodist_delays()}}
-}
-\concept{delays}
+\concept{family}

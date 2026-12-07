@@ -35,7 +35,6 @@ as_chronodist_delays(delay_map)
 }
 \seealso{
 Other delays:
-\code{\link[=chronodist_delays]{chronodist_delays()}},
-\code{\link[=chronodist_family]{chronodist_family()}}
+\code{\link[=chronodist_delays]{chronodist_delays()}}
 }
 \concept{delays}

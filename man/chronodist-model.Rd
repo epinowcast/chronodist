@@ -33,4 +33,15 @@ distributions of \code{primarycensored}, truncated at \code{max_delay}. Chaining
 daily distributions through an unrecorded intermediate event ignores the
 time within that day, which is an approximation.
 }
-\keyword{internal}
+\seealso{
+Other chronodist_model:
+\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}},
+\code{\link[=assert_epidist.epidist_chronodist_model]{assert_epidist.epidist_chronodist_model()}},
+\code{\link[=epidist_family_model.epidist_chronodist_model]{epidist_family_model.epidist_chronodist_model()}},
+\code{\link[=epidist_formula_model.epidist_chronodist_model]{epidist_formula_model.epidist_chronodist_model()}},
+\code{\link[=epidist_model_prior.epidist_chronodist_model]{epidist_model_prior.epidist_chronodist_model()}},
+\code{\link[=epidist_stancode.epidist_chronodist_model]{epidist_stancode.epidist_chronodist_model()}},
+\code{\link[=epidist_transform_data_model.epidist_chronodist_model]{epidist_transform_data_model.epidist_chronodist_model()}},
+\code{\link[=is_epidist_chronodist_model]{is_epidist_chronodist_model()}}
+}
+\concept{chronodist_model}
