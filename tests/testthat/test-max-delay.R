@@ -37,6 +37,54 @@ test_that("a few wrong dates do not set the default max_delay", {
   expect_lt(attr(d, "max_delay"), 20L)
 })
 
+test_that("negative delays discount as many of the longest delays", {
+  delays <- chronodist_delays("onset", "report")
+  clean <- max_delay_linelist()
+  # Wrong report dates: as many before onset as long after it.
+  onset <- as.Date("2025-03-01") + 0:5
+  wrong <- data.frame(
+    onset = onset,
+    report = onset + c(60, 90, 120, -20, -45, -70)
+  )
+  ll <- rbind(clean, wrong)
+  d <- suppressMessages(as_epidist_chronodist_model(ll, delays))
+  d_clean <- suppressMessages(as_epidist_chronodist_model(clean, delays))
+  expect_identical(attr(d, "max_delay"), attr(d_clean, "max_delay"))
+  expect_message(
+    as_epidist_chronodist_model(ll, delays),
+    "3 of the longest recorded delays are left out"
+  )
+})
+
+test_that("nothing is discounted when negative delays are the majority", {
+  out <- .cd_discount_wrong(c(-5, -3, -1, 2, 4))
+  expect_identical(as.vector(out), c(2, 4))
+  expect_identical(attr(out, "discounted"), 0L)
+  out <- .cd_discount_wrong(c(-5, 2, 4))
+  expect_identical(as.vector(out), 2)
+  expect_identical(attr(out, "discounted"), 1L)
+  out <- .cd_discount_wrong(c(-1, -2, NA))
+  expect_length(out, 0L)
+  expect_identical(attr(out, "discounted"), 0L)
+  out <- .cd_discount_wrong(c(3, NA, 1, -4, 9))
+  expect_identical(as.vector(out), c(1, 3))
+  expect_identical(attr(out, "discounted"), 1L)
+})
+
+test_that("long delays are kept when no delay is negative", {
+  delays <- chronodist_delays("onset", "report")
+  # A cluster of late reports with no report before onset.
+  onset <- as.Date("2025-01-01") + 0:49
+  late <- c(110, 125, 140, 160, 180)
+  ll <- data.frame(onset = onset, report = onset + c(rep(2:6, 9), late))
+  d <- suppressMessages(as_epidist_chronodist_model(ll, delays))
+  q <- stats::quantile(c(rep(2:6, 9), late), 0.95, names = FALSE)
+  expect_identical(
+    unname(attr(d, "max_delay")), as.integer(ceiling(2 * q) + 1)
+  )
+  expect_gt(attr(d, "max_delay"), max(late))
+})
+
 test_that("the default max_delay uses every delay of every pathway", {
   delays <- chronodist_delays(
     c("onset", "onset", "hosp"), c("report", "hosp", "death"),
