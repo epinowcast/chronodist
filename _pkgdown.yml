@@ -52,7 +52,7 @@ articles:
   - chronofix
   - ecosystem
   - articles/growth-rates
-  # joint-delays is not listed: it has no knitted .Rmd yet.
+  - articles/joint-delays
 - title: Case studies
   navbar: ~
   contents:
