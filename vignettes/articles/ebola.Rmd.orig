@@ -47,7 +47,7 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 3. Fit `chronodist` with the settings of `chronofix`.
 4. Fit `chronofix` with the settings of chronofix-analysis.
 5. Compare delays, flagged dates and imputed onsets.
-6. Fit all three to line lists of 250 to 5000 cases to compare speed.
+6. Fit all three to line lists of 250 to 5000 cases, and both `chronodist` fits to the full line list, to compare speed.
 
 ## What you will learn
 
@@ -56,7 +56,7 @@ Table \@ref(tab:summary-table) compares the three fits.
 - The fits agree on most delays. The mean onset to outcome report in community deaths is `r community[["chronodist, defaults"]]` days with `chronodist` defaults, `r community[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix`.
 - `chronodist` defaults and `chronodist` with the settings of `chronofix` differ only in the prior on the onset date: a curve over calendar time against the flat prior of `chronofix`. Comparing them shows the effect of that prior, which is on where missing onsets are imputed rather than on the delays.
 - The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). On average they fall `r gap[["chronodist, defaults"]]` days before the first recorded date with `chronodist` defaults, `r gap[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
-- At 500 cases `chronodist` gives `r round(at_ratio("chronodist, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("chronodist, defaults"))` times with its own defaults. Both stay faster at every size from 250 to 5000 cases.
+- At 500 cases `chronodist` gives `r round(at_ratio("chronodist, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("chronodist, defaults"))` times with its own defaults. Both stay faster at every size from 250 to 5000 cases. On the full line list of `r nrow(ebola)` cases, which we do not fit with `chronofix`, `chronodist` defaults took `r round(at("chronodist, defaults", nrow(ebola), "seconds"))` seconds.
 
 ```{r summary-table-prep, eval = FALSE, include = FALSE}
 summary_table <- tibble(
@@ -554,7 +554,8 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 This section compares how fast each fit samples, and how that changes with the size of the line list.
 We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(ebola)` cases (Figure \@ref(fig:scaling-plot)).
+We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(ebola)` cases, and both `chronodist` fits to all `r nrow(ebola)` cases (Figure \@ref(fig:scaling-plot)).
+We do not fit `chronofix` to the full line list, as it would take hours.
 
 <details><summary>Click to expand for code to fit each size</summary>
 
@@ -574,6 +575,19 @@ scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
   )
   return(list(n = nrow(sampled), fits = fits))
 })
+# The full line list, with chronodist only.
+full <- list(
+  n = nrow(ebola),
+  fits = list(
+    "chronodist, defaults" = fit_chronodist(ebola),
+    "chronodist, chronofix settings" = fit_chronodist(
+      ebola,
+      primary = "uniform",
+      date_min = min(first_recorded(ebola), na.rm = TRUE) - 15
+    )
+  )
+)
+scaling <- c(scaling, list(full))
 ```
 
 </details>
@@ -614,6 +628,7 @@ speed_long <- speed |>
     model = factor(model, names(fits))
   )
 p_speed <- ggplot(speed_long, aes(x = n, y = value, colour = model)) +
+  geom_vline(xintercept = nrow(ebola), linetype = "dashed", colour = "grey50") +
   geom_line() +
   geom_point() +
   scale_x_log10() +
@@ -626,7 +641,7 @@ p_speed <- ggplot(speed_long, aes(x = n, y = value, colour = model)) +
 
 </details>
 
-```{r scaling-plot, fig.height = 3.5, fig.cap = "Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. Both axes are on the log scale."}
+```{r scaling-plot, fig.height = 3.5, fig.cap = "Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The dashed line marks the full line list, which only the chronodist fits use, so chronofix has no point there. Both axes are on the log scale."}
 p_speed
 ```
 
@@ -637,22 +652,46 @@ at <- function(m, n = 500, what = "ess_per_s") {
     pull(.data[[what]])
   return(out)
 }
-# ESS per second of a chronodist fit over chronofix, at each size.
+# ESS per second of a chronodist fit over chronofix, at each size that
+# chronofix was fitted to.
 ratio <- function(m) {
   out <- speed |>
     filter(model %in% c(m, "chronofix")) |>
-    pivot_wider(id_cols = n, names_from = model, values_from = ess_per_s)
+    pivot_wider(id_cols = n, names_from = model, values_from = ess_per_s) |>
+    filter(!is.na(chronofix))
   return(pull(out, all_of(m)) / pull(out, chronofix))
 }
 # The same ratio with 500 cases, the size of the main fits.
 at_ratio <- function(m) {
   return(at(m) / at("chronofix"))
 }
-# How many times longer a fit took with the most cases than with the fewest.
+# How many times longer a fit took with the most cases it was fitted to
+# than with the fewest.
 growth <- function(m) {
-  times <- at(m, max(speed$n), "seconds") / at(m, min(speed$n), "seconds")
+  n <- speed$n[speed$model == m]
+  times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
   return(round(times, 1))
 }
+# Rows of the model data of the chronodist defaults fit at each size. Each
+# row is a unique pattern of recorded delays and calendar position.
+fit_rows <- c(list(list(n = nrow(cases), fits = fits)), scaling) |>
+  map(\(s) {
+    return(tibble(
+      n = s$n, rows = sum(s$fits[["chronodist, defaults"]]$data$n > 0)
+    ))
+  }) |>
+  bind_rows() |>
+  arrange(n)
+# Unique patterns of recorded delays in the full line list, ignoring where
+# in calendar time they fall.
+full_patterns <- ebola |>
+  mutate(
+    first = first_recorded(ebola),
+    across(all_of(events), \(x) as.integer(x - first))
+  ) |>
+  select(pathway, all_of(events)) |>
+  distinct() |>
+  nrow()
 # The overview says both chronodist fits are faster at every size.
 stopifnot(
   ratio("chronodist, defaults") > 1,
@@ -662,9 +701,13 @@ stopifnot(
 
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
 Across the `r length(sizes)` sizes, `chronodist` with the settings of `chronofix` gave `r round(min(ratio("chronodist, chronofix settings")))` to `r round(max(ratio("chronodist, chronofix settings")))` times the ESS per second of `chronofix`, and `chronodist` defaults `r round(min(ratio("chronodist, defaults")))` to `r round(max(ratio("chronodist, defaults")))` times.
-From `r min(speed$n)` to `r max(speed$n)` cases the run time changed by a factor of `r growth("chronodist, defaults")` for `chronodist` defaults, `r growth("chronodist, chronofix settings")` for `chronodist` with the settings of `chronofix` and `r growth("chronofix")` for `chronofix`.
+On the full line list of `r nrow(ebola)` cases `chronodist` defaults took `r round(at("chronodist, defaults", nrow(ebola), "seconds"))` seconds at `r signif(at("chronodist, defaults", nrow(ebola)), 2)` ESS per second, and `chronodist` with the settings of `chronofix` took `r round(at("chronodist, chronofix settings", nrow(ebola), "seconds"))` seconds at `r signif(at("chronodist, chronofix settings", nrow(ebola)), 2)` ESS per second.
+From `r min(speed$n)` to `r max(speed$n)` cases the run time changed by a factor of `r growth("chronodist, defaults")` for `chronodist` defaults and `r growth("chronodist, chronofix settings")` for `chronodist` with the settings of `chronofix`, and from `r min(speed$n)` to `r max(speed$n[speed$model == "chronofix"])` cases by `r growth("chronofix")` for `chronofix`.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
+Almost every case is its own row: `r knitr::combine_words(fit_rows$rows)` rows for `r knitr::combine_words(fit_rows$n)` cases.
+The patterns of recorded delays reach only `r full_patterns` in the full line list, but a pattern and its first recorded date together are nearly unique.
+Only the flat and exponential-growth root priors factorise across calendar position.
 Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
 A root curve with a larger `k` follows faster changes but is slower to fit (see the [growth-rate article](growth-rates.html)).
 
