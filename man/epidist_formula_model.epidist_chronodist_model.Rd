@@ -31,6 +31,7 @@ Other chronodist_model:
 \code{\link[=assert_epidist.epidist_chronodist_model]{assert_epidist.epidist_chronodist_model()}},
 \code{\link{chronodist-model}},
 \code{\link[=epidist_family_model.epidist_chronodist_model]{epidist_family_model.epidist_chronodist_model()}},
+\code{\link[=epidist_fit_args.epidist_chronodist_model]{epidist_fit_args.epidist_chronodist_model()}},
 \code{\link[=epidist_model_prior.epidist_chronodist_model]{epidist_model_prior.epidist_chronodist_model()}},
 \code{\link[=epidist_newdata.epidist_chronodist_model]{epidist_newdata.epidist_chronodist_model()}},
 \code{\link[=epidist_stancode.epidist_chronodist_model]{epidist_stancode.epidist_chronodist_model()}},

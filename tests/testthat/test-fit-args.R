@@ -7,14 +7,14 @@ fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
     start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
     obs_date = as.Date("2025-02-10")
   ))
-  data <- suppressMessages(as_epidist_chronodist_model(
+  cd <- suppressMessages(as_epidist_chronodist_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "uniform"
   ))
-  fam <- epidist::epidist_family(data, family = brms::lognormal())
-  form <- epidist::epidist_formula(data, fam, formula)
+  fam <- epidist::epidist_family(cd, family = brms::lognormal())
+  form <- epidist::epidist_formula(cd, fam, formula)
   tdata <- suppressMessages(
-    epidist::epidist_transform_data_model(data, fam, form)
+    epidist::epidist_transform_data_model(cd, fam, form)
   )
   return(list(data = tdata, family = fam, formula = form))
 }

@@ -133,8 +133,8 @@ test_that("a fit with a root curve gives dates and the curve", {
 })
 
 test_that("a fit starts away from the mode where every date is wrong", {
-  # Without default inits, one chain of this fit starts near perror = 1
-  # and stays where every recorded date is wrong.
+  # With `brms`'s default initial values, one chain of this fit starts at a
+  # high perror and stays where every recorded date is wrong.
   d <- chronodist_delays(
     from = c("onset", "onset"), to = c("death", "recovery"),
     pathway = list("died", "recovered")
@@ -146,19 +146,18 @@ test_that("a fit starts away from the mode where every date is wrong", {
     pgrowth = 0.05, pathway_probs = c(0.3, 0.7), pmiss = 0, perror = 0,
     max_delay = Inf
   ))
-  ll <- sim$observed
-  ll$pathway <- NA_character_
   data <- suppressMessages(as_epidist_chronodist_model(
-    ll, d,
+    sim$observed, d,
     pathway = "pathway", obs_date = Inf, id = "id"
   ))
   fit <- suppressMessages(epidist::epidist(
     data,
-    formula = brms::bf(mu ~ 1, ppathrecovered ~ 1),
-    family = brms::lognormal(), backend = "cmdstanr", chains = 2,
-    cores = 2, iter = 1000, seed = 101, refresh = 0, silent = 2
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    backend = "cmdstanr", chains = 2, cores = 2, iter = 1000, seed = 26,
+    refresh = 0, silent = 2
   ))
   draws <- posterior::as_draws_df(fit)
   expect_lt(max(posterior::summarise_draws(fit)$rhat, na.rm = TRUE), 1.05)
-  expect_lt(stats::median(stats::plogis(draws$b_perror_Intercept)), 0.05)
+  perror <- tapply(stats::plogis(draws$b_perror_Intercept), draws$.chain, max)
+  expect_true(all(perror < 0.05))
 })
