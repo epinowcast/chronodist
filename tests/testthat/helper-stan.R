@@ -194,6 +194,7 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
       D = max(attr(data, "max_delay")),
       Dk = as.array(unname(attr(data, "max_delay"))), NF = nf(st),
       entry = .cd_entry_index(attr(data, "entry"), st),
+      error_reach = .cd_error_reach_of(data),
       pairs = rows(pp$pairs), pair = rows(pp$index), closed = pp$closed,
       lags = rows(tabs$lags), tails = rows(tabs$tails),
       lagid = rows(tabs$lagid), tailid = rows(tabs$tailid)

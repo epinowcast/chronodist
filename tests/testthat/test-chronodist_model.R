@@ -574,11 +574,11 @@ test_that("an error family sets its parameters, priors and reach", {
   expect_identical(prior_of(lap$prior, "errorscale"), "normal(log(3), 0.5)")
   # Where the kernel at the median of the scale prior falls below 1% of its
   # peak.
-  expect_identical(attr(lap$data, "error_reach"), 14L)
+  expect_identical(attr(lap$data, "error_reach"), 27L)
   nor <- error_model("normal")
   expect_true("errorsd" %in% nor$family$dpars)
   expect_identical(prior_of(nor$prior, "errorsd"), "normal(log(3), 0.5)")
-  expect_identical(attr(nor$data, "error_reach"), 10L)
+  expect_identical(attr(nor$data, "error_reach"), 18L)
   mix <- error_model(c("uniform", "laplace", "normal"))
   expect_true(all(
     c("errorscale", "errorsd", "errorthetalaplace", "errorthetanormal") %in%
@@ -588,7 +588,7 @@ test_that("an error family sets its parameters, priors and reach", {
   expect_identical(
     prior_of(mix$prior, "errorthetalaplace"), "logistic(0, 1)"
   )
-  expect_identical(attr(mix$data, "error_reach"), 14L)
+  expect_identical(attr(mix$data, "error_reach"), 27L)
 })
 
 test_that("chronodist_family() checks the error family", {

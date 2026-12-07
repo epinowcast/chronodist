@@ -617,3 +617,16 @@ test_that("the date functions default to the fitted rows, one per person", {
   expect_length(unique(out$id), 4L)
   expect_setequal(unique(out$.row), 1:4)
 })
+
+test_that("post-processing warns when the posterior outgrows the reach", {
+  data <- pp_data()
+  attr(data, "error") <- c("uniform", "laplace")
+  dp <- toy_dpars(n = 3)
+  dp$errorthetalaplace <- c(0, 0, 0)
+  # The default prior gives a reach of 27 days, which covers a scale of 3
+  # days but not one of 20.
+  dp$errorscale <- c(2, 3, 3)
+  expect_no_warning(.cd_check_reach(mock_prep(data, dp)))
+  dp$errorscale <- c(3, 20, 20)
+  expect_warning(.cd_check_reach(mock_prep(data, dp)), "reach")
+})
