@@ -14,7 +14,7 @@ chronodist_root_draws(object, ndraws = NULL)
 and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 }
 \value{
-A data frame with columns \code{.chain}, \code{.iteration}, \code{.draw},
+A \code{tibble} with columns \code{.chain}, \code{.iteration}, \code{.draw},
 \code{date} and \code{prior}, the probability of the root falling on that date.
 Each draw's \code{prior} sums to one over the root window.
 }

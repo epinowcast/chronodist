@@ -24,10 +24,10 @@ If the fit has fewer draws, it warns and uses all of them.}
 example \code{ndraws}.}
 }
 \value{
-By default a data frame in long format with one row per
+By default a \code{tibble} in long format with one row per
 imputation and person. Columns are \code{.imputation}, \code{.chain},
 \code{.iteration}, \code{.draw}, \code{id}, \code{pathway} and one date column per event.
-With \code{summary = "median"} a data frame with one row per person and, for
+With \code{summary = "median"} a \code{tibble} with one row per person and, for
 each event, the corrected date and its status.
 }
 \description{

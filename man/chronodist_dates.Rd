@@ -21,7 +21,7 @@ and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 date is a possible, likely and highly likely error, as in \code{chronofix}.}
 }
 \value{
-A data frame with one row per individual and event in their
+A \code{tibble} with one row per individual and event in their
 group, giving the recorded date, the posterior probability it is wrong
 (\code{p_error}), the probability the event has happened by the observation
 time (\code{p_happened}, one with \code{obs_time = Inf}), the posterior median

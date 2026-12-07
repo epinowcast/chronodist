@@ -18,7 +18,7 @@ pass the data from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodi
 and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 }
 \value{
-A data frame with one row per individual, event in their group
+A \code{tibble} with one row per individual, event in their group
 and draw. Columns are \code{.row}, \code{id}, \code{pathway}, \code{event}, \code{.chain},
 \code{.iteration}, \code{.draw}, the \code{recorded} date, the sampled true \code{date}
 and \code{error}, whether the recorded date is wrong in that draw (\code{NA} if
