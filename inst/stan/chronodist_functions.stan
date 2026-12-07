@@ -2404,7 +2404,12 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
       kw = nr < ewin - 1 ? nr : ewin - 1;
     }
   }
-  matrix[kw, cols(kwt)] wk = kwt[1:kw];
+  // Sliced only when a kernel applies: rstan's Stan rejects a slice of an
+  // empty matrix, even an empty one.
+  matrix[kw, cols(kwt)] wk;
+  if (kw > 0) {
+    wk = kwt[1:kw];
+  }
   array[E] vector[kw > 0 ? D + 2 * kw : 0] ks;
   array[E] vector[kw > 0 ? 2 * D - 1 + 2 * kw : 0] ks2;
   // A kernel the window and observation time do not cut is the stratum's
