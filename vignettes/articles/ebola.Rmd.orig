@@ -481,7 +481,9 @@ flagged_cf <- flags |>
 # Smallest share, over the chronodist fits, of recorded dates that the fit
 # and chronofix both flag, or both do not, at a probability of 0.5.
 agree <- flags |>
-  summarise(agree = mean((p_error >= 0.5) == (p_error_cf >= 0.5)), .by = model) |>
+  summarise(
+    agree = mean((p_error >= 0.5) == (p_error_cf >= 0.5)), .by = model
+  ) |>
   pull(agree)
 agree_min <- floor(100 * min(agree))
 ```
