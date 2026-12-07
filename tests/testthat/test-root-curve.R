@@ -209,18 +209,48 @@ test_that("the piecewise constant root curve model is valid Stan", {
   expect_true(model$check_syntax(quiet = TRUE))
 })
 
-test_that("the root curve takes only smooths of the day of the window", {
+# Stan code and data for a root curve formula, with a site column.
+curve_build <- function(lroot, fn = brms::make_stancode) {
   data <- curve_data(primary = "curve")
   data$site <- c("a", "b", "a")
-  check <- function(lroot) {
-    return(epidist::epidist(
-      data,
-      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
-      fn = brms::make_standata
-    ))
+  return(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(), fn = fn
+  ))
+}
+
+test_that("the root curve takes brms terms beyond smooths of the day", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  terms <- list(
+    lroot ~ root_day,
+    lroot ~ poly(root_day, 2),
+    lroot ~ t2(root_day, k = 4),
+    lroot ~ gp(root_day, k = 5),
+    lroot ~ s(root_day, k = 3) + site,
+    lroot ~ s(root_day, by = site, k = 3),
+    lroot ~ s(root_day, k = 3) + (1 | site)
+  )
+  for (lroot in terms) {
+    code <- curve_build(lroot)
+    path <- withr::local_tempfile(fileext = ".stan")
+    writeLines(code, path)
+    model <- cmdstanr::cmdstan_model(path, compile = FALSE)
+    expect_true(model$check_syntax(quiet = TRUE), label = deparse(lroot))
   }
-  expect_error(check(lroot ~ s(root_day) + site), "root_day")
-  expect_error(check(lroot ~ root_day), "smooth")
+})
+
+test_that("a root curve with a covariate has one curve per value", {
+  sdata <- curve_build(
+    lroot ~ s(root_day, by = site, k = 3), fn = brms::make_standata
+  )
+  W <- 20L
+  expect_identical(sdata$cd_C, 2L)
+  # One block of window rows per site, after the three rows of individuals.
+  expect_identical(sdata$N, 3L + 2L * W)
+  expect_identical(dim(sdata$cd_grid), c(2L, W))
+  expect_identical(as.vector(t(sdata$cd_grid)), 3L + seq_len(2L * W))
 })
 
 test_that("a fixed root curve is taken from an incidence curve", {
