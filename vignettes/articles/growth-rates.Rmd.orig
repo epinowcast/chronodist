@@ -93,7 +93,7 @@ knitr::kable(
   ),
   caption = paste(
     "The fits.",
-    "The first five are `chronodist` fits.",
+    "All fits but `chronofix` use `chronodist`.",
     "All fits but the last start wrong dates 60 days before the first",
     "reporting day; the last uses the `chronodist` default."
   )
@@ -103,7 +103,7 @@ knitr::kable(
 ## What you will learn
 
 - A flat prior, as in `chronofix`, imputes onsets too early for people first recorded early in growth, and too late for people first recorded late in a decline.
-- This bias grows with the growth rate. At 5% a day it is about 10 days, and at 3% a day a few days with short delays.
+- This bias grows with the growth rate.
 - Long delays make it larger at 3% growth and at the end of a decline.
 - Over everyone a flat prior is close to the truth, except in a decline with long delays, because errors at the two ends of a line list cancel.
 - The default curve imputes onsets close to the truth with short delays. With long delays it is a few days late in a decline and for people first recorded early in growth.
@@ -169,6 +169,7 @@ truth <- delay_sets |>
     ))
   }) |>
   bind_rows()
+n_people <- 400
 start <- as.Date("2025-01-01")
 date_min <- start - 60
 end <- start + 59
@@ -225,7 +226,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
     mutate(.row = row_number()) |>
     filter(report >= start, report <= end) |>
     pull(.row)
-  rows <- sort(sample(reported, 400))
+  rows <- sort(sample(reported, n_people))
   observed <- bind_rows(map(sides, "observed")) |>
     slice(rows) |>
     mutate(id = row_number())
@@ -266,6 +267,7 @@ This cuts off long delays at the end of a growing epidemic and at the start of a
 None of the fits model this selection, so all of them share its bias in the delays.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Every event has happened by the observation time, so nothing is right truncated.
+Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 These are retrospective line lists, and the fits are not set up for real-time use.
 For real-time use, see the [real-time article](real-time.html).
 
@@ -616,7 +618,8 @@ With long delays it is `r bi(ll("growing 3%", "long"), "uniform", "first two wee
 For people first recorded in the last two weeks of a decline at 5%, a flat prior imputes onsets `r bi(ll("declining 5%"), "uniform", "last two weeks")` days too late with short delays and `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` with long delays.
 Only `r sum(sims[[ll("declining 5%", "long")]]$people$when == "last two weeks")` people are in that window with long delays, so its interval is wide.
 So the bias grows with the growth rate, and with the delay length at 3% growth and at the end of a decline.
-When incidence is flat a flat prior is `r bi(ll("flat"), "uniform", "first two weeks")` days out in the first two weeks.
+When incidence is flat a flat prior is `r bi(ll("flat"), "uniform", "first two weeks")` days out in the first two weeks, and the interval includes 0.
+Its lean to early onsets there comes from selecting people by report date, which leaves fewer onsets at the start of the line list than later.
 
 The default curve is `r bi(ll("growing 5%"), "curve", "first two weeks")` days out in the first two weeks of growth at 5% with short delays and `r bi(ll("growing 5%", "long"), "curve", "first two weeks")` with long delays.
 In the last two weeks of a decline at 5% with long delays it is `r bi(ll("declining 5%", "long"), "curve", "last two weeks")` days out.
@@ -674,7 +677,7 @@ pick <- function(q, l, m) {
 
 `chronofix` does not estimate the missingness probability.
 Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
-With long delays at 5% growth, the mean onset to report delay is `r pick("onset to report", ll("growing 5%", "long"), "curve")` days with the default curve and `r pick("onset to report", ll("growing 5%", "long"), "uniform")` with a flat prior, against a truth of 15.
+With long delays at 5% growth, the mean onset to report delay is `r pick("onset to report", ll("growing 5%", "long"), "curve")` days with the default curve and `r pick("onset to report", ll("growing 5%", "long"), "uniform")` with a flat prior, against a truth of `r delay_sets$long$mean[1]`.
 `chronofix` gives `r pick("onset to report", ll("growing 5%", "long"), "chronofix")` days.
 The mean delay is short in growth and long in decline for every fit, for example `r pick("onset to report", ll("growing 5%", "long"), "curve")` and `r pick("onset to report", ll("declining 5%", "long"), "curve")` days with the default curve.
 This comes from selecting people by report date, not from the root prior.
@@ -697,7 +700,7 @@ onsets <- map(sims, "people") |>
   count(line_list, date) |>
   complete(line_list, date = days, fill = list(n = 0)) |>
   mutate(
-    share = n / 400, line_list = factor(line_list, scenarios$line_list)
+    share = n / n_people, line_list = factor(line_list, scenarios$line_list)
   )
 root <- mutate(root, line_list = factor(line_list, scenarios$line_list))
 p_curve <- ggplot(onsets, aes(x = date)) +
@@ -829,7 +832,6 @@ With the default curve it took `r round(cost("curve", "short"))` seconds with sh
 On the peaked line list the curve took `r round(filter(conv, model == "curve", line_list == peaked)$seconds)` seconds with the default `k = 3`, `r round(cost("curve, k = 5"))` with `k = 5` and `r round(cost("curve, k = 15"))` with `k = 15`.
 The smallest bulk ESS of the `b_` coefficients per second, averaged over line lists, was `r signif(cost("curve", what = "ess_s"), 2)` with the default curve and `r signif(cost("uniform", what = "ess_s"), 2)` with a flat prior.
 The sampler took `r round(cost("curve", what = "steps"), 1)` leapfrog steps per iteration with the default curve and `r round(cost("uniform", what = "steps"), 1)` with a flat prior.
-A curve also costs more per step than a flat prior, as each root day has its own weight.
 Raise `k` when following changes in the growth rate matters more than speed.
 A `chronofix` fit took `r round(cost("chronofix") / 60)` minutes on average.
 Across all fits the largest R-hat of the main parameters (the `b_` coefficients in `chronodist`, the delay means and error probability in `chronofix`) was `r round(max(conv$rhat), 3)` and the smallest bulk effective sample size was `r round(min(conv$ess))`.
