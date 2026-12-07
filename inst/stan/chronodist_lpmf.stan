@@ -182,6 +182,12 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   real pu;
   matrix[error_reach, NK] kwt;
   vector[NK] kth;
+  // The stratum's kernel, and each delay's and pair's pmf smoothed by it,
+  // for records the window and the observation time do not cut.
+  vector[NK > 0 ? 2 * error_reach + 1 : 0] k0;
+  array[K] vector[NK > 0 ? D + 2 * error_reach : 0] sk;
+  array[P] vector[NK > 0 ? 2 * D - 1 + 2 * error_reach : 0] sk2;
+  vector[0] nok0;
   array[E] vector[0] noks;
   real rho;
   real lwin;
@@ -286,6 +292,21 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           conv[p] = pc[1];
           cconv[p] = pc[2];
           pstep[p] = step;
+        }
+      }
+    }
+    if (kws > 0) {
+      profile("cd_kernel") {
+        k0 = chronodist_kernel_k0(kwt, kth);
+        for (k in 1:K) {
+          if (used[k]) {
+            sk[k] = chronodist_smooth(k0, pmf[k]);
+          }
+        }
+        for (p in 1:P) {
+          if (used[pairs[p, 1]] && used[pairs[p, 2]]) {
+            sk2[p] = chronodist_smooth(k0, conv[p]);
+          }
         }
       }
     }
@@ -424,7 +445,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
             lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
             pair,
             pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, kwt, kth,
-            D, mp > 0 ? mstore : nomsgs, moff
+            kws > 0 ? k0 : nok0, sk, sk2, D, mp > 0 ? mstore : nomsgs, moff
           );
         } else {
           int mp = mpat[ri, 1];
