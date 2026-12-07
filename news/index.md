@@ -29,9 +29,9 @@ with `chronofix` it:
 - corrects for events that have not happened yet, so it can be used
   during an outbreak;
 - leaves the missingness probability out of the model when no row is
-  truncated, as it then does not inform the delays, the error
-  probability or the true dates. Naming it or one of its offsets in the
-  formula, such as `pmiss ~ 1` or `pmisshosp ~ 1`, estimates it
+  censored, as it then does not inform the delays, the error probability
+  or the true dates. Naming it or one of its offsets in the formula,
+  such as `pmiss ~ 1` or `pmisshosp ~ 1`, estimates it
   ([\#336](https://github.com/seabbs/chronodist/pull/336));
 - chooses where a wrong date falls with an error family: uniform over
   the window (the default), a Laplace or normal kernel near the true
@@ -77,7 +77,7 @@ for how the two compare, including where `chronofix` does better.
   and
   [`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md),
   and the model data’s column is `.obs_date`, as `epidist` names date
-  arguments. `obs_date = Inf` means nothing is truncated
+  arguments. `obs_date = Inf` means nothing is censored or truncated
   ([\#340](https://github.com/seabbs/chronodist/pull/340)).
 - [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md),
   [`chronodist_root_draws()`](https://chronodist.epinowcast.org/reference/chronodist_root_draws.md),

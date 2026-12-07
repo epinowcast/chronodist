@@ -41,7 +41,7 @@ brms::posterior_predict() and brms::pp_check()."><meta property="og:image" conte
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -119,7 +119,7 @@ its posterior given the recorded dates. The later true dates are then
 simulated forward from the delays, as in <code><a href="simulate_chronodist.html">simulate_chronodist()</a></code>. An
 event is recorded if it has happened by the observation time and is not
 missing, which has probability <code>1 - pmiss</code>, or as in
-<code><a href="chronodist_predicted_draws.html">chronodist_predicted_draws()</a></code> when <code>pmiss</code> is fixed without truncation.
+<code><a href="chronodist_predicted_draws.html">chronodist_predicted_draws()</a></code> when <code>pmiss</code> is fixed without censoring.
 As the likelihood is conditioned on at least one recorded date, so are
 the replicates.</p>
     </div>

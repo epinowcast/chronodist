@@ -9,11 +9,13 @@
 each posterior draw, as the date-level counterpart of
 tidybayes::add_predicted_draws(). Comparing these replicates with the
 recorded dates is a posterior predictive check of the whole observation
-model: the delays, missingness, errors and truncation."><meta property="og:description" content="Replicates the recorded dates of every individual in the line list, for
+model: the delays, missingness, errors, right censoring and right
+truncation."><meta property="og:description" content="Replicates the recorded dates of every individual in the line list, for
 each posterior draw, as the date-level counterpart of
 tidybayes::add_predicted_draws(). Comparing these replicates with the
 recorded dates is a posterior predictive check of the whole observation
-model: the delays, missingness, errors and truncation."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
+model: the delays, missingness, errors, right censoring and right
+truncation."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -45,7 +47,7 @@ model: the delays, missingness, errors and truncation."><meta property="og:image
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -78,7 +80,8 @@ model: the delays, missingness, errors and truncation."><meta property="og:image
 each posterior draw, as the date-level counterpart of
 <code><a href="https://mjskay.github.io/tidybayes/reference/add_predicted_draws.html" class="external-link">tidybayes::add_predicted_draws()</a></code>. Comparing these replicates with the
 recorded dates is a posterior predictive check of the whole observation
-model: the delays, missingness, errors and truncation.</p>
+model: the delays, missingness, errors, right censoring and right
+truncation.</p>
     </div>
 
     <div class="section level2">
@@ -123,7 +126,7 @@ replicated date is wrong (<code>NA</code> where unrecorded).</p>
 posterior given the individual's recorded dates, and the later true dates
 are simulated forward from the delays. An event is recorded if it has
 happened by the observation time and is not missing, which has
-probability <code>1 - pmiss</code>. When no row is truncated and the model fixes
+probability <code>1 - pmiss</code>. When no row is censored and the model fixes
 <code>pmiss</code> (see <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>), each replicate instead
 records the events the individual has recorded. A recorded date is
 wrong with probability

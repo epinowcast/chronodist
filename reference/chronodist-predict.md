@@ -55,5 +55,5 @@ then simulated forward from the delays, as in
 An event is recorded if it has happened by the observation time and is
 not missing, which has probability `1 - pmiss`, or as in
 [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
-when `pmiss` is fixed without truncation. As the likelihood is
+when `pmiss` is fixed without censoring. As the likelihood is
 conditioned on at least one recorded date, so are the replicates.

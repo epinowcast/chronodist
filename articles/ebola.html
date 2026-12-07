@@ -61,7 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -299,8 +299,8 @@ Click to expand for code to download and prepare the line list
 <li>
 <em>chronofix</em>: <code>chronofix</code> itself, with the settings of chronofix-analysis.</li>
 </ul>
-<p>Both <code>chronodist</code> fits use <code>obs_date = Inf</code>, which turns off right truncation, so an unrecorded date is missing.
-<code>chronofix</code> does not model right truncation either.
+<p>Both <code>chronodist</code> fits use <code>obs_date = Inf</code>, which turns off right censoring, so an unrecorded date is missing.
+<code>chronofix</code> does not model right censoring either.
 None of the models in this article are set up for a real-time outbreak.
 For <code>chronodist</code> set up for real-time use, see the <a href="https://chronodist.epinowcast.org/articles/real-time.html">real-time article</a>.
 Both <code>chronodist</code> fits use the default <code>max_delay</code> of each delay, which comes from its recorded delays: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.
@@ -620,7 +620,7 @@ A root curve with a larger <code>k</code> follows faster changes but is slower t
 <li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a> for more on covariates such as sex and location, and delays that change over time.</li>
 <li>
 <a href="chronofix.html">chronodist and chronofix</a> for how the two models differ.</li>
-<li>The <a href="real-time.html">real-time article</a> for fits to the data available at each date, with right truncation.</li>
+<li>The <a href="real-time.html">real-time article</a> for fits to the data available at each date, with right censoring and truncation.</li>
 <li>The <a href="growth-rates.html">growth-rate article</a> for a flat prior on onset dates against the default curve.</li>
 <li>The <a href="model.html">model vignette</a> for the likelihood.</li>
 <li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/faq.html" class="external-link">FAQ</a> and <a href="https://epidist.epinowcast.org/articles/approx-inference.html" class="external-link">approximate inference vignette</a> for fitting questions and faster fits.</li>

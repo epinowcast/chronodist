@@ -25,5 +25,5 @@ Observation time of each row of a line list
 ## Value
 
 A numeric vector with one observation time per row, as days since the
-epoch, `Inf` for no truncation. With `obs_date = NULL` every row gets
-the latest recorded date.
+epoch, `Inf` for no censoring. With `obs_date = NULL` every row gets the
+latest recorded date.

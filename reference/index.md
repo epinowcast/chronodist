@@ -155,5 +155,5 @@ Functions for specifying the delay and error families
 Tools for simulating line lists
 
 - [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
-  : Simulate a multi-event line list with errors, missingness and
-  truncation
+  : Simulate a multi-event line list with errors, missingness, censoring
+  and truncation

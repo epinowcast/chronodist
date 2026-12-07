@@ -13,7 +13,8 @@ from each package.
 
 - How the `chronodist` model relates to the latent and marginal models
   of `epidist`.
-- Why right truncation is handled differently from `epidist`.
+- Why `chronodist` needs right censoring as well as the right truncation
+  of `epidist`.
 - Which parts of `primarycensored`, `epidist` and `brms` `chronodist`
   uses (Table [2.1](#tab:packages)).
 - How `chronodist` can work with `epinowcast` and `EpiNow2`, and what is
@@ -81,15 +82,15 @@ missing. For one delay with both dates recorded and no errors, each
 person’s term is the `primarycensored` pmf of their delay, as in the
 marginal model.
 
-Right truncation is handled differently, because a row means something
-different. Let \\T\\ be the observation time, the day the line list was
-extracted. An `epidist` row is a delay that has ended, so it is only in
-the data if its secondary event happened by \\T\\. The `epidist` models
-therefore divide each delay by the probability that it ended by \\T\\,
-given its primary event. A `chronodist` row is a person, who is in the
-line list whether or not their later events have happened. Those events
-are kept as unrecorded events, and the evidence of an unrecorded event
-in [the observation
+Right censoring and truncation are handled differently, because a row
+means something different. Let \\T\\ be the observation time, the day
+the line list was extracted. An `epidist` row is a delay that has ended,
+so it is only in the data if its secondary event happened by \\T\\. The
+`epidist` models therefore divide each delay by the probability that it
+ended by \\T\\, given its primary event. A `chronodist` row is a person,
+who is in the line list whether or not their later events have happened.
+Those events are kept as unrecorded events, and the evidence of an
+unrecorded event in [the observation
 model](https://chronodist.epinowcast.org/articles/model.html#missing)
 lets them fall after \\T\\, which corrects the delays leading to them.
 This is right censoring, and it uses the information that an event had

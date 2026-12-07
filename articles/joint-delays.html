@@ -61,7 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -160,7 +160,7 @@
 Both models marginalise over the unknown times of each event within its day, using the double censored and truncated pmf of <code>primarycensored</code> <span class="citation">(<a href="#ref-primarycensored">Abbott, Brand, et al. 2026</a>)</span>.
 In <code>epidist</code> this is the marginal model.
 With one delay, both dates recorded and no errors, each person’s term is that of the <code>epidist</code> marginal model.
-It corrects right truncation by keeping people whose later events have not happened yet, rather than by dividing by the probability that the delay has ended, as the <a href="model.html#epidist-models">model vignette</a> sets out.</p>
+It corrects right censoring by keeping people whose later events have not happened yet, where <code>epidist</code> corrects right truncation by dividing by the probability that the delay has ended, as the <a href="model.html#epidist-models">model vignette</a> sets out.</p>
 <div class="section level3" number="2.1">
 <h3 id="epidist-sim">
 <span class="header-section-number">2.1</span> Simulated with epidist<a class="anchor" aria-label="anchor" href="#epidist-sim"></a>
@@ -348,7 +348,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 Onset to hospitalisation has a mean of 5 days and hospitalisation to death a mean of 10 days.
 Each date, including the onset, is missing with probability 0.3 and wrong with probability 0.05.
 People with no recorded date are not in the line list.
-All events have happened, so there is no truncation, and the <code>chronodist</code> fit sets <code>obs_date = Inf</code>.
+All events have happened, so there is no censoring or truncation, and the <code>chronodist</code> fit sets <code>obs_date = Inf</code>.
 This fit is not set up for a line list extracted during an outbreak; the <a href="real-time.html">real-time article</a> covers that case.
 The simulation truncates each delay at 40 days, which holds more than 99.9% of hospitalisation to death, and the <code>chronodist</code> fit uses the same <code>max_delay</code>.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -440,7 +440,7 @@ Its standard deviation is 6.3 (90% interval 5.7 to 7.1) days with <code>epidist<
 <li>With one delay and no wrong or missing dates, the two models gave similar estimates on both simulations (Figure <a href="#fig:one-delay">2.1</a>), so <code>epidist</code> is the simpler choice.
 <code>chronodist</code> also fits trees of delays and wrong and missing dates.</li>
 <li>With a chain of dates where some are missing or wrong, <code>chronodist</code> used every recorded date and gave each one a probability of being wrong (Figure <a href="#fig:chain">3.1</a>).</li>
-<li>Both corrected right truncation of one delay in these simulations. The <a href="real-time.html">real-time article</a> shows <code>chronodist</code> correcting it across a tree of delays.</li>
+<li>Both corrected for delays that had not ended in these simulations, <code>epidist</code> through right truncation and <code>chronodist</code> through right censoring. The <a href="real-time.html">real-time article</a> shows <code>chronodist</code> correcting it across a tree of delays.</li>
 <li>Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.</li>
 <li>
 <span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> review delay estimation and <span class="citation"><span class="nocase">Charniga et al.</span> (<a href="#ref-charniga2024best">2024</a>)</span> give a checklist for applied work.</li>
@@ -452,7 +452,7 @@ Its standard deviation is 6.3 (90% interval 5.7 to 7.1) days with <code>epidist<
 </h2>
 <ul>
 <li>Each comparison uses one simulated line list and one seed.</li>
-<li>The chain has no truncation.</li>
+<li>The chain has no censoring or truncation.</li>
 <li>For <code>epidist</code> we drop pairs with a negative delay rather than model them.</li>
 <li>Every delay is lognormal, in the simulations and in the fits.</li>
 </ul>

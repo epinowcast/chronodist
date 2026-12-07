@@ -47,7 +47,7 @@ per event."><meta property="og:image" content="https://chronodist.epinowcast.org
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -120,7 +120,7 @@ for a Laplace kernel and <code>errorsd</code> for a normal kernel, in days. With
 a mixture it has the weight of each error family, such as
 <code>errorthetauniform</code> and <code>errorthetalaplace</code>, which sum to one. These
 are shared by every event.
-<code>pmiss</code> is left out when no row is truncated and the model fixes it
+<code>pmiss</code> is left out when no row is censored and the model fixes it
 for every event.</p>
     </div>
     <div class="section level2">

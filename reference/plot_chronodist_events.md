@@ -69,8 +69,8 @@ data <- as_epidist_chronodist_model(sim$observed, delays)
 #> recorded delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ 3 of the longest recorded delays are left out, as negative delays show that
 #>   wrong dates likely give some of them.
-#> ℹ Treating 67 rows as not truncated, as their observation time is at least
-#>   their pathway's reach after their latest recorded date.
+#> ℹ Treating 67 rows as not censored, as their observation time is at least their
+#>   pathway's reach after their latest recorded date.
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.

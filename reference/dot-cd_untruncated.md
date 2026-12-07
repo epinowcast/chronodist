@@ -1,7 +1,7 @@
-# Whether no row of a line list is truncated
+# Whether no row of a line list is censored
 
-Without truncation `pmiss` only adds a constant to the log likelihood,
-so the value it is fixed at does not matter. The model vignette's
+Without censoring `pmiss` only adds a constant to the log likelihood, so
+the value it is fixed at does not matter. The model vignette's
 missingness section shows why.
 
 ## Usage

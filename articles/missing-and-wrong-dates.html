@@ -61,7 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -415,7 +415,7 @@ Click to expand for code to fit and summarise a model
 <code class="sourceCode R"><span><span class="va">fit_retro_default</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">retro</span>, obs <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span>
 <span><span class="va">fit_retro_event</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">retro</span>, <span class="va">by_event</span>, obs <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></code></pre></div>
 </details><p>Each richer model is fitted to the line list it is built for.
-The line list extracted after every event has happened is fitted without truncation (<code>obs_date = Inf</code>), with the default and with the per-event offsets.
+The line list extracted after every event has happened is fitted without censoring (<code>obs_date = Inf</code>), with the default and with the per-event offsets.
 Onset takes the shared <code>pmiss</code> in the per-event fit, and the other events each have an offset.</p>
 <p>The default <code>max_delay</code> in the shared line list is 23 days for onset to report, 43 for onset to hospitalisation and 61 for hospitalisation to death.</p>
 <details><summary>
@@ -517,7 +517,7 @@ So in a retrospective line list the shared default is enough for the delays, and
 <p>Missingness matters when the line list is cut before every event has happened.
 An unrecorded event near the extraction date is then either missing or not yet happened, and <span class="math inline">\(\mu\)</span> sets the balance between the two.
 The rest of this section uses line lists extracted on the last onset day.
-The <a href="real-time.html">real-time article</a> covers truncation in more depth.</p>
+The <a href="real-time.html">real-time article</a> covers right censoring and truncation in more depth.</p>
 <details><summary>
 Click to expand for code to plot the missingness estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">

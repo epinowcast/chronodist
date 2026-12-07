@@ -45,13 +45,13 @@ Worked fits to line lists, with real data or a simulated outbreak.
   A delay that changes with calendar time and differs between countries,
   fitted with brms formulas on the West African Ebola line list
 
-- [Real-time delays: adjusting for right
+- [Real-time delays: adjusting for right censoring and
   truncation](https://chronodist.epinowcast.org/articles/real-time.md):
 
   How fits to the line list available on a date recover the delays of a
   retrospective fit to the same people, with and without the right
-  truncation adjustment, in a simulated outbreak and the West African
-  Ebola line list
+  censoring and truncation adjustment, in a simulated outbreak and the
+  West African Ebola line list
 
 ### Simulation studies
 

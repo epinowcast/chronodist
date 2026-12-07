@@ -302,7 +302,7 @@ fit_retro_event <- fit_chronodist(retro, by_event, obs = Inf)
 
 Each richer model is fitted to the line list it is built for. The line
 list extracted after every event has happened is fitted without
-truncation (`obs_date = Inf`), with the default and with the per-event
+censoring (`obs_date = Inf`), with the default and with the per-event
 offsets. Onset takes the shared `pmiss` in the per-event fit, and the
 other events each have an offset.
 
@@ -426,7 +426,7 @@ missing or not yet happened, and \\\mu\\ sets the balance between the
 two. The rest of this section uses line lists extracted on the last
 onset day. The [real-time
 article](https://chronodist.epinowcast.org/articles/real-time.md) covers
-truncation in more depth.
+right censoring and truncation in more depth.
 
 Click to expand for code to plot the missingness estimates
 

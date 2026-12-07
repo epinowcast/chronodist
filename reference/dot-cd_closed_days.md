@@ -31,7 +31,7 @@ constant. Those runs are summed in closed form.
 
 - near:
 
-  Whether the observation time is close enough to truncate.
+  Whether the observation time is close enough to censor.
 
 ## Value
 

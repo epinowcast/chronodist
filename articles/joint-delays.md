@@ -55,9 +55,10 @@ each event within its day, using the double censored and truncated pmf
 of `primarycensored` ([Abbott, Brand, et al.
 2026](#ref-primarycensored)). In `epidist` this is the marginal model.
 With one delay, both dates recorded and no errors, each person’s term is
-that of the `epidist` marginal model. It corrects right truncation by
-keeping people whose later events have not happened yet, rather than by
-dividing by the probability that the delay has ended, as the [model
+that of the `epidist` marginal model. It corrects right censoring by
+keeping people whose later events have not happened yet, where `epidist`
+corrects right truncation by dividing by the probability that the delay
+has ended, as the [model
 vignette](https://chronodist.epinowcast.org/articles/model.html#epidist-models)
 sets out.
 
@@ -301,8 +302,9 @@ Onset to hospitalisation has a mean of 5 days and hospitalisation to
 death a mean of 10 days. Each date, including the onset, is missing with
 probability 0.3 and wrong with probability 0.05. People with no recorded
 date are not in the line list. All events have happened, so there is no
-truncation, and the `chronodist` fit sets `obs_date = Inf`. This fit is
-not set up for a line list extracted during an outbreak; the [real-time
+censoring or truncation, and the `chronodist` fit sets `obs_date = Inf`.
+This fit is not set up for a line list extracted during an outbreak; the
+[real-time
 article](https://chronodist.epinowcast.org/articles/real-time.md) covers
 that case. The simulation truncates each delay at 40 days, which holds
 more than 99.9% of hospitalisation to death, and the `chronodist` fit
@@ -432,8 +434,9 @@ true 5.
 - With a chain of dates where some are missing or wrong, `chronodist`
   used every recorded date and gave each one a probability of being
   wrong (Figure [3.1](#fig:chain)).
-- Both corrected right truncation of one delay in these simulations. The
-  [real-time
+- Both corrected for delays that had not ended in these simulations,
+  `epidist` through right truncation and `chronodist` through right
+  censoring. The [real-time
   article](https://chronodist.epinowcast.org/articles/real-time.md)
   shows `chronodist` correcting it across a tree of delays.
 - Neither estimates incidence. When delays and case counts have to be
@@ -447,7 +450,7 @@ true 5.
 ## 5 Limits
 
 - Each comparison uses one simulated line list and one seed.
-- The chain has no truncation.
+- The chain has no censoring or truncation.
 - For `epidist` we drop pairs with a negative delay rather than model
   them.
 - Every delay is lognormal, in the simulations and in the fits.

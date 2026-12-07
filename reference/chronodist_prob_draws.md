@@ -43,7 +43,7 @@ it also has the kernel's scale, `errorscale` for a Laplace kernel and
 `errorsd` for a normal kernel, in days. With a mixture it has the weight
 of each error family, such as `errorthetauniform` and
 `errorthetalaplace`, which sum to one. These are shared by every event.
-`pmiss` is left out when no row is truncated and the model fixes it for
+`pmiss` is left out when no row is censored and the model fixes it for
 every event.
 
 ## See also

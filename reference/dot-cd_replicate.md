@@ -4,7 +4,7 @@ Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability `1 - pmiss`, or as in
 [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
-when `pmiss` is fixed without truncation. A recorded date is wrong with
+when `pmiss` is fixed without censoring. A recorded date is wrong with
 probability `perror`, in which case it is uniform over the `ewin` days
 ending at `err_end`. Draws with no recorded date, or whose entry event
 is after the observation time, are redrawn, up to `max_tries` times, so
@@ -45,7 +45,7 @@ that every replicate is in the line list.
 
   Observation time, first day of the root window and number of days in
   it, as in the prepared data. `tobs` is `Inf`, or at least
-  `.cd_inf_time`, for no truncation.
+  `.cd_inf_time`, for no censoring.
 
 - pars:
 
@@ -92,7 +92,7 @@ that every replicate is in the line list.
 - ewin:
 
   Number of days from `tref` a wrong date can fall on. It is `win`
-  unless the row is not truncated, when wrong dates can fall after the
+  unless the row is not censored, when wrong dates can fall after the
   last possible root.
 
 ## Value

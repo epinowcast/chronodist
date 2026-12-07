@@ -39,7 +39,7 @@ event into an epidist_chronodist_model object for epidist::epidist()."><meta pro
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -124,7 +124,7 @@ used in formulas.</p></dd>
 <dd><p>The date the line list was extracted, or the name of a
 column of per-row extraction dates. <code>NULL</code> (the default) uses the latest
 recorded date. <code>Inf</code>, for all rows or for some rows of a column, is no
-right truncation. As in <code><a href="https://epidist.epinowcast.org/reference/as_epidist_linelist_data.html" class="external-link">epidist::as_epidist_linelist_data()</a></code>,
+right censoring or truncation. As in <code><a href="https://epidist.epinowcast.org/reference/as_epidist_linelist_data.html" class="external-link">epidist::as_epidist_linelist_data()</a></code>,
 <code>obs_date</code> is a date. See Details.</p></dd>
 
 
@@ -143,7 +143,7 @@ date when that is <code>Inf</code>.</p></dd>
 truncated to <code>0</code> to <code>max_delay - 1</code> days. One number for every delay,
 or a vector named by the delay names of <code>delays</code> with one for each.
 <code>NULL</code> (the default) sets each from its recorded delays. It also sets
-when a row is treated as not truncated (see Details).</p></dd>
+when a row is treated as not censored (see Details).</p></dd>
 
 
 <dt id="arg-obs-time-threshold">obs_time_threshold<a class="anchor" aria-label="anchor" href="#arg-obs-time-threshold"></a></dt>
@@ -151,7 +151,7 @@ when a row is treated as not truncated (see Details).</p></dd>
 to its longest recorded value, as in
 <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code>. Must be finite and at least 1.
 Default is 2. Through the default <code>max_delay</code> it also sets when a row
-is treated as not truncated (see Details). Not used when <code>max_delay</code>
+is treated as not censored (see Details). Not used when <code>max_delay</code>
 is given.</p></dd>
 
 
@@ -198,12 +198,13 @@ line list.</p>
 By default it is the latest recorded date.</p><ul><li><p>An unrecorded event is missing, with probability <code>pmiss</code>, or has not
 happened by the observation time.</p></li>
 <li><p>Recorded dates must be on or before the observation time.</p></li>
-<li><p>This corrects the right truncation of every delay.</p></li>
+<li><p>This corrects the right censoring of every delay.</p></li>
 <li><p>Each likelihood is conditioned on at least one recorded date.</p></li>
 <li><p>With <code>entry</code>, each likelihood is also conditioned on the entry event
-having happened by the observation time. Use it for a line list defined
-by a later event, such as hospital admission.</p></li>
-<li><p>Use <code>obs_date = Inf</code> to fit without truncation.</p></li>
+having happened by the observation time, which corrects right
+truncation. Use it for a line list defined by a later event, such as
+hospital admission.</p></li>
+<li><p>Use <code>obs_date = Inf</code> to fit without right censoring or truncation.</p></li>
 </ul><p>Each delay has its own maximum. By default it is <code>obs_time_threshold</code>
 times the delay's longest recorded value, plus one day, as
 <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code> treats observation times beyond
@@ -220,20 +221,21 @@ negative delays keeps all of its long delays, as these are then more
 likely to be true. A delay with no recorded pair of dates takes
 the largest
 maximum of the others. This default is a heuristic from the recorded
-delays. In real time the recorded delays are truncated, so the default is
-shorter than the true delays need. Delays longer than their maximum less
+delays. In real time the recorded delays are right censored, so the default
+is shorter than the true delays need. Delays longer than their maximum less
 one day are read as wrong dates. So set <code>max_delay</code> for any delay you
 expect to be longer than the line list shows. A value for each delay lets
 you raise one delay without slowing the others. Lower a value to fit
 faster.</p>
-<p>As in <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code>, a row is treated as not
-truncated when its observation time is at least its pathway's reach after
+<p>A row is treated as not censored, as
+<code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code> treats a row as not truncated,
+when its observation time is at least its pathway's reach after
 its latest recorded date. The reach is the longest sum along a path of
 each delay's <code>max_delay</code> less one day. A message reports how many rows
 this applies to. Unlike <code>epidist</code>, <code>obs_time_threshold</code> scales each
 delay's 95th percentile rather than the longest delay, and each delay is
 also capped at its <code>max_delay</code> because the likelihood sums over a daily
-grid. So treating these rows as not truncated does not change the
+grid. So treating these rows as not censored does not change the
 likelihood.</p>
 <p>Every event shares one error probability, <code>perror</code>, and one missingness
 probability, <code>pmiss</code>. Each event adds an offset to each on the logit
@@ -286,7 +288,7 @@ but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
 <li><p><code>perror</code>: <code>normal(-3, 1.5)</code>.</p></li>
 <li><p><code>errorscale</code> and <code>errorsd</code>, with an error kernel: <code>normal(log(3), 0.5)</code>.</p></li>
 <li><p>Each mixing weight of an error mixture: <code>logistic(0, 1)</code>, as in <code>brms</code>.</p></li>
-<li><p><code>pmiss</code>, when some row is truncated or the formula names it:
+<li><p><code>pmiss</code>, when some row is censored or the formula names it:
 <code>normal(-2, 1.5)</code>.</p></li>
 <li><p>Each <code>perror&lt;event&gt;</code> and <code>pmiss&lt;event&gt;</code> offset named by the formula:
 <code>normal(0, 1)</code>, which shrinks the event towards the shared value.</p></li>
@@ -336,7 +338,7 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Treating 1 row as not truncated, as their observation time is at least their</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Treating 1 row as not censored, as their observation time is at least their</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   pathway's reach after their latest recorded date.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This does not change the likelihood, as no delay is longer than its</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `max_delay`.</span>
@@ -347,7 +349,7 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
-<span class="r-in"><span><span class="co"># No right truncation</span></span></span>
+<span class="r-in"><span><span class="co"># No right censoring or truncation</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>

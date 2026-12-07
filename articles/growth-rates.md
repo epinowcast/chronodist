@@ -168,7 +168,7 @@ start <- as.Date("2025-01-01")
 date_min <- start - 60
 end <- start + 59
 peak <- start + 29
-# Every event has happened by then, so nothing is truncated.
+# Every event has happened by then, so nothing is censored.
 obs_date <- end + 90
 # Each line list: its daily growth rate before and after the peak, and its
 # delays.
@@ -263,11 +263,11 @@ epidemic and at the start of a declining one. None of the fits model
 this selection, so all of them share its bias in the delays. Each person
 is labelled by when their first date was recorded, to look at the start,
 the peak and the end. Every event has happened by the observation time,
-so nothing is right truncated. Each line list is one simulated dataset,
-so the intervals below are posterior intervals for that dataset, not
-spread across repeated simulations. These are retrospective line lists,
-and the fits are not set up for real-time use. For real-time use, see
-the [real-time
+so nothing is right censored or truncated. Each line list is one
+simulated dataset, so the intervals below are posterior intervals for
+that dataset, not spread across repeated simulations. These are
+retrospective line lists, and the fits are not set up for real-time use.
+For real-time use, see the [real-time
 article](https://chronodist.epinowcast.org/articles/real-time.md).
 
 ## 3 Fits

@@ -16,8 +16,8 @@ We set out the model `chronodist` fits, one piece at a time.
 ### 1.2 What you will learn
 
 - What the likelihood assumes about each recorded date.
-- How one observation time handles right truncation, and how
-  `obs_date = Inf` switches it off.
+- How one observation time handles right censoring and right truncation,
+  and how `obs_date = Inf` switches them off.
 - What the model cannot do.
 
 ### 1.3 What might I need to know
@@ -264,34 +264,36 @@ recorded event, \\ \ell_e(t) = \mathbb{1}(t \le T)\\ (1 - \mu)
 \left\[(1 - \epsilon)\\ \mathbb{1}(y_e = t) +
 \frac{\epsilon}{N}\right\]. \tag{5.2} \\ For an unrecorded event, \\
 \ell_e(t) = \mu\\ \mathbb{1}(t \le T) + \mathbb{1}(t \> T). \tag{5.3} \\
-The second term corrects for right truncation. It applies to every delay
-in the tree, not only the first. For a row whose dates are all long
-before \\T\\, as for the early case in Figure [5.2](#fig:obs-time), no
-event can fall after \\T\\, so the second term drops out. Let the
-*reach* \\h\\ be the longest sum of \\D_k - 1\\ along a path of the
-pathway, the latest an event can fall after the root. This holds for any
-row whose latest recorded date is at least \\h\\ days before \\T\\,
-unless all its dates are wrong. So the earlier part of a real-time line
-list needs no `obs_date = Inf` to skip the truncation correction.
+The second term corrects for right censoring of the delay into that
+event. The person is in the line list, but the event has not happened by
+\\T\\. It applies to every delay in the tree, not only the first. For a
+row whose dates are all long before \\T\\, as for the early case in
+Figure [5.2](#fig:obs-time), no event can fall after \\T\\, so the
+second term drops out. Let the *reach* \\h\\ be the longest sum of
+\\D_k - 1\\ along a path of the pathway, the latest an event can fall
+after the root. This holds for any row whose latest recorded date is at
+least \\h\\ days before \\T\\, unless all its dates are wrong. So the
+earlier part of a real-time line list needs no `obs_date = Inf` to skip
+the censoring correction.
 
 A pathway with one event cannot inform \\\mu\\, as its one date is
 always recorded. There the prior on \\\mu\\ alone sets it.
 
-Use `obs_date = Inf` to fit without truncation. Every event is then
-assumed to have happened, so an unrecorded event is missing. Then
-\\\ell_e(t) = (1 - \mu) \left\[(1 - \epsilon)\\ \mathbb{1}(y_e = t) +
-\epsilon / N\right\]\\ for a recorded event and \\\ell_e(t) = \mu\\
-otherwise. The \\\mu\\ terms do not depend on the true dates, so \\\mu\\
-cannot move the delays, \\\epsilon\\ or the imputed dates. When every
-row has `obs_date = Inf`, \\\mu\\ is fixed and leaves the model, unless
-the formula names it or one of its offsets, for example `pmiss ~ 1` or
-`pmisshosp ~ 1`. \\N\\ then ends at the latest recorded date, or at the
-latest finite observation time of other rows. The root window ends
-earlier, at the 99th percentile of the rows’ first recorded dates plus
-the largest delay, as a root falls on or before its row’s first recorded
-date unless that date is wrong. Late events and wrong dates then do not
-stretch the root window past the last possible root, which would flatten
-an exponential growth prior.
+Use `obs_date = Inf` to fit without right censoring or truncation. Every
+event is then assumed to have happened, so an unrecorded event is
+missing. Then \\\ell_e(t) = (1 - \mu) \left\[(1 - \epsilon)\\
+\mathbb{1}(y_e = t) + \epsilon / N\right\]\\ for a recorded event and
+\\\ell_e(t) = \mu\\ otherwise. The \\\mu\\ terms do not depend on the
+true dates, so \\\mu\\ cannot move the delays, \\\epsilon\\ or the
+imputed dates. When every row has `obs_date = Inf`, \\\mu\\ is fixed and
+leaves the model, unless the formula names it or one of its offsets, for
+example `pmiss ~ 1` or `pmisshosp ~ 1`. \\N\\ then ends at the latest
+recorded date, or at the latest finite observation time of other rows.
+The root window ends earlier, at the 99th percentile of the rows’ first
+recorded dates plus the largest delay, as a root falls on or before its
+row’s first recorded date unless that date is wrong. Late events and
+wrong dates then do not stretch the root window past the last possible
+root, which would flatten an exponential growth prior.
 
 ### 5.3 The root event
 
@@ -395,10 +397,11 @@ truncated on its entry event as well.
 The `entry` argument of
 [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 names that event. Each individual’s likelihood is then divided by the
-probability that their entry event happened by \\T\\: \\
-\Pr(t\_{\text{entry}} \le T) = \sum\_{u = 0}^{W - 1} q(T - u)\\
-F\_{\text{path}}(u), \tag{5.4} \\ where \\F\_{\text{path}}\\ is the cdf
-of the sum of the delays on the path from the root to the entry event.
+probability that their entry event happened by \\T\\, which corrects
+this right truncation: \\ \Pr(t\_{\text{entry}} \le T) = \sum\_{u =
+0}^{W - 1} q(T - u)\\ F\_{\text{path}}(u), \tag{5.4} \\ where
+\\F\_{\text{path}}\\ is the cdf of the sum of the delays on the path
+from the root to the entry event.
 
 ## 6 The likelihood
 
@@ -424,8 +427,11 @@ window. With `obs_date = Inf` it is one less the probability that every
 event is missing.
 
 `chronodist` follows the marginal model of `epidist` and uses the daily
-pmfs of `primarycensored`. It handles right truncation differently.
-[chronodist and the epinowcast
+pmfs of `primarycensored`. The `epidist` marginal model keeps only
+completed delays, so it needs a right truncation adjustment only.
+`chronodist` keeps people whose pathways have not finished, so it needs
+both right censoring and right truncation. [chronodist and the
+epinowcast
 ecosystem](https://chronodist.epinowcast.org/articles/ecosystem.html)
 sets out how, and what `chronodist` uses from each package.
 
@@ -506,14 +512,15 @@ F\_{k}(T - s). \\ With `obs_date = Inf`, \\F_k(T - s)\\ is replaced by
 one. These messages are constant except within \\D_k\\ days of \\y_e\\
 or of \\T\\, so only those days are computed.
 
-As in `epidist`, a row whose latest recorded date is at least \\h\\ days
-before \\T\\ is treated as not truncated, and a message reports how many
-rows this applies to. Because each delay is capped at \\D_k - 1\\ days,
-this gives the same value at lower cost. Its roots up to \\h\\ days
-before \\T\\ see no truncation, so their messages are those for
-`obs_date = Inf` times the \\\mu\\ terms. For later roots every recorded
-date is wrong, so their sum depends only on the pathway and which events
-are recorded. It is computed once per draw for each such pattern.
+A row whose latest recorded date is at least \\h\\ days before \\T\\ is
+treated as not censored, as `epidist` treats a row as not truncated, and
+a message reports how many rows this applies to. Because each delay is
+capped at \\D_k - 1\\ days, this gives the same value at lower cost. Its
+roots up to \\h\\ days before \\T\\ see no censoring, so their messages
+are those for `obs_date = Inf` times the \\\mu\\ terms. For later roots
+every recorded date is wrong, so their sum depends only on the pathway
+and which events are recorded. It is computed once per draw for each
+such pattern.
 
 ### 7.4 Inner events
 
@@ -547,7 +554,7 @@ Dates are stored relative to each individual’s earliest recorded date.
     [(5.4)](#eq:entry) is computed once per stratum and pathway.
 3.  Messages are built once per pattern. A *pattern* is a set of rows in
     a stratum with the same pathway and relative dates, and the same
-    observation time where it is near enough to truncate them. Below the
+    observation time where it is near enough to censor them. Below the
     root, every message depends only on these, not on where the row
     falls in calendar time. So the messages are computed once per
     pattern, and each row only sums the root’s date over its own root
@@ -611,7 +618,9 @@ likely and highly likely errors at error probabilities of 0.05, 0.5 and
 ## 10 Assumptions and limitations
 
 - Each individual’s pathway is known. A pathway must not encode an
-  outcome that has not happened by the observation time.
+  outcome that has not happened by the observation time. [Latent outcome
+  pathways](https://github.com/epinowcast/chronodist/issues/2) would let
+  an outcome not yet known at the observation time set the pathway.
 - The line list is defined by its root event, or by one entry event
   given as `entry`. The entry probability uses the root prior, so it is
   only as good as that prior and the choice of `date_min`.

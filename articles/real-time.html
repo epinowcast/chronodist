@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Real-time delays: adjusting for right truncation • chronodist</title>
+<title>Real-time delays: adjusting for right censoring and truncation • chronodist</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -20,9 +20,9 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Real-time delays: adjusting for right truncation">
-<meta name="description" content="How fits to the line list available on a date recover the delays of a retrospective fit to the same people, with and without the right truncation adjustment, in a simulated outbreak and the West African Ebola line list">
-<meta property="og:description" content="How fits to the line list available on a date recover the delays of a retrospective fit to the same people, with and without the right truncation adjustment, in a simulated outbreak and the West African Ebola line list">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Real-time delays: adjusting for right censoring and truncation">
+<meta name="description" content="How fits to the line list available on a date recover the delays of a retrospective fit to the same people, with and without the right censoring and truncation adjustment, in a simulated outbreak and the West African Ebola line list">
+<meta property="og:description" content="How fits to the line list available on a date recover the delays of a retrospective fit to the same people, with and without the right censoring and truncation adjustment, in a simulated outbreak and the West African Ebola line list">
 <meta property="og:image" content="https://chronodist.epinowcast.org/logo.png">
 </head>
 <body>
@@ -61,7 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -93,7 +93,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Real-time delays: adjusting for right truncation</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Real-time delays: adjusting for right censoring and truncation</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/epinowcast/chronodist/blob/main/vignettes/articles/real-time.Rmd" class="external-link"><code>vignettes/articles/real-time.Rmd</code></a></small>
@@ -108,7 +108,8 @@
 </h2>
 <p>A line list extracted during an outbreak holds only the events that have happened by the extraction date.
 Recent cases have had less time for long delays, so their later events are more often absent.
-This is right truncation.
+This is right censoring of their delays.
+People whose entry event falls after the extraction date are left out altogether, which is right truncation.
 <code>chronodist</code> adjusts for it with <code>obs_date</code>, the last day a date can be recorded, as in the <a href="../articles/model.html#missing">observation time schematic</a> of the model vignette.
 <code>obs_date</code> can be one date for the whole line list or a column of extraction dates, one per row (see the <a href="../reference/as_epidist_chronodist_model.html"><code>as_epidist_chronodist_model()</code> reference</a>).</p>
 <p>With <code>obs_date</code> set, an unrecorded event near it is either missing or has not happened yet.
@@ -125,7 +126,7 @@ The <a href="missing-and-wrong-dates.html#missing-dates">missing and wrong dates
 <strong>Retrospective</strong>: the final data of the people in that line list, with <code>obs_date = Inf</code>.</li>
 </ul>
 <p>The retrospective fit is the target.
-It sees every event of the same people, so a real-time fit that recovers it has corrected the truncation.</p>
+It sees every event of the same people, so a real-time fit that recovers it has corrected the censoring and truncation.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
@@ -237,7 +238,9 @@ Click to expand for code to cut a line list and summarise the fits
 <p>People in the community pathway have an onset and a report.
 People in the hospital pathway also have a hospital admission and a death.
 Onset to report has a mean of 4 days, onset to hospitalisation 5 days and hospitalisation to death 10 days.
-Each date is missing with probability 0.2 and wrong with probability 0.05.</p>
+Each date is missing with probability 0.2 and wrong with probability 0.05.
+Each person’s pathway is taken from whether they are eventually admitted to hospital, which is not known at the cut.
+This makes the real-time results optimistic, as the <a href="model.html#limitations">model vignette’s limitations</a> explain.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
 <span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span>,</span>
@@ -422,6 +425,8 @@ On day 100 the medians of the two real-time fits differ by 0.3 days, against 1.1
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
 Missing outcome reports differ by pathway, so each pathway has its own probability of a missing outcome report.
+The pathways come from each person’s final outcome and hospital status, which are not known at the cut, so these results are optimistic for real-time use.
+<a href="https://github.com/epinowcast/chronodist/issues/2" class="external-link">Latent outcome pathways</a> would remove the need to know them.
 Each delay takes its default <code>max_delay</code>, set from its recorded delays in each line list.
 The <a href="ebola-covariates.html">Ebola covariates article</a> fits delays that change over time.</p>
 <details><summary>

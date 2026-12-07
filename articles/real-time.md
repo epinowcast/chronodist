@@ -1,12 +1,14 @@
-# Real-time delays: adjusting for right truncation
+# Real-time delays: adjusting for right censoring and truncation
 
 ## 1 Introduction
 
 A line list extracted during an outbreak holds only the events that have
 happened by the extraction date. Recent cases have had less time for
 long delays, so their later events are more often absent. This is right
-truncation. `chronodist` adjusts for it with `obs_date`, the last day a
-date can be recorded, as in the [observation time
+censoring of their delays. People whose entry event falls after the
+extraction date are left out altogether, which is right truncation.
+`chronodist` adjusts for it with `obs_date`, the last day a date can be
+recorded, as in the [observation time
 schematic](https://chronodist.epinowcast.org/articles/model.html#missing)
 of the model vignette. `obs_date` can be one date for the whole line
 list or a column of extraction dates, one per row (see the
@@ -33,8 +35,8 @@ people.
   with `obs_date = Inf`.
 
 The retrospective fit is the target. It sees every event of the same
-people, so a real-time fit that recovers it has corrected the
-truncation.
+people, so a real-time fit that recovers it has corrected the censoring
+and truncation.
 
 ### 1.1 What are we going to do in this article
 
@@ -153,7 +155,12 @@ People in the community pathway have an onset and a report. People in
 the hospital pathway also have a hospital admission and a death. Onset
 to report has a mean of 4 days, onset to hospitalisation 5 days and
 hospitalisation to death 10 days. Each date is missing with probability
-0.2 and wrong with probability 0.05.
+0.2 and wrong with probability 0.05. Each person’s pathway is taken from
+whether they are eventually admitted to hospital, which is not known at
+the cut. This makes the real-time results optimistic, as the [model
+vignette’s
+limitations](https://chronodist.epinowcast.org/articles/model.html#limitations)
+explain.
 
 Code
 
@@ -390,9 +397,13 @@ We keep cases whose earliest recorded date is before December 2014,
 sample 500 of them, and cut the line list on 1 September and 1 November
 2014. The delays are static, with the formula and priors of the Ebola
 article. Missing outcome reports differ by pathway, so each pathway has
-its own probability of a missing outcome report. Each delay takes its
-default `max_delay`, set from its recorded delays in each line list. The
-[Ebola covariates
+its own probability of a missing outcome report. The pathways come from
+each person’s final outcome and hospital status, which are not known at
+the cut, so these results are optimistic for real-time use. [Latent
+outcome pathways](https://github.com/epinowcast/chronodist/issues/2)
+would remove the need to know them. Each delay takes its default
+`max_delay`, set from its recorded delays in each line list. The [Ebola
+covariates
 article](https://chronodist.epinowcast.org/articles/ebola-covariates.md)
 fits delays that change over time.
 

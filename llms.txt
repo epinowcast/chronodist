@@ -29,9 +29,10 @@ probability can take a ‘brms’ formula. We also add a model for the date
 of the first event in each row, with the default being a smooth latent
 incidence curve rather than the flat prior of ‘chronofix’. This reduces
 bias in the imputed dates when incidence changes. We also account for
-right truncation, meaning that our approach can be used in real-time
-outbreak settings. The censored delay distributions come from
-‘primarycensored’ (Abbott et al. 2026)
+right censoring of events that have not happened yet and right
+truncation of the line list on its entry event, so the approach can be
+used in real-time outbreak settings. The censored delay distributions
+come from ‘primarycensored’ (Abbott et al. 2026)
 [doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
 building on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
@@ -52,7 +53,7 @@ this order:
 - For a worked example on real data, [the Ebola line list compared with
   `chronofix`](https://chronodist.epinowcast.org/articles/ebola.html).
 - For estimates part way through an outbreak, [real-time delays adjusted
-  for right
+  for right censoring and
   truncation](https://chronodist.epinowcast.org/articles/real-time.html).
 
 ## Installation
@@ -357,8 +358,8 @@ Functions for specifying the delay and error families
 Tools for simulating line lists
 
 - [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
-  : Simulate a multi-event line list with errors, missingness and
-  truncation
+  : Simulate a multi-event line list with errors, missingness, censoring
+  and truncation
 
 # Articles
 
@@ -407,13 +408,13 @@ Worked fits to line lists, with real data or a simulated outbreak.
   A delay that changes with calendar time and differs between countries,
   fitted with brms formulas on the West African Ebola line list
 
-- [Real-time delays: adjusting for right
+- [Real-time delays: adjusting for right censoring and
   truncation](https://chronodist.epinowcast.org/articles/real-time.md):
 
   How fits to the line list available on a date recover the delays of a
   retrospective fit to the same people, with and without the right
-  truncation adjustment, in a simulated outbreak and the West African
-  Ebola line list
+  censoring and truncation adjustment, in a simulated outbreak and the
+  West African Ebola line list
 
 ### Simulation studies
 

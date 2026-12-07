@@ -185,8 +185,8 @@ The three fits are:
   chronofix-analysis.
 
 Both `chronodist` fits use `obs_date = Inf`, which turns off right
-truncation, so an unrecorded date is missing. `chronofix` does not model
-right truncation either. None of the models in this article are set up
+censoring, so an unrecorded date is missing. `chronofix` does not model
+right censoring either. None of the models in this article are set up
 for a real-time outbreak. For `chronodist` set up for real-time use, see
 the [real-time
 article](https://chronodist.epinowcast.org/articles/real-time.html).
@@ -609,7 +609,8 @@ article](https://chronodist.epinowcast.org/articles/growth-rates.md)).
   for how the two models differ.
 - The [real-time
   article](https://chronodist.epinowcast.org/articles/real-time.md) for
-  fits to the data available at each date, with right truncation.
+  fits to the data available at each date, with right censoring and
+  truncation.
 - The [growth-rate
   article](https://chronodist.epinowcast.org/articles/growth-rates.md)
   for a flat prior on onset dates against the default curve.

@@ -35,7 +35,7 @@ accepts.
 
   Observation time, first day of the root window and number of days in
   it, as in the prepared data. `tobs` is `Inf`, or at least
-  `.cd_inf_time`, for no truncation.
+  `.cd_inf_time`, for no censoring.
 
 - pars:
 
@@ -67,7 +67,7 @@ accepts.
 - ewin:
 
   Number of days from `tref` a wrong date can fall on. It is `win`
-  unless the row is not truncated, when wrong dates can fall after the
+  unless the row is not censored, when wrong dates can fall after the
   last possible root.
 
 ## Value

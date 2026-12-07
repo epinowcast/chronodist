@@ -178,7 +178,7 @@ prior <- c(
 ## 4 Fit
 
 This section fits the model and checks that the chains agree. As in the
-Ebola article, `obs_date = Inf` turns off right truncation, so an
+Ebola article, `obs_date = Inf` turns off right censoring, so an
 unrecorded date is missing. This fit is not set up for a real-time
 outbreak. For `chronodist` set up for real-time use, see the [real-time
 article](https://chronodist.epinowcast.org/articles/real-time.html).
@@ -273,7 +273,8 @@ formulas work in `chronodist` as in `epidist`.
   same line list fitted with `chronodist` and `chronofix`.
 - The [real-time
   article](https://chronodist.epinowcast.org/articles/real-time.md) for
-  fits to the data available at each date, with right truncation.
+  fits to the data available at each date, with right censoring and
+  truncation.
 - The [model
   vignette](https://chronodist.epinowcast.org/articles/model.md) for the
   likelihood.

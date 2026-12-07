@@ -10,7 +10,7 @@
 its reach before its observation time, or that time is infinite. Every
 event below a root up to the reach before the observation time has
 happened by then. A later root makes every recorded date wrong. So a far
-row's likelihood is a sum over earlier roots without truncation,
+row's likelihood is a sum over earlier roots without censoring,
 plus a term that depends only on which events are recorded. The Stan
 likelihood builds that term once per stratum, pathway and recorded
 pattern."><meta property="og:description" content="A row's reach is the latest an event can fall after its root (see
@@ -18,7 +18,7 @@ pattern."><meta property="og:description" content="A row's reach is the latest a
 its reach before its observation time, or that time is infinite. Every
 event below a root up to the reach before the observation time has
 happened by then. A later root makes every recorded date wrong. So a far
-row's likelihood is a sum over earlier roots without truncation,
+row's likelihood is a sum over earlier roots without censoring,
 plus a term that depends only on which events are recorded. The Stan
 likelihood builds that term once per stratum, pathway and recorded
 pattern."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
@@ -53,7 +53,7 @@ pattern."><meta property="og:image" content="https://chronodist.epinowcast.org/l
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -87,7 +87,7 @@ pattern."><meta property="og:image" content="https://chronodist.epinowcast.org/l
 its reach before its observation time, or that time is infinite. Every
 event below a root up to the reach before the observation time has
 happened by then. A later root makes every recorded date wrong. So a far
-row's likelihood is a sum over earlier roots without truncation,
+row's likelihood is a sum over earlier roots without censoring,
 plus a term that depends only on which events are recorded. The Stan
 likelihood builds that term once per stratum, pathway and recorded
 pattern.</p>

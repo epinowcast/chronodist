@@ -9,7 +9,7 @@ less that of entry with nothing recorded (see
 [`.cd_none_recorded()`](https://chronodist.epinowcast.org/reference/dot-cd_none_recorded.md)).
 Both average over the root prior, so they depend on the delays, the
 missingness and the growth rate only, and are the same for every
-individual in a stratum and pathway. Without truncation every event has
+individual in a stratum and pathway. Without censoring every event has
 happened, so the probability is that of at least one recorded date.
 
 ## Usage

@@ -45,7 +45,7 @@ dates."><meta property="og:image" content="https://chronodist.epinowcast.org/log
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -102,7 +102,7 @@ dates.</p>
 <dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
 <dd><p>Observation time, first day of the root window and
 number of days in it, as in the prepared data. <code>tobs</code> is <code>Inf</code>, or at
-least <code>.cd_inf_time</code>, for no truncation.</p></dd>
+least <code>.cd_inf_time</code>, for no censoring.</p></dd>
 
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
@@ -132,7 +132,7 @@ that at least one date is recorded (see <code><a href="dot-cd_cond_lnorm.html">.
 
 <dt id="arg-ewin">ewin<a class="anchor" aria-label="anchor" href="#arg-ewin"></a></dt>
 <dd><p>Number of days from <code>tref</code> a wrong date can fall on. It is
-<code>win</code> unless the row is not truncated, when wrong dates can fall after
+<code>win</code> unless the row is not censored, when wrong dates can fall after
 the last possible root.</p></dd>
 
 </dl></div>

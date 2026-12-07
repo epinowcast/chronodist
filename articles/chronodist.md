@@ -2,11 +2,12 @@
 
 Line lists record several dates for each person, such as symptom onset,
 report, hospital admission and death. Some of these dates are missing
-and some are wrong. During an outbreak, some events have not happened
-yet, so delays are cut off at the extraction date (*right truncation*).
-`chronodist` estimates the delays between events while allowing for all
-three. It also gives the probability that each recorded date is wrong
-and a posterior for every true date.
+and some are wrong. During an outbreak, some events have not happened by
+the extraction date, so delays into them are cut off (*right
+censoring*), and people whose entry event is after it are left out
+(*right truncation*). `chronodist` estimates the delays between events
+while allowing for all three. It also gives the probability that each
+recorded date is wrong and a posterior for every true date.
 
 The model builds on `chronofix` ([Knock and Nash 2026](#ref-chronofix)),
 compared in the [Ebola case
@@ -132,10 +133,11 @@ converts the line list into an `epidist` model object. We give the
 pathway column and the date the line list was extracted.
 
 An unrecorded event may be missing or may not have happened yet, which
-corrects right truncation. Give `obs_date` if you know when the line
-list was extracted, otherwise it is the latest recorded date. It can
-also name a column of per-row extraction dates. Use `obs_date = Inf` to
-fit without truncation, so that unrecorded dates are missing only.
+corrects right censoring. Give `obs_date` if you know when the line list
+was extracted, otherwise it is the latest recorded date. It can also
+name a column of per-row extraction dates. Use `obs_date = Inf` to fit
+without right censoring or truncation, so that unrecorded dates are
+missing only.
 
 Code
 
@@ -628,7 +630,7 @@ interval), so the recorded share lies inside the replicates.
 - See the [real-time
   article](https://chronodist.epinowcast.org/articles/real-time.html)
   for fits to the data available at each date of a simulated outbreak,
-  with and without the right truncation adjustment.
+  with and without the right censoring and truncation adjustment.
 
 ### References
 

@@ -8,7 +8,7 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Replicate the recorded dates of one individual — .cd_replicate"><meta name="description" content="Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss, or as in
-chronodist_predicted_draws() when pmiss is fixed without truncation.
+chronodist_predicted_draws() when pmiss is fixed without censoring.
 A recorded date is wrong with probability perror, in which case it
 is uniform over the ewin days ending at err_end. Draws with no
 recorded date, or whose entry event is after the observation time, are
@@ -16,7 +16,7 @@ redrawn, up to max_tries times, so that every replicate is in the line
 list."><meta property="og:description" content="Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss, or as in
-chronodist_predicted_draws() when pmiss is fixed without truncation.
+chronodist_predicted_draws() when pmiss is fixed without censoring.
 A recorded date is wrong with probability perror, in which case it
 is uniform over the ewin days ending at err_end. Draws with no
 recorded date, or whose entry event is after the observation time, are
@@ -53,7 +53,7 @@ list."><meta property="og:image" content="https://chronodist.epinowcast.org/logo
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -85,7 +85,7 @@ list."><meta property="og:image" content="https://chronodist.epinowcast.org/logo
     <p>Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability <code>1 - pmiss</code>, or as in
-<code><a href="chronodist_predicted_draws.html">chronodist_predicted_draws()</a></code> when <code>pmiss</code> is fixed without truncation.
+<code><a href="chronodist_predicted_draws.html">chronodist_predicted_draws()</a></code> when <code>pmiss</code> is fixed without censoring.
 A recorded date is wrong with probability <code>perror</code>, in which case it
 is uniform over the <code>ewin</code> days ending at <code>err_end</code>. Draws with no
 recorded date, or whose entry event is after the observation time, are
@@ -128,7 +128,7 @@ list.</p>
 <dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
 <dd><p>Observation time, first day of the root window and
 number of days in it, as in the prepared data. <code>tobs</code> is <code>Inf</code>, or at
-least <code>.cd_inf_time</code>, for no truncation.</p></dd>
+least <code>.cd_inf_time</code>, for no censoring.</p></dd>
 
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
@@ -173,7 +173,7 @@ replicated independently for every draw.</p></dd>
 
 <dt id="arg-ewin">ewin<a class="anchor" aria-label="anchor" href="#arg-ewin"></a></dt>
 <dd><p>Number of days from <code>tref</code> a wrong date can fall on. It is
-<code>win</code> unless the row is not truncated, when wrong dates can fall after
+<code>win</code> unless the row is not censored, when wrong dates can fall after
 the last possible root.</p></dd>
 
 </dl></div>

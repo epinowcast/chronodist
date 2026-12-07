@@ -50,7 +50,7 @@ Figure [2.1](#fig:side-by-side) shows one person in each model. Table
 | Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
 | Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
 | Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Set by an error family. The default is uniform over every day from `date_min` to the observation time. Kernels near the true date and mixtures are also available. By default the range runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
-| Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_date = Inf` assumes every event has happened. |
+| Right censoring and truncation | Every event in the group is assumed to have happened, and the line list is assumed complete. | An unrecorded event is either missing or has not happened yet, which corrects right censoring in every delay. With `entry`, each person is divided by the probability that their entry event happened by the observation date, which corrects right truncation. `obs_date = Inf` assumes every event has happened. |
 | Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is truncated. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
 | Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://chronodist.epinowcast.org/reference/as_chronodist_delays.md) converts a `chronofix` delay map to a format `chronodist` can use. |
@@ -108,8 +108,8 @@ and any cost it brings.
   [5.1](#inference)).
 - It works in whole days rather than continuous time (Section
   [5.2](#days)).
-- It gives every row an observation time, which corrects right
-  truncation (Section [5.3](#truncation)).
+- It gives every row an observation time, which corrects right censoring
+  (Section [5.3](#censoring)).
 - It has a prior on the date of the root event, by default a curve
   estimated with the delays (Section [5.4](#root)).
 - Wrong dates fall over a different range (Section [5.5](#errors)).
@@ -173,18 +173,18 @@ article](https://chronodist.epinowcast.org/articles/ebola.html) shows
 this for community deaths. Raising `max_delay` avoids it, at the cost of
 a slower fit.
 
-### 5.3 Right truncation
+### 5.3 Right censoring
 
 `chronofix` assumes every event in a group has happened (Table
-[2.1](#tab:compare), Right truncation row). During an outbreak, people
-with long delays have often not reached their later events yet. Treating
-those events as missing at random leaves the long delays out, so every
-delay looks too short. The bias is largest for the delays furthest down
-the tree, such as hospital admission to death.
+[2.1](#tab:compare), Right censoring and truncation row). During an
+outbreak, people with long delays have often not reached their later
+events yet. Treating those events as missing at random leaves the long
+delays out, so every delay looks too short. The bias is largest for the
+delays furthest down the tree, such as hospital admission to death.
 
 `chronodist` gives every row an observation time, the latest recorded
 date by default. An unrecorded event is either missing or has not
-happened by then. This corrects right truncation in every delay.
+happened by then. This corrects right censoring in every delay.
 `obs_date = Inf` assumes every event has happened, as `chronofix` does.
 
 The cost falls on rows near the observation time. There an unrecorded

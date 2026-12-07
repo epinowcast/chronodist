@@ -61,7 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -263,7 +263,7 @@ Click to expand for code to set the priors
 <span class="header-section-number">4</span> Fit<a class="anchor" aria-label="anchor" href="#fit"></a>
 </h2>
 <p>This section fits the model and checks that the chains agree.
-As in the Ebola article, <code>obs_date = Inf</code> turns off right truncation, so an unrecorded date is missing.
+As in the Ebola article, <code>obs_date = Inf</code> turns off right censoring, so an unrecorded date is missing.
 This fit is not set up for a real-time outbreak.
 For <code>chronodist</code> set up for real-time use, see the <a href="https://chronodist.epinowcast.org/articles/real-time.html">real-time article</a>.
 Each delay uses the default <code>max_delay</code>, which comes from its recorded delays.</p>
@@ -331,7 +331,7 @@ The same <code>brms</code> formulas work in <code>chronodist</code> as in <code>
 <ul>
 <li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a> for more on covariates such as sex and location, and delays that change over time.</li>
 <li>The <a href="ebola.html">Ebola article</a> for the same line list fitted with <code>chronodist</code> and <code>chronofix</code>.</li>
-<li>The <a href="real-time.html">real-time article</a> for fits to the data available at each date, with right truncation.</li>
+<li>The <a href="real-time.html">real-time article</a> for fits to the data available at each date, with right censoring and truncation.</li>
 <li>The <a href="model.html">model vignette</a> for the likelihood.</li>
 </ul>
 </div>

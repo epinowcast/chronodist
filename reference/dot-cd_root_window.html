@@ -8,14 +8,14 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Observation times and root window of a line list — .cd_root_window"><meta name="description" content="The window runs from date_min to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-truncation it ends margin days after the 99th percentile of the rows'
+censoring it ends margin days after the 99th percentile of the rows'
 first recorded dates, as a root falls on or before its row's first
 recorded date unless that date is wrong. The percentile keeps a row
 whose every date is wrong and late from moving it, and the margin
 covers a first recorded date that is wrong and early."><meta property="og:description" content="The window runs from date_min to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-truncation it ends margin days after the 99th percentile of the rows'
+censoring it ends margin days after the 99th percentile of the rows'
 first recorded dates, as a root falls on or before its row's first
 recorded date unless that date is wrong. The percentile keeps a row
 whose every date is wrong and late from moving it, and the margin
@@ -51,7 +51,7 @@ covers a first recorded date that is wrong and early."><meta property="og:image"
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -83,7 +83,7 @@ covers a first recorded date that is wrong and early."><meta property="og:image"
     <p>The window runs from <code>date_min</code> to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-truncation it ends <code>margin</code> days after the 99th percentile of the rows'
+censoring it ends <code>margin</code> days after the 99th percentile of the rows'
 first recorded dates, as a root falls on or before its row's first
 recorded date unless that date is wrong. The percentile keeps a row
 whose every date is wrong and late from moving it, and the margin
@@ -118,13 +118,13 @@ days.</p></dd>
 
 <dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
 <dd><p>Days the root window runs past the first recorded dates
-without truncation, the longest delay.</p></dd>
+without censoring, the longest delay.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with <code>row_obs</code>, each row's observation time (<code>Inf</code> for
-no truncation), <code>inf</code>, whether it is <code>Inf</code>, <code>row_end</code>, the last day a
+no censoring), <code>inf</code>, whether it is <code>Inf</code>, <code>row_end</code>, the last day a
 row's wrong dates can fall on, <code>row_root_end</code>, the end of each row's
 root window, <code>start</code> and <code>end</code>, the first and last days of the whole
 window, and <code>root_end</code>, the last day of any root window. Days are

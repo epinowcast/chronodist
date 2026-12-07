@@ -61,7 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -125,7 +125,7 @@
 </h3>
 <ul>
 <li>What the likelihood assumes about each recorded date.</li>
-<li>How one observation time handles right truncation, and how <code>obs_date = Inf</code> switches it off.</li>
+<li>How one observation time handles right censoring and right truncation, and how <code>obs_date = Inf</code> switches them off.</li>
 <li>What the model cannot do.</li>
 </ul>
 </div>
@@ -326,16 +326,17 @@ For an unrecorded event,
 <span class="math display" id="eq:ev-miss">\[
 \ell_e(t) = \mu\, \mathbb{1}(t \le T) + \mathbb{1}(t &gt; T). \tag{5.3}
 \]</span>
-The second term corrects for right truncation.
+The second term corrects for right censoring of the delay into that event.
+The person is in the line list, but the event has not happened by <span class="math inline">\(T\)</span>.
 It applies to every delay in the tree, not only the first.
 For a row whose dates are all long before <span class="math inline">\(T\)</span>, as for the early case in Figure <a href="#fig:obs-time">5.2</a>, no event can fall after <span class="math inline">\(T\)</span>, so the second term drops out.
 Let the <em>reach</em> <span class="math inline">\(h\)</span> be the longest sum of <span class="math inline">\(D_k - 1\)</span> along a path of the pathway, the latest an event can fall after the root.
 This holds for any row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span>, unless all its dates are wrong.
-So the earlier part of a real-time line list needs no <code>obs_date = Inf</code> to skip the truncation correction.</p>
+So the earlier part of a real-time line list needs no <code>obs_date = Inf</code> to skip the censoring correction.</p>
 <p>A pathway with one event cannot inform <span class="math inline">\(\mu\)</span>, as its one date is always recorded.
 There the prior on <span class="math inline">\(\mu\)</span> alone sets it.</p>
 <div class="alert alert-primary">
-<p>Use <code>obs_date = Inf</code> to fit without truncation.
+<p>Use <code>obs_date = Inf</code> to fit without right censoring or truncation.
 Every event is then assumed to have happened, so an unrecorded event is missing.
 Then <span class="math inline">\(\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]\)</span> for a recorded event and <span class="math inline">\(\ell_e(t) = \mu\)</span> otherwise.
 The <span class="math inline">\(\mu\)</span> terms do not depend on the true dates, so <span class="math inline">\(\mu\)</span> cannot move the delays, <span class="math inline">\(\epsilon\)</span> or the imputed dates.
@@ -412,7 +413,7 @@ Many line lists are defined by one event instead.
 For example, a hospital line list holds people once they have been admitted.
 Such a line list is truncated on its entry event as well.</p>
 <p>The <code>entry</code> argument of <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code> names that event.
-Each individual’s likelihood is then divided by the probability that their entry event happened by <span class="math inline">\(T\)</span>:
+Each individual’s likelihood is then divided by the probability that their entry event happened by <span class="math inline">\(T\)</span>, which corrects this right truncation:
 <span class="math display" id="eq:entry">\[
 \Pr(t_{\text{entry}} \le T) = \sum_{u = 0}^{W - 1} q(T - u)\, F_{\text{path}}(u), \tag{5.4}
 \]</span>
@@ -439,7 +440,8 @@ There an unrecorded event contributes <span class="math inline">\(\mu\)</span> i
 This term is the same for every individual in a pathway with the same parameters and root window.
 With <code>obs_date = Inf</code> it is one less the probability that every event is missing.</p>
 <p><code>chronodist</code> follows the marginal model of <code>epidist</code> and uses the daily pmfs of <code>primarycensored</code>.
-It handles right truncation differently.
+The <code>epidist</code> marginal model keeps only completed delays, so it needs a right truncation adjustment only.
+<code>chronodist</code> keeps people whose pathways have not finished, so it needs both right censoring and right truncation.
 <a href="https://chronodist.epinowcast.org/articles/ecosystem.html">chronodist and the epinowcast ecosystem</a> sets out how, and what <code>chronodist</code> uses from each package.</p>
 </div>
 <div class="section level2" number="7">
@@ -517,9 +519,9 @@ m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
 \]</span>
 With <code>obs_date = Inf</code>, <span class="math inline">\(F_k(T - s)\)</span> is replaced by one.
 These messages are constant except within <span class="math inline">\(D_k\)</span> days of <span class="math inline">\(y_e\)</span> or of <span class="math inline">\(T\)</span>, so only those days are computed.</p>
-<p>As in <code>epidist</code>, a row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> is treated as not truncated, and a message reports how many rows this applies to.
+<p>A row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> is treated as not censored, as <code>epidist</code> treats a row as not truncated, and a message reports how many rows this applies to.
 Because each delay is capped at <span class="math inline">\(D_k - 1\)</span> days, this gives the same value at lower cost.
-Its roots up to <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> see no truncation, so their messages are those for <code>obs_date = Inf</code> times the <span class="math inline">\(\mu\)</span> terms.
+Its roots up to <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> see no censoring, so their messages are those for <code>obs_date = Inf</code> times the <span class="math inline">\(\mu\)</span> terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
 It is computed once per draw for each such pattern.</p>
 </div>
@@ -550,7 +552,7 @@ A <em>stratum</em> is a set of rows with the same covariates, and so the same di
 Each delay’s pmf in Equation <a href="#eq:pmf">(4.1)</a> is computed once per stratum rather than once per row.
 The entry probability in Equation <a href="#eq:entry">(5.4)</a> is computed once per stratum and pathway.</li>
 <li>Messages are built once per pattern.
-A <em>pattern</em> is a set of rows in a stratum with the same pathway and relative dates, and the same observation time where it is near enough to truncate them.
+A <em>pattern</em> is a set of rows in a stratum with the same pathway and relative dates, and the same observation time where it is near enough to censor them.
 Below the root, every message depends only on these, not on where the row falls in calendar time.
 So the messages are computed once per pattern, and each row only sums the root’s date over its own root window, Equation <a href="#eq:root">(7.2)</a>.
 Under a root curve that is one dot product with the curve.
@@ -603,7 +605,8 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
 </h2>
 <ul>
 <li>Each individual’s pathway is known.
-A pathway must not encode an outcome that has not happened by the observation time.</li>
+A pathway must not encode an outcome that has not happened by the observation time.
+<a href="https://github.com/epinowcast/chronodist/issues/2" class="external-link">Latent outcome pathways</a> would let an outcome not yet known at the observation time set the pathway.</li>
 <li>The line list is defined by its root event, or by one entry event given as <code>entry</code>.
 The entry probability uses the root prior, so it is only as good as that prior and the choice of <code>date_min</code>.</li>
 <li>Missingness does not depend on how long ago the event happened.

@@ -37,7 +37,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="articles/joint-delays.html">When to model delays jointly</a></li>
@@ -84,7 +84,7 @@
 <h2 id="principles">Principles<a class="anchor" aria-label="anchor" href="#principles"></a></h2>
 <ol style="list-style-type: decimal"><li>Keep the model simple and correct, and extend <code>brms</code> and epidist rather than building beside them.</li>
 <li>Before writing new code, look for it in epidist, <code>brms</code> and primarycensored, then EpiNow2 and cfrnow. For example, threading comes from <code>brms</code>, delay pmfs from primarycensored, and post-processing and plots from epidist, tidybayes and ggdist.</li>
-<li>The data set the observation model, as in epidist: every row has an observation time, the latest recorded date by default, and <code>obs_date = Inf</code> switches truncation off.</li>
+<li>The data set the observation model, as in epidist: every row has an observation time, the latest recorded date by default, and <code>obs_date = Inf</code> switches right censoring and truncation off.</li>
 <li>Follow epidist for the structure of the docs, its callouts and its API style, and link to its docs rather than restating them.</li>
 <li>Show results with plots rather than tables, and let numbers make the case for speed or accuracy without claims.</li>
 </ol></div>

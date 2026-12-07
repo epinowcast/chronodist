@@ -8,13 +8,13 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Sort aggregated rows into strata — .cd_order_strata"><meta name="description" content="Rows sharing covariates share every distributional parameter, so the
 delay distributions are computed once per stratum. The normaliser and
 the range of wrong dates also depend on the row's root window, and on
-whether it is truncated. Rows are sorted by stratum, so a threaded slice
+whether it is censored. Rows are sorted by stratum, so a threaded slice
 touches few strata. Strata are ordered by each delay's pmf, fewest pmfs
 first, so neighbouring strata share most of them and the lpmf rebuilds a
 delay's pmf only when it changes."><meta property="og:description" content="Rows sharing covariates share every distributional parameter, so the
 delay distributions are computed once per stratum. The normaliser and
 the range of wrong dates also depend on the row's root window, and on
-whether it is truncated. Rows are sorted by stratum, so a threaded slice
+whether it is censored. Rows are sorted by stratum, so a threaded slice
 touches few strata. Strata are ordered by each delay's pmf, fewest pmfs
 first, so neighbouring strata share most of them and the lpmf rebuilds a
 delay's pmf only when it changes."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
@@ -49,7 +49,7 @@ delay's pmf only when it changes."><meta property="og:image" content="https://ch
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -81,7 +81,7 @@ delay's pmf only when it changes."><meta property="og:image" content="https://ch
     <p>Rows sharing covariates share every distributional parameter, so the
 delay distributions are computed once per stratum. The normaliser and
 the range of wrong dates also depend on the row's root window, and on
-whether it is truncated. Rows are sorted by stratum, so a threaded slice
+whether it is censored. Rows are sorted by stratum, so a threaded slice
 touches few strata. Strata are ordered by each delay's pmf, fewest pmfs
 first, so neighbouring strata share most of them and the lpmf rebuilds a
 delay's pmf only when it changes.</p>

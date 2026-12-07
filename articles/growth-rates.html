@@ -61,7 +61,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
-    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right truncation</a></li>
+    <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
@@ -314,7 +314,7 @@ Click to expand for code to simulate the line lists
 <span><span class="va">date_min</span> <span class="op">&lt;-</span> <span class="va">start</span> <span class="op">-</span> <span class="fl">60</span></span>
 <span><span class="va">end</span> <span class="op">&lt;-</span> <span class="va">start</span> <span class="op">+</span> <span class="fl">59</span></span>
 <span><span class="va">peak</span> <span class="op">&lt;-</span> <span class="va">start</span> <span class="op">+</span> <span class="fl">29</span></span>
-<span><span class="co"># Every event has happened by then, so nothing is truncated.</span></span>
+<span><span class="co"># Every event has happened by then, so nothing is censored.</span></span>
 <span><span class="va">obs_date</span> <span class="op">&lt;-</span> <span class="va">end</span> <span class="op">+</span> <span class="fl">90</span></span>
 <span><span class="co"># Each line list: its daily growth rate before and after the peak, and its</span></span>
 <span><span class="co"># delays.</span></span>
@@ -400,7 +400,7 @@ Click to expand for code to simulate the line lists
 This cuts off long delays at the end of a growing epidemic and at the start of a declining one.
 None of the fits model this selection, so all of them share its bias in the delays.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
-Every event has happened by the observation time, so nothing is right truncated.
+Every event has happened by the observation time, so nothing is right censored or truncated.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 These are retrospective line lists, and the fits are not set up for real-time use.
 For real-time use, see the <a href="real-time.html">real-time article</a>.</p>
