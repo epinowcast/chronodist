@@ -1316,8 +1316,7 @@ epidist_formula_model.epidist_chronodist_model <- function(data, formula,
   formula <- .cd_fix_dpars(formula, .cd_fixed_dpars(data))
   if (.cd_smooth_curve(data)) {
     if (is.null(formula$pforms$lroot)) {
-      # Three basis functions. A curve's window has at least three days.
-      formula <- formula + brms::lf(lroot ~ s(root_day, k = 3))
+      formula <- formula + brms::lf(.cd_default_lroot())
     }
     formula$pforms$lroot <- .cd_inline_curve_vars(formula$pforms$lroot)
   }
@@ -1581,6 +1580,15 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   return(Reduce(`+`, prior))
 }
 
+#' The default formula of the root curve
+#'
+#' Three basis functions, as a curve's window has at least three days.
+#' @return The `lroot` formula.
+#' @keywords internal
+.cd_default_lroot <- function() {
+  return(lroot ~ s(root_day, k = 3))
+}
+
 #' Default priors of the root curve
 #'
 #' Each curve is normalised over its window, so its level has no effect and
@@ -1593,8 +1601,10 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
 #' @keywords internal
 .cd_curve_priors <- function(formula, sds) {
   f <- formula$pforms$lroot
+  # A prior asked for without a formula, as epidist_model_prior() allows,
+  # is for the default curve.
   if (is.null(f)) {
-    f <- lroot ~ s(root_day, k = 3)
+    f <- .cd_default_lroot()
   }
   out <- list()
   if (attr(stats::terms(f), "intercept") == 1L) {

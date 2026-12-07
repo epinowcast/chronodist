@@ -432,6 +432,7 @@ NULL
   if (!identical(cache$lroot_prep, prep$dpars$lroot) ||
     !identical(cache$lroot_ndraws, prep$ndraws)) {
     cache$lroot <- list()
+    cache$lroot_all <- NULL
     cache$lroot_prep <- prep$dpars$lroot
     cache$lroot_ndraws <- prep$ndraws
   }
@@ -444,8 +445,15 @@ NULL
   if (length(days) == 0) {
     cli_abort("The data have no rows for the days of the root window.")
   }
-  lr <- brms::get_dpar(prep, "lroot", i = days)
-  lr <- matrix(lr, nrow = prep$ndraws)
+  # brms evaluates some terms, such as Gaussian processes, on every row at
+  # once, so the predictor is taken for every row and kept for all curves.
+  if (is.null(cache$lroot_all)) {
+    cache$lroot_all <- matrix(
+      brms::get_dpar(prep, "lroot"),
+      nrow = prep$ndraws
+    )
+  }
+  lr <- cache$lroot_all[, days, drop = FALSE]
   mx <- apply(lr, 1, max)
   cache$lroot[[key]] <- lr - (mx + log(rowSums(exp(lr - mx))))
   return(cache$lroot[[key]])
