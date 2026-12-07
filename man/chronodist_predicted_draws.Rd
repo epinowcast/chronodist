@@ -32,14 +32,15 @@ Replicates the recorded dates of every individual in the line list, for
 each posterior draw, as the date-level counterpart of
 \code{tidybayes::add_predicted_draws()}. Comparing these replicates with the
 recorded dates is a posterior predictive check of the whole observation
-model: the delays, missingness, errors and truncation.
+model: the delays, missingness, errors, right censoring and right
+truncation.
 }
 \details{
 For each draw, the true date of the root event is drawn from its
 posterior given the individual's recorded dates, and the later true dates
 are simulated forward from the delays. An event is recorded if it has
 happened by the observation time and is not missing, which has
-probability \code{1 - pmiss}. When no row is truncated and the model fixes
+probability \code{1 - pmiss}. When no row is censored and the model fixes
 \code{pmiss} (see \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}), each replicate instead
 records the events the individual has recorded. A recorded date is
 wrong with probability

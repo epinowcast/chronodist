@@ -202,7 +202,7 @@ test_that("the default max_delay takes earlier rows off the truncated path", {
   )
 })
 
-test_that("rows past their reach are reported as not truncated", {
+test_that("rows past their reach are reported as not censored", {
   delays <- chronodist_delays("onset", "report")
   ll <- data.frame(
     onset = as.Date("2025-01-01") + 0:9,
@@ -213,21 +213,21 @@ test_that("rows past their reach are reported as not truncated", {
       ll, delays,
       obs_date = as.Date("2025-03-01"), max_delay = 5
     ),
-    "Treating 10 rows as not truncated"
+    "Treating 10 rows as not censored"
   )
   expect_message(
     as_epidist_chronodist_model(
       ll, delays,
       obs_date = as.Date("2025-01-14"), max_delay = 5
     ),
-    "Treating 8 rows as not truncated"
+    "Treating 8 rows as not censored"
   )
   expect_no_message(
     as_epidist_chronodist_model(
       ll, delays,
       obs_date = Inf, max_delay = 5
     ),
-    message = "not truncated"
+    message = "not censored"
   )
 })
 

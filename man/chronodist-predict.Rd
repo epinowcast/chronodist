@@ -42,7 +42,7 @@ its posterior given the recorded dates. The later true dates are then
 simulated forward from the delays, as in \code{\link[=simulate_chronodist]{simulate_chronodist()}}. An
 event is recorded if it has happened by the observation time and is not
 missing, which has probability \code{1 - pmiss}, or as in
-\code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}} when \code{pmiss} is fixed without truncation.
+\code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}} when \code{pmiss} is fixed without censoring.
 As the likelihood is conditioned on at least one recorded date, so are
 the replicates.
 }

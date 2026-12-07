@@ -418,9 +418,9 @@ $$
 With `obs_date = Inf`, $F_k(T - s)$ is replaced by one.
 These messages are constant except within $D_k$ days of $y_e$ or of $T$, so only those days are computed.
 
-As in `epidist`, a row whose latest recorded date is at least $h$ days before $T$ is treated as not truncated, and a message reports how many rows this applies to.
+A row whose latest recorded date is at least $h$ days before $T$ is treated as not censored, as `epidist` treats a row as not truncated, and a message reports how many rows this applies to.
 Because each delay is capped at $D_k - 1$ days, this gives the same value at lower cost.
-Its roots up to $h$ days before $T$ see no truncation, so their messages are those for `obs_date = Inf` times the $\mu$ terms.
+Its roots up to $h$ days before $T$ see no censoring, so their messages are those for `obs_date = Inf` times the $\mu$ terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
 It is computed once per draw for each such pattern.
 
@@ -448,7 +448,7 @@ Dates are stored relative to each individual's earliest recorded date.
    Each delay's pmf in Equation \@ref(eq:pmf) is computed once per stratum rather than once per row.
    The entry probability in Equation \@ref(eq:entry) is computed once per stratum and pathway.
 3. Messages are built once per pattern.
-   A *pattern* is a set of rows in a stratum with the same pathway and relative dates, and the same observation time where it is near enough to truncate them.
+   A *pattern* is a set of rows in a stratum with the same pathway and relative dates, and the same observation time where it is near enough to censor them.
    Below the root, every message depends only on these, not on where the row falls in calendar time.
    So the messages are computed once per pattern, and each row only sums the root's date over its own root window, Equation \@ref(eq:root).
    Under a root curve that is one dot product with the curve.

@@ -16,7 +16,7 @@
 }
 \value{
 A numeric vector with one observation time per row, as days
-since the epoch, \code{Inf} for no truncation. With \code{obs_date = NULL} every
+since the epoch, \code{Inf} for no censoring. With \code{obs_date = NULL} every
 row gets the latest recorded date.
 }
 \description{

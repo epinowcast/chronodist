@@ -56,13 +56,13 @@ date when that is \code{Inf}.}
 truncated to \code{0} to \code{max_delay - 1} days. One number for every delay,
 or a vector named by the delay names of \code{delays} with one for each.
 \code{NULL} (the default) sets each from its recorded delays. It also sets
-when a row is treated as not truncated (see Details).}
+when a row is treated as not censored (see Details).}
 
 \item{obs_time_threshold}{Ratio of the default \code{max_delay} of each delay
 to its longest recorded value, as in
 \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}. Must be finite and at least 1.
 Default is 2. Through the default \code{max_delay} it also sets when a row
-is treated as not truncated (see Details). Not used when \code{max_delay}
+is treated as not censored (see Details). Not used when \code{max_delay}
 is given.}
 
 \item{entry}{Optional name of the event that puts an individual in the line
@@ -130,21 +130,22 @@ negative delays keeps all of its long delays, as these are then more
 likely to be true. A delay with no recorded pair of dates takes
 the largest
 maximum of the others. This default is a heuristic from the recorded
-delays. In real time the recorded delays are truncated, so the default is
-shorter than the true delays need. Delays longer than their maximum less
+delays. In real time the recorded delays are right censored, so the default
+is shorter than the true delays need. Delays longer than their maximum less
 one day are read as wrong dates. So set \code{max_delay} for any delay you
 expect to be longer than the line list shows. A value for each delay lets
 you raise one delay without slowing the others. Lower a value to fit
 faster.
 
-As in \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}, a row is treated as not
-truncated when its observation time is at least its pathway's reach after
+A row is treated as not censored, as
+\code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} treats a row as not truncated,
+when its observation time is at least its pathway's reach after
 its latest recorded date. The reach is the longest sum along a path of
 each delay's \code{max_delay} less one day. A message reports how many rows
 this applies to. Unlike \code{epidist}, \code{obs_time_threshold} scales each
 delay's 95th percentile rather than the longest delay, and each delay is
 also capped at its \code{max_delay} because the likelihood sums over a daily
-grid. So treating these rows as not truncated does not change the
+grid. So treating these rows as not censored does not change the
 likelihood.
 
 Every event shares one error probability, \code{perror}, and one missingness
@@ -204,7 +205,7 @@ The default priors are on the link scale of each parameter.
 \item \code{perror}: \code{normal(-3, 1.5)}.
 \item \code{errorscale} and \code{errorsd}, with an error kernel: \code{normal(log(3), 0.5)}.
 \item Each mixing weight of an error mixture: \code{logistic(0, 1)}, as in \code{brms}.
-\item \code{pmiss}, when some row is truncated or the formula names it:
+\item \code{pmiss}, when some row is censored or the formula names it:
 \code{normal(-2, 1.5)}.
 \item Each \verb{perror<event>} and \verb{pmiss<event>} offset named by the formula:
 \code{normal(0, 1)}, which shrinks the event towards the shared value.

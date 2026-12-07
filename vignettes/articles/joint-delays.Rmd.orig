@@ -134,7 +134,7 @@ Hospitalisation to death has a mean of 10 days and a standard deviation of 5.
 Onsets are spread evenly over 60 days, so the prior on onset dates plays no part.
 Each date is missing with probability 0.3 and wrong with probability 0.05.
 People with no recorded date are not in the line list.
-Every event has happened, so nothing is right truncated.
+Every event has happened, so nothing is right censored or truncated.
 These fits are not set up for a line list extracted during an outbreak, which the [real-time article](real-time.html) covers.
 
 <details><summary>Click to expand for code to simulate the line list</summary>
@@ -477,7 +477,7 @@ epidist(
 # Limits
 
 - Each scenario uses one simulated line list and one seed.
-- There is no right truncation. The [real-time article](real-time.html) covers it.
+- There is no right censoring or truncation. The [real-time article](real-time.html) covers both.
 - Incidence is flat, so the prior on onset dates plays no part. The [growth-rates article](growth-rates.html) covers growth and decline.
 - For `epidist` we drop pairs with a negative delay rather than model them.
 - Every delay is lognormal, in the simulation and in the fits.

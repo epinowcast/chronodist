@@ -2,7 +2,7 @@
 % Please edit documentation in R/chronodist_model.R
 \name{.cd_untruncated}
 \alias{.cd_untruncated}
-\title{Whether no row of a line list is truncated}
+\title{Whether no row of a line list is censored}
 \usage{
 .cd_untruncated(data)
 }
@@ -13,7 +13,7 @@
 \code{TRUE} when every row has \code{obs_date = Inf}.
 }
 \description{
-Without truncation \code{pmiss} only adds a constant to the log likelihood,
+Without censoring \code{pmiss} only adds a constant to the log likelihood,
 so the value it is fixed at does not matter. The model vignette's
 missingness section shows why.
 }

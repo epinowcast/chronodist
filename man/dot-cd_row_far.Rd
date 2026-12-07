@@ -31,7 +31,7 @@ A row's reach is the latest an event can fall after its root (see
 its reach before its observation time, or that time is infinite. Every
 event below a root up to the reach before the observation time has
 happened by then. A later root makes every recorded date wrong. So a far
-row's likelihood is a sum over earlier roots without truncation,
+row's likelihood is a sum over earlier roots without censoring,
 plus a term that depends only on which events are recorded. The Stan
 likelihood builds that term once per stratum, pathway and recorded
 pattern.

@@ -28,7 +28,7 @@
 
 \item{tobs, tref, win}{Observation time, first day of the root window and
 number of days in it, as in the prepared data. \code{tobs} is \code{Inf}, or at
-least \code{.cd_inf_time}, for no truncation.}
+least \code{.cd_inf_time}, for no censoring.}
 
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
 delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
@@ -57,7 +57,7 @@ in the line list. Draws still outside it are kept.}
 replicated independently for every draw.}
 
 \item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
-\code{win} unless the row is not truncated, when wrong dates can fall after
+\code{win} unless the row is not censored, when wrong dates can fall after
 the last possible root.}
 }
 \value{
@@ -70,7 +70,7 @@ matrix of the same shape, \code{TRUE} where the replicated date is wrong.
 Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability \code{1 - pmiss}, or as in
-\code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}} when \code{pmiss} is fixed without truncation.
+\code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}} when \code{pmiss} is fixed without censoring.
 A recorded date is wrong with probability \code{perror}, in which case it
 is uniform over the \code{ewin} days ending at \code{err_end}. Draws with no
 recorded date, or whose entry event is after the observation time, are

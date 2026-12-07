@@ -24,7 +24,7 @@ stratum.
 Rows sharing covariates share every distributional parameter, so the
 delay distributions are computed once per stratum. The normaliser and
 the range of wrong dates also depend on the row's root window, and on
-whether it is truncated. Rows are sorted by stratum, so a threaded slice
+whether it is censored. Rows are sorted by stratum, so a threaded slice
 touches few strata. Strata are ordered by each delay's pmf, fewest pmfs
 first, so neighbouring strata share most of them and the lpmf rebuilds a
 delay's pmf only when it changes.

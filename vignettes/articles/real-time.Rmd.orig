@@ -43,7 +43,7 @@ On each extraction date, or cut, we compare three fits to the same people.
 - **Retrospective**: the final data of the people in that line list, with `obs_date = Inf`.
 
 The retrospective fit is the target.
-It sees every event of the same people, so a real-time fit that recovers it has corrected the truncation.
+It sees every event of the same people, so a real-time fit that recovers it has corrected the censoring and truncation.
 
 ## What are we going to do in this article
 

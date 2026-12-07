@@ -178,7 +178,7 @@
 #' @param tlim Observation time.
 #' @param reach Latest an event can fall after the root, from
 #'   [.cd_reach()].
-#' @param near Whether the observation time is close enough to truncate.
+#' @param near Whether the observation time is close enough to censor.
 #' @return A list with `days`, the days to sum one by one, and `runs`, a
 #'   two-column matrix of first and last days of constant runs.
 #' @keywords internal
@@ -472,7 +472,7 @@
 #' The messages to the root depend only on a row's stratum and pathway, on
 #' its dates below the root relative to the earliest of them, and on its
 #' observation time relative to that date where it is near enough to
-#' truncate them. They do not depend on the root's own date or on where the
+#' censor them. They do not depend on the root's own date or on where the
 #' row's root window falls. Rows of a closed-form pathway that share these
 #' form a *pattern*, and the Stan likelihood builds each pattern's messages
 #' once per stratum (`chronodist_closed_msgs()`). Each row then sums them
@@ -554,7 +554,7 @@
 #' its reach before its observation time, or that time is infinite. Every
 #' event below a root up to the reach before the observation time has
 #' happened by then. A later root makes every recorded date wrong. So a far
-#' row's likelihood is a sum over earlier roots without truncation,
+#' row's likelihood is a sum over earlier roots without censoring,
 #' plus a term that depends only on which events are recorded. The Stan
 #' likelihood builds that term once per stratum, pathway and recorded
 #' pattern.

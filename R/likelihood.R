@@ -67,7 +67,7 @@
 #' @param g Group index.
 #' @param tobs,tref,win Observation time, first day of the root window and
 #'   number of days in it, as in the prepared data. `tobs` is `Inf`, or at
-#'   least `.cd_inf_time`, for no truncation.
+#'   least `.cd_inf_time`, for no censoring.
 #' @param pars A list with `pmf` (a list of draw by day matrices, one per
 #'   delay), `perror` and `pmiss` (each a vector of draws, or a draw by
 #'   event matrix when they differ by event), `pgrowth`
@@ -82,7 +82,7 @@
 #'   `tobs`. The likelihood is divided by the probability that it has and
 #'   that at least one date is recorded (see [.cd_cond_lnorm()]).
 #' @param ewin Number of days from `tref` a wrong date can fall on. It is
-#'   `win` unless the row is not truncated, when wrong dates can fall after
+#'   `win` unless the row is not censored, when wrong dates can fall after
 #'   the last possible root.
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.cd_cond_lnorm()]), the grid and the
@@ -280,7 +280,7 @@
 #' entry with nothing recorded (see [.cd_none_recorded()]). Both average
 #' over the root prior, so they depend on the delays, the missingness and
 #' the growth rate only, and are the same for every individual in a stratum
-#' and pathway. Without truncation every event has happened, so the
+#' and pathway. Without censoring every event has happened, so the
 #' probability is that of at least one recorded date.
 #'
 #' @inheritParams .cd_upward

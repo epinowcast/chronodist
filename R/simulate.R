@@ -1,4 +1,5 @@
-#' Simulate a multi-event line list with errors, missingness and truncation
+#' Simulate a multi-event line list with errors, missingness, censoring and
+#' truncation
 #'
 #' Simulates true event dates on the delay trees of `delays`, then records
 #' them as `chronofix` does. Each daily delay is drawn with

@@ -20,7 +20,7 @@
 #' simulated forward from the delays, as in [simulate_chronodist()]. An
 #' event is recorded if it has happened by the observation time and is not
 #' missing, which has probability `1 - pmiss`, or as in
-#' [chronodist_predicted_draws()] when `pmiss` is fixed without truncation.
+#' [chronodist_predicted_draws()] when `pmiss` is fixed without censoring.
 #' As the likelihood is conditioned on at least one recorded date, so are
 #' the replicates.
 #'
@@ -67,7 +67,7 @@ NULL
 #' Draws the true root date from its posterior, simulates the later true
 #' dates forward from the delays and records each event that has happened
 #' by the observation time with probability `1 - pmiss`, or as in
-#' [chronodist_predicted_draws()] when `pmiss` is fixed without truncation.
+#' [chronodist_predicted_draws()] when `pmiss` is fixed without censoring.
 #' A recorded date is wrong with probability `perror`, in which case it
 #' is uniform over the `ewin` days ending at `err_end`. Draws with no
 #' recorded date, or whose entry event is after the observation time, are
@@ -113,7 +113,7 @@ NULL
   }
   pmiss <- .cd_event_matrix(pars$pmiss, NROW(pars$perror), n_e)
   perror <- .cd_event_matrix(pars$perror, NROW(pars$perror), n_e)
-  # Without truncation the likelihood takes which events are recorded as
+  # Without censoring the likelihood takes which events are recorded as
   # given, so the replicates do too.
   keep_pattern <- isTRUE(pars$pmiss_fixed) && .cd_is_inf(tobs)
   draw_recorded <- function(ss) {
