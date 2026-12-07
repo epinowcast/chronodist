@@ -95,10 +95,10 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
     )
     ev <- which(st$active[rw$g, ] == 1L)
     n_rep <- nrow(rep_dates)
-    ids <- if (!".id" %in% names(data)) {
-      first_id[i] + seq_len(counts[i])
-    } else {
+    ids <- if (".id" %in% names(data)) {
       rep(data$.id[i], counts[i])
+    } else {
+      first_id[i] + seq_len(counts[i])
     }
     d <- data.frame(
       .row = i,
