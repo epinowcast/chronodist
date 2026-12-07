@@ -5,7 +5,7 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability `1 - pmiss`, or as in
 [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
 when `pmiss` is fixed without truncation. A recorded date is wrong with
-probability `perror`, in which case it is uniform over the `win` days
+probability `perror`, in which case it is uniform over the `ewin` days
 ending at `err_end`. Draws with no recorded date, or whose entry event
 is after the observation time, are redrawn, up to `max_tries` times, so
 that every replicate is in the line list.
@@ -22,10 +22,11 @@ that every replicate is in the line list.
   pars,
   st,
   D,
-  err_end = tref + win - 1L,
+  err_end = tref + ewin - 1L,
   entry = 0L,
   max_tries = 100L,
-  copies = 1L
+  copies = 1L,
+  ewin = win
 )
 ```
 
@@ -44,8 +45,7 @@ that every replicate is in the line list.
 
   Observation time, first day of the root window and number of days in
   it, as in the prepared data. `tobs` is `Inf`, or at least
-  `.cd_inf_time`, for no truncation. A wrong date is uniform over the
-  `win` days of the window.
+  `.cd_inf_time`, for no truncation.
 
 - pars:
 
@@ -69,7 +69,7 @@ that every replicate is in the line list.
 - err_end:
 
   Last day, relative to the anchor, an erroneous date can take. Defaults
-  to the last day of the root window.
+  to the last of the `ewin` days from `tref`.
 
 - entry:
 
@@ -88,6 +88,12 @@ that every replicate is in the line list.
 
   Number of individuals with these recorded dates. Each is replicated
   independently for every draw.
+
+- ewin:
+
+  Number of days from `tref` a wrong date can fall on. It is `win`
+  unless the row is not truncated, when wrong dates can fall after the
+  last possible root.
 
 ## Value
 

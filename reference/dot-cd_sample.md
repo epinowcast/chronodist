@@ -39,6 +39,11 @@ Forward filtering, backward sampling from the beliefs of
   Maximum delay, one for every delay or one per delay. Each pmf in
   `pars` covers the largest.
 
+- win:
+
+  Number of days a wrong date can fall on, the `ewin` of
+  [`.cd_upward()`](https://samabbott.co.uk/chronodist/reference/dot-cd_upward.md).
+
 - up:
 
   Output of

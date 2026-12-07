@@ -122,8 +122,8 @@ first day of the root window (see Details). Defaults to the earliest
 recorded date less the longest sum of maximum delays along a path, the
 furthest a root can fall before a recorded date. This widens the range
 of wrong dates beyond the recorded dates. Erroneous dates are uniform over
-<code>date_min</code> to the row's observation time, or to the end of the root
-window when that is <code>Inf</code>.</p></dd>
+<code>date_min</code> to the row's observation time, or to the latest recorded
+date when that is <code>Inf</code>.</p></dd>
 
 
 <dt id="arg-max-delay">max_delay<a class="anchor" aria-label="anchor" href="#arg-max-delay"></a></dt>
@@ -245,7 +245,12 @@ fixed and leaves the model, unless the formula names it or one of its
 offsets, for example <code>brms::bf(mu ~ 1, pmiss ~ 1)</code> or
 <code>brms::bf(mu ~ 1, pmisshosp ~ 1)</code>.</p>
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
-finite observation time, or to the latest recorded date if that is later.</p>
+finite observation time, or to the latest recorded date if that is later.
+For a row with <code>obs_time = Inf</code> the root window instead ends at the 99th
+percentile of the first recorded dates of such rows, plus the longest
+delay, as a root falls on or before its row's first recorded date unless
+that date is wrong. Its wrong dates can still fall up to the latest
+recorded date.</p>
 <p>By default (<code>primary = "curve"</code>) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 <code>lroot</code>, a smooth in <code>root_day</code>, the day of the window counted from zero.
@@ -307,12 +312,12 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-06          1       5      -7     13        0       0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-06          1       1     -11     13        0 -100000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   cd_d2   cd_d3 cd_stratum y n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     3 -100000          1 2 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     1       0          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-06          1       1     -11     13      13        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
 <span class="r-in"><span><span class="co"># Observed up to a later date</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-10"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded</span>
@@ -324,24 +329,24 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This does not change the likelihood, as no delay is longer than its</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `max_delay`.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` to treat fewer rows this way.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day   cd_d1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-10          1       9      -7     17        0       0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-10          1       5     -11     17        0 -100000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   cd_d2   cd_d3 cd_stratum y n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     3 -100000          1 2 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     1       0          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-10          1       9      -7     17      17        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-10          1       5     -11     17      17        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
 <span class="r-in"><span><span class="co"># No right truncation</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_time <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win root_day   cd_d1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01       Inf          1 1000000000      -7     13        0       0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05       Inf          1 1000000000     -11     13        0 -100000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   cd_d2   cd_d3 cd_stratum y n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     3 -100000          1 2 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     1       0          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01       Inf          1 1000000000      -7     13      13        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05       Inf          1 1000000000     -11     13      13        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

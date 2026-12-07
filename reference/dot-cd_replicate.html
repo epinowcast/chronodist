@@ -10,7 +10,7 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss, or as in
 chronodist_predicted_draws() when pmiss is fixed without truncation.
 A recorded date is wrong with probability perror, in which case it
-is uniform over the win days ending at err_end. Draws with no
+is uniform over the ewin days ending at err_end. Draws with no
 recorded date, or whose entry event is after the observation time, are
 redrawn, up to max_tries times, so that every replicate is in the line
 list."><meta property="og:description" content="Draws the true root date from its posterior, simulates the later true
@@ -18,7 +18,7 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability 1 - pmiss, or as in
 chronodist_predicted_draws() when pmiss is fixed without truncation.
 A recorded date is wrong with probability perror, in which case it
-is uniform over the win days ending at err_end. Draws with no
+is uniform over the ewin days ending at err_end. Draws with no
 recorded date, or whose entry event is after the observation time, are
 redrawn, up to max_tries times, so that every replicate is in the line
 list."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
@@ -87,7 +87,7 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability <code>1 - pmiss</code>, or as in
 <code><a href="chronodist_predicted_draws.html">chronodist_predicted_draws()</a></code> when <code>pmiss</code> is fixed without truncation.
 A recorded date is wrong with probability <code>perror</code>, in which case it
-is uniform over the <code>win</code> days ending at <code>err_end</code>. Draws with no
+is uniform over the <code>ewin</code> days ending at <code>err_end</code>. Draws with no
 recorded date, or whose entry event is after the observation time, are
 redrawn, up to <code>max_tries</code> times, so that every replicate is in the line
 list.</p>
@@ -104,10 +104,11 @@ list.</p>
 <span>  <span class="va">pars</span>,</span>
 <span>  <span class="va">st</span>,</span>
 <span>  <span class="va">D</span>,</span>
-<span>  err_end <span class="op">=</span> <span class="va">tref</span> <span class="op">+</span> <span class="va">win</span> <span class="op">-</span> <span class="fl">1L</span>,</span>
+<span>  err_end <span class="op">=</span> <span class="va">tref</span> <span class="op">+</span> <span class="va">ewin</span> <span class="op">-</span> <span class="fl">1L</span>,</span>
 <span>  entry <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  max_tries <span class="op">=</span> <span class="fl">100L</span>,</span>
-<span>  copies <span class="op">=</span> <span class="fl">1L</span></span>
+<span>  copies <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  ewin <span class="op">=</span> <span class="va">win</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -127,8 +128,7 @@ list.</p>
 <dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
 <dd><p>Observation time, first day of the root window and
 number of days in it, as in the prepared data. <code>tobs</code> is <code>Inf</code>, or at
-least <code>.cd_inf_time</code>, for no truncation. A wrong date is uniform over
-the <code>win</code> days of the window.</p></dd>
+least <code>.cd_inf_time</code>, for no truncation.</p></dd>
 
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
@@ -151,7 +151,7 @@ root window, normalised over it).</p></dd>
 
 <dt id="arg-err-end">err_end<a class="anchor" aria-label="anchor" href="#arg-err-end"></a></dt>
 <dd><p>Last day, relative to the anchor, an erroneous date can
-take. Defaults to the last day of the root window.</p></dd>
+take. Defaults to the last of the <code>ewin</code> days from <code>tref</code>.</p></dd>
 
 
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
@@ -169,6 +169,12 @@ in the line list. Draws still outside it are kept.</p></dd>
 <dt id="arg-copies">copies<a class="anchor" aria-label="anchor" href="#arg-copies"></a></dt>
 <dd><p>Number of individuals with these recorded dates. Each is
 replicated independently for every draw.</p></dd>
+
+
+<dt id="arg-ewin">ewin<a class="anchor" aria-label="anchor" href="#arg-ewin"></a></dt>
+<dd><p>Number of days from <code>tref</code> a wrong date can fall on. It is
+<code>win</code> unless the row is not truncated, when wrong dates can fall after
+the last possible root.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -48,10 +48,10 @@ data <- as_epidist_chronodist_model(ll, delays)
 #> `max_delay` to change them, and lower them to fit faster.
 # Restore the class after an operation that drops it
 new_epidist_chronodist_model(as.data.frame(data))
-#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day cd_d1 cd_d2
-#> 1 2025-01-01 2025-01-06          1       5      -7     13        0     0     3
-#> 2 2025-01-03 2025-01-06          1       3      -9     13        0     0     3
-#>   cd_stratum y n
-#> 1          1 2 1
-#> 2          1 2 1
+#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day
+#> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0
+#> 2 2025-01-03 2025-01-06          1       3      -9     13      13        0
+#>   cd_d1 cd_d2 cd_stratum y n
+#> 1     0     3          1 2 1
+#> 2     0     3          1 2 1
 ```

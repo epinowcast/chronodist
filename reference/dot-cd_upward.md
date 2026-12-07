@@ -9,7 +9,7 @@ dates.
 ## Usage
 
 ``` r
-.cd_upward(dates, g, tobs, tref, win, pars, st, D, entry = 0L)
+.cd_upward(dates, g, tobs, tref, win, pars, st, D, entry = 0L, ewin = win)
 ```
 
 ## Arguments
@@ -27,8 +27,7 @@ dates.
 
   Observation time, first day of the root window and number of days in
   it, as in the prepared data. `tobs` is `Inf`, or at least
-  `.cd_inf_time`, for no truncation. A wrong date is uniform over the
-  `win` days of the window.
+  `.cd_inf_time`, for no truncation.
 
 - pars:
 
@@ -56,6 +55,12 @@ dates.
   The likelihood is divided by the probability that it has and that at
   least one date is recorded (see
   [`.cd_cond_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_cond_lnorm.md)).
+
+- ewin:
+
+  Number of days from `tref` a wrong date can fall on. It is `win`
+  unless the row is not truncated, when wrong dates can fall after the
+  last possible root.
 
 ## Value
 

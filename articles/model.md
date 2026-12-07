@@ -285,8 +285,13 @@ otherwise. The \\\mu\\ terms do not depend on the true dates, so \\\mu\\
 cannot move the delays, \\\epsilon\\ or the imputed dates. When every
 row has `obs_time = Inf`, \\\mu\\ is fixed and leaves the model, unless
 the formula names it or one of its offsets, for example `pmiss ~ 1` or
-`pmisshosp ~ 1`. The root window and \\N\\ then end at the latest
-recorded date, or at the latest finite observation time of other rows.
+`pmisshosp ~ 1`. \\N\\ then ends at the latest recorded date, or at the
+latest finite observation time of other rows. The root window ends
+earlier, at the 99th percentile of the rows’ first recorded dates plus
+the largest delay, as a root falls on or before its row’s first recorded
+date unless that date is wrong. Late events and wrong dates then do not
+stretch the root window past the last possible root, which would flatten
+an exponential growth prior.
 
 ### 5.3 The root event
 

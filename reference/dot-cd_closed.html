@@ -95,7 +95,7 @@ pathways <code><a href="dot-cd_closed_ok.html">.cd_closed_ok()</a></code> accept
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_closed</span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">tref</span>, <span class="va">win</span>, <span class="va">pars</span>, <span class="va">st</span>, <span class="va">D</span>, entry <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_closed</span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">tref</span>, <span class="va">win</span>, <span class="va">pars</span>, <span class="va">st</span>, <span class="va">D</span>, entry <span class="op">=</span> <span class="fl">0L</span>, ewin <span class="op">=</span> <span class="va">win</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -114,8 +114,7 @@ pathways <code><a href="dot-cd_closed_ok.html">.cd_closed_ok()</a></code> accept
 <dt id="arg-tobs-tref-win">tobs, tref, win<a class="anchor" aria-label="anchor" href="#arg-tobs-tref-win"></a></dt>
 <dd><p>Observation time, first day of the root window and
 number of days in it, as in the prepared data. <code>tobs</code> is <code>Inf</code>, or at
-least <code>.cd_inf_time</code>, for no truncation. A wrong date is uniform over
-the <code>win</code> days of the window.</p></dd>
+least <code>.cd_inf_time</code>, for no truncation.</p></dd>
 
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
@@ -141,6 +140,12 @@ root window, normalised over it).</p></dd>
 or <code>0</code> for the root. An unrecorded entry event must have happened by
 <code>tobs</code>. The likelihood is divided by the probability that it has and
 that at least one date is recorded (see <code><a href="dot-cd_cond_lnorm.html">.cd_cond_lnorm()</a></code>).</p></dd>
+
+
+<dt id="arg-ewin">ewin<a class="anchor" aria-label="anchor" href="#arg-ewin"></a></dt>
+<dd><p>Number of days from <code>tref</code> a wrong date can fall on. It is
+<code>win</code> unless the row is not truncated, when wrong dates can fall after
+the last possible root.</p></dd>
 
 </dl></div>
     <div class="section level2">
