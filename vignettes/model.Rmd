@@ -256,7 +256,8 @@ The `primary` argument of `as_epidist_chronodist_model()` sets it.
 - `"curve"`, the default, is a smooth curve over calendar time, estimated with the delays.
 - `"uniform"` is flat.
 - `"expgrowth"` follows exponential growth at rate $\rho$ (`pgrowth`).
-- A data frame of `date` and `incidence` gives a fixed curve, for example one estimated by `epinowcast` [@epinowcast] or `EpiNow2` [@epinow2].
+
+With `"curve"`, the `root_curve` argument takes a data frame of `date` and `incidence` that fixes the curve, for example one estimated by `epinowcast` [@epinowcast] or `EpiNow2` [@epinow2].
 
 The prior is zero outside the *root window*, the $W$ days from `date_min` to $T$.
 With exponential growth,

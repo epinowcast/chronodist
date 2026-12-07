@@ -14,6 +14,7 @@ as_epidist_chronodist_model(
   obs_time_threshold = 2,
   entry = NULL,
   primary = c("curve", "uniform", "expgrowth"),
+  root_curve = NULL,
   id = NULL
 )
 }
@@ -67,8 +68,12 @@ uniform within the day, with a smooth root curve over calendar time as
 the prior on the root's date. \code{"uniform"} is uniform within the day
 with a flat prior on the root's date, the prior of \code{chronofix}.
 \code{"expgrowth"} adds the growth rate \code{pgrowth} as a distributional
-parameter for both. A data frame of \code{date} and \code{incidence} gives a
-fixed root curve. See Details.}
+parameter for both. See Details.}
+
+\item{root_curve}{Optional fixed root curve, a data frame with columns
+\code{date} and \code{incidence} covering every day of the root window, for
+example from \code{epinowcast} or \code{EpiNow2}. It replaces the smooth curve of
+\code{primary = "curve"}, so \code{primary} must be \code{"curve"}. See Details.}
 
 \item{id}{Optional name of an identifier column, carried through.}
 }
@@ -155,9 +160,8 @@ formula takes any \code{brms} smooth in \code{root_day} alone. A window of one o
 two days is too short for a curve, so the prior is then flat, as with
 \code{primary = "uniform"}. The curve is normalised over the window, so only
 its shape is estimated. A fixed curve,
-for example from \code{epinowcast} or \code{EpiNow2}, can be given instead as a data
-frame with columns \code{date} and \code{incidence} covering every day of the
-window. A smooth curve adds one row per day of the window, with no
+for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
+\code{root_curve}. A smooth curve adds one row per day of the window, with no
 individuals, to the data \code{brms} sees. They add nothing to the likelihood
 but are counted by \code{loo()} and shown by \code{pp_check()}.
 
@@ -199,8 +203,10 @@ Other chronodist_model:
 \code{\link[=epidist_family_model.epidist_chronodist_model]{epidist_family_model.epidist_chronodist_model()}},
 \code{\link[=epidist_formula_model.epidist_chronodist_model]{epidist_formula_model.epidist_chronodist_model()}},
 \code{\link[=epidist_model_prior.epidist_chronodist_model]{epidist_model_prior.epidist_chronodist_model()}},
+\code{\link[=epidist_newdata.epidist_chronodist_model]{epidist_newdata.epidist_chronodist_model()}},
 \code{\link[=epidist_stancode.epidist_chronodist_model]{epidist_stancode.epidist_chronodist_model()}},
 \code{\link[=epidist_transform_data_model.epidist_chronodist_model]{epidist_transform_data_model.epidist_chronodist_model()}},
-\code{\link[=is_epidist_chronodist_model]{is_epidist_chronodist_model()}}
+\code{\link[=is_epidist_chronodist_model]{is_epidist_chronodist_model()}},
+\code{\link[=new_epidist_chronodist_model]{new_epidist_chronodist_model()}}
 }
 \concept{chronodist_model}

@@ -81,9 +81,8 @@
 #' two days is too short for a curve, so the prior is then flat, as with
 #' `primary = "uniform"`. The curve is normalised over the window, so only
 #' its shape is estimated. A fixed curve,
-#' for example from `epinowcast` or `EpiNow2`, can be given instead as a data
-#' frame with columns `date` and `incidence` covering every day of the
-#' window. A smooth curve adds one row per day of the window, with no
+#' for example from `epinowcast` or `EpiNow2`, can be given instead with
+#' `root_curve`. A smooth curve adds one row per day of the window, with no
 #' individuals, to the data `brms` sees. They add nothing to the likelihood
 #' but are counted by `loo()` and shown by `pp_check()`.
 #'
@@ -143,8 +142,11 @@
 #'   the prior on the root's date. `"uniform"` is uniform within the day
 #'   with a flat prior on the root's date, the prior of `chronofix`.
 #'   `"expgrowth"` adds the growth rate `pgrowth` as a distributional
-#'   parameter for both. A data frame of `date` and `incidence` gives a
-#'   fixed root curve. See Details.
+#'   parameter for both. See Details.
+#' @param root_curve Optional fixed root curve, a data frame with columns
+#'   `date` and `incidence` covering every day of the root window, for
+#'   example from `epinowcast` or `EpiNow2`. It replaces the smooth curve of
+#'   `primary = "curve"`, so `primary` must be `"curve"`. See Details.
 #' @param id Optional name of an identifier column, carried through.
 #' @return A data frame of class `epidist_chronodist_model`.
 #' @family chronodist_model
@@ -170,16 +172,20 @@ as_epidist_chronodist_model <- function(data, delays,
                                         primary = c(
                                           "curve", "uniform", "expgrowth"
                                         ),
-                                        id = NULL) {
+                                        root_curve = NULL, id = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1)
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_number(obs_time_threshold, lower = 1, finite = TRUE)
-  fixed_curve <- NULL
-  if (is.data.frame(primary)) {
-    fixed_curve <- primary
-    primary <- "curve"
-  }
+  checkmate::assert_character(primary)
   primary <- match.arg(primary)
+  checkmate::assert_data_frame(root_curve, null.ok = TRUE)
+  if (!is.null(root_curve) && primary != "curve") {
+    cli::cli_abort(
+      "{.arg root_curve} replaces the curve of {.code primary = \"curve\"},
+      so it needs that {.arg primary}."
+    )
+  }
+  fixed_curve <- root_curve
   st <- .cd_delay_structure(delays)
   .cd_offset_dpars(st$events)
   entry <- .cd_check_entry(entry, st)
@@ -245,9 +251,72 @@ as_epidist_chronodist_model <- function(data, delays,
   if (!is.null(fixed_curve)) {
     attr(out, "root_lq") <- .cd_fixed_curve(fixed_curve, win$start, win$end)
   }
-  class(out) <- c("epidist_chronodist_model", "data.frame")
+  out <- new_epidist_chronodist_model(out)
   epidist::assert_epidist(out)
   return(out)
+}
+
+#' Build `newdata` for the `chronodist` model
+#'
+#' The `chronodist` method of [epidist::epidist_newdata()]. It expands the
+#' variables given in `...` into a grid, as [tidyr::expand()] does, and adds
+#' the columns the model itself uses, copied from the first row of `data`,
+#' with a weight `n` of one. The model's columns set the observation
+#' process, so they do not change the delays or the error and missingness
+#' probabilities. Use the rows with
+#' `chronodist_prob_draws()` or `brms::prepare_predictions()`, and the
+#' fitted data to predict recorded dates.
+#'
+#' @param data An `epidist_chronodist_model` from
+#'   [as_epidist_chronodist_model()].
+#' @param ... Variables to expand into a grid, passed to [tidyr::expand()].
+#'   Supply the variables used in the model's formulas. Supply none for an
+#'   intercept-only model.
+#' @return A `tibble` of `newdata` ready to predict from.
+#' @family chronodist_model
+#' @method epidist_newdata epidist_chronodist_model
+#' @importFrom epidist epidist_newdata
+#' @export
+#' @examples
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", NA)),
+#'   report = as.Date(c("2025-01-04", "2025-01-06")),
+#'   hosp = as.Date(c(NA, "2025-01-05")),
+#'   site = c("a", "b")
+#' )
+#' data <- as_epidist_chronodist_model(ll, delays)
+#' epidist::epidist_newdata(data)
+#' epidist::epidist_newdata(data, site)
+epidist_newdata.epidist_chronodist_model <- function(data, ...) {
+  out <- tidyr::expand(as.data.frame(data), ...)
+  own <- c(
+    ".anchor", ".obs_time", .cd_vint_cols(attr(data, "structure")),
+    "root_day", "y"
+  )
+  own <- setdiff(intersect(own, names(data)), names(out))
+  for (col in own) {
+    out[[col]] <- rep(data[[col]][1], nrow(out))
+  }
+  out$n <- 1
+  return(out)
+}
+
+#' Class constructor for `epidist_chronodist_model` objects
+#'
+#' Sets the class only. [as_epidist_chronodist_model()] builds the columns
+#' and attributes the model needs, so use it to prepare a line list.
+#'
+#' @param data A data frame to convert.
+#' @return An object of class `epidist_chronodist_model`.
+#' @family chronodist_model
+#' @export
+#' @examples
+#' new_epidist_chronodist_model(data.frame(x = 1))
+new_epidist_chronodist_model <- function(data) {
+  checkmate::assert_data_frame(data)
+  class(data) <- c("epidist_chronodist_model", "data.frame")
+  return(data)
 }
 
 #' Recorded dates of a line list as an integer matrix

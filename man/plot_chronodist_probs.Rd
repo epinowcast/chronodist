@@ -44,6 +44,7 @@ plot_chronodist_probs(chronodist_prob_draws(fit))
 \seealso{
 Other plot:
 \code{\link[=plot.chronodist_delay_draws]{plot.chronodist_delay_draws()}},
-\code{\link[=plot_chronodist_dates]{plot_chronodist_dates()}}
+\code{\link[=plot_chronodist_dates]{plot_chronodist_dates()}},
+\code{\link[=plot_chronodist_events]{plot_chronodist_events()}}
 }
 \concept{plot}

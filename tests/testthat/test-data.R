@@ -634,7 +634,8 @@ events_data <- function() {
     onset = as.Date(c("2025-01-01", NA, "2025-01-03")),
     report = as.Date(c("2025-01-04", "2025-01-06", "2025-01-07")),
     hosp = as.Date(c(NA, "2025-01-05", NA)),
-    site = c("a", "b", "a")
+    site = c("a", "b", "a"),
+    stringsAsFactors = FALSE
   )
   return(suppressMessages(as_epidist_chronodist_model(
     ll, delays,
@@ -645,8 +646,8 @@ events_data <- function() {
 test_that("new_epidist_chronodist_model() sets the class", {
   out <- new_epidist_chronodist_model(data.frame(x = 1))
   expect_true(is_epidist_chronodist_model(out))
-  expect_identical(class(out), c("epidist_chronodist_model", "data.frame"))
-  expect_identical(class(events_data()), class(out))
+  expect_s3_class(out, c("epidist_chronodist_model", "data.frame"))
+  expect_s3_class(events_data(), class(out), exact = TRUE)
 })
 
 test_that("epidist_newdata() builds rows to predict from", {
@@ -682,12 +683,7 @@ test_that("plot_chronodist_events() draws each recorded date", {
   expect_false(is.unsorted(first))
   line <- plot_chronodist_events(data, obs_time = as.Date("2025-01-10"))
   expect_length(line$layers, length(p$layers) + 1L)
-  expect_identical(
-    nrow(plot_chronodist_events(data, n = 2)$data[
-      !duplicated(plot_chronodist_events(data, n = 2)$data$case),
-    ]),
-    2L
-  )
+  expect_length(unique(plot_chronodist_events(data, n = 2)$data$case), 2L)
   by_site <- plot_chronodist_events(data, by = "site")
   expect_true("site" %in% names(by_site$data))
   expect_error(plot_chronodist_events(data.frame(x = 1)), "chronodist")

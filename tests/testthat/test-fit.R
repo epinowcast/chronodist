@@ -62,6 +62,11 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_s3_class(first, "chronodist_delay_draws")
   expect_identical(ds$.draw, first$.draw)
   expect_equal(ds$mean, first$mean, tolerance = 1e-10)
+  # Rows from epidist_newdata() predict like the fitted rows.
+  nd <- epidist::epidist_newdata(data)
+  expect_identical(
+    nrow(chronodist_prob_draws(fit, newdata = nd, ndraws = 5)), 5L
+  )
   all_draws <- chronodist_prob_draws(fit)
   expect_identical(all_draws$.iteration, 1:100)
   expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)

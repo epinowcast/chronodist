@@ -40,8 +40,10 @@ Other chronodist_model:
 \code{\link[=epidist_family_model.epidist_chronodist_model]{epidist_family_model.epidist_chronodist_model()}},
 \code{\link[=epidist_formula_model.epidist_chronodist_model]{epidist_formula_model.epidist_chronodist_model()}},
 \code{\link[=epidist_model_prior.epidist_chronodist_model]{epidist_model_prior.epidist_chronodist_model()}},
+\code{\link[=epidist_newdata.epidist_chronodist_model]{epidist_newdata.epidist_chronodist_model()}},
 \code{\link[=epidist_stancode.epidist_chronodist_model]{epidist_stancode.epidist_chronodist_model()}},
 \code{\link[=epidist_transform_data_model.epidist_chronodist_model]{epidist_transform_data_model.epidist_chronodist_model()}},
-\code{\link[=is_epidist_chronodist_model]{is_epidist_chronodist_model()}}
+\code{\link[=is_epidist_chronodist_model]{is_epidist_chronodist_model()}},
+\code{\link[=new_epidist_chronodist_model]{new_epidist_chronodist_model()}}
 }
 \concept{chronodist_model}
