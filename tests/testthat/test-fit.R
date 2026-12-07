@@ -35,15 +35,24 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_s3_class(suppressWarnings(loo::loo(fit)), "loo")
 
   # An intercept-only fit has one stratum, so no strata columns.
-  dd <- chronodist_delay_draws(fit, ndraws = 10)
+  dd <- chronodist_delay_summary_draws(fit, ndraws = 10)
   expect_identical(names(dd)[1:4], c(".row", ".chain", ".iteration", ".draw"))
   expect_identical(nrow(dd), 2L * 10L)
   # A subset of draws has no chain or iteration, as in tidybayes.
   expect_true(all(is.na(dd$.chain) & is.na(dd$.iteration)))
   expect_setequal(dd$.draw, 1:10)
+  # Draws picked by id may be in any order, so they have no chain either.
+  # By default the parameters are drawn for the rows the model was fitted to.
+  picked <- chronodist_delay_parameter_draws(fit, draw_ids = c(5, 2))
+  expect_identical(nrow(picked), 2L * 2L * nrow(fit$data))
+  expect_true(all(is.na(picked$.chain)))
+  expect_false("mean" %in% names(picked))
   # epidist's own summaries describe the first delay, with no family given.
   ds <- epidist::delay_summary_draws(fit)
-  first <- subset(chronodist_delay_draws(fit), delay == "onset to report")
+  first <- dplyr::filter(
+    chronodist_delay_summary_draws(fit), delay == "onset to report"
+  )
+  expect_s3_class(first, "chronodist_delay_draws")
   expect_identical(ds$.draw, first$.draw)
   expect_equal(ds$mean, first$mean, tolerance = 1e-10)
   all_draws <- chronodist_prob_draws(fit)
