@@ -653,7 +653,8 @@ at_ratio <- function(m) {
 }
 # How many times longer a fit took with the most cases than with the fewest.
 growth <- function(m) {
-  return(round(at(m, max(speed$n), "seconds") / at(m, min(speed$n), "seconds"), 1))
+  times <- at(m, max(speed$n), "seconds") / at(m, min(speed$n), "seconds")
+  return(round(times, 1))
 }
 # The overview says both chronodist fits are faster at every size.
 stopifnot(
