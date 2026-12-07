@@ -66,16 +66,19 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   nd <- epidist::epidist_newdata(data)
   from_nd <- chronodist_prob_draws(fit, newdata = nd)
   from_fit <- chronodist_prob_draws(fit, newdata = fit$data[1, ])
-  expect_identical(nrow(from_nd), 100L)
+  n_events <- length(attr(data, "structure")$events)
+  expect_identical(nrow(from_nd), 100L * n_events)
   expect_equal(from_nd$perror, from_fit$perror, tolerance = 1e-12)
   expect_equal(from_nd$pmiss, from_fit$pmiss, tolerance = 1e-12)
   all_draws <- chronodist_prob_draws(fit)
   expect_s3_class(all_draws, "tbl_df")
-  expect_identical(all_draws$.iteration, 1:100)
-  expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)
+  expect_identical(all_draws$.iteration, rep(1:100, n_events))
+  expect_identical(
+    nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L * n_events
+  )
   # Asking for every draw keeps the chains and iterations.
   every <- chronodist_prob_draws(fit, ndraws = 100)
-  expect_identical(every$.iteration, 1:100)
+  expect_identical(every$.iteration, rep(1:100, n_events))
   expect_false(anyNA(every$.chain))
 
   # Imputed dates must be on or before the line list's extraction date.

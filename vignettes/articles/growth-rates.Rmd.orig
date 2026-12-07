@@ -305,10 +305,8 @@ summarise_fit <- function(fit, model_data, sim, primary) {
   delay_means <- chronodist_delay_summary_draws(fit) |>
     filter(delay %in% quantities) |>
     transmute(quantity = delay, value = mean)
-  probs <- chronodist_prob_draws(fit)
-  # The draws have one row per event only when an event has its own offset.
-  if ("event" %in% names(probs)) probs <- filter(probs, event == "onset")
-  probs <- probs |>
+  probs <- chronodist_prob_draws(fit) |>
+    filter(event == "onset") |>
     transmute(error = perror) |>
     pivot_longer(
       everything(),

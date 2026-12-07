@@ -78,7 +78,10 @@ test_that(".cd_delay_draws() puts the strata columns first", {
   probs <- .cd_prob_draws(prep, data, idx, rows = 1:2, strata = strata)
   expect_named(
     probs,
-    c("pathway", ".row", ".chain", ".iteration", ".draw", "perror", "pmiss")
+    c(
+      "pathway", ".row", ".chain", ".iteration", ".draw", "event", "perror",
+      "pmiss"
+    )
   )
   expect_identical(probs$pathway, strata$pathway[probs$.row])
 })
@@ -216,12 +219,23 @@ test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
   prep <- mock_prep(data, dp)
   idx <- toy_index(3)
   out <- .cd_prob_draws(prep, data, idx, rows = 1:2)
+  events <- attr(data, "structure")$events
+  # One row per event even with no offsets, so the shape does not depend
+  # on the formula. Shared values repeat on each event's row.
   expect_named(
-    out, c(".row", ".chain", ".iteration", ".draw", "perror", "pmiss")
+    out,
+    c(".row", ".chain", ".iteration", ".draw", "event", "perror", "pmiss")
   )
-  expect_identical(nrow(out), 6L)
-  expect_equal(out$perror, rep(dp$perror, 2), tolerance = 1e-12)
-  expect_equal(out$pmiss, rep(dp$pmiss, 2), tolerance = 1e-12)
+  expect_identical(nrow(out), 6L * length(events))
+  expect_identical(unique(out$event), events)
+  expect_equal(
+    out$perror, rep(rep(dp$perror, 2), length(events)),
+    tolerance = 1e-12
+  )
+  expect_equal(
+    out$pmiss, rep(rep(dp$pmiss, 2), length(events)),
+    tolerance = 1e-12
+  )
 })
 
 test_that(".cd_prob_draws() returns the error family's parameters", {
@@ -237,10 +251,12 @@ test_that(".cd_prob_draws() returns the error family's parameters", {
   out <- .cd_prob_draws(prep, data, idx, rows = 1:2)
   expect_s3_class(out, "tbl_df")
   expect_named(out, c(
-    ".row", ".chain", ".iteration", ".draw", "perror", "pmiss",
+    ".row", ".chain", ".iteration", ".draw", "event", "perror", "pmiss",
     "errorscale", "errorsd", "errorthetauniform", "errorthetalaplace",
     "errorthetanormal"
   ))
+  # Check the first event's rows. The values repeat on every event.
+  out <- out[out$event == out$event[1], ]
   expect_equal(out$errorscale, rep(dp$errorscale, 2), tolerance = 1e-12)
   expect_equal(out$errorsd, rep(dp$errorsd, 2), tolerance = 1e-12)
   # The mixing weights are probabilities, from a softmax with the first
@@ -260,7 +276,8 @@ test_that(".cd_prob_draws() returns the error family's parameters", {
     rows = 1:2
   )
   expect_named(one, c(
-    ".row", ".chain", ".iteration", ".draw", "perror", "pmiss", "errorscale"
+    ".row", ".chain", ".iteration", ".draw", "event", "perror", "pmiss",
+    "errorscale"
   ))
 })
 

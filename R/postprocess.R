@@ -337,17 +337,16 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #'
 #' Also returns the parameters of an error kernel or mixture. The draws
 #' are in the long format of `tidybayes`, with one row per draw and row of
-#' `newdata` and one column per probability. Each event's
+#' `newdata` and event, and one column per probability. Each event's
 #' probability is the shared one moved by the event's offset on the logit
-#' scale. When the formula frees an offset, each draw and row has one row
-#' per event.
+#' scale. Without an offset every event has the shared value.
 #'
 #' @inheritParams chronodist_delay_summary_draws
 #' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
 #'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 #' @return A `tibble` with the strata columns of `newdata`, then `.row`,
-#'   `.chain`, `.iteration` and `.draw`, then `event` when the formula
-#'   frees an offset, then `perror` and `pmiss`. With an error kernel (see
+#'   `.chain`, `.iteration` and `.draw`, then `event`, then `perror` and
+#'   `pmiss`. With an error kernel (see
 #'   [chronodist_family()]) it also has the kernel's scale, `errorscale`
 #'   for a Laplace kernel and `errorsd` for a normal kernel, in days. With
 #'   a mixture it has the weight of each error family, such as
@@ -404,18 +403,14 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
   if (.cd_pmiss_fixed(prep, offsets$pmiss) && .cd_untruncated(data)) {
     probs$pmiss <- NULL
   }
-  if (all(vapply(probs, ncol, integer(1)) == 1L)) {
-    for (dp in names(probs)) {
-      out[[dp]] <- probs[[dp]][, 1]
-    }
-    out[names(err)] <- err
-    return(tibble::as_tibble(out))
-  }
   n <- nrow(out)
   out <- out[rep(seq_len(n), length(events)), , drop = FALSE]
   out$event <- rep(events, each = n)
   for (dp in names(probs)) {
-    out[[dp]] <- as.vector(.cd_event_matrix(probs[[dp]], n, length(events)))
+    x <- .cd_event_matrix(probs[[dp]], n, length(events))
+    # A probability shared by every event repeats on each event's row.
+    if (ncol(x) == 1L) x <- x[, rep(1L, length(events)), drop = FALSE]
+    out[[dp]] <- as.vector(x)
   }
   out[names(err)] <- lapply(err, rep, times = length(events))
   rownames(out) <- NULL
