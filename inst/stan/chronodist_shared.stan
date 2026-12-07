@@ -297,27 +297,31 @@ int chronodist_closed_window(int tref, int win, int tcut, int min_obs,
 /**
   * Number of values chronodist_grid_msgs() returns
   *
-  * @param dates,g,tobs,active,depth,reach As in chronodist_ll().
+  * @param dates,g,tobs,active,order,depth,reach As in chronodist_ll().
   * @param kw Largest shift of an error kernel, as in chronodist_grid().
   * @return The number of values.
   * @ingroup chronodist
   */
 int chronodist_grid_size(array[] int dates, int g, int tobs,
-                         array[,] int active, array[] int depth,
-                         array[] int reach, int kw) {
+                         array[,] int active, array[,] int order,
+                         array[] int depth, array[] int reach, int kw) {
   array[3] int bounds = chronodist_grid(
-    dates, chronodist_recorded(dates, active[g]), reach[g] + depth[g], tobs,
-    -chronodist_inf_time(), tobs, kw
+    dates,
+    chronodist_grid_records(
+      chronodist_recorded(dates, active[g]), order[g, 1], kw
+    ),
+    reach[g] + depth[g], tobs, -chronodist_inf_time(), tobs, kw
   );
-  return bounds[2] - bounds[1] + 1;
+  return max(0, bounds[2] - bounds[1] + 1);
 }
 
 /**
-  * Root message of a grid row when every recorded date is wrong
+  * Message to the root of a grid row when every recorded date is wrong
   *
   * chronodist_far_root() with each event's weight when every recorded date
-  * is wrong. It depends only on the pathway and which events are recorded,
-  * so every row of a stratum with them shares it.
+  * is wrong, leaving out the root's own weight. It depends only on the
+  * pathway and which events are recorded, so every row of a stratum with
+  * them shares it.
   *
   * @param dates,g,pmf,perror,pu,pmiss,win,active,parent,pdelay,order,D,entry
   *   As in chronodist_ll(). The records are too far from the root for a
@@ -342,6 +346,7 @@ vector chronodist_grid_tail(array[] int dates, int g, array[] vector pmf,
       late[e] = !obs[e] && e != entry;
     }
   }
+  b[order[g, 1]] = 1;
   return chronodist_far_root(
     pmf, parent[g], pdelay[g], order[g], b, late, L, D
   );

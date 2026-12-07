@@ -66,9 +66,8 @@ over its own root window. A row far from its observation time ignores
 it.
 }
 \details{
-The grid of other pathways also holds the root's evidence, so a grid
-row's pattern takes every date (\code{chronodist_grid_msgs()}). Its messages
-stop changing once its observation time is past its grid and every delay
-from it.
+Rows of other pathways share their grid of messages to the root in the
+same way (\code{chronodist_grid_msgs()}). The grid's messages stop changing
+once its observation time is past the grid and every delay from it.
 }
 \keyword{internal}

@@ -478,10 +478,9 @@
 #' over its own root window. A row far from its observation time ignores
 #' it.
 #'
-#' The grid of other pathways also holds the root's evidence, so a grid
-#' row's pattern takes every date (`chronodist_grid_msgs()`). Its messages
-#' stop changing once its observation time is past its grid and every delay
-#' from it.
+#' Rows of other pathways share their grid of messages to the root in the
+#' same way (`chronodist_grid_msgs()`). The grid's messages stop changing
+#' once its observation time is past the grid and every delay from it.
 #'
 #' @inheritParams .cd_row_index
 #' @param far Output of [.cd_row_far()].
@@ -525,10 +524,9 @@
   tkey <- paste(tobs - kmin, tcut - kmin)
   tkey[none] <- paste(NA, tcut - tobs)[none]
   tkey[far > 0L] <- Inf
-  # Grid rows: every date, and the observation time until it stops
-  # mattering.
-  below[!closed, ] <- rec[!closed, ]
-  tkey[!closed] <- pmin(tobs, max_obs + span + max(D) - 1L)[!closed]
+  # Grid rows: the observation time until it stops mattering.
+  kmax <- suppressWarnings(apply(below, 1, max, na.rm = TRUE)) + kmin
+  tkey[!closed] <- (pmin(tobs, kmax + span + max(D) - 1L) - kmin)[!closed]
   key <- paste(
     closed, stratum, g, do.call(paste, unname(as.data.frame(below))), tkey,
     sep = "\r"

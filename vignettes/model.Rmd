@@ -379,12 +379,14 @@ This is the sum-product algorithm on a tree.
 The messages in Figure \@ref(fig:messages) are functions of the parent's day.
 The root can fall on any day of the root window.
 Near the recorded dates the sums run over a daily grid.
-The grid runs from $\min_e y_e - h - d$ to $\max_e y_e + h + d$, where $h$ is the pathway's reach (Section \@ref(missing)) and $d$ the depth of its tree.
+The grid runs from $\min_e y_e - h - d$ to $\max_e y_e + h + d$ over the recorded dates below the root, where $h$ is the pathway's reach (Section \@ref(missing)) and $d$ the depth of its tree.
 It stops at $T$.
+The root's own record is added to the root's message day by day.
 
-A root before the grid or after the latest recorded date makes every recorded date wrong.
+A root before the grid or after the latest of these dates makes every date below it wrong.
 Before the grid every event has happened, so the root's message is a constant.
-After the latest recorded date it depends only on the days to $T$, and is computed as for the probability of no recorded date.
+After the latest of these dates it depends only on the days to $T$, and is computed as for the probability of no recorded date.
+A recorded root date off the grid adds the one day on which it is right.
 
 An event with nothing recorded at or below it can fall after the end of the grid.
 It and everything below it are then unrecorded with probability one.
