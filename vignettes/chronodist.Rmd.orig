@@ -263,6 +263,7 @@ perror_covers <- perror_qi[1] <= 0.05 && perror_qi[3] >= 0.05
 ```
 
 The probability that a recorded date is wrong is `r sprintf("%.3f (90%% interval %.3f to %.3f)", perror_qi[2], perror_qi[1], perror_qi[3])`, against a true 0.05, so the interval `r if (perror_covers) "covers" else "misses"` the truth (Figure \@ref(fig:prob-plot)).
+To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html).
 
 # Correct the dates {#dates}
 

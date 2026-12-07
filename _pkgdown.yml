@@ -38,6 +38,8 @@ navbar:
         href: articles/growth-rates.html
       - text: When to model delays jointly
         href: articles/joint-delays.html
+      - text: Missing and wrong dates
+        href: articles/missing-and-wrong-dates.html
     reference:
       text: Reference
       menu:
@@ -75,6 +77,7 @@ articles:
   contents:
   - articles/growth-rates
   - articles/joint-delays
+  - articles/missing-and-wrong-dates
 
 reference:
 - title: Delays

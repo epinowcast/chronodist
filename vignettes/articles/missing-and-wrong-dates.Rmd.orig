@@ -1,0 +1,594 @@
+---
+title: "Missing and wrong dates"
+description: "How to model missing dates and wrong dates, and when a simpler model biases the delays"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  warning = FALSE,
+  error = FALSE,
+  fig.width = 8,
+  fig.path = file.path("figures", "missing-and-wrong-dates-")
+)
+```
+
+# Introduction
+
+This article is for people choosing how `chronodist` models dates that are missing or wrong.
+By default one probability that a date is missing (`pmiss`) and one that it is wrong (`perror`) are shared by every event, and a wrong date is uniform over the window.
+Each can be made richer: an *offset* gives an event its own probability, a formula lets a probability vary with a covariate, and an *error family* puts wrong dates near the true date.
+The [model article](model.html#missing) defines these.
+Here we simulate line lists where the default is wrong in one way at a time, and fit each with the default and a richer model.
+
+## What are we going to do in this article
+
+1. Simulate five line lists in Table \@ref(tab:scenarios).
+2. Fit each with the models in Table \@ref(tab:fits).
+3. Show that `pmiss` does not move the delays once every event has happened.
+4. Compare the estimated probabilities and delays with the truth in line lists cut before every event has happened.
+5. Compare the cost of each fit.
+
+```{r scenarios, echo = FALSE}
+knitr::kable(
+  data.frame(
+    `Line list` = c(
+      "shared", "per-event missing", "two sites", "per-event errors",
+      "near and far errors"
+    ),
+    Missingness = c(
+      "0.2 for every event",
+      "onset 0.4, report 0.05, hosp 0.15, death 0.3",
+      "0.1 at site a, 0.4 at site b", "0.2 for every event",
+      "0.2 for every event"
+    ),
+    Errors = c(
+      "0.05, uniform", "0.05, uniform", "0.05, uniform",
+      "onset 0.2, others 0.02, uniform",
+      "0.15: 70% Laplace with scale 2 days, 30% uniform"
+    ),
+    stringsAsFactors = FALSE, check.names = FALSE
+  ),
+  caption = "The simulated line lists."
+)
+```
+
+```{r fits, echo = FALSE}
+knitr::kable(
+  data.frame(
+    Fit = c(
+      "default", "pmiss by event", "pmiss by site", "perror by event",
+      "laplace", "uniform + laplace"
+    ),
+    Model = c(
+      "one `pmiss` and one `perror`, uniform errors",
+      "`pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1`",
+      "`pmiss ~ site`", "`perroronset ~ 1`",
+      "`chronodist_family(error = \"laplace\")`",
+      "`chronodist_family(error = c(\"uniform\", \"laplace\"))`"
+    ),
+    `Line lists` = c(
+      "all", "per-event missing", "two sites", "per-event errors",
+      "near and far errors", "near and far errors"
+    ),
+    stringsAsFactors = FALSE, check.names = FALSE
+  ),
+  caption = "The fits. Every fit uses `chronodist`."
+)
+```
+
+## What you will learn
+
+- When every event has happened, `pmiss` does not affect the delays, so the shared default is enough for them.
+- In a line list cut before every event has happened, the shared default can read the extra unrecorded dates of an often missing event as events still to come. In this line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate.
+- A covariate on the shared `pmiss` recovers rates that differ by site. Here the delays were the same with and without it.
+- A shared `perror` averages over events, and the delays change little when one event is wrong more often.
+- Uniform errors read wrong dates near the true date as more variable delays and miss most of the errors. An error mixture recovers the delays and the error probability. A kernel alone stretches its scale to cover the dates that are far off, which widens the longest delay.
+
+## What might I need to know before starting
+
+Read the [getting started article](chronodist.html) and the [error](model.html#errors) and [missingness](model.html#missing) sections of the model article.
+For missingness in a real line list, see the [Ebola article](ebola.html), and for line lists cut before every event has happened, the [real-time article](real-time.html).
+
+## Packages used in this article
+
+We use `chronodist`, `epidist`, CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+
+```{r packages}
+library(chronodist)
+library(epidist)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(tidybayes)
+```
+
+These packages simulate, fit and plot every line list below.
+
+# Simulated line lists
+
+This section sets up the delays and simulates the line lists in Table \@ref(tab:scenarios).
+Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
+The delays run from onset to report, from onset to hospitalisation and from hospitalisation to death.
+Each line list is extracted on the last onset day, so recent cases have dates still to come.
+One more copy of the per-event missing line list is extracted 120 days later, once every event has happened.
+
+```{r delays}
+delays <- chronodist_delays(
+  c("onset", "onset", "hosp"), c("report", "hosp", "death"),
+  name = c("report", "hosp", "death")
+)
+```
+
+These are the three delays of every line list.
+
+<details><summary>Click to expand for code to simulate the line lists</summary>
+
+```{r simulate}
+delay_names <- c("onset to report", "onset to hosp", "hosp to death")
+true_delays <- tibble(
+  delay = delay_names, mean = c(4, 6, 10), sd = c(2, 3, 5)
+)
+events <- c("onset", "report", "hosp", "death")
+start <- as.Date("2025-01-01")
+end <- start + 89
+simulate_line_list <- function(seed, n = 600, pmiss = 0.2, perror = 0.05,
+                               obs = end, ...) {
+  set.seed(seed)
+  sim <- simulate_chronodist(
+    n, delays,
+    mean = true_delays$mean, sd = true_delays$sd,
+    start = start, end = end, pgrowth = 0.02,
+    pmiss = pmiss, perror = perror, obs_time = obs, max_delay = 60, ...
+  )
+  return(mutate(sim$observed, id = row_number()))
+}
+sims <- list(
+  shared = simulate_line_list(1),
+  `per-event missing` = simulate_line_list(
+    2,
+    pmiss = c(onset = 0.4, report = 0.05, hosp = 0.15, death = 0.3)
+  ),
+  `two sites` = bind_rows(
+    a = simulate_line_list(3, n = 300, pmiss = 0.1),
+    b = simulate_line_list(4, n = 300, pmiss = 0.4),
+    .id = "site"
+  ) |>
+    mutate(id = row_number()),
+  `per-event errors` = simulate_line_list(
+    5,
+    perror = c(onset = 0.2, report = 0.02, hosp = 0.02, death = 0.02)
+  ),
+  `near and far errors` = simulate_line_list(
+    6,
+    perror = 0.15, error = c("uniform", "laplace"),
+    errortheta = c(0.3, 0.7), errorscale = 2
+  )
+)
+# The per-event missing line list extracted once every event has happened.
+retro <- simulate_line_list(
+  2,
+  pmiss = c(onset = 0.4, report = 0.05, hosp = 0.15, death = 0.3),
+  obs = end + 120
+)
+# The true probability of each event in each line list.
+truth_probs <- bind_rows(
+  tibble(
+    line_list = "shared", event = events, pmiss = 0.2, perror = 0.05
+  ),
+  tibble(
+    line_list = "per-event missing", event = events,
+    pmiss = c(0.4, 0.05, 0.15, 0.3), perror = 0.05
+  ),
+  tibble(
+    line_list = "two sites", site = rep(c("a", "b"), each = 4),
+    event = rep(events, 2), pmiss = rep(c(0.1, 0.4), each = 4),
+    perror = 0.05
+  ),
+  tibble(
+    line_list = "per-event errors", event = events, pmiss = 0.2,
+    perror = c(0.2, 0.02, 0.02, 0.02)
+  ),
+  tibble(
+    line_list = "near and far errors", event = events, pmiss = 0.2,
+    perror = 0.15
+  )
+)
+```
+
+</details>
+
+```{r sizes, include = FALSE}
+sizes <- map_int(sims, nrow)
+```
+
+The line lists hold `r min(sizes)` to `r max(sizes)` people, as people with no recorded date, or with an onset after the extraction date, are left out.
+Each is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
+
+# Fits
+
+This section defines a function to fit and summarise a model, then fits every model in Table \@ref(tab:fits).
+Each fit runs two chains in parallel and uses the default `max_delay` of each delay.
+
+<details><summary>Click to expand for code to fit and summarise a model</summary>
+
+```{r fit-function}
+fit_chronodist <- function(sim, formula = brms::bf(mu ~ 1),
+                           error = "uniform", obs = end) {
+  model_data <- as_epidist_chronodist_model(
+    sim, delays,
+    obs_time = obs, id = "id"
+  )
+  fit <- epidist(
+    model_data,
+    formula = formula, family = chronodist_family(error = error),
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
+    silent = 2
+  )
+  delay_draws <- chronodist_delay_draws(fit) |>
+    filter(delay %in% delay_names) |>
+    select(delay, .draw, mean, sd)
+  probs <- chronodist_prob_draws(fit)
+  if (!"event" %in% names(probs)) {
+    probs <- cross_join(probs, tibble(event = events))
+  }
+  draws <- posterior::as_draws_df(fit)
+  # The kernel's scale and its mixing weight, the uniform family being the
+  # reference of the softmax.
+  kernel <- NULL
+  if ("b_errorscale_Intercept" %in% names(draws)) {
+    weight <- if ("b_errorthetalaplace_Intercept" %in% names(draws)) {
+      plogis(draws$b_errorthetalaplace_Intercept)
+    } else {
+      1
+    }
+    kernel <- tibble(
+      .draw = seq_len(nrow(draws)),
+      scale = exp(draws$b_errorscale_Intercept), weight = weight
+    )
+  }
+  conv <- draws |>
+    posterior::subset_draws("^b_", regex = TRUE) |>
+    posterior::summarise_draws("rhat", "ess_bulk")
+  return(list(
+    delays = delay_draws,
+    probs = select(probs, any_of(c("site", "event", ".draw", "pmiss", "perror"))),
+    kernel = kernel,
+    max_delay = attr(model_data, "max_delay"),
+    # Wall time of sampling, with the chains in parallel.
+    seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
+    rhat = max(conv$rhat, na.rm = TRUE),
+    ess = min(conv$ess_bulk, na.rm = TRUE)
+  ))
+}
+```
+
+</details>
+
+```{r fit-default, cache = TRUE, results = "hide"}
+fit_default <- map(sims, fit_chronodist)
+```
+
+The default model, with one shared `pmiss` and `perror` and uniform errors, is fitted to every line list.
+
+```{r fit-richer, cache = TRUE, results = "hide"}
+by_event <- brms::bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
+fit_pmiss_event <- fit_chronodist(sims[["per-event missing"]], by_event)
+fit_pmiss_site <- fit_chronodist(
+  sims[["two sites"]], brms::bf(mu ~ 1, pmiss ~ site)
+)
+fit_perror_event <- fit_chronodist(
+  sims[["per-event errors"]], brms::bf(mu ~ 1, perroronset ~ 1)
+)
+fit_laplace <- fit_chronodist(sims[["near and far errors"]], error = "laplace")
+fit_mixture <- fit_chronodist(
+  sims[["near and far errors"]],
+  error = c("uniform", "laplace")
+)
+```
+
+```{r fit-retro, cache = TRUE, results = "hide"}
+fit_retro_default <- fit_chronodist(retro, obs = Inf)
+fit_retro_event <- fit_chronodist(retro, by_event, obs = Inf)
+```
+
+Each richer model is fitted to the line list it is built for.
+The line list extracted after every event has happened is fitted without truncation (`obs_time = Inf`), with the default and with the per-event offsets.
+Onset takes the shared `pmiss` in the per-event fit, and the other events each have an offset.
+
+```{r max-delay, include = FALSE}
+md <- fit_default$shared$max_delay
+```
+
+The default `max_delay` in the shared line list is `r md[["report"]]` days for onset to report, `r md[["hosp"]]` for onset to hospitalisation and `r md[["death"]]` for hospitalisation to death.
+
+<details><summary>Click to expand for code to combine the fits</summary>
+
+```{r combine}
+fits <- list(
+  list(line_list = "shared", fit = "default", res = fit_default$shared),
+  list(
+    line_list = "per-event missing", fit = "default",
+    res = fit_default[["per-event missing"]]
+  ),
+  list(
+    line_list = "per-event missing", fit = "pmiss by event",
+    res = fit_pmiss_event
+  ),
+  list(
+    line_list = "two sites", fit = "default", res = fit_default[["two sites"]]
+  ),
+  list(line_list = "two sites", fit = "pmiss by site", res = fit_pmiss_site),
+  list(
+    line_list = "per-event errors", fit = "default",
+    res = fit_default[["per-event errors"]]
+  ),
+  list(
+    line_list = "per-event errors", fit = "perror by event",
+    res = fit_perror_event
+  ),
+  list(
+    line_list = "near and far errors", fit = "default",
+    res = fit_default[["near and far errors"]]
+  ),
+  list(line_list = "near and far errors", fit = "laplace", res = fit_laplace),
+  list(
+    line_list = "near and far errors", fit = "uniform + laplace",
+    res = fit_mixture
+  )
+)
+fit_levels <- c(
+  "default", "pmiss by event", "pmiss by site", "perror by event",
+  "laplace", "uniform + laplace"
+)
+collect <- function(part) {
+  out <- fits |>
+    map(\(f) {
+      x <- f$res[[part]]
+      if (is.null(x)) {
+        return(NULL)
+      }
+      return(mutate(x, line_list = f$line_list, fit = f$fit))
+    }) |>
+    bind_rows() |>
+    mutate(
+      fit = factor(fit, fit_levels),
+      line_list = factor(line_list, names(sims))
+    )
+  return(out)
+}
+delay_est <- collect("delays") |>
+  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
+  mutate(delay = factor(delay, delay_names))
+delay_truth <- true_delays |>
+  pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
+  mutate(delay = factor(delay, delay_names))
+prob_est <- collect("probs") |>
+  mutate(event = factor(event, events))
+# Posterior median and 90% interval of a vector of draws.
+mi <- function(x, digits = 2) {
+  q <- round(quantile(x, c(0.5, 0.05, 0.95)), digits)
+  return(sprintf("%s (%s to %s)", q[1], q[2], q[3]))
+}
+# One delay summary of one fit.
+dl <- function(l, f, d, s = "mean", digits = 1) {
+  x <- delay_est |>
+    filter(line_list == l, fit == f, delay == d, summary == s) |>
+    pull(value)
+  return(mi(x, digits))
+}
+# One probability of one fit, for one event and optionally one site.
+pr <- function(l, f, e, p = "pmiss", s = NULL) {
+  x <- prob_est |>
+    filter(line_list == l, fit == f, event == e)
+  if (!is.null(s)) x <- filter(x, site == s)
+  return(mi(x[[p]]))
+}
+```
+
+</details>
+
+# Missing dates
+
+This section compares the shared default with per-event offsets and with a covariate on `pmiss`.
+It looks first at a line list where every event has happened, then at the estimated probabilities and the delays when recent events may still be to come.
+
+```{r retro-numbers, include = FALSE}
+rd <- function(res, d, s = "mean") {
+  x <- filter(res$delays, delay == d)[[s]]
+  return(mi(x, 1))
+}
+```
+
+When every event has happened, an unrecorded date can only be missing.
+Each row's likelihood is then its delays and errors times $\mu$ for each unrecorded event and $1 - \mu$ for each recorded one, divided by the probability that at least one date is recorded.
+The missingness terms do not depend on the true dates, so `pmiss` cannot move the delays, `perror` or the imputed dates.
+It only reports how often dates are missing.
+In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of `r rd(fit_retro_default, "hosp to death")` days and the per-event fit `r rd(fit_retro_event, "hosp to death")`, against a truth of 10.
+So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.
+
+Missingness matters when the line list is cut before every event has happened.
+An unrecorded event near the extraction date is then either missing or not yet happened, and $\mu$ sets the balance between the two.
+The rest of this section uses line lists extracted on the last onset day.
+The [real-time article](real-time.html) covers truncation in more depth.
+
+<details><summary>Click to expand for code to plot the missingness estimates</summary>
+
+```{r pmiss-prep}
+miss_lists <- c("shared", "per-event missing", "two sites")
+miss_truth <- truth_probs |>
+  filter(line_list %in% miss_lists) |>
+  mutate(
+    line_list = factor(line_list, names(sims)), event = factor(event, events)
+  )
+p_pmiss <- prob_est |>
+  filter(line_list %in% miss_lists) |>
+  mutate(site = ifelse(is.na(site), "", paste("site", site))) |>
+  ggplot(aes(x = pmiss, y = interaction(site, event, sep = " "), colour = fit)) +
+  geom_point(
+    data = miss_truth |>
+      mutate(site = ifelse(is.na(site), "", paste("site", site))),
+    aes(x = pmiss, y = interaction(site, event, sep = " ")),
+    inherit.aes = FALSE, shape = 4, size = 3
+  ) +
+  stat_pointinterval(position = position_dodge(width = 0.6)) +
+  facet_wrap(~line_list, scales = "free_y") +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Probability a date is missing", y = NULL, colour = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
+```
+
+</details>
+
+```{r pmiss-plot, fig.height = 5, fig.cap = "Posterior median and 66% and 95% credible intervals of the probability that each event's date is missing, by line list and fit. Crosses are the true values."}
+p_pmiss
+```
+
+Figure \@ref(fig:pmiss-plot) shows the probability that each event is missing.
+In the shared line list the default estimates `r pr("shared", "default", "onset")` against a truth of 0.2.
+Where events are missing at different rates, the default puts every event at `r pr("per-event missing", "default", "onset")`.
+The per-event fit recovers each rate: `r pr("per-event missing", "pmiss by event", "onset")` for onset (truth 0.4), `r pr("per-event missing", "pmiss by event", "report")` for report (0.05), `r pr("per-event missing", "pmiss by event", "hosp")` for hospitalisation (0.15) and `r pr("per-event missing", "pmiss by event", "death")` for death (0.3).
+With two sites the default gives `r pr("two sites", "default", "onset")`, between the two.
+`pmiss ~ site` recovers `r pr("two sites", "pmiss by site", "onset", s = "a")` at site a (truth 0.1) and `r pr("two sites", "pmiss by site", "onset", s = "b")` at site b (0.4).
+
+<details><summary>Click to expand for code to plot the delays</summary>
+
+```{r delays-prep}
+plot_delays <- function(lists) {
+  p <- delay_est |>
+    filter(line_list %in% lists) |>
+    ggplot(aes(x = value, y = line_list, colour = fit)) +
+    geom_vline(
+      data = delay_truth,
+      aes(xintercept = value), linetype = "dashed", colour = "grey50"
+    ) +
+    stat_pointinterval(position = position_dodge(width = 0.6)) +
+    facet_wrap(summary ~ delay, scales = "free_x", nrow = 2) +
+    scale_y_discrete(limits = rev) +
+    labs(x = "Days", y = NULL, colour = NULL) +
+    scale_colour_epidist() +
+    theme_epidist()
+  return(p)
+}
+p_miss_delays <- plot_delays(miss_lists)
+```
+
+</details>
+
+```{r miss-delays-plot, fig.height = 5, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by line list and fit, for the missingness line lists. The dashed lines are the true values."}
+p_miss_delays
+```
+
+Figure \@ref(fig:miss-delays-plot) shows the delays.
+In the shared line list the default estimates a mean delay from hospitalisation to death of `r dl("shared", "default", "hosp to death")` days, against a truth of 10.
+Where events are missing at different rates, the default estimates `r dl("per-event missing", "default", "hosp to death")` days and the per-event fit `r dl("per-event missing", "pmiss by event", "hosp to death")`.
+The shift is small against the width of either interval, in this one line list.
+For onset to hospitalisation they estimate `r dl("per-event missing", "default", "onset to hosp")` and `r dl("per-event missing", "pmiss by event", "onset to hosp")` days, against a truth of 6.
+With two sites the default estimates `r dl("two sites", "default", "hosp to death")` days from hospitalisation to death and `pmiss ~ site` `r dl("two sites", "pmiss by site", "hosp to death")`.
+
+# Wrong dates
+
+This section compares the shared `perror` with a per-event offset, and the default uniform errors with the error families.
+
+<details><summary>Click to expand for code to plot the error estimates</summary>
+
+```{r perror-prep}
+err_lists <- c("per-event errors", "near and far errors")
+err_truth <- truth_probs |>
+  filter(line_list %in% err_lists) |>
+  mutate(
+    line_list = factor(line_list, names(sims)), event = factor(event, events)
+  )
+p_perror <- prob_est |>
+  filter(line_list %in% err_lists) |>
+  ggplot(aes(x = perror, y = event, colour = fit)) +
+  geom_point(
+    data = err_truth, aes(x = perror, y = event),
+    inherit.aes = FALSE, shape = 4, size = 3
+  ) +
+  stat_pointinterval(position = position_dodge(width = 0.6)) +
+  facet_wrap(~line_list, scales = "free_x") +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Probability a date is wrong", y = NULL, colour = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
+p_err_delays <- plot_delays(err_lists)
+kernel <- collect("kernel")
+```
+
+</details>
+
+```{r perror-plot, fig.height = 4, fig.cap = "Posterior median and 66% and 95% credible intervals of the probability that each event's date is wrong, by line list and fit. Crosses are the true values."}
+p_perror
+```
+
+Figure \@ref(fig:perror-plot) shows the probability that each event's date is wrong.
+Where onset is wrong more often, the default puts every event at `r pr("per-event errors", "default", "onset", "perror")`.
+`perroronset ~ 1` gives onset `r pr("per-event errors", "perror by event", "onset", "perror")` (truth 0.2) and the other events `r pr("per-event errors", "perror by event", "report", "perror")` (0.02).
+In the line list with dates near and far from the truth, the uniform default estimates `r pr("near and far errors", "default", "onset", "perror")` against a truth of 0.15.
+The mixture estimates `r pr("near and far errors", "uniform + laplace", "onset", "perror")`, and the Laplace kernel alone `r pr("near and far errors", "laplace", "onset", "perror")`.
+
+```{r kernel-numbers, include = FALSE}
+kn <- function(f, x) mi(filter(kernel, fit == f)[[x]])
+```
+
+The mixture puts `r kn("uniform + laplace", "weight")` of wrong dates near the true date, against a truth of 0.7, with a kernel scale of `r kn("uniform + laplace", "scale")` days against 2.
+The Laplace kernel alone has a scale of `r kn("laplace", "scale")` days, as it must also explain the dates that are far off.
+
+```{r err-delays-plot, fig.height = 5, fig.cap = "Posterior median and 66% and 95% credible intervals of the mean and standard deviation of each delay, by line list and fit, for the error line lists. The dashed lines are the true values."}
+p_err_delays
+```
+
+Figure \@ref(fig:err-delays-plot) shows the delays.
+Where onset is wrong more often, the default estimates a mean delay from onset to report of `r dl("per-event errors", "default", "onset to report")` days and the per-event fit `r dl("per-event errors", "perror by event", "onset to report")`, against a truth of 4.
+With dates near the truth, the uniform default estimates a standard deviation from onset to report of `r dl("near and far errors", "default", "onset to report", "sd")` days, against a truth of 2.
+The mixture estimates `r dl("near and far errors", "uniform + laplace", "onset to report", "sd")` days and the Laplace kernel alone `r dl("near and far errors", "laplace", "onset to report", "sd")`.
+For hospitalisation to death the uniform default estimates `r dl("near and far errors", "default", "hosp to death", "sd")` days, the mixture `r dl("near and far errors", "uniform + laplace", "hosp to death", "sd")` and the Laplace kernel `r dl("near and far errors", "laplace", "hosp to death", "sd")`, against a truth of 5.
+
+# Cost
+
+This section compares the time each fit took.
+
+```{r cost, echo = FALSE}
+fits |>
+  map(\(f) {
+    return(tibble(
+      `Line list` = f$line_list, Fit = f$fit,
+      `Seconds` = round(f$res$seconds),
+      `Max Rhat` = round(f$res$rhat, 3), `Min bulk ESS` = round(f$res$ess)
+    ))
+  }) |>
+  bind_rows() |>
+  knitr::kable(caption = "Sampling time with two chains in parallel, and convergence, by line list and fit.")
+```
+
+```{r cost-numbers, include = FALSE}
+secs <- function(l, f) {
+  x <- keep(fits, \(x) x$line_list == l && x$fit == f)[[1]]
+  return(round(x$res$seconds))
+}
+```
+
+Table \@ref(tab:cost) shows the time each fit took.
+Each is a single run, and the default alone took from `r min(map_dbl(keep(fits, \(x) x$fit == "default"), \(x) round(x$res$seconds)))` to `r max(map_dbl(keep(fits, \(x) x$fit == "default"), \(x) round(x$res$seconds)))` seconds on different line lists, so only large differences say something.
+On the same line list the error kernels took about five times as long as the uniform default: `r secs("near and far errors", "laplace")` seconds for the Laplace kernel and `r secs("near and far errors", "uniform + laplace")` for the mixture, against `r secs("near and far errors", "default")`.
+
+# Summary
+
+- The shared default is enough for the delays when every event has happened by the extraction date, as `pmiss` then does not affect them.
+- It is also enough when events are missing at similar rates.
+- When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`, to estimate each event's rate. In this line list it moved the delays little.
+- When missingness differs by a known group, give `pmiss` a formula, such as `pmiss ~ site`.
+- A shared `perror` is enough when wrong dates are uniform, even if one event is wrong more often.
+- When wrong dates fall near the true date, use `chronodist_family(error = c("uniform", "laplace"))`. A kernel alone has no room for dates that are far off.
