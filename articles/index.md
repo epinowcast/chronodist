@@ -7,7 +7,9 @@
 
   Simulate a line list, fit the model and correct the dates
 
-### Explanation
+### Background
+
+How the model works and how it relates to other packages.
 
 - [The chronodist
   model](https://samabbott.co.uk/chronodist/articles/model.md):
@@ -27,20 +29,9 @@
   How chronodist relates to the epidist models and what it uses from
   primarycensored, epidist, brms, epinowcast and EpiNow2
 
-- [Epidemic phase and the root-date
-  prior](https://samabbott.co.uk/chronodist/articles/growth-rates.md):
-
-  How the prior on the date of the first event biases imputed dates and
-  delays when incidence grows or declines
-
-- [chronodist and epidist: when to model delays
-  jointly](https://samabbott.co.uk/chronodist/articles/joint-delays.md):
-
-  chronodist recovers epidist simulations with one delay and epidist
-  recovers chronodist simulations, until dates are missing or wrong
-  across several delays
-
 ### Case studies
+
+Worked fits to line lists, with real data or a simulated outbreak.
 
 - [Ebola: comparing chronodist with
   chronofix](https://samabbott.co.uk/chronodist/articles/ebola.md):
@@ -61,3 +52,20 @@
   retrospective fit to the same people, with and without the right
   truncation adjustment, in a simulated outbreak and the West African
   Ebola line list
+
+### Simulation studies
+
+Simulated line lists that show when a modelling choice matters.
+
+- [Epidemic phase and the root-date
+  prior](https://samabbott.co.uk/chronodist/articles/growth-rates.md):
+
+  How the prior on the date of the first event biases imputed dates and
+  delays when incidence grows or declines
+
+- [chronodist and epidist: when to model delays
+  jointly](https://samabbott.co.uk/chronodist/articles/joint-delays.md):
+
+  chronodist recovers epidist simulations with one delay and epidist
+  recovers chronodist simulations, until dates are missing or wrong
+  across several delays
