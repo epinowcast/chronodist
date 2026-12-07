@@ -20,8 +20,8 @@ subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes
 }
 \value{
 A \code{tibble} with the strata columns of \code{newdata}, then \code{.row},
-\code{.chain}, \code{.iteration} and \code{.draw}, then \code{event} when the formula
-frees an offset, then \code{perror} and \code{pmiss}. With an error kernel (see
+\code{.chain}, \code{.iteration} and \code{.draw}, then \code{event}, then \code{perror} and
+\code{pmiss}. With an error kernel (see
 \code{\link[=chronodist_family]{chronodist_family()}}) it also has the kernel's scale, \code{errorscale}
 for a Laplace kernel and \code{errorsd} for a normal kernel, in days. With
 a mixture it has the weight of each error family, such as
@@ -33,10 +33,9 @@ for every event.
 \description{
 Also returns the parameters of an error kernel or mixture. The draws
 are in the long format of \code{tidybayes}, with one row per draw and row of
-\code{newdata} and one column per probability. Each event's
+\code{newdata} and event, and one column per probability. Each event's
 probability is the shared one moved by the event's offset on the logit
-scale. When the formula frees an offset, each draw and row has one row
-per event.
+scale. Without an offset every event has the shared value.
 }
 \examples{
 \dontrun{

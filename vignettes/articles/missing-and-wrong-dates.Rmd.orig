@@ -235,13 +235,10 @@ fit_chronodist <- function(sim, formula = brms::bf(mu ~ 1),
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )
-  delay_draws <- chronodist_delay_draws(fit) |>
+  delay_draws <- chronodist_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
   probs <- chronodist_prob_draws(fit)
-  if (!"event" %in% names(probs)) {
-    probs <- cross_join(probs, tibble(event = events))
-  }
   draws <- posterior::as_draws_df(fit)
   # The kernel's scale and its mixing weight, the uniform family being the
   # reference of the softmax.

@@ -117,7 +117,8 @@ test_that("a user-fixed pmiss is reported when rows are truncated", {
   attr(data, "cd_fixed") <- c(.cd_fixed(data), list(pmiss = 0.3))
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(20), rows = 1)
-  expect_identical(draws$pmiss, rep(0.3, 20))
+  n_events <- length(attr(data, "structure")$events)
+  expect_identical(draws$pmiss, rep(0.3, 20 * n_events))
 })
 
 test_that("draws without pmiss keep per-event error probabilities", {
