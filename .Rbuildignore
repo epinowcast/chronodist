@@ -24,6 +24,7 @@
 ^vignettes/.*_files(/|$)
 ^design$
 ^vignettes/chunks$
+^vignettes/fits$
 ^\.claude$
 ^\.jj$
 ^\.git$
