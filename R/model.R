@@ -614,7 +614,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #'   stratum.
 #' @keywords internal
 .cd_order_strata <- function(agg, data, formula, covs) {
-  key <- .cd_key(c(covs, "cd_win"), agg)
+  key <- .cd_key(c(covs, "cd_win", "cd_ewin"), agg)
   key <- paste(key, .cd_is_inf(agg$cd_tobs), sep = "\r")
   # Each delay's pmf depends only on the covariates of its own parameters.
   dkey <- lapply(.cd_delay_vars(data, formula, covs), .cd_key, data = agg)

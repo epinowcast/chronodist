@@ -24,6 +24,9 @@ root window, normalised over it).}
 \item{D}{Maximum delay, one for every delay or one per delay. Each pmf in
 \code{pars} covers the largest.}
 
+\item{win}{Number of days a wrong date can fall on, the \code{ewin} of
+\code{\link[=.cd_upward]{.cd_upward()}}.}
+
 \item{up}{Output of \code{\link[=.cd_upward]{.cd_upward()}}.}
 }
 \value{

@@ -39,8 +39,8 @@ first day of the root window (see Details). Defaults to the earliest
 recorded date less the longest sum of maximum delays along a path, the
 furthest a root can fall before a recorded date. This widens the range
 of wrong dates beyond the recorded dates. Erroneous dates are uniform over
-\code{date_min} to the row's observation time, or to the end of the root
-window when that is \code{Inf}.}
+\code{date_min} to the row's observation time, or to the latest recorded
+date when that is \code{Inf}.}
 
 \item{max_delay}{Maximum length of each delay in days. A delay is
 truncated to \code{0} to \code{max_delay - 1} days. One number for every delay,
@@ -161,6 +161,11 @@ offsets, for example \code{brms::bf(mu ~ 1, pmiss ~ 1)} or
 
 The root event falls in the \emph{root window}, from \code{date_min} to the latest
 finite observation time, or to the latest recorded date if that is later.
+For a row with \code{obs_time = Inf} the root window instead ends at the 99th
+percentile of the first recorded dates of such rows, plus the longest
+delay, as a root falls on or before its row's first recorded date unless
+that date is wrong. Its wrong dates can still fall up to the latest
+recorded date.
 
 By default (\code{primary = "curve"}) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter

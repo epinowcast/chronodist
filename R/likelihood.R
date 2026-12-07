@@ -67,8 +67,7 @@
 #' @param g Group index.
 #' @param tobs,tref,win Observation time, first day of the root window and
 #'   number of days in it, as in the prepared data. `tobs` is `Inf`, or at
-#'   least `.cd_inf_time`, for no truncation. A wrong date is uniform over
-#'   the `win` days of the window.
+#'   least `.cd_inf_time`, for no truncation.
 #' @param pars A list with `pmf` (a list of draw by day matrices, one per
 #'   delay), `perror` and `pmiss` (each a vector of draws, or a draw by
 #'   event matrix when they differ by event), `pgrowth`
@@ -82,11 +81,15 @@
 #'   or `0` for the root. An unrecorded entry event must have happened by
 #'   `tobs`. The likelihood is divided by the probability that it has and
 #'   that at least one date is recorded (see [.cd_cond_lnorm()]).
+#' @param ewin Number of days from `tref` a wrong date can fall on. It is
+#'   `win` unless the row is not truncated, when wrong dates can fall after
+#'   the last possible root.
 #' @return A list with the log-likelihood per draw, the log normalising
 #'   constant it was divided by (see [.cd_cond_lnorm()]), the grid and the
 #'   beliefs.
 #' @keywords internal
-.cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L) {
+.cd_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
+                       ewin = win) {
   n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   D <- .cd_limits(D, st)
@@ -102,7 +105,7 @@
   evidence <- function(e) {
     kept <- 1 - pmiss[, e]
     if (obs[e]) {
-      ev <- kept * pe[, e] * .cd_wrong(dates[e], days, tref, win, pars) *
+      ev <- kept * pe[, e] * .cd_wrong(dates[e], days, tref, ewin, pars) *
         matrix(as.numeric(days <= tobs), n_s, n, byrow = TRUE)
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe[, e])
@@ -413,6 +416,8 @@
 #' Forward filtering, backward sampling from the beliefs of [.cd_upward()].
 #'
 #' @inheritParams .cd_upward
+#' @param win Number of days a wrong date can fall on, the `ewin` of
+#'   [.cd_upward()].
 #' @param up Output of [.cd_upward()].
 #' @return A list of draw by event matrices: `true` (relative true dates,
 #'   `NA` for events outside the group) and `error` (logical, `NA` where no

@@ -707,13 +707,15 @@ test_that("without truncation the root window ends near the last first date", {
     ll, delays,
     obs_time = Inf, max_delay = 10, primary = "uniform"
   ))
+  # Days since the epoch, as the window is held in whole days.
   ends <- function(width) {
-    return(unique(data$.anchor + data$cd_tref + width - 1L))
+    return(as.numeric(unique(data$.anchor + data$cd_tref + width - 1L)))
   }
+  day <- function(x) as.numeric(as.Date(x))
   # The root window ends the largest delay after the latest first record,
   # and wrong dates still run to the latest recorded date.
-  expect_identical(ends(data$cd_win), as.Date("2025-01-10") + 9L)
-  expect_identical(ends(data$cd_ewin), as.Date("2025-06-01"))
+  expect_identical(ends(data$cd_win), day("2025-01-10") + 9)
+  expect_identical(ends(data$cd_ewin), day("2025-06-01"))
   # A finite observation time sets both ends, as before.
   fin <- suppressMessages(as_epidist_chronodist_model(
     ll, delays,
@@ -731,7 +733,9 @@ test_that("without truncation the root window ends near the last first date", {
     obs_time = Inf, max_delay = 10, primary = "uniform"
   ))
   expect_identical(
-    unique(data_late$.anchor + data_late$cd_tref + data_late$cd_win - 1L),
-    as.Date("2025-01-10") + 9L
+    as.numeric(unique(
+      data_late$.anchor + data_late$cd_tref + data_late$cd_win - 1L
+    )),
+    day("2025-01-10") + 9
   )
 })

@@ -137,7 +137,7 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   out <- c(
     list(
       y = data$y, g = data$cd_pathway, tobs = data$cd_tobs,
-      tref = data$cd_tref, win = data$cd_win
+      tref = data$cd_tref, win = data$cd_win, ewin = data$cd_ewin
     ),
     d,
     list(

@@ -81,6 +81,8 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
   *   earliest.
   * @param g,tobs,tref,win Pathway, observation time, and first day and
   *   number of days of the root window, by row.
+  * @param ewin Number of days from `tref` a wrong date can fall on, by row.
+  *   It is `win` unless the row is not truncated.
   * @param stratum,w Stratum and number of individuals of each row.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
   * @param reach Latest an event can fall after the root, by pathway, as in
@@ -122,6 +124,7 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
 real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
                           array[] int g, array[] int tobs,
                           array[] int tref, array[] int win,
+                          array[] int ewin,
                           array[] int stratum, data array[] real w,
                           array[,] int active, array[,] int parent,
                           array[,] int pdelay, array[,] int order,
@@ -262,7 +265,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
         }
       }
     }
-    cf = chronodist_cf_kinds(pe, pu, pm, win[r], entry);
+    cf = chronodist_cf_kinds(pe, pu, pm, ewin[r], entry);
     // A root more than a kernel's reach after every record makes each record
     // a uniform error.
     int kws = pu < 1 ? error_reach : 0;
@@ -298,7 +301,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
     // Only a window of 4 kws + 1 days or more leaves a record's kernel uncut.
     int wide = 0;
     for (i in r:r_hi) {
-      wide = wide || win[i] > 4 * kws;
+      wide = wide || ewin[i] > 4 * kws;
     }
     if (kws > 0 && wide) {
       profile("cd_kernel") {
@@ -445,7 +448,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
             mbuilt[mp - p_lo + 1] = 1;
           }
           lp = chronodist_closed_ll(
-            di, g[i], t_ev, tcut, tref[i], win[i], cfcol, root, basis,
+            di, g[i], t_ev, tcut, tref[i], win[i], ewin[i], cfcol, root,
+            basis,
             term_offset, ri, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,
             lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
             pair,
@@ -466,7 +470,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
             profile("cd_msgs") {
               mstore[(moff + 1):(moff + sz)] = chronodist_grid_msgs(
                 di, g[i], tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,
-                parent, pdelay, order, depth, reach, D, entry, tref[i], win[i]
+                parent, pdelay, order, depth, reach, D, entry, tref[i],
+                ewin[i]
               );
             }
             mbuilt[mp - p_lo + 1] = 1;
@@ -477,13 +482,14 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           int L = reach[g[i]] + 1;
           if (lk > 0 && gstep[lk] != step) {
             gtail[lk][1:L] = chronodist_grid_tail(
-              di, g[i], pmf, pe, pu, pm, win[i], active, parent, pdelay,
+              di, g[i], pmf, pe, pu, pm, ewin[i], active, parent, pdelay,
               order, L, D, entry
             );
             gstep[lk] = step;
           }
           lp = chronodist_grid_ll(
-            di, g[i], tobs[i], tref[i], win[i], pmf, cdf, pe, pu, kwt, kth,
+            di, g[i], tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,
+            kwt, kth,
             pm, rho,
             root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,
             entry, mp > 0 ? mstore : nomsgs, moff,
@@ -509,7 +515,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   */
 real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      array[] int g, array[] int tobs, array[] int tref,
-                     array[] int win, cd_dates_decl,
+                     array[] int win, array[] int ewin, cd_dates_decl,
                      array[] int stratum, data array[] real w,
                      array[,] int active, array[,] int parent,
                      array[,] int pdelay, array[,] int order,
@@ -529,7 +535,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      data array[,] int below, int start,
                      array[] real primary_paramscd_lq_decl) {
   return chronodist_lpmf_impl(
-    cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, stratum, w,
+    cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, ewin, stratum, w,
     active, parent, pdelay, order, depth, reach, srange, spaths, spmf, D,
     Dk, NF,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
