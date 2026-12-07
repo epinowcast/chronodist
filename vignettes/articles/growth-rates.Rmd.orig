@@ -181,12 +181,16 @@ truth <- delay_sets |>
   }) |>
   bind_rows()
 n_people <- 400
+# Onsets are simulated over 90 days. That is long enough for incidence to
+# change 15-fold at 3% a day, and several times the longest mean delay.
 start <- as.Date("2025-01-01")
-date_min <- start - 60
-end <- start + 59
-peak <- start + 29
-# Every event has happened by then, so nothing is truncated.
-obs_time <- end + 90
+end <- start + 89
+peak <- start + 44
+date_min <- start
+# The simulation runs on until every event has happened, and the fits
+# assume so with obs_time = Inf.
+sim_end <- end + 150
+obs_time <- Inf
 # Each line list: its daily growth rate before and after the peak, and its
 # delays.
 scenarios <- tribble(
@@ -210,7 +214,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   r <- c(before, after)
   d <- delay_sets[[delays_set]]
   # Split onsets between the two sides of the peak by their incidence.
-  n_before <- as.numeric(peak - date_min) + 1
+  n_before <- as.numeric(peak - start) + 1
   n_after <- as.numeric(end - peak)
   mass <- c(
     sum(exp(r[1] * (seq_len(n_before) - 1))),
@@ -218,7 +222,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   )
   n <- round(20000 * mass / sum(mass))
   sides <- pmap(
-    list(n, c(date_min, peak + 1), c(peak, end), r),
+    list(n, c(start, peak + 1), c(peak, end), r),
     \(n, from, to, rate) {
       return(simulate_chronodist(
         n, delays,
@@ -226,22 +230,18 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        perror = 0.05, obs_time = obs_time, date_min = date_min,
+        perror = 0.05, obs_time = sim_end, date_min = date_min,
         max_delay = Inf
       ))
     }
   )
   true <- bind_rows(map(sides, "true"))
-  # Select people by report date, as a line list of reported cases is.
-  reported <- true |>
-    mutate(.row = row_number()) |>
-    filter(report >= start, report <= end) |>
-    pull(.row)
-  rows <- sort(sample(reported, n_people))
+  # Everyone with an onset in the period can be in the line list.
+  rows <- sort(sample(nrow(true), n_people))
   observed <- bind_rows(map(sides, "observed")) |>
     slice(rows) |>
     mutate(id = row_number())
-  # Where each person's first recorded date falls in the reporting period.
+  # Where each person's first recorded date falls in the period.
   when <- observed |>
     transmute(
       id,
@@ -625,11 +625,11 @@ This section compares the fitted root curves with the share of true onsets on ea
 
 ```{r curve-prep, eval = FALSE}
 root <- collect("curve")
-days <- seq(date_min, obs_time, by = "day")
+days <- seq(date_min, sim_end, by = "day")
 onsets <- map(sims, "people") |>
   bind_rows(.id = "line_list") |>
   select(line_list, date = onset) |>
-  filter(date >= date_min, date <= obs_time) |>
+  filter(date >= date_min, date <= sim_end) |>
   count(line_list, date) |>
   complete(line_list, date = days, fill = list(n = 0)) |>
   mutate(
