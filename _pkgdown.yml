@@ -63,7 +63,7 @@ articles:
   - chronofix
   - ecosystem
 - title: Case studies
-  desc: Fits to real line lists.
+  desc: Worked fits to line lists, with real data or a simulated outbreak.
   navbar: ~
   contents:
   - articles/ebola

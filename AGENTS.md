@@ -30,7 +30,7 @@ The articles fall into four groups, in this order in `_pkgdown.yml` and in the A
 |---|---|---|
 | Getting started | One worked fit to a simulated line list | `vignettes/chronodist.Rmd.orig` |
 | Background | How the model works and how it relates to other packages, with little code | `vignettes/` |
-| Case studies | Fits to real line lists | `vignettes/articles/` |
+| Case studies | Worked fits to line lists, with real data or a simulated outbreak | `vignettes/articles/` |
 | Simulation studies | Simulated line lists that show when a modelling choice matters | `vignettes/articles/` |
 
 The README is the home page, and the function reference is grouped by `@family`.
