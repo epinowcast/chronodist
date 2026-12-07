@@ -774,3 +774,83 @@ test_that("new_epidist_chronodist_model() keeps epidist_data and tbl_df", {
   expect_s3_class(kept, "epidist_chronodist_model")
   expect_identical(attr(kept, "delays"), attr(data, "delays"))
 })
+
+# Whether `epidist()` passes the merged prior on to `epidist_stancode()`.
+has_prior_hook <- function() {
+  return(any(grepl(
+    "prior = epidist_prior", deparse(body(epidist::epidist)),
+    fixed = TRUE
+  )))
+}
+
+# The reach of a fit's error kernel, from the Stan data `epidist()` builds
+# with `prior`.
+fit_reach <- function(error = "laplace", prior = NULL,
+                      formula = brms::bf(mu ~ 1), ll = NULL) {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  if (is.null(ll)) {
+    onset <- as.Date("2025-01-01") + 0:59
+    ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
+  }
+  cd_data <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, primary = "uniform")
+  )
+  sdata <- suppressMessages(epidist::epidist(
+    cd_data,
+    formula = formula, family = chronodist_family(error = error),
+    prior = prior, fn = brms::make_standata
+  ))
+  return(sdata$cd_error_reach)
+}
+
+test_that("the error kernel's reach follows the prior in use", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  default <- fit_reach()
+  # The default prior gives the reach of the family on its own.
+  expect_identical(default, .cd_error_reach("laplace"))
+  expect_identical(
+    fit_reach(prior = brms::prior(
+      normal(log(3), 0.5),
+      class = "Intercept", dpar = "errorscale"
+    )),
+    default
+  )
+  # A wider prior on the scale gives a longer reach.
+  wide <- fit_reach(prior = brms::prior(
+    normal(log(3), 1),
+    class = "Intercept", dpar = "errorscale"
+  ))
+  expect_gt(wide, default)
+  # So does a larger centre for the normal kernel.
+  expect_gt(
+    fit_reach("normal", prior = brms::prior(
+      normal(log(6), 0.5),
+      class = "Intercept", dpar = "errorsd"
+    )),
+    fit_reach("normal")
+  )
+})
+
+test_that("a scale with predictors bounds the reach over the data", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  onset <- as.Date("2025-01-01") + 0:59
+  ll <- data.frame(
+    onset = onset, report = onset + 2, hosp = onset + 4,
+    site = rep(c("a", "b"), 30), stringsAsFactors = FALSE
+  )
+  f <- brms::bf(mu ~ 1, errorscale ~ site)
+  b <- brms::prior(normal(0, 1), class = "b", dpar = "errorscale")
+  expect_gt(fit_reach(formula = f, prior = b, ll = ll), fit_reach(ll = ll))
+  # A flat prior on a coefficient cannot bound the scale.
+  expect_warning(fit_reach(formula = f, ll = ll), "flat")
+})
+
+test_that("a reach longer than the window is capped with a warning", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  huge <- brms::prior(
+    normal(log(50), 1),
+    class = "Intercept", dpar = "errorscale"
+  )
+  expect_warning(fit_reach(prior = huge), "window")
+  expect_lt(suppressWarnings(fit_reach(prior = huge)), 200L)
+})
