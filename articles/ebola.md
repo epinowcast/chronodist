@@ -45,7 +45,8 @@ Table [1.1](#tab:summary-table) compares the three fits.
   `chronofix` with the settings of `chronofix`, and 30 times with its
   own defaults. Both stay faster at every size from 250 to 5000 cases.
   On the full line list of 7439 cases, which we do not fit with
-  `chronofix`, `chronodist` defaults took 1255 seconds.
+  `chronofix`, `chronodist` defaults took 1255 seconds and `chronodist`
+  with the settings of `chronofix` 192 seconds.
 
 | Measure | chronodist, defaults | chronodist, chronofix settings | chronofix |
 |:---|:---|:---|:---|
@@ -632,11 +633,15 @@ number of these also grows with the number of cases. Almost every case
 is its own row: 250, 498, 993, 1970, 4818, and 7043 rows for 250, 500,
 1000, 2000, 5000, and 7439 cases. In the full line list these rows share
 929 message patterns, but a pattern and its first recorded date together
-are nearly unique. Only the flat and exponential-growth root priors
-factorise across calendar position. Summing out the dates and the
-compiled No-U-Turn sampler of Stan both contribute to the gain. A root
-curve with a larger `k` follows faster changes but is slower to fit (see
-the [growth-rate
+are nearly unique. The flat prior used with the settings of `chronofix`
+factorises across calendar position, as does the exponential-growth
+prior, so each row’s root sum is one lookup in a sum shared by its
+pattern. The root curve of the defaults does not factorise, so each row
+sums over its own window. So with the defaults each extra row adds a sum
+over its window, and with the flat prior only a lookup. Summing out the
+dates and the compiled No-U-Turn sampler of Stan both contribute to the
+gain. A root curve with a larger `k` follows faster changes but is
+slower to fit (see the [growth-rate
 article](https://chronodist.epinowcast.org/articles/growth-rates.md)).
 
 ## 7 Going further
