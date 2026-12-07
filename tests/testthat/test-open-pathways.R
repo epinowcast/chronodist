@@ -152,19 +152,19 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
     mix <- .cd_mix_loglik(
       dates, x$set, lpp, tobs, tref, win, pars, toy$st, D
     )
-    raw <- vapply(x$set, function(k) {
+    lnum <- vapply(x$set, function(k) {
       return(lpp[k] + brute_loglik(
         dates, k, tobs, tref, win, pars[[k]], toy$st, D
       ) + brute_cond_lnorm(k, 0L, pars[[k]], toy$st, D, win, tobs = tobs))
     }, numeric(1))
-    norm <- vapply(1:2, function(k) {
+    lden <- vapply(1:2, function(k) {
       return(lpp[k] + brute_cond_lnorm(
         k, 0L, pars[[k]], toy$st, D, win, tobs = tobs
       ))
     }, numeric(1))
     lse <- function(x) max(x) + log(sum(exp(x - max(x))))
     expect_equal(
-      mix, lse(raw) - lse(norm),
+      mix, lse(lnum) - lse(lden),
       tolerance = 1e-10, label = case
     )
   }
