@@ -742,7 +742,11 @@ test_that("without truncation the root window ends near the last first date", {
 })
 
 test_that("as_epidist_chronodist_model() dispatches on data, as epidist does", {
-  expect_true(utils::isS3stdGeneric(as_epidist_chronodist_model))
+  # covr wraps function bodies to count calls, so the generic no longer
+  # reads as a bare UseMethod() call under coverage
+  if (!identical(Sys.getenv("R_COVR"), "true")) {
+    expect_true(utils::isS3stdGeneric(as_epidist_chronodist_model))
+  }
   expect_type(
     utils::getS3method("as_epidist_chronodist_model", "data.frame"),
     "closure"
