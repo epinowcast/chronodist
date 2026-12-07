@@ -373,3 +373,34 @@ test_that("chronodist_pathway_draws() gives each pathway's probability", {
   dead <- out[out$pathway == "dead" & out$.row == 1, ]
   expect_equal(dead$prob, stats::plogis(ppath), tolerance = 1e-12)
 })
+
+test_that("date draws of an open row sample its pathway from its posterior", {
+  data <- open_prep_data()
+  ndraws <- 4000
+  prep <- mock_prep(data, open_dpars(data, ndraws, rep(-0.4, ndraws)))
+  st <- attr(data, "structure")
+  i <- 3
+  dates <- data_dates(data)[i, ]
+  dates[dates == .cd_missing_date] <- NA
+  pars <- .cd_row_pars(prep, i)
+  lpp <- .cd_row_lpp(prep, i)
+  lw <- vapply(1:2, function(k) {
+    up <- .cd_upward(
+      dates, k, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars, st,
+      attr(data, "max_delay"),
+      ewin = data$cd_ewin[i]
+    )
+    return(lpp[1, k] + up$loglik[1] + up$lnorm[1])
+  }, numeric(1))
+  p_dead <- exp(lw[2]) / sum(exp(lw))
+  withr::local_seed(1)
+  out <- .cd_date_rows(prep, data[i, ], function(s) {
+    return(.cd_row_draws(s, toy_index(ndraws)))
+  })
+  by_draw <- unique(out[c(".draw", "pathway")])
+  expect_identical(nrow(by_draw), as.integer(ndraws))
+  expect_equal(mean(by_draw$pathway == "dead"), p_dead, tolerance = 0.03)
+  # Each draw has only the events of its pathway
+  expect_false(any(out$pathway == "dead" & out$event == "discharge"))
+  expect_false(any(out$pathway == "alive" & out$event == "death"))
+})
