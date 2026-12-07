@@ -110,6 +110,7 @@ knitr::kable(
 
 Read the [getting started article](chronodist.html) and the [model vignette](model.html).
 The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html) fits one delay.
+The fits use the `cmdstanr` backend, so they need CmdStan, as the [README](https://chronodist.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
 
@@ -403,7 +404,7 @@ p_estimates
 
 With one delay and true dates, `epidist` gives a mean of `r est("One delay", "epidist, per delay", "onset to hosp")` days and `chronodist` `r est("One delay", "chronodist", "onset to hosp")` (Figure \@ref(fig:estimates-plot)).
 Their standard deviations are `r est("One delay", "epidist, per delay", "onset to hosp", "sd")` and `r est("One delay", "chronodist", "onset to hosp", "sd")` days.
-With one delay and both dates recorded, each person's term in `chronodist` is that of the `epidist` marginal model, as the [model vignette](model.html#epidist-models) sets out.
+With one delay and both dates recorded, each person's term in `chronodist` is that of the `epidist` marginal model, as the [ecosystem article](ecosystem.html#epidist-models) sets out.
 
 With the chain and true dates, the three fits agree too.
 Hospitalisation to death has a mean of `r est("Chain", "epidist, per delay", "hosp to death")` days with `epidist` per delay, `r est("Chain", "epidist, joint", "hosp to death")` with `epidist` jointly and `r est("Chain", "chronodist", "hosp to death")` with `chronodist`.

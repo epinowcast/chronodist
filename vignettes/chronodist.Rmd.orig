@@ -36,10 +36,11 @@ It also gives the probability that each recorded date is wrong and a posterior f
 ::: {.alert .alert-primary}
 The model builds on `chronofix` [@chronofix], compared in the [Ebola case study](https://chronodist.epinowcast.org/articles/ebola.html).
 It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
-For related packages, see the [README](https://chronodist.epinowcast.org/#resources).
+For related packages, see the [README](https://chronodist.epinowcast.org/#related-packages).
 :::
 
-This vignette simulates a line list, fits the model and checks the estimates against the truth.
+This vignette is for anyone fitting `chronodist` for the first time.
+It simulates a line list, fits the model and checks the estimates against the truth.
 The [model schematic](https://chronodist.epinowcast.org/articles/model.html#overview) shows these pieces for one person, and `vignette("model")` gives the maths.
 
 You will need:
@@ -59,7 +60,7 @@ set.seed(101)
 
 # Specify the delays {#delays}
 
-We consider two pathways.
+We consider two *pathways*, the sets of events a person can have.
 In the community pathway people have an onset and a report.
 In the hospital pathway they also have a hospital admission and a death.
 Each row of `chronodist_delays()` is a delay between two events, with the pathways it applies to.
@@ -120,7 +121,7 @@ Its default, the earliest recorded date less the longest path of maximum delays,
 In the [growth-rates article](https://chronodist.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates) the default range gave the same estimates.
 
 ::: {.alert .alert-primary}
-An unrecorded event may be missing or may not have happened yet, which corrects right censoring.
+The model reads an unrecorded event as either missing or not yet happened, which corrects right censoring.
 Give `obs_date` if you know when the line list was extracted, otherwise it is the latest recorded date.
 It can also name a column of per-row extraction dates.
 Use `obs_date = Inf` to fit without right censoring or truncation, so that unrecorded dates are missing only.

@@ -24,12 +24,16 @@ knitr::opts_chunk$set(
 
 # Introduction
 
+This article is for users who fit line lists during an outbreak, before every event has happened.
+For a first fit, see the [getting started article](chronodist.html) instead.
+
 A line list extracted during an outbreak holds only the events that have happened by the extraction date.
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right censoring of their delays.
 People whose entry event falls after the extraction date are left out altogether, which is right truncation.
 `chronodist` adjusts for it with `obs_date`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
-`obs_date` can be one date for the whole line list or a column of extraction dates, one per row (see the [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodist_model.html)).
+`obs_date` can be one date for the whole line list or a column of extraction dates, one per row.
+The [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodist_model.html) describes both.
 
 With `obs_date` set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, `pmiss`, weighs the two.
@@ -62,6 +66,7 @@ It sees every event of the same people, so a real-time fit that recovers it has 
 - The [getting started article](chronodist.html) and the [model vignette](../articles/model.html#observation).
 - The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html), which explains right truncation for a single delay.
 - The [Ebola article](ebola.html), whose line list and delays the second part uses.
+- CmdStan for the `cmdstanr` backend, installed as the [README](https://chronodist.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
 
@@ -368,7 +373,7 @@ sim_rt_gap <- function(d) {
 }
 ```
 
-Hospitalisation to death is the last delay in the tree, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
+Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 Its true mean is `r truth$mean[3]` days.
 On day 40 the retrospective fit gives `r sim_hd(40, "retrospective")` days.
 The real-time unadjusted fit gives `r sim_hd(40, "real-time, unadjusted")` and the real-time adjusted fit `r sim_hd(40, "real-time, adjusted")`.
@@ -382,7 +387,7 @@ This section repeats the comparison on two cuts of the West African Ebola line l
 
 ## Data and model {#ebola-model}
 
-The line list, its pathways and its delays are those of the [Ebola article](ebola.html#data-and-model).
+The line list, its pathways and its delays are those of the [Ebola article](ebola.html#data).
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
 Missing outcome reports differ by pathway, so each pathway has its own probability of a missing outcome report.
