@@ -10,7 +10,7 @@ test_that("the R likelihood matches brute-force enumeration", {
         dates <- x$dates[
           match(toy$st$events, c("onset", "report", "hosp", "death"))
         ]
-        # Without truncation the observation time is infinite.
+        # Without censoring the observation time is infinite.
         tobs <- if (rt) x$tobs else Inf
         # The root window ends at the observation time.
         tref <- x$tobs - win + 1L
@@ -115,7 +115,7 @@ test_that("a root window shorter than the error range matches brute force", {
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
-        # Without truncation the root window ends at the latest first
+        # Without censoring the root window ends at the latest first
         # record, before the wrong dates' range ends.
         tref <- -3L
         win <- 5L

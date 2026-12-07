@@ -698,7 +698,7 @@ test_that("plot_chronodist_events() draws each recorded date", {
   expect_error(plot_chronodist_events(data.frame(x = 1)), "chronodist")
 })
 
-test_that("without truncation the root window ends near the last first date", {
+test_that("without censoring the root window ends near the last first date", {
   delays <- chronodist_delays("onset", "report")
   onset <- as.Date("2025-01-01") + 0:9
   ll <- data.frame(onset = onset, report = onset + 2)

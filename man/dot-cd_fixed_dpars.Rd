@@ -20,7 +20,7 @@ unless the model formula frees them. \code{\link[=.cd_fix_dpars]{.cd_fix_dpars()
 the formula is built. Each per-event offset of \code{perror} and \code{pmiss} is
 fixed at \code{0}, and freed by a formula of its own. When every row has
 \code{obs_date = Inf}, \code{pmiss} is fixed at \code{0.5} too (see
-\code{\link[=.cd_untruncated]{.cd_untruncated()}}), and freed by a formula for it or for any of its
+\code{\link[=.cd_uncensored]{.cd_uncensored()}}), and freed by a formula for it or for any of its
 offsets. Add a parameter here to make it optional in the same way.
 }
 \keyword{internal}

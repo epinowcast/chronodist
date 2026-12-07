@@ -400,7 +400,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
     })
     return(do.call(rbind, p))
   })
-  if (.cd_pmiss_fixed(prep, offsets$pmiss) && .cd_untruncated(data)) {
+  if (.cd_pmiss_fixed(prep, offsets$pmiss) && .cd_uncensored(data)) {
     probs$pmiss <- NULL
   }
   n <- nrow(out)

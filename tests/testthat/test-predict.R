@@ -1,15 +1,15 @@
-toy_data <- function(truncated = TRUE, D = 6L) {
+toy_data <- function(censored = TRUE, D = 6L) {
   toy <- toy_structure()
   return(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    max_delay = D, obs_date = if (truncated) as.Date("2025-01-10") else Inf,
+    max_delay = D, obs_date = if (censored) as.Date("2025-01-10") else Inf,
     primary = "uniform"
   ))
 }
 
 test_that("log_lik is the R likelihood of each row times its count", {
   for (rt in c(TRUE, FALSE)) {
-    data <- toy_data(truncated = rt)
+    data <- toy_data(censored = rt)
     data$n <- c(1, 3, 2)
     prep <- mock_prep(data, toy_dpars())
     fam <- prep$family
@@ -54,7 +54,7 @@ test_that("posterior_predict replicates the number of recorded dates", {
   }
 })
 
-test_that("posterior_predict reflects missingness and truncation", {
+test_that("posterior_predict reflects missingness and censoring", {
   data <- toy_data(D = 5L)
   ndraws <- 2000
   dp <- toy_dpars(n = ndraws)
@@ -71,12 +71,12 @@ test_that("posterior_predict reflects missingness and truncation", {
   # happened, so fewer dates are recorded
   data$cd_tobs[1] <- 0L
   prep <- mock_prep(data, dp)
-  yrep_trunc <- prep$family$posterior_predict(1, prep)
-  expect_lt(mean(yrep_trunc), mean(yrep) - 1)
+  yrep_censored <- prep$family$posterior_predict(1, prep)
+  expect_lt(mean(yrep_censored), mean(yrep) - 1)
 })
 
-test_that("without truncation every event is replicated as happened", {
-  data <- toy_data(truncated = FALSE, D = 5L)
+test_that("without censoring every event is replicated as happened", {
+  data <- toy_data(censored = FALSE, D = 5L)
   ndraws <- 2000
   dp <- toy_dpars(n = ndraws)
   dp$perror <- rep(1e-6, ndraws)
@@ -174,7 +174,7 @@ test_that("replicates have at least one recorded date", {
   expect_equal(mean(n_rec), 4 * 0.2 / (1 - 0.8^4), tolerance = 0.05)
 })
 
-test_that("depth-two replicates are truncated at the observation time", {
+test_that("depth-two replicates are censored at the observation time", {
   toy <- toy_structure()
   st <- toy$st
   D <- 6L

@@ -91,7 +91,7 @@ test_that("replicated errors match perror in expectation", {
   expect_equal(mean(out$error, na.rm = TRUE), 0.2, tolerance = 0.02)
 })
 
-test_that("truncation leaves later events unrecorded", {
+test_that("censoring leaves later events unrecorded", {
   data <- ppc_data()
   ndraws <- 1000
   dp <- toy_dpars(n = ndraws)

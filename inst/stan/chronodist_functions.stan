@@ -1,5 +1,5 @@
 /**
-  * @defgroup chronodist Line list likelihood with errors and truncation
+  * @defgroup chronodist Line list likelihood with errors, censoring and truncation
   *
   * One individual's recorded event dates are explained by true dates on a
   * tree of delays. A recorded date is correct with probability 1 - perror,
@@ -30,7 +30,7 @@
   *   chronofix by Ed Knock and Rebecca Nash (MIT licence,
   *   https://github.com/epic-ic/chronofix). chronofix samples the true
   *   dates and error indicators by MCMC. Here they are summed out instead,
-  *   and right truncation by the observation time is new.
+  *   and right censoring and truncation by the observation time are new.
   * - Summing out the dates leaf to root is the sum-product algorithm on a
   *   tree (Pearl 1988, Probabilistic Reasoning in Intelligent Systems;
   *   Kschischang, Frey and Loeliger 2001, doi:10.1109/18.910572).
@@ -890,7 +890,8 @@ real chronodist_cond_lnorm(array[] vector pmf, array[] int parent,
 }
 
 /**
-  * Log probability that an individual is in a line list without truncation
+  * Log probability that an individual is in a line list when every event
+  * has happened
   *
   * With an infinite observation time every event has happened, so an
   * individual is in the line list if at least one date is recorded.
@@ -1233,7 +1234,7 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
   * @param tobs Observation time relative to the same anchor.
   * @param tref,win First day and number of days of the root window.
   * @param ewin Number of days from `tref` a wrong date can fall on. It is
-  *   `win` unless the row is not truncated, when wrong dates can fall
+  *   `win` unless the row is not censored, when wrong dates can fall
   *   after the last possible root.
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
   * @param perror Probability a recorded date is wrong, for each event.
@@ -2170,7 +2171,7 @@ real chronodist_term_sum(int b1, int o1, int b2, int o2, int lo, int tc,
   * @param cf Output of chronodist_cf_kinds().
   * @param m_pin Message from `x` to `e` on `e`'s recorded date.
   * @param near Whether the row is near enough its observation time to be
-  *   truncated.
+  *   censored.
   * @return The coefficient.
   * @ingroup chronodist
   */
@@ -2223,7 +2224,7 @@ real chronodist_kid_coef(int j, int e, int x, array[,] int cfcol, int ri,
   * @param cf Output of chronodist_cf_kinds().
   * @param m1,m2 chronodist_m_pin() of each child.
   * @param near Whether the row is near enough its observation time to be
-  *   truncated.
+  *   censored.
   * @param lo,tc First and last day the root can take.
   * @param tend Last day of the root window, which a growing prior is
   *   relative to.
@@ -2336,7 +2337,7 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
   * @param wq,cw The root curve's weights over its window and their running
   *   sums, starting at 0. Used when `root_prior` is 2.
   * @param near Whether the row is near enough its observation time to be
-  *   truncated.
+  *   censored.
   * @param order,depth Pathway tree structure.
   * @param reach As in chronodist_ll().
   * @param kids,below Children of the root and the leaf below each, by
@@ -2392,7 +2393,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
     n_kids += 1;
   }
   // Wrong dates fall within the error range, which runs past the root
-  // window when the row is not truncated.
+  // window when the row is not censored.
   int tend = tref + ewin - 1;
   // A kernel moves a recorded date by up to its reach, and by less than the
   // window.

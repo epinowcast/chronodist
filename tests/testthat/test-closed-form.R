@@ -125,8 +125,8 @@ test_that("the closed form applies to depth two trees with path nodes", {
   expect_false(.cd_closed_ok(1L, .cd_delay_structure(deep)))
 })
 
-test_that("a distant obs_date gives the untruncated likelihood times pmiss", {
-  # With the root window ending long before obs_date every truncation term
+test_that("a distant obs_date gives the uncensored likelihood times pmiss", {
+  # With the root window ending long before obs_date every censoring term
   # is one, so rows differ from the old retrospective likelihood only by the
   # missingness terms and the conditioning on a recorded date.
   toy <- toy_structure()

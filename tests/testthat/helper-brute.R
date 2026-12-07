@@ -7,7 +7,7 @@
 # likelihood is divided by the probability of being in the line list: the
 # entry event by `tobs` and at least one date recorded. With
 # `pars$pmiss = NULL` it is the old retrospective likelihood instead:
-# unrecorded dates are missing at random and nothing truncates.
+# unrecorded dates are missing at random and nothing is censored.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
                          entry = 0L, ewin = win) {
   real_time <- !is.null(pars$pmiss)
@@ -269,7 +269,7 @@ toy_cases <- function() {
     all_observed = list(dates = c(0L, 2L, 3L, 6L), tobs = 12L),
     hosp_missing = list(dates = c(0L, 2L, NA, 5L), tobs = 12L),
     onset_missing = list(dates = c(NA, 1L, 0L, 4L), tobs = 12L),
-    death_truncated = list(dates = c(0L, 1L, 2L, NA), tobs = 4L),
+    death_censored = list(dates = c(0L, 1L, 2L, NA), tobs = 4L),
     only_report = list(dates = c(NA, 0L, NA, NA), tobs = 2L),
     implausible = list(dates = c(0L, 9L, 1L, 2L), tobs = 12L)
   ))

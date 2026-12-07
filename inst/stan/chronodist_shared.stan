@@ -41,7 +41,7 @@ array[] int chronodist_kid_span(array[] int dates, array[,] int cfcol,
   * @param tlim Observation time.
   * @param reach As in chronodist_late_tail().
   * @param near Whether the row is near enough its observation time to be
-  *   truncated.
+  *   censored.
   * @param tcut As in chronodist_closed_ll(). A near row's root takes no
   *   later day here, so its runs stop there.
   * @return Up to two sorted, disjoint runs of days {first, last}, an empty

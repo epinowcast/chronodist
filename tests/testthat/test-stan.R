@@ -1142,7 +1142,7 @@ test_that("the lpmf has profile blocks only when asked and still parses", {
 
 # The closed-form Stan likelihood of one individual for draw `s` of `pars`,
 # with the delay CDFs, pair pmfs and tables built as the lpmf builds them.
-# An infinite `tobs` has no truncation. With `fast`, a row far from a finite
+# An infinite `tobs` has no censoring. With `fast`, a row far from a finite
 # `tobs` takes the fast path the lpmf gives it. Otherwise it takes the full
 # path.
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
@@ -1190,7 +1190,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   lq <- if (on_curve) as.array(pars$lroot[s, ]) else numeric(1)
   prior <- if (on_curve) 2L else as.integer(growth)
   # A far row with a finite observation time sums its roots up to
-  # `depth * (D - 1)` days before it without truncation, and a split near
+  # `depth * (D - 1)` days before it without censoring, and a split near
   # row sums them up to its latest record. Both look the rest up.
   t_ev <- tobs
   tcut <- tobs
@@ -2305,7 +2305,7 @@ test_that("the Stan likelihoods match R with error kernels", {
   }
 })
 
-test_that("without truncation a fixed pmiss moves the lpmf by a constant", {
+test_that("without censoring a fixed pmiss moves the lpmf by a constant", {
   skip_on_cran()
   skip_if_not_installed("cmdstanr")
   cd_data <- as_epidist_chronodist_model(
@@ -2364,7 +2364,7 @@ test_that("the Stan likelihoods match R with a short root window", {
     x <- random_case(st, D)
     first <- min(x$dates, na.rm = TRUE)
     tref <- first - sample(c(0L, 3L, 30L), 1)
-    # Without truncation the root window ends after the first record, and
+    # Without censoring the root window ends after the first record, and
     # wrong dates can fall later.
     win <- first - tref + 1L + sample(0:3, 1)
     ewin <- max(x$dates, na.rm = TRUE) - tref + 1L + sample(0:10, 1)

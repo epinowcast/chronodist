@@ -170,9 +170,9 @@ test_that("max_delay must be given when no delay is recorded", {
   )
 })
 
-test_that("the default max_delay takes earlier rows off the truncated path", {
+test_that("the default max_delay takes earlier rows off the censored path", {
   # With delays of two to five days, a row whose latest date is three
-  # weeks before the observation time cannot be truncated. It is near its
+  # weeks before the observation time cannot be censored. It is near its
   # observation time with a fixed max_delay of 30, but far with the
   # default.
   delays <- chronodist_delays("onset", "report")
@@ -195,7 +195,7 @@ test_that("the default max_delay takes earlier rows off the truncated path", {
   )
   expect_gt(n_far(default), n_far(fixed))
   # Rows within a tree's depth of max_delay of the observation time stay
-  # on the truncated path.
+  # on the censored path.
   latest <- as.integer(obs - ll$report)
   expect_identical(
     n_far(default), sum(latest >= attr(default, "max_delay") - 1L)

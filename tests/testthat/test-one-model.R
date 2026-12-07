@@ -107,7 +107,7 @@ test_that("the observation time defaults to the latest recorded date", {
   expect_true(all(data$cd_win == n_err))
 })
 
-test_that("obs_date = Inf turns truncation off but keeps the error range", {
+test_that("obs_date = Inf turns censoring off but keeps the error range", {
   toy <- toy_structure()
   ll <- toy_linelist()
   data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = 6L)
@@ -130,7 +130,7 @@ test_that("obs_date = Inf turns truncation off but keeps the error range", {
   )
   expect_identical(.cd_is_inf(mixed$cd_tobs), c(FALSE, FALSE, TRUE))
   # The window ends at the latest finite observation time, and each
-  # truncated row's range of wrong dates ends at its own.
+  # censored row's range of wrong dates ends at its own.
   expect_identical(
     as.numeric(attr(mixed, "obs_date")), as.numeric(as.Date("2025-01-12"))
   )
@@ -176,7 +176,7 @@ test_that("late roots are looked up for far rows and split near rows", {
   key <- .cd_row_pattern(dates, rep(1L, 4), st)
   expect_identical(ix$far > 0L, c(TRUE, FALSE, FALSE, TRUE))
   # A far row with a finite observation time and a near row that is split
-  # look up their late roots. A row without truncation has none.
+  # look up their late roots. A row without censoring has none.
   expect_identical(ix$late, c(key[1:2], 0L, 0L))
 })
 

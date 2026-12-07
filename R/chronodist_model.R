@@ -272,11 +272,11 @@ as_epidist_chronodist_model.data.frame <- function(
     smooth = primary == "curve" && is.null(root_curve)
   )
   dmat <- as.matrix(out[paste0("cd_d", seq_along(st$events))])
-  untrunc <- .cd_row_far(dmat, g, out$cd_tobs, st, max_delay) > 0L &
+  uncensored <- .cd_row_far(dmat, g, out$cd_tobs, st, max_delay) > 0L &
     !.cd_is_inf(out$cd_tobs)
-  if (any(untrunc)) {
+  if (any(uncensored)) {
     msg <- c(
-      "Treating {sum(untrunc)} row{?s} as not censored, as their
+      "Treating {sum(uncensored)} row{?s} as not censored, as their
       observation time is at least their pathway's reach after their latest
       recorded date.",
       "This does not change the likelihood, as no delay is longer than its
@@ -1186,7 +1186,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' the formula is built. Each per-event offset of `perror` and `pmiss` is
 #' fixed at `0`, and freed by a formula of its own. When every row has
 #' `obs_date = Inf`, `pmiss` is fixed at `0.5` too (see
-#' [.cd_untruncated()]), and freed by a formula for it or for any of its
+#' [.cd_uncensored()]), and freed by a formula for it or for any of its
 #' offsets. Add a parameter here to make it optional in the same way.
 #' @param data An `epidist_chronodist_model`.
 #' @return A named list, one element per parameter, each a list with
@@ -1202,7 +1202,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     return(list(value = 0, freed_by = dp))
   })
   names(out) <- offsets
-  if (.cd_untruncated(data)) {
+  if (.cd_uncensored(data)) {
     # Naming an offset frees pmiss too, so the offset has a rate to shift.
     pmiss_offsets <- .cd_offset_dpars(attr(data, "structure")$events)$pmiss
     out$pmiss <- list(value = 0.5, freed_by = c("pmiss", pmiss_offsets))
@@ -1212,13 +1212,15 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 
 #' Whether no row of a line list is censored
 #'
-#' Without censoring `pmiss` only adds a constant to the log likelihood,
+#' A row is censored unless its observation time is `Inf`, set by
+#' `obs_date = Inf`. With no row censored `pmiss` only adds a constant to
+#' the log likelihood,
 #' so the value it is fixed at does not matter. The model vignette's
 #' missingness section shows why.
 #' @param data An `epidist_chronodist_model`.
 #' @return `TRUE` when every row has `obs_date = Inf`.
 #' @keywords internal
-.cd_untruncated <- function(data) {
+.cd_uncensored <- function(data) {
   return(all(.cd_is_inf(data$cd_tobs)))
 }
 
