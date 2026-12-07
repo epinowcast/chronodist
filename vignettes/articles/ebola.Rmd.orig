@@ -417,12 +417,17 @@ limits_text <- knitr::combine_words(paste(
   limits[delays$name]
 ))
 # Mean onset to outcome report in community deaths: median (90% interval).
-community <- draws |>
-  filter(
-    delay == "onset to outcome_report", pathway == "community-dead"
-  ) |>
+community_draws <- draws |>
+  filter(delay == "onset to outcome_report", pathway == "community-dead")
+community <- community_draws |>
   summarise(text = med_qi(mean), .by = model) |>
   pull(text, name = model)
+# The text says the three 90% intervals overlap, so stop the knit if not.
+bounds <- community_draws |>
+  summarise(
+    lower = quantile(mean, 0.05), upper = quantile(mean, 0.95), .by = model
+  )
+stopifnot(max(bounds$lower) <= min(bounds$upper))
 ```
 
 The fits differ most for onset to outcome report in community deaths (Figure \@ref(fig:delay-plot)).
@@ -473,11 +478,10 @@ flagged_cf <- flags |>
   pull(n)
 # Smallest share, over the chronodist fits, of recorded dates that the fit
 # and chronofix both flag, or both do not, at a probability of 0.5.
-agree_min <- flags |>
+agree <- flags |>
   summarise(agree = mean((p_error >= 0.5) == (p_error_cf >= 0.5)), .by = model) |>
-  pull(agree) |>
-  min()
-agree_min <- floor(100 * agree_min)
+  pull(agree)
+agree_min <- floor(100 * min(agree))
 ```
 
 Figure \@ref(fig:flags-plot) plots each recorded date's probability of being wrong in each `chronodist` fit against `chronofix`.
