@@ -195,11 +195,15 @@ fit <- epidist(
 ```
 
 ```{r max-delay, include = FALSE}
-limits <- attr(model_data, "max_delay")[delays$name]
-limits_text <- paste(
-  gsub("_", " ", delays$from, fixed = TRUE), "to",
-  gsub("_", " ", delays$to, fixed = TRUE), limits
-) |>
+limits <- attr(model_data, "max_delay")
+limits_text <- delays |>
+  as_tibble() |>
+  mutate(
+    text = paste(
+      gsub("_", " ", paste(from, "to", to), fixed = TRUE), limits[name]
+    )
+  ) |>
+  pull(text) |>
   knitr::combine_words()
 ```
 
