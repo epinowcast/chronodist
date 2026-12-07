@@ -1600,7 +1600,8 @@ epidist_fit_args.epidist_chronodist_model <- function(data, args, family,
 #' @return A named numeric vector.
 #' @keywords internal
 .cd_init_means <- function(data, family, formula) {
-  offsets <- .cd_offset_dpars(attr(data, "structure")$events)
+  # From the family, as `update()` passes the fit's data without attributes.
+  offsets <- .cd_offset_dpars(.cd_family_info(family)$structure$events)
   mean_of <- c(
     perror = .cd_prior_median("perror"), pmiss = .cd_prior_median("pmiss"),
     stats::setNames(

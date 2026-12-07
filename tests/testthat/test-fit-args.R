@@ -58,3 +58,19 @@ test_that("chains default to four for the inits", {
   )
   expect_length(args$init, 4)
 })
+
+test_that("inits are set from a fit's data without attributes", {
+  s <- fit_args_setup(brms::bf(mu ~ 1, pmiss ~ 1, perrorreport ~ 1))
+  plain <- as.data.frame(s$data)
+  attributes(plain) <- attributes(plain)[c("names", "row.names", "class")]
+  class(plain) <- c("epidist_chronodist_model", "data.frame")
+  args <- epidist::epidist_fit_args(
+    plain, list(chains = 2),
+    family = s$family, formula = s$formula
+  )
+  expect_named(
+    args$init[[1]],
+    c("Intercept_perror", "Intercept_pmiss", "Intercept_perrorreport"),
+    ignore.order = TRUE
+  )
+})
