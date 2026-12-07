@@ -206,8 +206,10 @@ pcd_cpp_marker <- "dist_id has no C++ version"
 expect_pcd_cpp_marker <- function() {
   include <- dirname(primarycensored::pcd_stan_header())
   header <- unlist(lapply(
-    list.files(include, pattern = "[.]hpp$", recursive = TRUE,
-      full.names = TRUE),
+    list.files(include,
+      pattern = "[.]hpp$", recursive = TRUE,
+      full.names = TRUE
+    ),
     readLines
   ))
   expect_true(any(grepl(pcd_cpp_marker, header, fixed = TRUE)))
