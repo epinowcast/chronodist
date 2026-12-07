@@ -524,8 +524,7 @@ Figure 5.2: Days from the imputed onset to the first recorded date for each case
 <p>Imputed onsets are recovered similarly by all three fits (Figure <a href="#fig:onset-plot">5.2</a>): on average they fall 3.2 to 3.9 days before the first recorded date.
 That is 3.9 (90% interval 2.4 to 6.9) days with <code>chronodist</code> defaults, 3.7 (90% interval 2.3 to 6.6) with <code>chronodist</code> with the settings of <code>chronofix</code> and 3.2 (90% interval 1.7 to 6.4) with <code>chronofix</code>.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
-The <a href="growth-rates.html">growth-rate article</a> shows on simulated data that a flat prior, in <code>chronodist</code> and in <code>chronofix</code>, places onsets too early while incidence grows.
-It also shows <code>chronofix</code> placing them too late while incidence falls.
+The <a href="growth-rates.html">growth-rate article</a> shows on simulated data how a flat prior, as in <code>chronofix</code>, biases imputed onsets while incidence grows or falls.
 For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
 </div>
 <div class="section level2" number="6">

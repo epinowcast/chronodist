@@ -480,10 +480,9 @@ with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with
 while the root curve follows the rise and fall of the epidemic. The
 [growth-rate
 article](https://samabbott.co.uk/chronodist/articles/growth-rates.md)
-shows on simulated data that a flat prior, in `chronodist` and in
-`chronofix`, places onsets too early while incidence grows. It also
-shows `chronofix` placing them too late while incidence falls. For the
-limits of the root curve, see the [model
+shows on simulated data how a flat prior, as in `chronofix`, biases
+imputed onsets while incidence grows or falls. For the limits of the
+root curve, see the [model
 vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
 
 ## 6 Speed
