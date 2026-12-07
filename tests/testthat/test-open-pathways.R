@@ -300,3 +300,27 @@ test_that("log_lik of an open row is the R mixture times its count", {
     expect_equal(prep$family$log_lik(i, prep), expected, tolerance = 1e-10)
   }
 })
+
+test_that("a pathway covariate on a delay with open rows errors for now", {
+  ll <- open_linelist()
+  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  ll$outcome <- c("dead", "alive", NA, NA)
+  data <- as_epidist_chronodist_model(
+    ll, open_delays(),
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "uniform"
+  )
+  formulas <- list(
+    brms::bf(mu ~ pathway), brms::bf(mu ~ 1, pmisshosp ~ outcome)
+  )
+  for (f in formulas) {
+    expect_error(
+      epidist::epidist(data, formula = f, fn = brms::make_stancode),
+      "derived from the pathway"
+    )
+  }
+  # The pathway probabilities can depend on anything known
+  expect_no_error(epidist::epidist(
+    data, formula = brms::bf(mu ~ 1, ppathdead ~ 1), fn = brms::make_stancode
+  ))
+})
