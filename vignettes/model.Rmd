@@ -494,6 +494,7 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
 
 - Each individual's pathway is known.
   A pathway must not encode an outcome that has not happened by the observation time.
+  [Latent outcome pathways](https://github.com/epinowcast/chronodist/issues/2) would let an outcome not yet known at the observation time set the pathway.
 - The line list is defined by its root event, or by one entry event given as `entry`.
   The entry probability uses the root prior, so it is only as good as that prior and the choice of `date_min`.
 - Missingness does not depend on how long ago the event happened.
