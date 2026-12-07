@@ -108,13 +108,13 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_match(
     code,
     paste0(
-      "cd_lroot += Intercept_lroot + Xs_lroot * bs_lroot",
-      " + Zs_lroot_1_1 * s_lroot_1_1;"
+      "cd_lroot += Intercept_lroot + Xs_lroot[cd_rows] * bs_lroot",
+      " + Zs_lroot_1_1[cd_rows] * s_lroot_1_1;"
     ),
     fixed = TRUE
   )
   expect_match(
-    code, "cd_lq[:, c] = log_softmax(cd_lroot[cd_grid[c]]);",
+    code, "cd_lroot[((c - 1) * cd_W + 1):(c * cd_W)]",
     fixed = TRUE
   )
   expect_match(code, "Intercept_lroot = 0;", fixed = TRUE)
@@ -190,7 +190,7 @@ test_that("a piecewise constant root curve has no linear term", {
     family = brms::lognormal(), fn = brms::make_stancode
   )
   expect_match(
-    code, "cd_lroot += Intercept_lroot + Zs_lroot_1_1 * s_lroot_1_1;",
+    code, "cd_lroot += Intercept_lroot + Zs_lroot_1_1[cd_rows] * s_lroot_1_1;",
     fixed = TRUE
   )
   expect_no_match(code, "Xs_lroot", fixed = TRUE)
@@ -244,6 +244,38 @@ test_that("the root curve takes brms terms beyond smooths of the day", {
     model <- cmdstanr::cmdstan_model(path, compile = FALSE)
     expect_true(model$check_syntax(quiet = TRUE), label = deparse(lroot))
   }
+})
+
+test_that("the curve's predictor code stops on statements it does not know", {
+  code <- paste(
+    "data {", "  int N;", "  matrix[N, 2] X_lroot;", "}", "model {",
+    "    vector[N] lroot = rep_vector(0.0, N);",
+    "    lroot += X_lroot * b_lroot;", "%s", "}",
+    sep = "\n"
+  )
+  out <- .cd_lroot_code(sprintf(code, ""))
+  expect_true("cd_lroot += X_lroot[cd_rows] * b_lroot;" %in% out)
+  expect_error(
+    .cd_lroot_code(sprintf(code, "    lroot = exp(lroot);")),
+    "lroot = exp\\(lroot\\)" # nolint: nonportable_path_linter.
+  )
+  expect_error(
+    .cd_lroot_code(sprintf(code, "    lroot += X_lroot[, 1] * b_lroot[1];")),
+    "X_lroot"
+  )
+  expect_error(.cd_lroot_code("model {\n}"), "cannot evaluate")
+})
+
+test_that("the root curve's default priors follow its terms", {
+  priors <- function(lroot) {
+    p <- .cd_curve_priors(brms::bf(mu ~ 1, lroot), "normal(0, 1)")
+    return(vapply(p, function(x) x$class, character(1)))
+  }
+  expect_identical(priors(lroot ~ s(root_day, k = 3)), c("Intercept", "sds"))
+  expect_identical(priors(lroot ~ 1), "Intercept")
+  expect_identical(priors(lroot ~ gp(root_day, k = 5)), "Intercept")
+  expect_identical(priors(lroot ~ (1 | site)), "Intercept")
+  expect_identical(priors(lroot ~ 0 + t2(root_day)), "sds")
 })
 
 test_that("a root curve with a covariate has one curve per value", {

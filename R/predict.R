@@ -456,7 +456,8 @@ NULL
 #' @return The index of `cd_curve` among the `vint` columns.
 #' @keywords internal
 .cd_curve_vint <- function(prep) {
-  return(length(grep("^vint[0-9]+$", names(prep$data))))
+  info <- .cd_family_info(prep)
+  return(match("cd_curve", .cd_vint_cols(info$structure)))
 }
 
 #' A probability of each event on one row of a `brmsprep`

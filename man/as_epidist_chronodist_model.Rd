@@ -193,9 +193,7 @@ raise \code{k} through the \code{formula} of \code{\link[epidist:epidist]{epidis
 formula takes any term \code{brms} allows for a distributional parameter, such
 as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
 It can also read covariates, for example \code{s(root_day, by = site)} or
-\code{(1 | site)}, which give one curve per value of \code{site}. The exact
-\code{gp(root_day)} costs the cube of the number of days in the window per
-gradient, so the approximate one is faster on a long window. A window of
+\code{(1 | site)}, which give one curve per value of \code{site}. A window of
 one or two days is too short for a curve, so the prior is then flat, as
 with \code{primary = "uniform"}. Each curve is normalised over the window, so
 only its shape is estimated. A fixed curve,

@@ -88,8 +88,8 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
   * @param reach Latest an event can fall after the root, by pathway, as in
   *   chronodist_ll().
   * @param srange,spaths,spmf First and last row, pathways used and pmf of
-  *   each delay, by stratum. A third column of `srange`, when given, is the
-  *   stratum's root curve, a column of `lqs`.
+  *   each delay, by stratum. The third column of `srange` is the stratum's
+  *   root curve, a column of `lqs`.
   * @param D Largest maximum delay, the length of every pmf.
   * @param Dk Maximum delay of each delay. Each pmf is zero from it on.
   * @param NF Number of pathway and recorded pattern combinations.
@@ -232,7 +232,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
       continue;
     }
     step += 1;
-    int sc = root_prior == 2 && dims(srange)[2] > 2 ? srange[s, 3] : 1;
+    int sc = root_prior == 2 ? srange[s, 3] : 1;
     if (sc != held_curve) {
       lq = col(lqs, sc);
       wq = exp(lq);

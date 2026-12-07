@@ -103,9 +103,7 @@
 #' formula takes any term `brms` allows for a distributional parameter, such
 #' as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear trend.
 #' It can also read covariates, for example `s(root_day, by = site)` or
-#' `(1 | site)`, which give one curve per value of `site`. The exact
-#' `gp(root_day)` costs the cube of the number of days in the window per
-#' gradient, so the approximate one is faster on a long window. A window of
+#' `(1 | site)`, which give one curve per value of `site`. A window of
 #' one or two days is too short for a curve, so the prior is then flat, as
 #' with `primary = "uniform"`. Each curve is normalised over the window, so
 #' only its shape is estimated. A fixed curve,
@@ -886,7 +884,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   attr(data, "error") <- .cd_check_error(error)
   attr(data, "error_reach") <- .cd_error_reach(error)
   spec <- .cd_dpar_spec(data)
-  n_vint <- length(.cd_vint_cols(attr(data, "structure")))
+  vint_cols <- .cd_vint_cols(attr(data, "structure"))
+  n_vint <- length(vint_cols)
+  curve_vint <- match("cd_curve", vint_cols)
   fam <- brms::custom_family(
     "chronodist",
     dpars = spec$dpars, links = spec$links,
@@ -895,8 +895,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     # The row data are sliced to the rows brms passes to the likelihood, so
     # the same call works with and without `reduce_sum` threading.
     vars = c(
-      # The last, the root curve of each row, is read through the strata.
-      paste0("vint", seq_len(n_vint - 1L), "[start:end]"),
+      # The root curve of each row is read through the strata.
+      paste0("vint", setdiff(seq_len(n_vint), curve_vint), "[start:end]"),
       "vreal1[start:end]",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
       "cd_reach", "cd_srange", "cd_spaths", "cd_spmf", "cd_D", "cd_Dk",
@@ -1602,7 +1602,8 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
       brms::prior_string("constant(0)", class = "Intercept", dpar = "lroot")
     ))
   }
-  if (grepl("\\b(s|t2|te|ti)\\(", deparse1(f))) {
+  term_labels <- attr(stats::terms(f), "term.labels")
+  if (any(grepl("^(s|t2|te|ti)\\(", term_labels))) {
     out <- c(out, list(
       brms::prior_string(sds, class = "sds", dpar = "lroot")
     ))
@@ -1745,9 +1746,13 @@ epidist_stancode.epidist_chronodist_model <- function(
   )
   code <- paste0(
     "  matrix[cd_W, cd_C] cd_lq;\n  {\n",
+    "    int cd_NW = cd_C * cd_W;\n",
+    "    array[cd_NW] int cd_rows = to_array_1d(cd_grid);\n",
     paste0("    ", lroot, collapse = "\n"),
     "\n    for (c in 1:cd_C) {\n",
-    "      cd_lq[:, c] = log_softmax(cd_lroot[cd_grid[c]]);\n",
+    "      cd_lq[:, c] = log_softmax(\n",
+    "        cd_lroot[((c - 1) * cd_W + 1):(c * cd_W)]\n",
+    "      );\n",
     "    }\n  }"
   )
   return(sv +
@@ -1763,13 +1768,18 @@ epidist_stancode.epidist_chronodist_model <- function(
 #'
 #' `brms` computes the `lroot` predictor for every row in its model block,
 #' where the likelihood cannot read it under `reduce_sum`. The statements
-#' that build it are taken from that block and renamed, so they can be run
-#' again on their own. They are the predictor's declaration and its terms,
-#' the terms added row by row, and the Gaussian process predictions they
-#' use.
+#' that build it are taken from that block and run again on the rows that
+#' hold the days of the window, `cd_rows`. They are the predictor's
+#' declaration and its terms, the terms added row by row, and the Gaussian
+#' process predictions they use. Each data object with a row per row of the
+#' data is indexed by `cd_rows`, so the statements cost a row per day of
+#' each curve rather than a row per row of the data. Any other statement
+#' about the predictor stops with an error, so a form of `brms` code that
+#' chronodist does not know is never run wrongly.
 #' @param code The model's Stan code, from [brms::make_stancode()] without
 #'   threading.
-#' @return Lines of Stan code that set `cd_lroot`, a vector over the rows.
+#' @return Lines of Stan code that set `cd_lroot`, the predictor on the rows
+#'   `cd_rows`, of which there are `cd_NW`.
 #' @keywords internal
 .cd_lroot_code <- function(code) {
   code_lines <- strsplit(code, "\n", fixed = TRUE)[[1]]
@@ -1792,10 +1802,47 @@ epidist_stancode.epidist_chronodist_model <- function(
       i = "Its Stan code is {.code {stmts[other][1]}}."
     ))
   }
+  # Data with a row per row of the data, as brms declares it.
+  by_n <- regmatches(code_lines, regexec(
+    "^\\s*(matrix\\[N,|vector\\[N\\]|array\\[N\\])[^;]*\\s(\\w+);", code_lines
+  ))
+  by_n <- unique(vapply(Filter(length, by_n), `[`, character(1), 3L))
+  sub_rows <- function(x, pattern, replacement) {
+    for (name in by_n) {
+      x <- gsub(
+        sprintf(pattern, name), sprintf(replacement, name), x,
+        perl = TRUE
+      )
+    }
+    return(x)
+  }
+  whole <- sub_rows(stmts[add], "\\b%s\\b(?!\\[)", "%s[cd_rows]")
+  rowwise <- sub_rows(stmts[by_row], "\\b%s\\[n\\]", "%s[cd_rows[n]]")
+  # A row-sized object indexed in any other way would not be on the window
+  # rows.
+  left <- vapply(by_n, function(name) {
+    in_whole <- grepl(
+      sprintf("\\b%s\\[(?!cd_rows\\])", name), whole,
+      perl = TRUE
+    )
+    in_rows <- grepl(
+      sprintf("\\b%s\\b(?!\\[cd_rows\\[n\\]\\])", name), rowwise,
+      perl = TRUE
+    )
+    return(any(in_whole) || any(in_rows))
+  }, logical(1))
+  if (any(left)) {
+    cli_abort(c(
+      "The root curve's {.code lroot} formula has a term chronodist cannot
+       evaluate on the days of the root window.",
+      i = "It indexes {.code {by_n[left][1]}} in a way chronodist does not
+           know."
+    ))
+  }
   out <- c(
-    stmts[gp], stmts[decl], stmts[add],
+    stmts[gp], "vector[cd_NW] lroot = rep_vector(0.0, cd_NW);", whole,
     if (any(by_row)) {
-      c("for (n in 1:N) {", paste0("  ", stmts[by_row]), "}")
+      c("for (n in 1:cd_NW) {", paste0("  ", rowwise), "}")
     }
   )
   out <- gsub("\\blroot\\b", "cd_lroot", out, perl = TRUE)
@@ -1941,8 +1988,7 @@ epidist_stancode.epidist_chronodist_model <- function(
     if (any(diff(i) != 1L)) {
       cli_abort("The rows of a stratum must be contiguous.")
     }
-    root_curve <- if (is.null(data$cd_curve)) 1L else data$cd_curve[min(i)]
-    rng[s, ] <- c(min(i), max(i), root_curve)
+    rng[s, ] <- c(min(i), max(i), data$cd_curve[min(i)])
     paths[s, unique(data$cd_pathway[i])] <- 1L
   }
   return(list(range = rng, paths = paths, pmf = attr(data, "cd_spmf")))
