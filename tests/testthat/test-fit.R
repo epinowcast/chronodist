@@ -70,6 +70,8 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_equal(from_nd$perror, from_fit$perror, tolerance = 1e-12)
   expect_equal(from_nd$pmiss, from_fit$pmiss, tolerance = 1e-12)
   all_draws <- chronodist_prob_draws(fit)
+  expect_s3_class(all_draws, "tbl_df")
+  expect_s3_class(chronodist_root_draws(fit, ndraws = 5), "tbl_df")
   expect_identical(all_draws$.iteration, 1:100)
   expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)
   # Asking for every draw keeps the chains and iterations.

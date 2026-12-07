@@ -399,6 +399,23 @@ mock_linelist <- function(data, n, seed) {
   return(list(imp = imp, draws = draws))
 }
 
+test_that("the corrected dates and line lists are tibbles, as in epidist", {
+  data <- pp_data()
+  res <- mock_linelist(data, n = 5, seed = 1)
+  expect_s3_class(res$imp, "tbl_df")
+  expect_s3_class(res$draws, "tbl_df")
+  local_mocked_bindings(
+    .cd_prepare = function(object, newdata, ndraws) {
+      prep <- mock_prep(data, toy_dpars(n = 5))
+      return(list(prep = prep, index = toy_index(5)))
+    }
+  )
+  expect_s3_class(chronodist_dates(NULL, data, ndraws = 5), "tbl_df")
+  expect_s3_class(
+    chronodist_linelist(NULL, data, m = 5, summary = "median"), "tbl_df"
+  )
+})
+
 test_that("chronodist_linelist() returns imputations that differ", {
   data <- pp_data()
   out <- mock_linelist(data, n = 20, seed = 4)$imp

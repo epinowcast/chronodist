@@ -143,6 +143,7 @@ test_that("chronodist_predicted_draws() expands the fitted rows", {
   expect_identical(names(formals(chronodist_predicted_draws))[1], "object")
   withr::local_seed(17)
   out <- chronodist_predicted_draws(object, ndraws = ndraws)
+  expect_s3_class(out, "tbl_df")
   # Six individuals in three patterns of two.
   expect_length(unique(out$.individual), 6L)
   expect_identical(nrow(out), 6L * ndraws * 4L)
