@@ -36,4 +36,4 @@ See [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chron
 
 ## Bug fixes
 
-- `simulate_chronodist()` matches named `pathway_probs` to the pathways by name, and errors when a name is missing or unknown. Unnamed probabilities still follow the order of the pathways in `delays` (PRNUM).
+- `simulate_chronodist()` matches named `pathway_probs` to the pathways by name, and errors when a name is missing or unknown. Unnamed probabilities still follow the order of the pathways in `delays` ([#366](https://github.com/epinowcast/chronodist/pull/366)).
