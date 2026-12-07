@@ -8,7 +8,8 @@
 }
 \arguments{
 \item{x}{\code{perror} or \code{pmiss}, followed by \code{:} and an event name for one
-event's probability.}
+event's probability, or an error-family parameter such as
+\code{errorscale} or \code{errorthetalaplace}.}
 }
 \value{
 A character vector.
