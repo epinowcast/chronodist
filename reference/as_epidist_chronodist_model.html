@@ -261,10 +261,9 @@ offsets, for example <code>brms::bf(mu ~ 1, pmiss ~ 1)</code> or
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
 finite observation time, or to the latest recorded date if that is later.
 For a row with <code>obs_date = Inf</code> the root window instead ends at the 99th
-percentile of the first recorded dates of such rows, plus the longest
-delay, as a root falls on or before its row's first recorded date unless
-that date is wrong. Its wrong dates can still fall up to the latest
-recorded date.</p>
+percentile of the first recorded dates of such rows, as a root falls on
+or before its row's first recorded date unless that date is wrong. Its
+wrong dates can still fall up to the latest recorded date.</p>
 <p>By default (<code>primary = "curve"</code>) the root's date follows a curve over the
 root window. The log of the curve is the distributional parameter
 <code>lroot</code>, a smooth in <code>root_day</code>, the day of the window counted from zero.
@@ -356,8 +355,8 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor .obs_date cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01       Inf          1 1000000000      -7     13      13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05       Inf          1 1000000000     -11     13      13        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01       Inf          1 1000000000      -7     12      13        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05       Inf          1 1000000000     -11     12      13        0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>

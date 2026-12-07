@@ -342,7 +342,7 @@ Then <span class="math inline">\(\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \m
 The <span class="math inline">\(\mu\)</span> terms do not depend on the true dates, so <span class="math inline">\(\mu\)</span> cannot move the delays, <span class="math inline">\(\epsilon\)</span> or the imputed dates.
 When every row has <code>obs_date = Inf</code>, <span class="math inline">\(\mu\)</span> is fixed and leaves the model, unless the formula names it or one of its offsets, for example <code>pmiss ~ 1</code> or <code>pmisshosp ~ 1</code>.
 <span class="math inline">\(N\)</span> then ends at the latest recorded date, or at the latest finite observation time of other rows.
-The root window ends earlier, at the 99th percentile of the rows’ first recorded dates plus the largest delay, as a root falls on or before its row’s first recorded date unless that date is wrong.
+The root window ends earlier, at the 99th percentile of the rows’ first recorded dates, as a root falls on or before its row’s first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.</p>
 </div>
 </div>

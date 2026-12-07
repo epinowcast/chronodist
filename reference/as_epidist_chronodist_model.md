@@ -208,10 +208,9 @@ its offsets, for example `brms::bf(mu ~ 1, pmiss ~ 1)` or
 The root event falls in the *root window*, from `date_min` to the latest
 finite observation time, or to the latest recorded date if that is
 later. For a row with `obs_date = Inf` the root window instead ends at
-the 99th percentile of the first recorded dates of such rows, plus the
-longest delay, as a root falls on or before its row's first recorded
-date unless that date is wrong. Its wrong dates can still fall up to the
-latest recorded date.
+the 99th percentile of the first recorded dates of such rows, as a root
+falls on or before its row's first recorded date unless that date is
+wrong. Its wrong dates can still fall up to the latest recorded date.
 
 By default (`primary = "curve"`) the root's date follows a curve over
 the root window. The log of the curve is the distributional parameter
@@ -321,8 +320,8 @@ as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
 #>      .anchor .obs_date cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day
-#> 1 2025-01-01       Inf          1 1000000000      -7     13      13        0
-#> 2 2025-01-05       Inf          1 1000000000     -11     13      13        0
+#> 1 2025-01-01       Inf          1 1000000000      -7     12      13        0
+#> 2 2025-01-05       Inf          1 1000000000     -11     12      13        0
 #>     cd_d1 cd_d2   cd_d3 cd_stratum y n
 #> 1       0     3 -100000          1 2 1
 #> 2 -100000     1       0          1 2 1

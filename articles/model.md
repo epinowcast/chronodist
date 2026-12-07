@@ -290,10 +290,10 @@ leaves the model, unless the formula names it or one of its offsets, for
 example `pmiss ~ 1` or `pmisshosp ~ 1`. \\N\\ then ends at the latest
 recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows’ first
-recorded dates plus the largest delay, as a root falls on or before its
-row’s first recorded date unless that date is wrong. Late events and
-wrong dates then do not stretch the root window past the last possible
-root, which would flatten an exponential growth prior.
+recorded dates, as a root falls on or before its row’s first recorded
+date unless that date is wrong. Late events and wrong dates then do not
+stretch the root window past the last possible root, which would flatten
+an exponential growth prior.
 
 ### 5.3 The root event
 

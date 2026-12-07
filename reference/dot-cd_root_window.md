@@ -3,16 +3,16 @@
 The window runs from `date_min` to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-censoring it ends `margin` days after the 99th percentile of the rows'
-first recorded dates, as a root falls on or before its row's first
-recorded date unless that date is wrong. The percentile keeps a row
-whose every date is wrong and late from moving it, and the margin covers
-a first recorded date that is wrong and early.
+censoring it ends at the 99th percentile of the rows' first recorded
+dates, as a root falls on or before its row's first recorded date unless
+that date is wrong. The percentile keeps a row whose every date is wrong
+and late from moving it. Any margin past it holds no roots, and a
+growing root prior puts its most mass there.
 
 ## Usage
 
 ``` r
-.cd_root_window(data, date_mat, obs_date, date_min, reach, margin = 0L)
+.cd_root_window(data, date_mat, obs_date, date_min, reach)
 ```
 
 ## Arguments
@@ -34,11 +34,6 @@ a first recorded date that is wrong and early.
 - reach:
 
   The furthest a root can fall before a recorded date, in days.
-
-- margin:
-
-  Days the root window runs past the first recorded dates without
-  censoring, the longest delay.
 
 ## Value
 
