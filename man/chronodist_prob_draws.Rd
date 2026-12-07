@@ -19,13 +19,19 @@ left out, as the curve is shared by every row.}
 subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 }
 \value{
-A data frame with the strata columns of \code{newdata}, then \code{.row},
+A tibble with the strata columns of \code{newdata}, then \code{.row},
 \code{.chain}, \code{.iteration} and \code{.draw}, then \code{event} when the formula
-frees an offset, then \code{perror} and \code{pmiss}.
+frees an offset, then \code{perror} and \code{pmiss}. With an error kernel (see
+\code{\link[=chronodist_family]{chronodist_family()}}) it also has the kernel's scale, \code{errorscale}
+for a Laplace kernel and \code{errorsd} for a normal kernel, in days. With
+a mixture it has the weight of each error family, such as
+\code{errorthetauniform} and \code{errorthetalaplace}, which sum to one. These
+are shared by every event.
 }
 \description{
-The draws are in the long format of \code{tidybayes}, with one row per draw
-and row of \code{newdata} and one column per probability. Each event's
+Also returns the parameters of an error kernel or mixture. The draws
+are in the long format of \code{tidybayes}, with one row per draw and row of
+\code{newdata} and one column per probability. Each event's
 probability is the shared one moved by the event's offset on the logit
 scale. When the formula frees an offset, each draw and row has one row
 per event.

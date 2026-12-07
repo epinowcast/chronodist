@@ -335,8 +335,9 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 
 #' Posterior draws of the error and missingness probabilities
 #'
-#' The draws are in the long format of `tidybayes`, with one row per draw
-#' and row of `newdata` and one column per probability. Each event's
+#' Also returns the parameters of an error kernel or mixture. The draws
+#' are in the long format of `tidybayes`, with one row per draw and row of
+#' `newdata` and one column per probability. Each event's
 #' probability is the shared one moved by the event's offset on the logit
 #' scale. When the formula frees an offset, each draw and row has one row
 #' per event.
@@ -344,9 +345,14 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @inheritParams chronodist_delay_summary_draws
 #' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
 #'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
-#' @return A data frame with the strata columns of `newdata`, then `.row`,
+#' @return A tibble with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `event` when the formula
-#'   frees an offset, then `perror` and `pmiss`.
+#'   frees an offset, then `perror` and `pmiss`. With an error kernel (see
+#'   [chronodist_family()]) it also has the kernel's scale, `errorscale`
+#'   for a Laplace kernel and `errorsd` for a normal kernel, in days. With
+#'   a mixture it has the weight of each error family, such as
+#'   `errorthetauniform` and `errorthetalaplace`, which sum to one. These
+#'   are shared by every event.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -381,6 +387,9 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' @keywords internal
 .cd_prob_draws <- function(prep, data, index, rows, strata = NULL) {
   out <- .cd_long_rows(index, rows, strata)
+  # The error family's parameters are shared by every event, so they are
+  # added before the rows are split by event.
+  err <- .cd_error_draws(prep, data, rows)
   events <- attr(data, "structure")$events
   offsets <- .cd_dpar_spec(data)$offsets
   probs <- lapply(c(perror = "perror", pmiss = "pmiss"), function(dp) {
@@ -393,7 +402,8 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
   if (all(vapply(probs, ncol, integer(1)) == 1L)) {
     out$perror <- probs$perror[, 1]
     out$pmiss <- probs$pmiss[, 1]
-    return(out)
+    out[names(err)] <- err
+    return(tibble::as_tibble(out))
   }
   n <- nrow(out)
   out <- out[rep(seq_len(n), length(events)), , drop = FALSE]
@@ -401,7 +411,34 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
   for (dp in names(probs)) {
     out[[dp]] <- as.vector(.cd_event_matrix(probs[[dp]], n, length(events)))
   }
+  out[names(err)] <- lapply(err, rep, times = length(events))
   rownames(out) <- NULL
+  return(tibble::as_tibble(out))
+}
+
+#' Long draws of the parameters of an error family
+#'
+#' The kernel scales `errorscale` and `errorsd`, and for a mixture the
+#' weight of each family, `errortheta<family>`, as probabilities from a
+#' softmax with the first family as reference.
+#' @inheritParams .cd_delay_draws
+#' @return A named list of vectors in the row order of [.cd_long_rows()],
+#'   empty with uniform errors alone.
+#' @keywords internal
+.cd_error_draws <- function(prep, data, rows) {
+  spec <- .cd_dpar_spec(data)$error
+  out <- lapply(stats::setNames(nm = spec$sizes), function(dp) {
+    return(.cd_dpar_long(prep, dp, rows))
+  })
+  kinds <- .cd_error(data)
+  if (length(kinds) > 1L) {
+    theta <- .cd_softmax_theta(vapply(spec$theta[-1], function(dp) {
+      return(.cd_dpar_long(prep, dp, rows))
+    }, numeric(prep$ndraws * length(rows))))
+    for (k in seq_along(kinds)) {
+      out[[paste0("errortheta", kinds[k])]] <- theta[, k]
+    }
+  }
   return(out)
 }
 

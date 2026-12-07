@@ -124,12 +124,15 @@ autoplot.chronodist_delay_draws <- function(object,
 #'
 #' Shows the posterior median and credible intervals of the probability
 #' that a recorded date is wrong and that a date is
-#' missing, with [ggdist::stat_pointinterval()].
+#' missing, with [ggdist::stat_pointinterval()]. With an error kernel or
+#' mixture it also shows the weight of each error family, as a
+#' probability, and the kernel's scale in days in a panel of its own.
 #'
 #' @param draws Output of [chronodist_prob_draws()].
 #' @param true_values Optional named numeric vector of true values, such as
 #'   `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
-#'   example, `"pmiss:onset"`. They are drawn as hollow points.
+#'   example, `"pmiss:onset"`. Error-family parameters take their column
+#'   names, such as `errorscale`. They are drawn as hollow points.
 #' @param .width Widths of the credible intervals, as in `ggdist`.
 #' @return A `ggplot` object.
 #' @family plot
@@ -164,13 +167,17 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   checkmate::assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
   checkmate::assert_numeric(true_values, names = "unique", null.ok = TRUE)
   cols <- intersect(c("perror", "pmiss"), names(draws))
+  err_cols <- c(
+    intersect(c("errorscale", "errorsd"), names(draws)),
+    grep("^errortheta", names(draws), value = TRUE)
+  )
   if (length(cols) == 0) {
     cli::cli_abort(c(
       "{.arg draws} has no error or missingness probabilities.",
       i = "Use the output of {.fn chronodist_prob_draws}."
     ))
   }
-  long <- .cd_prob_long(draws, cols)
+  long <- .cd_prob_long(draws, c(cols, err_cols))
   one_row <- nlevels(long$.row) == 1
   p <- ggplot2::ggplot(
     long, ggplot2::aes(x = .data$.value, y = .data$.variable)
@@ -197,13 +204,24 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
       return(data.frame(.variable = at, .value = rep(v, length(at))))
     }, lab, unname(true_values)))
     tr$.variable <- factor(tr$.variable, levels = levels(long$.variable))
+    tr$.panel <- .cd_prob_panel(as.character(tr$.variable))
     p <- p + ggplot2::geom_point(
       data = tr, shape = 21, fill = "white", colour = "black", size = 3,
       stroke = 1
     )
   }
+  x_lab <- "Probability"
+  if (nlevels(factor(long$.panel)) > 1) {
+    # Kernel scales are in days, so they get a panel and an axis of their
+    # own.
+    p <- p + ggplot2::facet_wrap(
+      ggplot2::vars(.data$.panel),
+      ncol = 1, scales = "free"
+    )
+    x_lab <- NULL
+  }
   p <- p +
-    ggplot2::labs(x = "Probability", y = NULL) +
+    ggplot2::labs(x = x_lab, y = NULL) +
     epidist::theme_epidist()
   return(p)
 }
@@ -564,7 +582,8 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' @keywords internal
 .cd_prob_long <- function(draws, cols) {
   row_id <- if (".row" %in% names(draws)) draws$.row else rep(1L, nrow(draws))
-  event <- draws$event
+  # `$` on a tibble warns for a missing column. `NULL` means no events.
+  event <- if ("event" %in% names(draws)) draws$event
   draw <- if (".draw" %in% names(draws)) draws$.draw else seq_len(nrow(draws))
   pieces <- lapply(cols, function(col) {
     x <- draws[[col]]
@@ -594,16 +613,32 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     long$.variable,
     levels = rev(unique(long$.variable))
   )
+  long$.panel <- .cd_prob_panel(as.character(long$.variable))
   return(long)
+}
+
+#' The panel of each plotted parameter
+#' @param labels Output of [.cd_prob_label()].
+#' @return `"Days"` for a kernel scale and `"Probability"` otherwise.
+#' @keywords internal
+.cd_prob_panel <- function(labels) {
+  return(ifelse(startsWith(labels, "Kernel"), "Days", "Probability"))
 }
 
 #' Readable labels of probabilities
 #' @param x `perror` or `pmiss`, followed by `:` and an event name for one
-#'   event's probability.
+#'   event's probability, or an error-family parameter such as
+#'   `errorscale` or `errorthetalaplace`.
 #' @return A character vector.
 #' @keywords internal
 .cd_prob_label <- function(x) {
   out <- ifelse(startsWith(x, "perror"), "Error", "Missing")
+  out[x == "errorscale"] <- "Kernel scale"
+  out[x == "errorsd"] <- "Kernel sd"
+  theta <- startsWith(x, "errortheta")
+  out[theta] <- paste0(
+    "Mixing weight (", sub("^errortheta", "", x[theta]), ")"
+  )
   event <- ifelse(grepl(":", x, fixed = TRUE), sub("^[^:]*:", "", x), "")
   by_event <- nzchar(event)
   out[by_event] <- paste0(out[by_event], " (", event[by_event], ")")

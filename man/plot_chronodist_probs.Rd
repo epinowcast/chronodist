@@ -11,7 +11,8 @@ plot_chronodist_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
 
 \item{true_values}{Optional named numeric vector of true values, such as
 \code{c(perror = 0.05, pmiss = 0.2)}. Name a value for one event as, for
-example, \code{"pmiss:onset"}. They are drawn as hollow points.}
+example, \code{"pmiss:onset"}. Error-family parameters take their column
+names, such as \code{errorscale}. They are drawn as hollow points.}
 
 \item{.width}{Widths of the credible intervals, as in \code{ggdist}.}
 }
@@ -21,7 +22,9 @@ A \code{ggplot} object.
 \description{
 Shows the posterior median and credible intervals of the probability
 that a recorded date is wrong and that a date is
-missing, with \code{\link[ggdist:stat_pointinterval]{ggdist::stat_pointinterval()}}.
+missing, with \code{\link[ggdist:stat_pointinterval]{ggdist::stat_pointinterval()}}. With an error kernel or
+mixture it also shows the weight of each error family, as a
+probability, and the kernel's scale in days in a panel of its own.
 }
 \examples{
 \dontrun{
