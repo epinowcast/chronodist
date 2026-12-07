@@ -564,3 +564,25 @@ test_that("predicted draws of an open row sample each draw's pathway", {
   per_draw <- tapply(even$pathway, even$.draw, function(x) length(unique(x)))
   expect_true(all(per_draw == 1L))
 })
+
+test_that("rows per pathway are not read as days of the root curve", {
+  ll <- open_linelist()
+  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  ll$outcome <- c("died", "lived", NA, NA)
+  data <- as_epidist_chronodist_model(
+    ll, open_delays(),
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "curve"
+  )
+  sd <- suppressMessages(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ outcome, lroot ~ s(root_day, k = 3)),
+    fn = brms::make_standata
+  ))
+  expect_length(sd$cd_grid, sd$cd_W)
+  # The grid rows are the days of the root window, in order.
+  tdata <- transform_with(
+    data, brms::bf(mu ~ outcome, lroot ~ s(root_day, k = 3))
+  )
+  expect_true(all(tdata$n[sd$cd_grid] == 0 & tdata$cd_unit[sd$cd_grid] == 0))
+})
