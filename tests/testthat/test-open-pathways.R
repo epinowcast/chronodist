@@ -419,13 +419,12 @@ test_that("posterior_predict of an open row replicates each draw's pathway", {
   y <- prep$family$posterior_predict(3, prep)
   expect_length(y, ndraws)
   known <- function(g) {
-    row <- data[3, ]
-    row$cd_paths <- bitwShiftL(1L, g - 1L)
-    row$cd_pathway <- g
+    one <- data[3, ]
+    one$cd_paths <- bitwShiftL(1L, g - 1L)
+    one$cd_pathway <- g
+    kprep <- mock_prep(one, dp)
     withr::local_seed(2)
-    return(mean(mock_prep(row, dp)$family$posterior_predict(1, mock_prep(
-      row, dp
-    ))))
+    return(mean(kprep$family$posterior_predict(1, kprep)))
   }
   expect_equal(mean(y), known(2L), tolerance = 0.05)
   expect_gt(known(2L) - known(1L), 0.1)

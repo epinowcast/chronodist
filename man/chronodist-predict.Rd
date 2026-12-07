@@ -37,8 +37,11 @@ Stan likelihood.
 
 The response of the model is the number of dates recorded for an
 individual, so \code{posterior_predict} replicates it for one individual of
-each pattern. For each draw the true date of the root event is drawn from
-its posterior given the recorded dates. The later true dates are then
+each pattern. A row with more than one possible pathway takes a pathway
+for each draw from its posterior, as in \code{\link[=chronodist_date_draws]{chronodist_date_draws()}}, and
+its log-likelihood is the mixture over its possible pathways (see
+\code{\link[=.cd_mix_loglik]{.cd_mix_loglik()}}). For each draw the true date of the root event is
+drawn from its posterior given the recorded dates. The later true dates are then
 simulated forward from the delays, as in \code{\link[=simulate_chronodist]{simulate_chronodist()}}. An
 event is recorded if it has happened by the observation time and is not
 missing, which has probability \code{1 - pmiss}, or as in

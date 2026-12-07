@@ -15,8 +15,11 @@
 #'
 #' The response of the model is the number of dates recorded for an
 #' individual, so `posterior_predict` replicates it for one individual of
-#' each pattern. For each draw the true date of the root event is drawn from
-#' its posterior given the recorded dates. The later true dates are then
+#' each pattern. A row with more than one possible pathway takes a pathway
+#' for each draw from its posterior, as in [chronodist_date_draws()], and
+#' its log-likelihood is the mixture over its possible pathways (see
+#' [.cd_mix_loglik()]). For each draw the true date of the root event is
+#' drawn from its posterior given the recorded dates. The later true dates are then
 #' simulated forward from the delays, as in [simulate_chronodist()]. An
 #' event is recorded if it has happened by the observation time and is not
 #' missing, which has probability `1 - pmiss`, or as in
@@ -105,12 +108,30 @@ NULL
   }
   rw <- .cd_prep_row(i, prep, .cd_brms_cache())
   info <- rw$info
-  rep_dates <- .cd_replicate(
-    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    info$structure, info$max_delay,
-    entry = rw$entry, ewin = rw$ewin
-  )
-  return(as.integer(rowSums(!is.na(rep_dates))))
+  lpp <- .cd_row_lpp(prep, i)
+  set <- if (is.null(lpp)) rw$g else .cd_row_set(prep, i, rw$g)
+  # Each draw replicates the pathway it takes from its posterior.
+  counts <- vapply(set, function(k) {
+    rep_dates <- .cd_replicate(
+      rw$dates, k, rw$tobs, rw$tref, rw$win, rw$pars,
+      info$structure, info$max_delay,
+      entry = rw$entry, ewin = rw$ewin
+    )
+    return(as.integer(rowSums(!is.na(rep_dates))))
+  }, integer(prep$ndraws))
+  counts <- matrix(counts, nrow = prep$ndraws)
+  if (length(set) == 1L) {
+    return(counts[, 1])
+  }
+  ups <- lapply(set, function(k) {
+    return(.cd_upward(
+      rw$dates, k, rw$tobs, rw$tref, rw$win, rw$pars, info$structure,
+      info$max_delay,
+      entry = rw$entry, ewin = rw$ewin
+    ))
+  })
+  pick <- .cd_pick_pathway(set, ups, lpp)
+  return(counts[cbind(seq_len(prep$ndraws), pick)])
 }
 
 #' Expected number of recorded dates for `brms`
