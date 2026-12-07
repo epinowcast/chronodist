@@ -517,7 +517,7 @@ p_missing_check
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
 Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 50% to 61% (90% interval), so the recorded share lies inside the replicates.
 
-# Next steps {#next}
+# Learning more {#learning-more}
 
 - See `vignette("model")` for the likelihood.
 - Any distributional parameter takes a `brms` formula, for example `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
@@ -527,4 +527,4 @@ Deaths are recorded for 59% of people in the hospital pathway, and the replicate
 - See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data.
 - See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right truncation adjustment.
 
-# References {-}
+## References {-}
