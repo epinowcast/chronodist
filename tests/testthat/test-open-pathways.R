@@ -174,7 +174,7 @@ open_model <- function(pathway) {
   ll <- open_linelist()
   ll$pathway <- pathway
   return(as_epidist_chronodist_model(
-    ll, open_delays(),
+    ll, with_families(open_delays()),
     pathway = "pathway", obs_date = as.Date("2025-01-25")
   ))
 }
@@ -214,6 +214,6 @@ test_that("a single pathway has no ppath parameter", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
     hosp = as.Date("2025-01-04")
   )
-  data <- as_epidist_chronodist_model(ll, delays)
+  data <- as_epidist_chronodist_model(ll, with_families(delays))
   expect_length(.cd_dpar_spec(data)$ppath, 0)
 })

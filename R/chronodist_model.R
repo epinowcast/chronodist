@@ -1040,10 +1040,14 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   }))
   offsets <- .cd_offset_dpars(attr(data, "structure")$events)
   offset_dpars <- unlist(offsets, use.names = FALSE)
+  ppath <- .cd_ppath_dpars(attr(data, "structure")$pathways)
   err <- .cd_error_dpars(.cd_error(data))
-  dpars <- c(unlist(delay_dpars), "perror", err$dpars, "pmiss", offset_dpars)
+  dpars <- c(
+    unlist(delay_dpars), "perror", err$dpars, "pmiss", offset_dpars, ppath
+  )
   links <- c(
-    links, "logit", err$links, "logit", rep("identity", length(offset_dpars))
+    links, "logit", err$links, "logit",
+    rep("identity", length(offset_dpars) + length(ppath))
   )
   primary <- epidist::epidist_primary(.cd_primary_name(data))
   lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
@@ -1071,8 +1075,33 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   lb[dpars %in% err$sizes] <- 0
   return(list(
     dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars,
-    offsets = offsets, error = err
+    offsets = offsets, ppath = ppath, error = err
   ))
+}
+
+#' Pathway probability parameter names
+#'
+#' Each pathway but the first has a parameter, `ppath` followed by the lower
+#' case letters of its name. It is the log-odds of that pathway against the
+#' first, as in the softmax of `brms`'s `categorical` family.
+#' @param pathways Pathway names, in the order of the delay structure.
+#' @return The parameter names, empty with one pathway.
+#' @keywords internal
+.cd_ppath_dpars <- function(pathways) {
+  if (length(pathways) < 2) {
+    return(character(0))
+  }
+  key <- .cd_name_key(pathways)
+  if (!all(nzchar(key)) || anyDuplicated(key)) {
+    cli_abort(c(
+      "Pathway names must give unique pathway probability parameter names.",
+      i = paste(
+        "They use only the lower case letters of each pathway name.",
+        "Rename the pathways."
+      )
+    ))
+  }
+  return(paste0("ppath", key[-1]))
 }
 
 #' The error family of a `chronodist` model
@@ -1243,6 +1272,15 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     return(list(value = 0, freed_by = dp))
   })
   names(out) <- offsets
+  # The pathway probabilities only enter the model when some row has more
+  # than one possible pathway, or a formula names one of them. Naming one
+  # frees them all, so they stay a softmax over every pathway.
+  ppath <- .cd_ppath_dpars(attr(data, "structure")$pathways)
+  if (!isTRUE(attr(data, "cd_open"))) {
+    for (dp in ppath) {
+      out[[dp]] <- list(value = 0, freed_by = ppath)
+    }
+  }
   if (.cd_uncensored(data)) {
     # Naming an offset frees pmiss too, so the offset has a rate to shift.
     pmiss_offsets <- .cd_offset_dpars(attr(data, "structure")$events)$pmiss
@@ -1572,7 +1610,8 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' @return A named list of prior strings: `delay_mu`, `delay_other`,
 #'   `perror`, `errorscale`, `errorsd`, `errortheta` (each mixing weight),
 #'   `pmiss`, `offset` (each per-event offset of `perror` and `pmiss`),
-#'   `pgrowth` and `lroot_sds`.
+#'   `ppath` (each pathway probability parameter), `pgrowth` and
+#'   `lroot_sds`.
 #' @keywords internal
 .cd_priors <- function() {
   return(list(
@@ -1584,6 +1623,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     errortheta = "logistic(0, 1)",
     pmiss = "normal(-2, 1.5)",
     offset = "normal(0, 1)",
+    ppath = "logistic(0, 1)",
     pgrowth = "normal(0, 0.25)",
     lroot_sds = "normal(0, 1)"
   ))
@@ -1620,7 +1660,8 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
     ),
     lapply(spec$error$sizes, intercept),
     lapply(spec$error$theta[-1], intercept, prior = defaults$errortheta),
-    lapply(unlist(spec$offsets), intercept, prior = defaults$offset)
+    lapply(unlist(spec$offsets), intercept, prior = defaults$offset),
+    lapply(spec$ppath, intercept, prior = defaults$ppath)
   )
   if ("pgrowth" %in% spec$dpars) {
     prior <- c(prior, list(intercept("pgrowth")))
