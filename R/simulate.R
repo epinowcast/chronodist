@@ -38,7 +38,9 @@
 #' @param errortheta Mixing weights of the error families, in the order of
 #'   `error` and summing to one. Defaults to equal weights.
 #' @param obs_date The date the line list is extracted. Defaults to the
-#'   latest true date, so every event has happened.
+#'   latest true date, so every event has happened. `Inf` also keeps every
+#'   event and individual, with nothing censored or truncated, and wrong
+#'   dates then fall up to the latest true date.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
 #'   `start`.
 #' @param entry Optional name of the event that puts an individual in the
@@ -139,8 +141,17 @@ simulate_chronodist <- function(n, delays, mean, sd,
   # The observation time is numeric, as days since the epoch.
   obs_time <- if (is.null(obs_date)) {
     max(true_day, na.rm = TRUE)
+  } else if (is.infinite(as.numeric(obs_date))) {
+    Inf
   } else {
     as.integer(as.Date(obs_date))
+  }
+  # Wrong dates fall up to the observation time, or with nothing censored
+  # up to the latest simulated date.
+  last_day <- if (is.infinite(obs_time)) {
+    max(true_day, na.rm = TRUE)
+  } else {
+    obs_time
   }
   date_min <- as.integer(as.Date(date_min))
   happened <- !is.na(true_day) & true_day <= obs_time
@@ -156,11 +167,11 @@ simulate_chronodist <- function(n, delays, mean, sd,
   n_wrong <- length(wrong)
   observed[wrong] <- .cd_draw_wrong(
     date_min - 1 +
-      sample.int(obs_time - date_min + 1, n_wrong, replace = TRUE),
-    true_day[wrong], date_min, obs_time, kinds,
+      sample.int(last_day - date_min + 1, n_wrong, replace = TRUE),
+    true_day[wrong], date_min, last_day, kinds,
     matrix(errortheta, n_wrong, length(kinds), byrow = TRUE),
     rep(errorscale, n_wrong), rep(errorsd, n_wrong),
-    min(.cd_error_reach(kinds), obs_time - date_min)
+    min(.cd_error_reach(kinds), last_day - date_min)
   )
   error[!recorded] <- NA
   entry <- .cd_check_entry(entry, st)

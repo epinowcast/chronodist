@@ -29,6 +29,7 @@ See [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chron
 
 ## New features
 
+- `simulate_chronodist()` takes `obs_date = Inf`, which keeps every event and individual, as `as_epidist_chronodist_model()` does (PRNUM).
 - `as_epidist_chronodist_model()` is a generic with a `data.frame` method, as `epidist`'s model constructors are ([#340](https://github.com/seabbs/chronodist/pull/340)).
 - `epidist_newdata()` has a method for the `chronodist` model, `new_epidist_chronodist_model()` is exported, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does ([#325](https://github.com/seabbs/chronodist/pull/325)).
 - The default `max_delay` of each delay leaves out as many of its longest recorded delays as there are negative ones before taking the 95th percentile, as wrong dates give both. A line list with no negative delays gets the same defaults as before ([#332](https://github.com/seabbs/chronodist/pull/332)).
