@@ -103,7 +103,7 @@ fit <- epidist(
   formula = mu ~ 1, family = lognormal(), backend = "cmdstanr",
   chains = 2, cores = 2, refresh = 0, silent = 2
 )
-dates <- chronodist_dates(fit, data, ndraws = 100)
+dates <- chronodist_dates(fit, ndraws = 100)
 ```
 
 Each missing date gets an estimate, and each recorded date a probability
