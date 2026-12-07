@@ -7,7 +7,12 @@ stan variables.
 
 ``` r
 # S3 method for class 'epidist_chronodist_model'
-epidist_stancode(data, family, formula, ...)
+epidist_stancode(
+  data,
+  family = epidist::epidist_family(data),
+  formula = epidist::epidist_formula(data, family, mu ~ 1),
+  ...
+)
 ```
 
 ## Arguments

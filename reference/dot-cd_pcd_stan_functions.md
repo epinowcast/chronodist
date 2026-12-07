@@ -1,7 +1,7 @@
 # The `primarycensored` Stan functions
 
-Loaded as Stan code (`cpp = FALSE`), so the model needs no C++ header
-and compiles with either `brms` backend.
+The `primarycensored` Stan functions the likelihood calls, loaded as
+Stan code (`cpp = FALSE`) so either `brms` backend compiles them.
 
 ## Usage
 
