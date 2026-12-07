@@ -113,13 +113,14 @@ knitr::kable(
 
 ## What you will learn
 
-- A flat prior, as in `chronofix`, imputes onsets too early for people first recorded early in growth, and too late for people first recorded late in a decline.
-- This bias grows with the growth rate.
-- Long delays make it larger at 3% growth and at the end of a decline.
-- Over everyone a flat prior is close to the truth, except in a decline with long delays, because errors at the two ends of a line list cancel.
-- The default curve imputes onsets close to the truth with short delays. With long delays it is a few days late in a decline and for people first recorded early in growth.
-- Exponential growth follows steady growth, but puts onsets too early in a decline with long delays.
-- The root prior moves the delays little, except in a decline with long delays.
+- A flat prior, as in `chronofix`, imputes onsets too early for people first recorded early in growth, and too late for people first recorded late in a decline (Figure \@ref(fig:onset-when-plot)).
+- This bias grows with the growth rate. With short delays it is `r bi(ll("growing 3%"), "uniform", "first two weeks", flip = TRUE)` days too early at 3% growth and `r bi(ll("growing 5%"), "uniform", "first two weeks", flip = TRUE)` at 5%.
+- Long delays make it larger at 3% growth, `r bi(ll("growing 3%", "long"), "uniform", "first two weeks", flip = TRUE)` days, and at the end of a decline, `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days too late.
+- Over everyone a flat prior is close to the truth, because errors at the two ends of a line list cancel. The exception is a decline with long delays, at `r bi(ll("declining 5%", "long"), "uniform")` days.
+- The default curve is `r bi(ll("growing 5%"), "curve", "first two weeks")` days out for people first recorded early in 5% growth with short delays, and `r bi(ll("growing 5%", "long"), "curve", "first two weeks")` with long delays.
+- Exponential growth puts onsets `r bi(ll("declining 5%", "long"), "expgrowth", flip = TRUE)` days too early in a decline with long delays. Selecting people by report date makes the onsets in the line list fall more slowly than incidence, and it estimates a rate of `r rate(ll("declining 5%", "long"))` against the simulated -0.05.
+- The root prior moves the delays little, except in a decline with long delays (Figure \@ref(fig:estimates-plot)).
+- A flat prior is the cheapest fit (Table \@ref(tab:cost)). The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long and exponential growth `r round(cost("expgrowth") / cost("uniform"), 1)` times.
 - The default curve smooths a sharp peak, and a larger `k` follows it more closely at a cost in speed.
 
 ## What might I need to know before starting
@@ -335,12 +336,15 @@ summarise_fit <- function(fit, model_data, sim, primary) {
       ) |>
       arrange(date)
   }
-  conv <- fit |>
-    posterior::as_draws_df() |>
+  draws <- posterior::as_draws_df(fit)
+  conv <- draws |>
     posterior::subset_draws("^b_", regex = TRUE) |>
     posterior::summarise_draws("rhat", "ess_bulk")
+  # The fitted growth rate, for exponential growth fits only.
+  pg <- grep("^b_pgrowth", names(draws), value = TRUE)
   return(list(
     estimates = estimates,
+    growth = if (length(pg) > 0) draws[[pg[1]]],
     onset = onset_error(err),
     curve = root,
     peak_share = peak_share,
@@ -508,6 +512,13 @@ bi <- function(l, m, w = "all", flip = FALSE) {
   qs <- round(quantile(e, c(0.05, 0.95)), 1)
   return(sprintf("%s (%s to %s)", round(mean(e), 1), qs[1], qs[2]))
 }
+# Posterior median and 90% interval of the growth rate of an exponential
+# growth fit.
+rate <- function(l) {
+  x <- by_model$expgrowth[[l]]$growth
+  qs <- quantile(x, c(0.05, 0.95))
+  return(sprintf("%.3f (%.3f to %.3f)", median(x), qs[1], qs[2]))
+}
 # The line list of one growth rate and delay length.
 ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 ```
@@ -523,6 +534,13 @@ The default curve is `r bi(ll("growing 5%"), "curve")` and `r bi(ll("growing 5%"
 The largest errors over everyone are in a decline at 5% with long delays.
 There a flat prior is `r bi(ll("declining 5%", "long"), "uniform")` days out.
 The default curve is `r bi(ll("declining 5%", "long"), "curve")` days out and exponential growth `r bi(ll("declining 5%", "long"), "expgrowth")`.
+
+Exponential growth misses there because of how the line list is built.
+It estimates a daily growth rate of `r rate(ll("declining 5%", "long"))` with long delays and `r rate(ll("declining 5%"))` with short delays, against the simulated -0.05.
+The line list keeps only people reported in the 60 days.
+With long delays many people with onsets early in the decline were reported before the window, so they are not in it.
+The onsets in the line list then fall more slowly than incidence, and exponential growth follows that slower fall.
+The default curve follows the onsets of the line list rather than one rate, so it is less affected.
 
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
 p_onset_when
