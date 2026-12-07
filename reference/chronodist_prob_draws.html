@@ -5,12 +5,14 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Posterior draws of the error and missingness probabilities — chronodist_prob_draws"><meta name="description" content="The draws are in the long format of tidybayes, with one row per draw
-and row of newdata and one column per probability. Each event's
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Posterior draws of the error and missingness probabilities — chronodist_prob_draws"><meta name="description" content="Also returns the parameters of an error kernel or mixture. The draws
+are in the long format of tidybayes, with one row per draw and row of
+newdata and one column per probability. Each event's
 probability is the shared one moved by the event's offset on the logit
 scale. When the formula frees an offset, each draw and row has one row
-per event."><meta property="og:description" content="The draws are in the long format of tidybayes, with one row per draw
-and row of newdata and one column per probability. Each event's
+per event."><meta property="og:description" content="Also returns the parameters of an error kernel or mixture. The draws
+are in the long format of tidybayes, with one row per draw and row of
+newdata and one column per probability. Each event's
 probability is the shared one moved by the event's offset on the logit
 scale. When the formula frees an offset, each draw and row has one row
 per event."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
@@ -74,8 +76,9 @@ per event."><meta property="og:image" content="https://samabbott.co.uk/chronodis
     </div>
 
     <div class="ref-description section level2">
-    <p>The draws are in the long format of <code>tidybayes</code>, with one row per draw
-and row of <code>newdata</code> and one column per probability. Each event's
+    <p>Also returns the parameters of an error kernel or mixture. The draws
+are in the long format of <code>tidybayes</code>, with one row per draw and row of
+<code>newdata</code> and one column per probability. Each event's
 probability is the shared one moved by the event's offset on the logit
 scale. When the formula frees an offset, each draw and row has one row
 per event.</p>
@@ -109,9 +112,14 @@ subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with the strata columns of <code>newdata</code>, then <code>.row</code>,
+    <p>A tibble with the strata columns of <code>newdata</code>, then <code>.row</code>,
 <code>.chain</code>, <code>.iteration</code> and <code>.draw</code>, then <code>event</code> when the formula
-frees an offset, then <code>perror</code> and <code>pmiss</code>.</p>
+frees an offset, then <code>perror</code> and <code>pmiss</code>. With an error kernel (see
+<code><a href="chronodist_family.html">chronodist_family()</a></code>) it also has the kernel's scale, <code>errorscale</code>
+for a Laplace kernel and <code>errorsd</code> for a normal kernel, in days. With
+a mixture it has the weight of each error family, such as
+<code>errorthetauniform</code> and <code>errorthetalaplace</code>, which sum to one. These
+are shared by every event.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

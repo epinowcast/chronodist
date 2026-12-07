@@ -34,6 +34,11 @@ with `chronofix` it:
   [`brms::mixture()`](https://paulbuerkner.com/brms/reference/mixture.html),
   with formulas for each kernel’s scale and mixing weight
   ([\#288](https://github.com/seabbs/chronodist/pull/288));
+- returns the error kernel scales and mixing weights from
+  [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),
+  as a tibble, and plots them with
+  [`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+  ([\#335](https://github.com/seabbs/chronodist/pull/335));
 - supports any delay family that `epidist` and
   [`primarycensored`](https://primarycensored.epinowcast.org/) support,
   such as lognormal, gamma and Weibull, with a different family for each

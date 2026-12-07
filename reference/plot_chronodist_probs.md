@@ -3,6 +3,9 @@
 Shows the posterior median and credible intervals of the probability
 that a recorded date is wrong and that a date is missing, with
 [`ggdist::stat_pointinterval()`](https://mjskay.github.io/ggdist/reference/stat_pointinterval.html).
+With an error kernel or mixture it also shows the weight of each error
+family, as a probability, and the kernel's scale in days in a panel of
+its own.
 
 ## Usage
 
@@ -21,7 +24,8 @@ plot_chronodist_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
 
   Optional named numeric vector of true values, such as
   `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
-  example, `"pmiss:onset"`. They are drawn as hollow points.
+  example, `"pmiss:onset"`. Error-family parameters take their column
+  names, such as `errorscale`. They are drawn as hollow points.
 
 - .width:
 

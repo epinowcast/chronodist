@@ -1,10 +1,10 @@
 # Posterior draws of the error and missingness probabilities
 
-The draws are in the long format of `tidybayes`, with one row per draw
-and row of `newdata` and one column per probability. Each event's
-probability is the shared one moved by the event's offset on the logit
-scale. When the formula frees an offset, each draw and row has one row
-per event.
+Also returns the parameters of an error kernel or mixture. The draws are
+in the long format of `tidybayes`, with one row per draw and row of
+`newdata` and one column per probability. Each event's probability is
+the shared one moved by the event's offset on the logit scale. When the
+formula frees an offset, each draw and row has one row per event.
 
 ## Usage
 
@@ -35,9 +35,14 @@ chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 
 ## Value
 
-A data frame with the strata columns of `newdata`, then `.row`,
-`.chain`, `.iteration` and `.draw`, then `event` when the formula frees
-an offset, then `perror` and `pmiss`.
+A tibble with the strata columns of `newdata`, then `.row`, `.chain`,
+`.iteration` and `.draw`, then `event` when the formula frees an offset,
+then `perror` and `pmiss`. With an error kernel (see
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md))
+it also has the kernel's scale, `errorscale` for a Laplace kernel and
+`errorsd` for a normal kernel, in days. With a mixture it has the weight
+of each error family, such as `errorthetauniform` and
+`errorthetalaplace`, which sum to one. These are shared by every event.
 
 ## See also
 

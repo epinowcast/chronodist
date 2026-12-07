@@ -13,7 +13,8 @@ Readable labels of probabilities
 - x:
 
   `perror` or `pmiss`, followed by `:` and an event name for one event's
-  probability.
+  probability, or an error-family parameter such as `errorscale` or
+  `errorthetalaplace`.
 
 ## Value
 
