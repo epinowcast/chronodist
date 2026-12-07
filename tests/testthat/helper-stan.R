@@ -64,11 +64,11 @@ nf <- function(st) {
 }
 
 # Output of .cd_row_index() as the lpmf's named arguments.
-stan_index <- function(ix) {
+stan_index <- function(ix, g = 0L) {
   return(list(
     cfcol = rows(ix$cfcol), root = rows(ix$root),
     basis = slabs(ix$basis), term_offset = slabs(ix$offset),
-    far = as.array(ix$far), late = as.array(ix$late),
+    crow = rows(cbind(ix$far, ix$late, rep_len(g, length(ix$far)))),
     mpat = rows(ix$mpat)
   ))
 }
@@ -76,7 +76,10 @@ stan_index <- function(ix) {
 # Output of .cd_kids() as the lpmf's named arguments.
 stan_kids <- function(st) {
   kids <- .cd_kids(st)
-  return(list(kids = rows(kids$kids), below = rows(kids$below)))
+  kb <- aperm(
+    array(c(kids$kids, kids$below), c(dim(kids$kids), 2L)), c(1, 3, 2)
+  )
+  return(list(kb = slabs(kb)))
 }
 
 # The row and pathway indices of a prepared data set, as the lpmf's named
@@ -84,16 +87,21 @@ stan_kids <- function(st) {
 # its observation time, and sums every root itself.
 data_idx_args <- function(data, near_only = FALSE) {
   st <- attr(data, "structure")
-  ix <- .cd_data_index(data)
+  comp <- .cd_components(data)
+  cdata <- comp$data
+  ix <- .cd_data_index(cdata)
   if (near_only) {
     ix <- .cd_row_index(
-      data_dates(data), data$cd_pathway, data$cd_tobs, st,
+      data_dates(cdata), cdata$cd_pathway, cdata$cd_tobs, st,
       attr(data, "max_delay"), nrow(attr(data, "delays")),
-      far = ifelse(.cd_is_inf(data$cd_tobs), ix$far, 0L),
+      far = ifelse(.cd_is_inf(cdata$cd_tobs), ix$far, 0L),
       split = FALSE
     )
   }
-  return(c(stan_index(ix), stan_kids(st)))
+  return(c(
+    stan_index(ix, cdata$cd_pathway), stan_kids(st),
+    list(cmp = rows(comp$cmp))
+  ))
 }
 
 # Each stratum's rows, pathways and delay pmfs, as the lpmf's named
@@ -160,6 +168,14 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   )
   over <- list(...)
   out[names(over)] <- over
+  # Without components each row is one, under its own pathway.
+  if (is.null(out$cmp)) {
+    n <- length(out$g)
+    out$cmp <- rows(cbind(seq_len(n), rep(1L, n)))
+    out$crow <- lapply(seq_len(n), function(i) {
+      return(c(out$crow[[i]][1:2], out$g[i]))
+    })
+  }
   out <- c(out, lapply(dpars, rep_len, length.out = nrow(dates)))
   # Parameters the model fixes, such as offsets no formula names, are one
   # value each.

@@ -98,6 +98,16 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
   *   pathway.
   * @param lags,tails,lagid,tailid Closed-form tables and their indices.
   * @param cfcol,root,basis,term_offset,far,late Row indices built in R.
+  * @param crow Far and late keys, as for far and late rows below, and the
+  *   pathway of each component.
+  * @param cmp First component and number of components of each row. A
+  *   component is one possible pathway of a row. A row with one possible
+  *   pathway has one component. The index arrays cfcol, root, basis,
+  *   term_offset, crow and mpat are indexed by component. With the pathway
+  *   probabilities in the model, every row is a mixture over its possible
+  *   pathways, normalised over every pathway.
+  * @param ppath_dp Index of each `ppath` parameter among the distributional
+  *   parameters, for the pathways after the first.
   * @param mpat Pattern of each row, built in R: its number, 0 for none, and
   *   the first and last position of its messages in the stratum's store.
   *   Rows of a pattern share their messages below the root, so they are
@@ -139,9 +149,10 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
                           data array[,] int tailid, data array[,] int cfcol,
                           data array[,] int root, data array[,,] int basis,
                           data array[,,] int term_offset,
-                          data array[] int far, data array[] int late,
+                          data array[,] int crow,
                           data array[,] int mpat,
                           data array[,] int kids, data array[,] int below,
+                          data array[,] int cmp, data array[] int ppath_dp,
                           int start, array[] real primary_params, vector lq,
                           data int root_prior, data int perror_dp,
                           data int pmiss_dp, data array[] int perror_off,
@@ -226,7 +237,9 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
       continue;
     }
     step += 1;
-    array[G] int gused = spaths[s];
+    // With pathway probabilities every pathway's normalising constant is
+    // needed, and an open row passes messages for each possible pathway.
+    array[G] int gused = cd_mix_id ? rep_array(1, G) : spaths[s];
     array[K] int used = chronodist_paths_delays(gused, active, pdelay, K);
     // Every parameter is shared within a stratum, so so is everything built
     // from them.
@@ -353,17 +366,19 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
     }
     // Each pattern's messages are stored once for the stratum, from the
     // positions built in R.
-    int m_lo = mpat[start + r - 1, 2];
+    int m_lo = mpat[cmp[start + r - 1, 1], 2];
     int m_hi = m_lo;
-    int p_lo = mpat[start + r - 1, 1];
+    int p_lo = mpat[cmp[start + r - 1, 1], 1];
     int p_hi = p_lo;
     for (i in r:r_hi) {
       int ri = start + i - 1;
-      if (mpat[ri, 1] > 0) {
-        m_lo = min(m_lo, mpat[ri, 2]);
-        m_hi = max(m_hi, mpat[ri, 3]);
-        p_lo = min(p_lo, mpat[ri, 1]);
-        p_hi = max(p_hi, mpat[ri, 1]);
+      for (ci in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
+        if (mpat[ci, 1] > 0) {
+          m_lo = min(m_lo, mpat[ci, 2]);
+          m_hi = max(m_hi, mpat[ci, 3]);
+          p_lo = min(p_lo, mpat[ci, 1]);
+          p_hi = max(p_hi, mpat[ci, 1]);
+        }
       }
     }
     vector[m_hi - m_lo] mstore;
@@ -380,123 +395,150 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
         for (e in 1:E) {
           di[e] = dates[e, i];
         }
-        real lp;
         int ri = start + i - 1;
-        if (closed[g[i]]) {
-          // A far row sums its early roots with no observation time. A near
-          // row sums its roots up to its latest record. Both look up the
-          // later roots, which make every record wrong.
-          int fk = far[ri];
-          int lk = late[ri];
-          int t_ev = fk > 0 ? chronodist_inf_time() : tobs[i];
-          int tcut = tobs[i];
-          if (fk > 0) {
-            tcut -= reach[g[i]];
-          } else if (lk > 0) {
-            tcut = min(root[ri, 2] + kws, tobs[i]);
-          }
-          int nk = 0;
-          while (nk < E && kids[g[i], nk + 1] > 0) {
-            nk += 1;
-          }
-          if (lk > 0 && kfstep[lk] != step) {
-            for (j in 1:nk) {
-              int e = kids[g[i], j];
-              kfree[lk, j] = chronodist_kid_free(
-                e, below[g[i], e], g[i], pair, pdelay, cfcol, ri, cf, cdf,
-                cconv, D
-              );
+        int nc = cmp[ri, 2];
+        // One message pass per possible pathway of the row.
+        vector[nc] lpc;
+        for (cc in 1:nc) {
+          int ci = cmp[ri, 1] + cc - 1;
+          int gc = crow[ci, 3];
+          real lp;
+          if (closed[gc]) {
+            // A far row sums its early roots with no observation time. A near
+            // row sums its roots up to its latest record. Both look up the
+            // later roots, which make every record wrong.
+            int fk = crow[ci, 1];
+            int lk = crow[ci, 2];
+            int t_ev = fk > 0 ? chronodist_inf_time() : tobs[i];
+            int tcut = tobs[i];
+            if (fk > 0) {
+              tcut -= reach[gc];
+            } else if (lk > 0) {
+              tcut = min(root[ci, 2] + kws, tobs[i]);
             }
-            kfstep[lk] = step;
-          }
-          real tail = 0;
-          if (lk > 0 && tobs[i] > tcut) {
-            if (fstep[lk] != step) {
-              ftail[lk][1:reach[g[i]]] = chronodist_late_tail_closed(
-                kfree[lk, 1:nk], cf[2, cfcol[ri, order[g[i], 1]]],
-                reach[g[i]], win[i], rho, root_prior, lq, D
-              );
-              fstep[lk] = step;
+            int nk = 0;
+            while (nk < E && kids[gc, nk + 1] > 0) {
+              nk += 1;
             }
-            tail = ftail[lk][tobs[i] - tcut];
-          }
-          int cached = fk == 0 && lk > 0;
-          int mp = mpat[ri, 1];
-          int moff = mpat[ri, 2] - m_lo;
-          if (mp > 0 && !mbuilt[mp - p_lo + 1]
-              && chronodist_closed_window(
-                tref[i], win[i], tcut, root[ri, 1], root[ri, 2], reach[g[i]],
-                depth[g[i]], nk, root_prior, kws
-              )) {
-            array[2] int ks = chronodist_kid_span(
-              di, cfcol, ri, order[g[i], 1]
+            if (lk > 0 && kfstep[lk] != step) {
+              for (j in 1:nk) {
+                int e = kids[gc, j];
+                kfree[lk, j] = chronodist_kid_free(
+                  e, below[gc, e], gc, pair, pdelay, cfcol, ci, cf, cdf,
+                  cconv, D
+                );
+              }
+              kfstep[lk] = step;
+            }
+            real tail = 0;
+            if (lk > 0 && tobs[i] > tcut) {
+              if (fstep[lk] != step) {
+                ftail[lk][1:reach[gc]] = chronodist_late_tail_closed(
+                  kfree[lk, 1:nk], cf[2, cfcol[ci, order[gc, 1]]],
+                  reach[gc], win[i], rho, root_prior, lq, D
+                );
+                fstep[lk] = step;
+              }
+              tail = ftail[lk][tobs[i] - tcut];
+            }
+            int cached = fk == 0 && lk > 0;
+            int mp = mpat[ci, 1];
+            int moff = mpat[ci, 2] - m_lo;
+            if (mp > 0 && !mbuilt[mp - p_lo + 1]
+                && chronodist_closed_window(
+                  tref[i], win[i], tcut, root[ci, 1], root[ci, 2], reach[gc],
+                  depth[gc], nk, root_prior, kws
+                )) {
+              array[2] int ks = chronodist_kid_span(
+                di, cfcol, ci, order[gc, 1]
+              );
+              array[2, 2] int iv = chronodist_msg_runs(
+                ks[1], ks[2], t_ev, reach[gc], fk == 0, tcut
+              );
+              int sz = chronodist_msgs_size(iv, root_prior);
+              if (sz > mpat[ci, 3] - mpat[ci, 2]) {
+                reject("chronodist: too little room for a row's messages.");
+              }
+              profile("cd_msgs") {
+                mstore[(moff + 1):(moff + sz)] = chronodist_closed_msgs(
+                  iv, gc, kids, below, pair, pdelay, di, cfcol, ci, cf, pmf,
+                  cdf, conv, cconv, D, t_ev, cached ? kfree[lk] : none, rho,
+                  root_prior, noks, noks, 0
+                );
+              }
+              mbuilt[mp - p_lo + 1] = 1;
+            }
+            lp = chronodist_closed_ll(
+              di, gc, t_ev, tcut, tref[i], win[i], ewin[i], cfcol, root,
+              basis,
+              term_offset, ci, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,
+              lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
+              pair,
+              pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, kwt, kth,
+              kws > 0 && wide ? k0 : nok0, sk, sk2, D,
+              mp > 0 ? mstore : nomsgs, moff
             );
-            array[2, 2] int iv = chronodist_msg_runs(
-              ks[1], ks[2], t_ev, reach[g[i]], fk == 0, tcut
-            );
-            int sz = chronodist_msgs_size(iv, root_prior);
-            if (sz > mpat[ri, 3] - mpat[ri, 2]) {
-              reject("chronodist: too little room for a row's messages.");
-            }
-            profile("cd_msgs") {
-              mstore[(moff + 1):(moff + sz)] = chronodist_closed_msgs(
-                iv, g[i], kids, below, pair, pdelay, di, cfcol, ri, cf, pmf,
-                cdf, conv, cconv, D, t_ev, cached ? kfree[lk] : none, rho,
-                root_prior, noks, noks, 0
+          } else {
+            int mp = mpat[ci, 1];
+            int moff = mpat[ci, 2] - m_lo;
+            if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
+              int sz = chronodist_grid_size(
+                di, gc, tobs[i], active, order, depth, reach, 0
               );
+              if (sz > mpat[ci, 3] - mpat[ci, 2]) {
+                reject("chronodist: too little room for a row's messages.");
+              }
+              profile("cd_msgs") {
+                mstore[(moff + 1):(moff + sz)] = chronodist_grid_msgs(
+                  di, gc, tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,
+                  parent, pdelay, order, depth, reach, D, entry, tref[i],
+                  ewin[i]
+                );
+              }
+              mbuilt[mp - p_lo + 1] = 1;
             }
-            mbuilt[mp - p_lo + 1] = 1;
+            // The root message when every record is wrong depends only on
+            // the recorded pattern.
+            int lk = crow[ci, 2];
+            int L = reach[gc] + 1;
+            if (lk > 0 && gstep[lk] != step) {
+              gtail[lk][1:L] = chronodist_grid_tail(
+                di, gc, pmf, pe, pu, pm, ewin[i], active, parent, pdelay,
+                order, L, D, entry
+              );
+              gstep[lk] = step;
+            }
+            lp = chronodist_grid_ll(
+              di, gc, tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,
+              kwt, kth,
+              pm, rho,
+              root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,
+              entry, mp > 0 ? mstore : nomsgs, moff,
+              lk > 0 ? gtail[lk][1:L] : nomsgs
+            );
           }
-          lp = chronodist_closed_ll(
-            di, g[i], t_ev, tcut, tref[i], win[i], ewin[i], cfcol, root,
-            basis,
-            term_offset, ri, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,
-            lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
-            pair,
-            pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, kwt, kth,
-            kws > 0 && wide ? k0 : nok0, sk, sk2, D,
-            mp > 0 ? mstore : nomsgs, moff
+          lpc[cc] = lp;
+        }
+        if (cd_mix_id) {
+          // The pathway is a categorical outcome: each possible pathway's
+          // likelihood is weighted by its probability, and the row is
+          // normalised by the probability of being in the line list
+          // averaged over every pathway.
+          vector[G] eta = rep_vector(0, G);
+          for (h in 2:G) {
+            eta[h] = chronodist_dpar(ppath_dp[h - 1], i, cd_dpars_pack);
+          }
+          vector[G] lpp = log_softmax(eta);
+          vector[nc] num;
+          for (cc in 1:nc) {
+            num[cc] = lpp[crow[cmp[ri, 1] + cc - 1, 3]] + lpc[cc];
+          }
+          tgt += w[i] * (
+            log_sum_exp(num) - log_sum_exp(lpp + to_vector(lnorm))
           );
         } else {
-          int mp = mpat[ri, 1];
-          int moff = mpat[ri, 2] - m_lo;
-          if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
-            int sz = chronodist_grid_size(
-              di, g[i], tobs[i], active, order, depth, reach, 0
-            );
-            if (sz > mpat[ri, 3] - mpat[ri, 2]) {
-              reject("chronodist: too little room for a row's messages.");
-            }
-            profile("cd_msgs") {
-              mstore[(moff + 1):(moff + sz)] = chronodist_grid_msgs(
-                di, g[i], tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,
-                parent, pdelay, order, depth, reach, D, entry, tref[i],
-                ewin[i]
-              );
-            }
-            mbuilt[mp - p_lo + 1] = 1;
-          }
-          // The root message when every record is wrong depends only on
-          // the recorded pattern.
-          int lk = late[ri];
-          int L = reach[g[i]] + 1;
-          if (lk > 0 && gstep[lk] != step) {
-            gtail[lk][1:L] = chronodist_grid_tail(
-              di, g[i], pmf, pe, pu, pm, ewin[i], active, parent, pdelay,
-              order, L, D, entry
-            );
-            gstep[lk] = step;
-          }
-          lp = chronodist_grid_ll(
-            di, g[i], tobs[i], tref[i], win[i], ewin[i], pmf, cdf, pe, pu,
-            kwt, kth,
-            pm, rho,
-            root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,
-            entry, mp > 0 ? mstore : nomsgs, moff,
-            lk > 0 ? gtail[lk][1:L] : nomsgs
-          );
+          tgt += w[i] * (lpc[1] - lnorm[g[i]]);
         }
-        tgt += w[i] * (lp - lnorm[g[i]]);
       }
     }
   }
@@ -529,17 +571,19 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      data array[,] int tails, data array[,] int lagid,
                      data array[,] int tailid, data array[,] int cfcol,
                      data array[,] int root, data array[,,] int basis,
-                     data array[,,] int term_offset, data array[] int far,
-                     data array[] int late, data array[,] int mpat,
-                     data array[,] int kids,
-                     data array[,] int below, int start,
+                     data array[,,] int term_offset,
+                     data array[,] int crow, data array[,] int mpat,
+                     data array[,,] int kb, data array[,] int cmp,
+                     int start,
                      array[] real primary_paramscd_lq_decl) {
   return chronodist_lpmf_impl(
     cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, ewin, stratum, w,
     active, parent, pdelay, order, depth, reach, srange, spaths, spmf, D,
     Dk, NF,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
-    basis, term_offset, far, late, mpat, kids, below, start, primary_params,
+    basis, term_offset, crow, mpat, kb[:, 1], kb[:, 2], cmp, cd_ppath_dp,
+    start,
+    primary_params,
     cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,
     {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp, {cd_error_kind},
     {cd_error_size_dp}, {cd_error_theta_dp}, cd_error_reach

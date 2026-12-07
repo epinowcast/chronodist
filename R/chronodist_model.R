@@ -930,9 +930,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
-      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_far", "cd_late",
-      "cd_mpat", "cd_kids",
-      "cd_below", "start", "primary_params",
+      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_crow",
+      "cd_mpat", "cd_kb", "cd_cmp", "start", "primary_params",
       if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
     loop = FALSE,
@@ -1466,7 +1465,8 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     c("y", "n", vint)
   )
   covs <- intersect(vars, names(data))
-  by_cols <- unique(c("y", setdiff(vint, "cd_stratum"), covs))
+  # Rows with different possible pathways stay apart.
+  by_cols <- unique(c("y", setdiff(vint, "cd_stratum"), "cd_paths", covs))
   agg <- .cd_aggregate(data, by_cols)
   # The root curve is shared by every row, so the day of its window does
   # not split rows into strata.
@@ -1698,9 +1698,11 @@ epidist_stancode.epidist_chronodist_model <- function(
 ) {
   st <- attr(data, "structure")
   seq_pairs <- .cd_pairs(st)
-  ix <- .cd_data_index(data)
+  comp <- .cd_components(data)
+  ix <- .cd_data_index(comp$data)
   tabs <- .cd_tables(
-    st, nrow(attr(data, "delays")), any(ix$far[data$n > 0] == 0L), seq_pairs
+    st, nrow(attr(data, "delays")), any(ix$far[comp$data$n > 0] == 0L),
+    seq_pairs
   )
   strata <- .cd_strata(data)
   kids <- .cd_kids(st)
@@ -1713,7 +1715,8 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_entry = .cd_entry_index(attr(data, "entry"), st),
     cd_P = nrow(seq_pairs$pairs), cd_NL = nrow(tabs$lags),
     cd_NR = nrow(tabs$tails), cd_NB = nrow(tabs$lagid),
-    cd_NF = as.integer(nrow(st$active) * 2L^ncol(st$active))
+    cd_NF = as.integer(nrow(st$active) * 2L^ncol(st$active)),
+    cd_NC = nrow(comp$data)
   )
   arrays <- list(
     cd_active = list(st$active, "cd_G, cd_E"),
@@ -1733,15 +1736,20 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_tails = list(tabs$tails, "cd_NR, 2"),
     cd_lagid = list(tabs$lagid, "cd_NB, cd_NB"),
     cd_tailid = list(tabs$tailid, "cd_NB, cd_NB + 1"),
-    cd_cfcol = list(ix$cfcol, "N, cd_E"),
-    cd_root = list(ix$root, "N, 2"),
-    cd_basis = list(ix$basis, "N, 2, 5"),
-    cd_offset = list(ix$offset, "N, 2, 5"),
-    cd_far = list(as.array(ix$far), "N"),
-    cd_late = list(as.array(ix$late), "N"),
-    cd_mpat = list(ix$mpat, "N, 3"),
-    cd_kids = list(kids$kids, "cd_G, cd_E"),
-    cd_below = list(kids$below, "cd_G, cd_E")
+    cd_cfcol = list(ix$cfcol, "cd_NC, cd_E"),
+    cd_root = list(ix$root, "cd_NC, 2"),
+    cd_basis = list(ix$basis, "cd_NC, 2, 5"),
+    cd_offset = list(ix$offset, "cd_NC, 2, 5"),
+    cd_crow = list(
+      cbind(ix$far, ix$late, comp$data$cd_pathway), "cd_NC, 3"
+    ),
+    cd_mpat = list(ix$mpat, "cd_NC, 3"),
+    # Each pathway's children of each event, then the events below them.
+    cd_kb = list(
+      aperm(array(c(kids$kids, kids$below), c(dim(kids$kids), 2L)), c(1, 3, 2)),
+      "cd_G, 2, cd_E"
+    ),
+    cd_cmp = list(comp$cmp, "N, 2")
   )
   sv <- Reduce(`+`, c(
     list(
@@ -1775,6 +1783,50 @@ epidist_stancode.epidist_chronodist_model <- function(
     sv <- sv + .cd_stan_lq(data, formula)
   }
   return(sv)
+}
+
+#' Possible pathways of each row as components
+#'
+#' A component is one possible pathway of a row. A row with one possible
+#' pathway is one component. With the pathway probabilities in the model,
+#' a row with several possible pathways has one component for each, in
+#' the order of the pathways. The index arrays of the closed forms are built
+#' on the components, so each holds a row's dates under one pathway.
+#' @param data An `epidist_chronodist_model` after
+#'   [epidist::epidist_transform_data()].
+#' @return A list with `data`, the components as rows of `data` with
+#'   `cd_pathway` set to their pathway, and `cmp`, a matrix with each row's
+#'   first component and number of components.
+#' @keywords internal
+.cd_components <- function(data) {
+  n_g <- length(attr(data, "structure")$pathways)
+  paths <- data$cd_paths
+  if (is.null(paths)) {
+    paths <- 2L^(data$cd_pathway - 1L)
+  }
+  sets <- lapply(paths, function(m) {
+    return(which(bitwAnd(m, 2L^(seq_len(n_g) - 1L)) > 0L))
+  })
+  n_c <- lengths(sets)
+  comp <- data[rep(seq_len(nrow(data)), n_c), , drop = FALSE]
+  comp$cd_pathway <- as.integer(unlist(sets))
+  first <- cumsum(c(1L, n_c))[seq_along(n_c)]
+  cmp <- cbind(as.integer(first), as.integer(n_c))
+  return(list(data = comp, cmp = cmp))
+}
+
+#' Whether a model mixes over pathways
+#'
+#' The pathway probabilities are in the model when some `ppath` parameter
+#' is not fixed, which is when some row has more than one possible pathway
+#' or the formula names one (see [.cd_fixed_dpars()]).
+#' @param data An `epidist_chronodist_model` after
+#'   [epidist::epidist_transform_data()].
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.cd_mixing <- function(data) {
+  ppath <- .cd_ppath_dpars(attr(data, "structure")$pathways)
+  return(length(ppath) > 0 && !all(ppath %in% names(.cd_fixed(data))))
 }
 
 #' The root curve as Stan code
@@ -2001,6 +2053,10 @@ epidist_stancode.epidist_chronodist_model <- function(
 #' - `cd_perror_off` and `cd_pmiss_off`, the index of each event's offset to
 #'   `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
 #'   never read, so the default model costs what a shared one does;
+#' - `cd_mix_id`, 1 when the pathway probabilities are in the model, so
+#'   each row mixes over its possible pathways, and 0 otherwise;
+#' - `cd_ppath_dp`, the index of each `ppath` parameter, an empty array
+#'   with one pathway;
 #' - `cd_error_kind`, `cd_error_size_dp`, `cd_error_theta_dp` and
 #'   `cd_error_reach`: each error family (1 uniform, 2 Laplace, 3 normal),
 #'   the index of its kernel parameter and mixing weight (0 for none), and
@@ -2053,7 +2109,13 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_error_reach = as.character(.cd_error_reach_of(data)),
     cd_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
-    )
+    ),
+    cd_mix_id = as.character(as.integer(.cd_mixing(data))),
+    cd_ppath_dp = if (length(spec$ppath) > 0) {
+      sprintf("{%s}", toString(dp_index(spec$ppath)))
+    } else {
+      "rep_array(0, 0)"
+    }
   )
   code <- .cd_stan_chunk("chronodist_lpmf.stan")
   for (placeholder in names(subs)) {

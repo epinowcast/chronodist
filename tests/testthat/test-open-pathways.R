@@ -217,3 +217,42 @@ test_that("a single pathway has no ppath parameter", {
   data <- as_epidist_chronodist_model(ll, with_families(delays))
   expect_length(.cd_dpar_spec(data)$ppath, 0)
 })
+
+test_that("the Stan lpmf with open rows matches the R mixture", {
+  skip_if_no_cmdstan()
+  ll <- open_linelist()
+  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  data <- as_epidist_chronodist_model(
+    ll, with_families(open_delays()),
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "uniform"
+  )
+  st <- attr(data, "structure")
+  D <- attr(data, "max_delay")
+  delay_dpars <- unlist(.cd_delay_dpars(attr(data, "delays")))
+  vals <- list(mu = 1.2, sigma = 0.5)
+  dpars <- stats::setNames(
+    rep(list(1.2, 0.5), length(delay_dpars) / 2), delay_dpars
+  )
+  dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2, ppathdead = -0.4))
+  fns <- compile_cd_functions(data)
+  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(data, dpars))
+  pars <- list(
+    pmf = lapply(seq_along(D), function(k) {
+      return(.cd_pmf("lognormal", list(vals$mu, vals$sigma), D[k], max(D)))
+    }),
+    perror = 0.05, pmiss = 0.2
+  )
+  lpp <- c(0, -0.4) - log(sum(exp(c(0, -0.4))))
+  dates <- data_dates(data)
+  dates[dates == .cd_missing_date] <- NA
+  expected <- sum(vapply(seq_len(nrow(data)), function(i) {
+    set <- which(bitwAnd(data$cd_paths[i], c(1L, 2L)) > 0)
+    return(data$n[i] * .cd_mix_loglik(
+      dates[i, ], set, lpp, data$cd_tobs[i], data$cd_tref[i],
+      data$cd_win[i], list(pars, pars), st, D,
+      ewin = data$cd_ewin[i]
+    ))
+  }, numeric(1)))
+  expect_equal(lp, expected, tolerance = 1e-8)
+})
