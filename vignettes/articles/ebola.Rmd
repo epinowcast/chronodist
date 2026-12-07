@@ -33,15 +33,17 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 2. Fit `chronodist` with its defaults.
 3. Fit `chronodist` with the settings of `chronofix`.
 4. Fit `chronofix` with the settings of chronofix-analysis.
-5. Compare delays, flagged dates, imputed onsets and speed.
+5. Compare delays, flagged dates and imputed onsets.
+6. Fit all three to line lists of 250 to 5000 cases, and both `chronodist` fits to the full line list, to compare speed.
 
 ## What you will learn
 
 Table \@ref(tab:summary-table) compares the three fits.
 
-- The fits agree on most delays. The mean onset to outcome report in community deaths is 21 (90% interval 11 to 33) days with `chronodist` defaults, 18 (90% interval 10 to 30) with `chronodist` with the settings of `chronofix` and 16 (90% interval 9.6 to 27) with `chronofix`.
-- The root prior has limited impact on the imputed onsets on this line list. On average they fall 3.2 to 3.9 days before the first recorded date in all three fits.
-- When `chronodist` is set up with the assumptions of `chronofix` it is 28 times faster than `chronofix`. In its default setup it is 28 times faster.
+- The fits agree on most delays. The mean onset to outcome report in community deaths is 20 (90% interval 11 to 32) days with `chronodist` defaults, 19 (90% interval 10 to 32) with `chronodist` with the settings of `chronofix` and 16 (90% interval 9.6 to 27) with `chronofix`.
+- `chronodist` defaults and `chronodist` with the settings of `chronofix` differ only in the prior on the onset date: a curve over calendar time against the flat prior of `chronofix`. Comparing them shows the effect of that prior, which is on where missing onsets are imputed rather than on the delays.
+- The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). On average they fall 3.8 (90% interval 2.5 to 7.1) days before the first recorded date with `chronodist` defaults, 3.6 (90% interval 1.7 to 6.2) with `chronodist` with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
+- At 500 cases `chronodist` gives 167 times the ESS per second of `chronofix` with the settings of `chronofix`, and 51 times with its own defaults. Both stay faster at every size from 250 to 5000 cases. On the full line list of 7439 cases, which we do not fit with `chronofix`, `chronodist` defaults took 983 seconds.
 
 
 
@@ -51,10 +53,10 @@ Table: (\#tab:summary-table)Posterior median and 90% interval of each measure by
 
 |Measure                                             |chronodist, defaults                 |chronodist, chronofix settings       |chronofix                           |
 |:---------------------------------------------------|:------------------------------------|:------------------------------------|:-----------------------------------|
-|Community-death mean onset to outcome report (days) |21 (90% interval 11 to 33)           |18 (90% interval 10 to 30)           |16 (90% interval 9.6 to 27)         |
-|P(recorded date is wrong)                           |0.012 (90% interval 0.0079 to 0.017) |0.013 (90% interval 0.0086 to 0.019) |0.014 (90% interval 0.0086 to 0.02) |
-|Days from imputed onset to first recorded date      |3.9 (90% interval 2.4 to 6.9)        |3.7 (90% interval 2.3 to 6.6)        |3.2 (90% interval 1.7 to 6.4)       |
-|ESS per second relative to chronofix, 500 cases     |28                                   |28                                   |1                                   |
+|Community-death mean onset to outcome report (days) |20 (90% interval 11 to 32)           |19 (90% interval 10 to 32)           |16 (90% interval 9.6 to 27)         |
+|P(recorded date is wrong)                           |0.012 (90% interval 0.0078 to 0.018) |0.013 (90% interval 0.0085 to 0.019) |0.014 (90% interval 0.0086 to 0.02) |
+|Days from imputed onset to first recorded date      |3.8 (90% interval 2.5 to 7.1)        |3.6 (90% interval 1.7 to 6.2)        |3.2 (90% interval 1.7 to 6.4)       |
+|ESS per second relative to chronofix, 500 cases     |51                                   |167                                  |1                                   |
 
 
 
@@ -162,10 +164,7 @@ formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
   muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
-  mudeath ~ 1, shapedeath ~ 1,
-  # Events are missing at different rates. Onset takes the shared rate.
-  pmisscasereport ~ 1, pmisshospitalisation ~ 1, pmissoutcomereport ~ 1,
-  perror ~ 1
+  mudeath ~ 1, shapedeath ~ 1, perror ~ 1
 )
 # `0 + x` terms have flat priors by default.
 prior <- c(
@@ -185,6 +184,7 @@ The three fits are:
 - *chronofix*: `chronofix` itself, with the settings of chronofix-analysis.
 
 Both `chronodist` fits use `obs_date = Inf`, which turns off right censoring, so an unrecorded date is missing.
+The probability that a date is missing then does not inform the delays, so `chronodist` leaves it out of the model.
 `chronofix` does not model right censoring either.
 None of the models in this article are set up for a real-time outbreak.
 For `chronodist` set up for real-time use, see the [real-time article](https://chronodist.epinowcast.org/articles/real-time.html).
@@ -348,9 +348,9 @@ p_delays
 
 
 The fits differ most for onset to outcome report in community deaths (Figure \@ref(fig:delay-plot)).
-Its mean is 21 (90% interval 11 to 33) days with `chronodist` defaults, 18 (90% interval 10 to 30) with `chronodist` with the settings of `chronofix` and 16 (90% interval 9.6 to 27) with `chronofix` (Table \@ref(tab:summary-table)).
+Its mean is 20 (90% interval 11 to 32) days with `chronodist` defaults, 19 (90% interval 10 to 32) with `chronodist` with the settings of `chronofix` and 16 (90% interval 9.6 to 27) with `chronofix` (Table \@ref(tab:summary-table)).
 The 90% intervals of all three overlap, so the line list does not separate these estimates.
-The posterior median probability that a recorded date is wrong is 0.012 (90% interval 0.0079 to 0.017), 0.013 (90% interval 0.0086 to 0.019) and 0.014 (90% interval 0.0086 to 0.02) in the same order.
+The posterior median probability that a recorded date is wrong is 0.012 (90% interval 0.0078 to 0.018), 0.013 (90% interval 0.0085 to 0.019) and 0.014 (90% interval 0.0086 to 0.02) in the same order.
 
 # Flagged errors and imputed onsets
 
@@ -448,8 +448,8 @@ p_onset
 
 
 
-Imputed onsets are recovered similarly by all three fits (Figure \@ref(fig:onset-plot)): on average they fall 3.2 to 3.9 days before the first recorded date.
-That is 3.9 (90% interval 2.4 to 6.9) days with `chronodist` defaults, 3.7 (90% interval 2.3 to 6.6) with `chronodist` with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with `chronofix`.
+The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)). The default curve follows the rise and fall of cases, so it moves onsets for cases recorded when incidence changes fast, while the flat prior of the other two fits treats every day alike. On average the imputed onsets fall 3.2 to 3.8 days before the first recorded date.
+That is 3.8 (90% interval 2.5 to 7.1) days with `chronodist` defaults, 3.6 (90% interval 1.7 to 6.2) with `chronodist` with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with `chronofix`.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
 The [growth-rate article](growth-rates.html) shows on simulated data how a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls.
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
@@ -458,13 +458,16 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 This section compares how fast each fit samples, and how that changes with the size of the line list.
 We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-We fit all three to 250, 500, and 1000 cases (Figure \@ref(fig:scaling-plot)).
+We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases, and both `chronodist` fits to all 7439 cases (Figure \@ref(fig:scaling-plot)).
+We do not fit `chronofix` to the full line list, as it would take hours.
 
 <details><summary>Click to expand for code to fit each size</summary>
 
 
 ``` r
-scaling <- map(c(250, 1000), \(n) {
+# The main fits use 500 cases, so the other sizes are fitted here.
+sizes <- c(250, 500, 1000, 2000, 5000)
+scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
   sampled <- sample_cases(n)
   fits <- list(
     "chronodist, defaults" = fit_chronodist(sampled),
@@ -477,6 +480,19 @@ scaling <- map(c(250, 1000), \(n) {
   )
   return(list(n = nrow(sampled), fits = fits))
 })
+# The full line list, with chronodist only.
+full <- list(
+  n = nrow(ebola),
+  fits = list(
+    "chronodist, defaults" = fit_chronodist(ebola),
+    "chronodist, chronofix settings" = fit_chronodist(
+      ebola,
+      primary = "uniform",
+      date_min = min(first_recorded(ebola), na.rm = TRUE) - 15
+    )
+  )
+)
+scaling <- c(scaling, list(full))
 ```
 
 </details>
@@ -518,6 +534,7 @@ speed_long <- speed |>
     model = factor(model, names(fits))
   )
 p_speed <- ggplot(speed_long, aes(x = n, y = value, colour = model)) +
+  geom_vline(xintercept = nrow(ebola), linetype = "dashed", colour = "grey50") +
   geom_line() +
   geom_point() +
   scale_x_log10() +
@@ -536,19 +553,22 @@ p_speed
 ```
 
 <div class="figure">
-<img src="figures/ebola-scaling-plot-1.png" alt="Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. Both axes are on the log scale."  />
-<p class="caption">(\#fig:scaling-plot)Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. Both axes are on the log scale.</p>
+<img src="figures/ebola-scaling-plot-1.png" alt="Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The dashed line marks the full line list, which only the chronodist fits use, so chronofix has no point there. Both axes are on the log scale."  />
+<p class="caption">(\#fig:scaling-plot)Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The dashed line marks the full line list, which only the chronodist fits use, so chronofix has no point there. Both axes are on the log scale.</p>
 </div>
 
 
 
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
-Across the three sizes, `chronodist` with the settings of `chronofix` gave 8 to 30 times the ESS per second of `chronofix`, and `chronodist` defaults 9 to 28 times.
-From 250 to 1000 cases the run time changed by a factor of 2.2 for `chronodist` defaults, 0.8 for `chronodist` with the settings of `chronofix` and 2.4 for `chronofix`.
+Across the 5 sizes, `chronodist` with the settings of `chronofix` gave 45 to 283 times the ESS per second of `chronofix`, and `chronodist` defaults 20 to 52 times.
+On the full line list of 7439 cases `chronodist` defaults took 983 seconds at 1.2 ESS per second, and `chronodist` with the settings of `chronofix` took 144 seconds at 7.4 ESS per second.
+From 250 to 7439 cases the run time changed by a factor of 24.6 for `chronodist` defaults and 8.9 for `chronodist` with the settings of `chronofix`, and from 250 to 5000 cases by 14.6 for `chronofix`.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
+Almost every case is its own row: 250, 498, 993, 1970, 4818, and 7043 rows for 250, 500, 1000, 2000, 5000, and 7439 cases.
+In the full line list these rows share 929 message patterns, but a pattern and its first recorded date together are nearly unique.
+Only the flat and exponential-growth root priors factorise across calendar position.
 Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
-The two `chronodist` fits to 500 cases had a largest R-hat of 1.013 and 0 divergent transitions.
 A root curve with a larger `k` follows faster changes but is slower to fit (see the [growth-rate article](growth-rates.html)).
 
 # Going further
