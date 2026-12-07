@@ -8,7 +8,10 @@ long delays, so their later events are more often absent. This is right
 truncation. `chronodist` adjusts for it with `obs_time`, the last day a
 date can be recorded, as in the [observation time
 schematic](https://samabbott.co.uk/chronodist/articles/model.html#missing)
-of the model vignette.
+of the model vignette. `obs_time` can be one date for the whole line
+list or a column of extraction dates, one per row (see the
+[`as_epidist_chronodist_model()`
+reference](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)).
 
 With `obs_time` set, an unrecorded event near it is either missing or
 has not happened yet. The probability that a date is missing, `pmiss`,
@@ -619,19 +622,7 @@ community-death outcome reports of people with an onset before it had a
 delay over 30 days, against 4 of 20 in the final data. The real-time
 adjusted fit only sees the first set, so its estimate stays short.
 
-## 4 Real data
-
-This section gives the settings for a real line list. The Ebola fits
-above show `obs_time` in use, and the [`as_epidist_chronodist_model()`
-reference](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
-documents its forms, including a column of extraction dates. The
-adjustment splits each unrecorded date into missing and not yet
-happened. If missingness differs between events or pathways, give each
-its own probability of being missing, as the Ebola fits do for outcome
-reports. Otherwise the adjusted fit can read missing dates as events
-still to come.
-
-## 5 Findings
+## 4 Findings
 
 - In the simulated outbreak on day 40, hospitalisation to death has a
   mean of 8.2 (95% interval 7.4 to 9.4) days in the real-time unadjusted
@@ -648,7 +639,7 @@ still to come.
   6% of all their dates, and for the other delays the real-time
   unadjusted and retrospective medians differ by at most 0.7 days.
 
-## 6 Limits
+## 5 Limits
 
 - We use one simulated outbreak, one sample of 500 Ebola cases and a few
   cuts.

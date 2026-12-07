@@ -109,7 +109,8 @@
 <p>A line list extracted during an outbreak holds only the events that have happened by the extraction date.
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right truncation.
-<code>chronodist</code> adjusts for it with <code>obs_time</code>, the last day a date can be recorded, as in the <a href="../articles/model.html#missing">observation time schematic</a> of the model vignette.</p>
+<code>chronodist</code> adjusts for it with <code>obs_time</code>, the last day a date can be recorded, as in the <a href="../articles/model.html#missing">observation time schematic</a> of the model vignette.
+<code>obs_time</code> can be one date for the whole line list or a column of extraction dates, one per row (see the <a href="../reference/as_epidist_chronodist_model.html"><code>as_epidist_chronodist_model()</code> reference</a>).</p>
 <p>With <code>obs_time</code> set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, <code>pmiss</code>, weighs the two.
 So in real time <code>pmiss</code> can shift the delays, while in a line list where every event has happened it only reports how often dates are missing.
@@ -607,18 +608,8 @@ The real-time adjusted fit only sees the first set, so its estimate stays short.
 </div>
 </div>
 <div class="section level2" number="4">
-<h2 id="real-data">
-<span class="header-section-number">4</span> Real data<a class="anchor" aria-label="anchor" href="#real-data"></a>
-</h2>
-<p>This section gives the settings for a real line list.
-The Ebola fits above show <code>obs_time</code> in use, and the <a href="../reference/as_epidist_chronodist_model.html"><code>as_epidist_chronodist_model()</code> reference</a> documents its forms, including a column of extraction dates.
-The adjustment splits each unrecorded date into missing and not yet happened.
-If missingness differs between events or pathways, give each its own probability of being missing, as the Ebola fits do for outcome reports.
-Otherwise the adjusted fit can read missing dates as events still to come.</p>
-</div>
-<div class="section level2" number="5">
 <h2 id="findings">
-<span class="header-section-number">5</span> Findings<a class="anchor" aria-label="anchor" href="#findings"></a>
+<span class="header-section-number">4</span> Findings<a class="anchor" aria-label="anchor" href="#findings"></a>
 </h2>
 <ul>
 <li>In the simulated outbreak on day 40, hospitalisation to death has a mean of 8.2 (95% interval 7.4 to 9.4) days in the real-time unadjusted fit, 9.3 (95% interval 8.2 to 10.8) in the real-time adjusted fit and 11.0 (95% interval 9.9 to 12.3) in the retrospective fit, against a true 10.
@@ -627,9 +618,9 @@ By day 100 only 3% of the final dates of the people in the line list fall after 
 17% of the final outcome report dates of these cases fall after the cut, against 6% of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most 0.7 days.</li>
 </ul>
 </div>
-<div class="section level2" number="6">
+<div class="section level2" number="5">
 <h2 id="limits">
-<span class="header-section-number">6</span> Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
+<span class="header-section-number">5</span> Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <ul>
 <li>We use one simulated outbreak, one sample of 500 Ebola cases and a few cuts.</li>
