@@ -65,21 +65,22 @@ NULL
 #' Expected number of recorded dates for `brms`
 #'
 #' The `posterior_epred` of the custom family, used by
-#' [brms::posterior_epred()], `fitted()` and `conditional_effects()`. For
-#' each draw it is the mean number of recorded dates over `copies`
-#' replicates of the row from [.cd_replicate()], the same replicates
-#' `posterior_predict` draws one of. A root-window row keeps its response.
+#' [brms::posterior_epred()] and `fitted()`. It is the expectation of the
+#' count `posterior_predict` replicates, with the root drawn from its
+#' posterior given the row's dates. A row is in the line list only if at
+#' least one date is recorded, and the count is at least one exactly then,
+#' so the expectation is the expected count over the probability of at
+#' least one recorded date (see [.cd_epred_row()]). A root-window row keeps
+#' its response.
 #'
-#' It is not computed exactly. A row is in the line list only if at least
-#' one of its dates is recorded and its entry event has happened, so the
-#' expected count is conditioned on that. The condition depends on which
-#' events have happened together, through the shared root date and the
-#' delays between events, so the expectation needs the joint distribution
-#' of the events that have happened. A sum over events of the probability
-#' that each has happened times `1 - pmiss` leaves out this conditioning.
-#' The replicates apply the same conditioning as `posterior_predict`.
+#' With an entry event the line list is also conditioned on the entry
+#' event having happened, and the expected count then needs the joint
+#' probability that each event and the entry event have happened, which
+#' the likelihood code does not compute. These rows use the mean count
+#' over `copies` replicates from [.cd_replicate()].
 #' @param prep A `brmsprep` object.
-#' @param copies Number of replicates averaged for each draw and row.
+#' @param copies Number of replicates averaged for each draw of a row with
+#'   an entry event.
 #' @return A matrix with one row per draw and one column per row of `prep`.
 #' @keywords internal
 .cd_posterior_epred <- function(prep, copies = 100L) {
@@ -88,6 +89,9 @@ NULL
       return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
     }
     rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+    if (rw$entry == 0L) {
+      return(.cd_epred_row(rw))
+    }
     rep_dates <- .cd_replicate(
       rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
       rw$info$structure, rw$info$max_delay,
@@ -98,6 +102,60 @@ NULL
     return(rowMeans(counts))
   }, numeric(prep$ndraws))
   return(matrix(out, nrow = prep$ndraws))
+}
+
+#' Expected number of recorded dates of one row
+#'
+#' For the root falling `x` days before the observation time, event `e` is
+#' recorded with probability `F_e(x) (1 - pmiss_e)`, where `F_e` is the
+#' cdf of the sum of the delays from the root to `e`, and no date is
+#' recorded with probability `h(x)` from [.cd_none_recorded_root()]. Both
+#' are averaged over the root's posterior given the row's dates, and the
+#' expected count is the first over one minus the second. Without
+#' censoring every event has happened. When the model also fixes `pmiss`,
+#' the likelihood takes the recorded events as given, so the count is
+#' theirs.
+#' @param rw One row, from [.cd_prep_row()], with no entry event.
+#' @return A vector with one value per draw.
+#' @keywords internal
+.cd_epred_row <- function(rw) {
+  st <- rw$info$structure
+  pars <- rw$pars
+  g <- rw$g
+  n_s <- NROW(pars$perror)
+  on <- which(st$active[g, ] == 1L)
+  pmiss <- .cd_event_matrix(pars$pmiss, n_s, ncol(st$active))
+  pmiss <- pmiss[, on, drop = FALSE]
+  if (.cd_is_inf(rw$tobs)) {
+    if (isTRUE(pars$pmiss_fixed)) {
+      return(rep(sum(!is.na(rw$dates[on])), n_s))
+    }
+    return(rowSums(1 - pmiss) / (1 - apply(pmiss, 1, prod)))
+  }
+  limits <- .cd_limits(rw$info$max_delay, st)
+  up <- .cd_upward(
+    rw$dates, g, rw$tobs, rw$tref, rw$win, pars, st, limits,
+    ewin = rw$ewin
+  )
+  w <- up$bel[[up$order[1]]]
+  w[!is.finite(w)] <- 0
+  w <- w / rowSums(w)
+  x <- as.integer(rw$tobs - up$grid)
+  kept <- 0
+  for (j in seq_along(on)) {
+    path <- matrix(1, n_s, 1L)
+    for (k in .cd_entry_path(g, on[j], st)) {
+      path <- .cd_conv_pmf(path, pars$pmf[[k]])
+    }
+    happened <- .cd_lookup(.cd_row_cumsum(path), x, cdf = TRUE)
+    kept <- kept + (1 - pmiss[, j]) * happened
+  }
+  L <- .cd_reach(st, limits)[g] + 1L
+  h <- .cd_none_recorded_root(pars, g, 0L, st, limits, L)
+  # Before the root nothing has happened, and past the reach `h` is flat.
+  none <- h[, pmin(pmax(x, 0L), L - 1L) + 1L, drop = FALSE]
+  none[, x < 0L] <- 1
+  return(rowSums(w * kept) / rowSums(w * (1 - none)))
 }
 
 #' Replicate the recorded dates of one individual

@@ -316,11 +316,29 @@
 #'   `0` to `win - 1` days before the observation time.
 #' @keywords internal
 .cd_none_recorded <- function(pars, g, entry, st, D, win) {
+  L <- min(win, .cd_reach(st, .cd_limits(D, st))[g] + 1L)
+  hr <- .cd_none_recorded_root(pars, g, entry, st, D, L)
+  # The root falls `0` to `win - 1` days before the end of its window.
+  w <- .cd_root_weight(win - seq_len(win), 0L, win, pars)
+  # Beyond the last computed day the root's h is constant.
+  w_late <- rowSums(w[, -seq_len(L), drop = FALSE])
+  return(rowSums(w[, seq_len(L), drop = FALSE] * hr) + w_late * hr[, L])
+}
+
+#' Probability of entry with no date recorded, given the root's day
+#'
+#' The `h` of the root in [.cd_none_recorded()], for the root falling `0`
+#' to `L - 1` days before the observation time.
+#' @inheritParams .cd_upward
+#' @param L Number of days to compute. From the pathway's reach plus one
+#'   day on, `h` no longer changes.
+#' @return A draw by day matrix.
+#' @keywords internal
+.cd_none_recorded_root <- function(pars, g, entry, st, D, L) {
   n_s <- NROW(pars$perror)
   pm <- .cd_event_matrix(pars$pmiss, n_s, ncol(st$active))
   ord <- st$order[g, st$order[g, ] > 0]
   D <- .cd_limits(D, st)
-  L <- min(win, .cd_reach(st, D)[g] + 1L)
   h <- lapply(seq_len(ncol(st$active)), function(e) {
     return(matrix(pm[, e], n_s, L))
   })
@@ -339,12 +357,7 @@
     h[[p]] <- h[[p]] * msg
     after[p] <- after[p] * after[e]
   }
-  # The root falls `0` to `win - 1` days before the end of its window.
-  w <- .cd_root_weight(win - seq_len(win), 0L, win, pars)
-  hr <- h[[ord[1]]]
-  # Beyond the last computed day the root's h is constant.
-  w_late <- rowSums(w[, -seq_len(L), drop = FALSE])
-  return(rowSums(w[, seq_len(L), drop = FALSE] * hr) + w_late * hr[, L])
+  return(h[[ord[1]]])
 }
 
 #' Log probability that the entry event has happened by the observation time

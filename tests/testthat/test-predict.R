@@ -65,8 +65,31 @@ test_that("posterior_epred is the mean number of recorded dates", {
   epred <- prep$family$posterior_epred(prep)
   expect_identical(dim(epred), c(as.integer(ndraws), nrow(data)))
   expect_true(all(epred >= 1 & epred <= 4))
-  # Each value averages replicates, so it is not always a whole number.
   expect_false(all(epred == round(epred)))
+})
+
+test_that("posterior_epred matches the mean of many replicates", {
+  mc_epred <- function(prep, i, copies) {
+    rw <- .cd_prep_row(i, prep)
+    reps <- .cd_replicate(
+      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+      rw$info$structure, rw$info$max_delay,
+      entry = rw$entry, copies = copies, ewin = rw$ewin
+    )
+    return(rowMeans(matrix(rowSums(!is.na(reps)), nrow = prep$ndraws)))
+  }
+  for (censored in c(TRUE, FALSE)) {
+    data <- toy_data(censored = censored, D = 5L)
+    withr::local_seed(6)
+    prep <- mock_prep(data, toy_dpars(n = 4))
+    epred <- prep$family$posterior_epred(prep)
+    for (i in seq_len(nrow(data))) {
+      expect_equal(
+        epred[, i], mc_epred(prep, i, 4000L),
+        tolerance = 0.03, info = paste(censored, i)
+      )
+    }
+  }
 })
 
 test_that("posterior_predict reflects missingness and censoring", {

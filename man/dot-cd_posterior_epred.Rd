@@ -9,26 +9,27 @@
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
 
-\item{copies}{Number of replicates averaged for each draw and row.}
+\item{copies}{Number of replicates averaged for each draw of a row with
+an entry event.}
 }
 \value{
 A matrix with one row per draw and one column per row of \code{prep}.
 }
 \description{
 The \code{posterior_epred} of the custom family, used by
-\code{\link[brms:posterior_epred]{brms::posterior_epred()}}, \code{fitted()} and \code{conditional_effects()}. For
-each draw it is the mean number of recorded dates over \code{copies}
-replicates of the row from \code{\link[=.cd_replicate]{.cd_replicate()}}, the same replicates
-\code{posterior_predict} draws one of. A root-window row keeps its response.
+\code{\link[brms:posterior_epred]{brms::posterior_epred()}} and \code{fitted()}. It is the expectation of the
+count \code{posterior_predict} replicates, with the root drawn from its
+posterior given the row's dates. A row is in the line list only if at
+least one date is recorded, and the count is at least one exactly then,
+so the expectation is the expected count over the probability of at
+least one recorded date (see \code{\link[=.cd_epred_row]{.cd_epred_row()}}). A root-window row keeps
+its response.
 }
 \details{
-It is not computed exactly. A row is in the line list only if at least
-one of its dates is recorded and its entry event has happened, so the
-expected count is conditioned on that. The condition depends on which
-events have happened together, through the shared root date and the
-delays between events, so the expectation needs the joint distribution
-of the events that have happened. A sum over events of the probability
-that each has happened times \code{1 - pmiss} leaves out this conditioning.
-The replicates apply the same conditioning as \code{posterior_predict}.
+With an entry event the line list is also conditioned on the entry
+event having happened, and the expected count then needs the joint
+probability that each event and the entry event have happened, which
+the likelihood code does not compute. These rows use the mean count
+over \code{copies} replicates from \code{\link[=.cd_replicate]{.cd_replicate()}}.
 }
 \keyword{internal}
