@@ -324,3 +324,52 @@ test_that("a pathway covariate on a delay with open rows errors for now", {
     data, formula = brms::bf(mu ~ 1, ppathdead ~ 1), fn = brms::make_stancode
   ))
 })
+
+open_prep_data <- function() {
+  ll <- open_linelist()
+  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  return(as_epidist_chronodist_model(
+    ll, with_families(open_delays()),
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "uniform"
+  ))
+}
+
+open_dpars <- function(data, ndraws, ppath) {
+  delay_dpars <- unlist(.cd_delay_dpars(attr(data, "delays")))
+  dp <- stats::setNames(
+    rep(list(rep(1.2, ndraws), rep(0.5, ndraws)), length(delay_dpars) / 2),
+    delay_dpars
+  )
+  return(c(dp, list(
+    perror = rep(0.05, ndraws), pmiss = rep(0.2, ndraws), ppathdead = ppath
+  )))
+}
+
+test_that("chronodist_pathway_draws() gives each pathway's probability", {
+  data <- open_prep_data()
+  ndraws <- 3
+  ppath <- c(-0.4, 0, 0.3)
+  local_mocked_bindings(
+    .cd_fit_data = function(object) {
+      return(data)
+    },
+    .cd_prepare = function(object, newdata, ndraws) {
+      prep <- mock_prep(data, open_dpars(data, 3, c(-0.4, 0, 0.3)))
+      return(list(prep = prep, index = toy_index(3)))
+    },
+    .cd_strata_cols = function(object, newdata) {
+      return(NULL)
+    }
+  )
+  out <- chronodist_pathway_draws(NULL, newdata = data[1:2, ])
+  expect_s3_class(out, "tbl_df")
+  expect_identical(
+    names(out), c(".row", ".chain", ".iteration", ".draw", "pathway", "prob")
+  )
+  expect_identical(nrow(out), 2L * ndraws * 2L)
+  sums <- tapply(out$prob, paste(out$.row, out$.draw), sum)
+  expect_equal(unname(sums), rep(1, 2 * ndraws), tolerance = 1e-12)
+  dead <- out[out$pathway == "dead" & out$.row == 1, ]
+  expect_equal(dead$prob, stats::plogis(ppath), tolerance = 1e-12)
+})
