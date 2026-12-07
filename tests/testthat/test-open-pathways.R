@@ -256,3 +256,47 @@ test_that("the Stan lpmf with open rows matches the R mixture", {
   }, numeric(1)))
   expect_equal(lp, expected, tolerance = 1e-8)
 })
+
+test_that("log_lik of an open row is the R mixture times its count", {
+  ll <- open_linelist()
+  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  data <- as_epidist_chronodist_model(
+    ll, with_families(open_delays()),
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "uniform"
+  )
+  data$n <- c(1, 2, 1, 3)
+  st <- attr(data, "structure")
+  D <- attr(data, "max_delay")
+  delay_dpars <- unlist(.cd_delay_dpars(attr(data, "delays")))
+  ndraws <- 3
+  dp <- stats::setNames(
+    rep(list(rep(1.2, ndraws), rep(0.5, ndraws)), length(delay_dpars) / 2),
+    delay_dpars
+  )
+  dp <- c(dp, list(
+    perror = rep(0.05, ndraws), pmiss = rep(0.2, ndraws),
+    ppathdead = c(-0.4, 0, 0.3)
+  ))
+  prep <- mock_prep(data, dp)
+  pars <- list(
+    pmf = lapply(seq_along(D), function(k) {
+      m <- .cd_pmf("lognormal", list(1.2, 0.5), D[k], max(D))
+      return(m[rep(1, ndraws), , drop = FALSE])
+    }),
+    perror = rep(0.05, ndraws), pmiss = rep(0.2, ndraws)
+  )
+  eta <- cbind(0, dp$ppathdead)
+  lpp <- eta - log(rowSums(exp(eta)))
+  dates <- data_dates(data)
+  dates[dates == .cd_missing_date] <- NA
+  for (i in seq_len(nrow(data))) {
+    set <- which(bitwAnd(data$cd_paths[i], c(1L, 2L)) > 0)
+    expected <- data$n[i] * .cd_mix_loglik(
+      dates[i, ], set, lpp, data$cd_tobs[i], data$cd_tref[i],
+      data$cd_win[i], list(pars, pars), st, D,
+      ewin = data$cd_ewin[i]
+    )
+    expect_equal(prep$family$log_lik(i, prep), expected, tolerance = 1e-10)
+  }
+})
