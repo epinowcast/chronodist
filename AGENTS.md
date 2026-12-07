@@ -24,16 +24,17 @@ Where this file and those standards disagree, this file wins for chronodist.
 
 ## Documentation layout
 
-The pkgdown site follows the four kinds of documentation, in this order.
+The articles fall into four groups, in this order in `_pkgdown.yml` and in the Articles menu.
 
 | Group | Holds | Where |
 |---|---|---|
-| Home | The README | `README.Rmd` |
-| Tutorials | Getting started, then worked examples | `vignettes/chronodist.Rmd.orig`, then `vignettes/articles/` |
-| How-to guides | Task pages and the FAQ | `vignettes/articles/` |
-| Explanation | The model and its likelihood, and how it differs from chronofix | `vignettes/articles/` |
-| Reference | Function reference, grouped by `@family` | `_pkgdown.yml` |
+| Getting started | One worked fit to a simulated line list | `vignettes/chronodist.Rmd.orig` |
+| Background | How the model works and how it relates to other packages, with little code | `vignettes/` |
+| Case studies | Worked fits to line lists, with real data or a simulated outbreak | `vignettes/articles/` |
+| Simulation studies | Simulated line lists that show when a modelling choice matters | `vignettes/articles/` |
 
+The README is the home page, and the function reference is grouped by `@family`.
+A new article goes in the group that matches what it is for.
 A group with no pages is left out.
 Every exported function appears in the reference index.
 
