@@ -253,8 +253,11 @@ test_that(".cd_prob_draws() returns the error family's parameters", {
   # A single kernel has its scale and no mixing weights.
   attr(data, "error") <- "laplace"
   one <- .cd_prob_draws(
-    mock_prep(data, dp[setdiff(names(dp), c("errorsd", "errorthetalaplace",
-      "errorthetanormal"))]), data, idx, rows = 1:2
+    mock_prep(data, dp[setdiff(names(dp), c(
+      "errorsd", "errorthetalaplace",
+      "errorthetanormal"
+    ))]), data, idx,
+    rows = 1:2
   )
   expect_named(one, c(
     ".row", ".chain", ".iteration", ".draw", "perror", "pmiss", "errorscale"
