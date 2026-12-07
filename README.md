@@ -1,5 +1,5 @@
 
-# Estimate Delays and Correct Dates in Error-Prone Line Lists with `epidist` <a href="https://chronodist.epinowcast.org/"><img src="man/figures/logo.png" align="right" height="139" alt="chronodist website" /></a>
+# Real-time delay estimation and date imputation from error-prone line lists <a href="https://chronodist.epinowcast.org/"><img src="man/figures/logo.png" align="right" height="139" alt="chronodist website" /></a>
 
 <!-- badges: start -->
 
