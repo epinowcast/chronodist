@@ -105,7 +105,8 @@ knitr::kable(
 - The default curve imputes onsets close to the truth on average in every line list.
 - An exponential growth prior follows steady growth or decline, but not a peak.
 - The root prior changes imputed onsets far more than delays.
-- The default curve smooths a sharp peak, and how to raise `k` when the growth rate changes fast and what that costs.
+- The default curve smooths a sharp peak.
+- How to raise `k` when the growth rate changes fast, and what that costs.
 
 ## What might I need to know before starting
 
@@ -114,7 +115,8 @@ For a fit to real data, see the [Ebola article](ebola.html).
 
 ## Packages used in this article
 
-We use `chronodist`, `epidist`, `chronofix` (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+We use `chronodist`, `epidist`, `chronofix`, CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+Install `chronofix` with `remotes::install_github("epic-ic/chronofix")`.
 
 ```{r packages}
 library(chronodist)
@@ -146,7 +148,7 @@ delays <- chronodist_delays(
 )
 ```
 
-Every line list shares these two delays from onset, so only the growth rate and the delay length change between them.
+Every line list has these two delays from onset, with short or long means.
 
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
@@ -261,7 +263,8 @@ This cuts off long delays at the end of a growing epidemic and at the start of a
 None of the fits model this selection, so all of them share its bias in the delays.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Every event has happened by the observation time, so nothing is right truncated.
-These are retrospective line lists, and the fits are not set up for real-time use (see the [real-time article](real-time.html)).
+These are retrospective line lists, and the fits are not set up for real-time use.
+For real-time use, see the [real-time article](real-time.html).
 
 # Fits
 
@@ -742,7 +745,8 @@ dmin_default <- sims[[dmin_list]]$observed |>
   attr("date_min")
 ```
 
-`date_min` is the first day a wrong date can fall on and the first day of the root window (see the [model vignette](model.html#errors)).
+`date_min` is the first day a wrong date can fall on and the first day of the root window.
+The [model vignette](model.html#errors) describes it.
 The fits above start it 60 days before the first reporting day, on `r format(date_min)`.
 The default is set from the `max_delay` of each delay (see [`as_epidist_chronodist_model()`](../reference/as_epidist_chronodist_model.html)), here `r format(dmin_default)`.
 We refit the line list growing by 5% a day with short delays, with the default curve and the default `date_min`.
