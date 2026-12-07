@@ -76,8 +76,8 @@ Table: (\#tab:fits)The fits. The first five are `chronodist` fits. All fits but 
 - A flat prior, as in `chronofix`, imputes onsets too early for people first recorded early in growth, and too late for people first recorded late in a decline.
 - This bias grows with the growth rate. At 5% a day it is about 10 days, and at 3% a day a few days with short delays.
 - Long delays make it larger at 3% growth and at the end of a decline.
-- Over everyone, and when incidence is flat, a flat prior is close to the truth, because errors at the two ends of a line list cancel.
-- The default curve imputes onsets close to the truth in every window, except a few days late in a decline with long delays.
+- Over everyone a flat prior is close to the truth, except in a decline with long delays, because errors at the two ends of a line list cancel.
+- The default curve imputes onsets close to the truth with short delays. With long delays it is a few days late in a decline and for people first recorded early in growth.
 - Exponential growth follows steady growth, but puts onsets too early in a decline with long delays.
 - The root prior moves the delays little, except in a decline with long delays.
 - The default curve smooths a sharp peak, and a larger `k` follows it more closely at a cost in speed.
@@ -529,8 +529,10 @@ p_onset_when <- onset |>
   ggplot(aes(x = error, y = growth, colour = model)) +
   geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50") +
   stat_pointinterval(position = position_dodge(width = 0.6)) +
-  facet_grid(delays ~ window, labeller = label_both, scales = "free_y",
-    space = "free_y") +
+  facet_grid(delays ~ window,
+    labeller = label_both, scales = "free_y",
+    space = "free_y"
+  ) +
   scale_y_discrete(limits = rev) +
   labs(x = "Error of imputed onsets (days)", y = NULL, colour = NULL) +
   scale_colour_epidist() +
@@ -691,7 +693,7 @@ These rise and then fall even in growth, because each line list keeps only peopl
 The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.
 In the week around the peak it holds 15% (90% interval 14% to 16%) of onsets, against 18% of the true onsets.
 With `k = 5` it holds 17% (90% interval 16% to 19%) and with `k = 15` 19% (90% interval 17% to 20%).
-Raising `k` to 15 moved the imputed onsets near the peak from 0.3 (-0.4 to 1.2) to 0.3 (-0.4 to 1) days.
+Near the peak the imputed onsets were 0.3 (-0.4 to 1.2) days out with `k = 3` and 0.3 (-0.4 to 1) with `k = 15`, so the more flexible curve did not move them.
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
 
 # The range of wrong dates
@@ -703,7 +705,8 @@ This section refits one line list with the default range of wrong dates.
 `date_min` is the first day a wrong date can fall on and the first day of the root window.
 The [model vignette](model.html#errors) describes it.
 The fits above start it 60 days before the first reporting day, on 2024-11-02.
-The default is set from the `max_delay` of each delay (see [`as_epidist_chronodist_model()`](../reference/as_epidist_chronodist_model.html)), here 2024-10-15.
+The default is set from the `max_delay` of each delay, here 2024-10-15.
+[`as_epidist_chronodist_model()`](../reference/as_epidist_chronodist_model.html) describes how.
 We refit the line list growing by 5% a day with short delays, with the default curve and the default `date_min`.
 
 
