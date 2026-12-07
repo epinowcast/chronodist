@@ -224,9 +224,9 @@
   near <- !.cd_is_inf(tobs)
   min_obs <- min(dates[obs])
   max_obs <- max(dates[obs])
-  # Under a root curve the reference is the grid, which the Stan closed
-  # form is checked against.
-  if (!is.null(pars$lroot)) {
+  # Under a root curve, or with an error kernel, the reference is the grid,
+  # which the Stan closed form is checked against.
+  if (!is.null(pars$lroot) || any(.cd_error_parts(pars) != "uniform")) {
     return(.cd_upward(
       dates, g, tobs, tref, win, pars, st, D,
       entry = entry
@@ -358,6 +358,10 @@
 #' @param stratum Stratum of each row, as in [.cd_row_patterns()].
 #' @param curve Whether the root prior is a curve, as in
 #'   [.cd_row_patterns()].
+#' @param kw Largest shift of an error kernel (see [.cd_error_reach_of()]). A
+#'   row is far only when its latest record is also more than this before
+#'   its observation time. With a kernel no row shares its messages, as they
+#'   depend on where the row's window falls.
 #' @return A list of integer arrays, each with one row per row of data:
 #'   - `cfcol`, by event: the column of the event's evidence coefficients in
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
@@ -380,9 +384,9 @@
 #'   - `mpat`: the output of [.cd_row_patterns()].
 #' @keywords internal
 .cd_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .cd_pairs(st),
-                          far = .cd_row_far(dates, g, tobs, st, D),
+                          far = .cd_row_far(dates, g, tobs, st, D, kw),
                           split = TRUE, stratum = rep(1L, nrow(dates)),
-                          curve = FALSE) {
+                          curve = FALSE, kw = 0L) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -409,7 +413,7 @@
     ))
   )
   ix$mpat <- .cd_row_patterns(
-    dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late
+    dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -457,7 +461,8 @@
     dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
     nrow(attr(data, "delays")),
     stratum = data$cd_stratum,
-    curve = identical(attr(data, "primary"), "curve")
+    curve = identical(attr(data, "primary"), "curve"),
+    kw = .cd_error_reach_of(data)
   ))
 }
 
@@ -493,7 +498,12 @@
 #' @keywords internal
 .cd_row_patterns <- function(dates, g, tobs, far, st, D, pairs = .cd_pairs(st),
                              stratum = rep(1L, nrow(dates)), curve = FALSE,
-                             late = rep(0L, nrow(dates))) {
+                             late = rep(0L, nrow(dates)), kw = 0L) {
+  # A kernel cut at the window's ends depends on where the window falls, so
+  # its messages are not shared.
+  if (kw > 0L) {
+    return(matrix(0L, nrow(dates), 3L))
+  }
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .cd_missing_date
   rec <- dates
@@ -551,18 +561,19 @@
 #' pattern.
 #'
 #' @inheritParams .cd_row_index
+#' @param shift Largest shift of an error kernel, `0` without one.
 #' @return An integer vector, `0` for a row near its observation time and
 #'   otherwise the index of its pathway and recorded pattern, from `1` to
 #'   the number of pathways times `2^E`.
 #' @keywords internal
-.cd_row_far <- function(dates, g, tobs, st, D) {
+.cd_row_far <- function(dates, g, tobs, st, D, shift = 0L) {
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
     dates != .cd_missing_date
   rec <- dates
   rec[!obs] <- NA_integer_
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
   far <- .cd_is_inf(tobs) |
-    max_obs <= tobs - .cd_reach(st, D)[g]
+    max_obs <= tobs - .cd_reach(st, D)[g] - shift
   return(as.integer(ifelse(far, .cd_row_pattern(dates, g, st), 0L)))
 }
 

@@ -32,6 +32,79 @@ test_that("the R likelihood matches brute-force enumeration", {
   }
 })
 
+test_that("error kernels match brute-force enumeration", {
+  toy <- toy_structure()
+  D <- 5L
+  ev <- c("onset", "report", "hosp", "death")
+  kinds <- list(
+    "laplace", "normal", c("uniform", "laplace"), c("normal", "uniform")
+  )
+  for (kind in kinds) {
+    for (rt in c(TRUE, FALSE)) {
+      for (growth in c(FALSE, TRUE)) {
+        pars <- toy_errors(
+          toy_pars(D, growth = growth), kind,
+          theta = seq(0.3, 0.7, length.out = length(kind))
+        )
+        for (case in names(toy_cases())) {
+          x <- toy_cases()[[case]]
+          dates <- x$dates[match(toy$st$events, ev)]
+          tobs <- if (rt) x$tobs else Inf
+          # A window that ends at the observation time and starts just
+          # before the records, so the kernel is cut at both of its ends.
+          win <- x$tobs + 3L
+          tref <- -3L
+          up <- .cd_upward(dates, 1L, tobs, tref, win, pars, toy$st, D)
+          cl <- .cd_closed(dates, 1L, tobs, tref, win, pars, toy$st, D)
+          for (s in 1:2) {
+            bf <- brute_loglik(
+              dates, 1L, tobs, tref, win, pars, toy$st, D,
+              s = s
+            )
+            label <- paste(toString(kind), case, rt, growth, s)
+            expect_equal(up$loglik[s], bf, tolerance = 1e-8, label = label)
+            expect_equal(cl[s], bf, tolerance = 1e-8, label = label)
+          }
+        }
+      }
+    }
+  }
+})
+
+test_that("a uniform error family leaves the likelihood unchanged", {
+  toy <- toy_structure()
+  D <- 5L
+  ev <- c("onset", "report", "hosp", "death")
+  pars <- toy_pars(D, growth = TRUE)
+  uniform <- toy_errors(pars, "uniform")
+  for (case in names(toy_cases())) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(toy$st$events, ev)]
+    args <- list(dates, 1L, x$tobs, x$tobs - 14L, 15L)
+    expect_identical(
+      do.call(.cd_upward, c(args, list(uniform, toy$st, D)))$loglik,
+      do.call(.cd_upward, c(args, list(pars, toy$st, D)))$loglik,
+      label = case
+    )
+  }
+})
+
+test_that("a date near its true date is read as an error under a kernel", {
+  toy <- toy_structure()
+  D <- 8L
+  ev <- c("onset", "report", "hosp", "death")
+  # Report on the day before onset: impossible unless a date is wrong.
+  dates <- c(4L, 3L, NA, NA)[match(toy$st$events, ev)]
+  pars <- toy_pars(D, n = 1)
+  pars$perror <- 0.1
+  near <- toy_errors(pars, c("uniform", "laplace"), n = 1, theta = c(0.1, 0.9))
+  near$errorscale <- 1
+  ll <- vapply(list(pars, near), function(p) {
+    return(.cd_upward(dates, 1L, 10L, -20L, 31L, p, toy$st, D)$loglik)
+  }, numeric(1))
+  expect_gt(ll[2], ll[1])
+})
+
 test_that("an implausible date is flagged as an error", {
   toy <- toy_structure()
   D <- 5L

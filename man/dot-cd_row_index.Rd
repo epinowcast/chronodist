@@ -12,10 +12,11 @@
   D,
   n_k,
   pairs = .cd_pairs(st),
-  far = .cd_row_far(dates, g, tobs, st, D),
+  far = .cd_row_far(dates, g, tobs, st, D, kw),
   split = TRUE,
   stratum = rep(1L, nrow(dates)),
-  curve = FALSE
+  curve = FALSE,
+  kw = 0L
 )
 }
 \arguments{
@@ -47,6 +48,11 @@ time, as \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()
 
 \item{curve}{Whether the root prior is a curve, as in
 \code{\link[=.cd_row_patterns]{.cd_row_patterns()}}.}
+
+\item{kw}{Largest shift of an error kernel (see \code{\link[=.cd_error_reach_of]{.cd_error_reach_of()}}). A
+row is far only when its latest record is also more than this before
+its observation time. With a kernel no row shares its messages, as they
+depend on where the row's window falls.}
 }
 \value{
 A list of integer arrays, each with one row per row of data:

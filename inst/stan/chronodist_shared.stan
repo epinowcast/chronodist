@@ -129,6 +129,7 @@ int chronodist_run_ref(int a, int b, real rho) {
   * @param kfree As in chronodist_root_msg_cached().
   * @param rho Growth rate of the root prior, 0 unless it grows.
   * @param root_prior The root prior, as in the group description.
+  * @param ks,ks2,kw As in chronodist_root_msg().
   * @return The runs in order, then the product before the first run,
   *   between the runs (0 with one run) and after the last.
   * @ingroup chronodist
@@ -140,7 +141,8 @@ vector chronodist_closed_msgs(array[,] int iv, int g, array[,] int kids,
                               array[] vector pmf, array[] vector cdf,
                               array[] vector conv, array[] vector cconv,
                               int D, int tlim, array[] vector kfree, real rho,
-                              int root_prior) {
+                              int root_prior, array[] vector ks,
+                              array[] vector ks2, int kw) {
   int sz = chronodist_msgs_size(iv, root_prior);
   vector[sz] out;
   int at = 0;
@@ -153,7 +155,7 @@ vector chronodist_closed_msgs(array[,] int iv, int g, array[,] int kids,
     }
     vector[n] m = chronodist_root_msg_cached(
       iv[j, 1], n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-      cdf, conv, cconv, D, tlim, kfree
+      cdf, conv, cconv, D, tlim, kfree, ks, ks2, kw
     );
     if (root_prior == 2) {
       out[(at + 1):(at + n)] = m;
@@ -172,17 +174,17 @@ vector chronodist_closed_msgs(array[,] int iv, int g, array[,] int kids,
   }
   out[sz - 2] = chronodist_root_msg(
     iv[1, 1] - 1, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-    cdf, conv, cconv, D, tlim
+    cdf, conv, cconv, D, tlim, ks, ks2, kw
   );
   out[sz - 1] = iv[2, 1] > iv[2, 2]
                   ? 0
                   : chronodist_root_msg(
                     iv[1, 2] + 1, g, kids, below, pair, pdelay, dates, cfcol,
-                    ri, cf, pmf, cdf, conv, cconv, D, tlim
+                    ri, cf, pmf, cdf, conv, cconv, D, tlim, ks, ks2, kw
                   );
   out[sz] = chronodist_root_msg(
     last + 1, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-    conv, cconv, D, tlim
+    conv, cconv, D, tlim, ks, ks2, kw
   );
   return out;
 }
@@ -278,31 +280,34 @@ real chronodist_free_shared(int lo, int tc, array[,] int iv, vector msgs,
   * @param reach,depth The pathway's reach and depth.
   * @param n_kids Number of children of the root.
   * @param root_prior The root prior, as in the group description.
+  * @param kw Largest shift of an error kernel. The tables hold delay pmfs
+  *   and CDFs only, so a row with a kernel is summed day by day.
   * @return 1 to sum day by day with chronodist_free_shared(), 0 to use the
   *   tables.
   * @ingroup chronodist
   */
 int chronodist_closed_window(int tref, int win, int tcut, int min_obs,
                              int max_obs, int reach, int depth, int n_kids,
-                             int root_prior) {
+                             int root_prior, int kw) {
   int tc = min(tref + win - 1, tcut);
   return root_prior == 2 || n_kids > 2 || tref > min_obs - reach - depth
-         || tc < max_obs;
+         || tc < max_obs || kw > 0;
 }
 
 /**
   * Number of values chronodist_grid_msgs() returns
   *
   * @param dates,g,tobs,active,depth,reach As in chronodist_ll().
+  * @param kw Largest shift of an error kernel, as in chronodist_grid().
   * @return The number of values.
   * @ingroup chronodist
   */
 int chronodist_grid_size(array[] int dates, int g, int tobs,
                          array[,] int active, array[] int depth,
-                         array[] int reach) {
+                         array[] int reach, int kw) {
   array[3] int bounds = chronodist_grid(
     dates, chronodist_recorded(dates, active[g]), reach[g] + depth[g], tobs,
-    -chronodist_inf_time(), tobs
+    -chronodist_inf_time(), tobs, kw
   );
   return bounds[2] - bounds[1] + 1;
 }
@@ -314,20 +319,21 @@ int chronodist_grid_size(array[] int dates, int g, int tobs,
   * is wrong. It depends only on the pathway and which events are recorded,
   * so every row of a stratum with them shares it.
   *
-  * @param dates,g,pmf,perror,pmiss,win,active,parent,pdelay,order,D,entry
-  *   As in chronodist_ll().
+  * @param dates,g,pmf,perror,pu,pmiss,win,active,parent,pdelay,order,D,entry
+  *   As in chronodist_ll(). The records are too far from the root for a
+  *   kernel error.
   * @param L Number of days to compute, the pathway's reach plus one.
   * @return As chronodist_far_root().
   * @ingroup chronodist
   */
 vector chronodist_grid_tail(array[] int dates, int g, array[] vector pmf,
-                            vector perror, vector pmiss, int win,
+                            vector perror, real pu, vector pmiss, int win,
                             array[,] int active, array[,] int parent,
                             array[,] int pdelay, array[,] int order, int L,
                             int D, int entry) {
   int E = size(dates);
   array[E] int obs = chronodist_recorded(dates, active[g]);
-  vector[E] log_err = log(perror) - log(win);
+  vector[E] log_err = log(perror) + log(pu) - log(win);
   vector[E] b = rep_vector(1, E);
   vector[E] late = rep_vector(0, E);
   for (e in 1:E) {

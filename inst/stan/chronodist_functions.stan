@@ -3,12 +3,13 @@
   *
   * One individual's recorded event dates are explained by true dates on a
   * tree of delays. A recorded date is correct with probability 1 - perror,
-  * which may differ by event, and otherwise uniform over the `win` days of
-  * the root window. A recorded event must have happened by the observation
-  * time and is recorded with probability 1 - pmiss, which may differ by
-  * event. An unrecorded event is missing or has not happened yet. An
-  * observation time of chronodist_inf_time() stands for none, so every
-  * event has happened.
+  * which may differ by event. Otherwise its error family sets where it
+  * falls: uniform over the `win` days of the root window, near the true
+  * date (chronodist_kernel_ev()) or a mixture of these. A recorded event
+  * must have happened by the observation time and is recorded with
+  * probability 1 - pmiss, which may differ by event. An unrecorded event is
+  * missing or has not happened yet. An observation time of
+  * chronodist_inf_time() stands for none, so every event has happened.
   *
   * The true dates are summed out by passing messages from the leaves of the
   * tree to its root. For trees of depth one or two in which every event
@@ -218,11 +219,13 @@ array[] int chronodist_recorded(array[] int dates, array[] int active) {
 /**
   * The daily grid an individual's true dates are summed over
   *
-  * The root is summed day by day on the grid from `span` days before
-  * the earliest recorded date, or the window's start if later, to the
-  * latest recorded date. Every true date below such a root lies within
-  * `span` days of it. The grid stops at the observation time. Roots outside the grid make every recorded date wrong, and are
-  * summed in chronodist_ll() without the grid.
+  * The root is summed day by day on the grid from `span + kw` days before
+  * the earliest recorded date, or the window's start if later, to `kw` days
+  * after the latest recorded date. Every true date below such a root lies
+  * within `span` days of it. The grid stops at the observation time. Roots
+  * outside the grid make every recorded date wrong and too far from its
+  * true date to be a local error. They are summed in chronodist_ll()
+  * without the grid.
   *
   * @param dates Recorded dates.
   * @param obs Output of chronodist_recorded().
@@ -230,11 +233,12 @@ array[] int chronodist_recorded(array[] int dates, array[] int active) {
   *   event can fall after the root.
   * @param tobs Observation time.
   * @param wstart,wend First and last day of the root window.
+  * @param kw Largest shift of a local error, 0 without local errors.
   * @return {first grid day, last root day, last grid day}.
   * @ingroup chronodist
   */
 array[] int chronodist_grid(array[] int dates, array[] int obs, int span,
-                            int tobs, int wstart, int wend) {
+                            int tobs, int wstart, int wend, int kw) {
   int min_obs = chronodist_inf_time();
   int max_obs = -chronodist_inf_time();
   for (e in 1:size(dates)) {
@@ -243,10 +247,10 @@ array[] int chronodist_grid(array[] int dates, array[] int obs, int span,
       max_obs = max(max_obs, dates[e]);
     }
   }
-  int rhi = min(wend, max_obs);
+  int rhi = min(wend, max_obs + kw);
   int hi = rhi + span;
   return {
-    max(wstart, min_obs - span), rhi, min(tobs, hi)
+    max(wstart, min_obs - span - kw), rhi, min(tobs, hi)
   };
 }
 
@@ -277,6 +281,87 @@ array[,] int chronodist_subtrees(array[] int obs, array[] int parent,
 }
 
 /**
+  * Weights of an error kernel over shifts of 1 to kw days
+  *
+  * @param kind 2 for a Laplace kernel, `exp(-k / size)`, and 3 for a normal
+  *   kernel, `exp(-k^2 / (2 size^2))`.
+  * @param size The kernel's scale or standard deviation in days.
+  * @param kw Largest shift.
+  * @return Entry `k` is the weight of a shift of `k` days.
+  * @ingroup chronodist
+  */
+vector chronodist_error_w(int kind, real size, int kw) {
+  if (kw == 0) {
+    return rep_vector(0, 0);
+  }
+  vector[kw] k = linspaced_vector(kw, 1, kw);
+  if (kind == 2) {
+    return exp(-k / size);
+  }
+  return exp(-square(k) / (2 * square(size)));
+}
+
+/**
+  * Largest shift of an error kernel in a row
+  *
+  * @param perror,pu,kwt As in chronodist_ll().
+  * @param win Number of days in the root window. A shift is less than it.
+  * @return The largest shift, 0 without a kernel.
+  * @ingroup chronodist
+  */
+int chronodist_error_kw(vector perror, real pu, matrix kwt, int win) {
+  // A ternary, as min() has no overload for rows() and an int in C++.
+  int nr = rows(kwt);
+  return pu < 1 && max(perror) > 0 ? (nr < win - 1 ? nr : win - 1) : 0;
+}
+
+/**
+  * Evidence of a kernel error on the true dates near a recorded date
+  *
+  * A kernel error records the true date `u` as `y` with probability
+  * proportional to the weight of the shift `|y - u|`, over the days of the
+  * window from 1 to `kw` days from `u`. The event must have happened by
+  * `tobs`. Each kernel of a mixture is normalised on its own.
+  *
+  * @param y Recorded date.
+  * @param c Probability the date is recorded and wrong.
+  * @param kwt Weights of each shift from 1 to `kw` days, one column per
+  *   kernel, from chronodist_error_w().
+  * @param kth Mixing weight of each kernel.
+  * @param tref,tend First and last day of the window.
+  * @param tobs Observation time.
+  * @return Entry `j + kw + 1` is the evidence for the true date `y + j`,
+  *   for `j` from `-kw` to `kw`.
+  * @ingroup chronodist
+  */
+vector chronodist_kernel_ev(int y, real c, matrix kwt, vector kth, int tref,
+                            int tend, int tobs) {
+  int kw = rows(kwt);
+  vector[2 * kw + 1] out = rep_vector(0, 2 * kw + 1);
+  if (y < tref || y > tend) {
+    return out;
+  }
+  for (j in -kw:kw) {
+    int u = y + j;
+    if (j == 0 || u > tobs) {
+      continue;
+    }
+    // The shifts that keep a wrong date in the window, below and above u.
+    // Each run is summed directly, so small weights keep their precision.
+    int a1 = max(1, u - tend);
+    int b1 = min(kw, u - tref);
+    int a2 = max(1, tref - u);
+    int b2 = min(kw, tend - u);
+    for (m in 1:cols(kwt)) {
+      real z = (b1 >= a1 ? sum(kwt[a1:b1, m]) : 0)
+               + (b2 >= a2 ? sum(kwt[a2:b2, m]) : 0);
+      out[j + kw + 1] += c * kth[m] * kwt[abs(j), m] / z;
+    }
+  }
+  return out;
+}
+
+/**
   * Log evidence an event's record gives about its true date on the grid
   *
   * @param n Grid length.
@@ -300,6 +385,28 @@ vector chronodist_evidence(int n, int lo, int date, int obs, real log_kept,
     ev[date - lo + 1] = log_kept + log_ok;
   }
   return ev;
+}
+
+/**
+  * Add mass near a recorded date to a log function on the grid
+  *
+  * @param lf Log values on the grid.
+  * @param lo First grid day.
+  * @param a Day of the first entry of `m`.
+  * @param m Mass to add, such as the output of chronodist_kernel_ev().
+  * @return `lf` with `m` added on the grid days it covers.
+  * @ingroup chronodist
+  */
+vector chronodist_add_near(vector lf, int lo, int a, vector m) {
+  vector[num_elements(lf)] out = lf;
+  for (j in 1:num_elements(m)) {
+    int idx = a + j - lo;
+    // A mass of 0 is skipped, as its log would give a NaN gradient.
+    if (idx >= 1 && idx <= num_elements(lf) && m[j] > 0) {
+      out[idx] = log_sum_exp(out[idx], log(m[j]));
+    }
+  }
+  return out;
 }
 
 /**
@@ -351,13 +458,16 @@ vector chronodist_leaf_fill(vector msg, int from, int to, int lo, int date,
   * @param tlim Observation time.
   * @param perror,pmiss Error and missingness probabilities.
   * @param log_kept,log_err As in chronodist_evidence().
+  * @param ks The pmf smoothed by the leaf's local errors
+  *   (chronodist_smooth()), used when `kw` is above 0.
+  * @param kw Largest shift of a local error, 0 without local errors.
   * @return Log message for each parent grid day.
   * @ingroup chronodist
   */
 vector chronodist_leaf_msg(int n, int lo, int date, int obs, int late,
                            vector pmf, vector cdf, int D, int tlim,
                            real perror, real pmiss, real log_kept,
-                           real log_err) {
+                           real log_err, vector ks, int kw) {
   // Days whose children may fall after the observation time.
   int near_t = max(1, tlim - D + 3 - lo);
   if (!obs) {
@@ -377,6 +487,10 @@ vector chronodist_leaf_msg(int n, int lo, int date, int obs, int late,
     msg = chronodist_leaf_fill(
       msg, near_t, n, lo, date, pmf, cdf, D, tlim, perror, log_kept, log_err
     );
+  }
+  if (kw > 0) {
+    // Entry `x + 1` of `ks` is for a parent `x - kw` days before `date`.
+    msg = chronodist_add_near(msg, lo, date - D + 1 - kw, reverse(ks));
   }
   return msg;
 }
@@ -415,6 +529,24 @@ vector chronodist_convolve_fwd(vector a, vector pmf, int L) {
     }
   }
   return out;
+}
+
+/**
+  * A function of the days from 0 smoothed by the evidence of local errors
+  *
+  * For a delay pmf `f`, entry `x + 1` is the sum over `j` of `kap(j)`
+  * times `f(x - kw + j)`: the message to the parent of an event recorded
+  * on day `y`, from its local errors, when the parent falls
+  * `x - kw` days before `y`.
+  *
+  * @param kap Output of chronodist_kernel_ev().
+  * @param f The function, such as a delay pmf.
+  * @return Entries for `x` from 0 to `num_elements(f) - 1 + 2 kw`.
+  * @ingroup chronodist
+  */
+vector chronodist_smooth(vector kap, vector f) {
+  int n = num_elements(f) + num_elements(kap) - 1;
+  return chronodist_convolve_fwd(reverse(kap), f, n);
 }
 
 /**
@@ -764,25 +896,30 @@ vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D,
   * window only cuts it. Every row of a stratum with the same pathway,
   * relative dates and grid end shares it.
   *
-  * @param dates,g,tobs,pmf,cdf,perror,pmiss,active,parent,pdelay,order,depth,reach,D,entry
+  * @param dates,g,tobs,pmf,cdf,perror,pu,kwt,kth,pmiss,active,parent,pdelay,order,depth,reach,D,entry
   *   As in chronodist_ll().
-  * @param win Number of days in the root window, over which a wrong date
-  *   is uniform.
+  * @param tref,win First day and number of days of the root window, over
+  *   which a uniform wrong date falls. A kernel is cut to it.
   * @return The log of the root's evidence times its children's messages,
-  *   from the first grid day to the latest recorded date.
+  *   from the first grid day to the latest recorded date and the reach of
+  *   a kernel after it.
   * @ingroup chronodist
   */
 vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
                             array[] vector pmf, array[] vector cdf,
-                            vector perror, vector pmiss, array[,] int active,
+                            vector perror, real pu, matrix kwt, vector kth,
+                            vector pmiss, array[,] int active,
                             array[,] int parent, array[,] int pdelay,
                             array[,] int order, array[] int depth,
-                            array[] int reach, int D, int entry, int win) {
+                            array[] int reach, int D, int entry, int tref,
+                            int win) {
   int E = size(dates);
   array[E] int obs = chronodist_recorded(dates, active[g]);
+  int kw = chronodist_error_kw(perror, pu, kwt, win);
+  int tend = tref + win - 1;
   // No root window cuts the grid, and roots run to the observation time.
   array[3] int bounds = chronodist_grid(
-    dates, obs, reach[g] + depth[g], tobs, -chronodist_inf_time(), tobs
+    dates, obs, reach[g] + depth[g], tobs, -chronodist_inf_time(), tobs, kw
   );
   int lo = bounds[1];
   int n = bounds[3] - lo + 1;
@@ -796,8 +933,8 @@ vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
       a = parent[g, a];
     }
   }
-  // A wrong date is uniform over the root window.
-  vector[E] log_err = log(perror) - log(win);
+  // A uniform wrong date falls anywhere in the root window.
+  vector[E] log_err = log(perror) + log(pu) - log(win);
   vector[E] log_ok;
   for (e in 1:E) {
     log_ok[e] = log_sum_exp(log1m(perror[e]), log_err[e]);
@@ -815,27 +952,46 @@ vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
       continue;
     }
     int k = pdelay[g, e];
+    int ke = obs[e] ? kw : 0;
+    vector[2 * ke + 1] kap;
+    if (ke > 0) {
+      kap = chronodist_kernel_ev(
+        dates[e], exp(log_kept[e]) * perror[e], kwt[1:ke], kth, tref, tend,
+        tobs
+      );
+    }
     if (sub[1, e]) {
-      vector[n] bel = incoming[e] + chronodist_evidence(
+      vector[n] ev = chronodist_evidence(
         n, lo, dates[e], obs[e], log_kept[e], log_err[e], log_ok[e],
         log_miss[e]
       );
+      if (ke > 0) {
+        ev = chronodist_add_near(ev, lo, dates[e] - ke, kap);
+      }
       incoming[parent[g, e]] += chronodist_inner_msg(
-        bel, pmf[k], cdf[k], D, sub[2, e]
+        incoming[e] + ev, pmf[k], cdf[k], D, sub[2, e]
       );
     } else {
       incoming[parent[g, e]] += chronodist_leaf_msg(
         n, lo, dates[e], obs[e], e != entry, pmf[k], cdf[k], D, tobs,
-        perror[e], pmiss[e], log_kept[e], log_err[e]
+        perror[e], pmiss[e], log_kept[e], log_err[e],
+        ke > 0 ? chronodist_smooth(kap, pmf[k]) : pmf[k], ke
       );
     }
   }
   int nr = bounds[2] - lo + 1;
-  return incoming[r][1:nr]
-         + chronodist_evidence(
-           nr, lo, dates[r], obs[r], log_kept[r], log_err[r], log_ok[r],
-           log_miss[r]
-         );
+  vector[nr] ev_r = chronodist_evidence(
+    nr, lo, dates[r], obs[r], log_kept[r], log_err[r], log_ok[r], log_miss[r]
+  );
+  if (obs[r] && kw > 0) {
+    ev_r = chronodist_add_near(
+      ev_r, lo, dates[r] - kw, chronodist_kernel_ev(
+        dates[r], exp(log_kept[r]) * perror[r], kwt[1:kw], kth, tref, tend,
+        tobs
+      )
+    );
+  }
+  return incoming[r][1:nr] + ev_r;
 }
 
 /**
@@ -860,7 +1016,8 @@ vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
   */
 real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
                         int win, array[] vector pmf, array[] vector cdf,
-                        vector perror, vector pmiss, real pgrowth,
+                        vector perror, real pu, matrix kwt, vector kth,
+                        vector pmiss, real pgrowth,
                         int root_prior, vector lq, vector cw,
                         array[,] int active, array[,] int parent,
                         array[,] int pdelay, array[,] int order,
@@ -868,11 +1025,11 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
                         int entry, vector msgs, int moff, vector hr) {
   if (num_elements(msgs) == 0) {
     return chronodist_grid_ll(
-      dates, g, tobs, tref, win, pmf, cdf, perror, pmiss, pgrowth,
-      root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,
-      entry, chronodist_grid_msgs(
-        dates, g, tobs, pmf, cdf, perror, pmiss, active, parent, pdelay,
-        order, depth, reach, D, entry, win
+      dates, g, tobs, tref, win, pmf, cdf, perror, pu, kwt, kth, pmiss,
+      pgrowth, root_prior, lq, cw, active, parent, pdelay, order, depth,
+      reach, D, entry, chronodist_grid_msgs(
+        dates, g, tobs, pmf, cdf, perror, pu, kwt, kth, pmiss, active,
+        parent, pdelay, order, depth, reach, D, entry, tref, win
       ), 0, hr
     );
   }
@@ -881,17 +1038,19 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
   int wlast = wstart + win - 1;
   int wend = min(wlast, tobs);
   array[E] int obs = chronodist_recorded(dates, active[g]);
+  int kw = chronodist_error_kw(perror, pu, kwt, win);
   array[3] int bounds = chronodist_grid(
-    dates, obs, reach[g] + depth[g], tobs, wstart, wend
+    dates, obs, reach[g] + depth[g], tobs, wstart, wend, kw
   );
   int lo = bounds[1];
   int rhi = bounds[2];
   // The shared grid starts before any root window can.
   int lo_all = chronodist_grid(
-    dates, obs, reach[g] + depth[g], tobs, -chronodist_inf_time(), tobs
+    dates, obs, reach[g] + depth[g], tobs, -chronodist_inf_time(), tobs, kw
   )[1];
   real lnorm = chronodist_root_lnorm(pgrowth, win);
-  vector[E] log_err = log(perror) - log(win);
+  // Roots off the grid are too far from every record for a kernel error.
+  vector[E] log_err = log(perror) + log(pu) - log(win);
   real grid_ll = negative_infinity();
   if (rhi >= lo) {
     int n = rhi - lo + 1;
@@ -932,8 +1091,8 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
       vector[L] h = num_elements(hr) > 0
                       ? hr
                       : chronodist_grid_tail(
-                        dates, g, pmf, perror, pmiss, win, active, parent,
-                        pdelay, order, L, D, entry
+                        dates, g, pmf, perror, pu, pmiss, win, active,
+                        parent, pdelay, order, L, D, entry
                       );
       // Days at least L - 1 before the observation time take its last value.
       int d1 = min(wend, tobs - L + 1);
@@ -967,6 +1126,10 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
   * @param tref,win First day and number of days of the root window.
   * @param pmf Daily pmf of each delay over 0 to D - 1 days.
   * @param perror Probability a recorded date is wrong, for each event.
+  * @param pu Mixing weight of the uniform error family, 1 without kernels.
+  * @param kwt,kth Weights of each shift of each error kernel, one column per
+  *   kernel and no rows without one, and their mixing weights, as in
+  *   chronodist_kernel_ev().
   * @param pmiss Probability a happened event is unrecorded, for each event,
   *   or negative for missing at random.
   * @param pgrowth,root_prior Growth rate of the root prior, 0 unless it
@@ -986,14 +1149,15 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
   */
 real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
                    array[] vector pmf, array[] vector cdf, vector perror,
-                   vector pmiss,
+                   real pu, matrix kwt, vector kth, vector pmiss,
                    real pgrowth, int root_prior, vector lq,
                    array[,] int active, array[,] int parent,
                    array[,] int pdelay, array[,] int order,
                    array[] int depth, array[] int reach, int D, int entry) {
   vector[0] none;
   return chronodist_grid_ll(
-    dates, g, tobs, tref, win, pmf, cdf, perror, pmiss, pgrowth, root_prior,
+    dates, g, tobs, tref, win, pmf, cdf, perror, pu, kwt, kth, pmiss,
+    pgrowth, root_prior,
     lq, append_row(0, cumulative_sum(exp(lq))), active, parent, pdelay,
     order, depth, reach, D, entry, none, 0, none
   );
@@ -1004,34 +1168,40 @@ real chronodist_ll(array[] int dates, int g, int tobs, int tref, int win,
   *
   * The evidence about an event's true date `t` is
   * `A 1(t = date) + B 1(t <= T) + C 1(t > T)`, with `T` the observation
-  * time. Expanding it pins each true date to its record or leaves it free
-  * before or after `T`, which is what makes the closed form possible. The
-  * coefficients depend only on the parameters and on the kind of record,
-  * so they are built once per stratum.
+  * time, plus that of a kernel error near the record
+  * (chronodist_kernel_ev()). Expanding it pins each true date to its
+  * record or leaves it free before or after `T`, which is what makes the
+  * closed form possible. The coefficients depend only on the parameters
+  * and on the kind of record, so they are built once per stratum.
   *
   * @param perror Error probability of each event.
+  * @param pu Mixing weight of the uniform error family.
   * @param pmiss Missingness probability of each event.
-  * @param win Number of days in the root window, over which a wrong date
-  *   is uniform.
+  * @param win Number of days in the root window, over which a uniform
+  *   wrong date falls.
   * @param entry Entry event, 0 for the root.
-  * @return Rows `A`, `B` and `C`. Column `kind * E + e` is for event `e`
+  * @return Rows `A`, `B`, `C` and the probability a date is recorded and
+  *   wrong, when an error kernel can explain it (0 otherwise). Column
+  *   `kind * E + e` is for event `e`
   *   with a record of kind 0 (unrecorded), 1 (recorded by `T`) or 2
   *   (recorded after `T`). The row indices built in R give each event's
   *   column, so a column above `E` means a recorded date.
   * @ingroup chronodist
   */
-matrix chronodist_cf_kinds(vector perror, vector pmiss, int win,
+matrix chronodist_cf_kinds(vector perror, real pu, vector pmiss, int win,
                            int entry) {
   int E = num_elements(pmiss);
-  matrix[3, 3 * E] cf = rep_matrix(0, 3, 3 * E);
+  matrix[4, 3 * E] cf = rep_matrix(0, 4, 3 * E);
   for (e in 1:E) {
     real kept = 1 - pmiss[e];
-    real err = perror[e] / win;
+    real err = perror[e] * pu / win;
     cf[2, e] = pmiss[e];
     cf[3, e] = e != entry;
     cf[1, E + e] = kept * (1 - perror[e]);
-    cf[2, E + e] = kept * err;
-    cf[2, 2 * E + e] = kept * err;
+    for (kind in 1:2) {
+      cf[2, kind * E + e] = kept * err;
+      cf[4, kind * E + e] = pu < 1 ? kept * perror[e] : 0;
+    }
   }
   return cf;
 }
@@ -1051,12 +1221,15 @@ matrix chronodist_cf_kinds(vector perror, vector pmiss, int win,
   * @param pmf,cdf Delay pmf and its cumulative sum.
   * @param D Maximum delay.
   * @param tlim Observation time.
+  * @param ks The leaf's pmf smoothed by its local errors
+  *   (chronodist_smooth()), used when `kw` is above 0 and it is recorded.
+  * @param kw Largest shift of a local error, 0 without local errors.
   * @return The message.
   * @ingroup chronodist
   */
 real chronodist_leaf_at(int u, int x, array[] int dates, array[,] int cfcol,
                         int ri, matrix cf, vector pmf, vector cdf, int D,
-                        int tlim) {
+                        int tlim, vector ks, int kw) {
   // The bounds checks of chronodist_dcdf() and chronodist_dpmf() are
   // inline so a constant or zero term adds no autodiff node. This is on the
   // hot path of every row, and the shared functions made the Ebola gradient
@@ -1076,6 +1249,9 @@ real chronodist_leaf_at(int u, int x, array[] int dates, array[,] int cfcol,
     int z = dates[x] - u;
     if (z >= 0 && z < D) {
       out += cf[1, cfcol[ri, x]] * pmf[z + 1];
+    }
+    if (kw > 0 && z + kw >= 0 && z + kw < D + 2 * kw) {
+      out += ks[z + kw + 1];
     }
   }
   // A CDF that rounds above 1 can make the message slightly negative. Not
@@ -1104,13 +1280,19 @@ real chronodist_leaf_at(int u, int x, array[] int dates, array[,] int cfcol,
   * @param m_pin Message from the leaf to `h` on its recorded date.
   * @param D Maximum delay.
   * @param tlim Observation time.
+  * @param ks_h Pmf of the delay into `h` smoothed by the local errors of
+  *   `h`, each weighted by the leaf's message on that day.
+  * @param ks2_x Pmf of the two delays in sequence smoothed by the local
+  *   errors of `x`.
+  * @param kw Largest shift of a local error, 0 without local errors.
   * @return The message.
   * @ingroup chronodist
   */
 real chronodist_path_at(int s, int h, int x, array[] int dates,
                         array[,] int cfcol, int ri, matrix cf, vector pmf_h,
                         vector cdf_h, vector conv, vector cconv, real m_pin,
-                        int D, int tlim) {
+                        int D, int tlim, vector ks_h, vector ks2_x,
+                        int kw) {
   // Bounds checks inline, as in chronodist_leaf_at().
   int L = 2 * D - 1;
   int y = tlim - s;
@@ -1123,6 +1305,9 @@ real chronodist_path_at(int s, int h, int x, array[] int dates,
     if (z >= 0 && z < L) {
       free += cf[1, cfcol[ri, x]] * conv[z + 1];
     }
+    if (kw > 0 && z + kw >= 0 && z + kw < L + 2 * kw) {
+      free += ks2_x[z + kw + 1];
+    }
   }
   real out = cf[2, cfcol[ri, h]] * free
              + cf[3, cfcol[ri, h]] * c_x * (1 - f_h);
@@ -1130,6 +1315,9 @@ real chronodist_path_at(int s, int h, int x, array[] int dates,
     int z = dates[h] - s;
     if (z >= 0 && z < D) {
       out += cf[1, cfcol[ri, h]] * pmf_h[z + 1] * m_pin;
+    }
+    if (kw > 0 && z + kw >= 0 && z + kw < D + 2 * kw) {
+      out += ks_h[z + kw + 1];
     }
   }
   // CDFs that round above 1 or out of order can make it slightly negative.
@@ -1150,20 +1338,22 @@ real chronodist_path_at(int s, int h, int x, array[] int dates,
   * @param pmf,cdf Delay pmfs and CDFs.
   * @param D Maximum delay.
   * @param tlim Observation time.
+  * @param ks,kw Each event's pmf smoothed by its local errors, and the
+  *   largest shift, as in chronodist_root_msg().
   * @return The message, 0 if `e` has no leaf below it or no recorded date.
   * @ingroup chronodist
   */
 real chronodist_m_pin(int e, int g, array[,] int below, array[,] int pdelay,
                       array[] int dates, array[,] int cfcol, int ri,
                       matrix cf, array[] vector pmf, array[] vector cdf,
-                      int D, int tlim) {
+                      int D, int tlim, array[] vector ks, int kw) {
   int x = below[g, e];
   if (x == 0 || cfcol[ri, e] <= size(dates)) {
     return 0;
   }
   int k = pdelay[g, x];
   return chronodist_leaf_at(
-    dates[e], x, dates, cfcol, ri, cf, pmf[k], cdf[k], D, tlim
+    dates[e], x, dates, cfcol, ri, cf, pmf[k], cdf[k], D, tlim, ks[x], kw
   );
 }
 
@@ -1185,6 +1375,12 @@ real chronodist_m_pin(int e, int g, array[,] int below, array[,] int pdelay,
   * @param conv,cconv Pmfs and CDFs of pairs of delays in sequence.
   * @param D Maximum delay.
   * @param tlim Observation time.
+  * @param ks,ks2 For each recorded event, its local errors smoothed by the
+  *   delay pmf into it, or for an event with a leaf below it by that pmf
+  *   times the leaf's message (`ks`), and for a leaf below a child of the
+  *   root by the pmf of the two delays in sequence (`ks2`). See
+  *   chronodist_closed_ll(). Used when `kw` is above 0.
+  * @param kw Largest shift of a local error, 0 without local errors.
   * @return The product of the messages.
   * @ingroup chronodist
   */
@@ -1194,7 +1390,8 @@ real chronodist_root_msg(int s, int g, array[,] int kids,
                          array[,] int cfcol, int ri, matrix cf,
                          array[] vector pmf, array[] vector cdf,
                          array[] vector conv, array[] vector cconv, int D,
-                         int tlim) {
+                         int tlim, array[] vector ks, array[] vector ks2,
+                         int kw) {
   real out = 1;
   for (j in 1:size(dates)) {
     int e = kids[g, j];
@@ -1205,16 +1402,17 @@ real chronodist_root_msg(int s, int g, array[,] int kids,
     int x = below[g, e];
     if (x == 0) {
       out *= chronodist_leaf_at(
-        s, e, dates, cfcol, ri, cf, pmf[k], cdf[k], D, tlim
+        s, e, dates, cfcol, ri, cf, pmf[k], cdf[k], D, tlim, ks[e], kw
       );
     } else {
       out *= chronodist_path_at(
         s, e, x, dates, cfcol, ri, cf, pmf[k], cdf[k], conv[pair[g, e]],
         cconv[pair[g, e]],
         chronodist_m_pin(
-          e, g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim
+          e, g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim, ks,
+          kw
         ),
-        D, tlim
+        D, tlim, ks[e], ks2[x], kw
       );
     }
   }
@@ -1323,6 +1521,7 @@ vector chronodist_kid_free(int e, int x, int g, array[,] int pair,
   *   As in chronodist_root_msg_vec().
   * @param kfree chronodist_kid_free() of each child of the root, or empty
   *   to compute the terms here.
+  * @param ks,ks2,kw As in chronodist_root_msg().
   * @return The product of the messages on each day.
   * @ingroup chronodist
   */
@@ -1332,7 +1531,9 @@ vector chronodist_root_msg_cached(int a, int n, int g, array[,] int kids,
                                   array[,] int cfcol, int ri, matrix cf,
                                   array[] vector pmf, array[] vector cdf,
                                   array[] vector conv, array[] vector cconv,
-                                  int D, int tlim, array[] vector kfree) {
+                                  int D, int tlim, array[] vector kfree,
+                                  array[] vector ks, array[] vector ks2,
+                                  int kw) {
   int E = size(dates);
   int cached = size(kfree) > 0;
   int L = 2 * D - 1;
@@ -1379,6 +1580,14 @@ vector chronodist_root_msg_cached(int a, int n, int g, array[,] int kids,
         mv = has_mv ? mv + t : t;
         has_mv = 1;
       }
+      if (kw > 0 && cfcol[ri, e] > E
+          && chronodist_seg_kind(dates[e] + kw - a, n, D + 2 * kw) < 0) {
+        vector[n] t = chronodist_rev_seg(
+          ks[e], dates[e] + kw - a, n, 0, 0, D + 2 * kw
+        );
+        mv = has_mv ? mv + t : t;
+        has_mv = 1;
+      }
     } else {
       int p = pair[g, e];
       int fxk = chronodist_seg_kind(tlim - a, n, L - 1);
@@ -1416,8 +1625,25 @@ vector chronodist_root_msg_cached(int a, int n, int g, array[,] int kids,
       }
       if (pin_e) {
         vector[n] t = cf[1, cfcol[ri, e]] * chronodist_m_pin(
-          e, g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim
+          e, g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tlim, ks,
+          kw
         ) * chronodist_rev_seg(pmf[k], dates[e] - a, n, 0, 0, D);
+        mv = has_mv ? mv + t : t;
+        has_mv = 1;
+      }
+      if (kw > 0 && cfcol[ri, x] > E
+          && chronodist_seg_kind(dates[x] + kw - a, n, L + 2 * kw) < 0) {
+        vector[n] t = b_e * chronodist_rev_seg(
+          ks2[x], dates[x] + kw - a, n, 0, 0, L + 2 * kw
+        );
+        mv = has_mv ? mv + t : t;
+        has_mv = 1;
+      }
+      if (kw > 0 && cfcol[ri, e] > E
+          && chronodist_seg_kind(dates[e] + kw - a, n, D + 2 * kw) < 0) {
+        vector[n] t = chronodist_rev_seg(
+          ks[e], dates[e] + kw - a, n, 0, 0, D + 2 * kw
+        );
         mv = has_mv ? mv + t : t;
         has_mv = 1;
       }
@@ -1452,7 +1678,7 @@ vector chronodist_root_msg_cached(int a, int n, int g, array[,] int kids,
   *
   * @param a First root date.
   * @param n Number of days.
-  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim
+  * @param g,kids,below,pair,pdelay,dates,cfcol,ri,cf,pmf,cdf,conv,cconv,D,tlim,ks,ks2,kw
   *   As in chronodist_root_msg().
   * @return The product of the messages on each day.
   * @ingroup chronodist
@@ -1463,11 +1689,12 @@ vector chronodist_root_msg_vec(int a, int n, int g, array[,] int kids,
                                array[,] int cfcol, int ri, matrix cf,
                                array[] vector pmf, array[] vector cdf,
                                array[] vector conv, array[] vector cconv,
-                               int D, int tlim) {
+                               int D, int tlim, array[] vector ks,
+                               array[] vector ks2, int kw) {
   array[0] vector[1] none;
   return chronodist_root_msg_cached(
     a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf, conv,
-    cconv, D, tlim, none
+    cconv, D, tlim, none, ks, ks2, kw
   );
 }
 
@@ -1973,6 +2200,8 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
   *   lag and tail tables of `tab`.
   * @param tail Likelihood of the roots after `tcut`, added to the sum.
   * @param kfree As in chronodist_root_msg_cached().
+  * @param kwt,kth As in chronodist_ll(). A kernel's evidence, smoothed by
+  *   the pmfs each message is built from, is tabulated once per row.
   * @param D Maximum delay.
   * @param msgs,moff A vector holding chronodist_closed_msgs() for the row's
   *   pattern from position `moff + 1`, or an empty vector to build them
@@ -1995,8 +2224,8 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
                           array[,] int below, array[,] int pair,
                           array[,] int pdelay, array[,] int lagid,
                           array[,] int tailid, real tail,
-                          array[] vector kfree, int D, vector msgs,
-                          int moff) {
+                          array[] vector kfree, matrix kwt, vector kth,
+                          int D, vector msgs, int moff) {
   int E = size(dates);
   int K = size(pmf);
   int P = size(conv);
@@ -2010,6 +2239,49 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
   while (n_kids < E && kids[g, n_kids + 1] > 0) {
     n_kids += 1;
   }
+  int tend = tref + win - 1;
+  // A kernel moves a recorded date by up to its reach, and by less than the
+  // window.
+  int kw = 0;
+  for (e in 1:E) {
+    if (cfcol[ri, e] > E && cf[4, cfcol[ri, e]] > 0) {
+      int nr = rows(kwt);
+      kw = nr < win - 1 ? nr : win - 1;
+    }
+  }
+  matrix[kw, cols(kwt)] wk = kwt[1:kw];
+  array[E] vector[kw > 0 ? D + 2 * kw : 0] ks;
+  array[E] vector[kw > 0 ? 2 * D - 1 + 2 * kw : 0] ks2;
+  if (kw > 0) {
+    for (j in 1:n_kids) {
+      int e = kids[g, j];
+      int x = below[g, e];
+      if (x > 0 && cfcol[ri, x] > E) {
+        vector[2 * kw + 1] kap = chronodist_kernel_ev(
+          dates[x], cf[4, cfcol[ri, x]], wk, kth, tref, tend, tobs
+        );
+        ks[x] = chronodist_smooth(kap, pmf[pdelay[g, x]]);
+        ks2[x] = chronodist_smooth(kap, conv[pair[g, e]]);
+      }
+      if (cfcol[ri, e] > E) {
+        vector[2 * kw + 1] kap = chronodist_kernel_ev(
+          dates[e], cf[4, cfcol[ri, e]], wk, kth, tref, tend, tobs
+        );
+        // An event with a leaf below it weighs each day it may truly fall
+        // on by the leaf's message.
+        for (i in 1:(x > 0 ? 2 * kw + 1 : 0)) {
+          if (kap[i] > 0) {
+            int kx = pdelay[g, x];
+            kap[i] *= chronodist_leaf_at(
+              dates[e] - kw + i - 1, x, dates, cfcol, ri, cf, pmf[kx],
+              cdf[kx], D, tobs, ks[x], kw
+            );
+          }
+        }
+        ks[e] = chronodist_smooth(kap, pmf[pdelay[g, e]]);
+      }
+    }
+  }
   real lik = 0;
   if (cfcol[ri, r] > E && dates[r] <= tc && dates[r] >= wstart) {
     // A root curve's weights are cached in `wq`.
@@ -2021,24 +2293,48 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
     lik = cf[1, cfcol[ri, r]] * w
           * chronodist_root_msg(
             dates[r], g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-            cdf, conv, cconv, D, tobs
+            cdf, conv, cconv, D, tobs, ks, ks2, kw
           );
+  }
+  // A root recorded with a kernel error truly falls near its record.
+  if (kw > 0 && cfcol[ri, r] > E) {
+    vector[2 * kw + 1] kap = chronodist_kernel_ev(
+      dates[r], cf[4, cfcol[ri, r]], wk, kth, tref, tend, tobs
+    );
+    for (i in 1:(2 * kw + 1)) {
+      int u = dates[r] - kw + i - 1;
+      if (u < wstart || u > tc || !(kap[i] > 0)) {
+        continue;
+      }
+      real w = root_prior == 2
+                 ? wq[u - tref + 1]
+                 : exp(chronodist_root_lw(
+                     u, 1, tref, win, rho, root_prior, lnorm, lq
+                   )[1]);
+      lik += kap[i] * w
+             * chronodist_root_msg(
+               u, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
+               cdf, conv, cconv, D, tobs, ks, ks2, kw
+             );
+    }
   }
   real free;
   if (!chronodist_closed_window(
         tref, win, tcut, min_obs, root[ri, 2], reach[g], depth[g], n_kids,
-        root_prior
+        root_prior, kw
       )) {
     real m1 = 0;
     real m2 = 0;
     if (n_kids > 0) {
       m1 = chronodist_m_pin(
-        kids[g, 1], g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tobs
+        kids[g, 1], g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tobs,
+        ks, kw
       );
     }
     if (n_kids > 1) {
       m2 = chronodist_m_pin(
-        kids[g, 2], g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tobs
+        kids[g, 2], g, below, pdelay, dates, cfcol, ri, cf, pmf, cdf, D, tobs,
+        ks, kw
       );
     }
     free = chronodist_free_table(
@@ -2049,9 +2345,13 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
     );
   } else {
     // The messages depend only on the row's pattern, so they may be shared.
-    array[2] int ks = chronodist_kid_span(dates, cfcol, ri, r);
+    // A kernel moves the days on which they vary by up to its reach.
+    array[2] int span = chronodist_kid_span(dates, cfcol, ri, r);
+    if (span[1] <= span[2]) {
+      span = {span[1] - kw, span[2] + kw};
+    }
     array[2, 2] int iv = chronodist_msg_runs(
-      ks[1], ks[2], tobs, reach[g], near, tcut
+      span[1], span[2], tobs, reach[g], near, tcut
     );
     if (num_elements(msgs) > 0) {
       free = chronodist_free_shared(
@@ -2061,7 +2361,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
       free = chronodist_free_shared(
         wstart, tc, iv, chronodist_closed_msgs(
           iv, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-          conv, cconv, D, tobs, kfree, rho, root_prior
+          conv, cconv, D, tobs, kfree, rho, root_prior, ks, ks2, kw
         ), 0, tref, win, rho, root_prior, lnorm, wq, cw
       );
     }

@@ -539,3 +539,91 @@ test_that("the default priors are pinned", {
   prior <- epidist::epidist_model_prior(flat, NULL)
   expect_false(any(prior$dpar == "lroot"))
 })
+
+# An error family's model pieces: the family, the formula with its fixed
+# parameters, the transformed data and the default priors.
+error_model <- function(error) {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  onset <- as.Date("2025-01-01") + 0:9
+  ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
+  cd_data <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, primary = "uniform")
+  )
+  fam <- epidist::epidist_family(cd_data, chronodist_family(error = error))
+  f <- epidist::epidist_formula(cd_data, fam, mu ~ 1)
+  agg <- suppressMessages(
+    epidist::epidist_transform_data_model(cd_data, fam, f)
+  )
+  return(list(
+    family = fam, data = agg, prior = epidist::epidist_model_prior(agg, f)
+  ))
+}
+
+test_that("an error family sets its parameters, priors and reach", {
+  prior_of <- function(prior, dpar) {
+    return(prior$prior[prior$dpar == dpar & prior$class == "Intercept"])
+  }
+  uni <- error_model("uniform")
+  expect_false(any(startsWith(uni$family$dpars, "error")))
+  expect_identical(attr(uni$data, "error_reach"), 0L)
+  lap <- error_model("laplace")
+  expect_true("errorscale" %in% lap$family$dpars)
+  spec <- .cd_dpar_spec(lap$data)
+  expect_identical(spec$links[spec$dpars == "errorscale"], "log")
+  expect_identical(prior_of(lap$prior, "errorscale"), "normal(log(3), 0.5)")
+  # Where the kernel at the median of the scale prior falls below 1% of its
+  # peak.
+  expect_identical(attr(lap$data, "error_reach"), 14L)
+  nor <- error_model("normal")
+  expect_true("errorsd" %in% nor$family$dpars)
+  expect_identical(prior_of(nor$prior, "errorsd"), "normal(log(3), 0.5)")
+  expect_identical(attr(nor$data, "error_reach"), 10L)
+  mix <- error_model(c("uniform", "laplace", "normal"))
+  expect_true(all(
+    c("errorscale", "errorsd", "errorthetalaplace", "errorthetanormal") %in%
+      mix$family$dpars
+  ))
+  expect_false("errorthetauniform" %in% mix$family$dpars)
+  expect_identical(
+    prior_of(mix$prior, "errorthetalaplace"), "logistic(0, 1)"
+  )
+  expect_identical(attr(mix$data, "error_reach"), 14L)
+})
+
+test_that("chronodist_family() checks the error family", {
+  expect_identical(chronodist_family()$error, "uniform")
+  expect_identical(
+    chronodist_family(error = c("uniform", "laplace"))$error,
+    c("uniform", "laplace")
+  )
+  expect_error(chronodist_family(error = "cauchy"), "error")
+  expect_error(chronodist_family(error = c("laplace", "laplace")), "error")
+  expect_error(chronodist_family(error = character(0)), "error")
+})
+
+test_that("the Stan code takes each error family", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  skip_if(
+    is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
+    "CmdStan not installed"
+  )
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  onset <- as.Date("2025-01-01") + 0:9
+  ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
+  data <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, primary = "uniform")
+  )
+  for (error in list("laplace", c("uniform", "laplace", "normal"))) {
+    code <- suppressMessages(epidist::epidist(
+      data,
+      family = chronodist_family(error = error),
+      formula = brms::bf(mu ~ 1, errorscale ~ 1), fn = brms::make_stancode
+    ))
+    mod <- cmdstanr::cmdstan_model(
+      cmdstanr::write_stan_file(code),
+      compile = FALSE
+    )
+    expect_true(mod$check_syntax(quiet = TRUE), label = toString(error))
+  }
+})

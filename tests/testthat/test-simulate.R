@@ -153,3 +153,53 @@ test_that("simulated wrong dates follow the model's error distribution", {
   same <- stats::binom.test(sum(obs == true), length(obs), 1 / n_days)
   expect_gt(same$p.value, 0.001)
 })
+
+test_that("simulated kernel errors fall near the true date", {
+  withr::local_seed(12)
+  delays <- chronodist_delays("onset", "report")
+  start <- as.Date("2025-01-01")
+  obs_time <- as.Date("2025-03-01")
+  sim <- simulate_chronodist(
+    4000, delays,
+    mean = 3, sd = 2, start = start, end = obs_time,
+    pmiss = 0, perror = 1, error = "laplace", errorscale = 2,
+    obs_time = obs_time, max_delay = 10
+  )
+  shift <- as.integer(sim$observed$onset - sim$true$onset)
+  expect_true(all(sim$error$onset))
+  # The reach is 14 days, as in the model.
+  expect_true(all(abs(shift) >= 1 & abs(shift) <= 14))
+  # Away from the ends of the window the shifts follow the kernel.
+  true <- as.integer(sim$true$onset - start)
+  inside <- true >= 14 & true <= as.integer(obs_time - start) - 14
+  k <- abs(shift[inside])
+  p <- exp(-(1:14) / 2)
+  test <- stats::chisq.test(tabulate(k, nbins = 14), p = p / sum(p))
+  expect_gt(test$p.value, 0.001)
+})
+
+test_that("simulated error mixtures take their weights", {
+  withr::local_seed(13)
+  delays <- chronodist_delays("onset", "report")
+  start <- as.Date("2025-01-01")
+  obs_time <- as.Date("2025-06-01")
+  sim <- simulate_chronodist(
+    4000, delays,
+    mean = 3, sd = 2, start = start, end = obs_time,
+    pmiss = 0, perror = 1, error = c("uniform", "normal"),
+    errorsd = 1, errortheta = c(0.4, 0.6), obs_time = obs_time
+  )
+  shift <- abs(as.integer(sim$observed$onset - sim$true$onset))
+  # Normal errors move a date by at most 10 days, and few uniform errors over
+  # 152 days fall that close.
+  far <- mean(shift > 10)
+  expect_equal(far, 0.4 * (1 - 21 / 152), tolerance = 0.05)
+  expect_error(
+    simulate_chronodist(
+      10, delays,
+      mean = 3, sd = 2, start = start, end = obs_time,
+      error = c("uniform", "normal"), errortheta = c(0.5, 0.6)
+    ),
+    "errortheta"
+  )
+})

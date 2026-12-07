@@ -136,11 +136,68 @@ NULL
   out <- ifelse(recorded, x$true, NA_integer_)
   n_err <- sum(error)
   if (n_err > 0) {
-    out[error] <- err_end - sample.int(win, n_err, replace = TRUE) + 1L
+    s <- draws[which(error, arr.ind = TRUE)[, 1]]
+    out[error] <- .cd_draw_wrong(
+      err_end - sample.int(win, n_err, replace = TRUE) + 1L, out[error],
+      err_end - win + 1L, err_end, .cd_error_parts(pars),
+      .cd_error_theta(pars, NROW(pars$perror))[s, , drop = FALSE],
+      rep_len(pars$errorscale, NROW(pars$perror))[s],
+      rep_len(pars$errorsd, NROW(pars$perror))[s],
+      min(pars$error_reach, win - 1L)
+    )
   }
   error[!recorded] <- NA
   attr(out, "error") <- error
   return(out)
+}
+
+#' Draw wrong dates from an error family
+#'
+#' Each wrong date takes an error family with the mixing weights `theta`.
+#' A uniform wrong date keeps its draw from `wrong`. A kernel moves the true
+#' date by `k` days, for `k` from `1` to `W` within `first` to `last`, as
+#' in [.cd_kernel()].
+#'
+#' @param wrong Wrong dates drawn uniformly.
+#' @param true True dates.
+#' @param first,last First and last day a wrong date can take.
+#' @param kinds The error families, as in [chronodist_family()].
+#' @param theta A date by family matrix of mixing weights.
+#' @param errorscale,errorsd Kernel parameters, one per date. `NULL` when
+#'   the kernel is not in `kinds`.
+#' @param W Largest shift of a kernel.
+#' @return Wrong dates, one per true date.
+#' @keywords internal
+.cd_draw_wrong <- function(wrong, true, first, last, kinds, theta,
+                           errorscale, errorsd, W) {
+  # No random numbers are drawn with uniform errors alone.
+  if (identical(kinds, "uniform")) {
+    return(wrong)
+  }
+  n <- length(true)
+  part <- if (length(kinds) == 1L) {
+    rep(1L, n)
+  } else {
+    vapply(seq_len(n), function(j) {
+      return(sample.int(length(kinds), 1, prob = theta[j, ]))
+    }, integer(1))
+  }
+  for (j in which(kinds[part] != "uniform")) {
+    days <- (true[j] - W):(true[j] + W)
+    k <- abs(days - true[j])
+    lw <- if (kinds[part[j]] == "laplace") {
+      -k / errorscale[j]
+    } else {
+      -k^2 / (2 * errorsd[j]^2)
+    }
+    w <- exp(lw) * (k >= 1 & days >= first & days <= last)
+    # A one-day window leaves a kernel no day, and the likelihood gives the
+    # kernel no weight there, so the date stays uniform.
+    if (sum(w) > 0) {
+      wrong[j] <- days[sample.int(length(days), 1, prob = w)]
+    }
+  }
+  return(wrong)
 }
 
 #' The inputs of one row of a `brmsprep` for the `chronodist` likelihood
@@ -229,7 +286,28 @@ NULL
   })
   perror <- .cd_event_prob(prep, "perror", spec$offsets$perror, i)
   n_s <- NROW(perror)
+  err <- spec$error
+  if (is.null(err)) err <- .cd_error_dpars("uniform")
+  kinds <- .cd_error_or_uniform(info$error)
+  size <- function(dp) {
+    if (!dp %in% spec$dpars) {
+      return(NULL)
+    }
+    return(.cd_get_dpar(prep, dp, i))
+  }
   return(list(
+    error_kinds = kinds,
+    # Softmax of the mixing weights, with the first family as reference.
+    errortheta = if (length(kinds) > 1L) {
+      eta <- cbind(0, vapply(err$theta[-1], function(dp) {
+        return(.cd_get_dpar(prep, dp, i))
+      }, numeric(n_s)))
+      eta <- eta - apply(eta, 1, max)
+      exp(eta) / rowSums(exp(eta))
+    },
+    errorscale = size("errorscale"),
+    errorsd = size("errorsd"),
+    error_reach = info$error_reach,
     pmf = lapply(pmf, function(m) {
       return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
     }),

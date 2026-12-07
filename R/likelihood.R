@@ -102,7 +102,8 @@
   evidence <- function(e) {
     kept <- 1 - pmiss[, e]
     if (obs[e]) {
-      ev <- outer(kept * pe[, e] / win, as.numeric(days <= tobs))
+      ev <- kept * pe[, e] * .cd_wrong(dates[e], days, tref, win, pars) *
+        matrix(as.numeric(days <= tobs), n_s, n, byrow = TRUE)
       at <- which(days == dates[e])
       ev[, at] <- ev[, at] + kept * (1 - pe[, e])
     } else {
@@ -139,6 +140,104 @@
     grid = days, bel = bel, order = ord,
     obs = obs
   ))
+}
+
+#' Probability of a wrong date given the true date
+#'
+#' A mixture of the error families of [chronodist_family()], with weights
+#' `pars$errortheta`. A uniform wrong date has probability `1 / win`. A
+#' kernel is [.cd_kernel()] with shifts of up to `pars$error_reach` days,
+#' capped at `win - 1`.
+#'
+#' @inheritParams .cd_upward
+#' @param y The recorded date.
+#' @param u True dates.
+#' @return A draw by true date matrix.
+#' @keywords internal
+.cd_wrong <- function(y, u, tref, win, pars) {
+  n_s <- NROW(pars$perror)
+  kinds <- .cd_error_parts(pars)
+  theta <- .cd_error_theta(pars, n_s)
+  W <- min(pars$error_reach, win - 1L)
+  out <- matrix(0, n_s, length(u))
+  for (c in seq_along(kinds)) {
+    f <- if (kinds[c] == "uniform") {
+      1 / win
+    } else {
+      .cd_kernel(y, u, tref, win, .cd_kernel_lw(pars, kinds[c], n_s), W)
+    }
+    out <- out + theta[, c] * f
+  }
+  return(out)
+}
+
+#' The error families of a draw list
+#' @inheritParams .cd_upward
+#' @return `pars$error_kinds`, or `"uniform"` without it.
+#' @keywords internal
+.cd_error_parts <- function(pars) {
+  return(.cd_error_or_uniform(pars$error_kinds))
+}
+
+#' Mixing weights of the error families
+#' @inheritParams .cd_upward
+#' @param n_s Number of draws.
+#' @return A draw by family matrix of weights that sum to one.
+#' @keywords internal
+.cd_error_theta <- function(pars, n_s) {
+  K <- length(.cd_error_parts(pars))
+  if (K == 1L) {
+    return(matrix(1, n_s, 1L))
+  }
+  return(pars$errortheta[rep_len(seq_len(nrow(pars$errortheta)), n_s), ,
+    drop = FALSE
+  ])
+}
+
+#' Log weights of an error kernel
+#' @inheritParams .cd_upward
+#' @param kind `"laplace"` or `"normal"`.
+#' @param n_s Number of draws.
+#' @return A function of the shifts `k` giving a draw by shift matrix of log
+#'   weights: `-k / errorscale` or `-k^2 / (2 errorsd^2)`.
+#' @keywords internal
+.cd_kernel_lw <- function(pars, kind, n_s) {
+  if (kind == "laplace") {
+    s <- rep_len(pars$errorscale, n_s)
+    return(function(k) -outer(1 / s, k))
+  }
+  s <- rep_len(pars$errorsd, n_s)
+  return(function(k) -outer(1 / (2 * s^2), k^2))
+}
+
+#' An error kernel
+#'
+#' The probability that a wrong date records the true date `u` as `y`. It is
+#' proportional to the weight of the shift `|y - u|` over the days of the
+#' window `1` to `W` days from `u`, and is `0` elsewhere.
+#'
+#' @inheritParams .cd_wrong
+#' @param lw Output of [.cd_kernel_lw()].
+#' @param W Largest shift in days.
+#' @return A draw by true date matrix.
+#' @keywords internal
+.cd_kernel <- function(y, u, tref, win, lw, W) {
+  tend <- tref + win - 1L
+  w <- exp(lw(seq_len(W)))
+  out <- matrix(0, nrow(w), length(u))
+  if (y < tref || y > tend) {
+    return(out)
+  }
+  for (j in seq_along(u)) {
+    k <- abs(y - u[j])
+    if (k < 1L || k > W) next
+    # The shifts that keep a wrong date in the window, below and above u.
+    lo <- seq_len(W) >= max(1L, u[j] - tend) & seq_len(W) <= u[j] - tref
+    hi <- seq_len(W) >= max(1L, tref - u[j]) & seq_len(W) <= tend - u[j]
+    z <- w %*% (as.numeric(lo) + as.numeric(hi))
+    out[, j] <- w[, k] / z
+  }
+  return(out)
 }
 
 #' Weight of the root prior on given days
@@ -345,8 +444,13 @@
       true[s, e] <- tp + pick(w) - 1L
     }
   }
+  # Only a uniform error can record the true date.
   pe <- .cd_event_matrix(pars$perror, n_s, n_e)
-  p_err_at_obs <- (pe / win) / ((1 - pe) + pe / win)
+  kinds <- .cd_error_parts(pars)
+  pu <- pe * rowSums(
+    .cd_error_theta(pars, n_s)[, kinds == "uniform", drop = FALSE]
+  )
+  p_err_at_obs <- (pu / win) / ((1 - pe) + pu / win)
   for (e in which(up$obs)) {
     error[, e] <- true[, e] != dates[e] |
       stats::runif(n_s) < p_err_at_obs[, e]

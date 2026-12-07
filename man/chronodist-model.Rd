@@ -7,9 +7,10 @@
 \code{chronodist} registers a model for line lists with several event dates per
 individual as an \code{\link[epidist:epidist]{epidist::epidist()}} model type. The model follows
 \code{chronofix}. True event dates are linked by delays on a tree. A recorded
-date is wrong with probability \code{perror}, in which case it is uniform over
-the possible dates. Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them, in closed form
+date is wrong with probability \code{perror}, in which case its error family
+sets where it falls (see \code{\link[=chronodist_family]{chronodist_family()}}). Dates may be missing.
+Rather than sampling the true dates and error indicators, the likelihood
+sums over them, in closed form
 for trees of depth one or two and on a daily grid otherwise, so the model
 can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 }
@@ -17,7 +18,9 @@ can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 The distributional parameters are, for each delay, its location and second
 parameter (see \code{\link[=chronodist_delays]{chronodist_delays()}}), \code{perror} and \code{pmiss} (logit
 link), an offset to each for every event, \verb{perror<event>} and
-\verb{pmiss<event>} (identity link, on the logit scale), \code{pgrowth} (identity
+\verb{pmiss<event>} (identity link, on the logit scale), the parameters of the
+error family (\code{errorscale}, \code{errorsd} and the mixing weights
+\verb{errortheta<family>}, see \code{\link[=chronodist_family]{chronodist_family()}}), \code{pgrowth} (identity
 link, with \code{primary = "expgrowth"}) and \code{lroot}, the log root curve (with
 \code{primary = "curve"}). Each takes a \code{brms} formula, for example
 \code{brms::bf(mu ~ 1, muhd ~ age, perror ~ site)}. The \code{perror} and \code{pmiss}

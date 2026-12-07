@@ -3,16 +3,19 @@
 #' `chronodist` registers a model for line lists with several event dates per
 #' individual as an [epidist::epidist()] model type. The model follows
 #' `chronofix`. True event dates are linked by delays on a tree. A recorded
-#' date is wrong with probability `perror`, in which case it is uniform over
-#' the possible dates. Dates may be missing. Rather than sampling the true
-#' dates and error indicators, the likelihood sums over them, in closed form
+#' date is wrong with probability `perror`, in which case its error family
+#' sets where it falls (see [chronodist_family()]). Dates may be missing.
+#' Rather than sampling the true dates and error indicators, the likelihood
+#' sums over them, in closed form
 #' for trees of depth one or two and on a daily grid otherwise, so the model
 #' can be fitted by `brms` with Hamiltonian Monte Carlo.
 #'
 #' The distributional parameters are, for each delay, its location and second
 #' parameter (see [chronodist_delays()]), `perror` and `pmiss` (logit
 #' link), an offset to each for every event, `perror<event>` and
-#' `pmiss<event>` (identity link, on the logit scale), `pgrowth` (identity
+#' `pmiss<event>` (identity link, on the logit scale), the parameters of the
+#' error family (`errorscale`, `errorsd` and the mixing weights
+#' `errortheta<family>`, see [chronodist_family()]), `pgrowth` (identity
 #' link, with `primary = "expgrowth"`) and `lroot`, the log root curve (with
 #' `primary = "curve"`). Each takes a `brms` formula, for example
 #' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror` and `pmiss`
@@ -37,6 +40,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   attr(data, "delays") <- .cd_set_families(
     delays, .cd_delay_families(family, delays)
   )
+  error <- .cd_error_or_uniform(family$error)
+  attr(data, "error") <- .cd_check_error(error)
+  attr(data, "error_reach") <- .cd_error_reach(error)
   spec <- .cd_dpar_spec(data)
   n_vint <- length(.cd_vint_cols(attr(data, "structure")))
   fam <- brms::custom_family(
@@ -75,7 +81,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   return(c(
     "delays", "structure", "obs_time", "date_min",
     "max_delay", "primary",
-    "entry", "cd_W", "root_lq", "cd_fixed"
+    "entry", "cd_W", "root_lq", "cd_fixed", "error", "error_reach"
   ))
 }
 
@@ -94,7 +100,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   info <- if (is.data.frame(x)) attributes(x) else .cd_family_info(x)
   info <- info[intersect(.cd_attrs(), names(info))]
   if (!is.null(fit)) {
-    info$delays <- .cd_family_info(fit)$delays
+    fam <- .cd_family_info(fit)
+    info[c("delays", "error", "error_reach")] <- fam[
+      c("delays", "error", "error_reach")
+    ]
   }
   return(info)
 }
@@ -159,8 +168,11 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   }))
   offsets <- .cd_offset_dpars(attr(data, "structure")$events)
   offset_dpars <- unlist(offsets, use.names = FALSE)
-  dpars <- c(unlist(delay_dpars), "perror", "pmiss", offset_dpars)
-  links <- c(links, "logit", "logit", rep("identity", length(offset_dpars)))
+  err <- .cd_error_dpars(.cd_error(data))
+  dpars <- c(unlist(delay_dpars), "perror", err$dpars, "pmiss", offset_dpars)
+  links <- c(
+    links, "logit", err$links, "logit", rep("identity", length(offset_dpars))
+  )
   primary <- epidist::epidist_primary(.cd_primary_name(data))
   lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
   ub <- rep(NA_real_, length(dpars))
@@ -184,10 +196,108 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       i = "Rename the events or delays."
     ))
   }
+  lb[dpars %in% err$sizes] <- 0
   return(list(
     dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars,
-    offsets = offsets
+    offsets = offsets, error = err
   ))
+}
+
+#' The error family of a `chronodist` model
+#' @param data An `epidist_chronodist_model`.
+#' @return The error family, as in [chronodist_family()]. Data without one
+#'   have uniform errors.
+#' @keywords internal
+.cd_error <- function(data) {
+  return(.cd_error_or_uniform(attr(data, "error")))
+}
+
+#' An error family, uniform when none is given
+#' @param error An error family, as in [chronodist_family()], or `NULL`.
+#' @return `error`, or `"uniform"` when it is `NULL`.
+#' @keywords internal
+.cd_error_or_uniform <- function(error) {
+  if (is.null(error)) {
+    return("uniform")
+  }
+  return(error)
+}
+
+#' Distributional parameters of an error family
+#'
+#' A Laplace kernel takes `errorscale` and a normal kernel `errorsd`, each
+#' with a log link. A mixture takes a mixing weight for each family but the
+#' first, which is the reference, as in [brms::mixture()]. The weights are
+#' named by family, such as `errorthetalaplace`, as `brms` keeps names that
+#' end in a number for its own mixtures.
+#' @param error The error family, as in [chronodist_family()].
+#' @return A list of `dpars` and `links`, the `sizes` (the kernel
+#'   parameters) and `size`, the kernel parameter of each family (`NA` for
+#'   `"uniform"`), and `theta`, the mixing weight of each family (`NA` for
+#'   the first).
+#' @keywords internal
+.cd_error_dpars <- function(error) {
+  size <- c(uniform = NA_character_, laplace = "errorscale", normal = "errorsd")
+  size <- unname(size[error])
+  theta <- c(NA_character_, sprintf("errortheta%s", error[-1]))
+  sizes <- size[!is.na(size)]
+  thetas <- theta[!is.na(theta)]
+  return(list(
+    dpars = c(sizes, thetas),
+    links = c(rep("log", length(sizes)), rep("identity", length(thetas))),
+    sizes = sizes, size = size, theta = theta
+  ))
+}
+
+#' Largest shift of an error kernel
+#'
+#' Where each kernel falls below 1% of its peak at the median of the default
+#' intercept prior of its parameter: `s log(100)` for a Laplace kernel of
+#' scale `s` and `sd sqrt(2 log(100))` for a normal kernel, rounded up. A
+#' mixture takes the largest. The reach is data in Stan, so it is set when
+#' the family is built, from the default prior.
+#' @param error The error family, as in [chronodist_family()].
+#' @return The reach in days, `0` without a kernel.
+#' @keywords internal
+.cd_error_reach <- function(error) {
+  reach <- 0L
+  if ("laplace" %in% error) {
+    s <- exp(.cd_prior_median("errorscale"))
+    reach <- max(reach, as.integer(ceiling(s * log(100))))
+  }
+  if ("normal" %in% error) {
+    s <- exp(.cd_prior_median("errorsd"))
+    reach <- max(reach, as.integer(ceiling(s * sqrt(2 * log(100)))))
+  }
+  return(reach)
+}
+
+#' Reach of a model's error kernels
+#' @param data An `epidist_chronodist_model`.
+#' @return The `error_reach` attribute, or the reach of its error family.
+#' @keywords internal
+.cd_error_reach_of <- function(data) {
+  reach <- attr(data, "error_reach")
+  if (is.null(reach)) reach <- .cd_error_reach(.cd_error(data))
+  return(reach)
+}
+
+#' Indices that are missing as zero
+#' @param x An integer vector with `NA` for none.
+#' @return `x` with `NA` replaced by `0`.
+#' @keywords internal
+.cd_or_zero <- function(x) {
+  x[is.na(x)] <- 0L
+  return(x)
+}
+
+#' Median of a parameter's default normal prior, on the link scale
+#' @param dpar A parameter with a default prior in [.cd_priors()].
+#' @return The prior mean.
+#' @keywords internal
+.cd_prior_median <- function(dpar) {
+  prior <- str2lang(.cd_priors()[[dpar]])
+  return(eval(prior[[2]], baseenv()))
 }
 
 #' Whether a `chronodist` model has a smooth root curve
@@ -514,14 +624,18 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' The one place the model's default priors are set, on the link scale of
 #' each parameter. They are listed in [as_epidist_chronodist_model()].
 #' @return A named list of prior strings: `delay_mu`, `delay_other`,
-#'   `perror`, `pmiss`, `offset` (each per-event offset of `perror` and
-#'   `pmiss`), `pgrowth` and `lroot_sds`.
+#'   `perror`, `errorscale`, `errorsd`, `errortheta` (each mixing weight),
+#'   `pmiss`, `offset` (each per-event offset of `perror` and `pmiss`),
+#'   `pgrowth` and `lroot_sds`.
 #' @keywords internal
 .cd_priors <- function() {
   return(list(
     delay_mu = "normal(1.5, 1)",
     delay_other = "normal(0, 1)",
     perror = "normal(-3, 1.5)",
+    errorscale = "normal(log(3), 0.5)",
+    errorsd = "normal(log(3), 0.5)",
+    errortheta = "logistic(0, 1)",
     pmiss = "normal(-2, 1.5)",
     offset = "normal(0, 1)",
     pgrowth = "normal(0, 0.25)",
@@ -545,6 +659,8 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
       .cd_delay_priors(attr(data, "delays")), intercept("perror"),
       intercept("pmiss")
     ),
+    lapply(spec$error$sizes, intercept),
+    lapply(spec$error$theta[-1], intercept, prior = defaults$errortheta),
     lapply(unlist(spec$offsets), intercept, prior = defaults$offset)
   )
   if ("pgrowth" %in% spec$dpars) {
@@ -866,7 +982,11 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #'   without growth;
 #' - `cd_perror_off` and `cd_pmiss_off`, the index of each event's offset to
 #'   `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
-#'   never read, so the default model costs what a shared one does.
+#'   never read, so the default model costs what a shared one does;
+#' - `cd_error_kind`, `cd_error_size_dp`, `cd_error_theta_dp` and
+#'   `cd_error_reach`: each error family (1 uniform, 2 Laplace, 3 normal),
+#'   the index of its kernel parameter and mixing weight (0 for none), and
+#'   the reach of the kernels.
 #'
 #' A parameter the formula fixes is passed by `brms` as one value, so it is
 #' declared `real` and read without a row index.
@@ -909,6 +1029,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     cd_pmiss_dp = as.character(dp_index("pmiss")),
     cd_perror_off = off_index(spec$offsets$perror),
     cd_pmiss_off = off_index(spec$offsets$pmiss),
+    cd_error_kind = toString(match(.cd_error(data), .cd_error_kinds())),
+    cd_error_size_dp = toString(.cd_or_zero(dp_index(spec$error$size))),
+    cd_error_theta_dp = toString(.cd_or_zero(dp_index(spec$error$theta))),
+    cd_error_reach = as.character(.cd_error_reach_of(data)),
     cd_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     )

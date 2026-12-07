@@ -2,9 +2,9 @@
 % Please edit documentation in R/delays.R
 \name{chronodist_family}
 \alias{chronodist_family}
-\title{Give some delays their own distribution family}
+\title{Choose the families of the delays and of wrong dates}
 \usage{
-chronodist_family(family = brms::lognormal(), ...)
+chronodist_family(family = brms::lognormal(), ..., error = "uniform")
 }
 \arguments{
 \item{family}{The family of the first delay, and of every delay not
@@ -12,18 +12,36 @@ named in \code{...}.}
 
 \item{...}{Families of other delays, named by delay. The first delay
 cannot be named here, as it takes \code{family}.}
+
+\item{error}{The error family, or several for a mixture: any of
+\code{"uniform"} (the default), \code{"laplace"} and \code{"normal"}.}
 }
 \value{
-A \code{brmsfamily} with a \code{delay_families} element.
+A \code{brmsfamily} with \code{delay_families} and \code{error} elements.
 }
 \description{
 The \code{family} of \code{\link[epidist:epidist]{epidist::epidist()}} is shared by every delay.
 \code{chronodist_family()} gives some delays a different family, by the delay
-names of \code{\link[=chronodist_delays]{chronodist_delays()}}. It returns \code{family} as a normal \code{brms}
-family that \code{\link[epidist:epidist]{epidist::epidist()}} accepts. The families of the named
-delays are kept in its \code{delay_families} element.
+names of \code{\link[=chronodist_delays]{chronodist_delays()}}, and sets the error family: where a wrong
+date falls. It returns \code{family} as a normal \code{brms} family that
+\code{\link[epidist:epidist]{epidist::epidist()}} accepts. The families of the named delays are kept
+in its \code{delay_families} element and the error family in \code{error}.
 }
 \details{
+The error families are \code{"uniform"} (the default), over the row's root
+window, and the kernels \code{"laplace"} (scale \code{errorscale}) and \code{"normal"}
+(standard deviation \code{errorsd}), centred on the true date. A kernel
+reaches 14 (Laplace) or 10 (normal) days from the true date, so it is
+usually mixed with \code{"uniform"}. The model article gives the formulas.
+
+Several error families form a mixture, as in \code{\link[brms:mixture]{brms::mixture()}}, such as
+\code{error = c("uniform", "laplace")}. Each family but the first has a
+mixing weight named after it, such as \code{errorthetalaplace}, on the scale
+of a softmax with the first family as reference. The kernel parameters
+and mixing weights take formulas, such as
+\code{brms::bf(mu ~ 1, errorthetalaplace ~ site)}. Each error family can
+appear once.
+
 Any family that \code{\link[epidist:epidist]{epidist::epidist()}} supports and \code{primarycensored}
 implements can be used: \code{\link[brms:lognormal]{brms::lognormal()}}, \code{Gamma(link = "log")},
 \code{\link[brms:weibull]{brms::weibull()}}, \code{\link[brms:exponential]{brms::exponential()}} or \code{\link[epidist:gengamma]{epidist::gengamma()}}.
@@ -36,6 +54,9 @@ delays <- chronodist_delays(
 )
 # Gamma delays, except a Weibull delay from hospitalisation to death.
 chronodist_family(Gamma(link = "log"), hospdeath = brms::weibull())
+
+# Wrong dates near the true date or uniform over the window.
+chronodist_family(error = c("uniform", "laplace"))
 
 # The distributions of a chronofix delay map, one per delay.
 delay_map <- data.frame(

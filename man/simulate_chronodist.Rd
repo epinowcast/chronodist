@@ -16,6 +16,10 @@ simulate_chronodist(
   pathway_probs = NULL,
   pmiss = 0.2,
   perror = 0.05,
+  error = "uniform",
+  errorscale = 3,
+  errorsd = 3,
+  errortheta = NULL,
   obs_time = NULL,
   date_min = start,
   entry = NULL,
@@ -46,6 +50,15 @@ date is wrong, as in the model. Each is one probability shared by every
 event, or one per event, named by event or in the event order of
 \code{delays}.}
 
+\item{error}{The error family, or several for a mixture, as in
+\code{\link[=chronodist_family]{chronodist_family()}}.}
+
+\item{errorscale, errorsd}{Scale of the Laplace kernel and standard
+deviation of the normal kernel, in days.}
+
+\item{errortheta}{Mixing weights of the error families, in the order of
+\code{error} and summing to one. Defaults to equal weights.}
+
 \item{obs_time}{The date the line list is extracted. Defaults to the
 latest true date, so every event has happened.}
 
@@ -73,9 +86,10 @@ them as \code{chronofix} does. Each daily delay is drawn with
 is uniform within its day, or follows \code{\link[primarycensored:rexpgrowth]{primarycensored::rexpgrowth()}} at
 rate \code{pgrowth}, and the delay is truncated at \code{max_delay}. Each date that
 has happened by \code{obs_time} is missing with probability \code{pmiss} and
-otherwise wrong with probability \code{perror}, in which case it is
-replaced by a uniformly drawn date between \code{date_min} and \code{obs_time}.
-As in the model, the drawn date may be the true date.
+otherwise wrong with probability \code{perror}. A wrong date is drawn from the
+error family \code{error}, as in \code{\link[=chronodist_family]{chronodist_family()}}, between \code{date_min}
+and \code{obs_time}. As in the model, a uniform wrong date may be the true
+date, and a kernel moves a date by up to its reach.
 Events after \code{obs_time} have not happened yet and are not recorded.
 Individuals whose root event is after \code{obs_time}, or who have no recorded
 date, are not in the line list. With an \code{entry} event, only individuals
