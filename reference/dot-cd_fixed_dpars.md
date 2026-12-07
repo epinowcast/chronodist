@@ -6,7 +6,7 @@ unless the model formula frees them.
 applies it when the formula is built. Each per-event offset of `perror`
 and `pmiss` is fixed at `0`, and freed by a formula of its own. When
 every row has `obs_date = Inf`, `pmiss` is fixed at `0.5` too (see
-[`.cd_untruncated()`](https://chronodist.epinowcast.org/reference/dot-cd_untruncated.md)),
+[`.cd_uncensored()`](https://chronodist.epinowcast.org/reference/dot-cd_uncensored.md)),
 and freed by a formula for it or for any of its offsets. Add a parameter
 here to make it optional in the same way.
 
