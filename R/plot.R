@@ -293,7 +293,8 @@ plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
   if (is.null(by)) {
     p <- p +
       ggplot2::geom_point(
-        ggplot2::aes(x = .data$date, colour = .data$event), size = 1.2
+        ggplot2::aes(x = .data$date, colour = .data$event),
+        size = 1.2
       ) +
       epidist::scale_colour_epidist() +
       ggplot2::labs(colour = "Event")
