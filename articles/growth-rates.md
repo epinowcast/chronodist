@@ -508,7 +508,7 @@ interval 4.1 to 4.8) and 6.2 (90% interval 5.8 to 6.7) days with the
 default curve, against a truth of 5. This comes from selecting people by
 report date, not from the root prior. With exponential growth it is 4.4
 (90% interval 4 to 4.8) and 6.9 (90% interval 6.4 to 7.5) days, and with
-a flat prior 4.4 (90% interval 4.1 to 4.8) and 6.5 (90% interval 6 to 7)
+a flat prior 4.5 (90% interval 4.1 to 4.8) and 6.5 (90% interval 6 to 7)
 days.
 
 ## 5 Imputed onsets
@@ -554,30 +554,30 @@ is too early. Panels split people by when their first date was recorded.
 Figure [5.1](#fig:onset-plot) shows the average error of the imputed
 onsets for each fit. Over everyone, the default curve puts imputed
 onsets -0.3 (-0.8 to 0.1) days from the truth in growth, -0.3 (-0.9 to
-0.4) when flat and -0.2 (-0.7 to 0.4) in decline, with 90% intervals.
-With a flat prior `chronodist` gives -1.1 (-1.9 to -0.3) days in growth,
--0.2 (-1.1 to 0.6) when flat and 0.6 (-0.1 to 1.5) in decline.
-`chronofix` gives -0.7 (-1.5 to 0.1) days in growth, 0.2 (-0.7 to 1)
-when flat and 1.2 (0.4 to 2) in decline. Both flat priors put imputed
-onsets too early in growth and too late in decline. With exponential
-growth `chronodist` gives -0.4 (-1 to 0.4) days in growth, -0.5 (-1.4 to
-0.4) when flat and -0.8 (-1.5 to -0.1) in decline.
+0.4) when flat and -0.2 (-0.7 to 0.3) in decline, with 90% intervals.
+With a flat prior `chronodist` gives -1.1 (-2 to -0.4) days in growth,
+-0.2 (-1 to 0.7) when flat and 0.7 (-0.2 to 1.6) in decline. `chronofix`
+gives -0.7 (-1.5 to 0.1) days in growth, 0.2 (-0.7 to 1) when flat and
+1.2 (0.4 to 2) in decline. Both flat priors put imputed onsets too early
+in growth and too late in decline. With exponential growth `chronodist`
+gives -0.4 (-1.1 to 0.4) days in growth, -0.5 (-1.4 to 0.4) when flat
+and -0.8 (-1.6 to -0.1) in decline.
 
 The bias is largest for people first recorded early in a growing line
-list. Their onsets are imputed 15.5 (3.4 to 28.2) days too early with a
+list. Their onsets are imputed 15.5 (2.8 to 30.2) days too early with a
 flat prior, 15.4 (2.8 to 29.8) with `chronofix`. The default curve is
-1.2 (-1.4 to 6) days out, the curve with `k = 5` 0.3 (-2.3 to 2.3) days
-and exponential growth -8.1 (-19.4 to 1.4) days. Only 2 people were
+1.1 (-1.7 to 5.9) days out, the curve with `k = 5` 0.4 (-2.3 to 2.6)
+days and exponential growth -8.1 (-21.1 to 1.7) days. Only 2 people were
 first recorded in the last two weeks of the declining line list, so the
-numbers there are noisy. For them a flat prior imputes onsets 25.8 (20.5
+numbers there are noisy. For them a flat prior imputes onsets 25.9 (21
 to 30.5) days too late and `chronofix` 26.3 (20.2 to 31.2) days too
-late. The default curve gives -14.3 (-33 to 7) days, too early on
+late. The default curve gives -14.9 (-32.5 to 5.5) days, too early on
 average and very uncertain. With so few onsets near the observation
 time, the curve there leans on its trend. With the peak, the default
-curve is -0.4 (-0.9 to 0.1) days out over everyone and -0.2 (-0.8 to
+curve is -0.5 (-1.1 to 0.1) days out over everyone and -0.2 (-0.8 to
 0.4) days out for people first recorded near the peak. One growth rate
-cannot follow a peak, and exponential growth is -0.7 (-1.6 to 0.1) days
-out over everyone and 0.1 (-0.9 to 1) days out near the peak.
+cannot follow a peak, and exponential growth is -0.8 (-1.6 to 0) days
+out over everyone and 0 (-0.8 to 1) days out near the peak.
 
 ## 6 The fitted root curve
 
@@ -631,7 +631,7 @@ growth, decline and a flat epidemic, and smooths the peak. In the week
 around the peak it holds 21% (90% interval 20% to 22%) of onsets,
 against 32% of the true onsets. With `k = 15` it holds 27% (90% interval
 25% to 30%). Raising `k` moved the imputed onsets little here, -0.5 (-1
-to 0.1) days against -0.4 (-0.9 to 0.1) over everyone. For the limits of
+to 0.1) days against -0.5 (-1.1 to 0.1) over everyone. For the limits of
 the root curve, see the [model
 vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
 
@@ -659,27 +659,27 @@ With the default `date_min` the mean onset to report delay is 4.5 (90%
 interval 4.1 to 4.9) days, against 4.4 (90% interval 4.1 to 4.8) with
 `date_min` 30 days before the first onset day. The mean onset to
 hospitalisation delay is 8.2 (90% interval 7.7 to 8.7) days, against 8.1
-(90% interval 7.6 to 8.7). The error probability is 0.045 (90% interval
-0.032 to 0.058), against 0.049 (90% interval 0.035 to 0.064). Imputed
+(90% interval 7.6 to 8.7). The error probability is 0.044 (90% interval
+0.032 to 0.059), against 0.049 (90% interval 0.036 to 0.064). Imputed
 onsets are -0.4 (-0.9 to 0) days from the truth over everyone, against
 -0.3 (-0.8 to 0.1). The default range changes the estimates little here.
 
 ## 8 Computation
 
 Times are the wall time of sampling with two chains in parallel. On
-average a `chronodist` fit took 60 seconds with the default curve, 25
-with a flat prior and 259 with growth. The curve with `k = 5` took 157
-seconds and with `k = 15` 251 seconds. The smallest bulk ESS of the `b_`
-coefficients per second, averaged over line lists, was 47 with the
-default curve, 12 with `k = 5` and 150 with a flat prior. The sampler
-took 14.3 leapfrog steps per iteration with the default curve, 36 with
-`k = 5` and 6.3 with a flat prior. A curve also costs more per step than
+average a `chronodist` fit took 45 seconds with the default curve, 27
+with a flat prior and 117 with growth. The curve with `k = 5` took 124
+seconds and with `k = 15` 122 seconds. The smallest bulk ESS of the `b_`
+coefficients per second, averaged over line lists, was 83 with the
+default curve, 21 with `k = 5` and 170 with a flat prior. The sampler
+took 14.4 leapfrog steps per iteration with the default curve, 32.5 with
+`k = 5` and 6.4 with a flat prior. A curve also costs more per step than
 a flat prior, as each root day has its own weight. The faster default
 costs some accuracy near the peak, where its imputed onsets were -0.2
-(-0.8 to 0.4) days out against -0.1 (-0.7 to 0.4) with `k = 5`. Raise
+(-0.8 to 0.4) days out against -0.2 (-0.7 to 0.4) with `k = 5`. Raise
 `k` when following changes in the growth rate matters more than speed. A
 `chronofix` fit took 18 minutes. Across all fits the largest R-hat of
 the main parameters (the `b_` coefficients in `chronodist`, the delay
-means and error probability in `chronofix`) was 1.006 and the smallest
+means and error probability in `chronofix`) was 1.008 and the smallest
 bulk effective sample size was 1150. The `chronodist` fits had 0
 divergent transitions.
