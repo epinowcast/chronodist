@@ -61,7 +61,8 @@ Suggests:
     rstan,
     testthat (>= 3.0.0),
     tidybayes,
-    withr
+    withr,
+    yaml
 Remotes:
     epinowcast/epidist,
     epinowcast/primarycensored
