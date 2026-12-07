@@ -17,7 +17,9 @@
 #' to unique patterns of recorded dates, so each row is expanded to one
 #' individual per count in `n`.
 #'
-#' @inheritParams chronodist_delay_draws
+#' @inheritParams chronodist_delay_summary_draws
+#' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
+#'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 #' @param newdata Rows to replicate, either the fitted data or an
 #'   `epidist_chronodist_model` from [as_epidist_chronodist_model()].
 #'   Defaults to the fitted data, so every individual in the line list.

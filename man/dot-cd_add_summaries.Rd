@@ -4,7 +4,7 @@
 \alias{.cd_add_summaries}
 \title{Add delay summaries with \code{epidist}}
 \usage{
-.cd_add_summaries(draws, family, probs = NULL)
+.cd_add_summaries(draws, family, probs = NULL, method = "auto", nsim = 1000)
 }
 \arguments{
 \item{draws}{Draws of one delay with its parameters as columns.}
@@ -12,10 +12,12 @@
 \item{family}{The delay's family.}
 
 \item{probs}{Optional quantiles.}
+
+\item{method, nsim}{Passed to \code{\link[epidist:add_summaries]{epidist::add_summaries()}}.}
 }
 \value{
 \code{draws} with \code{mean}, \code{sd} and any quantile columns, as a data
-frame.
+frame without the \code{epidist} attributes, which describe one family.
 }
 \description{
 Uses \code{\link[epidist:add_summaries]{epidist::add_summaries()}}.

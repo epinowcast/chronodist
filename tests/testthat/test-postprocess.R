@@ -115,12 +115,12 @@ test_that("the default newdata has one row per stratum, not per root day", {
 })
 
 test_that("the draws functions take `object` first, as epidist does", {
-  expect_identical(
-    names(formals(chronodist_delay_parameter_draws)),
+  expect_named(
+    formals(chronodist_delay_parameter_draws),
     names(formals(epidist::delay_parameter_draws))
   )
-  expect_identical(
-    names(formals(chronodist_delay_summary_draws)),
+  expect_named(
+    formals(chronodist_delay_summary_draws),
     names(formals(epidist::delay_summary_draws))
   )
   expect_identical(names(formals(chronodist_prob_draws))[1], "object")
@@ -140,10 +140,11 @@ test_that(".cd_delay_draws() gives parameters alone without summaries", {
 test_that(".cd_delay_draws() passes the summary method to epidist", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 2))
-  seen <- list()
+  seen <- new.env()
+  seen$calls <- list()
   local_mocked_bindings(
     add_summaries = function(data, family, probs, method, nsim) {
-      seen[[length(seen) + 1]] <<- list(method = method, nsim = nsim)
+      seen$calls <- c(seen$calls, list(list(method = method, nsim = nsim)))
       data$mean <- 1
       data$sd <- 1
       return(data)
@@ -153,8 +154,8 @@ test_that(".cd_delay_draws() passes the summary method to epidist", {
   .cd_delay_draws(
     prep, data, toy_index(2), rows = 1, method = "sample", nsim = 50
   )
-  expect_length(seen, 3L)
-  expect_identical(seen[[1]], list(method = "sample", nsim = 50))
+  expect_length(seen$calls, 3L)
+  expect_identical(seen$calls[[1]], list(method = "sample", nsim = 50))
 })
 
 test_that("delay draws keep their class through dplyr verbs", {
@@ -163,7 +164,7 @@ test_that("delay draws keep their class through dplyr verbs", {
   prep <- mock_prep(data, toy_dpars(n = 2))
   out <- .cd_delay_draws(prep, data, toy_index(2), rows = 1:2)
   keeps <- function(x) {
-    expect_s3_class(x, c("chronodist_delay_draws", "tbl_df"))
+    return(expect_s3_class(x, c("chronodist_delay_draws", "tbl_df")))
   }
   keeps(dplyr::filter(out, delay == "onset to report"))
   keeps(dplyr::mutate(out, ratio = sd / mean))

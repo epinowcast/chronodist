@@ -10,8 +10,8 @@ chronodist_root_draws(object, ndraws = NULL)
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
-\item{ndraws}{Number of posterior draws. \code{NULL} uses all of them. With a
-subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
+\item{ndraws}{Number of posterior draws to use. With a subset, \code{.chain}
+and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 }
 \value{
 A data frame with columns \code{.chain}, \code{.iteration}, \code{.draw},
@@ -46,7 +46,9 @@ head(chronodist_root_draws(fit, ndraws = 20))
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
-\code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
+\code{\link{chronodist_delay_draws}},
+\code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}},
+\code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
 \code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}},
 \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}},

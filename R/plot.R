@@ -1,8 +1,9 @@
 #' Plot posterior delay draws
 #'
 #' `plot()` and `autoplot()` methods for the draws from
-#' [chronodist_delay_draws()]. Each delay and pathway gets its own panel,
-#' drawn by `epidist`'s
+#' [chronodist_delay_parameter_draws()] or
+#' [chronodist_delay_summary_draws()]. Each delay and pathway gets its own
+#' panel, drawn by `epidist`'s
 #' [plot()][epidist::plot.epidist_delay_draws] method for delay draws in the
 #' delay's family, so the plots have the same style and arguments as other
 #' `epidist` models.
@@ -12,7 +13,8 @@
 #' `type = "delay"` draws each delay's continuous density, before daily
 #' censoring.
 #'
-#' @param x,object Output of [chronodist_delay_draws()].
+#' @param x,object Output of [chronodist_delay_summary_draws()] or
+#'   [chronodist_delay_parameter_draws()].
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
 #'   `sd`, such as the values used to simulate the data. They are drawn as
@@ -38,7 +40,7 @@
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' draws <- chronodist_delay_draws(fit)
+#' draws <- chronodist_delay_summary_draws(fit)
 #' plot(draws)
 #' plot(draws, type = "delay")
 #' }
@@ -325,16 +327,6 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     Recorded = 16L, "Likely error" = 18L, Imputed = 17L,
     "Not yet happened" = 2L
   ))
-}
-
-#' Mark draws as `chronodist` delay draws
-#' @param x A data frame of delay draws.
-#' @return `x` with the `chronodist_delay_draws` class, which gives it
-#'   [plot()][plot.chronodist_delay_draws] and `autoplot()` methods.
-#' @keywords internal
-.cd_new_delay_draws <- function(x) {
-  class(x) <- unique(c("chronodist_delay_draws", class(x)))
-  return(x)
 }
 
 #' Delay draws of one delay as `epidist` delay draws

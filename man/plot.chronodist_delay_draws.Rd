@@ -16,7 +16,8 @@
 )
 }
 \arguments{
-\item{x, object}{Output of \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}.}
+\item{x, object}{Output of \code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}} or
+\code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}}.}
 
 \item{...}{Passed to \code{epidist}'s method, for example \code{ndraws}, \code{probs}
 and \code{max_delay}.}
@@ -35,8 +36,9 @@ A \code{ggplot} object.
 }
 \description{
 \code{plot()} and \code{autoplot()} methods for the draws from
-\code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}. Each delay and pathway gets its own panel,
-drawn by \code{epidist}'s
+\code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}} or
+\code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}}. Each delay and pathway gets its own
+panel, drawn by \code{epidist}'s
 \link[epidist:plot.epidist_delay_draws]{plot()} method for delay draws in the
 delay's family, so the plots have the same style and arguments as other
 \code{epidist} models.
@@ -62,7 +64,7 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-draws <- chronodist_delay_draws(fit)
+draws <- chronodist_delay_summary_draws(fit)
 plot(draws)
 plot(draws, type = "delay")
 }

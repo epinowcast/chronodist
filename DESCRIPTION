@@ -41,6 +41,7 @@ Imports:
     epidist (>= 1.0.0.1000),
     primarycensored (>= 1.6.0.1000),
     stats,
+    tibble,
     tidyr,
     utils
 Suggests:

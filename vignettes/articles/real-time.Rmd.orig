@@ -302,14 +302,14 @@ In the retrospective fit they are `r sim_max_delay(40, "retrospective")`.
 
 ## Estimates {#sim-estimates}
 
-`chronodist_delay_draws()` gives draws of the mean of each delay.
+`chronodist_delay_summary_draws()` gives draws of the mean of each delay.
 
 <details><summary>Click to expand for code to plot the estimates</summary>
 
 ```{r sim-estimates-plot}
 sim_draws <- sim_fits |>
   mutate(draws = map(fit_obj, \(f) {
-    out <- chronodist_delay_draws(f, ndraws = 500) |>
+    out <- chronodist_delay_summary_draws(f, ndraws = 500) |>
       select(.draw, delay, mean)
     return(out)
   })) |>
@@ -510,7 +510,7 @@ ebola_means <- function(fit) {
   rows <- epidist_strata(fit) |>
     filter(pathway %in% c("hospitalised-alive", "community-dead")) |>
     distinct(pathway, .keep_all = TRUE)
-  out <- chronodist_delay_draws(fit, newdata = rows, ndraws = 500) |>
+  out <- chronodist_delay_summary_draws(fit, newdata = rows, ndraws = 500) |>
     filter(
       pathway == if_else(
         delay == "onset to outcome_report", "community-dead",

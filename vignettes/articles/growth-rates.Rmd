@@ -268,7 +268,7 @@ onset_error <- function(err) {
 }
 
 summarise_fit <- function(fit, model_data, sim, primary) {
-  delay_means <- chronodist_delay_draws(fit) |>
+  delay_means <- chronodist_delay_summary_draws(fit) |>
     filter(delay %in% quantities) |>
     transmute(quantity = delay, value = mean)
   probs <- chronodist_prob_draws(fit) |>

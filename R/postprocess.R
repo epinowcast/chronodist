@@ -1,34 +1,32 @@
-#' Posterior draws of each delay
+#' Posterior draws of each delay's parameters
 #'
-#' Evaluates every delay's distributional parameters for the rows of
-#' `newdata`. The mean, standard deviation and any quantiles of each
-#' (untruncated) delay distribution are added with
-#' [epidist::add_summaries()], as for other `epidist` models.
+#' The `chronodist` version of [epidist::delay_parameter_draws()]. Evaluates
+#' every delay's distributional parameters for the rows of `newdata`.
 #'
 #' The draws are in the long format of `tidybayes`, with one row per draw,
 #' row of `newdata` and delay, so they work with `tidybayes` and `ggdist`
-#' summaries such as `ggdist::median_qi()`.
+#' summaries such as `ggdist::median_qi()`. They are not grouped, as each
+#' row of `newdata` has one row per delay.
 #'
 #' @param object A fit from [epidist::epidist()] with an
 #'   `epidist_chronodist_model`.
-#' @param newdata Rows to evaluate the parameters at. Defaults to one row
-#'   per stratum of the variables in the model's formulas, from
-#'   [epidist::epidist_strata()]. The day of the root curve, `root_day`, is
-#'   left out, as the curve is shared by every row.
-#' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
-#'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
-#' @param probs Optional quantiles of each delay to add, passed to
-#'   [epidist::add_summaries()]. A column `q50` holds the median, for
-#'   example.
-#' @return A data frame with the strata columns of `newdata` (the variables
+#' @param newdata Rows to evaluate the parameters at. Defaults to the rows
+#'   the model was fitted to, as in [epidist::delay_parameter_draws()].
+#'   [chronodist_delay_summary_draws()] defaults to one row per stratum.
+#' @param ... Arguments passed to [brms::prepare_predictions()], such as
+#'   `ndraws`, `draw_ids` or `re_formula`. With a subset of draws, `.chain`
+#'   and `.iteration` are `NA`, as in `tidybayes`.
+#' @return A `tibble` with the strata columns of `newdata` (the variables
 #'   in the model's formulas), then `.row` (the row of `newdata`),
 #'   `.chain`, `.iteration`, `.draw`, `delay`, `from`, `to`,
-#'   `delay_pathways` (the pathways the delay applies to), `family`, the
+#'   `delay_pathways` (the pathways the delay applies to), `family` and the
 #'   delay's distributional parameters in the family's own names (for
-#'   example `mu` and `sigma`), `mean`, `sd` and any quantiles.
-#'   Parameters a delay's family does not have are `NA`. It has the
-#'   `chronodist_delay_draws` class, which gives it
-#'   [plot()][plot.chronodist_delay_draws] and `autoplot()` methods.
+#'   example `mu` and `sigma`). Parameters a delay's family does not have
+#'   are `NA`. It has the `chronodist_delay_draws` class, which `dplyr`
+#'   verbs keep and which gives it [plot()][plot.chronodist_delay_draws] and
+#'   `autoplot()` methods.
+#' @seealso [chronodist_delay_summary_draws()] for each delay's mean,
+#'   standard deviation and quantiles.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -44,26 +42,87 @@
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' draws <- chronodist_delay_draws(fit, ndraws = 100)
-#' head(draws)
+#' chronodist_delay_parameter_draws(fit, ndraws = 100)
 #' }
 #' @export
-chronodist_delay_draws <- function(object, newdata = NULL, ndraws = NULL,
-                                   probs = NULL) {
+# The name mirrors epidist::delay_parameter_draws().
+# nolint next: object_length_linter.
+chronodist_delay_parameter_draws <- function(object, newdata = NULL, ...) {
   fit_data <- .cd_fit_data(object)
-  if (is.null(newdata)) newdata <- .cd_default_newdata(object)
-  pp <- .cd_prepare(object, newdata, ndraws)
+  if (is.null(newdata)) newdata <- object$data
+  pp <- .cd_prepare(object, newdata, ...)
+  return(.cd_delay_draws(
+    pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
+    strata = .cd_strata_cols(object, newdata), summarise = FALSE
+  ))
+}
+
+#' Posterior draws of each delay, summarised
+#'
+#' The `chronodist` version of [epidist::delay_summary_draws()]. Builds one
+#' row per stratum with [epidist::epidist_strata()], draws each delay's
+#' parameters for it as [chronodist_delay_parameter_draws()] does, and adds
+#' the mean and standard deviation of each (untruncated) delay distribution,
+#' and any quantiles asked for, with [epidist::add_summaries()].
+#'
+#' @inheritParams chronodist_delay_parameter_draws
+#' @param newdata Rows to evaluate the delays at. Defaults to one row per
+#'   stratum of the variables in the model's formulas, from
+#'   [epidist::epidist_strata()]. The day of the root curve, `root_day`, is
+#'   left out, as the curve is shared by every row.
+#' @param vars Variables to stratify by, passed to
+#'   [epidist::epidist_strata()]. Only used when `newdata` is `NULL`.
+#'   Defaults to the variables in the model's formulas.
+#' @param probs Optional quantiles of each delay to add, passed to
+#'   [epidist::add_summaries()]. A column `q50` holds the median, for
+#'   example.
+#' @param method Passed to [epidist::add_summaries()]. `"auto"`, the
+#'   default, uses the analytic solution when there is one and simulates
+#'   otherwise. `"analytic"` or `"sample"` force one or the other.
+#' @param nsim Number of delays to simulate per row. Passed to
+#'   [epidist::add_summaries()] and only used when simulating.
+#' @return The output of [chronodist_delay_parameter_draws()] with `mean`,
+#'   `sd` and one column per element of `probs` added.
+#' @seealso [chronodist_delay_parameter_draws()] for the parameters alone.
+#' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' chronodist_delay_summary_draws(fit, probs = c(0.05, 0.95), ndraws = 100)
+#' }
+#' @export
+chronodist_delay_summary_draws <- function(object, newdata = NULL,
+                                           vars = NULL, probs = NULL,
+                                           method = c(
+                                             "auto", "analytic", "sample"
+                                           ),
+                                           nsim = 1000, ...) {
+  method <- match.arg(method)
+  fit_data <- .cd_fit_data(object)
+  if (is.null(newdata)) newdata <- .cd_default_newdata(object, vars)
+  pp <- .cd_prepare(object, newdata, ...)
   return(.cd_delay_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)), probs,
-    strata = .cd_strata_cols(object, newdata)
+    strata = .cd_strata_cols(object, newdata), method = method, nsim = nsim
   ))
 }
 
 #' The delay family of the first delay of a `chronodist` fit
 #'
 #' `epidist` uses it to summarise a `chronodist` fit, with
-#' [epidist::delay_summary_draws()] for example. [chronodist_delay_draws()]
-#' summarises every delay.
+#' [epidist::delay_summary_draws()] for example.
+#' [chronodist_delay_summary_draws()] summarises every delay.
 #'
 #' @param family The family of a `chronodist` fit.
 #' @param ... Not used.
@@ -94,12 +153,13 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #'
 #' One row per stratum, from [epidist::epidist_strata()].
 #' @inheritParams .cd_strata_vars
+#' @param vars Variables to stratify by, or `NULL` for those of the model's
+#'   formulas.
 #' @return A data frame with the strata variables first.
 #' @keywords internal
-.cd_default_newdata <- function(object) {
-  return(as.data.frame(
-    epidist::epidist_strata(object, vars = .cd_strata_vars(object))
-  ))
+.cd_default_newdata <- function(object, vars = NULL) {
+  if (is.null(vars)) vars <- .cd_strata_vars(object)
+  return(as.data.frame(epidist::epidist_strata(object, vars = vars)))
 }
 
 #' Strata columns of the rows a fit is evaluated at
@@ -156,13 +216,18 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @param data The `epidist_chronodist_model` behind it.
 #' @param index The `index` of [.cd_prepare()] for the draws in `prep`.
 #' @param rows Rows of `prep` to use.
-#' @param probs Optional quantiles, as in [chronodist_delay_draws()].
+#' @param probs,method,nsim Passed to [epidist::add_summaries()], as in
+#'   [chronodist_delay_summary_draws()].
 #' @param strata `NULL` or a data frame with the strata columns of each row
 #'   of `prep`, put first.
-#' @return A data frame as returned by [chronodist_delay_draws()].
+#' @param summarise Whether to add each delay's summaries.
+#' @return A `chronodist_delay_draws` object, as returned by
+#'   [chronodist_delay_summary_draws()], or by
+#'   [chronodist_delay_parameter_draws()] when `summarise` is `FALSE`.
 #' @keywords internal
 .cd_delay_draws <- function(prep, data, index, rows, probs = NULL,
-                            strata = NULL) {
+                            strata = NULL, summarise = TRUE,
+                            method = "auto", nsim = 1000) {
   delays <- attr(data, "delays")
   spec <- .cd_dpar_spec(data)
   long <- .cd_long_rows(index, rows, strata)
@@ -179,7 +244,10 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
     for (j in seq_along(fam$dpars)) {
       d[[fam$dpars[j]]] <- .cd_dpar_long(prep, spec$delay[[k]][j], rows)
     }
-    return(.cd_add_summaries(d, fam, probs))
+    if (!summarise) {
+      return(d)
+    }
+    return(.cd_add_summaries(d, fam, probs, method, nsim))
   })
   return(.cd_new_delay_draws(.cd_rbind_fill(out)))
 }
@@ -190,13 +258,16 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @param draws Draws of one delay with its parameters as columns.
 #' @param family The delay's family.
 #' @param probs Optional quantiles.
+#' @param method,nsim Passed to [epidist::add_summaries()].
 #' @return `draws` with `mean`, `sd` and any quantile columns, as a data
-#'   frame.
+#'   frame without the `epidist` attributes, which describe one family.
 #' @keywords internal
-.cd_add_summaries <- function(draws, family, probs = NULL) {
-  out <- as.data.frame(
-    epidist::add_summaries(draws, family = family, probs = probs)
-  )
+.cd_add_summaries <- function(draws, family, probs = NULL, method = "auto",
+                              nsim = 1000) {
+  out <- as.data.frame(epidist::add_summaries(
+    draws,
+    family = family, probs = probs, method = method, nsim = nsim
+  ))
   attr(out, "epidist_family") <- NULL
   attr(out, "epidist_vars") <- NULL
   return(out)
@@ -226,10 +297,12 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @param object A `brmsfit`.
 #' @param newdata Data to predict for.
 #' @param ndraws Number of draws, or `NULL` for all of them.
+#' @param ... Other arguments for [brms::prepare_predictions()], such as
+#'   `draw_ids`.
 #' @return A list with `prep`, a `brmsprep`, and `index`, a data frame with
 #'   columns `.chain`, `.iteration` and `.draw`.
 #' @keywords internal
-.cd_prepare <- function(object, newdata, ndraws = NULL) {
+.cd_prepare <- function(object, newdata, ndraws = NULL, ...) {
   if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
@@ -242,8 +315,19 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
       as.data.frame(newdata), .cd_window_rows(as.data.frame(newdata), info$cd_W)
     )
   }
-  prep <- brms::prepare_predictions(object, newdata = newdata, ndraws = ndraws)
-  index <- as.data.frame(epidist::epidist_draw_index(object, ndraws = ndraws))
+  prep <- brms::prepare_predictions(
+    object,
+    newdata = newdata, ndraws = ndraws, ...
+  )
+  index <- as.data.frame(
+    epidist::epidist_draw_index(object, ndraws = prep$ndraws)
+  )
+  # Draws picked by id may be in any order, so their chain and iteration
+  # are unknown, as in `tidybayes`.
+  if (!is.null(list(...)[["draw_ids"]])) {
+    index$.chain <- NA_integer_
+    index$.iteration <- NA_integer_
+  }
   return(list(prep = prep, index = index))
 }
 
@@ -255,7 +339,9 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' scale. When the formula frees an offset, each draw and row has one row
 #' per event.
 #'
-#' @inheritParams chronodist_delay_draws
+#' @inheritParams chronodist_delay_summary_draws
+#' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
+#'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
 #' @return A data frame with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `event` when the formula
 #'   frees an offset, then `perror` and `pmiss`.
@@ -697,7 +783,7 @@ chronodist_linelist <- function(object, data, m = 10,
 #' individuals who would be in the line list without truncation. The draws
 #' are in the long format of `tidybayes`.
 #'
-#' @inheritParams chronodist_delay_draws
+#' @inheritParams chronodist_delay_summary_draws
 #' @inheritParams chronodist_date_draws
 #' @return A data frame with columns `.chain`, `.iteration`, `.draw`,
 #'   `date` and `prior`, the probability of the root falling on that date.

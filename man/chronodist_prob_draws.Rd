@@ -10,8 +10,8 @@ chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
-\item{newdata}{Rows to evaluate the parameters at. Defaults to one row
-per stratum of the variables in the model's formulas, from
+\item{newdata}{Rows to evaluate the delays at. Defaults to one row per
+stratum of the variables in the model's formulas, from
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
 left out, as the curve is shared by every row.}
 
@@ -51,7 +51,9 @@ head(chronodist_prob_draws(fit))
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
-\code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
+\code{\link{chronodist_delay_draws}},
+\code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}},
+\code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
 \code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}},
 \code{\link[=chronodist_root_draws]{chronodist_root_draws()}},

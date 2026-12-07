@@ -4,10 +4,13 @@
 \alias{.cd_default_newdata}
 \title{Default rows to evaluate a fit at}
 \usage{
-.cd_default_newdata(object)
+.cd_default_newdata(object, vars = NULL)
 }
 \arguments{
 \item{object}{A fit, or a list with its \code{data} and \code{formula}.}
+
+\item{vars}{Variables to stratify by, or \code{NULL} for those of the model's
+formulas.}
 }
 \value{
 A data frame with the strata variables first.
