@@ -168,3 +168,104 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   out[names(fixed)] <- fixed
   return(out)
 }
+
+# Compile Stan code with cmdstanr, with the model methods unless
+# `methods = FALSE`. Each build gets its own directory, so builds of the
+# same code that differ in `...`, which goes to cmdstan_model(), keep
+# separate executables.
+compile_cmdstan_model <- function(code, methods = TRUE, ...) {
+  model_dir <- tempfile("cd-model-")
+  dir.create(model_dir)
+  return(cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code, dir = model_dir),
+    compile_model_methods = methods, force_recompile = TRUE, quiet = TRUE,
+    ...
+  ))
+}
+
+# Draw `j` of `fit` as an init list for `mod`, for each of its parameters.
+# Parameters of size zero have no draws and get an empty array.
+draw_init <- function(fit, mod, j) {
+  draws <- posterior::as_draws_rvars(
+    posterior::subset_draws(fit$draws(), draw = j)
+  )
+  pars <- names(mod$variables()$parameters)
+  return(lapply(stats::setNames(pars, pars), function(p) {
+    # For example `primary_params`, which is `array[0] real` with a uniform
+    # primary.
+    if (is.null(draws[[p]])) {
+      return(array(numeric(0), dim = 0))
+    }
+    x <- posterior::draws_of(draws[[p]])
+    if (mod$variables()$parameters[[p]]$dimensions == 0) {
+      return(as.numeric(x))
+    }
+    return(array(as.numeric(x), dim = dim(x)[-1]))
+  }))
+}
+
+# A message of the argument checks of the primarycensored C++ functions. It
+# is in a compiled model only if the model calls them.
+pcd_cpp_marker <- "dist_id has no C++ version"
+
+# Expect the marker to be in the primarycensored C++ header and not in its
+# Stan functions, so a reworded message fails here rather than in a binary.
+expect_pcd_cpp_marker <- function() {
+  include <- dirname(primarycensored::pcd_stan_header())
+  header <- unlist(lapply(
+    list.files(include,
+      pattern = "[.]hpp$", recursive = TRUE,
+      full.names = TRUE
+    ),
+    readLines
+  ))
+  expect_true(any(grepl(pcd_cpp_marker, header, fixed = TRUE)))
+  stan <- primarycensored::pcd_load_stan_functions(cpp = FALSE)
+  expect_false(grepl(pcd_cpp_marker, stan, fixed = TRUE))
+  return(invisible(TRUE))
+}
+
+# Expect the compiled model in `binary`, a raw vector, to hold the
+# primarycensored C++ functions or not.
+expect_pcd_cpp <- function(binary, linked = TRUE, label = "model") {
+  expect_pcd_cpp_marker()
+  marker <- charToRaw(pcd_cpp_marker)
+  found <- length(grepRaw(marker, binary, fixed = TRUE)) > 0
+  expect_identical(found, linked, label = label)
+  return(invisible(binary))
+}
+
+# The bytes of a cmdstanr model's executable.
+cmdstan_binary <- function(mod) {
+  path <- mod$exe_file()
+  return(readBin(path, "raw", file.size(path)))
+}
+
+# The bytes of the shared library of an rstan model. rstan keeps them with
+# the model by default (`save_dso = TRUE`) in an internal slot, checked with
+# rstan 2.32.7, so the test is skipped if the slot is empty.
+rstan_binary <- function(stanmodel) {
+  binary <- stanmodel@dso@.CXXDSOMISC$dso_bin
+  skip_if(
+    length(binary) == 0,
+    "rstan did not keep the compiled model's library"
+  )
+  return(binary)
+}
+
+# A simulated line list of `n` cases with two delays from onset, as a
+# `chronodist` model, for tests that fit or compile a small model.
+two_delay_data <- function(n = 40) {
+  withr::local_seed(1)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  obs <- as.Date("2025-02-20")
+  sim <- simulate_chronodist(
+    n, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = obs, obs_time = obs
+  )
+  return(suppressMessages(as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_time = obs, max_delay = 15
+  )))
+}

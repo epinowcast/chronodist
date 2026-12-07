@@ -1,17 +1,11 @@
 skip_on_cran()
-skip_if_not_installed("cmdstanr")
-skip_if(
-  is.null(tryCatch(cmdstanr::cmdstan_path(), error = function(e) NULL)),
-  "CmdStan not installed"
-)
+skip_if_no_cmdstan()
 
-# Compile a model, with or without threading. It is compiled again even if
-# another test built the same code, as that build lacks the model methods.
+# Compile a model, with or without threading.
 compile_model <- function(code, threads) {
-  return(cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(code),
-    cpp_options = if (threads) list(stan_threads = TRUE) else list(),
-    compile_model_methods = TRUE, force_recompile = TRUE, quiet = TRUE
+  return(compile_cmdstan_model(
+    code,
+    cpp_options = if (threads) list(stan_threads = TRUE) else list()
   ))
 }
 
