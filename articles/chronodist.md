@@ -134,10 +134,10 @@ pathway column, the date the line list was extracted and `date_min`, the
 first day a wrong date can fall on. The model spreads wrong dates
 uniformly from `date_min` to the observation time. Its default, the
 earliest recorded date less the longest path of maximum delays, is wider
-than the range this simulation draws wrong dates from, and would lower
-the estimated error probability, as the [growth-rates
+than the range this simulation draws wrong dates from. In the
+[growth-rates
 article](https://chronodist.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates)
-shows.
+the default range gave the same estimates.
 
 An unrecorded event may be missing or may not have happened yet, which
 corrects right censoring. Give `obs_date` if you know when the line list
@@ -177,10 +177,9 @@ every onset day equally likely instead. In the simulations of the
 [growth-rates
 article](https://chronodist.epinowcast.org/articles/growth-rates.html),
 a flat prior gave delays similar to the curve, except in a decline with
-long delays, and fitted faster. Its imputed onsets were too early for
-people first recorded early in growth and too late for people first
-recorded late in a decline. If you only need the delays and every event
-in the line list has happened, use a flat prior with
+long delays, and fitted faster. Its imputed onsets were too late where
+incidence fell, most with long delays. If you only need the delays and
+every event in the line list has happened, use a flat prior with
 `primary = "uniform"`.
 
 Individuals with the same pathway, relative dates and covariates are
