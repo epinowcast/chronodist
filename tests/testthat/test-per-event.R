@@ -241,8 +241,10 @@ test_that("probability draws report each event from shared and offset", {
   idx <- toy_index(3)
   shared <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
   expect_named(
-    shared, c(".row", ".chain", ".iteration", ".draw", "perror", "pmiss")
+    shared,
+    c(".row", ".chain", ".iteration", ".draw", "event", "perror", "pmiss")
   )
+  expect_identical(nrow(shared), 6L * length(events))
   dp$perrorhosp <- rep(1, 3)
   out <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
   expect_named(
