@@ -405,8 +405,9 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
     probs$pmiss <- NULL
   }
   if (all(vapply(probs, ncol, integer(1)) == 1L)) {
-    out$perror <- probs$perror[, 1]
-    out$pmiss <- probs$pmiss[, 1]
+    for (dp in names(probs)) {
+      out[[dp]] <- probs[[dp]][, 1]
+    }
     out[names(err)] <- err
     return(tibble::as_tibble(out))
   }
