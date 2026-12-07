@@ -467,10 +467,11 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' head(chronodist_pathway_draws(fit))
 #' }
 #' @export
-chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL) {
+chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
+                                     ...) {
   fit_data <- .cd_fit_data(object)
   if (is.null(newdata)) newdata <- .cd_default_newdata(object)
-  pp <- .cd_prepare(object, newdata, ndraws)
+  pp <- .cd_prepare(object, newdata, ndraws, ...)
   rows <- seq_len(nrow(newdata))
   pathways <- attr(fit_data, "structure")$pathways
   lpp <- lapply(rows, function(i) {

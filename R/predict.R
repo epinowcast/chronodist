@@ -535,7 +535,11 @@ NULL
     identical(cache$lroot_ndraws, prep$ndraws)) {
     return(cache$lroot)
   }
-  days <- which(prep$data$vreal1 == 0)
+  # The window rows come last, after any rows of an individual under
+  # another pathway, which also hold no individuals.
+  days <- utils::tail(
+    which(prep$data$vreal1 == 0), .cd_family_info(prep)$cd_W
+  )
   if (length(days) == 0) {
     cli_abort("The data have no rows for the days of the root window.")
   }

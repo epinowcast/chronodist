@@ -2074,7 +2074,10 @@ epidist_stancode.epidist_chronodist_model <- function(
       scode = "vector[cd_W] cd_lq;", pll_args = "data vector cd_lq"
     ))
   }
-  rows <- which(data$n == 0)
+  # The window rows hold no individuals and belong to none.
+  in_window <- data$n == 0
+  if (!is.null(data$cd_unit)) in_window <- in_window & data$cd_unit == 0
+  rows <- which(in_window)
   rows <- rows[order(data$root_day[rows])]
   # The smooth terms and their blocks, as brms numbers them.
   f <- stats::update(formula$pforms$lroot, .cd_y ~ .)
