@@ -228,65 +228,6 @@ test_that("log_lik sums to the Stan lpmf with error kernels", {
   }
 })
 
-test_that("the Stan likelihoods match R with error kernels", {
-  st <- toy_structure()$st
-  fns <- toy_fns()
-  withr::local_seed(226)
-  kinds <- list(
-    "laplace", "normal", c("uniform", "laplace"),
-    c("normal", "uniform", "laplace")
-  )
-  for (i in 1:120) {
-    D <- sample(c(4L, 7L), 1)
-    rt <- stats::runif(1) < 0.6
-    growth <- stats::runif(1) < 0.5
-    pars <- random_pars(D, growth, stats::runif(1) < 0.5, 4)
-    kind <- kinds[[sample.int(length(kinds), 1)]]
-    theta <- stats::runif(length(kind))
-    pars <- toy_errors(pars, kind, theta = theta / sum(theta))
-    pars$errorscale <- stats::runif(2, 0.5, 5)
-    pars$errorsd <- stats::runif(2, 0.5, 4)
-    pars$error_reach <- sample.int(12L, 1)
-    pars$perror <- stats::runif(2, 0.05, 0.5)
-    x <- random_case(st, D)
-    entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
-    # The root window ends at the observation time and starts on or before
-    # the earliest record, as the data build it.
-    tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 30L), 1)
-    win <- x$tobs - tref + 1L
-    tobs <- if (rt) x$tobs else Inf
-    up <- .cd_upward(
-      x$dates, 1L, tobs, tref, win, pars, st, D,
-      entry = entry
-    )
-    expected <- up$loglik[1] + up$lnorm[1]
-    label <- paste(toString(kind), D, i)
-    args <- list(fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry)
-    if (expected == -Inf) {
-      expect_lt(do.call(stan_closed, args), -600, label = label)
-      next
-    }
-    expect_equal(do.call(stan_closed, args), expected,
-      tolerance = 1e-10, label = label
-    )
-    expect_equal(do.call(stan_closed, c(args, list(fast = TRUE))), expected,
-      tolerance = 1e-10, label = label
-    )
-    err <- stan_errors(fns, pars)
-    sd <- ifelse(is.na(x$dates), .cd_missing_date, x$dates)
-    pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
-    grid <- stan_ll(
-      fns, sd, 1L, if (rt) x$tobs else .cd_inf_time, tref, win,
-      lapply(pars$pmf, function(m) m[1, ]), pars$perror[1], err$pu,
-      err$kwt, err$kth, pm, if (growth) pars$pgrowth[1] else 0,
-      as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
-      rows(st$pdelay), rows(st$order), st$depth, st$depth * (D - 1L), D,
-      entry
-    )
-    expect_equal(grid, expected, tolerance = 1e-10, label = label)
-  }
-})
-
 test_that("strata keep per-row observation times apart", {
   # Each row's normaliser depends on its own window, so rows with different
   # observation times must not share a stratum.
@@ -1175,6 +1116,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   }
   stan_dates <- dates
   stan_dates[is.na(stan_dates)] <- .cd_missing_date
+  err <- stan_errors(fns, pars, s)
   shift <- if (err$pu < 1) pars$error_reach else 0L
   far <- .cd_row_far(matrix(stan_dates, 1), g, tobs, st, D, shift)
   if (!fast && !inf) far <- 0L
@@ -2069,4 +2011,63 @@ test_that("shared terms enter every event and an offset only its own", {
     return(agg$n[i] * up$loglik)
   }, numeric(1)))
   expect_equal(lp, expected, tolerance = 1e-10)
+})
+
+test_that("the Stan likelihoods match R with error kernels", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  withr::local_seed(226)
+  kinds <- list(
+    "laplace", "normal", c("uniform", "laplace"),
+    c("normal", "uniform", "laplace")
+  )
+  for (i in 1:120) {
+    D <- sample(c(4L, 7L), 1)
+    rt <- stats::runif(1) < 0.6
+    growth <- stats::runif(1) < 0.5
+    pars <- random_pars(D, growth, stats::runif(1) < 0.5, 4)
+    kind <- kinds[[sample.int(length(kinds), 1)]]
+    theta <- stats::runif(length(kind))
+    pars <- toy_errors(pars, kind, theta = theta / sum(theta))
+    pars$errorscale <- stats::runif(2, 0.5, 5)
+    pars$errorsd <- stats::runif(2, 0.5, 4)
+    pars$error_reach <- sample.int(12L, 1)
+    pars$perror <- stats::runif(2, 0.05, 0.5)
+    x <- random_case(st, D)
+    entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
+    # The root window ends at the observation time and starts on or before
+    # the earliest record, as the data build it.
+    tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 30L), 1)
+    win <- x$tobs - tref + 1L
+    tobs <- if (rt) x$tobs else Inf
+    up <- .cd_upward(
+      x$dates, 1L, tobs, tref, win, pars, st, D,
+      entry = entry
+    )
+    expected <- up$loglik[1] + up$lnorm[1]
+    label <- paste(toString(kind), D, i)
+    args <- list(fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry)
+    if (expected == -Inf) {
+      expect_lt(do.call(stan_closed, args), -600, label = label)
+      next
+    }
+    expect_equal(do.call(stan_closed, args), expected,
+      tolerance = 1e-10, label = label
+    )
+    expect_equal(do.call(stan_closed, c(args, list(fast = TRUE))), expected,
+      tolerance = 1e-10, label = label
+    )
+    err <- stan_errors(fns, pars)
+    sd <- ifelse(is.na(x$dates), .cd_missing_date, x$dates)
+    pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
+    grid <- stan_ll(
+      fns, sd, 1L, if (rt) x$tobs else .cd_inf_time, tref, win,
+      lapply(pars$pmf, function(m) m[1, ]), pars$perror[1], err$pu,
+      err$kwt, err$kth, pm, if (growth) pars$pgrowth[1] else 0,
+      as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
+      rows(st$pdelay), rows(st$order), st$depth, st$depth * (D - 1L), D,
+      entry
+    )
+    expect_equal(grid, expected, tolerance = 1e-10, label = label)
+  }
 })

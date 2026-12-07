@@ -50,7 +50,11 @@ passed on, a vector of one 0 without a curve;
 without growth;
 \item \code{cd_perror_off} and \code{cd_pmiss_off}, the index of each event's offset to
 \code{perror} and \code{pmiss}, 0 for an offset fixed at 0. Such an offset is
-never read, so the default model costs what a shared one does.
+never read, so the default model costs what a shared one does;
+\item \code{cd_error_kind}, \code{cd_error_size_dp}, \code{cd_error_theta_dp} and
+\code{cd_error_reach}: each error family (1 uniform, 2 Laplace, 3 normal),
+the index of its kernel parameter and mixing weight (0 for none), and
+the reach of the kernels.
 }
 
 A parameter the formula fixes is passed by \code{brms} as one value, so it is

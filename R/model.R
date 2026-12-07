@@ -3,8 +3,8 @@
 #' `chronodist` registers a model for line lists with several event dates per
 #' individual as an [epidist::epidist()] model type. The model follows
 #' `chronofix`. True event dates are linked by delays on a tree. A recorded
-#' date is wrong with probability `perror`, in which case it is uniform over
-#' the possible dates. Dates may be missing. Rather than sampling the true
+#' date is wrong with probability `perror`, in which case its error family
+#' sets where it falls (see [chronodist_family()]). Dates may be missing. Rather than sampling the true
 #' dates and error indicators, the likelihood sums over them, in closed form
 #' for trees of depth one or two and on a daily grid otherwise, so the model
 #' can be fitted by `brms` with Hamiltonian Monte Carlo.
@@ -12,7 +12,9 @@
 #' The distributional parameters are, for each delay, its location and second
 #' parameter (see [chronodist_delays()]), `perror` and `pmiss` (logit
 #' link), an offset to each for every event, `perror<event>` and
-#' `pmiss<event>` (identity link, on the logit scale), `pgrowth` (identity
+#' `pmiss<event>` (identity link, on the logit scale), the parameters of the
+#' error family (`errorscale`, `errorsd` and the mixing weights
+#' `errortheta<family>`, see [chronodist_family()]), `pgrowth` (identity
 #' link, with `primary = "expgrowth"`) and `lroot`, the log root curve (with
 #' `primary = "curve"`). Each takes a `brms` formula, for example
 #' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror` and `pmiss`
@@ -259,6 +261,36 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     reach <- max(reach, as.integer(ceiling(s * sqrt(2 * log(100)))))
   }
   return(reach)
+}
+
+#' Largest shift of a model's error kernels
+#' @param data An `epidist_chronodist_model`.
+#' @return The reach of its kernels, `0` with uniform errors only.
+#' @keywords internal
+.cd_error_shift <- function(data) {
+  if (all(.cd_error(data) == "uniform")) {
+    return(0L)
+  }
+  return(.cd_error_reach_of(data))
+}
+
+#' Reach of a model's error kernels
+#' @param data An `epidist_chronodist_model`.
+#' @return The `error_reach` attribute, or the reach of its error family.
+#' @keywords internal
+.cd_error_reach_of <- function(data) {
+  reach <- attr(data, "error_reach")
+  if (is.null(reach)) reach <- .cd_error_reach(.cd_error(data))
+  return(reach)
+}
+
+#' Indices that are missing as zero
+#' @param x An integer vector with `NA` for none.
+#' @return `x` with `NA` replaced by `0`.
+#' @keywords internal
+.cd_or_zero <- function(x) {
+  x[is.na(x)] <- 0L
+  return(x)
 }
 
 #' Median of a parameter's default normal prior, on the link scale
@@ -952,7 +984,11 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #'   without growth;
 #' - `cd_perror_off` and `cd_pmiss_off`, the index of each event's offset to
 #'   `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
-#'   never read, so the default model costs what a shared one does.
+#'   never read, so the default model costs what a shared one does;
+#' - `cd_error_kind`, `cd_error_size_dp`, `cd_error_theta_dp` and
+#'   `cd_error_reach`: each error family (1 uniform, 2 Laplace, 3 normal),
+#'   the index of its kernel parameter and mixing weight (0 for none), and
+#'   the reach of the kernels.
 #'
 #' A parameter the formula fixes is passed by `brms` as one value, so it is
 #' declared `real` and read without a row index.
@@ -995,6 +1031,10 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     cd_pmiss_dp = as.character(dp_index("pmiss")),
     cd_perror_off = off_index(spec$offsets$perror),
     cd_pmiss_off = off_index(spec$offsets$pmiss),
+    cd_error_kind = toString(match(.cd_error(data), .cd_error_kinds())),
+    cd_error_size_dp = toString(.cd_or_zero(dp_index(spec$error$size))),
+    cd_error_theta_dp = toString(.cd_or_zero(dp_index(spec$error$theta))),
+    cd_error_reach = as.character(.cd_error_reach_of(data)),
     cd_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     )

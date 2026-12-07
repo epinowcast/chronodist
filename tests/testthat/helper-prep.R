@@ -4,9 +4,9 @@
 # row. Parameters the model fixes (see .cd_fixed()) that are not given keep
 # their fixed value, as `brms` keeps them.
 mock_prep <- function(data, dpars) {
-  family <- delays_family(attr(data, "delays"))
-  family$error <- .cd_error(data)
-  fam <- epidist_family_model.epidist_chronodist_model(data, family)
+  cd_family <- delays_family(attr(data, "delays"))
+  cd_family$error <- .cd_error(data)
+  fam <- epidist_family_model.epidist_chronodist_model(data, cd_family)
   ndraws <- length(dpars[[1]])
   n_row <- nrow(data)
   cols <- .cd_vint_cols(attr(data, "structure"))

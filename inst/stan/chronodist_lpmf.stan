@@ -110,6 +110,12 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
   *   `pgrowth` among the distributional parameters, 0 without growth.
   * @param perror_off,pmiss_off Index of each event's offset to `perror`
   *   and `pmiss`, as in chronodist_event_prob().
+  * @param error_kind The error families, 1 for uniform, 2 for Laplace and
+  *   3 for normal.
+  * @param error_size_dp,error_theta_dp Index of each family's kernel
+  *   parameter and mixing weight among the distributional parameters, 0
+  *   for none.
+  * @param error_reach Largest shift of an error kernel, 0 without one.
   * @return The log-likelihood of the slice.
   * @ingroup chronodist
   */
@@ -136,7 +142,11 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
                           int start, array[] real primary_params, vector lq,
                           data int root_prior, data int perror_dp,
                           data int pmiss_dp, data array[] int perror_off,
-                          data array[] int pmiss_off, data int pgrowth_dp) {
+                          data array[] int pmiss_off, data int pgrowth_dp,
+                          data array[] int error_kind,
+                          data array[] int error_size_dp,
+                          data array[] int error_theta_dp,
+                          data int error_reach) {
   int N = size(g);
   int last = start + N - 1;
   int G = size(depth);
@@ -161,7 +171,18 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   array[E] int di;
   vector[E] pe;
   vector[E] pm;
-  matrix[3, 3 * E] cf;
+  matrix[4, 3 * E] cf;
+  // The error families: the uniform family's mixing weight, and the
+  // weights of each kernel's shifts and its mixing weight.
+  int NE = size(error_kind);
+  int NK = 0;
+  for (c in 1:NE) {
+    NK += error_kind[c] > 1;
+  }
+  real pu;
+  matrix[error_reach, NK] kwt;
+  vector[NK] kth;
+  array[E] vector[0] noks;
   real rho;
   real lwin;
   real tgt = 0;
@@ -209,8 +230,36 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
       rho = 0;
       lwin = log(win[r]);
     }
-    // A wrong date is uniform over the row's root window.
-    cf = chronodist_cf_kinds(pe, pm, win[r], entry);
+    // A wrong date is uniform over the row's root window, or near the true
+    // date, with mixing weights from a softmax with the first family as
+    // reference.
+    {
+      vector[NE] eta;
+      for (c in 1:NE) {
+        eta[c] = error_theta_dp[c] > 0
+                   ? chronodist_dpar(error_theta_dp[c], r, cd_dpars_pack)
+                   : 0;
+      }
+      vector[NE] th = softmax(eta);
+      int m = 0;
+      pu = 0;
+      for (c in 1:NE) {
+        if (error_kind[c] == 1) {
+          pu += th[c];
+        } else {
+          m += 1;
+          kth[m] = th[c];
+          kwt[:, m] = chronodist_error_w(
+            error_kind[c],
+            chronodist_dpar(error_size_dp[c], r, cd_dpars_pack), error_reach
+          );
+        }
+      }
+    }
+    cf = chronodist_cf_kinds(pe, pu, pm, win[r], entry);
+    // A root more than a kernel's reach after every record makes each record
+    // a uniform error.
+    int kws = pu < 1 ? error_reach : 0;
     profile("cd_pmf") {
       for (k in 1:K) {
         if (used[k] && spmf[s, k] != held[k]) {
@@ -314,7 +363,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           if (fk > 0) {
             tcut -= reach[g[i]];
           } else if (lk > 0) {
-            tcut = root[ri, 2];
+            tcut = min(root[ri, 2] + kws, tobs[i]);
           }
           int nk = 0;
           while (nk < E && kids[g[i], nk + 1] > 0) {
@@ -347,7 +396,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           if (mp > 0 && !mbuilt[mp - p_lo + 1]
               && chronodist_closed_window(
                 tref[i], win[i], tcut, root[ri, 1], root[ri, 2], reach[g[i]],
-                depth[g[i]], nk, root_prior
+                depth[g[i]], nk, root_prior, kws
               )) {
             array[2] int ks = chronodist_kid_span(
               di, cfcol, ri, order[g[i], 1]
@@ -363,7 +412,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
               mstore[(moff + 1):(moff + sz)] = chronodist_closed_msgs(
                 iv, g[i], kids, below, pair, pdelay, di, cfcol, ri, cf, pmf,
                 cdf, conv, cconv, D, t_ev, cached ? kfree[lk] : none, rho,
-                root_prior
+                root_prior, noks, noks, 0
               );
             }
             mbuilt[mp - p_lo + 1] = 1;
@@ -373,23 +422,23 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
             term_offset, ri, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,
             lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
             pair,
-            pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, D,
-            mp > 0 ? mstore : nomsgs, moff
+            pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, kwt, kth,
+            D, mp > 0 ? mstore : nomsgs, moff
           );
         } else {
           int mp = mpat[ri, 1];
           int moff = mpat[ri, 2] - m_lo;
           if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
             int sz = chronodist_grid_size(
-              di, g[i], tobs[i], active, depth, reach
+              di, g[i], tobs[i], active, depth, reach, 0
             );
             if (sz > mpat[ri, 3] - mpat[ri, 2]) {
               reject("chronodist: too little room for a row's messages.");
             }
             profile("cd_msgs") {
               mstore[(moff + 1):(moff + sz)] = chronodist_grid_msgs(
-                di, g[i], tobs[i], pmf, cdf, pe, pm, active, parent,
-                pdelay, order, depth, reach, D, entry, win[i]
+                di, g[i], tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,
+                parent, pdelay, order, depth, reach, D, entry, tref[i], win[i]
               );
             }
             mbuilt[mp - p_lo + 1] = 1;
@@ -400,13 +449,14 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           int L = reach[g[i]] + 1;
           if (lk > 0 && gstep[lk] != step) {
             gtail[lk][1:L] = chronodist_grid_tail(
-              di, g[i], pmf, pe, pm, win[i], active, parent, pdelay, order,
-              L, D, entry
+              di, g[i], pmf, pe, pu, pm, win[i], active, parent, pdelay,
+              order, L, D, entry
             );
             gstep[lk] = step;
           }
           lp = chronodist_grid_ll(
-            di, g[i], tobs[i], tref[i], win[i], pmf, cdf, pe, pm, rho,
+            di, g[i], tobs[i], tref[i], win[i], pmf, cdf, pe, pu, kwt, kth,
+            pm, rho,
             root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,
             entry, mp > 0 ? mstore : nomsgs, moff,
             lk > 0 ? gtail[lk][1:L] : nomsgs
@@ -457,6 +507,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
     basis, term_offset, far, late, mpat, kids, below, start, primary_params,
     cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,
-    {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp
+    {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp, {cd_error_kind},
+    {cd_error_size_dp}, {cd_error_theta_dp}, cd_error_reach
   );
 }

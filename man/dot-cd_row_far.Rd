@@ -4,7 +4,7 @@
 \alias{.cd_row_far}
 \title{Rows far from their observation time}
 \usage{
-.cd_row_far(dates, g, tobs, st, D)
+.cd_row_far(dates, g, tobs, st, D, shift = 0L)
 }
 \arguments{
 \item{dates}{Integer matrix of recorded dates, one row per row of data and
@@ -17,6 +17,8 @@ one column per event, \code{.cd_missing_date} or \code{NA} where unrecorded.}
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
 \item{D}{Maximum delay, one for every delay or one per delay.}
+
+\item{shift}{Largest shift of an error kernel, \code{0} without one.}
 }
 \value{
 An integer vector, \code{0} for a row near its observation time and
