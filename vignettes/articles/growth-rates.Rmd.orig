@@ -168,7 +168,7 @@ Every line list has these two delays from onset, with short or long means.
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
 ```{r simulate-setup, eval = FALSE}
-quantities <- c("onset to report", "onset to hosp", "missing onset", "error")
+quantities <- c("onset to report", "onset to hosp", "error")
 delay_sets <- list(
   short = list(mean = c(5, 8), sd = c(3, 4)),
   long = list(mean = c(15, 20), sd = c(10, 12))
@@ -177,7 +177,7 @@ delay_sets <- list(
 truth <- delay_sets |>
   imap(\(d, set) {
     return(tibble(
-      delays = set, quantity = quantities, value = c(d$mean, 0.7, 0.05)
+      delays = set, quantity = quantities, value = c(d$mean, 0.05)
     ))
   }) |>
   bind_rows()
@@ -307,7 +307,7 @@ summarise_fit <- function(fit, model_data, sim, primary) {
     transmute(quantity = delay, value = mean)
   probs <- chronodist_prob_draws(fit) |>
     filter(event == "onset") |>
-    transmute(`missing onset` = pmiss, error = perror) |>
+    transmute(error = perror) |>
     pivot_longer(
       everything(),
       names_to = "quantity", values_to = "value"
@@ -370,11 +370,9 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
     sim$observed, delays,
     obs_time = obs_time, date_min = dmin, primary = primary, id = "id"
   )
-  # Events are missing at different rates. Onset takes the shared rate.
-  pmiss_events <- brms::lf(pmissreport ~ 1, pmisshosp ~ 1)
   fit <- epidist(
     model_data,
-    formula = formula + pmiss_events, family = Gamma(link = "log"),
+    formula = formula, family = Gamma(link = "log"),
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )
@@ -563,9 +561,9 @@ The default curve is `r bi(ll("growing 5%"), "curve", "first two weeks")` days o
 In the last two weeks of a decline at 5% with long delays it is `r bi(ll("declining 5%", "long"), "curve", "last two weeks")` days out.
 Near the peak the default curve is `r bi("peaked, short delays", "curve", "middle two weeks")` days out and exponential growth `r bi("peaked, short delays", "expgrowth", "middle two weeks")` days out.
 
-# Delays and missingness
+# Delays and wrong dates
 
-This section compares the mean delays, the probability that an onset is missing and the error probability with the truth.
+This section compares the mean delays and the error probability with the truth.
 
 <details><summary>Click to expand for code to plot the estimates</summary>
 
@@ -596,7 +594,7 @@ p_estimates <- ggplot(est, aes(x = value, y = growth, colour = model)) +
 
 </details>
 
-```{r estimates-plot, fig.height = 6, fig.cap = "Posterior median and 66% and 95% credible intervals of each mean delay, the probability that an onset is missing and the error probability, by line list and fit. Rows split the line lists by delay length. The dashed lines are the true values."}
+```{r estimates-plot, fig.height = 6, fig.cap = "Posterior median and 66% and 95% credible intervals of each mean delay and the error probability, by line list and fit. Rows split the line lists by delay length. The dashed lines are the true values."}
 p_estimates
 ```
 
@@ -741,7 +739,7 @@ p_dmin <- ggplot(dmin_cmp, aes(x = value, y = date_min)) +
 
 </details>
 
-```{r date-min-plot, fig.height = 2.5, fig.cap = "Posterior median and 66% and 95% credible intervals of each mean delay, the probability that an onset is missing, the error probability and the average error of imputed onsets, for the default curve fit to the line list growing by 5% a day with short delays. Rows are the two settings of `date_min`. The dashed lines are the true values."}
+```{r date-min-plot, fig.height = 2.5, fig.cap = "Posterior median and 66% and 95% credible intervals of each mean delay, the error probability and the average error of imputed onsets, for the default curve fit to the line list growing by 5% a day with short delays. Rows are the two settings of `date_min`. The dashed lines are the true values."}
 p_dmin
 ```
 
