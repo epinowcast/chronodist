@@ -355,6 +355,9 @@
 #'   sums every root of a near row, which the tests use as the reference.
 #'   The lookup assumes each row's root window ends at its observation
 #'   time, as [as_epidist_chronodist_model()] builds it.
+#' @param stratum Stratum of each row, as in [.cd_row_patterns()].
+#' @param curve Whether the root prior is a curve, as in
+#'   [.cd_row_patterns()].
 #' @return A list of integer arrays, each with one row per row of data:
 #'   - `cfcol`, by event: the column of the event's evidence coefficients in
 #'     Stan, `kind * E + e` for event `e` of `E` with a record of kind `0`
@@ -374,10 +377,12 @@
 #'     the observation time is from the cut. The Stan likelihood builds it
 #'     once per stratum, pathway and pattern and looks each row's value up.
 #'     A row without an observation time sums every root, as none is cut.
+#'   - `mpat`: the output of [.cd_row_patterns()].
 #' @keywords internal
 .cd_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .cd_pairs(st),
                           far = .cd_row_far(dates, g, tobs, st, D),
-                          split = TRUE) {
+                          split = TRUE, stratum = rep(1L, nrow(dates)),
+                          curve = FALSE) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -402,6 +407,9 @@
       !.cd_is_inf(tobs) & (!near | split),
       .cd_row_pattern(dates, g, st), 0L
     ))
+  )
+  ix$mpat <- .cd_row_patterns(
+    dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
   term <- function(ix, i, kid, j, b, offset) {
@@ -447,8 +455,87 @@
   dates <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
   return(.cd_row_index(
     dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
-    nrow(attr(data, "delays"))
+    nrow(attr(data, "delays")),
+    stratum = data$cd_stratum,
+    curve = identical(attr(data, "primary"), "curve")
   ))
+}
+
+#' Rows that share their messages below the root
+#'
+#' The messages to the root depend only on a row's stratum and pathway, on
+#' its dates below the root relative to the earliest of them, and on its
+#' observation time relative to that date where it is near enough to
+#' truncate them. They do not depend on the root's own date or on where the
+#' row's root window falls. Rows of a closed-form pathway that share these
+#' form a *pattern*, and the Stan likelihood builds each pattern's messages
+#' once per stratum (`chronodist_closed_msgs()`). Each row then sums them
+#' over its own root window. A row far from its observation time ignores
+#' it.
+#'
+#' The grid of other pathways also holds the root's evidence, so a grid
+#' row's pattern takes every date (`chronodist_grid_msgs()`). Its messages
+#' stop changing once its observation time is past its grid and every delay
+#' from it.
+#'
+#' @inheritParams .cd_row_index
+#' @param far Output of [.cd_row_far()].
+#' @param late The `late` index of [.cd_row_index()].
+#' @param stratum Stratum of each row. Rows of different strata are never
+#'   in one pattern.
+#' @param curve Whether the root prior is a curve, which stores less per
+#'   pattern.
+#' @return An integer matrix with one row per row of data and three columns:
+#'   the pattern of the row, then the first position before and the last
+#'   position of its messages in the Stan store. Positions do not overlap
+#'   between patterns, and those of a stratum's patterns are contiguous when
+#'   rows are sorted by stratum.
+#' @keywords internal
+.cd_row_patterns <- function(dates, g, tobs, far, st, D, pairs = .cd_pairs(st),
+                             stratum = rep(1L, nrow(dates)), curve = FALSE,
+                             late = rep(0L, nrow(dates))) {
+  obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
+    dates != .cd_missing_date
+  rec <- dates
+  rec[!obs] <- NA_integer_
+  min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
+  max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
+  span <- (.cd_reach(st, D) + st$depth)[g]
+  closed <- pairs$closed[g] == 1L
+  # Closed-form rows: the dates below the root, relative to the earliest.
+  below <- rec
+  below[cbind(seq_along(g), st$order[g, 1])] <- NA_integer_
+  kmin <- suppressWarnings(apply(below, 1, min, na.rm = TRUE))
+  none <- !is.finite(kmin)
+  kmin[none] <- 0L
+  below <- below - kmin
+  # A near row's runs stop at its cut: its latest record when its later
+  # roots are looked up, and its observation time otherwise.
+  tcut <- ifelse(late > 0L, max_obs, tobs)
+  tkey <- paste(tobs - kmin, tcut - kmin)
+  tkey[none] <- paste(NA, tcut - tobs)[none]
+  tkey[far > 0L] <- Inf
+  # Grid rows: every date, and the observation time until it stops
+  # mattering.
+  below[!closed, ] <- rec[!closed, ]
+  tkey[!closed] <- pmin(tobs, max_obs + span + max(D) - 1L)[!closed]
+  key <- paste(
+    closed, stratum, g, do.call(paste, unname(as.data.frame(below))), tkey,
+    sep = "\r"
+  )
+  id <- match(key, unique(key))
+  first <- match(seq_len(max(id)), id)
+  # Room for each pattern's messages: a run of days from the reach before
+  # the earliest record to the latest, and one up to the observation time.
+  # Without a curve each run also holds its running sums.
+  days <- (max_obs - min_obs + 2L * span)[first]
+  # Rows with no recorded date in their pathway are not used.
+  days[!is.finite(days)] <- 0L
+  room <- if (curve) days + 6L else 2L * days + 8L
+  last <- cumsum(room)
+  out <- unname(cbind(id, (last - room)[id], last[id]))
+  storage.mode(out) <- "integer"
+  return(out)
 }
 
 #' Rows far from their observation time

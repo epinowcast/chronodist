@@ -54,7 +54,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
       "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_far", "cd_late",
-      "cd_kids",
+      "cd_mpat", "cd_kids",
       "cd_below", "start", "primary_params",
       if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
@@ -590,8 +590,8 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     cd_pdelay = list(st$pdelay, "cd_G, cd_E"),
     cd_order = list(st$order, "cd_G, cd_E"),
     cd_depth = list(as.array(st$depth), "cd_G"),
-    cd_reach = list(.cd_reach(st, attr(data, "max_delay")), "cd_G"),
-    cd_Dk = list(unname(attr(data, "max_delay")), "cd_K"),
+    cd_reach = list(as.array(.cd_reach(st, attr(data, "max_delay"))), "cd_G"),
+    cd_Dk = list(as.array(unname(attr(data, "max_delay"))), "cd_K"),
     cd_srange = list(strata$range, "cd_S, 2"),
     cd_spaths = list(strata$paths, "cd_S, cd_G"),
     cd_spmf = list(strata$pmf, "cd_S, cd_K"),
@@ -608,6 +608,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     cd_offset = list(ix$offset, "N, 2, 5"),
     cd_far = list(as.array(ix$far), "N"),
     cd_late = list(as.array(ix$late), "N"),
+    cd_mpat = list(ix$mpat, "N, 3"),
     cd_kids = list(kids$kids, "cd_G, cd_E"),
     cd_below = list(kids$below, "cd_G, cd_E")
   )
@@ -727,12 +728,17 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 
 #' The generic `chronodist` Stan functions
 #'
-#' Prefixed by [.cd_stan_sentinels()], which the Stan file calls.
+#' Prefixed by [.cd_stan_sentinels()], which the Stan files call. The
+#' functions that share messages across rows of a pattern are in their own
+#' file.
 #' @return Stan code as a string.
 #' @keywords internal
 .cd_stan_functions <- function() {
   return(paste(
-    c(.cd_stan_sentinels(), .cd_stan_chunk("chronodist_functions.stan")),
+    c(
+      .cd_stan_sentinels(), .cd_stan_chunk("chronodist_functions.stan"),
+      .cd_stan_chunk("chronodist_shared.stan")
+    ),
     collapse = "\n"
   ))
 }

@@ -408,6 +408,12 @@ Dates are stored relative to each individual's earliest recorded date.
    A *stratum* is a set of rows with the same covariates, and so the same distributional parameters.
    Each delay's pmf in Equation \@ref(eq:pmf) is computed once per stratum rather than once per row.
    The entry probability in Equation \@ref(eq:entry) is computed once per stratum and pathway.
+3. Messages are built once per pattern.
+   A *pattern* is a set of rows in a stratum with the same pathway and relative dates, and the same observation time where it is near enough to truncate them.
+   Below the root, every message depends only on these, not on where the row falls in calendar time.
+   So the messages are computed once per pattern, and each row only sums the root's date over its own root window, Equation \@ref(eq:root).
+   Under a root curve that is one dot product with the curve.
+   Under a flat or growing prior it is one lookup of running sums.
 
 ::: {.alert .alert-primary}
 An R version of the likelihood convolves every event, leaves included.

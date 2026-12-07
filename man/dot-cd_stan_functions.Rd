@@ -10,6 +10,8 @@
 Stan code as a string.
 }
 \description{
-Prefixed by \code{\link[=.cd_stan_sentinels]{.cd_stan_sentinels()}}, which the Stan file calls.
+Prefixed by \code{\link[=.cd_stan_sentinels]{.cd_stan_sentinels()}}, which the Stan files call. The
+functions that share messages across rows of a pattern are in their own
+file.
 }
 \keyword{internal}
