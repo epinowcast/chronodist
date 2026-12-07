@@ -101,6 +101,15 @@ test_that("family names are resolved by epidist", {
   )
 })
 
+test_that("a brms family from epidist keeps the link of every parameter", {
+  f <- .cd_brmsfamily(
+    epidist::epidist_family(NULL, stats::Gamma(link = "log"))
+  )
+  expect_identical(f$link, "log")
+  # One link for each parameter other than mu, all on the log scale.
+  expect_identical(f$other_links, rep("log", length(f$dpars) - 1))
+})
+
 test_that("stats families and family functions keep every link", {
   links <- function(d) {
     return(lapply(d$family, function(f) c(f$link, f$other_links)))

@@ -15,8 +15,7 @@ or the name \code{"gengamma"}.
 }
 \description{
 Calls a family function, and builds a family name or a \code{stats} family
-with \code{\link[brms:brmsfamily]{brms::brmsfamily()}}, so \code{\link[=chronodist_family]{chronodist_family()}} can add its elements
-to a \code{brms} family. \code{\link[epidist:epidist_family]{epidist::epidist_family()}} gives each parameter its
-default link.
+with \code{\link[brms:brmsfamily]{brms::brmsfamily()}}. A \code{brms} or custom family is returned
+unchanged.
 }
 \keyword{internal}

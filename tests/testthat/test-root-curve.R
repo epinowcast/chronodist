@@ -349,8 +349,11 @@ test_that("epidist_stancode() takes epidist's family and formula defaults", {
   family <- epidist::epidist_family(data)
   formula <- epidist::epidist_formula(data, family, mu ~ 1)
   prepped <- epidist::epidist_transform_data_model(data, family, formula)
-  expect_identical(
-    epidist::epidist_stancode(prepped),
-    epidist::epidist_stancode(prepped, family, formula)
-  )
+  out <- epidist::epidist_stancode(prepped)
+  expect_s3_class(out, "stanvars")
+  code <- paste(vapply(out, function(x) x$scode, character(1)), collapse = "\n")
+  # The smooth root curve, which needs the formula.
+  expect_match(code, "cd_lq", fixed = TRUE)
+  expect_match(code, "primarycensored_sone_pmf_vectorized", fixed = TRUE)
+  expect_identical(out, epidist::epidist_stancode(prepped, family, formula))
 })

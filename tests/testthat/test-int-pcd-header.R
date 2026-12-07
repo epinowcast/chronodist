@@ -95,9 +95,25 @@ test_that("the header is linked and leaves the cmdstanr density unchanged", {
   }
 })
 
-test_that("the model loads only the primarycensored functions it calls", {
+test_that("the primarycensored code defines every function it calls", {
+  # Names of the functions a block of Stan code defines.
+  defined <- function(code) {
+    src <- strsplit(code, "\n", fixed = TRUE)[[1]]
+    pattern <- paste0(
+      "^\\s*(real|int|vector|matrix|void|array\\[[^]]*\\]\\s*\\w+)",
+      "\\s+(\\w+)\\s*\\("
+    )
+    hits <- regmatches(src, regexec(pattern, src))
+    return(unique(vapply(Filter(length, hits), `[`, character(1), 3)))
+  }
   full <- primarycensored::pcd_load_stan_functions(cpp = FALSE)
   code <- .cd_pcd_stan_functions()
-  expect_match(code, "primarycensored_sone_pmf_vectorized", fixed = TRUE)
-  expect_lt(nchar(code), nchar(full))
+  called <- unique(unlist(regmatches(
+    code, gregexpr("\\b\\w+(?=\\()", code, perl = TRUE)
+  )))
+  needed <- intersect(
+    c("primarycensored_sone_pmf_vectorized", called), defined(full)
+  )
+  expect_true("primarycensored_sone_pmf_vectorized" %in% needed)
+  expect_setequal(intersect(needed, defined(code)), needed)
 })

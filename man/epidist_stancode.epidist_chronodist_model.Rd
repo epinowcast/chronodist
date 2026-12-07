@@ -14,11 +14,9 @@
 \arguments{
 \item{data}{An object with class corresponding to an implemented model.}
 
-\item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.
-Defaults to the family \code{\link[epidist:epidist]{epidist::epidist()}} uses by default.}
+\item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.}
 
-\item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.
-Defaults to the formula \code{\link[epidist:epidist]{epidist::epidist()}} uses by default.}
+\item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
 
 \item{...}{Not used.}
 }

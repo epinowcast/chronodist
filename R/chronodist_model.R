@@ -1577,9 +1577,7 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
 #'
 #' @inheritParams epidist::epidist_stancode
 #' @param family The model's family, from [epidist::epidist_family()].
-#'   Defaults to the family [epidist::epidist()] uses by default.
 #' @param formula The model's formula, from [epidist::epidist_formula()].
-#'   Defaults to the formula [epidist::epidist()] uses by default.
 #' @param ... Not used.
 #' @returns A `stanvars` object.
 #' @family chronodist_model
@@ -1745,9 +1743,8 @@ epidist_stancode.epidist_chronodist_model <- function(
 
 #' The `primarycensored` Stan functions
 #'
-#' The function the likelihood calls and the functions it depends on, as
-#' [epidist::epidist()] loads them. Loaded as Stan code (`cpp = FALSE`), so
-#' the model needs no C++ header and compiles with either `brms` backend.
+#' The `primarycensored` Stan functions the likelihood calls, loaded as Stan
+#' code (`cpp = FALSE`) so either `brms` backend compiles them.
 #' @return Stan code as a string.
 #' @keywords internal
 .cd_pcd_stan_functions <- function() {
