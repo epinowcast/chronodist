@@ -58,8 +58,8 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   if (is.null(newdata)) {
     newdata <- fit_data
   }
-  checkmate::assert_data_frame(newdata, min.rows = 1)
-  checkmate::assert_names(
+  assert_data_frame(newdata, min.rows = 1)
+  assert_names(
     names(newdata),
     must.include = c(.cd_vint_cols(attr(fit_data, "structure")), "n")
   )

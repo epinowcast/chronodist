@@ -130,7 +130,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   fam <- if (is.list(x$family)) x$family else x
   info <- fam$chronodist
   if (is.null(info)) {
-    cli::cli_abort(
+    cli_abort(
       "Not from an {.cls epidist_chronodist_model}: no settings in the family."
     )
   }
@@ -200,7 +200,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   lb[prob] <- 0
   ub[prob] <- 1
   if (anyDuplicated(dpars)) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "Distributional parameter names must be unique.",
       x = "{.val {unique(dpars[duplicated(dpars)])}} {?is/are} repeated.",
       i = "Rename the events or delays."
@@ -347,7 +347,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 .cd_offset_dpars <- function(events) {
   key <- .cd_name_key(events)
   if (!all(nzchar(key)) || anyDuplicated(key)) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "Event names must give unique offset parameter names.",
       i = paste(
         "They use only the lower case letters of each event name.",
@@ -521,14 +521,14 @@ epidist_formula_model.epidist_chronodist_model <- function(data, formula,
 .cd_check_curve_formula <- function(f) {
   extra <- setdiff(all.vars(f), c("lroot", "root_day"))
   if (length(extra) > 0) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "The root curve {.code lroot} can only depend on {.code root_day}.",
       x = "It uses {.val {extra}}."
     ))
   }
   smooths <- attr(stats::terms(f), "term.labels")
   if (length(smooths) == 0 || !all(grepl("^(s|t2)\\(", smooths))) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "The root curve {.code lroot} must be made of smooths, such as
       {.code s(root_day)}.",
       x = "It has {.val {smooths}}."
@@ -576,7 +576,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   class(agg) <- class(data)
   n_agg <- sum(agg$n > 0)
   if (n_agg < nrow(data)) {
-    cli::cli_inform(
+    cli_inform(
       "Aggregated {nrow(data)} individuals to {n_agg} unique patterns."
     )
   }
@@ -1026,7 +1026,7 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     i <- which(data$cd_stratum == s & data$n > 0)
     if (length(i) == 0) next
     if (any(diff(i) != 1L)) {
-      cli::cli_abort("The rows of a stratum must be contiguous.")
+      cli_abort("The rows of a stratum must be contiguous.")
     }
     rng[s, ] <- c(min(i), max(i))
     paths[s, unique(data$cd_pathway[i])] <- 1L

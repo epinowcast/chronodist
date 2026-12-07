@@ -195,14 +195,14 @@ as_epidist_chronodist_model <- function(data, delays,
                                           "curve", "uniform", "expgrowth"
                                         ),
                                         root_curve = NULL, id = NULL) {
-  checkmate::assert_data_frame(data, min.rows = 1)
-  checkmate::assert_class(delays, "chronodist_delays")
-  checkmate::assert_number(obs_time_threshold, lower = 1, finite = TRUE)
-  checkmate::assert_character(primary)
+  assert_data_frame(data, min.rows = 1)
+  assert_class(delays, "chronodist_delays")
+  assert_number(obs_time_threshold, lower = 1, finite = TRUE)
+  assert_character(primary)
   primary <- match.arg(primary)
-  checkmate::assert_data_frame(root_curve, null.ok = TRUE)
+  assert_data_frame(root_curve, null.ok = TRUE)
   if (!is.null(root_curve) && primary != "curve") {
-    cli::cli_abort(
+    cli_abort(
       "{.arg root_curve} replaces the curve of {.code primary = \"curve\"},
       so it needs that {.arg primary}."
     )
@@ -210,12 +210,12 @@ as_epidist_chronodist_model <- function(data, delays,
   st <- .cd_delay_structure(delays)
   .cd_offset_dpars(st$events)
   entry <- .cd_check_entry(entry, st)
-  checkmate::assert_names(names(data), must.include = st$events)
+  assert_names(names(data), must.include = st$events)
   date_mat <- .cd_date_matrix(data, st$events)
   g <- .cd_resolve_pathway(data, pathway, st, date_mat)
   n_obs <- rowSums(!is.na(date_mat))
   if (any(n_obs == 0)) {
-    cli::cli_inform(
+    cli_inform(
       "Dropping {sum(n_obs == 0)} row{?s} with no recorded dates."
     )
   }
@@ -235,7 +235,7 @@ as_epidist_chronodist_model <- function(data, delays,
   # A smooth needs at least three days in the window.
   if (primary == "curve" && is.null(root_curve) &&
     win$root_end - win$start + 1L < 3L) {
-    cli::cli_inform(
+    cli_inform(
       "The root window is too short for a curve, so the root prior is flat."
     )
     primary <- "uniform"
@@ -256,7 +256,7 @@ as_epidist_chronodist_model <- function(data, delays,
       {.arg max_delay}.",
       "Raise {.arg max_delay} to treat fewer rows this way."
     )
-    cli::cli_inform(stats::setNames(msg, rep("i", 3)))
+    cli_inform(stats::setNames(msg, rep("i", 3)))
   }
   if (!is.null(id)) out$.id <- data[[id]]
 
@@ -342,7 +342,7 @@ epidist_newdata.epidist_chronodist_model <- function(data, ...) {
 #' # Restore the class after an operation that drops it
 #' new_epidist_chronodist_model(as.data.frame(data))
 new_epidist_chronodist_model <- function(data) {
-  checkmate::assert_data_frame(data)
+  assert_data_frame(data)
   class(data) <- c("epidist_chronodist_model", "data.frame")
   return(data)
 }
@@ -374,25 +374,25 @@ new_epidist_chronodist_model <- function(data) {
 .cd_resolve_pathway <- function(data, pathway, st, date_mat) {
   if (is.null(pathway)) {
     if (length(st$pathways) != 1) {
-      cli::cli_abort(paste(
+      cli_abort(paste(
         "{.arg delays} has several pathways, so {.arg pathway} must be",
         "supplied."
       ))
     }
     grp <- rep(st$pathways, nrow(data))
   } else {
-    checkmate::assert_names(names(data), must.include = pathway)
+    assert_names(names(data), must.include = pathway)
     grp <- as.character(data[[pathway]])
   }
   g <- match(grp, st$pathways)
   if (anyNA(g)) {
-    cli::cli_abort(
+    cli_abort(
       "Pathways {.val {unique(grp[is.na(g)])}} are not in {.arg delays}."
     )
   }
   inactive <- !is.na(date_mat) & st$active[g, , drop = FALSE] == 0L
   if (any(inactive)) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "Some individuals have dates for events not in their pathway.",
       x = "{sum(rowSums(inactive) > 0)} row{?s} affected."
     ))
@@ -428,7 +428,7 @@ new_epidist_chronodist_model <- function(data) {
                             margin = 0L) {
   row_obs <- .cd_obs_time(obs_time, data, date_mat)
   if (any(date_mat > row_obs, na.rm = TRUE)) {
-    cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
+    cli_abort("Recorded dates must be on or before {.arg obs_time}.")
   }
   inf <- is.infinite(row_obs)
   last <- as.integer(max(c(row_obs[!inf], date_mat), na.rm = TRUE))
@@ -440,7 +440,7 @@ new_epidist_chronodist_model <- function(data) {
     as.integer(as.Date(date_min))
   }
   if (first > min(date_mat, na.rm = TRUE)) {
-    cli::cli_abort(
+    cli_abort(
       "{.arg date_min} must be on or before the earliest recorded date."
     )
   }
@@ -514,7 +514,7 @@ new_epidist_chronodist_model <- function(data) {
 #'   order of `names`.
 #' @keywords internal
 .cd_check_max_delay <- function(max_delay, names) {
-  checkmate::assert_integerish(
+  assert_integerish(
     max_delay,
     lower = 1, any.missing = FALSE, min.len = 1
   )
@@ -523,7 +523,7 @@ new_epidist_chronodist_model <- function(data) {
   }
   if (!setequal(names(max_delay), names) ||
     length(max_delay) != length(names)) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "{.arg max_delay} must be one number or have one value for each
       delay, named by delay.",
       i = "The delays are {.val {names}}."
@@ -588,7 +588,7 @@ new_epidist_chronodist_model <- function(data) {
     }
   }
   if (all(is.na(longest))) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "No delay is recorded, so {.arg max_delay} cannot be set from the
       data.",
       i = "Give {.arg max_delay}."
@@ -612,7 +612,7 @@ new_epidist_chronodist_model <- function(data) {
     msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
       {?it takes/they take} the largest of the others.")
   }
-  cli::cli_inform(msg)
+  cli_inform(msg)
   return(max_delay)
 }
 
@@ -625,12 +625,12 @@ new_epidist_chronodist_model <- function(data) {
 #' @return The log of the curve over the window, normalised over it.
 #' @keywords internal
 .cd_fixed_curve <- function(curve, date_min, obs_time) {
-  checkmate::assert_names(names(curve), must.include = c("date", "incidence"))
-  checkmate::assert_numeric(curve$incidence, any.missing = FALSE)
+  assert_names(names(curve), must.include = c("date", "incidence"))
+  assert_numeric(curve$incidence, any.missing = FALSE)
   days <- date_min:obs_time
   at <- match(days, as.integer(as.Date(curve$date)))
   if (anyNA(at)) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "The root curve must cover every day from {.arg date_min} to the
       latest {.arg obs_time}.",
       x = "It has no value on {sum(is.na(at))} of them."
@@ -638,7 +638,7 @@ new_epidist_chronodist_model <- function(data) {
   }
   inc <- curve$incidence[at]
   if (any(inc <= 0)) {
-    cli::cli_abort("The root curve must be positive on every day.")
+    cli_abort("The root curve must be positive on every day.")
   }
   return(log(inc) - log(sum(inc)))
 }
@@ -661,11 +661,11 @@ new_epidist_chronodist_model <- function(data) {
     obs_time %in% names(data)) {
     out <- .cd_as_time(data[[obs_time]])
     if (anyNA(out)) {
-      cli::cli_abort("Column {.val {obs_time}} has missing dates.")
+      cli_abort("Column {.val {obs_time}} has missing dates.")
     }
     return(out)
   }
-  checkmate::assert_scalar(obs_time)
+  assert_scalar(obs_time)
   return(rep(.cd_as_time(obs_time), n))
 }
 
@@ -706,15 +706,15 @@ new_epidist_chronodist_model <- function(data) {
   if (is.null(entry)) {
     return(NULL)
   }
-  checkmate::assert_string(entry)
+  assert_string(entry)
   e <- match(entry, st$events)
   if (is.na(e)) {
-    cli::cli_abort(
+    cli_abort(
       "{.arg entry} must be one of the events: {.val {st$events}}."
     )
   }
   if (any(st$active[, e] == 0L)) {
-    cli::cli_abort(
+    cli_abort(
       "{.arg entry} must be an event in every pathway."
     )
   }
@@ -765,13 +765,13 @@ new_epidist_chronodist_model <- function(data) {
 #' @importFrom epidist assert_epidist
 #' @export
 assert_epidist.epidist_chronodist_model <- function(data, ...) {
-  checkmate::assert_data_frame(data)
+  assert_data_frame(data)
   cols <- .cd_vint_cols(attr(data, "structure"))
-  checkmate::assert_names(names(data), must.include = c(cols, "y", "n"))
+  assert_names(names(data), must.include = c(cols, "y", "n"))
   for (col in cols) {
-    checkmate::assert_integerish(data[[col]], any.missing = FALSE)
+    assert_integerish(data[[col]], any.missing = FALSE)
   }
-  checkmate::assert_numeric(data$n, lower = 0)
+  assert_numeric(data$n, lower = 0)
   return(invisible(NULL))
 }
 

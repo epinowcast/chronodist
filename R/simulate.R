@@ -69,32 +69,32 @@ simulate_chronodist <- function(n, delays, mean, sd,
                                 errorsd = 3, errortheta = NULL,
                                 obs_time = NULL, date_min = start,
                                 entry = NULL, max_delay = 30) {
-  checkmate::assert_count(n, positive = TRUE)
-  checkmate::assert_numeric(max_delay, lower = 1, any.missing = FALSE)
-  checkmate::assert_class(delays, "chronodist_delays")
-  checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
-  checkmate::assert_numeric(sd, lower = 0, len = nrow(delays))
-  checkmate::assert_numeric(
+  assert_count(n, positive = TRUE)
+  assert_numeric(max_delay, lower = 1, any.missing = FALSE)
+  assert_class(delays, "chronodist_delays")
+  assert_numeric(mean, lower = 0, len = nrow(delays))
+  assert_numeric(sd, lower = 0, len = nrow(delays))
+  assert_numeric(
     pmiss,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
-  checkmate::assert_numeric(
+  assert_numeric(
     perror,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
   kinds <- .cd_check_error(error)
   # A zero scale has no kernel, as under the log link of the model.
-  checkmate::assert_number(errorscale, lower = .Machine$double.eps)
-  checkmate::assert_number(errorsd, lower = .Machine$double.eps)
+  assert_number(errorscale, lower = .Machine$double.eps)
+  assert_number(errorsd, lower = .Machine$double.eps)
   if (is.null(errortheta)) {
     errortheta <- rep(1 / length(error), length(error))
   }
-  checkmate::assert_numeric(
+  assert_numeric(
     errortheta,
     lower = 0, len = length(error), any.missing = FALSE
   )
   if (abs(sum(errortheta) - 1) > 1e-8) {
-    cli::cli_abort("{.arg errortheta} must sum to one.")
+    cli_abort("{.arg errortheta} must sum to one.")
   }
   st <- .cd_delay_structure(delays)
   delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
@@ -196,10 +196,10 @@ simulate_chronodist <- function(n, delays, mean, sd,
     return(rep(x, length(events)))
   }
   if (!is.null(names(x))) {
-    checkmate::assert_set_equal(names(x), events, .var.name = arg)
+    assert_set_equal(names(x), events, .var.name = arg)
     return(unname(x[events]))
   }
-  checkmate::assert_numeric(x, len = length(events), .var.name = arg)
+  assert_numeric(x, len = length(events), .var.name = arg)
   return(x)
 }
 
@@ -242,7 +242,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
 .cd_sim_dist <- function(family, mean, sd) {
   dpars <- .cd_from_moments(family, mean, sd)
   if (is.null(dpars)) {
-    cli::cli_abort(
+    cli_abort(
       "{.fn simulate_chronodist} does not simulate {.val {family}} delays."
     )
   }

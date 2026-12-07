@@ -40,17 +40,17 @@
 #'   to = c("report", "hosp", "death")
 #' )
 chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
-  checkmate::assert_character(from, any.missing = FALSE, min.len = 1)
-  checkmate::assert_character(to, any.missing = FALSE, len = length(from))
+  assert_character(from, any.missing = FALSE, min.len = 1)
+  assert_character(to, any.missing = FALSE, len = length(from))
   if (is.null(name)) {
     name <- .cd_name_key(paste0(from, to))
   }
-  checkmate::assert_character(name, len = length(from), any.missing = FALSE)
+  assert_character(name, len = length(from), any.missing = FALSE)
   if (!all(grepl("^[a-z]+$", name[-1]))) {
-    cli::cli_abort("Delay {.arg name}s must be lower case letters only.")
+    cli_abort("Delay {.arg name}s must be lower case letters only.")
   }
   if (anyDuplicated(name)) {
-    cli::cli_abort("Delay {.arg name}s must be unique.")
+    cli_abort("Delay {.arg name}s must be unique.")
   }
   if (is.null(pathway)) {
     pathway <- rep(list("all"), length(from))
@@ -58,7 +58,7 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
   if (!is.list(pathway)) {
     pathway <- as.list(pathway)
   }
-  checkmate::assert_list(pathway, len = length(from))
+  assert_list(pathway, len = length(from))
   delays <- data.frame(
     from = from, to = to, name = name, stringsAsFactors = FALSE
   )
@@ -135,10 +135,10 @@ chronodist_family <- function(family = brms::lognormal(), ...,
   if (length(overrides) > 0) {
     nms <- names(overrides)
     if (is.null(nms) || !all(nzchar(nms))) {
-      cli::cli_abort("Families in {.arg ...} must be named by delay.")
+      cli_abort("Families in {.arg ...} must be named by delay.")
     }
     if (anyDuplicated(nms)) {
-      cli::cli_abort("Delay names in {.arg ...} must be unique.")
+      cli_abort("Delay names in {.arg ...} must be unique.")
     }
   }
   family <- .cd_brmsfamily(family)
@@ -166,10 +166,10 @@ chronodist_family <- function(family = brms::lognormal(), ...,
 #'   distinct error families.
 #' @keywords internal
 .cd_check_error <- function(error) {
-  checkmate::assert_character(error, min.len = 1, any.missing = FALSE)
-  checkmate::assert_subset(error, .cd_error_kinds(), .var.name = "error")
+  assert_character(error, min.len = 1, any.missing = FALSE)
+  assert_subset(error, .cd_error_kinds(), .var.name = "error")
   if (anyDuplicated(error)) {
-    cli::cli_abort("Each family in {.arg error} can appear once.")
+    cli_abort("Each family in {.arg error} can appear once.")
   }
   return(invisible(error))
 }
@@ -199,8 +199,8 @@ chronodist_family <- function(family = brms::lognormal(), ...,
 #' )
 #' as_chronodist_delays(delay_map)
 as_chronodist_delays <- function(delay_map) {
-  checkmate::assert_data_frame(delay_map)
-  checkmate::assert_names(names(delay_map), must.include = c("from", "to"))
+  assert_data_frame(delay_map)
+  assert_names(names(delay_map), must.include = c("from", "to"))
   group <- if ("group" %in% names(delay_map)) {
     lapply(delay_map$group, as.character)
   } else {
@@ -273,7 +273,7 @@ as_chronodist_delays <- function(delay_map) {
     }
   )
   if (is.na(id)) {
-    cli::cli_abort(
+    cli_abort(
       "{.val {name}} is not a delay family {.pkg primarycensored} supports."
     )
   }
@@ -308,7 +308,7 @@ as_chronodist_delays <- function(delay_map) {
   }
   nms <- names(overrides)
   if (delays$name[1] %in% nms) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "{.fn chronodist_family} cannot name the first delay,
        {.val {delays$name[1]}}.",
       i = "Its family is the first argument of {.fn chronodist_family}."
@@ -316,7 +316,7 @@ as_chronodist_delays <- function(delay_map) {
   }
   unknown <- setdiff(nms, delays$name)
   if (length(unknown) > 0) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "{.fn chronodist_family} names delays that are not in the model:
        {.val {unknown}}.",
       i = "The delays are {.val {delays$name}}."
@@ -356,7 +356,7 @@ as_chronodist_delays <- function(delay_map) {
 #' @keywords internal
 .cd_delay_dpars <- function(delays) {
   if (is.null(delays$family)) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "The delays have no families yet.",
       i = "They are set by the {.arg family} of {.fn epidist::epidist}."
     ))
@@ -454,7 +454,7 @@ as_chronodist_delays <- function(delay_map) {
     from <- match(d$from, events)
     to <- match(d$to, events)
     if (anyDuplicated(to)) {
-      cli::cli_abort(c(
+      cli_abort(c(
         "Delays in pathway {.val {pathways[g]}} do not form a tree.",
         x = "{.val {events[to[duplicated(to)]]}} has more than one parent."
       ))
@@ -462,7 +462,7 @@ as_chronodist_delays <- function(delay_map) {
     nodes <- unique(c(from, to))
     root <- setdiff(nodes, to)
     if (length(root) != 1) {
-      cli::cli_abort(
+      cli_abort(
         "Delays in pathway {.val {pathways[g]}} must have exactly one root."
       )
     }
@@ -478,7 +478,7 @@ as_chronodist_delays <- function(delay_map) {
       ord <- c(ord, frontier)
     }
     if (length(ord) != length(nodes)) {
-      cli::cli_abort("Delays in pathway {.val {pathways[g]}} contain a cycle.")
+      cli_abort("Delays in pathway {.val {pathways[g]}} contain a cycle.")
     }
     topo[g, seq_along(ord)] <- as.integer(ord)
     depth[g] <- max(level, 1L)

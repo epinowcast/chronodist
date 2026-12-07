@@ -487,7 +487,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' }
 #' @export
 chronodist_date_draws <- function(object, data, ndraws = 100) {
-  checkmate::assert_class(data, "epidist_chronodist_model")
+  assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(object, data, ndraws)
   return(.cd_date_rows(pp$prep, data, function(s) {
@@ -605,7 +605,7 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
 #' @export
 chronodist_dates <- function(object, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
-  checkmate::assert_class(data, "epidist_chronodist_model")
+  assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(object, data, ndraws)
   out <- .cd_date_rows(pp$prep, data, .cd_row_summary)
@@ -697,21 +697,21 @@ chronodist_dates <- function(object, data, ndraws = 100,
 #' @export
 chronodist_linelist <- function(object, data, m = 10,
                                 summary = c("none", "median"), ...) {
-  checkmate::assert_class(data, "epidist_chronodist_model")
+  assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   summary <- match.arg(summary)
   if (summary == "median") {
-    cli::cli_warn(c(
+    cli_warn(c(
       "A single best-guess line list understates the uncertainty in the
        corrected and imputed dates.",
       i = "Use the default imputations and pool results over them."
     ))
     return(.cd_median_linelist(chronodist_dates(object, data, ...)))
   }
-  checkmate::assert_count(m, positive = TRUE)
+  assert_count(m, positive = TRUE)
   pp <- .cd_prepare(object, data, m)
   if (nrow(pp$index) < m) {
-    cli::cli_warn(c(
+    cli_warn(c(
       "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",
       i = "Returning {nrow(pp$index)} imputations."
     ))
@@ -854,7 +854,7 @@ chronodist_linelist <- function(object, data, m = 10,
 chronodist_root_draws <- function(object, ndraws = NULL) {
   info <- .cd_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
-    cli::cli_abort(
+    cli_abort(
       "{.arg object} has no root curve.
        Fit it with {.code primary = \"curve\"}."
     )
