@@ -217,12 +217,12 @@ The largest R-hat is close to one, so the chains agree.
 # Delays {#delay-estimates}
 
 This section compares the estimated delays and the error and missingness probabilities with the values used to simulate the data.
-`chronodist_delay_draws()` gives draws of each delay's parameters, mean and standard deviation.
+`chronodist_delay_summary_draws()` gives draws of each delay's parameters, mean and standard deviation.
 The means and standard deviations come from `epidist::add_summaries()`, as for other `epidist` models.
 
 
 ``` r
-draws <- chronodist_delay_draws(fit)
+draws <- chronodist_delay_summary_draws(fit)
 ```
 
 The draws have `plot()` and `autoplot()` methods, which draw each delay with `epidist`'s [plot of delay draws](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html) in a panel of its own.

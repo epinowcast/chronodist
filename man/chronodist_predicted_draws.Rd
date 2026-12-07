@@ -67,7 +67,9 @@ head(chronodist_predicted_draws(fit, ndraws = 20))
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
-\code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
+\code{\link{chronodist_delay_draws}},
+\code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}},
+\code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
 \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}},
 \code{\link[=chronodist_root_draws]{chronodist_root_draws()}},

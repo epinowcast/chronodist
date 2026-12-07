@@ -14,6 +14,7 @@ Compared with `chronofix` it:
 - chooses where a wrong date falls with an error family: uniform over the window (the default), a Laplace or normal kernel near the true date, or a mixture of these as in `brms::mixture()`, with formulas for each kernel's scale and mixing weight ([#288](https://github.com/seabbs/chronodist/pull/288));
 - supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support, such as lognormal, gamma and Weibull, with a different family for each delay if needed;
 - works with the `brms` ecosystem, so priors, posterior predictive checks, model comparison with `loo` and the other inference algorithms of `cmdstanr` are all available;
-- returns draws and plots in the style of `epidist` and `tidybayes`, including posterior predictive draws of the recorded dates.
+- returns draws and plots in the style of `epidist` and `tidybayes`, including posterior predictive draws of the recorded dates;
+- returns delay draws as `chronodist_delay_parameter_draws()` and `chronodist_delay_summary_draws()`, which follow `epidist::delay_parameter_draws()` and `epidist::delay_summary_draws()` and keep their class through `dplyr` verbs ([#323](https://github.com/seabbs/chronodist/pull/323)).
 
 See [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html) for how the two compare, including where `chronofix` does better.

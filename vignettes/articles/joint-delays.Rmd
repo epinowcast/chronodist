@@ -182,7 +182,7 @@ chronodist_sim_fits <- list(
 
 ## The estimates {#one-delay-estimates}
 
-`delay_summary_draws()` gives draws of the `epidist` delay, and `chronodist_delay_draws()` those of the `chronodist` delay.
+`delay_summary_draws()` gives draws of the `epidist` delay, and `chronodist_delay_summary_draws()` those of the `chronodist` delay.
 Both add the mean and standard deviation with `add_summaries()`.
 
 <details><summary>Click to expand for code to collect and plot the estimates</summary>
@@ -194,7 +194,7 @@ delay_means <- function(fit, model) {
     draws <- delay_summary_draws(fit, ndraws = 500) |>
       mutate(delay = "onset to report")
   } else {
-    draws <- chronodist_delay_draws(fit, ndraws = 500)
+    draws <- chronodist_delay_summary_draws(fit, ndraws = 500)
   }
   out <- draws |>
     ungroup() |>
@@ -345,7 +345,7 @@ chain_epidist_draws <- chain_epidist |>
   bind_rows(.id = "delay")
 chain_draws <- bind_rows(
   epidist = chain_epidist_draws,
-  chronodist = chronodist_delay_draws(chain_chronodist, ndraws = 500),
+  chronodist = chronodist_delay_summary_draws(chain_chronodist, ndraws = 500),
   .id = "model"
 ) |>
   ungroup() |>

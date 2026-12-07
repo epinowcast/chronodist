@@ -115,8 +115,90 @@ test_that("the default newdata has one row per stratum, not per root day", {
 })
 
 test_that("the draws functions take `object` first, as epidist does", {
-  expect_identical(names(formals(chronodist_delay_draws))[1], "object")
+  expect_named(
+    formals(chronodist_delay_parameter_draws),
+    names(formals(epidist::delay_parameter_draws))
+  )
+  expect_named(
+    formals(chronodist_delay_summary_draws),
+    names(formals(epidist::delay_summary_draws))
+  )
   expect_identical(names(formals(chronodist_prob_draws))[1], "object")
+})
+
+test_that(".cd_delay_draws() gives parameters alone without summaries", {
+  data <- pp_data()
+  prep <- mock_prep(data, toy_dpars(n = 3))
+  out <- .cd_delay_draws(
+    prep, data, toy_index(3),
+    rows = 1:2, summarise = FALSE
+  )
+  expect_s3_class(out, c("chronodist_delay_draws", "tbl_df"))
+  expect_true(all(c("mu", "sigma", "shape") %in% names(out)))
+  expect_false(any(c("mean", "sd") %in% names(out)))
+})
+
+test_that(".cd_delay_draws() passes the summary method to epidist", {
+  data <- pp_data()
+  prep <- mock_prep(data, toy_dpars(n = 2))
+  first <- function(out) {
+    return(out$mean[out$delay == "onset to report"])
+  }
+  analytic <- .cd_delay_draws(
+    prep, data, toy_index(2),
+    rows = 1, method = "analytic"
+  )
+  withr::local_seed(1)
+  sampled <- .cd_delay_draws(
+    prep, data, toy_index(2),
+    rows = 1, method = "sample", nsim = 50
+  )
+  expect_equal(first(analytic), rep(exp(0.8 + 0.5^2 / 2), 2), tolerance = 1e-12)
+  # Fifty simulated delays give a mean near the analytic one, but not equal.
+  expect_false(isTRUE(all.equal(first(sampled), first(analytic))))
+  expect_equal(first(sampled), first(analytic), tolerance = 0.5)
+})
+
+test_that("delay draws keep their class through dplyr verbs", {
+  skip_if_not_installed("dplyr")
+  data <- pp_data()
+  prep <- mock_prep(data, toy_dpars(n = 2))
+  out <- .cd_delay_draws(prep, data, toy_index(2), rows = 1:2)
+  keeps <- function(x) {
+    return(expect_s3_class(x, c("chronodist_delay_draws", "tbl_df")))
+  }
+  keeps(dplyr::filter(out, delay == "onset to report"))
+  keeps(dplyr::mutate(out, ratio = sd / mean))
+  keeps(dplyr::select(out, -sd))
+  keeps(dplyr::arrange(out, mean))
+  keeps(dplyr::ungroup(dplyr::group_by(out, delay)))
+  expect_s3_class(dplyr::group_by(out, delay), "chronodist_delay_draws")
+  keeps(out[out$.row == 1, ])
+  renamed <- out
+  names(renamed)[names(renamed) == "sd"] <- "sd2"
+  keeps(renamed)
+})
+
+test_that("the default newdata takes the strata variables asked for", {
+  ll <- rbind(toy_linelist(), toy_linelist())
+  ll$site <- rep(c("a", "b"), each = 3)
+  ll$ward <- rep(c("x", "y", "z"), 2)
+  delays <- toy_structure()$delays
+  data <- as_epidist_chronodist_model(
+    ll, delays,
+    max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
+  )
+  fam <- epidist::epidist_family(data, delays_family(delays))
+  form <- epidist::epidist_formula(
+    data, fam, brms::bf(mu ~ site, perror ~ ward)
+  )
+  agg <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  )
+  object <- list(data = agg, formula = form)
+  nd <- .cd_default_newdata(object, vars = "site")
+  expect_identical(names(nd)[1], "site")
+  expect_identical(nrow(nd), 2L)
 })
 
 test_that(".cd_delay_draws() adds quantiles through epidist", {

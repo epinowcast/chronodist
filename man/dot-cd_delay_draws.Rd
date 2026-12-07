@@ -4,7 +4,16 @@
 \alias{.cd_delay_draws}
 \title{Long draws of each delay from a \code{brmsprep}}
 \usage{
-.cd_delay_draws(prep, data, index, rows, probs = NULL, strata = NULL)
+.cd_delay_draws(
+  prep,
+  data,
+  index,
+  rows,
+  probs = NULL,
+  strata = NULL,
+  summarise = TRUE,
+  ...
+)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
@@ -15,13 +24,20 @@
 
 \item{rows}{Rows of \code{prep} to use.}
 
-\item{probs}{Optional quantiles, as in \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}.}
+\item{probs}{Optional quantiles, as in \code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}}.}
 
 \item{strata}{\code{NULL} or a data frame with the strata columns of each row
 of \code{prep}, put first.}
+
+\item{summarise}{Whether to add each delay's summaries.}
+
+\item{...}{Other arguments for \code{\link[epidist:add_summaries]{epidist::add_summaries()}}, such as
+\code{method} and \code{nsim}, which keep its defaults when not given.}
 }
 \value{
-A data frame as returned by \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}.
+A \code{chronodist_delay_draws} object, as returned by
+\code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}}, or by
+\code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}} when \code{summarise} is \code{FALSE}.
 }
 \description{
 Long draws of each delay from a \code{brmsprep}

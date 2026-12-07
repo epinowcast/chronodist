@@ -16,14 +16,16 @@ The value of \code{\link[epidist:epidist_delay_family]{epidist::epidist_delay_fa
 }
 \description{
 \code{epidist} uses it to summarise a \code{chronodist} fit, with
-\code{\link[epidist:delay_summary_draws]{epidist::delay_summary_draws()}} for example. \code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}}
-summarises every delay.
+\code{\link[epidist:delay_summary_draws]{epidist::delay_summary_draws()}} for example.
+\code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}} summarises every delay.
 }
 \seealso{
 Other postprocess:
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
-\code{\link[=chronodist_delay_draws]{chronodist_delay_draws()}},
+\code{\link{chronodist_delay_draws}},
+\code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}},
+\code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
 \code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}},
 \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}},

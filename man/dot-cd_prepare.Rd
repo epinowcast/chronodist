@@ -4,7 +4,7 @@
 \alias{.cd_prepare}
 \title{Prepare predictions for a set of posterior draws}
 \usage{
-.cd_prepare(object, newdata, ndraws = NULL)
+.cd_prepare(object, newdata, ndraws = NULL, draw_ids = NULL, ...)
 }
 \arguments{
 \item{object}{A \code{brmsfit}.}
@@ -12,6 +12,10 @@
 \item{newdata}{Data to predict for.}
 
 \item{ndraws}{Number of draws, or \code{NULL} for all of them.}
+
+\item{draw_ids}{Ids of the draws to use, or \code{NULL}.}
+
+\item{...}{Other arguments for \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}.}
 }
 \value{
 A list with \code{prep}, a \code{brmsprep}, and \code{index}, a data frame with

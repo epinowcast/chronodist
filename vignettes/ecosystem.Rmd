@@ -126,7 +126,8 @@ Its likelihood is written in Stan and given to `brms` as a custom family.
 - `epidist_family_prior()` gives each delay's default priors.
 - `epidist_primary()` and `epidist_primary_stancode()` give the distribution of the primary event within its day, uniform or exponential growth.
 - The default `max_delay` follows the `obs_time_threshold` of `as_epidist_marginal_model()`.
-- `chronodist_delay_draws()` takes its default rows from `epidist_strata()`, numbers draws with `epidist_draw_index()`, and adds each delay's mean, standard deviation and quantiles with `add_summaries()`.
+- `chronodist_delay_parameter_draws()` and `chronodist_delay_summary_draws()` follow `delay_parameter_draws()` and `delay_summary_draws()`, with one set of draws per delay.
+  They take their default rows from `epidist_strata()`, number draws with `epidist_draw_index()`, and add each delay's mean, standard deviation and quantiles with `add_summaries()`.
 - Plots of delay draws use the `epidist` plot of delay draws, palette and theme.
 
 # brms {#brms}
@@ -155,7 +156,7 @@ Only its shape enters the model.
 It is treated as known, with no uncertainty.
 
 The delays can also go the other way.
-`chronodist_delay_draws()` gives posterior draws of each delay's parameters.
+`chronodist_delay_parameter_draws()` gives posterior draws of each delay's parameters.
 These can be summarised into the delay distributions that `EpiNow2` takes.
 `chronodist` has no function for this conversion.
 `chronodist` delays are truncated at `max_delay`.

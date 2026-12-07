@@ -359,7 +359,7 @@ delay_draws <- function(fit) {
       transmute(.draw, delay, pathway = group, mean, sd = mean / sqrt(shape))
     return(out)
   }
-  out <- chronodist_delay_draws(fit) |>
+  out <- chronodist_delay_summary_draws(fit) |>
     semi_join(applies, by = c("delay", "pathway")) |>
     select(.draw, delay, pathway, mean, sd)
   return(out)

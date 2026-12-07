@@ -209,7 +209,7 @@ The fit had a largest R-hat of `r round(rhat, 3)` and `r divergent` divergent tr
 # Delays over time and by country
 
 This section plots the mean onset to hospitalisation by country and period.
-`chronodist_delay_draws()` gives draws of each delay at the rows of `newdata`.
+`chronodist_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 We ask for hospitalised survivors in each country and period.
 
 <details><summary>Click to expand for code to plot the delays over time</summary>
@@ -223,7 +223,7 @@ newdata <- model_data |>
   filter(pathway == "hospitalised-alive") |>
   slice(rep(1, nrow(strata))) |>
   mutate(period = strata$period, country = strata$country)
-draws <- chronodist_delay_draws(fit, newdata = newdata, ndraws = 200) |>
+draws <- chronodist_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
   mutate(date = min(cases$recorded) + 56 * period)
 p_covariates <- ggplot(
