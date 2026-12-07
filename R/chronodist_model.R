@@ -1466,10 +1466,14 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     c("y", "n", vint)
   )
   covs <- intersect(vars, names(data))
-  .cd_check_open_covariates(data, formula)
+  data <- .cd_fill_pathway_covariates(data, covs)
+  derived <- .cd_used_pathway_covariates(data, formula)
   # Rows with different possible pathways stay apart.
   by_cols <- unique(c("y", setdiff(vint, "cd_stratum"), "cd_paths", covs))
   agg <- .cd_aggregate(data, by_cols)
+  agg <- .cd_pathway_rows(
+    agg, derived, length(attr(data, "structure")$pathways)
+  )
   # The root curve is shared by every row, so the day of its window does
   # not split rows into strata.
   agg <- .cd_order_strata(agg, data, formula, setdiff(covs, "root_day"))
@@ -1503,50 +1507,127 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   return(as.matrix(as.data.frame(data)[cols]))
 }
 
-#' Check that open rows do not need pathway covariates
+#' Covariates derived from the pathway
 #'
 #' A covariate is derived from the pathway when it is the pathway column,
 #' or when it is constant within each pathway among rows with one possible
-#' pathway and differs between pathways. Such a covariate is unknown for a
-#' row with more than one possible pathway, so when some row is open it can
-#' only be used by the pathway probabilities.
+#' pathway and differs between pathways.
 #' @param data An `epidist_chronodist_model`.
-#' @param formula The model formula.
-#' @return `NULL`, invisibly. Errors if an open row needs a pathway
-#'   covariate.
+#' @param vars Covariate names to check.
+#' @return The derived covariates, with attribute `values`, a list with
+#'   each derived covariate's value for each pathway, named by pathway.
 #' @keywords internal
-.cd_check_open_covariates <- function(data, formula) {
-  if (!isTRUE(attr(data, "cd_open"))) {
-    return(invisible(NULL))
-  }
-  bt <- brms::brmsterms(formula)
-  dpars <- names(bt$dpars)
-  dpars <- dpars[!startsWith(dpars, "ppath")]
-  used <- unique(unlist(lapply(dpars, function(dp) {
-    return(all.vars(bt$dpars[[dp]]$allvars))
-  })))
-  used <- intersect(used, names(data))
+.cd_pathway_covariates <- function(data, vars) {
+  pathways <- attr(data, "structure")$pathways
   known <- bitwAnd(data$cd_paths, data$cd_paths - 1L) == 0L
-  derived <- vapply(used, function(v) {
+  values <- list()
+  for (v in intersect(vars, names(data))) {
     if (identical(v, attr(data, "cd_pathway_col"))) {
-      return(TRUE)
+      values[[v]] <- stats::setNames(pathways, pathways)
+      next
     }
     x <- data[[v]][known]
+    if (is.factor(x)) x <- as.character(x)
+    if (anyNA(x)) next
     g <- data$cd_pathway[known]
-    constant <- tapply(x, g, function(y) length(unique(y)) == 1L)
-    return(all(constant) && length(unique(x)) > 1L)
-  }, logical(1))
-  if (any(derived)) {
-    cli_abort(c(
-      "Some rows have more than one possible pathway, so covariates derived
-      from the pathway cannot be used by the delays, missingness or wrong
-      dates.",
-      x = "{.val {used[derived]}} {?is/are} derived from the pathway.",
-      i = "Give each pathway its own delays with {.fn chronodist_delays}, or
-      use these covariates only in a {.code ppath} formula."
-    ))
+    each <- lapply(seq_along(pathways), function(k) {
+      return(unique(x[g == k]))
+    })
+    if (!all(lengths(each) == 1L) || length(unique(unlist(each))) < 2L) {
+      next
+    }
+    values[[v]] <- stats::setNames(unlist(each), pathways)
   }
-  return(invisible(NULL))
+  out <- as.character(names(values))
+  attr(out, "values") <- values
+  return(out)
+}
+
+#' Covariates derived from the pathway that the parameters use
+#'
+#' Only parameters other than the pathway probabilities count, as the
+#' pathway probabilities are those of a row before its pathway is known.
+#' @param data An `epidist_chronodist_model`.
+#' @param formula The model formula.
+#' @return As [.cd_pathway_covariates()], or an empty vector when no
+#'   parameter mixes over pathways.
+#' @keywords internal
+.cd_used_pathway_covariates <- function(data, formula) {
+  if (!.cd_mixing(data)) {
+    return(character(0))
+  }
+  bt <- brms::brmsterms(formula)
+  parts <- c(bt$dpars, bt$nlpars)
+  parts <- parts[!startsWith(names(parts), "ppath")]
+  used <- unique(unlist(lapply(parts, function(x) {
+    return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
+  })))
+  return(.cd_pathway_covariates(data, used))
+}
+
+#' Fill in the pathway covariates of rows with several possible pathways
+#'
+#' A covariate derived from the pathway (see [.cd_pathway_covariates()]) is
+#' unknown for a row with more than one possible pathway. The row takes the
+#' value of its first possible pathway, which is the pathway of its own row
+#' in [.cd_pathway_rows()].
+#' @param data An `epidist_chronodist_model`.
+#' @param covs The covariates the model uses.
+#' @return `data` with the derived covariates of these rows filled in.
+#' @keywords internal
+.cd_fill_pathway_covariates <- function(data, covs) {
+  if (!isTRUE(attr(data, "cd_open"))) {
+    return(data)
+  }
+  derived <- .cd_pathway_covariates(data, covs)
+  values <- attr(derived, "values")
+  several <- bitwAnd(data$cd_paths, data$cd_paths - 1L) > 0L
+  for (v in derived) {
+    fill <- unname(values[[v]][data$cd_pathway[several]])
+    if (is.factor(data[[v]])) {
+      data[[v]][several] <- factor(fill, levels = levels(data[[v]]))
+    } else {
+      data[[v]][several] <- fill
+    }
+  }
+  return(data)
+}
+
+#' Give each individual a row for each pathway
+#'
+#' When a parameter uses a covariate derived from the pathway, each
+#' individual's parameters differ by pathway. Each individual then has one
+#' row for each pathway, with that pathway's covariates. The row of the
+#' individual's own pathway (for a row with several possible pathways, its
+#' first) keeps its count, and the others have a count of `0`. Rows of the
+#' same individual share `cd_unit`.
+#' @param agg Aggregated model data.
+#' @param derived Output of [.cd_used_pathway_covariates()].
+#' @param n_g The number of pathways.
+#' @return `agg` with the rows for each pathway, and `cd_unit`.
+#' @keywords internal
+.cd_pathway_rows <- function(agg, derived, n_g) {
+  agg$cd_unit <- seq_len(nrow(agg))
+  if (length(derived) == 0) {
+    return(agg)
+  }
+  values <- attr(derived, "values")
+  out <- lapply(seq_len(n_g), function(k) {
+    x <- agg
+    other <- x$cd_pathway != k
+    x$n[other] <- 0
+    x$cd_pathway <- k
+    for (v in derived) {
+      x[[v]] <- if (is.factor(x[[v]])) {
+        factor(rep(values[[v]][k], nrow(x)), levels = levels(x[[v]]))
+      } else {
+        rep(unname(values[[v]][k]), nrow(x))
+      }
+    }
+    return(x)
+  })
+  out <- do.call(rbind, out)
+  return(out[order(out$cd_unit, out$n == 0), , drop = FALSE])
 }
 
 #' Sum the rows of a data set that share every model column
@@ -2264,6 +2345,7 @@ epidist_stancode.epidist_chronodist_model <- function(
   out <- data[rep(1L, W), , drop = FALSE]
   out$root_day <- seq_len(W) - 1L
   out$n <- 0
+  if (!is.null(out$cd_unit)) out$cd_unit <- 0L
   rownames(out) <- NULL
   return(out)
 }
