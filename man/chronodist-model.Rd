@@ -15,12 +15,15 @@ can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 }
 \details{
 The distributional parameters are, for each delay, its location and second
-parameter (see \code{\link[=chronodist_delays]{chronodist_delays()}}), \code{perror} (logit link), \code{pmiss}
-(logit link, or one \verb{pmiss<event>} per event with
-\code{pmiss_by_event = TRUE}), \code{pgrowth} (identity link, with
-\code{primary = "expgrowth"}) and \code{lroot}, the log root curve (with
+parameter (see \code{\link[=chronodist_delays]{chronodist_delays()}}), \code{perror} and \code{pmiss} (logit
+link), an offset to each for every event, \verb{perror<event>} and
+\verb{pmiss<event>} (identity link, on the logit scale), \code{pgrowth} (identity
+link, with \code{primary = "expgrowth"}) and \code{lroot}, the log root curve (with
 \code{primary = "curve"}). Each takes a \code{brms} formula, for example
-\code{brms::bf(mu ~ 1, muhd ~ age, perror ~ site)}.
+\code{brms::bf(mu ~ 1, muhd ~ age, perror ~ site)}. The \code{perror} and \code{pmiss}
+formulas apply to every event. An offset's formula adds terms for its
+event alone, for example \code{brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)}.
+An offset is fixed at \code{0} unless the formula names it.
 
 Every delay is discretised to daily dates with the double censored
 distributions of \code{primarycensored}, truncated at \code{max_delay}. Chaining

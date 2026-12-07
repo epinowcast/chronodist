@@ -26,8 +26,9 @@
 #' @param pathway_probs Probabilities of each pathway in `delays`.
 #'   Defaults to equal.
 #' @param pmiss,perror Probability a date is missing, and that a recorded
-#'   date is wrong, as in the model. `pmiss` may also give one probability
-#'   per event, named by event or in the event order of `delays`.
+#'   date is wrong, as in the model. Each is one probability shared by every
+#'   event, or one per event, named by event or in the event order of
+#'   `delays`.
 #' @param obs_time The date the line list is extracted. Defaults to the
 #'   latest true date, so every event has happened.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
@@ -68,7 +69,10 @@ simulate_chronodist <- function(n, delays, mean, sd,
     pmiss,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
-  checkmate::assert_number(perror, lower = 0, upper = 1)
+  checkmate::assert_numeric(
+    perror,
+    lower = 0, upper = 1, any.missing = FALSE, min.len = 1
+  )
   st <- .cd_delay_structure(delays)
   delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
   if (length(max_delay) == 1L && is.null(names(max_delay))) {
@@ -79,6 +83,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
   max_delay <- as.numeric(.cd_check_max_delay(max_delay, delays$name))
   max_delay[delays$name %in% inf] <- Inf
   pmiss <- .cd_per_event(pmiss, st$events, "pmiss")
+  perror <- .cd_per_event(perror, st$events, "perror")
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))
   days <- start:end
@@ -118,7 +123,8 @@ simulate_chronodist <- function(n, delays, mean, sd,
     matrix(
       stats::runif(n * n_e) >= rep(pmiss, each = n), n, n_e
     )
-  error <- recorded & matrix(stats::runif(n * n_e) < perror, n, n_e)
+  error <- recorded &
+    matrix(stats::runif(n * n_e) < rep(perror, each = n), n, n_e)
   observed <- ifelse(recorded, true_day, NA_real_)
   # As in the model, a wrong date is uniform over every day and may fall on
   # the true day.

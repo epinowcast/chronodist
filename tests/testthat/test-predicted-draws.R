@@ -2,7 +2,7 @@ ppc_data <- function(obs_time = as.Date("2025-01-10"), primary = "uniform") {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_time = obs_time,
-    pmiss_by_event = FALSE, primary = primary
+    primary = primary
   ))
 }
 

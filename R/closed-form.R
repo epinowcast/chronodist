@@ -77,11 +77,11 @@
 #' @return A list of draw by event matrices `A`, `B` and `C`.
 #' @keywords internal
 .cd_evidence_coef <- function(dates, obs, pars, win, tlim, entry) {
-  n_s <- length(pars$perror)
+  n_s <- NROW(pars$perror)
   n_e <- length(dates)
-  pmiss <- .cd_pmiss_matrix(pars$pmiss, n_s, n_e)
+  pmiss <- .cd_event_matrix(pars$pmiss, n_s, n_e)
   kept <- 1 - pmiss
-  pe <- matrix(pars$perror, n_s, n_e)
+  pe <- .cd_event_matrix(pars$perror, n_s, n_e)
   ok <- obs & !is.na(dates) & dates <= tlim
   pinned <- kept * (1 - pe) * rep(ok, each = n_s)
   before <- kept * pe / win
@@ -162,7 +162,7 @@
 #' @keywords internal
 .cd_root_wsum <- function(a, b, tref, win, pars) {
   if (b < a) {
-    return(rep(0, length(pars$perror)))
+    return(rep(0, NROW(pars$perror)))
   }
   return(rowSums(.cd_root_weight(a:b, tref, win, pars)))
 }
@@ -252,7 +252,7 @@
   )
   kids <- ord[parent[ord] == r]
   root_msg <- function(s) {
-    out <- matrix(1, length(pars$perror), length(s))
+    out <- matrix(1, NROW(pars$perror), length(s))
     for (e in kids) out <- out * .cd_child_msg(e, s, ctx)
     return(out)
   }

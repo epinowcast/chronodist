@@ -321,18 +321,18 @@ int chronodist_grid_size(array[] int dates, int g, int tobs,
   * @ingroup chronodist
   */
 vector chronodist_grid_tail(array[] int dates, int g, array[] vector pmf,
-                            real perror, vector pmiss, int win,
+                            vector perror, vector pmiss, int win,
                             array[,] int active, array[,] int parent,
                             array[,] int pdelay, array[,] int order, int L,
                             int D, int entry) {
   int E = size(dates);
   array[E] int obs = chronodist_recorded(dates, active[g]);
-  real log_err = log(perror) - log(win);
+  vector[E] log_err = log(perror) - log(win);
   vector[E] b = rep_vector(1, E);
   vector[E] late = rep_vector(0, E);
   for (e in 1:E) {
     if (active[g, e]) {
-      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err : log(pmiss[e]));
+      b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
       late[e] = !obs[e] && e != entry;
     }
   }

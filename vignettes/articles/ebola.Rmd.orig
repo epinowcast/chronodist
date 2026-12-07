@@ -182,6 +182,8 @@ formula <- bf(
   muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
   mudeath ~ 1, shapedeath ~ 1,
+  # Events are missing at different rates. Onset takes the shared rate.
+  pmisscasereport ~ 1, pmisshospitalisation ~ 1, pmissoutcomereport ~ 1,
   perror ~ 1
 )
 # `0 + x` terms have flat priors by default.

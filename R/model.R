@@ -10,12 +10,15 @@
 #' can be fitted by `brms` with Hamiltonian Monte Carlo.
 #'
 #' The distributional parameters are, for each delay, its location and second
-#' parameter (see [chronodist_delays()]), `perror` (logit link), `pmiss`
-#' (logit link, or one `pmiss<event>` per event with
-#' `pmiss_by_event = TRUE`), `pgrowth` (identity link, with
-#' `primary = "expgrowth"`) and `lroot`, the log root curve (with
+#' parameter (see [chronodist_delays()]), `perror` and `pmiss` (logit
+#' link), an offset to each for every event, `perror<event>` and
+#' `pmiss<event>` (identity link, on the logit scale), `pgrowth` (identity
+#' link, with `primary = "expgrowth"`) and `lroot`, the log root curve (with
 #' `primary = "curve"`). Each takes a `brms` formula, for example
-#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
+#' `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror` and `pmiss`
+#' formulas apply to every event. An offset's formula adds terms for its
+#' event alone, for example `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`.
+#' An offset is fixed at `0` unless the formula names it.
 #'
 #' Every delay is discretised to daily dates with the double censored
 #' distributions of `primarycensored`, truncated at `max_delay`. Chaining
@@ -71,8 +74,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 .cd_attrs <- function() {
   return(c(
     "delays", "structure", "obs_time", "date_min",
-    "max_delay", "primary", "pmiss_by_event",
-    "entry", "cd_W", "root_lq"
+    "max_delay", "primary",
+    "entry", "cd_W", "root_lq", "cd_fixed"
   ))
 }
 
@@ -141,8 +144,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 
 #' Distributional parameters of a `chronodist` model
 #' @param data An `epidist_chronodist_model`.
-#' @return A list with `dpars`, `links`, `lb`, `ub` and `delay` (the
-#'   parameter names of each delay).
+#' @return A list with `dpars`, `links`, `lb`, `ub`, `delay` (the
+#'   parameter names of each delay) and `offsets` (the per-event offsets of
+#'   `perror` and `pmiss`, from [.cd_offset_dpars()]).
 #' @keywords internal
 .cd_dpar_spec <- function(data) {
   delays <- attr(data, "delays")
@@ -153,11 +157,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   delay_lb <- unlist(lapply(delays$family, function(f) {
     return(c(NA_real_, as.numeric(lapply(f$other_bounds, `[[`, "lb"))))
   }))
-  dpars <- c(unlist(delay_dpars), "perror")
-  links <- c(links, "logit")
-  pmiss <- .cd_pmiss_names(data)
-  dpars <- c(dpars, pmiss)
-  links <- c(links, rep("logit", length(pmiss)))
+  offsets <- .cd_offset_dpars(attr(data, "structure")$events)
+  offset_dpars <- unlist(offsets, use.names = FALSE)
+  dpars <- c(unlist(delay_dpars), "perror", "pmiss", offset_dpars)
+  links <- c(links, "logit", "logit", rep("identity", length(offset_dpars)))
   primary <- epidist::epidist_primary(.cd_primary_name(data))
   lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
   ub <- rep(NA_real_, length(dpars))
@@ -171,12 +174,19 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     lb <- c(lb, NA_real_)
     ub <- c(ub, NA_real_)
   }
-  prob <- dpars %in% c("perror", pmiss)
+  prob <- dpars %in% c("perror", "pmiss")
   lb[prob] <- 0
   ub[prob] <- 1
+  if (anyDuplicated(dpars)) {
+    cli::cli_abort(c(
+      "Distributional parameter names must be unique.",
+      x = "{.val {unique(dpars[duplicated(dpars)])}} {?is/are} repeated.",
+      i = "Rename the events or delays."
+    ))
+  }
   return(list(
     dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars,
-    pmiss = pmiss
+    offsets = offsets
   ))
 }
 
@@ -192,33 +202,104 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   )
 }
 
-#' Missingness dpar names of a `chronodist` model
-#' @param data An `epidist_chronodist_model`.
-#' @return `"pmiss"` when shared, or one name per event, in event order.
-#' @keywords internal
-.cd_pmiss_names <- function(data) {
-  if (isTRUE(attr(data, "pmiss_by_event"))) {
-    return(.cd_pmiss_dpars(attr(data, "structure")$events))
-  }
-  return("pmiss")
-}
-
-#' Per-event missingness dpar names
+#' Per-event offset parameter names
+#'
+#' Each event has an offset to `perror` and to `pmiss` on the logit scale.
 #' @param events Event names.
-#' @return `pmiss` followed by the lower case letters of each event name.
+#' @return A list with `perror` and `pmiss`, each the parameter name
+#'   followed by the lower case letters of each event name, in event order.
 #' @keywords internal
-.cd_pmiss_dpars <- function(events) {
+.cd_offset_dpars <- function(events) {
   key <- .cd_name_key(events)
   if (!all(nzchar(key)) || anyDuplicated(key)) {
     cli::cli_abort(c(
-      "Event names must give unique missingness parameter names.",
+      "Event names must give unique offset parameter names.",
       i = paste(
         "They use only the lower case letters of each event name.",
-        "Rename the events, or set {.code pmiss_by_event = FALSE}."
+        "Rename the events."
       )
     ))
   }
-  return(paste0("pmiss", key))
+  return(list(perror = paste0("perror", key), pmiss = paste0("pmiss", key)))
+}
+
+#' Parameters fixed unless the formula names them
+#'
+#' The one list of distributional parameters that are fixed at a value
+#' unless the model formula frees them. [.cd_fix_dpars()] applies it when
+#' the formula is built. Each per-event offset of `perror` and `pmiss` is
+#' fixed at `0`, and freed by a formula of its own. Add a parameter here to
+#' make it optional in the same way.
+#' @param data An `epidist_chronodist_model`.
+#' @return A named list, one element per parameter, each a list with
+#'   `value`, the value it is fixed at, and `freed_by`, the parameters whose
+#'   formulas free it.
+#' @keywords internal
+.cd_fixed_dpars <- function(data) {
+  offsets <- unlist(
+    .cd_offset_dpars(attr(data, "structure")$events),
+    use.names = FALSE
+  )
+  out <- lapply(offsets, function(dp) {
+    return(list(value = 0, freed_by = dp))
+  })
+  names(out) <- offsets
+  return(out)
+}
+
+#' Fix parameters unless the formula frees them
+#'
+#' A parameter in `fixed` is fixed at its value unless the formula gives it
+#' a formula or a value of its own, or a parameter that frees it has a
+#' formula or is fixed at a value other than its default.
+#' @param formula The model formula.
+#' @param fixed A list as returned by [.cd_fixed_dpars()].
+#' @return The formula, with each parameter it does not free in `pfix`.
+#' @keywords internal
+.cd_fix_dpars <- function(formula, fixed) {
+  frees <- function(dpar) {
+    value <- formula$pfix[[dpar]]
+    default <- fixed[[dpar]]$value
+    return(
+      !is.null(formula$pforms[[dpar]]) ||
+        (!is.null(value) && !isTRUE(value == default))
+    )
+  }
+  for (dpar in names(fixed)) {
+    given <- !is.null(formula$pforms[[dpar]]) ||
+      !is.null(formula$pfix[[dpar]])
+    if (!given && !any(vapply(fixed[[dpar]]$freed_by, frees, logical(1)))) {
+      formula$pfix[[dpar]] <- fixed[[dpar]]$value
+    }
+  }
+  return(formula)
+}
+
+#' Whether a fixed parameter value is zero
+#'
+#' The one test of whether an offset is fixed at zero, used by the Stan
+#' code and by post-processing, so both skip the same offsets.
+#' @param x A fixed value, or `NULL` for a parameter that is not fixed.
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.cd_is_zero <- function(x) {
+  return(is.numeric(x) && length(x) > 0 && all(x == 0))
+}
+
+#' Parameters a `chronodist` model fixes
+#'
+#' @param data An `epidist_chronodist_model`. Its `cd_fixed` attribute,
+#'   set by [epidist::epidist_transform_data()] from the formula, holds the
+#'   parameters fixed and their values. Without it, the defaults of
+#'   [.cd_fixed_dpars()] are used, as for a formula that frees none.
+#' @return A named list of fixed values.
+#' @keywords internal
+.cd_fixed <- function(data) {
+  fixed <- attr(data, "cd_fixed")
+  if (is.null(fixed)) {
+    fixed <- lapply(.cd_fixed_dpars(data), `[[`, "value")
+  }
+  return(fixed)
 }
 
 #' @method epidist_formula_model epidist_chronodist_model
@@ -231,6 +312,7 @@ epidist_formula_model.epidist_chronodist_model <- function(data, formula,
     paste0("y | vreal(n) + vint(", vint, ") ~ .")
   )
   formula <- stats::update(formula, lhs)
+  formula <- .cd_fix_dpars(formula, .cd_fixed_dpars(data))
   if (.cd_smooth_curve(data)) {
     if (is.null(formula$pforms$lroot)) {
       # Three basis functions. A curve's window has at least three days.
@@ -301,6 +383,8 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   # The delay families were resolved with the family, and the prior and
   # Stan code read them from the data.
   data <- .cd_set_attrs(data, .cd_info(data, family))
+  # The Stan code takes a fixed parameter as one value.
+  attr(data, "cd_fixed") <- as.list(formula$pfix)
   vint <- .cd_vint_cols(attr(data, "structure"))
   vars <- setdiff(
     all.vars(brms::brmsterms(formula)$allvars),
@@ -430,7 +514,8 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' The one place the model's default priors are set, on the link scale of
 #' each parameter. They are listed in [as_epidist_chronodist_model()].
 #' @return A named list of prior strings: `delay_mu`, `delay_other`,
-#'   `perror`, `pmiss`, `pgrowth` and `lroot_sds`.
+#'   `perror`, `pmiss`, `offset` (each per-event offset of `perror` and
+#'   `pmiss`), `pgrowth` and `lroot_sds`.
 #' @keywords internal
 .cd_priors <- function() {
   return(list(
@@ -438,6 +523,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     delay_other = "normal(0, 1)",
     perror = "normal(-3, 1.5)",
     pmiss = "normal(-2, 1.5)",
+    offset = "normal(0, 1)",
     pgrowth = "normal(0, 0.25)",
     lroot_sds = "normal(0, 1)"
   ))
@@ -452,9 +538,14 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
   intercept <- function(dpar, prior = defaults[[dpar]]) {
     return(brms::prior_string(prior, class = "Intercept", dpar = dpar))
   }
+  # Every offset gets a prior here. epidist drops the priors of those the
+  # formula fixes.
   prior <- c(
-    list(.cd_delay_priors(attr(data, "delays")), intercept("perror")),
-    lapply(spec$pmiss, intercept, prior = defaults$pmiss)
+    list(
+      .cd_delay_priors(attr(data, "delays")), intercept("perror"),
+      intercept("pmiss")
+    ),
+    lapply(unlist(spec$offsets), intercept, prior = defaults$offset)
   )
   if ("pgrowth" %in% spec$dpars) {
     prior <- c(prior, list(intercept("pgrowth")))
@@ -771,8 +862,14 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 #'   passed on, a vector of one 0 without a curve;
 #' - `cd_root_prior_id`, the root prior: 0 flat, 1 growth, 2 a curve;
 #' - `cd_perror_dp`, `cd_pmiss_dp` and `cd_pgrowth_dp`, the index of
-#'   `perror`, of each event's `pmiss` and of `pgrowth` among the
-#'   distributional parameters, 0 without growth.
+#'   `perror`, `pmiss` and `pgrowth` among the distributional parameters, 0
+#'   without growth;
+#' - `cd_perror_off` and `cd_pmiss_off`, the index of each event's offset to
+#'   `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
+#'   never read, so the default model costs what a shared one does.
+#'
+#' A parameter the formula fixes is passed by `brms` as one value, so it is
+#' declared `real` and read without a row index.
 #'
 #' With `options(chronodist.profile = TRUE)` each stage keeps its Stan
 #' `profile()` statement, so its time shows in `cmdstanr`'s `$profiles()`.
@@ -790,12 +887,18 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
   dp_index <- function(dpar) {
     return(match(dpar, spec$dpars))
   }
+  fixed <- .cd_fixed(data)
+  off_index <- function(dpars) {
+    zero <- vapply(fixed[dpars], .cd_is_zero, logical(1))
+    return(toString(ifelse(zero, 0L, dp_index(dpars))))
+  }
+  is_fixed <- spec$dpars %in% names(fixed)
   subs <- c(
     cd_delay_pmf_cases = .cd_delay_pmf_cases(data, spec),
-    cd_dpar_cases = .cd_stan_cases(
-      "j", sprintf("%s[i]", spec$dpars)
+    cd_dpar_cases = .cd_stan_cases("j", .cd_dpar_ref(spec$dpars, data)),
+    cd_dpars_decl = toString(
+      paste(ifelse(is_fixed, "real", "vector"), spec$dpars)
     ),
-    cd_dpars_decl = toString(paste("vector", spec$dpars)),
     cd_dpars_pack = toString(spec$dpars),
     cd_dates_decl = toString(paste("array[] int", dates)),
     cd_dates_pack = toString(dates),
@@ -803,7 +906,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     cd_lq_pass = if (root_prior == 2L) "lq" else "rep_vector(0, 1)",
     cd_root_prior_id = as.character(root_prior),
     cd_perror_dp = as.character(dp_index("perror")),
-    cd_pmiss_dp = toString(dp_index(rep_len(spec$pmiss, n_e))),
+    cd_pmiss_dp = as.character(dp_index("pmiss")),
+    cd_perror_off = off_index(spec$offsets$perror),
+    cd_pmiss_off = off_index(spec$offsets$pmiss),
     cd_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     )
@@ -816,6 +921,19 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     code <- gsub("profile\\(\"[a-z_]+\"\\) ", "", code)
   }
   return(code)
+}
+
+#' Distributional parameters on row `i` in Stan
+#'
+#' A parameter the formula fixes is one value rather than a vector.
+#' @param dpars Parameter names.
+#' @param data An `epidist_chronodist_model`. Its fixed parameters are
+#'   those of [.cd_fixed()].
+#' @return Stan expressions, one per parameter.
+#' @keywords internal
+.cd_dpar_ref <- function(dpars, data) {
+  fixed <- dpars %in% names(.cd_fixed(data))
+  return(ifelse(fixed, dpars, paste0(dpars, "[i]")))
 }
 
 #' The root prior's code in the Stan functions
@@ -850,11 +968,9 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
     fam <- delays$family[[k]]
     native <- fam$pcd_param
     if (is.null(native)) native <- fam$param
+    refs <- .cd_dpar_ref(spec$delay[[k]], data)
     for (i in seq_along(fam$dpars)) {
-      native <- gsub(
-        paste0("\\b", fam$dpars[i], "\\b"),
-        paste0(spec$delay[[k]][i], "[i]"), native
-      )
+      native <- gsub(paste0("\\b", fam$dpars[i], "\\b"), refs[i], native)
     }
     return(sprintf(
       "chronodist_delay_pmf(D, %d, {%s}, %s)", fam$pcd_id, native, primary

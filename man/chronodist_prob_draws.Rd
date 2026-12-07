@@ -20,12 +20,15 @@ subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes
 }
 \value{
 A data frame with the strata columns of \code{newdata}, then \code{.row},
-\code{.chain}, \code{.iteration}, \code{.draw}, \code{perror} and \code{pmiss}, or one
-\verb{pmiss<event>} column per event.
+\code{.chain}, \code{.iteration} and \code{.draw}, then \code{event} when the formula
+frees an offset, then \code{perror} and \code{pmiss}.
 }
 \description{
 The draws are in the long format of \code{tidybayes}, with one row per draw
-and row of \code{newdata} and one column per probability.
+and row of \code{newdata} and one column per probability. Each event's
+probability is the shared one moved by the event's offset on the logit
+scale. When the formula frees an offset, each draw and row has one row
+per event.
 }
 \examples{
 \dontrun{

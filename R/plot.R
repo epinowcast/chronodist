@@ -126,7 +126,8 @@ autoplot.chronodist_delay_draws <- function(object,
 #'
 #' @param draws Output of [chronodist_prob_draws()].
 #' @param true_values Optional named numeric vector of true values, such as
-#'   `c(perror = 0.05, pmiss = 0.2)`. They are drawn as hollow points.
+#'   `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
+#'   example, `"pmiss:onset"`. They are drawn as hollow points.
 #' @param .width Widths of the credible intervals, as in `ggdist`.
 #' @return A `ggplot` object.
 #' @family plot
@@ -160,24 +161,14 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   checkmate::assert_data_frame(draws)
   checkmate::assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
   checkmate::assert_numeric(true_values, names = "unique", null.ok = TRUE)
-  cols <- grep("^(perror|pmiss[a-z]*)$", names(draws), value = TRUE)
+  cols <- intersect(c("perror", "pmiss"), names(draws))
   if (length(cols) == 0) {
     cli::cli_abort(c(
       "{.arg draws} has no error or missingness probabilities.",
       i = "Use the output of {.fn chronodist_prob_draws}."
     ))
   }
-  row_id <- if (".row" %in% names(draws)) draws$.row else 1L
-  long <- data.frame(
-    .row = factor(rep(row_id, length(cols))),
-    .variable = rep(.cd_prob_label(cols), each = nrow(draws)),
-    .value = unlist(draws[cols], use.names = FALSE),
-    stringsAsFactors = FALSE
-  )
-  long$.variable <- factor(
-    long$.variable,
-    levels = rev(.cd_prob_label(cols))
-  )
+  long <- .cd_prob_long(draws, cols)
   one_row <- nlevels(long$.row) == 1
   p <- ggplot2::ggplot(
     long, ggplot2::aes(x = .data$.value, y = .data$.variable)
@@ -196,13 +187,14 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
       ggplot2::labs(colour = "Row")
   }
   if (!is.null(true_values)) {
-    tr <- data.frame(
-      .variable = factor(
-        .cd_prob_label(names(true_values)),
-        levels = levels(long$.variable)
-      ),
-      .value = unname(true_values)
-    )
+    # A shared true value is drawn on every event of that probability.
+    lab <- .cd_prob_label(names(true_values))
+    tr <- do.call(rbind, Map(function(l, v) {
+      at <- levels(long$.variable)
+      at <- at[at == l | startsWith(at, paste0(l, " ("))]
+      return(data.frame(.variable = at, .value = rep(v, length(at))))
+    }, lab, unname(true_values)))
+    tr$.variable <- factor(tr$.variable, levels = levels(long$.variable))
     p <- p + ggplot2::geom_point(
       data = tr, shape = 21, fill = "white", colour = "black", size = 3,
       stroke = 1
@@ -444,14 +436,60 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   return(paste0(draws$delay, " (", draws$delay_pathways, ")"))
 }
 
-#' Readable labels of probability parameters
-#' @param x Parameter names, `perror`, `pmiss` or `pmiss<event>`.
+#' Probability draws in long format for plotting
+#'
+#' A probability that is the same for every event in every draw is shown
+#' once. Otherwise it is shown for each event.
+#' @param draws Output of [chronodist_prob_draws()].
+#' @param cols The probability columns to show.
+#' @return A data frame with `.row`, `.variable` and `.value`. `.variable`
+#'   is a factor in the order shown.
+#' @keywords internal
+.cd_prob_long <- function(draws, cols) {
+  row_id <- if (".row" %in% names(draws)) draws$.row else rep(1L, nrow(draws))
+  event <- draws$event
+  draw <- if (".draw" %in% names(draws)) draws$.draw else seq_len(nrow(draws))
+  pieces <- lapply(cols, function(col) {
+    x <- draws[[col]]
+    if (!is.null(event)) {
+      varies <- tapply(x, paste(row_id, draw), function(v) {
+        return(length(unique(v)) > 1)
+      })
+      if (any(varies)) {
+        return(data.frame(
+          .row = row_id, .variable = .cd_prob_label(paste0(col, ":", event)),
+          .value = x
+        ))
+      }
+      keep <- event == event[1]
+      return(data.frame(
+        .row = row_id[keep], .variable = .cd_prob_label(col),
+        .value = x[keep]
+      ))
+    }
+    return(data.frame(
+      .row = row_id, .variable = .cd_prob_label(col), .value = x
+    ))
+  })
+  long <- do.call(rbind, pieces)
+  long$.row <- factor(long$.row)
+  long$.variable <- factor(
+    long$.variable,
+    levels = rev(unique(long$.variable))
+  )
+  return(long)
+}
+
+#' Readable labels of probabilities
+#' @param x `perror` or `pmiss`, followed by `:` and an event name for one
+#'   event's probability.
 #' @return A character vector.
 #' @keywords internal
 .cd_prob_label <- function(x) {
-  out <- ifelse(x == "perror", "Error", "Missing")
-  by_event <- grepl("^pmiss.", x)
-  out[by_event] <- paste0("Missing (", sub("^pmiss", "", x[by_event]), ")")
+  out <- ifelse(startsWith(x, "perror"), "Error", "Missing")
+  event <- ifelse(grepl(":", x, fixed = TRUE), sub("^[^:]*:", "", x), "")
+  by_event <- nzchar(event)
+  out[by_event] <- paste0(out[by_event], " (", event[by_event], ")")
   return(out)
 }
 

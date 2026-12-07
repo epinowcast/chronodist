@@ -37,6 +37,33 @@ cd_dpar_cases
 }
 
 /**
+  * A probability of each event on one row
+  *
+  * The shared probability, moved for each event by its offset on the logit
+  * scale. An offset fixed at 0 has index 0 and is not read, so events
+  * without one take the shared probability as it is.
+  *
+  * @param j Distributional parameter of the shared probability.
+  * @param off Distributional parameter of each event's offset, 0 if fixed
+  *   at 0.
+  * @param i Row.
+  * @return The probability of each event on the row.
+  * @ingroup chronodist
+  */
+vector chronodist_event_prob(int j, data array[] int off, int i,
+                             cd_dpars_decl) {
+  int E = size(off);
+  real p = chronodist_dpar(j, i, cd_dpars_pack);
+  vector[E] out = rep_vector(p, E);
+  for (e in 1:E) {
+    if (off[e] > 0) {
+      out[e] = inv_logit(logit(p) + chronodist_dpar(off[e], i, cd_dpars_pack));
+    }
+  }
+  return out;
+}
+
+/**
   * Log-likelihood of a slice of rows
   *
   * The body of chronodist_lpmf(). Rows are sorted by stratum, and every
@@ -79,9 +106,10 @@ cd_dpar_cases
   * @param primary_params As in chronodist_delay_pmf_k().
   * @param lq Log root curve over the root window, or a vector of one 0.
   * @param root_prior The root prior, as in the group description.
-  * @param perror_dp,pmiss_dp,pgrowth_dp Index of `perror`, of each event's
-  *   `pmiss` and of `pgrowth` among the distributional parameters, 0
-  *   without growth.
+  * @param perror_dp,pmiss_dp,pgrowth_dp Index of `perror`, `pmiss` and
+  *   `pgrowth` among the distributional parameters, 0 without growth.
+  * @param perror_off,pmiss_off Index of each event's offset to `perror`
+  *   and `pmiss`, as in chronodist_event_prob().
   * @return The log-likelihood of the slice.
   * @ingroup chronodist
   */
@@ -107,7 +135,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
                           data array[,] int kids, data array[,] int below,
                           int start, array[] real primary_params, vector lq,
                           data int root_prior, data int perror_dp,
-                          data array[] int pmiss_dp, data int pgrowth_dp) {
+                          data int pmiss_dp, data array[] int perror_off,
+                          data array[] int pmiss_off, data int pgrowth_dp) {
   int N = size(g);
   int last = start + N - 1;
   int G = size(depth);
@@ -130,6 +159,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   int step = 0;
   array[G] real lnorm;
   array[E] int di;
+  vector[E] pe;
   vector[E] pm;
   matrix[3, 3 * E] cf;
   real rho;
@@ -170,9 +200,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
     array[K] int used = chronodist_paths_delays(gused, active, pdelay, K);
     // Every parameter is shared within a stratum, so so is everything built
     // from them.
-    for (e in 1:E) {
-      pm[e] = chronodist_dpar(pmiss_dp[e], r, cd_dpars_pack);
-    }
+    pe = chronodist_event_prob(perror_dp, perror_off, r, cd_dpars_pack);
+    pm = chronodist_event_prob(pmiss_dp, pmiss_off, r, cd_dpars_pack);
     if (root_prior == 1) {
       rho = chronodist_dpar(pgrowth_dp, r, cd_dpars_pack);
       lwin = chronodist_root_lnorm(rho, win[r]);
@@ -181,9 +210,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
       lwin = log(win[r]);
     }
     // A wrong date is uniform over the row's root window.
-    cf = chronodist_cf_kinds(
-      chronodist_dpar(perror_dp, r, cd_dpars_pack), pm, win[r], entry
-    );
+    cf = chronodist_cf_kinds(pe, pm, win[r], entry);
     profile("cd_pmf") {
       for (k in 1:K) {
         if (used[k] && spmf[s, k] != held[k]) {
@@ -350,7 +377,6 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
             mp > 0 ? mstore : nomsgs, moff
           );
         } else {
-          real perr = chronodist_dpar(perror_dp, i, cd_dpars_pack);
           int mp = mpat[ri, 1];
           int moff = mpat[ri, 2] - m_lo;
           if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
@@ -362,7 +388,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
             }
             profile("cd_msgs") {
               mstore[(moff + 1):(moff + sz)] = chronodist_grid_msgs(
-                di, g[i], tobs[i], pmf, cdf, perr, pm, active, parent,
+                di, g[i], tobs[i], pmf, cdf, pe, pm, active, parent,
                 pdelay, order, depth, reach, D, entry, win[i]
               );
             }
@@ -374,13 +400,13 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           int L = reach[g[i]] + 1;
           if (lk > 0 && gstep[lk] != step) {
             gtail[lk][1:L] = chronodist_grid_tail(
-              di, g[i], pmf, perr, pm, win[i], active, parent, pdelay, order,
+              di, g[i], pmf, pe, pm, win[i], active, parent, pdelay, order,
               L, D, entry
             );
             gstep[lk] = step;
           }
           lp = chronodist_grid_ll(
-            di, g[i], tobs[i], tref[i], win[i], pmf, cdf, perr, pm, rho,
+            di, g[i], tobs[i], tref[i], win[i], pmf, cdf, pe, pm, rho,
             root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,
             entry, mp > 0 ? mstore : nomsgs, moff,
             lk > 0 ? gtail[lk][1:L] : nomsgs
@@ -430,7 +456,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
     Dk, NF,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
     basis, term_offset, far, late, mpat, kids, below, start, primary_params,
-    cd_lq_pass, cd_root_prior_id, cd_perror_dp, {cd_pmiss_dp},
-    cd_pgrowth_dp
+    cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,
+    {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp
   );
 }

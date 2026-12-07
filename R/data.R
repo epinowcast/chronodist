@@ -47,13 +47,20 @@
 #' grid. So treating these rows as not truncated does not change the
 #' likelihood.
 #'
-#' By default each event has its own missingness probability, named `pmiss`
-#' followed by the lower case letters of the event name (for example
-#' `pmissonset` and `pmissdeath`). Each takes its own formula, such as
-#' `pmissdeath ~ site`. Events are often missing at very different rates, and
-#' a shared `pmiss` then reads the extra unrecorded dates of the most often
-#' missing event as not yet happened, which lengthens the delays into it.
-#' `pmiss_by_event = FALSE` uses one `pmiss` for every event.
+#' Every event shares one error probability, `perror`, and one missingness
+#' probability, `pmiss`. Each event adds an offset to each on the logit
+#' scale, named `perror` or `pmiss` followed by the lower case letters of the
+#' event name (for example `pmissonset` and `perrordeath`). The probability
+#' for an event is `inv_logit(pmiss + pmiss<event>)`. The `perror` and
+#' `pmiss` formulas apply to every event. An offset's formula adds terms for
+#' its event alone. For example, `brms::bf(mu ~ 1, pmiss ~ site,
+#' pmisshosp ~ age)` gives the missingness of every event a site effect and
+#' adds an age effect for hospitalisation alone. Every offset is fixed at
+#' `0` unless the `formula` of [epidist::epidist()] names it. Events are
+#' often missing at different rates, and a shared `pmiss` then reads
+#' the extra unrecorded dates of the most often missing event as not yet
+#' happened, which lengthens the delays into it. Free that event's offset
+#' when this is likely.
 #' A pathway with a single event cannot inform `pmiss`, so its prior alone
 #' sets it there.
 #'
@@ -84,7 +91,9 @@
 #' - Delay parameters take `epidist`'s family priors. Any it leaves out take
 #'   `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
 #' - `perror`: `normal(-3, 1.5)`.
-#' - `pmiss`, or each `pmiss<event>`: `normal(-2, 1.5)`.
+#' - `pmiss`: `normal(-2, 1.5)`.
+#' - Each `perror<event>` and `pmiss<event>` offset named by the formula:
+#'   `normal(0, 1)`, which shrinks the event towards the shared value.
 #' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
 #' - The standard deviation of the root curve smooth: `normal(0, 1)`.
 #'
@@ -126,8 +135,6 @@
 #'   suits a line list that adds events as they are reported. The root event
 #'   is the same, as any recorded date means the root has happened. Give a
 #'   later event, such as `"hosp"`, for a line list defined by that event.
-#' @param pmiss_by_event Logical. Whether each event has its own missingness
-#'   probability (the default) rather than one shared by every event.
 #' @param primary The distribution of each primary event within its day, and
 #'   the prior on the date of the root event. `"curve"` (the default) is
 #'   uniform within the day, with a smooth root curve over calendar time as
@@ -157,7 +164,7 @@ as_epidist_chronodist_model <- function(data, delays,
                                         pathway = NULL, obs_time = NULL,
                                         date_min = NULL, max_delay = NULL,
                                         obs_time_threshold = 2,
-                                        pmiss_by_event = TRUE, entry = NULL,
+                                        entry = NULL,
                                         primary = c(
                                           "curve", "uniform", "expgrowth"
                                         ),
@@ -165,7 +172,6 @@ as_epidist_chronodist_model <- function(data, delays,
   checkmate::assert_data_frame(data, min.rows = 1)
   checkmate::assert_class(delays, "chronodist_delays")
   checkmate::assert_number(obs_time_threshold, lower = 1, finite = TRUE)
-  checkmate::assert_flag(pmiss_by_event)
   fixed_curve <- NULL
   if (is.data.frame(primary)) {
     fixed_curve <- primary
@@ -173,7 +179,7 @@ as_epidist_chronodist_model <- function(data, delays,
   }
   primary <- match.arg(primary)
   st <- .cd_delay_structure(delays)
-  if (pmiss_by_event) .cd_pmiss_dpars(st$events)
+  .cd_offset_dpars(st$events)
   entry <- .cd_check_entry(entry, st)
   checkmate::assert_names(names(data), must.include = st$events)
   date_mat <- .cd_date_matrix(data, st$events)
@@ -229,7 +235,6 @@ as_epidist_chronodist_model <- function(data, delays,
   attr(out, "obs_time") <- as.Date(win$end)
   attr(out, "date_min") <- as.Date(win$start)
   attr(out, "max_delay") <- max_delay
-  attr(out, "pmiss_by_event") <- pmiss_by_event
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
   if (primary == "curve") {

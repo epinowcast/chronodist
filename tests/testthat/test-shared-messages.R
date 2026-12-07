@@ -128,7 +128,7 @@ test_that("rows share a pattern only when their messages are the same", {
   )
   ix <- .cd_data_index(suppressMessages(as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = Inf, max_delay = D, pmiss_by_event = FALSE
+    obs_time = Inf, max_delay = D
   )))
   expect_identical(ix$mpat[1:3, 1], rep(ix$mpat[1, 1], 3))
   expect_false(ix$mpat[4, 1] == ix$mpat[1, 1])
@@ -153,8 +153,7 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
     for (obs in list(as.Date("2025-01-25"), Inf)) {
       data <- suppressMessages(as_epidist_chronodist_model(
         ll, toy$delays,
-        obs_time = obs, max_delay = D, primary = primary,
-        pmiss_by_event = FALSE
+        obs_time = obs, max_delay = D, primary = primary
       ))
       fns <- compile_cd_functions(data)
       pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {
@@ -194,8 +193,7 @@ test_that("shared grid messages leave the lpmf unchanged", {
     for (obs in list(as.Date("2025-03-01"), Inf)) {
       data <- suppressMessages(as_epidist_chronodist_model(
         ll, delays,
-        obs_time = obs, max_delay = D, primary = primary,
-        pmiss_by_event = FALSE
+        obs_time = obs, max_delay = D, primary = primary
       ))
       expect_false(any(.cd_pairs(attr(data, "structure"))$closed == 1L))
       fns <- compile_cd_functions(data)
@@ -222,5 +220,72 @@ test_that("shared grid messages leave the lpmf unchanged", {
         tolerance = 1e-12, label = label
       )
     }
+  }
+})
+
+test_that("rows with different offsets never share messages", {
+  skip_if_no_cmdstan()
+  cases <- list(
+    closed = list(
+      delays = toy_structure()$delays, D = 6L,
+      ev = c("onset", "report", "hosp", "death"),
+      base = toy_shift_base(), shifts = c(0, 0, 3, 7, 12),
+      obs = as.Date("2025-01-25"), perror_ev = "hosp"
+    ),
+    grid = list(
+      delays = deep_delays(), D = 8L,
+      ev = c("onset", "report", "hosp", "icu", "death"),
+      base = deep_shift_base(), shifts = c(0, 0, 4, 30, 45),
+      obs = as.Date("2025-03-01"), perror_ev = "icu"
+    )
+  )
+  for (case in names(cases)) {
+    cs <- cases[[case]]
+    ll <- shifted_linelist(cs$ev, cs$base, shifts = cs$shifts)
+    # Copies of a row at different shifts share a relative pattern, and
+    # half of them have a different covariate.
+    n_base <- length(cs$base)
+    ll$x <- rep(c(0, 1, 0, 1, 0), each = n_base)
+    raw <- suppressMessages(as_epidist_chronodist_model(
+      ll, cs$delays,
+      obs_time = cs$obs, max_delay = cs$D, primary = "uniform"
+    ))
+    perror_off <- paste0("perror", cs$perror_ev)
+    f <- brms::bf(mu ~ 1, pmissdeath ~ x) +
+      brms::lf(stats::as.formula(paste(perror_off, "~ x")))
+    fam <- epidist::epidist_family(raw, brms::lognormal())
+    agg <- suppressMessages(epidist::epidist_transform_data_model(
+      raw, fam, epidist::epidist_formula(raw, fam, f)
+    ))
+    ix <- .cd_data_index(agg)
+    # Messages are still shared, but never between rows whose offsets
+    # differ.
+    shared <- ix$mpat[, 1] > 0
+    expect_lt(length(unique(ix$mpat[shared, 1])), sum(shared), label = case)
+    by_pattern <- tapply(agg$x[shared], ix$mpat[shared, 1], function(v) {
+      return(length(unique(v)))
+    })
+    expect_true(all(by_pattern == 1), label = case)
+
+    dp <- deep_dpars(agg)
+    by_row <- list(-1 + 1.5 * agg$x, 0.8 * agg$x)
+    names(by_row) <- c("pmissdeath", perror_off)
+    fns <- compile_cd_functions(agg)
+    args <- cd_lpmf_args(agg, c(dp, by_row))
+    alone <- args
+    alone$mpat <- rows(matrix(0L, nrow(agg), 3))
+    prep <- mock_prep(agg, c(dp, lapply(by_row, function(v) v[1])))
+    for (dpar in names(by_row)) {
+      prep$dpars[[dpar]] <- matrix(by_row[[dpar]], nrow = 1)
+    }
+    expected <- sum(vapply(
+      seq_len(nrow(agg)), .cd_log_lik, numeric(1),
+      prep = prep
+    ))
+    lp <- do.call(fns$chronodist_lpmf, args)
+    expect_equal(lp, expected, tolerance = 1e-8, label = case)
+    expect_equal(lp, do.call(fns$chronodist_lpmf, alone),
+      tolerance = 1e-12, label = case
+    )
   }
 })

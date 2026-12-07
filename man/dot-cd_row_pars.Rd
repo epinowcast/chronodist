@@ -16,8 +16,9 @@ Pass one per call, so rows with the same parameters share their pmfs.}
 }
 \value{
 A list with \code{pmf}, \code{perror}, \code{pmiss} and \code{pgrowth} as used by
-\code{\link[=.cd_upward]{.cd_upward()}}. \code{pmiss} is a draw by event matrix with
-\code{pmiss_by_event = TRUE}.
+\code{\link[=.cd_upward]{.cd_upward()}}. \code{perror} and \code{pmiss} are draw by event matrices when
+an offset is not fixed at \code{0} (see \code{\link[=.cd_event_prob]{.cd_event_prob()}}), and vectors
+of draws otherwise.
 }
 \description{
 The \code{chronodist} parameters of one row

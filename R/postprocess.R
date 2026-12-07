@@ -250,12 +250,15 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' Posterior draws of the error and missingness probabilities
 #'
 #' The draws are in the long format of `tidybayes`, with one row per draw
-#' and row of `newdata` and one column per probability.
+#' and row of `newdata` and one column per probability. Each event's
+#' probability is the shared one moved by the event's offset on the logit
+#' scale. When the formula frees an offset, each draw and row has one row
+#' per event.
 #'
 #' @inheritParams chronodist_delay_draws
 #' @return A data frame with the strata columns of `newdata`, then `.row`,
-#'   `.chain`, `.iteration`, `.draw`, `perror` and `pmiss`, or one
-#'   `pmiss<event>` column per event.
+#'   `.chain`, `.iteration` and `.draw`, then `event` when the formula
+#'   frees an offset, then `perror` and `pmiss`.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -290,9 +293,27 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' @keywords internal
 .cd_prob_draws <- function(prep, data, index, rows, strata = NULL) {
   out <- .cd_long_rows(index, rows, strata)
-  for (dp in c("perror", .cd_dpar_spec(data)$pmiss)) {
-    out[[dp]] <- .cd_dpar_long(prep, dp, rows)
+  events <- attr(data, "structure")$events
+  offsets <- .cd_dpar_spec(data)$offsets
+  probs <- lapply(c(perror = "perror", pmiss = "pmiss"), function(dp) {
+    p <- lapply(rows, function(i) {
+      x <- .cd_event_prob(prep, dp, offsets[[dp]], i)
+      return(matrix(x, nrow = prep$ndraws))
+    })
+    return(do.call(rbind, p))
+  })
+  if (all(vapply(probs, ncol, integer(1)) == 1L)) {
+    out$perror <- probs$perror[, 1]
+    out$pmiss <- probs$pmiss[, 1]
+    return(out)
   }
+  n <- nrow(out)
+  out <- out[rep(seq_len(n), length(events)), , drop = FALSE]
+  out$event <- rep(events, each = n)
+  for (dp in names(probs)) {
+    out[[dp]] <- as.vector(.cd_event_matrix(probs[[dp]], n, length(events)))
+  }
+  rownames(out) <- NULL
   return(out)
 }
 

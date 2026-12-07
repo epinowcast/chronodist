@@ -156,7 +156,7 @@ test_that("covariates in dpar formulas survive aggregation", {
 
   # Covariates on per-event missingness and on growth are kept too.
   cases <- list(
-    list(args = list(pmiss_by_event = TRUE), dpar = "pmissreport"),
+    list(args = list(), dpar = "pmissreport"),
     list(args = list(primary = "expgrowth"), dpar = "pgrowth")
   )
   for (case in cases) {
@@ -251,7 +251,7 @@ test_that("strata split rows by observation window", {
   expect_identical(max(agg_of(NULL)$cd_stratum), 1L)
 })
 
-test_that("pmiss_by_event gives each event its own missingness dpar", {
+test_that("each event has error and missingness offsets", {
   delays <- with_families(
     chronodist_delays(c("onset", "onset"), c("report", "hosp_date"))
   )
@@ -261,35 +261,22 @@ test_that("pmiss_by_event gives each event its own missingness dpar", {
   )
   d <- as_epidist_chronodist_model(
     ll, delays,
-    obs_time = as.Date("2025-01-10"), pmiss_by_event = TRUE, primary = "uniform"
-  )
-  spec <- .cd_dpar_spec(d)
-  expect_true(all(
-    c("pmissonset", "pmissreport", "pmisshospdate") %in% spec$dpars
-  ))
-  expect_false("pmiss" %in% spec$dpars)
-  expect_identical(spec$lb[spec$dpars == "pmisshospdate"], 0)
-  expect_identical(spec$links[spec$dpars == "pmisshospdate"], "logit")
-  # Per-event missingness is the default.
-  default <- as_epidist_chronodist_model(
-    ll, delays,
     obs_time = as.Date("2025-01-10"), primary = "uniform"
   )
-  expect_identical(.cd_dpar_spec(default)$pmiss, spec$pmiss)
-  shared <- as_epidist_chronodist_model(
-    ll, delays,
-    obs_time = as.Date("2025-01-10"), pmiss_by_event = FALSE,
-    primary = "uniform"
+  spec <- .cd_dpar_spec(d)
+  offsets <- c(
+    "perroronset", "perrorreport", "perrorhospdate",
+    "pmissonset", "pmissreport", "pmisshospdate"
   )
-  expect_true("pmiss" %in% .cd_dpar_spec(shared)$dpars)
-  expect_no_error(
-    as_epidist_chronodist_model(
-      ll, delays,
-      pmiss_by_event = TRUE, primary = "uniform"
-    )
-  )
+  expect_identical(unlist(spec$offsets, use.names = FALSE), offsets)
+  expect_true(all(c("perror", "pmiss", offsets) %in% spec$dpars))
+  at <- spec$dpars %in% offsets
+  expect_true(all(spec$links[at] == "identity"))
+  expect_true(all(is.na(spec$lb[at]) & is.na(spec$ub[at])))
+  expect_identical(spec$links[spec$dpars == "pmiss"], "logit")
+  expect_identical(spec$lb[spec$dpars == "pmiss"], 0)
   prior <- epidist::epidist_model_prior(d, NULL)
-  expect_true("pmisshospdate" %in% prior$dpar)
+  expect_true(all(c("perror", "pmiss", offsets) %in% prior$dpar))
 })
 
 test_that("an entry event sets the root window and is checked", {
@@ -539,8 +526,10 @@ test_that("the default priors are pinned", {
   curve <- suppressMessages(as_epidist_chronodist_model(ll, delays))
   prior <- epidist::epidist_model_prior(curve, NULL)
   expect_identical(prior_of(prior, "perror"), "normal(-3, 1.5)")
-  for (dp in c("pmissonset", "pmissreport", "pmisshosp")) {
-    expect_identical(prior_of(prior, dp), "normal(-2, 1.5)")
+  expect_identical(prior_of(prior, "pmiss"), "normal(-2, 1.5)")
+  # Offsets shrink each event towards the shared probability.
+  for (dp in c("pmissonset", "perrorreport", "pmisshosp")) {
+    expect_identical(prior_of(prior, dp), "normal(0, 1)")
   }
   expect_identical(prior_of(prior, "lroot", "sds"), "normal(0, 1)")
   expect_identical(prior_of(prior, "lroot"), "constant(0)")

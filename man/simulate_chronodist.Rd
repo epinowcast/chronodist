@@ -42,8 +42,9 @@ growth rate of each delay's primary event within its day, as with
 Defaults to equal.}
 
 \item{pmiss, perror}{Probability a date is missing, and that a recorded
-date is wrong, as in the model. \code{pmiss} may also give one probability
-per event, named by event or in the event order of \code{delays}.}
+date is wrong, as in the model. Each is one probability shared by every
+event, or one per event, named by event or in the event order of
+\code{delays}.}
 
 \item{obs_time}{The date the line list is extracted. Defaults to the
 latest true date, so every event has happened.}
