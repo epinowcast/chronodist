@@ -1,19 +1,20 @@
-# Give some delays their own distribution family
+# Choose the families of the delays and of wrong dates
 
 The `family` of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 is shared by every delay. `chronodist_family()` gives some delays a
 different family, by the delay names of
-[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md).
-It returns `family` as a normal `brms` family that
+[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md),
+and sets the error family: where a wrong date falls. It returns `family`
+as a normal `brms` family that
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 accepts. The families of the named delays are kept in its
-`delay_families` element.
+`delay_families` element and the error family in `error`.
 
 ## Usage
 
 ``` r
-chronodist_family(family = brms::lognormal(), ...)
+chronodist_family(family = brms::lognormal(), ..., error = "uniform")
 ```
 
 ## Arguments
@@ -27,11 +28,31 @@ chronodist_family(family = brms::lognormal(), ...)
   Families of other delays, named by delay. The first delay cannot be
   named here, as it takes `family`.
 
+- error:
+
+  The error family, or several for a mixture: any of `"uniform"` (the
+  default), `"laplace"` and `"normal"`.
+
 ## Value
 
-A `brmsfamily` with a `delay_families` element.
+A `brmsfamily` with `delay_families` and `error` elements.
 
 ## Details
+
+The error families are `"uniform"` (the default), over the row's root
+window, and the kernels `"laplace"` (scale `errorscale`) and `"normal"`
+(standard deviation `errorsd`), centred on the true date. A kernel
+reaches 14 (Laplace) or 10 (normal) days from the true date, so it is
+usually mixed with `"uniform"`. The model article gives the formulas.
+
+Several error families form a mixture, as in
+[`brms::mixture()`](https://paulbuerkner.com/brms/reference/mixture.html),
+such as `error = c("uniform", "laplace")`. Each family but the first has
+a mixing weight named after it, such as `errorthetalaplace`, on the
+scale of a softmax with the first family as reference. The kernel
+parameters and mixing weights take formulas, such as
+`brms::bf(mu ~ 1, errorthetalaplace ~ site)`. Each error family can
+appear once.
 
 Any family that
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
@@ -62,6 +83,13 @@ chronodist_family(Gamma(link = "log"), hospdeath = brms::weibull())
 #> 
 #> Family: gamma 
 #> Link function: log 
+#> 
+
+# Wrong dates near the true date or uniform over the window.
+chronodist_family(error = c("uniform", "laplace"))
+#> 
+#> Family: lognormal 
+#> Link function: identity 
 #> 
 
 # The distributions of a chronofix delay map, one per delay.

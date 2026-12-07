@@ -13,5 +13,6 @@ each parameter. They are listed in
 ## Value
 
 A named list of prior strings: `delay_mu`, `delay_other`, `perror`,
-`pmiss`, `offset` (each per-event offset of `perror` and `pmiss`),
-`pgrowth` and `lroot_sds`.
+`errorscale`, `errorsd`, `errortheta` (each mixing weight), `pmiss`,
+`offset` (each per-event offset of `perror` and `pmiss`), `pgrowth` and
+`lroot_sds`.

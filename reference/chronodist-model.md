@@ -5,11 +5,12 @@ per individual as an
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 model type. The model follows `chronofix`. True event dates are linked
 by delays on a tree. A recorded date is wrong with probability `perror`,
-in which case it is uniform over the possible dates. Dates may be
-missing. Rather than sampling the true dates and error indicators, the
-likelihood sums over them, in closed form for trees of depth one or two
-and on a daily grid otherwise, so the model can be fitted by `brms` with
-Hamiltonian Monte Carlo.
+in which case its error family sets where it falls (see
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)).
+Dates may be missing. Rather than sampling the true dates and error
+indicators, the likelihood sums over them, in closed form for trees of
+depth one or two and on a daily grid otherwise, so the model can be
+fitted by `brms` with Hamiltonian Monte Carlo.
 
 ## Details
 
@@ -18,6 +19,9 @@ second parameter (see
 [`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)),
 `perror` and `pmiss` (logit link), an offset to each for every event,
 `perror<event>` and `pmiss<event>` (identity link, on the logit scale),
+the parameters of the error family (`errorscale`, `errorsd` and the
+mixing weights `errortheta<family>`, see
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)),
 `pgrowth` (identity link, with `primary = "expgrowth"`) and `lroot`, the
 log root curve (with `primary = "curve"`). Each takes a `brms` formula,
 for example `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror`

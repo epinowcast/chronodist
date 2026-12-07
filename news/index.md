@@ -28,6 +28,12 @@ with `chronofix` it:
   ([\#272](https://github.com/seabbs/chronodist/pull/272));
 - corrects for events that have not happened yet, so it can be used
   during an outbreak;
+- chooses where a wrong date falls with an error family: uniform over
+  the window (the default), a Laplace or normal kernel near the true
+  date, or a mixture of these as in
+  [`brms::mixture()`](https://paulbuerkner.com/brms/reference/mixture.html),
+  with formulas for each kernel’s scale and mixing weight
+  ([\#288](https://github.com/seabbs/chronodist/pull/288));
 - supports any delay family that `epidist` and
   [`primarycensored`](https://primarycensored.epinowcast.org/) support,
   such as lognormal, gamma and Weibull, with a different family for each

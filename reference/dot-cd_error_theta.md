@@ -1,0 +1,28 @@
+# Mixing weights of the error families
+
+Mixing weights of the error families
+
+## Usage
+
+``` r
+.cd_error_theta(pars, n_s)
+```
+
+## Arguments
+
+- pars:
+
+  A list with `pmf` (a list of draw by day matrices, one per delay),
+  `perror` and `pmiss` (each a vector of draws, or a draw by event
+  matrix when they differ by event), `pgrowth` (`NULL` without a growth
+  prior) and `lroot` (`NULL` without a root curve; otherwise a draw by
+  day matrix of the log root prior over the root window, normalised over
+  it).
+
+- n_s:
+
+  Number of draws.
+
+## Value
+
+A draw by family matrix of weights that sum to one.

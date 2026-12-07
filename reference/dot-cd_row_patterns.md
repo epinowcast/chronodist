@@ -23,7 +23,8 @@ it.
   pairs = .cd_pairs(st),
   stratum = rep(1L, nrow(dates)),
   curve = FALSE,
-  late = rep(0L, nrow(dates))
+  late = rep(0L, nrow(dates)),
+  kw = 0L
 )
 ```
 
@@ -74,6 +75,14 @@ it.
 
   The `late` index of
   [`.cd_row_index()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_index.md).
+
+- kw:
+
+  Largest shift of an error kernel (see
+  [`.cd_error_reach_of()`](https://samabbott.co.uk/chronodist/reference/dot-cd_error_reach_of.md)).
+  A row is far only when its latest record is also more than this before
+  its observation time. With a kernel no row shares its messages, as
+  they depend on where the row's window falls.
 
 ## Value
 

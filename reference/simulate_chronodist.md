@@ -8,13 +8,16 @@ or follows
 [`primarycensored::rexpgrowth()`](https://primarycensored.epinowcast.org/reference/expgrowth.html)
 at rate `pgrowth`, and the delay is truncated at `max_delay`. Each date
 that has happened by `obs_time` is missing with probability `pmiss` and
-otherwise wrong with probability `perror`, in which case it is replaced
-by a uniformly drawn date between `date_min` and `obs_time`. As in the
-model, the drawn date may be the true date. Events after `obs_time` have
-not happened yet and are not recorded. Individuals whose root event is
-after `obs_time`, or who have no recorded date, are not in the line
-list. With an `entry` event, only individuals whose entry event is on or
-before `obs_time` are in the line list.
+otherwise wrong with probability `perror`. A wrong date is drawn from
+the error family `error`, as in
+[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md),
+between `date_min` and `obs_time`. As in the model, a uniform wrong date
+may be the true date, and a kernel moves a date by up to its reach.
+Events after `obs_time` have not happened yet and are not recorded.
+Individuals whose root event is after `obs_time`, or who have no
+recorded date, are not in the line list. With an `entry` event, only
+individuals whose entry event is on or before `obs_time` are in the line
+list.
 
 ## Usage
 
@@ -31,6 +34,10 @@ simulate_chronodist(
   pathway_probs = NULL,
   pmiss = 0.2,
   perror = 0.05,
+  error = "uniform",
+  errorscale = 3,
+  errorsd = 3,
+  errortheta = NULL,
   obs_time = NULL,
   date_min = start,
   entry = NULL,
@@ -82,6 +89,21 @@ simulate_chronodist(
   Probability a date is missing, and that a recorded date is wrong, as
   in the model. Each is one probability shared by every event, or one
   per event, named by event or in the event order of `delays`.
+
+- error:
+
+  The error family, or several for a mixture, as in
+  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
+
+- errorscale, errorsd:
+
+  Scale of the Laplace kernel and standard deviation of the normal
+  kernel, in days.
+
+- errortheta:
+
+  Mixing weights of the error families, in the order of `error` and
+  summing to one. Defaults to equal weights.
 
 - obs_time:
 

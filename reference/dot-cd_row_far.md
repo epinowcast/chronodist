@@ -13,7 +13,7 @@ once per stratum, pathway and recorded pattern.
 ## Usage
 
 ``` r
-.cd_row_far(dates, g, tobs, st, D)
+.cd_row_far(dates, g, tobs, st, D, shift = 0L)
 ```
 
 ## Arguments
@@ -39,6 +39,10 @@ once per stratum, pathway and recorded pattern.
 - D:
 
   Maximum delay, one for every delay or one per delay.
+
+- shift:
+
+  Largest shift of an error kernel, `0` without one.
 
 ## Value
 

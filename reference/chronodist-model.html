@@ -8,16 +8,18 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The chronodist model as an epidist model type — chronodist-model"><meta name="description" content="chronodist registers a model for line lists with several event dates per
 individual as an epidist::epidist() model type. The model follows
 chronofix. True event dates are linked by delays on a tree. A recorded
-date is wrong with probability perror, in which case it is uniform over
-the possible dates. Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them, in closed form
+date is wrong with probability perror, in which case its error family
+sets where it falls (see chronodist_family()). Dates may be missing.
+Rather than sampling the true dates and error indicators, the likelihood
+sums over them, in closed form
 for trees of depth one or two and on a daily grid otherwise, so the model
 can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:description" content="chronodist registers a model for line lists with several event dates per
 individual as an epidist::epidist() model type. The model follows
 chronofix. True event dates are linked by delays on a tree. A recorded
-date is wrong with probability perror, in which case it is uniform over
-the possible dates. Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them, in closed form
+date is wrong with probability perror, in which case its error family
+sets where it falls (see chronodist_family()). Dates may be missing.
+Rather than sampling the true dates and error indicators, the likelihood
+sums over them, in closed form
 for trees of depth one or two and on a daily grid otherwise, so the model
 can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -77,9 +79,10 @@ can be fitted by brms with Hamiltonian Monte Carlo."><meta property="og:image" c
     <p><code>chronodist</code> registers a model for line lists with several event dates per
 individual as an <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> model type. The model follows
 <code>chronofix</code>. True event dates are linked by delays on a tree. A recorded
-date is wrong with probability <code>perror</code>, in which case it is uniform over
-the possible dates. Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them, in closed form
+date is wrong with probability <code>perror</code>, in which case its error family
+sets where it falls (see <code><a href="chronodist_family.html">chronodist_family()</a></code>). Dates may be missing.
+Rather than sampling the true dates and error indicators, the likelihood
+sums over them, in closed form
 for trees of depth one or two and on a daily grid otherwise, so the model
 can be fitted by <code>brms</code> with Hamiltonian Monte Carlo.</p>
     </div>
@@ -90,7 +93,9 @@ can be fitted by <code>brms</code> with Hamiltonian Monte Carlo.</p>
     <p>The distributional parameters are, for each delay, its location and second
 parameter (see <code><a href="chronodist_delays.html">chronodist_delays()</a></code>), <code>perror</code> and <code>pmiss</code> (logit
 link), an offset to each for every event, <code>perror&lt;event&gt;</code> and
-<code>pmiss&lt;event&gt;</code> (identity link, on the logit scale), <code>pgrowth</code> (identity
+<code>pmiss&lt;event&gt;</code> (identity link, on the logit scale), the parameters of the
+error family (<code>errorscale</code>, <code>errorsd</code> and the mixing weights
+<code>errortheta&lt;family&gt;</code>, see <code><a href="chronodist_family.html">chronodist_family()</a></code>), <code>pgrowth</code> (identity
 link, with <code>primary = "expgrowth"</code>) and <code>lroot</code>, the log root curve (with
 <code>primary = "curve"</code>). Each takes a <code>brms</code> formula, for example
 <code>brms::bf(mu ~ 1, muhd ~ age, perror ~ site)</code>. The <code>perror</code> and <code>pmiss</code>

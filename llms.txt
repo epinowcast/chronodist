@@ -215,7 +215,7 @@ Specifying the delays between events
   : Specify the delays between events in a line list
 
 - [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
-  : Give some delays their own distribution family
+  : Choose the families of the delays and of wrong dates
 
 ## Data preparation
 

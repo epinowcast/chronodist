@@ -15,10 +15,11 @@ in epidist's marginal model, Stan then only looks these up.
   D,
   n_k,
   pairs = .cd_pairs(st),
-  far = .cd_row_far(dates, g, tobs, st, D),
+  far = .cd_row_far(dates, g, tobs, st, D, kw),
   split = TRUE,
   stratum = rep(1L, nrow(dates)),
-  curve = FALSE
+  curve = FALSE,
+  kw = 0L
 )
 ```
 
@@ -80,6 +81,14 @@ in epidist's marginal model, Stan then only looks these up.
 
   Whether the root prior is a curve, as in
   [`.cd_row_patterns()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_patterns.md).
+
+- kw:
+
+  Largest shift of an error kernel (see
+  [`.cd_error_reach_of()`](https://samabbott.co.uk/chronodist/reference/dot-cd_error_reach_of.md)).
+  A row is far only when its latest record is also more than this before
+  its observation time. With a kernel no row shares its messages, as
+  they depend on where the row's window falls.
 
 ## Value
 

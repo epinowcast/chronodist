@@ -169,7 +169,7 @@ Table <a href="#tab:compare">2.1</a> compares the two models feature by feature.
 <tr class="odd">
 <td>Wrong dates</td>
 <td>Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range.</td>
-<td>Uniform over every day from <code>date_min</code> to the observation time. By default this runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range.</td>
+<td>Set by an error family. The default is uniform over every day from <code>date_min</code> to the observation time. Kernels near the true date and mixtures are also available. By default the range runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range.</td>
 </tr>
 <tr class="even">
 <td>Right truncation</td>
@@ -333,22 +333,27 @@ The <a href="https://samabbott.co.uk/chronodist/articles/growth-rates.html">grow
 </div>
 <div class="section level3" number="5.5">
 <h3 id="errors">
-<span class="header-section-number">5.5</span> The error range<a class="anchor" aria-label="anchor" href="#errors"></a>
+<span class="header-section-number">5.5</span> The error model<a class="anchor" aria-label="anchor" href="#errors"></a>
 </h3>
-<p>In <code>chronofix</code> a wrong date is uniform over the date range, other than the true day (Table <a href="#tab:compare">2.1</a>, Wrong dates row).
+<p>This section sets the <code>chronofix</code> error model beside the error families of <code>chronodist</code>.</p>
+<p>In <code>chronodist</code> an error family sets where a wrong date falls (Table <a href="#tab:compare">2.1</a>, Wrong dates row).
+The default, <code>"uniform"</code>, spreads it over every day from <code>date_min</code> to the observation time.
+The <code>"laplace"</code> and <code>"normal"</code> families put it near the true date, and a mixture such as <code>c("uniform", "laplace")</code> does both.
+The <a href="model.html#errors">model article</a> gives the details.
+Apart from the true day, the <code>chronodist</code> error model is strictly more general than the <code>chronofix</code> one.</p>
+<p>The <code>chronofix</code> error model is the uniform family over another range.
+There a wrong date is uniform over the date range, other than the true day.
 By default that range runs from 30 days before the earliest recorded date to 30 days after the latest.
-The width of the range sets how likely any one wrong date is.
-A wider range makes each wrong date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
-The range also lets true and wrong dates fall after the line list was extracted, which cannot happen.</p>
-<p>In <code>chronodist</code> a wrong date is uniform from <code>date_min</code> to the observation time.
-By default <code>date_min</code> is the longest sum of maximum delays along a path before the earliest recorded date.
-A wrong date can fall on the true day, and true dates are not bounded by the range.</p>
-<p>The <code>chronodist</code> range follows from the line list rather than a fixed margin.
-It ends at the observation time, so no date falls after extraction.
+Setting <code>date_min</code> 30 days before the earliest record matches its start.
+Two differences remain.
+A <code>chronofix</code> wrong date cannot fall on the true day, and its range can end after the line list was extracted, which cannot happen.</p>
+<p>The width of the range sets how likely any one uniform wrong date is.
+A wider range makes each such date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
+The <code>chronodist</code> range ends at the observation time, so no date falls after extraction.
 It starts far enough back that any root that could lead to a recorded date is in it.
 The start can be set with <code>date_min</code>, and the end row by row with <code>obs_time</code>.
-As in <code>chronofix</code>, the width of the range sets how readily a date is called wrong.
-The default start moves back as <code>max_delay</code> grows, so a longer maximum delay makes each wrong date a little less likely.</p>
+The default start moves back as <code>max_delay</code> grows, so a longer maximum delay makes each uniform wrong date a little less likely.
+A kernel does not depend on the range, so a mixture with a kernel weakens its pull on dates close to their true date.</p>
 </div>
 <div class="section level3" number="5.6">
 <h3 id="covariates">

@@ -99,7 +99,8 @@ it.</p>
 <span>  pairs <span class="op">=</span> <span class="fu"><a href="dot-cd_pairs.html">.cd_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span>,</span>
 <span>  stratum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  curve <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  late <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span></span>
+<span>  late <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  kw <span class="op">=</span> <span class="fl">0L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -148,6 +149,13 @@ pattern.</p></dd>
 
 <dt id="arg-late">late<a class="anchor" aria-label="anchor" href="#arg-late"></a></dt>
 <dd><p>The <code>late</code> index of <code><a href="dot-cd_row_index.html">.cd_row_index()</a></code>.</p></dd>
+
+
+<dt id="arg-kw">kw<a class="anchor" aria-label="anchor" href="#arg-kw"></a></dt>
+<dd><p>Largest shift of an error kernel (see <code><a href="dot-cd_error_reach_of.html">.cd_error_reach_of()</a></code>). A
+row is far only when its latest record is also more than this before
+its observation time. With a kernel no row shares its messages, as they
+depend on where the row's window falls.</p></dd>
 
 </dl></div>
     <div class="section level2">

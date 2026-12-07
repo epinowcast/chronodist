@@ -142,7 +142,11 @@ passed on, a vector of one 0 without a curve;</p></li>
 without growth;</p></li>
 <li><p><code>cd_perror_off</code> and <code>cd_pmiss_off</code>, the index of each event's offset to
 <code>perror</code> and <code>pmiss</code>, 0 for an offset fixed at 0. Such an offset is
-never read, so the default model costs what a shared one does.</p></li>
+never read, so the default model costs what a shared one does;</p></li>
+<li><p><code>cd_error_kind</code>, <code>cd_error_size_dp</code>, <code>cd_error_theta_dp</code> and
+<code>cd_error_reach</code>: each error family (1 uniform, 2 Laplace, 3 normal),
+the index of its kernel parameter and mixing weight (0 for none), and
+the reach of the kernels.</p></li>
 </ul><p>A parameter the formula fixes is passed by <code>brms</code> as one value, so it is
 declared <code>real</code> and read without a row index.</p>
 <p>With <code>options(chronodist.profile = TRUE)</code> each stage keeps its Stan

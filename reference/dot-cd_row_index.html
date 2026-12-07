@@ -79,10 +79,11 @@ in epidist's marginal model, Stan then only looks these up.</p>
 <span>  <span class="va">D</span>,</span>
 <span>  <span class="va">n_k</span>,</span>
 <span>  pairs <span class="op">=</span> <span class="fu"><a href="dot-cd_pairs.html">.cd_pairs</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span>,</span>
-<span>  far <span class="op">=</span> <span class="fu"><a href="dot-cd_row_far.html">.cd_row_far</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span><span class="op">)</span>,</span>
+<span>  far <span class="op">=</span> <span class="fu"><a href="dot-cd_row_far.html">.cd_row_far</a></span><span class="op">(</span><span class="va">dates</span>, <span class="va">g</span>, <span class="va">tobs</span>, <span class="va">st</span>, <span class="va">D</span>, <span class="va">kw</span><span class="op">)</span>,</span>
 <span>  split <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  stratum <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dates</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  curve <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  curve <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  kw <span class="op">=</span> <span class="fl">0L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -139,6 +140,13 @@ time, as <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_
 <dt id="arg-curve">curve<a class="anchor" aria-label="anchor" href="#arg-curve"></a></dt>
 <dd><p>Whether the root prior is a curve, as in
 <code><a href="dot-cd_row_patterns.html">.cd_row_patterns()</a></code>.</p></dd>
+
+
+<dt id="arg-kw">kw<a class="anchor" aria-label="anchor" href="#arg-kw"></a></dt>
+<dd><p>Largest shift of an error kernel (see <code><a href="dot-cd_error_reach_of.html">.cd_error_reach_of()</a></code>). A
+row is far only when its latest record is also more than this before
+its observation time. With a kernel no row shares its messages, as they
+depend on where the row's window falls.</p></dd>
 
 </dl></div>
     <div class="section level2">
