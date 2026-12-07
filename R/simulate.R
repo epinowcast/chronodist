@@ -6,9 +6,10 @@
 #' is uniform within its day, or follows [primarycensored::rexpgrowth()] at
 #' rate `pgrowth`, and the delay is truncated at `max_delay`. Each date that
 #' has happened by `obs_time` is missing with probability `pmiss` and
-#' otherwise wrong with probability `perror`, in which case it is
-#' replaced by a uniformly drawn date between `date_min` and `obs_time`.
-#' As in the model, the drawn date may be the true date.
+#' otherwise wrong with probability `perror`. A wrong date is drawn from the
+#' error family `error`, as in [chronodist_family()], between `date_min`
+#' and `obs_time`. As in the model, a uniform wrong date may be the true
+#' date, and a kernel moves a date by up to its reach.
 #' Events after `obs_time` have not happened yet and are not recorded.
 #' Individuals whose root event is after `obs_time`, or who have no recorded
 #' date, are not in the line list. With an `entry` event, only individuals
@@ -29,6 +30,12 @@
 #'   date is wrong, as in the model. Each is one probability shared by every
 #'   event, or one per event, named by event or in the event order of
 #'   `delays`.
+#' @param error The error family, or several for a mixture, as in
+#'   [chronodist_family()].
+#' @param errorscale,errorsd Scale of the Laplace kernel and standard
+#'   deviation of the normal kernel, in days.
+#' @param errortheta Mixing weights of the error families, in the order of
+#'   `error` and summing to one. Defaults to equal weights.
 #' @param obs_time The date the line list is extracted. Defaults to the
 #'   latest true date, so every event has happened.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
@@ -58,6 +65,8 @@ simulate_chronodist <- function(n, delays, mean, sd,
                                 family = brms::lognormal(), start, end,
                                 pgrowth = 0, pathway_probs = NULL,
                                 pmiss = 0.2, perror = 0.05,
+                                error = "uniform", errorscale = 3,
+                                errorsd = 3, errortheta = NULL,
                                 obs_time = NULL, date_min = start,
                                 entry = NULL, max_delay = 30) {
   checkmate::assert_count(n, positive = TRUE)
@@ -73,6 +82,19 @@ simulate_chronodist <- function(n, delays, mean, sd,
     perror,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
+  kinds <- .cd_check_error(error)
+  checkmate::assert_number(errorscale, lower = 0)
+  checkmate::assert_number(errorsd, lower = 0)
+  if (is.null(errortheta)) {
+    errortheta <- rep(1 / length(error), length(error))
+  }
+  checkmate::assert_numeric(
+    errortheta,
+    lower = 0, len = length(error), any.missing = FALSE
+  )
+  if (abs(sum(errortheta) - 1) > 1e-8) {
+    cli::cli_abort("{.arg errortheta} must sum to one.")
+  }
   st <- .cd_delay_structure(delays)
   delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
   if (length(max_delay) == 1L && is.null(names(max_delay))) {
@@ -126,11 +148,18 @@ simulate_chronodist <- function(n, delays, mean, sd,
   error <- recorded &
     matrix(stats::runif(n * n_e) < rep(perror, each = n), n, n_e)
   observed <- ifelse(recorded, true_day, NA_real_)
-  # As in the model, a wrong date is uniform over every day and may fall on
+  # As in the model, a uniform wrong date is over every day and may fall on
   # the true day.
   wrong <- which(error)
-  observed[wrong] <- date_min - 1 +
-    sample.int(obs_time - date_min + 1, length(wrong), replace = TRUE)
+  n_wrong <- length(wrong)
+  observed[wrong] <- .cd_draw_wrong(
+    date_min - 1 +
+      sample.int(obs_time - date_min + 1, n_wrong, replace = TRUE),
+    true_day[wrong], date_min, obs_time, kinds,
+    matrix(errortheta, n_wrong, length(kinds), byrow = TRUE),
+    rep(errorscale, n_wrong), rep(errorsd, n_wrong),
+    min(.cd_error_reach(kinds), obs_time - date_min)
+  )
   error[!recorded] <- NA
   entry <- .cd_check_entry(entry, st)
   entry_day <- if (is.null(entry)) root_day else true_day[, entry]

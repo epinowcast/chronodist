@@ -68,13 +68,39 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
   return(delays)
 }
 
-#' Give some delays their own distribution family
+#' Choose the families of the delays and of wrong dates
 #'
 #' The `family` of [epidist::epidist()] is shared by every delay.
 #' `chronodist_family()` gives some delays a different family, by the delay
-#' names of [chronodist_delays()]. It returns `family` as a normal `brms`
-#' family that [epidist::epidist()] accepts. The families of the named
-#' delays are kept in its `delay_families` element.
+#' names of [chronodist_delays()], and sets the error family: where a wrong
+#' date falls. It returns `family` as a normal `brms` family that
+#' [epidist::epidist()] accepts. The families of the named delays are kept
+#' in its `delay_families` element and the error family in `error`.
+#'
+#' The error families are:
+#' - `"uniform"`, the default: a wrong date is uniform over the row's root
+#'   window.
+#' - `"laplace"`: a wrong date falls `k` days from the true date with
+#'   probability proportional to `exp(-k / errorscale)`.
+#' - `"normal"`: as `"laplace"`, but proportional to
+#'   `exp(-k^2 / (2 errorsd^2))`.
+#'
+#' The two kernels are cut to the root window and to `k` from `1` to the
+#' kernel's reach, and renormalised. The reach is where the kernel falls
+#' below 1% of its peak at the median of the default intercept prior of
+#' its scale, 14 days for `"laplace"` and 10 days for `"normal"`. A wrong
+#' date further from the true date has no probability under a kernel, so
+#' a kernel is usually mixed with `"uniform"`.
+#'
+#' Several error families form a mixture, as in [brms::mixture()]. For
+#' example `error = c("uniform", "laplace")` gives each wrong date a
+#' probability of being uniform or near the true date. Each family but the
+#' first has a mixing weight named after it, such as `errorthetalaplace`,
+#' on the scale of a softmax with the first family as reference.
+#' `errorscale`, `errorsd` and the mixing weights are distributional
+#' parameters, so they take formulas such as
+#' `brms::bf(mu ~ 1, errorthetalaplace ~ site)`. Each error family can
+#' appear once.
 #'
 #' Any family that [epidist::epidist()] supports and `primarycensored`
 #' implements can be used: [brms::lognormal()], `Gamma(link = "log")`,
@@ -85,7 +111,9 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
 #'   named in `...`.
 #' @param ... Families of other delays, named by delay. The first delay
 #'   cannot be named here, as it takes `family`.
-#' @return A `brmsfamily` with a `delay_families` element.
+#' @param error The error family, or several for a mixture: any of
+#'   `"uniform"` (the default), `"laplace"` and `"normal"`.
+#' @return A `brmsfamily` with `delay_families` and `error` elements.
 #' @family delays
 #' @export
 #' @examples
@@ -95,6 +123,9 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
 #' )
 #' # Gamma delays, except a Weibull delay from hospitalisation to death.
 #' chronodist_family(Gamma(link = "log"), hospdeath = brms::weibull())
+#'
+#' # Wrong dates near the true date or uniform over the window.
+#' chronodist_family(error = c("uniform", "laplace"))
 #'
 #' # The distributions of a chronofix delay map, one per delay.
 #' delay_map <- data.frame(
@@ -108,7 +139,9 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
 #'   chronodist_family,
 #'   c(list(dist[1]), stats::setNames(as.list(dist[-1]), delays$name[-1]))
 #' )
-chronodist_family <- function(family = brms::lognormal(), ...) {
+chronodist_family <- function(family = brms::lognormal(), ...,
+                              error = "uniform") {
+  .cd_check_error(error)
   overrides <- list(...)
   if (length(overrides) > 0) {
     nms <- names(overrides)
@@ -127,7 +160,29 @@ chronodist_family <- function(family = brms::lognormal(), ...) {
     return(f)
   })
   family$delay_families <- overrides
+  family$error <- error
   return(family)
+}
+
+#' The error families
+#' @return The names of the error families.
+#' @keywords internal
+.cd_error_kinds <- function() {
+  return(c("uniform", "laplace", "normal"))
+}
+
+#' Check an error family
+#' @param error The `error` argument of [chronodist_family()].
+#' @return `error`, invisibly. It errors when `error` is not one or more
+#'   distinct error families.
+#' @keywords internal
+.cd_check_error <- function(error) {
+  checkmate::assert_character(error, min.len = 1, any.missing = FALSE)
+  checkmate::assert_subset(error, .cd_error_kinds(), .var.name = "error")
+  if (anyDuplicated(error)) {
+    cli::cli_abort("Each family in {.arg error} can appear once.")
+  }
+  return(invisible(error))
 }
 
 #' Convert a `chronofix` delay map to `chronodist` delays

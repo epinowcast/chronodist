@@ -224,9 +224,9 @@
   near <- !.cd_is_inf(tobs)
   min_obs <- min(dates[obs])
   max_obs <- max(dates[obs])
-  # Under a root curve the reference is the grid, which the Stan closed
-  # form is checked against.
-  if (!is.null(pars$lroot)) {
+  # Under a root curve, or with an error kernel, the reference is the grid,
+  # which the Stan closed form is checked against.
+  if (!is.null(pars$lroot) || any(.cd_error_parts(pars) != "uniform")) {
     return(.cd_upward(
       dates, g, tobs, tref, win, pars, st, D,
       entry = entry

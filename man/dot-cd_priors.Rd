@@ -8,8 +8,9 @@
 }
 \value{
 A named list of prior strings: \code{delay_mu}, \code{delay_other},
-\code{perror}, \code{pmiss}, \code{offset} (each per-event offset of \code{perror} and
-\code{pmiss}), \code{pgrowth} and \code{lroot_sds}.
+\code{perror}, \code{errorscale}, \code{errorsd}, \code{errortheta} (each mixing weight),
+\code{pmiss}, \code{offset} (each per-event offset of \code{perror} and \code{pmiss}),
+\code{pgrowth} and \code{lroot_sds}.
 }
 \description{
 The one place the model's default priors are set, on the link scale of

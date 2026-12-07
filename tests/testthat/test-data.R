@@ -580,11 +580,13 @@ test_that("an error family sets its parameters, priors and reach", {
   expect_identical(attr(nor$data, "error_reach"), 10L)
   mix <- error_model(c("uniform", "laplace", "normal"))
   expect_true(all(
-    c("errorscale", "errorsd", "errortheta2", "errortheta3") %in%
+    c("errorscale", "errorsd", "errorthetalaplace", "errorthetanormal") %in%
       mix$family$dpars
   ))
-  expect_false("errortheta1" %in% mix$family$dpars)
-  expect_identical(prior_of(mix$prior, "errortheta2"), "logistic(0, 1)")
+  expect_false("errorthetauniform" %in% mix$family$dpars)
+  expect_identical(
+    prior_of(mix$prior, "errorthetalaplace"), "logistic(0, 1)"
+  )
   expect_identical(attr(mix$data, "error_reach"), 14L)
 })
 
