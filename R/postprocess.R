@@ -319,11 +319,13 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   info <- object$family$chronodist
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
     !any(newdata$n == 0)) {
-    # The root curve is read from rows holding the days of its window,
+    # Each root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
-    newdata <- rbind(
-      as.data.frame(newdata), .cd_window_rows(as.data.frame(newdata), info$cd_W)
+    newdata <- as.data.frame(newdata)
+    newdata$cd_curve <- .cd_curve_groups(
+      newdata, .cd_curve_vars(object$formula, newdata)
     )
+    newdata <- rbind(newdata, .cd_window_rows(newdata, info$cd_W))
   }
   prep <- brms::prepare_predictions(
     object,

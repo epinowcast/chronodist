@@ -104,18 +104,23 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_identical(as.numeric(tail(sdata$vreal1, W)), rep(0, W))
   expect_identical(as.integer(sdata$cd_grid), 3L + seq_len(W))
   code <- build(brms::make_stancode)
+  # brms's own predictor code, run on the window rows.
   expect_match(
     code,
     paste0(
-      "cd_lq = log_softmax(Xs_lroot[cd_grid] * bs_lroot",
-      " + Zs_lroot_1_1[cd_grid] * s_lroot_1_1);"
+      "cd_lroot += Intercept_lroot + Xs_lroot * bs_lroot",
+      " + Zs_lroot_1_1 * s_lroot_1_1;"
     ),
+    fixed = TRUE
+  )
+  expect_match(
+    code, "cd_lq[:, c] = log_softmax(cd_lroot[cd_grid[c]]);",
     fixed = TRUE
   )
   expect_match(code, "Intercept_lroot = 0;", fixed = TRUE)
   # With threading the curve is passed to every slice.
   threaded <- build(brms::make_stancode, threads = brms::threading(2))
-  expect_match(threaded, "vector cd_lq", fixed = TRUE)
+  expect_match(threaded, "matrix cd_lq", fixed = TRUE)
 })
 
 test_that("the default root curve has three basis functions", {
@@ -185,7 +190,7 @@ test_that("a piecewise constant root curve has no linear term", {
     family = brms::lognormal(), fn = brms::make_stancode
   )
   expect_match(
-    code, "cd_lq = log_softmax(Zs_lroot_1_1[cd_grid] * s_lroot_1_1);",
+    code, "cd_lroot += Intercept_lroot + Zs_lroot_1_1 * s_lroot_1_1;",
     fixed = TRUE
   )
   expect_no_match(code, "Xs_lroot", fixed = TRUE)
@@ -211,10 +216,10 @@ test_that("the piecewise constant root curve model is valid Stan", {
 
 # Stan code and data for a root curve formula, with a site column.
 curve_build <- function(lroot, fn = brms::make_stancode) {
-  data <- curve_data(primary = "curve")
-  data$site <- c("a", "b", "a")
+  sited <- curve_data(primary = "curve")
+  sited$site <- c("a", "b", "a")
   return(epidist::epidist(
-    data,
+    sited,
     formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(), fn = fn
   ))
 }
@@ -243,7 +248,8 @@ test_that("the root curve takes brms terms beyond smooths of the day", {
 
 test_that("a root curve with a covariate has one curve per value", {
   sdata <- curve_build(
-    lroot ~ s(root_day, by = site, k = 3), fn = brms::make_standata
+    lroot ~ s(root_day, by = site, k = 3),
+    fn = brms::make_standata
   )
   W <- 20L
   expect_identical(sdata$cd_C, 2L)
@@ -251,6 +257,42 @@ test_that("a root curve with a covariate has one curve per value", {
   expect_identical(sdata$N, 3L + 2L * W)
   expect_identical(dim(sdata$cd_grid), c(2L, W))
   expect_identical(as.vector(t(sdata$cd_grid)), 3L + seq_len(2L * W))
+})
+
+test_that("each stratum takes its own root curve in Stan and R", {
+  skip_if_no_cmdstan()
+  data <- curve_data(primary = "curve")
+  data$site <- c("a", "b", "a")
+  fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
+  form <- epidist::epidist_formula(
+    data, fam, brms::bf(mu ~ 1, lroot ~ s(root_day, by = site, k = 3))
+  )
+  tdata <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  )
+  W <- attr(data, "cd_W")
+  expect_identical(sort(unique(tdata$cd_curve)), 1:2)
+  withr::local_seed(5)
+  lq <- toy_lroot(W, n = 2)
+  dp <- toy_dpars(n = 1)
+  prep <- mock_prep(tdata, dp)
+  # The curve's level is removed by normalising, so it is shifted here.
+  grid <- which(tdata$n == 0)
+  lroot <- rep(0, nrow(tdata))
+  lroot[grid] <- lq[cbind(tdata$cd_curve[grid], tdata$root_day[grid] + 1L)] +
+    3
+  prep$dpars$lroot <- matrix(lroot, 1)
+  ll <- vapply(seq_len(nrow(tdata)), .cd_log_lik, numeric(1), prep = prep)
+  fns <- compile_cd_functions(tdata)
+  lpmf <- function(lq) {
+    return(do.call(
+      fns$chronodist_lpmf,
+      cd_lpmf_args(tdata, c(dp, lroot = 0), lq = t(lq))
+    ))
+  }
+  expect_equal(lpmf(lq), sum(ll), tolerance = 1e-10)
+  # Rows on the other site's curve give another value.
+  expect_false(isTRUE(all.equal(lpmf(lq[c(1, 1), ]), lpmf(lq))))
 })
 
 test_that("a fixed root curve is taken from an incidence curve", {

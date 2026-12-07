@@ -2,22 +2,24 @@
 % Please edit documentation in R/predict.R
 \name{.cd_root_curve}
 \alias{.cd_root_curve}
-\title{The log root curve of a \code{brmsprep}}
+\title{The log root curve of a row of a \code{brmsprep}}
 \usage{
-.cd_root_curve(prep, cache = new.env())
+.cd_root_curve(prep, cache = new.env(), i = 1L)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
 
-\item{cache}{An environment that keeps the curve of the last \code{prep}, as
-it is the same for every row.}
+\item{cache}{An environment that keeps each curve of the last \code{prep}, as
+rows of one curve share it.}
+
+\item{i}{The row.}
 }
 \value{
 A draw by day matrix of the log root prior over the root window.
 }
 \description{
 The curve is the \code{lroot} distributional parameter on the rows that hold
-the days of the root window, which have a weight of zero (see
+the days of the row's root curve, which have a weight of zero (see
 \code{\link[=.cd_window_rows]{.cd_window_rows()}}). It is normalised over the window for each draw.
 }
 \keyword{internal}

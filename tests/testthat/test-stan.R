@@ -1907,7 +1907,7 @@ test_that("the lpmf with a root curve matches log_lik", {
   prep <- mock_prep(data, dp)
   ll <- vapply(seq_len(nrow(data)), .cd_log_lik, numeric(1), prep = prep)
   lpmf_args <- cd_lpmf_args(data, c(dp, lroot = 0))
-  lpmf_args$lq <- as.vector(lq)
+  lpmf_args$lq <- matrix(lq, ncol = 1L)
   lp <- do.call(fns$chronodist_lpmf, lpmf_args)
   expect_equal(sum(ll), lp, tolerance = 1e-8)
 })
