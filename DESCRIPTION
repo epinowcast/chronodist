@@ -27,8 +27,8 @@ Description: Estimates the delays between events in an epidemiological line
     <doi:10.1101/2024.01.12.24301247> and Charniga et al. (2024)
     <doi:10.1371/journal.pcbi.1012520>.
 License: MIT + file LICENSE
-URL: https://samabbott.co.uk/chronodist/, https://github.com/seabbs/chronodist
-BugReports: https://github.com/seabbs/chronodist/issues
+URL: https://chronodist.epinowcast.org/, https://github.com/epinowcast/chronodist
+BugReports: https://github.com/epinowcast/chronodist/issues
 Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)

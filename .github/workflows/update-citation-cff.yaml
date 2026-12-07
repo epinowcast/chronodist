@@ -49,7 +49,7 @@ jobs:
         run: |
           cffr::cff_write(
             keys = list(
-              "repository-code" = "https://github.com/seabbs/chronodist"
+              "repository-code" = "https://github.com/epinowcast/chronodist"
             ),
             dependencies = FALSE,
             gh_keywords = FALSE

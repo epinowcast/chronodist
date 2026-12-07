@@ -34,13 +34,13 @@ During an outbreak, some events have not happened yet, so delays are cut off at 
 It also gives the probability that each recorded date is wrong and a posterior for every true date.
 
 ::: {.alert .alert-primary}
-The model builds on `chronofix` [@chronofix], compared in the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html).
+The model builds on `chronofix` [@chronofix], compared in the [Ebola case study](https://chronodist.epinowcast.org/articles/ebola.html).
 It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
-For related packages, see the [README](https://samabbott.co.uk/chronodist/#resources).
+For related packages, see the [README](https://chronodist.epinowcast.org/#resources).
 :::
 
 This vignette simulates a line list, fits the model and checks the estimates against the truth.
-The [model schematic](https://samabbott.co.uk/chronodist/articles/model.html#overview) shows these pieces for one person, and `vignette("model")` gives the maths.
+The [model schematic](https://chronodist.epinowcast.org/articles/model.html#overview) shows these pieces for one person, and `vignette("model")` gives the maths.
 
 You will need:
 
@@ -116,7 +116,7 @@ colSums(sim$error[events], na.rm = TRUE)
 `as_epidist_chronodist_model()` converts the line list into an `epidist` model object.
 We give the pathway column, the date the line list was extracted and `date_min`, the first day a wrong date can fall on.
 The model spreads wrong dates uniformly from `date_min` to the observation time.
-Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from, and would lower the estimated error probability, as the [growth-rates article](https://samabbott.co.uk/chronodist/articles/growth-rates.html#the-range-of-wrong-dates) shows.
+Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from, and would lower the estimated error probability, as the [growth-rates article](https://chronodist.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates) shows.
 
 ::: {.alert .alert-primary}
 An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
@@ -152,12 +152,12 @@ Setting a value lower makes the fit faster, but delays longer than it less one d
 :::
 
 By default the date of each person's first event follows a smooth curve over time, estimated with the delays.
-The [model vignette](https://samabbott.co.uk/chronodist/articles/model.html#root) explains the curve and how to make it more flexible.
+The [model vignette](https://chronodist.epinowcast.org/articles/model.html#root) explains the curve and how to make it more flexible.
 
 ::: {.alert .alert-primary}
 This curve sets where missing onsets are imputed.
 A *flat prior* makes every onset day equally likely instead.
-In the simulations of the [growth-rates article](https://samabbott.co.uk/chronodist/articles/growth-rates.html), a flat prior gave delays similar to the curve, except in a decline with long delays, and fitted faster.
+In the simulations of the [growth-rates article](https://chronodist.epinowcast.org/articles/growth-rates.html), a flat prior gave delays similar to the curve, except in a decline with long delays, and fitted faster.
 Its imputed onsets were too early for people first recorded early in growth and too late for people first recorded late in a decline.
 If you only need the delays and every event in the line list has happened, use a flat prior with `primary = "uniform"`.
 :::
@@ -191,7 +191,7 @@ fit <- epidist(
 
 ::: {.alert .alert-primary}
 `backend = "cmdstanr"` also gives `cmdstanr`'s other algorithms, such as `algorithm = "pathfinder"`.
-It needs CmdStan, as described in the [README](https://samabbott.co.uk/chronodist/#installation).
+It needs CmdStan, as described in the [README](https://chronodist.epinowcast.org/#installation).
 Either backend can thread within chains with `threads = brms::threading()`.
 :::
 
@@ -266,7 +266,7 @@ perror_covers <- perror_qi[1] <= 0.05 && perror_qi[3] >= 0.05
 ```
 
 The probability that a recorded date is wrong is `r sprintf("%.3f (90%% interval %.3f to %.3f)", perror_qi[2], perror_qi[1], perror_qi[3])`, against a true 0.05, so the interval `r if (perror_covers) "covers" else "misses"` the truth (Figure \@ref(fig:prob-plot)).
-To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html).
+To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html).
 
 # Correct the dates {#dates}
 
@@ -485,7 +485,7 @@ Deaths are recorded for `r sprintf("%.0f%%", 100 * death_rec)` of people in the 
 - Every event shares one error and one missingness probability by default.
   Name an event's offset in the formula to let it differ, for example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
 - For a line list defined by a later event, such as hospital admission, give that event as `entry` in `as_epidist_chronodist_model()`.
-- See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data.
-- See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right truncation adjustment.
+- See the [Ebola case study](https://chronodist.epinowcast.org/articles/ebola.html) for a fit to real data.
+- See the [real-time article](https://chronodist.epinowcast.org/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right truncation adjustment.
 
 ## References {-}

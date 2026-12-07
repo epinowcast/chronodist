@@ -206,7 +206,7 @@ Both `chronodist` fits use `obs_date = Inf`, which turns off right truncation, s
 The probability that a date is missing then does not inform the delays, so `chronodist` leaves it out of the model.
 `chronofix` does not model right truncation either.
 None of the models in this article are set up for a real-time outbreak.
-For `chronodist` set up for real-time use, see the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html).
+For `chronodist` set up for real-time use, see the [real-time article](https://chronodist.epinowcast.org/articles/real-time.html).
 Both `chronodist` fits use the default `max_delay` of each delay, which comes from its recorded delays: `r limits_text` days.
 The limit for onset to outcome report covers every recorded community-death delay, the longest of which is `r max_long` days.
 Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.

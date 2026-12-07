@@ -10,4 +10,4 @@ The vectorised lpmf that calls them is in `chronodist_lpmf.stan`, which the R pa
 Each function page gives its purpose, parameters, return value and call graph.
 The sources the functions draw on are listed on the group page.
 
-Click [here](https://samabbott.co.uk/chronodist/) to return to the main website.
+Click [here](https://chronodist.epinowcast.org/) to return to the main website.

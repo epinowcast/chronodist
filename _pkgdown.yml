@@ -1,4 +1,4 @@
-url: https://samabbott.co.uk/chronodist/
+url: https://chronodist.epinowcast.org/
 template:
   package: enwtheme
   math-rendering: mathjax
@@ -46,7 +46,7 @@ navbar:
       - text: R reference
         href: reference/index.html
       - text: Stan reference
-        href: https://samabbott.co.uk/chronodist/stan/
+        href: https://chronodist.epinowcast.org/stan/
 
 authors:
   Sam Abbott:
