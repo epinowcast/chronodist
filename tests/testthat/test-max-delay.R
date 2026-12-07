@@ -56,8 +56,11 @@ test_that("negative delays discount as many of the longest delays", {
   )
 })
 
-test_that("the discount keeps at least one delay", {
+test_that("nothing is discounted when negative delays are the majority", {
   out <- .cd_discount_wrong(c(-5, -3, -1, 2, 4))
+  expect_identical(as.vector(out), c(2, 4))
+  expect_identical(attr(out, "discounted"), 0L)
+  out <- .cd_discount_wrong(c(-5, 2, 4))
   expect_identical(as.vector(out), 2)
   expect_identical(attr(out, "discounted"), 1L)
   out <- .cd_discount_wrong(c(-1, -2, NA))
@@ -70,8 +73,7 @@ test_that("the discount keeps at least one delay", {
 
 test_that("long delays are kept when no delay is negative", {
   delays <- chronodist_delays("onset", "report")
-  # A real cluster of late reports, as for community deaths in Ebola, with
-  # no report before onset.
+  # A cluster of late reports with no report before onset.
   onset <- as.Date("2025-01-01") + 0:49
   late <- c(110, 125, 140, 160, 180)
   ll <- data.frame(onset = onset, report = onset + c(rep(2:6, 9), late))

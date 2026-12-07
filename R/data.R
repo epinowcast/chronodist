@@ -33,9 +33,10 @@
 #' delay negative about as often as it makes it long, while a true delay is
 #' never negative. So each negative recorded delay is taken to stand for one
 #' long delay from a wrong date. The percentile is then taken without as
-#' many of the longest recorded delays as there are negative ones. A line
-#' list with no negative delays keeps all of its long delays, as these are
-#' then more likely to be true. A delay with no recorded pair of dates takes
+#' many of the longest recorded delays as there are negative ones, unless
+#' negative delays are at least as many as the others. A line list with no
+#' negative delays keeps all of its long delays, as these are then more
+#' likely to be true. A delay with no recorded pair of dates takes
 #' the largest
 #' maximum of the others. This default is a heuristic from the recorded
 #' delays. In real time the recorded delays are truncated, so the default is
@@ -500,18 +501,19 @@ new_epidist_chronodist_model <- function(data) {
 #' A wrong date is about as likely to make a delay negative as to make it
 #' long, and a true delay is never negative. So each negative delay is taken
 #' to stand for one long delay from a wrong date, and as many of the longest
-#' delays are dropped.
+#' delays are dropped. With at least as many negative delays as others, the
+#' recorded delays say little about which are wrong, so none is dropped.
 #'
 #' @param x Recorded delays in days, `NA` where a date is missing.
 #' @return The non-negative delays, sorted, less as many of the longest as
-#'   there are negative ones, keeping at least one. The attribute
-#'   `discounted` gives how many were dropped.
+#'   there are negative ones, or all of them when that would leave none.
+#'   The attribute `discounted` gives how many were dropped.
 #' @keywords internal
 .cd_discount_wrong <- function(x) {
   x <- x[!is.na(x)]
   neg <- sum(x < 0)
   x <- sort(x[x >= 0])
-  keep <- if (length(x) > 0) max(1L, length(x) - neg) else 0L
+  keep <- if (neg < length(x)) length(x) - neg else length(x)
   out <- x[seq_len(keep)]
   attr(out, "discounted") <- length(x) - keep
   return(out)
