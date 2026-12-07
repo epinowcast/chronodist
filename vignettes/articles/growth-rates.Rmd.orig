@@ -33,7 +33,8 @@ The default prior is the *root curve*, a smooth curve over calendar time set by 
 The root curve figure in the [model vignette](model.html#root) shows it.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
 A flat prior makes onsets equally likely on every day.
-It is also the prior of [`chronofix`](chronofix.html#root).
+It is also the prior of [`chronofix`](chronofix.html#root), so the flat-prior fits here show how `chronofix` behaves.
+The [`chronofix` comparison](chronofix.html) and the [Ebola article](ebola.html) compare the two packages directly.
 An exponential growth prior makes onsets grow or decline at one rate, estimated with the delays.
 
 A person's onset can fall anywhere in the spread of the delays before their recorded dates.
@@ -79,21 +80,20 @@ knitr::kable(
   data.frame(
     Fit = c(
       "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15",
-      "chronofix", "curve, default date_min"
+      "curve, default date_min"
     ),
     `Root prior` = c(
       "curve, `k = 3` (the default)", "flat", "exponential growth",
-      "curve, `k = 5`", "curve, `k = 15`", "flat", "curve, `k = 3`"
+      "curve, `k = 5`", "curve, `k = 15`", "curve, `k = 3`"
     ),
     `Line lists` = c(
-      rep("all", 3), "peaked", "peaked", "all",
-      "growing 5%, short delays"
+      rep("all", 3), "peaked", "peaked", "growing 5%, short delays"
     ),
     stringsAsFactors = FALSE, check.names = FALSE
   ),
   caption = paste(
     "The fits.",
-    "All fits but `chronofix` use `chronodist`.",
+    "All are `chronodist` fits.",
     "All fits but the last start wrong dates 60 days before the first",
     "reporting day; the last uses the `chronodist` default."
   )
@@ -118,8 +118,7 @@ For a fit to real data, see the [Ebola article](ebola.html).
 
 ## Packages used in this article
 
-We use `chronodist`, `epidist`, `chronofix`, CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
-Install `chronofix` with `remotes::install_github("epic-ic/chronofix")`.
+We use `chronodist`, `epidist`, CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
 ```{r packages}
 library(chronodist)
@@ -275,7 +274,6 @@ For real-time use, see the [real-time article](real-time.html).
 
 This section defines functions to fit and summarise each model in Table \@ref(tab:fits), then fits them.
 We fit `chronodist` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
-We fit `chronofix` with the same delay families and the same range of dates.
 Each fit runs two chains in parallel.
 
 <details><summary>Click to expand for code to summarise each fit</summary>
@@ -394,89 +392,6 @@ With short delays it is `r limit_range("report", "short")` days for onset to rep
 With long delays it is `r limit_range("report", "long")` and `r limit_range("hosp", "long")` days.
 Wrong dates in the recorded delays widen it, which is why it varies so much between line lists.
 
-<details><summary>Click to expand for code to fit chronofix</summary>
-
-```{r fit-chronofix}
-fit_chronofix <- function(sim) {
-  events <- c("onset", "report", "hosp")
-  cf_data <- sim$observed |>
-    transmute(
-      row_id = id, group = "all", across(all_of(events), as.character)
-    ) |>
-    chronofix::chronofix_prepare_data(id = "row_id")
-  steps <- 10000
-  control <- chronofix::chronofix_mcmc_control(
-    n_steps = steps, burnin = steps / 4, thinning_factor = 10,
-    n_chains = 2, parallel = TRUE, n_workers = 2,
-    earliest_possible_date = date_min, latest_possible_date = obs_time
-  )
-  # The gamma priors of chronofix-analysis.
-  hyper <- chronofix::chronofix_hyperparameters(
-    gamma_shape_prior_shape = 1, gamma_shape_prior_rate = 0.1,
-    gamma_mean_prior_shape = 2, gamma_mean_prior_scale = 10
-  )
-  delay_map <- data.frame(
-    from = "onset", to = c("report", "hosp"), group = "all",
-    distribution = "gamma", stringsAsFactors = FALSE
-  )
-  set.seed(1)
-  started <- Sys.time()
-  samples <- chronofix::chronofix_mcmc(
-    cf_data, delay_map, hyper,
-    control = control
-  )
-  seconds <- as.numeric(difftime(Sys.time(), started, units = "secs"))
-  # Draws of both chains, one after the other.
-  key <- t(samples$pars) |>
-    as_tibble() |>
-    transmute(
-      `onset to report` = delay1_mean, `onset to hosp` = delay2_mean,
-      error = prob_error
-    )
-  conv <- key |>
-    mutate(.chain = rep(1:2, each = n() / 2)) |>
-    posterior::as_draws_df() |>
-    posterior::summarise_draws("rhat", "ess_bulk")
-  no_onset <- sim$observed |>
-    filter(is.na(onset)) |>
-    pull(id)
-  # Imputed onsets of people with none recorded, as a people by draws matrix.
-  imputed <- samples$augmented_data$estimated_dates[no_onset, "onset", ]
-  err <- imputed |>
-    as_tibble(.name_repair = \(x) as.character(seq_along(x))) |>
-    mutate(id = no_onset) |>
-    pivot_longer(
-      -id,
-      names_to = ".draw", values_to = "imputed",
-      names_transform = as.integer
-    ) |>
-    left_join(sim$people, by = "id") |>
-    mutate(error = imputed - as.numeric(onset))
-  return(list(
-    estimates = pivot_longer(
-      key, everything(),
-      names_to = "quantity", values_to = "value"
-    ),
-    onset = onset_error(err),
-    seconds = seconds,
-    rhat = max(conv$rhat, na.rm = TRUE),
-    ess = min(conv$ess_bulk, na.rm = TRUE), divergent = 0
-  ))
-}
-```
-
-```{r stored-chronofix, child = "../chunks/_stored-fits.Rmd"}
-```
-
-```{r stored-chronofix-fits, include = FALSE}
-fit_chronofix <- stored_fits(
-  fit_chronofix, file.path("chronofix", "growth-rates"),
-  extra = list(date_min, obs_time, deparse(onset_error))
-)
-```
-
-</details>
-
 ```{r fit-uniform, cache = TRUE, results = "hide"}
 fit_uniform <- map(sims, fit_chronodist, primary = "uniform")
 ```
@@ -506,21 +421,14 @@ fit_curve_k <- list(fit_chronodist(sims[[peaked]], "curve", wiggly)) |>
 
 These two fits show what a more flexible curve gains at a peak and what it costs.
 
-```{r fit-cf, cache = TRUE, results = "hide"}
-fit_cf <- map(sims, fit_chronofix)
-```
-
-The `chronofix` fits also use a flat prior, so they show its effect outside `chronodist`.
-
 <details><summary>Click to expand for code to combine the fits</summary>
 
 ```{r fit-all}
 models <- c(
-  "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15",
-  "chronofix"
+  "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15"
 )
 by_model <- list(
-  fit_curve, fit_uniform, fit_expgrowth, fit_curve_k5, fit_curve_k, fit_cf
+  fit_curve, fit_uniform, fit_expgrowth, fit_curve_k5, fit_curve_k
 ) |>
   set_names(models)
 # Stack one part of every fit, labelled by line list and model.
@@ -551,7 +459,7 @@ It first looks over everyone, by growth rate and delay length, and then by when 
 onset <- collect("onset") |>
   mutate(window = factor(window, windows))
 # The fits on every line list.
-main_models <- c("curve", "uniform", "expgrowth", "chronofix")
+main_models <- c("curve", "uniform", "expgrowth")
 p_onset <- onset |>
   filter(window == "all", model %in% main_models) |>
   ggplot(aes(x = error, y = growth, colour = model)) +
@@ -602,7 +510,7 @@ Over everyone the root prior matters little, because people recorded early and l
 With a flat prior `chronodist` is `r bi(ll("growing 5%"), "uniform")` days out at 5% growth with short delays and `r bi(ll("growing 5%", "long"), "uniform")` with long delays.
 The default curve is `r bi(ll("growing 5%"), "curve")` and `r bi(ll("growing 5%", "long"), "curve")` days out.
 The largest errors over everyone are in a decline at 5% with long delays.
-There a flat prior is `r bi(ll("declining 5%", "long"), "uniform")` days out in `chronodist` and `r bi(ll("declining 5%", "long"), "chronofix")` in `chronofix`.
+There a flat prior is `r bi(ll("declining 5%", "long"), "uniform")` days out.
 The default curve is `r bi(ll("declining 5%", "long"), "curve")` days out and exponential growth `r bi(ll("declining 5%", "long"), "expgrowth")`.
 
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
@@ -614,7 +522,6 @@ This is where the root prior matters.
 For people first recorded in the first two weeks of growth, a flat prior imputes onsets too early.
 With short delays it is `r bi(ll("growing 3%"), "uniform", "first two weeks", flip = TRUE)` days too early at 3% growth and `r bi(ll("growing 5%"), "uniform", "first two weeks", flip = TRUE)` at 5%.
 With long delays it is `r bi(ll("growing 3%", "long"), "uniform", "first two weeks", flip = TRUE)` and `r bi(ll("growing 5%", "long"), "uniform", "first two weeks", flip = TRUE)` days too early.
-`chronofix` is `r bi(ll("growing 5%"), "chronofix", "first two weeks", flip = TRUE)` days too early at 5% with short delays and `r bi(ll("growing 5%", "long"), "chronofix", "first two weeks", flip = TRUE)` with long delays.
 For people first recorded in the last two weeks of a decline at 5%, a flat prior imputes onsets `r bi(ll("declining 5%"), "uniform", "last two weeks")` days too late with short delays and `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` with long delays.
 Only `r sum(sims[[ll("declining 5%", "long")]]$people$when == "last two weeks")` people are in that window with long delays, so its interval is wide.
 So the bias grows with the growth rate, and with the delay length at 3% growth and at the end of a decline.
@@ -675,14 +582,11 @@ pick <- function(q, l, m) {
 }
 ```
 
-`chronofix` does not estimate the missingness probability.
 Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
 With long delays at 5% growth, the mean onset to report delay is `r pick("onset to report", ll("growing 5%", "long"), "curve")` days with the default curve and `r pick("onset to report", ll("growing 5%", "long"), "uniform")` with a flat prior, against a truth of `r delay_sets$long$mean[1]`.
-`chronofix` gives `r pick("onset to report", ll("growing 5%", "long"), "chronofix")` days.
 The mean delay is short in growth and long in decline for every fit, for example `r pick("onset to report", ll("growing 5%", "long"), "curve")` and `r pick("onset to report", ll("declining 5%", "long"), "curve")` days with the default curve.
 This comes from selecting people by report date, not from the root prior.
 In a decline at 5% with long delays the mean onset to report delay is `r pick("onset to report", ll("declining 5%", "long"), "curve")` days with the default curve, `r pick("onset to report", ll("declining 5%", "long"), "uniform")` with a flat prior and `r pick("onset to report", ll("declining 5%", "long"), "expgrowth")` with exponential growth.
-`chronofix` gives `r pick("onset to report", ll("declining 5%", "long"), "chronofix")` days.
 
 # The fitted root curve
 
@@ -774,6 +678,44 @@ fit_dmin <- fit_chronodist(sims[[dmin_list]], "curve", dmin = NULL)
 
 This refit differs from the default curve fit above only in `date_min`.
 
+<details><summary>Click to expand for code to plot the two ranges</summary>
+
+```{r date-min-prep}
+# Estimates and imputed onset error of one fit, in one long table.
+dmin_parts <- function(f) {
+  err <- filter(f$onset, window == "all") |>
+    transmute(quantity = "imputed onset error (days)", value = error)
+  return(bind_rows(f$estimates, err))
+}
+dmin_levels <- c(quantities, "imputed onset error (days)")
+dmin_cmp <- bind_rows(
+  "60 days before" = dmin_parts(fit_curve[[dmin_list]]),
+  default = dmin_parts(fit_dmin),
+  .id = "date_min"
+) |>
+  mutate(quantity = factor(quantity, dmin_levels))
+dmin_truth <- truth |>
+  filter(delays == "short") |>
+  select(quantity, value) |>
+  bind_rows(tibble(quantity = "imputed onset error (days)", value = 0)) |>
+  mutate(quantity = factor(quantity, dmin_levels))
+p_dmin <- ggplot(dmin_cmp, aes(x = value, y = date_min)) +
+  geom_vline(
+    data = dmin_truth, aes(xintercept = value),
+    linetype = "dashed", colour = "grey50"
+  ) +
+  stat_pointinterval() +
+  facet_wrap(~quantity, scales = "free_x", nrow = 1) +
+  labs(x = "Posterior estimate", y = "date_min") +
+  theme_epidist()
+```
+
+</details>
+
+```{r date-min-plot, fig.height = 2.5, fig.cap = "Posterior median and 66% and 95% credible intervals of each mean delay, the probability that an onset is missing, the error probability and the average error of imputed onsets, for the default curve fit to the line list growing by 5% a day with short delays. Rows are the two settings of `date_min`. The dashed lines are the true values."}
+p_dmin
+```
+
 ```{r date-min-numbers, include = FALSE}
 # Posterior median and 90% interval of one estimate of the refit.
 pick_dmin <- function(q) {
@@ -791,14 +733,13 @@ bi_dmin <- function(w = "all") {
 }
 ```
 
-With the default `date_min` the mean onset to report delay is `r pick_dmin("onset to report")` days, against `r pick("onset to report", dmin_list, "curve")` with `date_min` 60 days before the first reporting day.
-The mean onset to hospitalisation delay is `r pick_dmin("onset to hosp")` days, against `r pick("onset to hosp", dmin_list, "curve")`.
-The error probability is `r pick_dmin("error")`, against `r pick("error", dmin_list, "curve")`.
+Figure \@ref(fig:date-min-plot) shows that the two ranges give the same estimates.
+With the default `date_min` the error probability is `r pick_dmin("error")`, against `r pick("error", dmin_list, "curve")` with `date_min` 60 days before the first reporting day.
 Imputed onsets are `r bi_dmin()` days from the truth over everyone, against `r bi(dmin_list, "curve")`.
 
 # Computation
 
-This section compares the time each fit took and how well it sampled.
+This section compares the time each fit took and how well it sampled, in Table \@ref(tab:cost).
 
 ```{r diagnostics, include = FALSE}
 conv <- by_model |>
@@ -807,32 +748,54 @@ conv <- by_model |>
       map(\(f) {
         return(tibble(
           seconds = f$seconds, rhat = f$rhat, ess = f$ess,
-          divergent = f$divergent,
-          # chronofix fits record no leapfrog steps, so they get NA.
-          steps = f$steps %||% NA
+          divergent = f$divergent, steps = f$steps
         ))
       }) |>
       bind_rows(.id = "line_list")
     return(out)
   }) |>
   bind_rows(.id = "model") |>
-  left_join(select(scenarios, line_list, delays), by = "line_list")
+  left_join(select(scenarios, line_list, delays), by = "line_list") |>
+  mutate(model = factor(model, models), ess_s = ess / seconds)
 # Mean over line lists, by model and optionally delay length.
 cost <- function(m, d = NULL, what = "seconds") {
   x <- filter(conv, model == m)
   if (!is.null(d)) x <- filter(x, delays == d)
-  x <- mutate(x, ess_s = ess / seconds)
   return(mean(x[[what]]))
 }
 ```
 
-Times are the wall time of sampling with two chains in parallel.
-On average a `chronodist` fit took `r round(cost("curve"))` seconds with the default curve, `r round(cost("uniform"))` with a flat prior and `r round(cost("expgrowth"))` with exponential growth.
-With the default curve it took `r round(cost("curve", "short"))` seconds with short delays and `r round(cost("curve", "long"))` with long delays, as the longer `max_delay` adds days to sum over.
-On the peaked line list the curve took `r round(filter(conv, model == "curve", line_list == peaked)$seconds)` seconds with the default `k = 3`, `r round(cost("curve, k = 5"))` with `k = 5` and `r round(cost("curve, k = 15"))` with `k = 15`.
-The smallest bulk ESS of the `b_` coefficients per second, averaged over line lists, was `r signif(cost("curve", what = "ess_s"), 2)` with the default curve and `r signif(cost("uniform", what = "ess_s"), 2)` with a flat prior.
-The sampler took `r round(cost("curve", what = "steps"), 1)` leapfrog steps per iteration with the default curve and `r round(cost("uniform", what = "steps"), 1)` with a flat prior.
-Raise `k` when following changes in the growth rate matters more than speed.
-A `chronofix` fit took `r round(cost("chronofix") / 60)` minutes on average.
-Across all fits the largest R-hat of the main parameters (the `b_` coefficients in `chronodist`, the delay means and error probability in `chronofix`) was `r round(max(conv$rhat), 3)` and the smallest bulk effective sample size was `r round(min(conv$ess))`.
-The `chronodist` fits had `r sum(conv$divergent)` divergent transitions.
+```{r cost, echo = FALSE}
+# Mean of x, or NA when no line list has those delays.
+mean_or_na <- function(x) if (length(x) == 0) NA else mean(x)
+cost_table <- conv |>
+  summarise(
+    `Line lists` = n(),
+    `Seconds, short delays` = mean_or_na(seconds[delays == "short"]),
+    `Seconds, long delays` = mean_or_na(seconds[delays == "long"]),
+    `ESS per second` = mean(ess_s),
+    `Leapfrog steps` = mean(steps),
+    `Largest R-hat` = max(rhat),
+    `Divergent transitions` = sum(divergent),
+    .by = model
+  ) |>
+  arrange(model) |>
+  rename(Fit = model)
+knitr::kable(
+  cost_table,
+  digits = c(0, 0, 0, 0, 0, 1, 3, 0),
+  caption = paste(
+    "Cost and sampling of each fit, averaged over its line lists.",
+    "Seconds are the wall time of sampling with two chains in parallel.",
+    "ESS per second is the smallest bulk effective sample size of the",
+    "`b_` coefficients per second.",
+    "Leapfrog steps are per iteration after warm-up."
+  )
+)
+```
+
+Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior and exponential growth the dearest.
+A fit with the default curve took `r round(cost("curve"))` seconds on average, against `r round(cost("uniform"))` with a flat prior and `r round(cost("expgrowth"))` with exponential growth.
+Long delays add days to sum over, so the default curve took `r round(cost("curve", "long"))` seconds with long delays against `r round(cost("curve", "short"))` with short delays.
+On the peaked line list the curve took `r round(filter(conv, model == "curve", line_list == peaked)$seconds)` seconds with the default `k = 3` and `r round(cost("curve, k = 15"))` with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
+Every fit had an R-hat of at most `r round(max(conv$rhat), 3)`, and the fits had `r sum(conv$divergent)` divergent transitions in all.
