@@ -26,7 +26,9 @@ and \code{max_delay}.}
 
 \item{true_values}{Optional data frame with columns \code{delay}, \code{mean} and
 \code{sd}, such as the values used to simulate the data. They are drawn as
-dashed lines in the panels of the delays they give.}
+dashed lines in the panels of the delays they give. \code{epidist}'s plot
+takes a named vector of parameters for its one delay, while this takes
+one row per delay.}
 
 \item{by}{Optional columns of the draws to colour by. Defaults to \code{.row}
 when the draws have more than one row of \code{newdata}.}

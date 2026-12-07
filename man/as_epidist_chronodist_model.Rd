@@ -2,9 +2,15 @@
 % Please edit documentation in R/chronodist_model.R
 \name{as_epidist_chronodist_model}
 \alias{as_epidist_chronodist_model}
+\alias{as_epidist_chronodist_model.default}
+\alias{as_epidist_chronodist_model.data.frame}
 \title{Prepare a multi-event line list for the \code{chronodist} model}
 \usage{
-as_epidist_chronodist_model(
+as_epidist_chronodist_model(data, ...)
+
+\method{as_epidist_chronodist_model}{default}(data, ...)
+
+\method{as_epidist_chronodist_model}{data.frame}(
   data,
   delays,
   pathway = NULL,
@@ -15,11 +21,14 @@ as_epidist_chronodist_model(
   entry = NULL,
   primary = c("curve", "uniform", "expgrowth"),
   root_curve = NULL,
-  id = NULL
+  id = NULL,
+  ...
 )
 }
 \arguments{
 \item{data}{A data frame with one row per individual.}
+
+\item{...}{Arguments passed to the method for \code{data}.}
 
 \item{delays}{A \code{\link[=chronodist_delays]{chronodist_delays()}} object.}
 

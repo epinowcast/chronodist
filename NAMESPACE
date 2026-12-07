@@ -2,6 +2,8 @@
 
 S3method("[",chronodist_delay_draws)
 S3method("names<-",chronodist_delay_draws)
+S3method(as_epidist_chronodist_model,data.frame)
+S3method(as_epidist_chronodist_model,default)
 S3method(assert_epidist,epidist_chronodist_model)
 S3method(dplyr::dplyr_col_modify,chronodist_delay_draws)
 S3method(dplyr::dplyr_reconstruct,chronodist_delay_draws)

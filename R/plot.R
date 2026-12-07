@@ -18,7 +18,9 @@
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
 #'   `sd`, such as the values used to simulate the data. They are drawn as
-#'   dashed lines in the panels of the delays they give.
+#'   dashed lines in the panels of the delays they give. `epidist`'s plot
+#'   takes a named vector of parameters for its one delay, while this takes
+#'   one row per delay.
 #' @param by Optional columns of the draws to colour by. Defaults to `.row`
 #'   when the draws have more than one row of `newdata`.
 #' @param ... Passed to `epidist`'s method, for example `ndraws`, `probs`

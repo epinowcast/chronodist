@@ -171,6 +171,7 @@
 #'   example from `epinowcast` or `EpiNow2`. It replaces the smooth curve of
 #'   `primary = "curve"`, so `primary` must be `"curve"`. See Details.
 #' @param id Optional name of an identifier column, carried through.
+#' @param ... Arguments passed to the method for `data`.
 #' @return A data frame of class `epidist_chronodist_model`.
 #' @family chronodist_model
 #' @export
@@ -187,15 +188,38 @@
 #' as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #' # No right truncation
 #' as_epidist_chronodist_model(ll, delays, obs_date = Inf)
-as_epidist_chronodist_model <- function(data, delays,
-                                        pathway = NULL, obs_date = NULL,
-                                        date_min = NULL, max_delay = NULL,
-                                        obs_time_threshold = 2,
-                                        entry = NULL,
-                                        primary = c(
-                                          "curve", "uniform", "expgrowth"
-                                        ),
-                                        root_curve = NULL, id = NULL) {
+as_epidist_chronodist_model <- function(data, ...) {
+  UseMethod("as_epidist_chronodist_model")
+}
+
+#' @rdname as_epidist_chronodist_model
+#' @export
+as_epidist_chronodist_model.default <- function(data, ...) {
+  return(cli_abort(
+    "{.arg data} must be a data frame with one row per individual, not
+    {.cls {class(data)}}."
+  ))
+}
+
+#' @rdname as_epidist_chronodist_model
+#' @export
+as_epidist_chronodist_model.data.frame <- function(
+  data,
+  delays,
+  pathway = NULL,
+  obs_date = NULL,
+  date_min = NULL,
+  max_delay = NULL,
+  obs_time_threshold = 2,
+  entry = NULL,
+  primary = c("curve", "uniform", "expgrowth"),
+  root_curve = NULL,
+  id = NULL,
+  ...
+) {
+  if (...length() > 0) {
+    cli_abort("unused argument{?s} {.arg {names(list(...))}}.")
+  }
   assert_data_frame(data, min.rows = 1)
   assert_class(delays, "chronodist_delays")
   assert_number(obs_time_threshold, lower = 1, finite = TRUE)
