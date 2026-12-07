@@ -566,8 +566,8 @@ new_epidist_chronodist_model <- function(data) {
     faster."
   if (discounted > 0) {
     msg <- c(msg, i = "{discounted} of the longest recorded delay{?s}
-      {?is/are} left out, one for each negative delay, as wrong dates
-      likely give them.")
+      {?is/are} left out, as negative delays show that wrong dates likely
+      give some of them.")
   }
   if (length(filled) > 0) {
     msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
