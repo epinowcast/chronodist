@@ -487,6 +487,8 @@ Of the final dates of these cases, 11% fall after 1 September and 6% after 1 Nov
 <h3 id="ebola-fits">
 <span class="header-section-number">3.2</span> Fits<a class="anchor" aria-label="anchor" href="#ebola-fits"></a>
 </h3>
+<p>We fit the three models to the September and November line lists.
+Each of the six fits runs two chains of 1000 iterations.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_ebola</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
@@ -506,7 +508,8 @@ Of the final dates of these cases, 11% fall after 1 September and 6% after 1 Nov
 <span>    <span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_ebola</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-</details>
+</details><p>The six fits share one formula and prior.
+They differ only in their line list and <code>obs_time</code>, so gaps between them come from what each line list holds.</p>
 </div>
 <div class="section level3" number="3.3">
 <h3 id="ebola-estimates">

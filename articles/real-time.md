@@ -463,6 +463,9 @@ November.
 
 ### 3.2 Fits
 
+We fit the three models to the September and November line lists. Each
+of the six fits runs two chains of 1000 iterations.
+
 Code
 
 ``` r
@@ -491,6 +494,10 @@ ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
     return(fit_ebola(model_data))
   }))
 ```
+
+The six fits share one formula and prior. They differ only in their line
+list and `obs_time`, so gaps between them come from what each line list
+holds.
 
 ### 3.3 Estimates
 
