@@ -74,7 +74,7 @@ knitr::kable(
       "Mixture cure model with timed deaths and recoveries",
       "Two pathways, died and recovered, with open cases"
     ),
-    CFR = c("yes", "yes", "when a case is open"),
+    CFR = c("yes", "yes", "yes"),
     Delays = c("no", "yes", "yes"),
     Scenarios = c("all", "all", "all"),
     stringsAsFactors = FALSE, check.names = FALSE
@@ -102,7 +102,7 @@ knitr::kable(
 
 ## What you will learn
 
-- Retrospectively, with true dates, `cfrnow` gives a CFR of `r est("Retrospective", "final", "cfrnow", "CFR")`, against a true 0.3, and both models give onset to death means of `r est("Retrospective", "final", "cfrnow", "onset to death")` and `r est("Retrospective", "final", "chronodist", "onset to death")` days.
+- Retrospectively, with true dates, `cfrnow` and `chronodist` give CFRs of `r est("Retrospective", "final", "cfrnow", "CFR")` and `r est("Retrospective", "final", "chronodist", "CFR")`, against a true 0.3, and onset to death means of `r est("Retrospective", "final", "cfrnow", "onset to death")` and `r est("Retrospective", "final", "chronodist", "onset to death")` days.
 - On day 40 the naive CFR is `r naive_text("Real time", "day 40")`. `cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `chronodist` `r est("Real time", "day 40", "chronodist", "CFR")`.
 - With missing and wrong dates on day 40, `cfrnow` gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and an onset to death mean of `r est(errors, "day 40", "cfrnow", "onset to death")` days. `chronodist` gives `r est(errors, "day 40", "chronodist", "CFR")` and `r est(errors, "day 40", "chronodist", "onset to death")` days, against a true 0.3 and 10.
 - With missing and wrong dates retrospectively, `cfrnow` gives a CFR of `r est(errors, "final", "cfrnow", "CFR")`, because deaths with a missing date count as recoveries. `chronodist` gives `r est(errors, "final", "chronodist", "CFR")`.
@@ -265,8 +265,9 @@ if (nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))) {
 `chronodist` takes `pathway = NA` for every case, so each case may follow either pathway.
 A recorded death or recovery date then fixes the pathway, and a case with neither stays open.
 "died" is the first pathway, so `ppathrecovered` is the log-odds of recovery against death.
-It is in the model when some case is open.
+A formula for `ppathrecovered` puts it in the model even when no case is open.
 `chronodist_pathway_draws()` gives the probability of each pathway, and the CFR is that of "died".
+We start the sampler at `init = 0.5`, because a chain started at random can settle where every recorded date is wrong.
 Both delays take the default `max_delay`.
 
 ```{r fit-chronodist, eval = FALSE}
@@ -281,7 +282,8 @@ fit_chronodist <- function(sim, day) {
   fast <- nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))
   fit <- epidist(
     cd_data,
-    formula = mu ~ 1, family = lognormal(), backend = "cmdstanr",
+    formula = bf(mu ~ 1, ppathrecovered ~ 1),
+    family = lognormal(), backend = "cmdstanr", init = 0.5,
     chains = if (fast) 1 else 2, cores = if (fast) 1 else 2,
     iter = if (fast) 500 else 2000, seed = 101, refresh = 0, silent = 2
   )
@@ -325,9 +327,6 @@ chronodist_draws <- function(fit) {
     ungroup() |>
     distinct(.draw, delay, .keep_all = TRUE) |>
     transmute(.draw, quantity = delay, value = mean)
-  if (!"b_ppathrecovered_Intercept" %in% variables(fit)) {
-    return(delays)
-  }
   cfr <- chronodist_pathway_draws(fit, ndraws = 500) |>
     filter(pathway == "died") |>
     distinct(.draw, .keep_all = TRUE) |>
@@ -410,7 +409,6 @@ estimates_table <- summaries |>
   ) |>
   select(scenario, day, fit, quantity, text) |>
   pivot_wider(names_from = quantity, values_from = text) |>
-  mutate(CFR = coalesce(CFR, "no open cases")) |>
   left_join(naive_table, by = c("scenario", "day")) |>
   mutate(
     scenario = factor(scenario, unique(scenarios$scenario)),
@@ -430,7 +428,7 @@ p_estimates
 ## Retrospective {#retrospective}
 
 Retrospectively, with true dates, `cfrnow` gives a CFR of `r est("Retrospective", "final", "cfrnow", "CFR")`, against a naive `r naive_text("Retrospective", "final")` and a true 0.3 (Figure \@ref(fig:estimates-plot)).
-Every case has a recorded outcome, so no case is open and the `chronodist` fit has no pathway probabilities.
+`chronodist` gives `r est("Retrospective", "final", "chronodist", "CFR")`.
 Onset to death has a mean of `r est("Retrospective", "final", "cfrnow", "onset to death")` days with `cfrnow` and `r est("Retrospective", "final", "chronodist", "onset to death")` with `chronodist`, against a true 10.
 Onset to recovery has a mean of `r est("Retrospective", "final", "cfrnow", "onset to recovery")` and `r est("Retrospective", "final", "chronodist", "onset to recovery")` days, against a true 15.
 
