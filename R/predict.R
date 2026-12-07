@@ -19,8 +19,9 @@
 #' for each draw from its posterior, as in [chronodist_date_draws()], and
 #' its log-likelihood is the mixture over its possible pathways (see
 #' [.cd_mix_loglik()]). For each draw the true date of the root event is
-#' drawn from its posterior given the recorded dates. The later true dates are then
-#' simulated forward from the delays, as in [simulate_chronodist()]. An
+#' drawn from its posterior given the recorded dates. The later true dates
+#' are then simulated forward from the delays, as in
+#' [simulate_chronodist()]. An
 #' event is recorded if it has happened by the observation time and is not
 #' missing, which has probability `1 - pmiss`, or as in
 #' [chronodist_predicted_draws()] when `pmiss` is fixed without censoring.
