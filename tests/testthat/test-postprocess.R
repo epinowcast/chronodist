@@ -416,6 +416,32 @@ test_that("the corrected dates and line lists are tibbles, as in epidist", {
   )
 })
 
+test_that("the probability and root curve draws are tibbles", {
+  data <- pp_data()
+  local_mocked_bindings(
+    .cd_fit_data = function(object) {
+      attr(data, "primary") <- "curve"
+      return(data)
+    },
+    .cd_prepare = function(object, newdata, ndraws) {
+      prep <- mock_prep(data, toy_dpars(n = 5))
+      return(list(prep = prep, index = toy_index(5)))
+    },
+    .cd_strata_cols = function(object, newdata) {
+      return(NULL)
+    },
+    .cd_row_pars = function(prep, i, cache) {
+      return(list(lroot = matrix(0, 5, 3)))
+    }
+  )
+  expect_s3_class(
+    chronodist_prob_draws(NULL, newdata = data[1:2, ]), "tbl_df"
+  )
+  root <- chronodist_root_draws(list(data = data))
+  expect_s3_class(root, "tbl_df")
+  expect_identical(nrow(root), 5L * 3L)
+})
+
 test_that("chronodist_linelist() returns imputations that differ", {
   data <- pp_data()
   out <- mock_linelist(data, n = 20, seed = 4)$imp
