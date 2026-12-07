@@ -12,6 +12,14 @@ pkgdown:
 
 
 
+<!-- Run the analysis before the overview, so its findings can cite the results inline. The code is shown later where it belongs. -->
+
+
+
+
+
+
+
 # Introduction
 
 This article is for users who want to know when the prior on onset dates matters, and which prior to use.
@@ -23,7 +31,8 @@ The default prior is the *root curve*, a smooth curve over calendar time set by 
 The root curve figure in the [model vignette](model.html#root) shows it.
 `k` is the number of basis functions, so a larger `k` lets the curve bend more.
 A flat prior makes onsets equally likely on every day.
-It is also the prior of [`chronofix`](chronofix.html#root).
+It is also the prior of [`chronofix`](chronofix.html#root), so the flat-prior fits here show how `chronofix` behaves.
+The [`chronofix` comparison](chronofix.html) and the [Ebola article](ebola.html) compare the two packages directly.
 An exponential growth prior makes onsets grow or decline at one rate, estimated with the delays.
 
 A person's onset can fall anywhere in the spread of the delays before their recorded dates.
@@ -57,7 +66,7 @@ Table: (\#tab:scenarios)The simulated line lists. Short delays have means of 5 d
 
 
 
-Table: (\#tab:fits)The fits. All fits but `chronofix` use `chronodist`. All fits but the last start wrong dates 60 days before the first reporting day; the last uses the `chronodist` default.
+Table: (\#tab:fits)The fits. All are `chronodist` fits. All fits but the last start the root window and wrong dates on the first day of the onset period; the last uses the `chronodist` default.
 
 |Fit                     |Root prior                   |Line lists               |
 |:-----------------------|:----------------------------|:------------------------|
@@ -66,20 +75,20 @@ Table: (\#tab:fits)The fits. All fits but `chronofix` use `chronodist`. All fits
 |expgrowth               |exponential growth           |all                      |
 |curve, k = 5            |curve, `k = 5`               |peaked                   |
 |curve, k = 15           |curve, `k = 15`              |peaked                   |
-|chronofix               |flat                         |all                      |
 |curve, default date_min |curve, `k = 3`               |growing 5%, short delays |
 
 
 
 ## What you will learn
 
-- A flat prior, as in `chronofix`, imputes onsets too early for people first recorded early in growth, and too late for people first recorded late in a decline.
-- This bias grows with the growth rate.
-- Long delays make it larger at 3% growth and at the end of a decline.
-- Over everyone a flat prior is close to the truth, except in a decline with long delays, because errors at the two ends of a line list cancel.
-- The default curve imputes onsets close to the truth with short delays. With long delays it is a few days late in a decline and for people first recorded early in growth.
-- Exponential growth follows steady growth, but puts onsets too early in a decline with long delays.
-- The root prior moves the delays little, except in a decline with long delays.
+- A flat prior, as in `chronofix`, imputes onsets too early for people first recorded early in growth, and too late for people first recorded late in a decline (Figure \@ref(fig:onset-when-plot)).
+- This bias grows with the growth rate. With short delays it is 15.5 (4.9 to 22.4) days too early at 3% growth and 0.3 (-2 to 4) at 5%.
+- Long delays make it larger at 3% growth, -28.3 (-43.2 to -0.2) days, and at the end of a decline, 53.7 (44.5 to 64.1) days too late.
+- Over everyone a flat prior is close to the truth, because errors at the two ends of a line list cancel. The exception is a decline with long delays, at 15.4 (12.6 to 18.5) days.
+- The default curve is 2.4 (-4 to 3) days out for people first recorded early in 5% growth with short delays, and 8.3 (-2 to 15.5) with long delays.
+- With long delays exponential growth estimates a rate of -0.058 (-0.064 to -0.053) in a decline at 5% a day and -0.011 (-0.012 to -0.009) in growth at 5% a day, against the simulated -0.05 and 0.05.
+- The root prior moves the delays little, except in a decline with long delays (Figure \@ref(fig:estimates-plot)).
+- A flat prior is the cheapest fit (Table \@ref(tab:cost)). The default curve takes 2 times as long and exponential growth 4.5 times.
 - The default curve smooths a sharp peak, and a larger `k` follows it more closely at a cost in speed.
 
 ## What might I need to know before starting
@@ -89,8 +98,7 @@ For a fit to real data, see the [Ebola article](ebola.html).
 
 ## Packages used in this article
 
-We use `chronodist`, `epidist`, `chronofix`, CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
-Install `chronofix` with `remotes::install_github("epic-ic/chronofix")`.
+We use `chronodist`, `epidist`, CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
 
 ``` r
@@ -108,8 +116,9 @@ These packages simulate, fit and plot every line list below.
 # Simulated line lists
 
 This section sets up the delays and simulates the eight line lists in Table \@ref(tab:scenarios).
-Each line list holds 400 people reported over 60 days, with onsets from 60 days earlier.
-Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the reporting period and then declines by 5% a day.
+Each line list holds 400 people with onsets over 90 days, and all of their later events.
+The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
+Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
 A growth rate of 3% a day doubles incidence in about 23 days, and 5% in about 14.
 Short delays have a mean of 5 days from onset to report and 8 from onset to hospitalisation, with standard deviations of 3 and 4 days.
 Long delays have means of 15 and 20 days, with standard deviations of 10 and 12 days.
@@ -130,7 +139,7 @@ Every line list has these two delays from onset, with short or long means.
 
 
 ``` r
-quantities <- c("onset to report", "onset to hosp", "missing onset", "error")
+quantities <- c("onset to report", "onset to hosp", "error")
 delay_sets <- list(
   short = list(mean = c(5, 8), sd = c(3, 4)),
   long = list(mean = c(15, 20), sd = c(10, 12))
@@ -139,17 +148,22 @@ delay_sets <- list(
 truth <- delay_sets |>
   imap(\(d, set) {
     return(tibble(
-      delays = set, quantity = quantities, value = c(d$mean, 0.7, 0.05)
+      delays = set, quantity = quantities, value = c(d$mean, 0.05)
     ))
   }) |>
   bind_rows()
 n_people <- 400
+# Onsets are simulated over 90 days. That is long enough for incidence to
+# change 15-fold at 3% a day, and several times the longest mean delay.
 start <- as.Date("2025-01-01")
-date_min <- start - 60
-end <- start + 59
-peak <- start + 29
-# Every event has happened by then, so nothing is truncated.
-obs_date <- end + 90
+end <- start + 89
+peak <- start + 44
+date_min <- start
+# The simulation runs on until every event has happened, and the fits
+# assume so with obs_date = Inf.
+sim_end <- end + 150
+obs_date <- Inf
+ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 # Each line list: its daily growth rate before and after the peak, and its
 # delays.
 scenarios <- tribble(
@@ -163,7 +177,7 @@ scenarios <- tribble(
   "growing 5%", "long", 0.05, 0.05,
   "declining 5%", "long", -0.05, -0.05
 ) |>
-  mutate(line_list = paste0(growth, ", ", delays, " delays"))
+  mutate(line_list = ll(growth, delays))
 growth_levels <- unique(scenarios$growth)
 ```
 
@@ -174,7 +188,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   r <- c(before, after)
   d <- delay_sets[[delays_set]]
   # Split onsets between the two sides of the peak by their incidence.
-  n_before <- as.numeric(peak - date_min) + 1
+  n_before <- as.numeric(peak - start) + 1
   n_after <- as.numeric(end - peak)
   mass <- c(
     sum(exp(r[1] * (seq_len(n_before) - 1))),
@@ -182,7 +196,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   )
   n <- round(20000 * mass / sum(mass))
   sides <- pmap(
-    list(n, c(date_min, peak + 1), c(peak, end), r),
+    list(n, c(start, peak + 1), c(peak, end), r),
     \(n, from, to, rate) {
       return(simulate_chronodist(
         n, delays,
@@ -190,22 +204,18 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        perror = 0.05, obs_date = obs_date, date_min = date_min,
+        perror = 0.05, obs_date = sim_end, date_min = date_min,
         max_delay = Inf
       ))
     }
   )
   true <- bind_rows(map(sides, "true"))
-  # Select people by report date, as a line list of reported cases is.
-  reported <- true |>
-    mutate(.row = row_number()) |>
-    filter(report >= start, report <= end) |>
-    pull(.row)
-  rows <- sort(sample(reported, n_people))
+  # Everyone with an onset in the period can be in the line list.
+  rows <- sort(sample(nrow(true), n_people))
   observed <- bind_rows(map(sides, "observed")) |>
     slice(rows) |>
     mutate(id = row_number())
-  # Where each person's first recorded date falls in the reporting period.
+  # Where each person's first recorded date falls in the period.
   when <- observed |>
     transmute(
       id,
@@ -237,20 +247,17 @@ sims <- pmap(
 
 </details>
 
-Each line list keeps people reported in the 60 days, as a line list of reported cases does.
-This cuts off long delays at the end of a growing epidemic and at the start of a declining one.
-None of the fits model this selection, so all of them share its bias in the delays.
+Each line list keeps everyone with an onset in the period, whenever their later events fall.
+Every event has happened, and the fits use `obs_date = Inf`, so nothing is right truncated and the root prior is the only thing that differs between fits.
+A line list collected during an outbreak would usually be right truncated.
+The [real-time article](real-time.html) covers that case.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
-Every event has happened by the observation time, so nothing is right truncated.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
-These are retrospective line lists, and the fits are not set up for real-time use.
-For real-time use, see the [real-time article](real-time.html).
 
 # Fits
 
 This section defines functions to fit and summarise each model in Table \@ref(tab:fits), then fits them.
 We fit `chronodist` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
-We fit `chronofix` with the same delay families and the same range of dates.
 Each fit runs two chains in parallel.
 
 <details><summary>Click to expand for code to summarise each fit</summary>
@@ -271,9 +278,11 @@ summarise_fit <- function(fit, model_data, sim, primary) {
   delay_means <- chronodist_delay_summary_draws(fit) |>
     filter(delay %in% quantities) |>
     transmute(quantity = delay, value = mean)
-  probs <- chronodist_prob_draws(fit) |>
-    filter(event == "onset") |>
-    transmute(`missing onset` = pmiss, error = perror) |>
+  probs <- chronodist_prob_draws(fit)
+  # The draws have one row per event only when an event has its own offset.
+  if ("event" %in% names(probs)) probs <- filter(probs, event == "onset")
+  probs <- probs |>
+    transmute(error = perror) |>
     pivot_longer(
       everything(),
       names_to = "quantity", values_to = "value"
@@ -302,12 +311,15 @@ summarise_fit <- function(fit, model_data, sim, primary) {
       ) |>
       arrange(date)
   }
-  conv <- fit |>
-    posterior::as_draws_df() |>
+  draws <- posterior::as_draws_df(fit)
+  conv <- draws |>
     posterior::subset_draws("^b_", regex = TRUE) |>
     posterior::summarise_draws("rhat", "ess_bulk")
+  # The fitted growth rate, for exponential growth fits only.
+  pg <- grep("^b_pgrowth", names(draws), value = TRUE)
   return(list(
     estimates = estimates,
+    growth = if (length(pg) > 0) draws[[pg[1]]],
     onset = onset_error(err),
     curve = root,
     peak_share = peak_share,
@@ -334,11 +346,9 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
     sim$observed, delays,
     obs_date = obs_date, date_min = dmin, primary = primary, id = "id"
   )
-  # Events are missing at different rates. Onset takes the shared rate.
-  pmiss_events <- brms::lf(pmissreport ~ 1, pmisshosp ~ 1)
   fit <- epidist(
     model_data,
-    formula = formula + pmiss_events, family = Gamma(link = "log"),
+    formula = formula, family = Gamma(link = "log"),
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )
@@ -350,89 +360,9 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
 
 
 
-The `chronodist` fits use the default `max_delay` of each delay, set from the recorded delays.
-With short delays it is 23 to 161 days for onset to report and 29 to 112 days for onset to hospitalisation.
-With long delays it is 65 to 127 and 94 to 112 days.
-Wrong dates in the recorded delays widen it, which is why it varies so much between line lists.
-
-<details><summary>Click to expand for code to fit chronofix</summary>
-
-
-``` r
-fit_chronofix <- function(sim) {
-  events <- c("onset", "report", "hosp")
-  cf_data <- sim$observed |>
-    transmute(
-      row_id = id, group = "all", across(all_of(events), as.character)
-    ) |>
-    chronofix::chronofix_prepare_data(id = "row_id")
-  steps <- 10000
-  control <- chronofix::chronofix_mcmc_control(
-    n_steps = steps, burnin = steps / 4, thinning_factor = 10,
-    n_chains = 2, parallel = TRUE, n_workers = 2,
-    earliest_possible_date = date_min, latest_possible_date = obs_date
-  )
-  # The gamma priors of chronofix-analysis.
-  hyper <- chronofix::chronofix_hyperparameters(
-    gamma_shape_prior_shape = 1, gamma_shape_prior_rate = 0.1,
-    gamma_mean_prior_shape = 2, gamma_mean_prior_scale = 10
-  )
-  delay_map <- data.frame(
-    from = "onset", to = c("report", "hosp"), group = "all",
-    distribution = "gamma", stringsAsFactors = FALSE
-  )
-  set.seed(1)
-  started <- Sys.time()
-  samples <- chronofix::chronofix_mcmc(
-    cf_data, delay_map, hyper,
-    control = control
-  )
-  seconds <- as.numeric(difftime(Sys.time(), started, units = "secs"))
-  # Draws of both chains, one after the other.
-  key <- t(samples$pars) |>
-    as_tibble() |>
-    transmute(
-      `onset to report` = delay1_mean, `onset to hosp` = delay2_mean,
-      error = prob_error
-    )
-  conv <- key |>
-    mutate(.chain = rep(1:2, each = n() / 2)) |>
-    posterior::as_draws_df() |>
-    posterior::summarise_draws("rhat", "ess_bulk")
-  no_onset <- sim$observed |>
-    filter(is.na(onset)) |>
-    pull(id)
-  # Imputed onsets of people with none recorded, as a people by draws matrix.
-  imputed <- samples$augmented_data$estimated_dates[no_onset, "onset", ]
-  err <- imputed |>
-    as_tibble(.name_repair = \(x) as.character(seq_along(x))) |>
-    mutate(id = no_onset) |>
-    pivot_longer(
-      -id,
-      names_to = ".draw", values_to = "imputed",
-      names_transform = as.integer
-    ) |>
-    left_join(sim$people, by = "id") |>
-    mutate(error = imputed - as.numeric(onset))
-  return(list(
-    estimates = pivot_longer(
-      key, everything(),
-      names_to = "quantity", values_to = "value"
-    ),
-    onset = onset_error(err),
-    seconds = seconds,
-    rhat = max(conv$rhat, na.rm = TRUE),
-    ess = min(conv$ess_bulk, na.rm = TRUE), divergent = 0
-  ))
-}
-```
-
-
-
-
-
-
-</details>
+The `chronodist` fits use the default `max_delay` of each delay, set from the recorded delays, wrong dates included.
+With short delays it is 20 to 95 days for onset to report and 28 to 44 days for onset to hospitalisation.
+With long delays it is 63 to 112 and 73 to 102 days.
 
 
 ``` r
@@ -467,23 +397,15 @@ fit_curve_k <- list(fit_chronodist(sims[[peaked]], "curve", wiggly)) |>
 
 These two fits show what a more flexible curve gains at a peak and what it costs.
 
-
-``` r
-fit_cf <- map(sims, fit_chronofix)
-```
-
-The `chronofix` fits also use a flat prior, so they show its effect outside `chronodist`.
-
 <details><summary>Click to expand for code to combine the fits</summary>
 
 
 ``` r
 models <- c(
-  "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15",
-  "chronofix"
+  "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15"
 )
 by_model <- list(
-  fit_curve, fit_uniform, fit_expgrowth, fit_curve_k5, fit_curve_k, fit_cf
+  fit_curve, fit_uniform, fit_expgrowth, fit_curve_k5, fit_curve_k
 ) |>
   set_names(models)
 # Stack one part of every fit, labelled by line list and model.
@@ -515,7 +437,7 @@ It first looks over everyone, by growth rate and delay length, and then by when 
 onset <- collect("onset") |>
   mutate(window = factor(window, windows))
 # The fits on every line list.
-main_models <- c("curve", "uniform", "expgrowth", "chronofix")
+main_models <- c("curve", "uniform", "expgrowth")
 p_onset <- onset |>
   filter(window == "all", model %in% main_models) |>
   ggplot(aes(x = error, y = growth, colour = model)) +
@@ -557,11 +479,18 @@ p_onset
 
 Figure \@ref(fig:onset-plot) shows the average error of the imputed onsets over everyone, with 90% intervals.
 Over everyone the root prior matters little, because people recorded early and late pull in opposite directions.
-With a flat prior `chronodist` is 0.1 (-1.1 to 1.3) days out at 5% growth with short delays and -1.4 (-3.1 to 0.1) with long delays.
-The default curve is 0.1 (-0.4 to 0.5) and -0.2 (-1.2 to 0.7) days out.
+With a flat prior `chronodist` is 1 (0.2 to 1.7) days out at 5% growth with short delays and 1.7 (0 to 3.5) with long delays.
+The default curve is 1.2 (0.6 to 1.8) and 0.6 (-0.6 to 1.8) days out.
 The largest errors over everyone are in a decline at 5% with long delays.
-There a flat prior is 3 (1 to 5.1) days out in `chronodist` and 3.9 (2 to 6) in `chronofix`.
-The default curve is 2.7 (1.1 to 4.2) days out and exponential growth -4 (-6.4 to -1.8).
+There a flat prior is 15.4 (12.6 to 18.5) days out.
+The default curve is -0.4 (-1.9 to 0.9) days out and exponential growth -0.4 (-1.7 to 0.8).
+
+Exponential growth assumes one growth rate over the whole root window.
+With `obs_date = Inf` that window ends at the 99th percentile of the first recorded dates plus the longest `max_delay`, as a root falls on or before its row's first recorded date unless that date is wrong.
+So it runs past the last onset by up to the longest `max_delay`.
+In a decline at 5% a day exponential growth estimates a daily rate of -0.058 (-0.064 to -0.053) with long delays and -0.057 (-0.063 to -0.052) with short delays, against the simulated -0.05.
+In growth at 5% a day it estimates -0.011 (-0.012 to -0.009) with long delays and 0.000 (-0.002 to 0.002) with short delays, against 0.05.
+The default curve is not tied to one rate.
 
 
 ``` r
@@ -576,22 +505,20 @@ p_onset_when
 Figure \@ref(fig:onset-when-plot) splits people by when their first date was recorded.
 This is where the root prior matters.
 For people first recorded in the first two weeks of growth, a flat prior imputes onsets too early.
-With short delays it is 2.9 (-1 to 5.4) days too early at 3% growth and 13.8 (4.3 to 23.3) at 5%.
-With long delays it is 5.2 (0.2 to 9.6) and 9.3 (2.5 to 15.4) days too early.
-`chronofix` is 12.8 (3.4 to 21.5) days too early at 5% with short delays and 8.7 (2.1 to 15.3) with long delays.
-For people first recorded in the last two weeks of a decline at 5%, a flat prior imputes onsets 8 (0.8 to 14.5) days too late with short delays and 23.2 (17.3 to 28.6) with long delays.
-Only 15 people are in that window with long delays, so its interval is wide.
+With short delays it is 15.5 (4.9 to 22.4) days too early at 3% growth and 0.3 (-2 to 4) at 5%.
+With long delays it is -28.3 (-43.2 to -0.2) and -7.3 (-16 to 7) days too early.
+For people first recorded in the last two weeks of a decline at 5%, a flat prior imputes onsets 1 (-1.2 to 3.2) days too late with short delays and 53.7 (44.5 to 64.1) with long delays.
+Only 17 people are in that window with long delays, so its interval is wide.
 So the bias grows with the growth rate, and with the delay length at 3% growth and at the end of a decline.
-When incidence is flat a flat prior is -3 (-6.3 to 0.7) days out in the first two weeks, and the interval includes 0.
-Its lean to early onsets there comes from selecting people by report date, which leaves fewer onsets at the start of the line list than later.
+When incidence is flat a flat prior is 1.7 (0.1 to 4.7) days out in the first two weeks, and the interval includes 0.
 
-The default curve is -0.3 (-3.7 to 2.2) days out in the first two weeks of growth at 5% with short delays and 3.2 (-0.5 to 7) with long delays.
-In the last two weeks of a decline at 5% with long delays it is 1.1 (-5.4 to 8.4) days out.
-Near the peak the default curve is 0.4 (-0.2 to 1.1) days out and exponential growth 0.5 (-1 to 2.1) days out.
+The default curve is 2.4 (-4 to 3) days out in the first two weeks of growth at 5% with short delays and 8.3 (-2 to 15.5) with long delays.
+In the last two weeks of a decline at 5% with long delays it is -5.6 (-16.7 to 6.8) days out.
+Near the peak the default curve is -0.3 (-1 to 0.5) days out and exponential growth -0.4 (-1.6 to 1.2) days out.
 
-# Delays and missingness
+# Delays and wrong dates
 
-This section compares the mean delays, the probability that an onset is missing and the error probability with the truth.
+This section compares the mean delays and the error probability with the truth.
 
 <details><summary>Click to expand for code to plot the estimates</summary>
 
@@ -629,20 +556,16 @@ p_estimates
 ```
 
 <div class="figure">
-<img src="figures/growth-rates-estimates-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of each mean delay, the probability that an onset is missing and the error probability, by line list and fit. Rows split the line lists by delay length. The dashed lines are the true values."  />
-<p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 95% credible intervals of each mean delay, the probability that an onset is missing and the error probability, by line list and fit. Rows split the line lists by delay length. The dashed lines are the true values.</p>
+<img src="figures/growth-rates-estimates-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of each mean delay and the error probability, by line list and fit. Rows split the line lists by delay length. The dashed lines are the true values."  />
+<p class="caption">(\#fig:estimates-plot)Posterior median and 66% and 95% credible intervals of each mean delay and the error probability, by line list and fit. Rows split the line lists by delay length. The dashed lines are the true values.</p>
 </div>
 
 
 
-`chronofix` does not estimate the missingness probability.
 Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
-With long delays at 5% growth, the mean onset to report delay is 11 (90% interval 10 to 12) days with the default curve and 12 (90% interval 11 to 13) with a flat prior, against a truth of 15.
-`chronofix` gives 12 (90% interval 11 to 13) days.
-The mean delay is short in growth and long in decline for every fit, for example 11 (90% interval 10 to 12) and 20 (90% interval 19 to 22) days with the default curve.
-This comes from selecting people by report date, not from the root prior.
-In a decline at 5% with long delays the mean onset to report delay is 20 (90% interval 19 to 22) days with the default curve, 23 (90% interval 21 to 25) with a flat prior and 27 (90% interval 24 to 29) with exponential growth.
-`chronofix` gives 21 (90% interval 20 to 23) days.
+With long delays at 5% growth, the mean onset to report delay is 15 (90% interval 13 to 16) days with the default curve and 15 (90% interval 14 to 16) with a flat prior, against a truth of 15.
+The mean delay is short in growth and long in decline for every fit, for example 15 (90% interval 13 to 16) and 14 (90% interval 13 to 16) days with the default curve.
+In a decline at 5% with long delays the mean onset to report delay is 14 (90% interval 13 to 16) days with the default curve, 11 (90% interval 10 to 12) with a flat prior and 14 (90% interval 13 to 16) with exponential growth.
 
 # The fitted root curve
 
@@ -653,11 +576,11 @@ This section compares the fitted root curves with the share of true onsets on ea
 
 ``` r
 root <- collect("curve")
-days <- seq(date_min, obs_date, by = "day")
+days <- seq(date_min, sim_end, by = "day")
 onsets <- map(sims, "people") |>
   bind_rows(.id = "line_list") |>
   select(line_list, date = onset) |>
-  filter(date >= date_min, date <= obs_date) |>
+  filter(date >= date_min, date <= sim_end) |>
   count(line_list, date) |>
   complete(line_list, date = days, fill = list(n = 0)) |>
   mutate(
@@ -692,11 +615,10 @@ p_curve
 
 
 Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of the true onsets in each line list.
-These rise and then fall even in growth, because each line list keeps only people reported in the 60 days.
 The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.
-In the week around the peak it holds 15% (90% interval 14% to 16%) of onsets, against 18% of the true onsets.
-With `k = 5` it holds 18% (90% interval 16% to 19%) and with `k = 15` 19% (90% interval 18% to 20%).
-Near the peak the imputed onsets were 0.4 (-0.2 to 1.1) days out with `k = 3` and 0.3 (-0.4 to 1.1) with `k = 15`, so the more flexible curve did not move them.
+In the week around the peak it holds 11% (90% interval 10% to 12%) of onsets, against 17% of the true onsets.
+With `k = 5` it holds 14% (90% interval 13% to 15%) and with `k = 15` 15% (90% interval 14% to 17%).
+Near the peak the imputed onsets were -0.3 (-1 to 0.5) days out with `k = 3` and -0.3 (-0.9 to 0.4) with `k = 15`, so the more flexible curve did not move them.
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
 
 # The range of wrong dates
@@ -707,8 +629,8 @@ This section refits one line list with the default range of wrong dates.
 
 `date_min` is the first day a wrong date can fall on and the first day of the root window.
 The [model vignette](model.html#errors) describes it.
-The fits above start it 60 days before the first reporting day, on 2024-11-02.
-The default is set from the `max_delay` of each delay, here 2024-10-15.
+The fits above start it on the first day of the onset period, 2025-01-01.
+The default is set from the `max_delay` of each delay, here 2024-11-21.
 [`as_epidist_chronodist_model()`](../reference/as_epidist_chronodist_model.html) describes how.
 We refit the line list growing by 5% a day with short delays, with the default curve and the default `date_min`.
 
@@ -719,26 +641,79 @@ fit_dmin <- fit_chronodist(sims[[dmin_list]], "curve", dmin = NULL)
 
 This refit differs from the default curve fit above only in `date_min`.
 
+<details><summary>Click to expand for code to plot the two ranges</summary>
 
 
-With the default `date_min` the mean onset to report delay is 4.4 (90% interval 4 to 4.7) days, against 4.4 (90% interval 4 to 4.7) with `date_min` 60 days before the first reporting day.
-The mean onset to hospitalisation delay is 8.5 (90% interval 8 to 9) days, against 8.5 (90% interval 8 to 9).
-The error probability is 0.039 (90% interval 0.028 to 0.052), against 0.039 (90% interval 0.029 to 0.052).
-Imputed onsets are 0.1 (-0.4 to 0.6) days from the truth over everyone, against 0.1 (-0.4 to 0.5).
+``` r
+# Estimates and imputed onset error of one fit, in one long table.
+dmin_parts <- function(f) {
+  err <- filter(f$onset, window == "all") |>
+    transmute(quantity = "imputed onset error (days)", value = error)
+  return(bind_rows(f$estimates, err))
+}
+dmin_levels <- c(quantities, "imputed onset error (days)")
+dmin_cmp <- bind_rows(
+  "onset period start" = dmin_parts(fit_curve[[dmin_list]]),
+  default = dmin_parts(fit_dmin),
+  .id = "date_min"
+) |>
+  mutate(quantity = factor(quantity, dmin_levels))
+dmin_truth <- truth |>
+  filter(delays == "short") |>
+  select(quantity, value) |>
+  bind_rows(tibble(quantity = "imputed onset error (days)", value = 0)) |>
+  mutate(quantity = factor(quantity, dmin_levels))
+p_dmin <- ggplot(dmin_cmp, aes(x = value, y = date_min)) +
+  geom_vline(
+    data = dmin_truth, aes(xintercept = value),
+    linetype = "dashed", colour = "grey50"
+  ) +
+  stat_pointinterval() +
+  facet_wrap(~quantity, scales = "free_x", nrow = 1) +
+  labs(x = "Posterior estimate", y = "date_min") +
+  theme_epidist()
+```
+
+</details>
+
+
+``` r
+p_dmin
+```
+
+<div class="figure">
+<img src="figures/growth-rates-date-min-plot-1.png" alt="Posterior median and 66% and 95% credible intervals of each mean delay, the error probability and the average error of imputed onsets, for the default curve fit to the line list growing by 5% a day with short delays. Rows are the two settings of `date_min`. The dashed lines are the true values."  />
+<p class="caption">(\#fig:date-min-plot)Posterior median and 66% and 95% credible intervals of each mean delay, the error probability and the average error of imputed onsets, for the default curve fit to the line list growing by 5% a day with short delays. Rows are the two settings of `date_min`. The dashed lines are the true values.</p>
+</div>
+
+
+
+Figure \@ref(fig:date-min-plot) shows that the two ranges give the same estimates.
+With the default `date_min` the error probability is 0.054 (90% interval 0.041 to 0.069), against 0.056 (90% interval 0.043 to 0.071) with `date_min` on the first day of the onset period.
+Imputed onsets are 1.2 (0.6 to 1.8) days from the truth over everyone, against 1.2 (0.6 to 1.8).
 
 # Computation
 
-This section compares the time each fit took and how well it sampled.
+This section compares the time each fit took and how well it sampled, in Table \@ref(tab:cost).
 
 
 
-Times are the wall time of sampling with two chains in parallel.
-On average a `chronodist` fit took 100 seconds with the default curve, 62 with a flat prior and 328 with exponential growth.
-With the default curve it took 78 seconds with short delays and 135 with long delays, as the longer `max_delay` adds days to sum over.
-On the peaked line list the curve took 29 seconds with the default `k = 3`, 102 with `k = 5` and 142 with `k = 15`.
-The smallest bulk ESS of the `b_` coefficients per second, averaged over line lists, was 38 with the default curve and 70 with a flat prior.
-The sampler took 13.8 leapfrog steps per iteration with the default curve and 7.2 with a flat prior.
-Raise `k` when following changes in the growth rate matters more than speed.
-A `chronofix` fit took 19 minutes on average.
-Across all fits the largest R-hat of the main parameters (the `b_` coefficients in `chronodist`, the delay means and error probability in `chronofix`) was 1.01 and the smallest bulk effective sample size was 1137.
-The `chronodist` fits had 0 divergent transitions.
+
+
+Table: (\#tab:cost)Cost and sampling of each fit, averaged over its line lists. Seconds are the wall time of sampling with two chains in parallel. ESS per second is the smallest bulk effective sample size of the `b_` coefficients per second. Leapfrog steps are per iteration after warm-up.
+
+|Fit           | Line lists| Seconds, short delays| Seconds, long delays| ESS per second| Leapfrog steps| Largest R-hat| Divergent transitions|
+|:-------------|----------:|---------------------:|--------------------:|--------------:|--------------:|-------------:|---------------------:|
+|curve         |          8|                    28|                   59|             72|           13.1|         1.004|                     0|
+|uniform       |          8|                    15|                   28|            103|            5.7|         1.003|                     0|
+|expgrowth     |          8|                    66|                  130|             23|            9.8|         1.007|                     0|
+|curve, k = 5  |          1|                   105|                   NA|             17|           34.8|         1.001|                     0|
+|curve, k = 15 |          1|                   165|                   NA|             14|           62.8|         1.002|                     0|
+
+
+
+Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior and exponential growth the dearest.
+A fit with the default curve took 40 seconds on average, against 20 with a flat prior and 90 with exponential growth.
+Long delays add days to sum over, so the default curve took 59 seconds with long delays against 28 with short delays.
+On the peaked line list the curve took 67 seconds with the default `k = 3` and 165 with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
+Every fit had an R-hat of at most 1.007, and the fits had 0 divergent transitions in all.
