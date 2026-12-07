@@ -8,6 +8,7 @@ Garske
 Lifecycle
 ORCID
 Quickstart
+Rhat
 allcontributors
 bmj
 brms
@@ -30,6 +31,7 @@ expgrowth
 frac
 gengamma
 knitr
+laplace
 lfloor
 lik
 lpmf
@@ -42,8 +44,10 @@ nowcast
 nowcasting
 obs
 pcbi
+perror
 pmf
 pmfs
+pmiss
 postprocess
 primarycensored
 primarycensored’
@@ -56,6 +60,7 @@ sdlog
 seabbs
 smooth's
 softmax
+stan
 stanvar
 svg
 th
