@@ -207,6 +207,8 @@ scenarios <- tribble(
 ) |>
   mutate(line_list = paste0(growth, ", ", delays, " delays"))
 growth_levels <- unique(scenarios$growth)
+# The line list of one growth rate and delay length.
+ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 ```
 
 ```{r simulate, eval = FALSE}
@@ -525,8 +527,6 @@ days_after <- sims |>
     return(max(dates, na.rm = TRUE))
   }) |>
   max() - as.numeric(end)
-# The line list of one growth rate and delay length.
-ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 ```
 
 ```{r onset-plot, fig.height = 4, fig.cap = "Average error of the imputed onsets over everyone in each posterior draw, in days, by line list and fit. A negative error means the imputed onset is too early. Panels split the line lists by delay length."}
