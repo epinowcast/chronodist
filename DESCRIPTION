@@ -23,11 +23,10 @@ Description: Estimates the delays between events in an epidemiological line
     incidence changes. We also account for right censoring of events
     that have not happened yet and right truncation of the line list on
     its entry event, so the approach can be used in real-time outbreak
-    settings. The censored
-    delay distributions come from 'primarycensored' (Abbott et al. 2026)
-    <doi:10.5281/zenodo.13632839>, building on Park et al. (2024)
-    <doi:10.1101/2024.01.12.24301247> and Charniga et al. (2024)
-    <doi:10.1371/journal.pcbi.1012520>.
+    settings. The censored delay distributions come from 'primarycensored'
+    (Abbott et al. 2026) <doi:10.5281/zenodo.13632839>, building on Park
+    et al. (2024) <doi:10.1101/2024.01.12.24301247> and Charniga et al.
+    (2024) <doi:10.1371/journal.pcbi.1012520>.
 License: MIT + file LICENSE
 URL: https://chronodist.epinowcast.org/, https://github.com/epinowcast/chronodist
 BugReports: https://github.com/epinowcast/chronodist/issues
