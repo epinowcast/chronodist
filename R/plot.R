@@ -391,10 +391,11 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     return(NULL)
   }
   x <- sort(unique(p$data$delay))
-  native <- .cd_native(family, as.list(truth[dpars]))
+  delay_dist <- epidist::epidist_family_dist(family)
+  true_args <- delay_dist$args(as.list(truth[dpars]))
   return(data.frame(
     .facet = facet, delay = x,
-    density = do.call(.cd_dist_fn(family, "d"), c(list(x), native))
+    density = do.call(delay_dist$d, c(list(x), true_args))
   ))
 }
 
