@@ -17,8 +17,10 @@ aggregated to unique patterns of recorded dates, so each row is
 expanded to one individual per count, numbered in order.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
-them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
-\code{tidybayes}.}
+them, as in \code{epidist}. The time taken and the size of the output grow
+with the number of draws times the number of individuals, so give a
+smaller number for a large line list. With a subset, \code{.chain} and
+\code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 
 \item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
 \code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}

@@ -460,6 +460,11 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' of `tidybayes`. [chronodist_dates()] summarises the same samples.
 #'
 #' @inheritParams chronodist_prob_draws
+#' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
+#'   them, as in `epidist`. The time taken and the size of the output grow
+#'   with the number of draws times the number of individuals, so give a
+#'   smaller number for a large line list. With a subset, `.chain` and
+#'   `.iteration` are `NA`, as in `tidybayes`.
 #' @param newdata The individuals, an `epidist_chronodist_model` from
 #'   [as_epidist_chronodist_model()] with one row per individual. `NULL`,
 #'   the default, uses the data the model was fitted to. These are
@@ -518,9 +523,7 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 .cd_date_rows <- function(prep, data, fun) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
-  date_mat <- as.matrix(
-    as.data.frame(data)[paste0("cd_d", seq_along(st$events))]
-  )
+  date_mat <- .cd_model_dates(data)
   date_mat[date_mat == .cd_missing_date] <- NA
   entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
   cache <- new.env()
@@ -905,7 +908,7 @@ chronodist_root_draws <- function(object, ndraws = NULL, ...) {
       .cd_is_inf(out$cd_tobs), Inf, as.numeric(out$.anchor) + out$cd_tobs
     ))
   }
-  out <- out[rep(seq_len(nrow(out)), as.integer(round(out$n))), , drop = FALSE]
+  out <- out[rep(seq_len(nrow(out)), .cd_row_counts(out)), , drop = FALSE]
   out$n <- 1
   rownames(out) <- NULL
   return(new_epidist_chronodist_model(.cd_set_attrs(out, attrs)))

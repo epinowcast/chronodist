@@ -102,6 +102,12 @@ test_that("draws report a pmiss the model fixes at its fixed value", {
     yrep <- prep$family$posterior_predict(i, prep)
     expect_true(all(yrep == recorded))
   }
+  # The expected count is the recorded count too.
+  recorded <- rowSums(.cd_model_dates(data) != .cd_missing_date)
+  epred <- prep$family$posterior_epred(prep)
+  expect_identical(
+    epred, matrix(as.numeric(recorded), 200, nrow(data), byrow = TRUE)
+  )
   # A freed pmiss is reported, and replicates vary in which events they
   # record.
   dp$pmiss <- rep(0.3, 200)

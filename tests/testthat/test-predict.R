@@ -92,6 +92,27 @@ test_that("posterior_epred matches the mean of many replicates", {
   }
 })
 
+test_that("posterior_epred with an entry event averages replicates", {
+  toy <- toy_structure()
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy$delays,
+    max_delay = 6L, obs_date = as.Date("2025-01-10"),
+    entry = "hosp", primary = "uniform"
+  )
+  data <- data[!is.na(toy_linelist()$hosp), ]
+  ndraws <- 4
+  withr::local_seed(8)
+  prep <- mock_prep(data, toy_dpars(n = ndraws))
+  epred <- prep$family$posterior_epred(prep)
+  expect_identical(dim(epred), c(as.integer(ndraws), nrow(data)))
+  for (i in seq_len(nrow(data))) {
+    yrep <- vapply(seq_len(200), function(j) {
+      return(prep$family$posterior_predict(i, prep))
+    }, numeric(ndraws))
+    expect_equal(epred[, i], rowMeans(yrep), tolerance = 0.1)
+  }
+})
+
 test_that("posterior_predict reflects missingness and censoring", {
   data <- toy_data(D = 5L)
   ndraws <- 2000

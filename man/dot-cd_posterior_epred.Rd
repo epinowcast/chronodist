@@ -30,6 +30,8 @@ With an entry event the line list is also conditioned on the entry
 event having happened, and the expected count then needs the joint
 probability that each event and the entry event have happened, which
 the likelihood code does not compute. These rows use the mean count
-over \code{copies} replicates from \code{\link[=.cd_replicate]{.cd_replicate()}}.
+over \code{copies} replicates from \code{\link[=.cd_replicate]{.cd_replicate()}}. \code{brms} does not pass
+\code{copies} on, so it is fixed at 100 and these values carry Monte Carlo
+noise.
 }
 \keyword{internal}

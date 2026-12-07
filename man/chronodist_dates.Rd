@@ -23,8 +23,10 @@ aggregated to unique patterns of recorded dates, so each row is
 expanded to one individual per count, numbered in order.}
 
 \item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
-them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
-\code{tidybayes}.}
+them, as in \code{epidist}. The time taken and the size of the output grow
+with the number of draws times the number of individuals, so give a
+smaller number for a large line list. With a subset, \code{.chain} and
+\code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 
 \item{thresholds}{Posterior error probabilities above which a recorded
 date is a possible, likely and highly likely error, as in \code{chronofix}.}

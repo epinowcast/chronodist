@@ -1410,6 +1410,22 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   return(agg)
 }
 
+#' The recorded dates of a model as a matrix
+#'
+#' The `cd_d` columns of an `epidist_chronodist_model`, relative to each
+#' row's anchor. A subset of the columns is not a valid model, and
+#' `epidist`'s methods for `epidist_data` warn and drop the class, so the
+#' columns are taken from a plain data frame.
+#' @param data An `epidist_chronodist_model`.
+#' @return An integer matrix with one row per row of `data` and one column
+#'   per event, `.cd_missing_date` where unrecorded.
+#' @keywords internal
+.cd_model_dates <- function(data) {
+  st <- attr(data, "structure")
+  cols <- paste0("cd_d", seq_along(st$events))
+  return(as.matrix(as.data.frame(data)[cols]))
+}
+
 #' Sum the rows of a data set that share every model column
 #' @param data An `epidist_chronodist_model`.
 #' @param by_cols The columns rows must share.

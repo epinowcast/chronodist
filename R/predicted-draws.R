@@ -81,7 +81,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
 #' @keywords internal
 .cd_predicted_draws <- function(prep, data, index, strata = NULL) {
   anchor <- as.numeric(.cd_row_anchor(data))
-  counts <- as.integer(round(data$n))
+  counts <- .cd_row_counts(data)
   first_id <- cumsum(c(0L, counts))
   n_s <- nrow(index)
   cache <- new.env()
@@ -119,6 +119,17 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   }
   rownames(out) <- NULL
   return(out)
+}
+
+#' The number of individuals in each row
+#'
+#' The fitted data are aggregated to unique patterns, with the number of
+#' individuals of each in `n`.
+#' @param data An `epidist_chronodist_model`, or the data of a fit.
+#' @return An integer vector.
+#' @keywords internal
+.cd_row_counts <- function(data) {
+  return(as.integer(round(data$n)))
 }
 
 #' The anchor date of each row

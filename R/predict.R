@@ -77,7 +77,9 @@ NULL
 #' event having happened, and the expected count then needs the joint
 #' probability that each event and the entry event have happened, which
 #' the likelihood code does not compute. These rows use the mean count
-#' over `copies` replicates from [.cd_replicate()].
+#' over `copies` replicates from [.cd_replicate()]. `brms` does not pass
+#' `copies` on, so it is fixed at 100 and these values carry Monte Carlo
+#' noise.
 #' @param prep A `brmsprep` object.
 #' @param copies Number of replicates averaged for each draw of a row with
 #'   an entry event.

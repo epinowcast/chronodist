@@ -316,7 +316,8 @@
 #'   `0` to `win - 1` days before the observation time.
 #' @keywords internal
 .cd_none_recorded <- function(pars, g, entry, st, D, win) {
-  L <- min(win, .cd_reach(st, .cd_limits(D, st))[g] + 1L)
+  D <- .cd_limits(D, st)
+  L <- min(win, .cd_reach(st, D)[g] + 1L)
   hr <- .cd_none_recorded_root(pars, g, entry, st, D, L)
   # The root falls `0` to `win - 1` days before the end of its window.
   w <- .cd_root_weight(win - seq_len(win), 0L, win, pars)
@@ -330,6 +331,7 @@
 #' The `h` of the root in [.cd_none_recorded()], for the root falling `0`
 #' to `L - 1` days before the observation time.
 #' @inheritParams .cd_upward
+#' @param D Maximum delay of each delay, from [.cd_limits()].
 #' @param L Number of days to compute. From the pathway's reach plus one
 #'   day on, `h` no longer changes.
 #' @return A draw by day matrix.
@@ -338,7 +340,6 @@
   n_s <- NROW(pars$perror)
   pm <- .cd_event_matrix(pars$pmiss, n_s, ncol(st$active))
   ord <- st$order[g, st$order[g, ] > 0]
-  D <- .cd_limits(D, st)
   h <- lapply(seq_len(ncol(st$active)), function(e) {
     return(matrix(pm[, e], n_s, L))
   })
