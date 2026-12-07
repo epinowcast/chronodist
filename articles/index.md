@@ -69,3 +69,9 @@ Simulated line lists that show when a modelling choice matters.
   chronodist recovers epidist simulations with one delay and epidist
   recovers chronodist simulations, until dates are missing or wrong
   across several delays
+
+- [Missing and wrong
+  dates](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.md):
+
+  How to model missing dates and wrong dates, and when a simpler model
+  biases the delays

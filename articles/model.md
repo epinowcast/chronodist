@@ -214,7 +214,10 @@ uniform over the \\N\\ days from `date_min` to \\T\\.
 
 Figure [5.1](#fig:errors) shows the uniform family: the true date takes
 weight \\1 - \epsilon\\ plus \\\epsilon / N\\, and every other day
-\\\epsilon / N\\.
+\\\epsilon / N\\. The [missing and wrong dates
+article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html)
+compares the error families and per-event error probabilities on
+simulated line lists.
 
 ### 5.2 Missing dates and the observation time
 
@@ -247,7 +250,10 @@ hospitalisation alone.
 Events are often missing at different rates. One shared \\\mu\\ would
 read the extra unrecorded dates of the most often missing event as not
 yet happened, and so lengthen the delays into it. Free that event’s
-offset when this is likely.
+offset when this is likely. The [missing and wrong dates
+article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html)
+shows this bias on a simulated line list, and how offsets and covariates
+on \\\mu\\ remove it.
 
 Each event \\e\\ has an *evidence* function \\\ell_e(t)\\, the
 probability of what was recorded for it given its true date \\t\\. For a

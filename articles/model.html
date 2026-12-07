@@ -65,6 +65,7 @@
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
     <li><a class="dropdown-item" href="../articles/growth-rates.html">Epidemic phase and the root-date prior</a></li>
     <li><a class="dropdown-item" href="../articles/joint-delays.html">When to model delays jointly</a></li>
+    <li><a class="dropdown-item" href="../articles/missing-and-wrong-dates.html">Missing and wrong dates</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -285,7 +286,8 @@ With a kernel each record spreads its evidence over <span class="math inline">\(
 Figure 5.1: The default uniform error family for one recorded date. With probability <span class="math inline">\(1 - \epsilon\)</span> the date is the true date. Otherwise it is uniform over the <span class="math inline">\(N\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
 </p>
 </div>
-<p>Figure <a href="#fig:errors">5.1</a> shows the uniform family: the true date takes weight <span class="math inline">\(1 - \epsilon\)</span> plus <span class="math inline">\(\epsilon / N\)</span>, and every other day <span class="math inline">\(\epsilon / N\)</span>.</p>
+<p>Figure <a href="#fig:errors">5.1</a> shows the uniform family: the true date takes weight <span class="math inline">\(1 - \epsilon\)</span> plus <span class="math inline">\(\epsilon / N\)</span>, and every other day <span class="math inline">\(\epsilon / N\)</span>.
+The <a href="https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> compares the error families and per-event error probabilities on simulated line lists.</p>
 </div>
 <div class="section level3" number="5.2">
 <h3 id="missing">
@@ -312,7 +314,8 @@ An offset is fixed at zero unless the formula names it, and a fixed offset adds 
 </div>
 <p>Events are often missing at different rates.
 One shared <span class="math inline">\(\mu\)</span> would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
-Free that event’s offset when this is likely.</p>
+Free that event’s offset when this is likely.
+The <a href="https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> shows this bias on a simulated line list, and how offsets and covariates on <span class="math inline">\(\mu\)</span> remove it.</p>
 <p>Each event <span class="math inline">\(e\)</span> has an <em>evidence</em> function <span class="math inline">\(\ell_e(t)\)</span>, the probability of what was recorded for it given its true date <span class="math inline">\(t\)</span>.
 For a recorded event,
 <span class="math display" id="eq:ev-obs">\[
