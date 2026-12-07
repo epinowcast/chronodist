@@ -65,12 +65,6 @@ or
 [`epidist::gengamma()`](https://epidist.epinowcast.org/reference/gengamma.html).
 Character names (`"lognormal"`, `"gamma"`, ...) are also accepted.
 
-## See also
-
-Other delays:
-[`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md),
-[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
-
 ## Examples
 
 ``` r

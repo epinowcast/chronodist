@@ -1,8 +1,10 @@
 # Package index
 
-## Delays
+## Data preparation
 
-Specifying the delays between events
+### Delays
+
+Functions for specifying the delays between events
 
 - [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md)
   :
@@ -12,32 +14,63 @@ Specifying the delays between events
 - [`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
   : Specify the delays between events in a line list
 
-- [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
-  : Choose the families of the delays and of wrong dates
+## Models
 
-## Data preparation
+### chronodist model
 
-Preparing a line list for the model
+Preparing a line list for the model, and the model’s methods for the
+`epidist` generics
 
 - [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
   :
 
   Prepare a multi-event line list for the `chronodist` model
 
+- [`assert_epidist(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/assert_epidist.epidist_chronodist_model.md)
+  :
+
+  Check an `epidist_chronodist_model` object
+
+- [`chronodist-model`](https://samabbott.co.uk/chronodist/reference/chronodist-model.md)
+  :
+
+  The `chronodist` model as an `epidist` model type
+
+- [`epidist_family_model(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_family_model.epidist_chronodist_model.md)
+  :
+
+  Create the model-specific component of the `chronodist` custom family
+
+- [`epidist_formula_model(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_formula_model.epidist_chronodist_model.md)
+  :
+
+  Define the model-specific component of the `chronodist` custom formula
+
+- [`epidist_model_prior(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_model_prior.epidist_chronodist_model.md)
+  :
+
+  Default priors for the `chronodist` model
+
+- [`epidist_stancode(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_stancode.epidist_chronodist_model.md)
+  :
+
+  The `chronodist` likelihood as Stan code for `brms`
+
+- [`epidist_transform_data_model(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_transform_data_model.epidist_chronodist_model.md)
+  :
+
+  Transform data for the `chronodist` model
+
 - [`is_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.md)
   :
 
   Check if an object is an `epidist_chronodist_model`
 
-## Simulation
+## Model fitting
 
-- [`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md)
-  : Simulate a multi-event line list with errors, missingness and
-  truncation
+### Postprocess
 
-## Post-processing
-
-Posterior draws in tidybayes format, corrected dates and the corrected
+Posterior draws in `tidybayes` format, corrected dates and the corrected
 line list
 
 - [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
@@ -82,7 +115,9 @@ line list
 
 ## Plotting
 
-Plots of the delays, probabilities and corrected dates
+### Plotting
+
+Functions for plotting the delays, probabilities and corrected dates
 
 - [`plot(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
   [`autoplot(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
@@ -91,3 +126,22 @@ Plots of the delays, probabilities and corrected dates
   : Plot corrected dates against recorded dates
 - [`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
   : Plot the error and missingness probabilities
+
+## Model specification
+
+### Family
+
+Functions for specifying the delay and error families
+
+- [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+  : Choose the families of the delays and of wrong dates
+
+## Simulation and Data
+
+### Simulation
+
+Tools for simulating line lists
+
+- [`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md)
+  : Simulate a multi-event line list with errors, missingness and
+  truncation

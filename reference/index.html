@@ -64,9 +64,14 @@
     </div>
 
     <div class="section level2">
-      <h2 id="delays">Delays<a class="anchor" aria-label="anchor" href="#delays"></a></h2>
+      <h2 id="data-preparation">Data preparation<a class="anchor" aria-label="anchor" href="#data-preparation"></a></h2>
 
-      <div class="section-desc"><p>Specifying the delays between events</p></div>
+
+
+      <dl></dl></div><div class="section level2">
+
+      <h3 id="delays">Delays<a class="anchor" aria-label="anchor" href="#delays"></a></h3>
+      <div class="section-desc"><p>Functions for specifying the delays between events</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -86,17 +91,15 @@
 
         </dt>
         <dd>Specify the delays between events in a line list</dd>
-
-        <dt>
-
-          <code><a href="chronodist_family.html">chronodist_family()</a></code>
-
-        </dt>
-        <dd>Choose the families of the delays and of wrong dates</dd>
       </dl></div><div class="section level2">
-      <h2 id="data-preparation">Data preparation<a class="anchor" aria-label="anchor" href="#data-preparation"></a></h2>
+      <h2 id="models">Models<a class="anchor" aria-label="anchor" href="#models"></a></h2>
 
-      <div class="section-desc"><p>Preparing a line list for the model</p></div>
+
+
+      <dl></dl></div><div class="section level2">
+
+      <h3 id="chronodist-model">chronodist model<a class="anchor" aria-label="anchor" href="#chronodist-model"></a></h3>
+      <div class="section-desc"><p>Preparing a line list for the model, and the model’s methods for the <code>epidist</code> generics</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -112,30 +115,68 @@
 
         <dt>
 
+          <code><a href="assert_epidist.epidist_chronodist_model.html">assert_epidist(<i>&lt;epidist_chronodist_model&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Check an <code>epidist_chronodist_model</code> object</dd>
+
+        <dt>
+
+          <code><a href="chronodist-model.html">chronodist-model</a></code>
+
+        </dt>
+        <dd>The <code>chronodist</code> model as an <code>epidist</code> model type</dd>
+
+        <dt>
+
+          <code><a href="epidist_family_model.epidist_chronodist_model.html">epidist_family_model(<i>&lt;epidist_chronodist_model&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Create the model-specific component of the <code>chronodist</code> custom family</dd>
+
+        <dt>
+
+          <code><a href="epidist_formula_model.epidist_chronodist_model.html">epidist_formula_model(<i>&lt;epidist_chronodist_model&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Define the model-specific component of the <code>chronodist</code> custom formula</dd>
+
+        <dt>
+
+          <code><a href="epidist_model_prior.epidist_chronodist_model.html">epidist_model_prior(<i>&lt;epidist_chronodist_model&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Default priors for the <code>chronodist</code> model</dd>
+
+        <dt>
+
+          <code><a href="epidist_stancode.epidist_chronodist_model.html">epidist_stancode(<i>&lt;epidist_chronodist_model&gt;</i>)</a></code>
+
+        </dt>
+        <dd>The <code>chronodist</code> likelihood as Stan code for <code>brms</code></dd>
+
+        <dt>
+
+          <code><a href="epidist_transform_data_model.epidist_chronodist_model.html">epidist_transform_data_model(<i>&lt;epidist_chronodist_model&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Transform data for the <code>chronodist</code> model</dd>
+
+        <dt>
+
           <code><a href="is_epidist_chronodist_model.html">is_epidist_chronodist_model()</a></code>
 
         </dt>
         <dd>Check if an object is an <code>epidist_chronodist_model</code></dd>
       </dl></div><div class="section level2">
-      <h2 id="simulation">Simulation<a class="anchor" aria-label="anchor" href="#simulation"></a></h2>
+      <h2 id="model-fitting">Model fitting<a class="anchor" aria-label="anchor" href="#model-fitting"></a></h2>
 
 
 
       <dl></dl></div><div class="section level2">
 
-
-
-
-      <dl><dt>
-
-          <code><a href="simulate_chronodist.html">simulate_chronodist()</a></code>
-
-        </dt>
-        <dd>Simulate a multi-event line list with errors, missingness and truncation</dd>
-      </dl></div><div class="section level2">
-      <h2 id="post-processing">Post-processing<a class="anchor" aria-label="anchor" href="#post-processing"></a></h2>
-
-      <div class="section-desc"><p>Posterior draws in tidybayes format, corrected dates and the corrected line list</p></div>
+      <h3 id="postprocess">Postprocess<a class="anchor" aria-label="anchor" href="#postprocess"></a></h3>
+      <div class="section-desc"><p>Posterior draws in <code>tidybayes</code> format, corrected dates and the corrected line list</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -214,7 +255,12 @@
       </dl></div><div class="section level2">
       <h2 id="plotting">Plotting<a class="anchor" aria-label="anchor" href="#plotting"></a></h2>
 
-      <div class="section-desc"><p>Plots of the delays, probabilities and corrected dates</p></div>
+
+
+      <dl></dl></div><div class="section level2">
+
+      <h3 id="plotting-1">Plotting<a class="anchor" aria-label="anchor" href="#plotting-1"></a></h3>
+      <div class="section-desc"><p>Functions for plotting the delays, probabilities and corrected dates</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -241,6 +287,48 @@
 
         </dt>
         <dd>Plot the error and missingness probabilities</dd>
+      </dl></div><div class="section level2">
+      <h2 id="model-specification">Model specification<a class="anchor" aria-label="anchor" href="#model-specification"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+      <h3 id="family">Family<a class="anchor" aria-label="anchor" href="#family"></a></h3>
+      <div class="section-desc"><p>Functions for specifying the delay and error families</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="chronodist_family.html">chronodist_family()</a></code>
+
+        </dt>
+        <dd>Choose the families of the delays and of wrong dates</dd>
+      </dl></div><div class="section level2">
+      <h2 id="simulation-and-data">Simulation and Data<a class="anchor" aria-label="anchor" href="#simulation-and-data"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+      <h3 id="simulation">Simulation<a class="anchor" aria-label="anchor" href="#simulation"></a></h3>
+      <div class="section-desc"><p>Tools for simulating line lists</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="simulate_chronodist.html">simulate_chronodist()</a></code>
+
+        </dt>
+        <dd>Simulate a multi-event line list with errors, missingness and truncation</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

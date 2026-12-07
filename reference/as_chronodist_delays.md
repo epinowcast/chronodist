@@ -36,8 +36,7 @@ as in its examples.
 ## See also
 
 Other delays:
-[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md),
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
 
 ## Examples
 

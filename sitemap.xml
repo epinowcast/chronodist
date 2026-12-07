@@ -19,6 +19,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/news/index.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/assert_epidist.epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/chronodist-model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/chronodist-package.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/chronodist-predict.html</loc></url>
@@ -182,6 +183,11 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_wrong.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_zero_dpar.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/epidist_delay_family.chronodist_family.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/epidist_family_model.epidist_chronodist_model.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/epidist_formula_model.epidist_chronodist_model.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/epidist_model_prior.epidist_chronodist_model.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/epidist_stancode.epidist_chronodist_model.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/epidist_transform_data_model.epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/index.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.html</loc></url>

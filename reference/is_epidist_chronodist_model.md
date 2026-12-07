@@ -21,7 +21,14 @@ A logical.
 ## See also
 
 Other chronodist_model:
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
+[`assert_epidist.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/assert_epidist.epidist_chronodist_model.md),
+[`chronodist-model`](https://samabbott.co.uk/chronodist/reference/chronodist-model.md),
+[`epidist_family_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_family_model.epidist_chronodist_model.md),
+[`epidist_formula_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_formula_model.epidist_chronodist_model.md),
+[`epidist_model_prior.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_model_prior.epidist_chronodist_model.md),
+[`epidist_stancode.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_stancode.epidist_chronodist_model.md),
+[`epidist_transform_data_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_transform_data_model.epidist_chronodist_model.md)
 
 ## Examples
 

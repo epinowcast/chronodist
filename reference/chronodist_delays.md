@@ -62,8 +62,7 @@ delay named `hd` has `muhd` and `sigmahd`.
 ## See also
 
 Other delays:
-[`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md),
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+[`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md)
 
 ## Examples
 
