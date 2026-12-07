@@ -224,6 +224,43 @@ test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
   expect_equal(out$pmiss, rep(dp$pmiss, 2), tolerance = 1e-12)
 })
 
+test_that(".cd_prob_draws() returns the error family's parameters", {
+  data <- pp_data()
+  attr(data, "error") <- c("uniform", "laplace", "normal")
+  dp <- toy_dpars(n = 3)
+  dp$errorscale <- c(2, 3, 4)
+  dp$errorsd <- c(1, 1.5, 2)
+  dp$errorthetalaplace <- c(0, 1, -1)
+  dp$errorthetanormal <- c(0.5, -0.5, 0)
+  prep <- mock_prep(data, dp)
+  idx <- toy_index(3)
+  out <- .cd_prob_draws(prep, data, idx, rows = 1:2)
+  expect_s3_class(out, "tbl_df")
+  expect_named(out, c(
+    ".row", ".chain", ".iteration", ".draw", "perror", "pmiss",
+    "errorscale", "errorsd", "errorthetauniform", "errorthetalaplace",
+    "errorthetanormal"
+  ))
+  expect_equal(out$errorscale, rep(dp$errorscale, 2), tolerance = 1e-12)
+  expect_equal(out$errorsd, rep(dp$errorsd, 2), tolerance = 1e-12)
+  # The mixing weights are probabilities, from a softmax with the first
+  # family as reference.
+  eta <- cbind(0, dp$errorthetalaplace, dp$errorthetanormal)
+  theta <- exp(eta) / rowSums(exp(eta))
+  expect_equal(out$errorthetauniform, rep(theta[, 1], 2), tolerance = 1e-12)
+  expect_equal(out$errorthetalaplace, rep(theta[, 2], 2), tolerance = 1e-12)
+  expect_equal(out$errorthetanormal, rep(theta[, 3], 2), tolerance = 1e-12)
+  # A single kernel has its scale and no mixing weights.
+  attr(data, "error") <- "laplace"
+  one <- .cd_prob_draws(
+    mock_prep(data, dp[setdiff(names(dp), c("errorsd", "errorthetalaplace",
+      "errorthetanormal"))]), data, idx, rows = 1:2
+  )
+  expect_named(one, c(
+    ".row", ".chain", ".iteration", ".draw", "perror", "pmiss", "errorscale"
+  ))
+})
+
 test_that(".cd_row_draws() gives long draws of every date of every row", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 4))

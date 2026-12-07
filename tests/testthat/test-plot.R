@@ -122,6 +122,26 @@ test_that("plot_chronodist_probs() shows intervals with optional truth", {
   expect_error(plot_chronodist_probs(draws[1:4]), "probabilit")
 })
 
+test_that("plot_chronodist_probs() shows error-family parameters", {
+  skip_if_not_installed("ggdist")
+  draws <- mock_prob_draws()
+  draws$errorscale <- stats::runif(nrow(draws), 1, 3)
+  draws$errorthetauniform <- stats::runif(nrow(draws), 0.2, 0.4)
+  draws$errorthetalaplace <- 1 - draws$errorthetauniform
+  p <- plot_chronodist_probs(draws, true_values = c(errorscale = 2))
+  built <- ggplot2::ggplot_build(p)
+  # Probabilities and the kernel scale, in days, get their own panels.
+  expect_length(unique(built$data[[1]]$PANEL), 2L)
+  expect_setequal(
+    levels(built$plot$data$.variable),
+    c(
+      "Error", "Missing", "Mixing weight (uniform)",
+      "Mixing weight (laplace)", "Kernel scale"
+    )
+  )
+  expect_identical(nrow(built$data[[2]]), 1L)
+})
+
 test_that("plot_chronodist_dates() marks errors and imputed dates", {
   dates <- mock_dates()
   p <- plot_chronodist_dates(
