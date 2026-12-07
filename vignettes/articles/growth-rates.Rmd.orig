@@ -111,11 +111,11 @@ knitr::kable(
 
 ## What you will learn
 
-- Over everyone, a flat prior, as in `chronofix`, is within `r max_err("uniform", setdiff(scenarios$line_list, ll("declining 5%", "long")))` days of the truth in every line list but a decline at 5% a day with long delays, where it is `r bi(ll("declining 5%", "long"), "uniform")` days late (Figure \@ref(fig:onset-plot)).
+- Over everyone, a flat prior, as in `chronofix`, is within `r max_err("uniform", setdiff(pull(scenarios, line_list), ll("declining 5%", "long")))` days of the truth in every line list but a decline at 5% a day with long delays, where it is `r bi(ll("declining 5%", "long"), "uniform")` days late (Figure \@ref(fig:onset-plot)).
 - People first recorded late in that decline have onsets `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days late (Figure \@ref(fig:onset-when-plot)).
 - The default curve is `r bi(ll("declining 5%", "long"), "curve")` days out in that decline, and within `r max_err("curve")` days of the truth over everyone in every line list.
 - Exponential growth comes close to the growth rate in a decline but not in growth. With long delays it estimates a daily rate of `r rate(ll("declining 5%", "long"))` in a decline at 5% and `r rate(ll("growing 5%", "long"))` in growth at 5%, against the simulated -0.05 and 0.05.
-- A flat prior shortens the delays in a decline with long delays. The mean onset to report delay is `r pick("onset to report", ll("declining 5%", "long"), "uniform")` days, against `r pick("onset to report", ll("declining 5%", "long"), "curve")` with the default curve and a truth of `r delay_sets$long$mean[1]` (Figure \@ref(fig:estimates-plot)).
+- A flat prior shortens the delays in a decline with long delays. The mean onset to report delay is `r pick("onset to report", ll("declining 5%", "long"), "uniform")` days, against `r pick("onset to report", ll("declining 5%", "long"), "curve")` with the default curve and a truth of `r pluck(delay_sets, "long", "mean", 1)` (Figure \@ref(fig:estimates-plot)).
 - A flat prior is the cheapest fit (Table \@ref(tab:cost)). The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long and exponential growth `r round(cost("expgrowth") / cost("uniform"), 1)` times.
 - The default curve smooths a sharp peak, and a larger `k` follows it more closely at a cost in speed.
 
@@ -518,7 +518,7 @@ n_when <- function(l, w) {
   return(sims |> pluck(l, "people") |> filter(when == w) |> nrow())
 }
 # The largest absolute mean error of one fit over some line lists, in days.
-max_err <- function(m, lists = scenarios$line_list, w = "all") {
+max_err <- function(m, lists = pull(scenarios, line_list), w = "all") {
   out <- onset |>
     filter(model == m, line_list %in% lists, window == w) |>
     summarise(error = abs(mean(error)), .by = line_list) |>
