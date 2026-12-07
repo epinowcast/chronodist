@@ -103,7 +103,7 @@ knitr::kable(
 - With one delay and true dates, the mean of onset to hospitalisation is `r est("One delay", "epidist, per delay", "onset to hosp")` days with `epidist` and `r est("One delay", "chronodist", "onset to hosp")` with `chronodist`.
 - With the chain and true dates, the medians of the three fits differ by at most `r sprintf("%.1f", chain_gap)` days for any mean or standard deviation.
 - With missing and wrong dates, `epidist` per delay puts the mean of onset to hospitalisation at `r est(errors, "epidist, per delay", "onset to hosp")` days and its standard deviation at `r est(errors, "epidist, per delay", "onset to hosp", "sd")`, against a true 5 and 3. `chronodist` gives `r est(errors, "chronodist", "onset to hosp")` and `r est(errors, "chronodist", "onset to hosp", "sd")`.
-- Fitting the `epidist` delays jointly does not remove this bias.
+- Fitting the `epidist` delays jointly gives `r est(errors, "epidist, joint", "onset to hosp")` and `r est(errors, "epidist, joint", "onset to hosp", "sd")`, so it does not remove this bias.
 - Both packages fit several delays in one model. In `epidist` one formula covers every delay, and in `chronodist` each delay's parameters take their own formula.
 
 ## What might I need to know before starting
@@ -119,6 +119,7 @@ library(epidist)
 library(brms)
 library(dplyr)
 library(tidyr)
+library(tibble)
 library(purrr)
 library(ggplot2)
 library(tidybayes)
@@ -200,6 +201,11 @@ date_pairs <- function(line_list) {
     mutate(obs_date = max(sdate) + 365)
   return(out)
 }
+chronodist_data <- map(line_lists, \(x) {
+  delays <- if ("death" %in% names(x)) chain_delays else one_delay
+  out <- as_epidist_chronodist_model(x, delays, obs_time = Inf, id = "id")
+  return(out)
+})
 as_marginal <- function(stacked) {
   out <- stacked |>
     as_epidist_linelist_data(
@@ -243,8 +249,8 @@ if (nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))) {
 ```
 
 ```{r fit, eval = FALSE}
-fit_model <- function(line_list, model) {
-  stacked <- date_pairs(line_list)
+fit_model <- function(scenario, model) {
+  stacked <- date_pairs(line_lists[[scenario]])
   if (model == "epidist, per delay") {
     out <- stacked |>
       split(~delay) |>
@@ -254,12 +260,7 @@ fit_model <- function(line_list, model) {
       as_marginal(stacked), bf(mu ~ 0 + delay, sigma ~ 0 + delay)
     )
   } else {
-    delays <- if ("death" %in% names(line_list)) chain_delays else one_delay
-    cd_data <- as_epidist_chronodist_model(
-      line_list, delays,
-      obs_time = Inf, id = "id"
-    )
-    out <- fit_delay(cd_data)
+    out <- fit_delay(chronodist_data[[scenario]])
   }
   return(out)
 }
@@ -267,10 +268,10 @@ scenario_levels <- names(line_lists)
 model_levels <- c("epidist, per delay", "epidist, joint", "chronodist")
 fits <- expand_grid(scenario = scenario_levels, model = model_levels) |>
   filter(!(scenario == "One delay" & model == "epidist, joint")) |>
-  mutate(fit = map2(scenario, model, \(s, m) fit_model(line_lists[[s]], m)))
+  mutate(fit = map2(scenario, model, fit_model))
 ```
 
-Each of the `r nrow(fits)` fits takes its default `max_delay`.
+Every fit takes its default `max_delay`.
 For `chronodist` with missing and wrong dates these are `r max_delay_text`.
 
 # Estimates {#estimates}
@@ -285,14 +286,14 @@ This section compares the estimates of every fit with the truth, one scenario at
 delay_draws <- function(fit, model) {
   if (model == "epidist, per delay") {
     out <- fit |>
-      imap(\(f, d) mutate(delay_summary_draws(f, ndraws = 500), delay = d)) |>
+      imap(\(f, d) mutate(delay_summary_draws(f, ndraws = 200), delay = d)) |>
       bind_rows()
   } else if (model == "epidist, joint") {
     rows <- epidist_strata(fit) |>
       distinct(delay, .keep_all = TRUE)
-    out <- delay_summary_draws(fit, newdata = rows, ndraws = 500)
+    out <- delay_summary_draws(fit, newdata = rows, ndraws = 200)
   } else {
-    out <- chronodist_delay_summary_draws(fit, ndraws = 500)
+    out <- chronodist_delay_summary_draws(fit, ndraws = 200)
   }
   out <- out |>
     ungroup() |>
@@ -361,15 +362,25 @@ wrong <- as.matrix(select(sim$error, onset, hosp, death))
 n_dates <- length(recorded)
 n_recorded <- sum(!is.na(recorded))
 n_wrong <- sum(wrong, na.rm = TRUE)
-pairs_used <- count(date_pairs(sim$observed), delay)
-pairs_text <- function(d) {
-  return(filter(pairs_used, delay == d)$n)
+# The pairs epidist fits with missing and wrong dates, and how many of them
+# hold a wrong date.
+is_wrong <- function(ids, event) {
+  return(coalesce(sim$error[[event]][match(ids, sim$error$id)], FALSE))
 }
-cd_data <- as_epidist_chronodist_model(
-  sim$observed, chain_delays,
-  obs_time = Inf, id = "id"
-)
-max_delays <- attr(cd_data, "max_delay")[chain_delays$name]
+pairs_used <- date_pairs(sim$observed) |>
+  mutate(
+    from = sub(" to .*", "", delay), to = sub(".* to ", "", delay)
+  ) |>
+  group_by(delay) |>
+  summarise(
+    n = n(),
+    wrong = sum(is_wrong(id, from[1]) | is_wrong(id, to[1]))
+  )
+pairs_n <- deframe(select(pairs_used, delay, n))
+pairs_wrong <- deframe(select(pairs_used, delay, wrong))
+max_delays <- attr(chronodist_data[[errors]], "max_delay")[
+  chain_delays$name
+]
 max_delay_text <- paste(
   paste(
     max_delays, "days for", chain_delays$from, "to", chain_delays$to
@@ -398,14 +409,14 @@ With the chain and true dates, the three fits agree too.
 Hospitalisation to death has a mean of `r est("Chain", "epidist, per delay", "hosp to death")` days with `epidist` per delay, `r est("Chain", "epidist, joint", "hosp to death")` with `epidist` jointly and `r est("Chain", "chronodist", "hosp to death")` with `chronodist`.
 Across both delays the medians differ by at most `r sprintf("%.1f", chain_gap)` days.
 
-With missing and wrong dates, `epidist` uses `r pairs_text("onset to hosp")` pairs for onset to hospitalisation and `r pairs_text("hosp to death")` for hospitalisation to death, out of `r nrow(sim$observed)` people.
+With missing and wrong dates, `epidist` uses `r pairs_n[["onset to hosp"]]` pairs for onset to hospitalisation and `r pairs_n[["hosp to death"]]` for hospitalisation to death, out of `r nrow(sim$observed)` people.
 `chronodist` uses every recorded date.
 Onset to hospitalisation has a mean of `r est(errors, "epidist, per delay", "onset to hosp")` days with `epidist` per delay, `r est(errors, "epidist, joint", "onset to hosp")` with `epidist` jointly and `r est(errors, "chronodist", "onset to hosp")` with `chronodist`, against a true 5.
 Its standard deviation is `r est(errors, "epidist, per delay", "onset to hosp", "sd")`, `r est(errors, "epidist, joint", "onset to hosp", "sd")` and `r est(errors, "chronodist", "onset to hosp", "sd")` days, against a true 3.
 Hospitalisation to death has a mean of `r est(errors, "epidist, per delay", "hosp to death")`, `r est(errors, "epidist, joint", "hosp to death")` and `r est(errors, "chronodist", "hosp to death")` days, against a true 10.
-A wrong date can fall on any day of the line list, so most pairs it enters give a delay far from the truth.
-`epidist` drops those that give a negative delay and fits the rest as delays, which lengthens and widens them.
-`chronodist` reads them as wrong dates.
+Of these pairs, `r pairs_wrong[["onset to hosp"]]` and `r pairs_wrong[["hosp to death"]]` hold a wrong date.
+`epidist` fits them as delays.
+`chronodist` gives each recorded date a probability of being wrong.
 
 # Shared and per-delay parameters {#formulas}
 
@@ -433,10 +444,32 @@ bf(mu ~ 1, muhospdeath ~ age)
 
 Onset to hospitalisation keeps one intercept, and the mean log of hospitalisation to death varies with age.
 
+```{r formula-check, include = FALSE}
+# Both formulas build a model once the data have an age column.
+ages <- tibble(id = sim$true$id, age = round(runif(nrow(sim$true), 20, 80)))
+epidist_age <- date_pairs(sim$true) |>
+  left_join(ages, by = "id") |>
+  as_marginal()
+epidist(
+  epidist_age,
+  formula = bf(mu ~ 0 + delay + age, sigma ~ 0 + delay),
+  family = lognormal(), fn = make_stancode
+)
+chronodist_age <- as_epidist_chronodist_model(
+  left_join(sim$observed, ages, by = "id"), chain_delays,
+  obs_time = Inf, id = "id"
+)
+epidist(
+  chronodist_age,
+  formula = bf(mu ~ 1, muhospdeath ~ age),
+  family = lognormal(), fn = make_stancode
+)
+```
+
 # When to model delays jointly {#when}
 
 - When every date is recorded and right, `epidist` per delay, `epidist` jointly and `chronodist` give the same delays (Table \@ref(tab:estimates)), so `epidist` is the simpler choice.
-- When dates in a chain are missing or wrong, `chronodist` recovers the delays and `epidist` overstates them, whether fitted per delay or jointly.
+- When dates in a chain are missing or wrong, in this simulation `chronodist` recovers the delays and `epidist` overstates them, whether fitted per delay or jointly (Figure \@ref(fig:estimates-plot)).
 - Fit `epidist` jointly to share effects between delays. Fit `chronodist` to use every date of a chain and model wrong dates.
 - Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see `epinowcast` [@epinowcast] and `EpiNow2` [@epinow2].
 - @park2024estimating review delay estimation and @charniga2024best give a checklist for applied work.
