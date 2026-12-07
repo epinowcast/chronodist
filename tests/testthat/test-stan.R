@@ -49,9 +49,10 @@ stan_kernel_tables <- function(fns, err, pmf, conv, use = TRUE) {
 }
 
 # The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
-stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...) {
+stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
+                    ewin = win) {
   return(fns$chronodist_ll(
-    dates, g, tobs, tref, win, pmf, lapply(pmf, cumsum),
+    dates, g, tobs, tref, win, ewin, pmf, lapply(pmf, cumsum),
     rep_len(perror, length(dates)), ...
   ))
 }
@@ -1142,7 +1143,7 @@ test_that("the lpmf has profile blocks only when asked and still parses", {
 # path.
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
                         entry = 0L, s = 1L, fast = FALSE,
-                        tables = fast) {
+                        tables = fast, ewin = win) {
   inf <- .cd_is_inf(tobs)
   if (inf) tobs <- .cd_inf_time
   growth <- !is.null(pars$pgrowth)
@@ -1176,7 +1177,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   kids <- .cd_kids(st)
   pe <- .cd_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
   err <- stan_errors(fns, pars, s)
-  cf <- fns$chronodist_cf_kinds(pe, err$pu, pm, win, entry)
+  cf <- fns$chronodist_cf_kinds(pe, err$pu, pm, ewin, entry)
   lnorm <- if (growth) fns$chronodist_root_lnorm(rho, win) else log(win)
   # A root curve: its weights and their running sums, as the lpmf builds
   # them once per log density.
@@ -1227,7 +1228,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   # cut from the stratum's tables.
   kt <- stan_kernel_tables(fns, err, pmf, conv, tables)
   return(fns$chronodist_closed_ll(
-    stan_dates, g, t_ev, tcut, tref, win, ix[[1]], ix[[2]], ix[[3]],
+    stan_dates, g, t_ev, tcut, tref, win, ewin, ix[[1]], ix[[2]], ix[[3]],
     ix[[4]], 1L, cf, pmf,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
     prior, lnorm, lq, as.array(wq),
@@ -2275,4 +2276,46 @@ test_that("without truncation a fixed pmiss moves the lpmf by a constant", {
   }
   expect_equal(gap(0), gap(0.3), tolerance = 1e-10)
   expect_false(isTRUE(all.equal(lp(0, NULL), lp(0.3, NULL))))
+})
+
+test_that("the Stan likelihoods match R with a short root window", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  withr::local_seed(328)
+  for (i in 1:80) {
+    D <- sample(c(4L, 7L), 1)
+    growth <- stats::runif(1) < 0.5
+    pars <- random_pars(D, growth, stats::runif(1) < 0.5, 4)
+    if (stats::runif(1) < 0.5) {
+      pars <- toy_errors(pars, c("uniform", "laplace"), theta = c(0.4, 0.6))
+      pars$error_reach <- sample.int(8L, 1)
+    }
+    x <- random_case(st, D)
+    first <- min(x$dates, na.rm = TRUE)
+    tref <- first - sample(c(0L, 3L, 30L), 1)
+    # Without truncation the root window ends after the first record, and
+    # wrong dates can fall later.
+    win <- first - tref + 1L + sample(0:3, 1)
+    ewin <- max(x$dates, na.rm = TRUE) - tref + 1L + sample(0:10, 1)
+    up <- .cd_upward(x$dates, 1L, Inf, tref, win, pars, st, D, ewin = ewin)
+    expected <- up$loglik[1] + up$lnorm[1]
+    label <- paste(D, i)
+    args <- list(fns, x$dates, 1L, Inf, tref, win, pars, st, D)
+    expect_equal(do.call(stan_closed, c(args, list(ewin = ewin))), expected,
+      tolerance = 1e-10, label = label
+    )
+    err <- stan_errors(fns, pars)
+    sd <- ifelse(is.na(x$dates), .cd_missing_date, x$dates)
+    pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
+    grid <- stan_ll(
+      fns, sd, 1L, .cd_inf_time, tref, win,
+      lapply(pars$pmf, function(m) m[1, ]),
+      .cd_event_matrix(pars$perror, 2L, 4L)[1, ], err$pu, err$kwt, err$kth,
+      pm, if (growth) pars$pgrowth[1] else 0, as.integer(growth),
+      numeric(1), rows(st$active), rows(st$parent), rows(st$pdelay),
+      rows(st$order), st$depth, st$depth * (D - 1L), D, 0L,
+      ewin = ewin
+    )
+    expect_equal(grid, expected, tolerance = 1e-10, label = label)
+  }
 })

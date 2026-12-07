@@ -1,6 +1,7 @@
 # Brute-force likelihood: enumerate the root's day in its window, every
 # delay below it and every error indicator. The window starts on `tref`
-# and the root falls by `tobs`. A wrong date is as in `brute_wrong()`. With
+# and the root falls by `tobs`. A wrong date is as in `brute_wrong()`, over
+# the `ewin` days from `tref`, which may run past the root window. With
 # an `entry` event the individual is in the line list only if that event
 # happened by `tobs`, so an unrecorded entry event must have happened. The
 # likelihood is divided by the probability of being in the line list: the
@@ -8,7 +9,7 @@
 # `pars$pmiss = NULL` it is the old retrospective likelihood instead:
 # unrecorded dates are missing at random and nothing truncates.
 brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
-                         entry = 0L) {
+                         entry = 0L, ewin = win) {
   real_time <- !is.null(pars$pmiss)
   tlim <- if (real_time) tobs else Inf
   paths <- brute_paths(g, pars, st, D, s)
@@ -26,7 +27,7 @@ brute_loglik <- function(dates, g, tobs, tref, win, pars, st, D, s = 1,
       lik <- lik * if (!is.na(dates[e])) {
         kept <- if (real_time) 1 - pm[e] else 1
         # the error indicator summed out
-        wrong <- brute_wrong(dates[e], te, tref, win, pars, s)
+        wrong <- brute_wrong(dates[e], te, tref, ewin, pars, s)
         (te <= tlim) * kept * ((1 - pe[e]) * (te == dates[e]) + pe[e] * wrong)
       } else if (real_time) {
         ifelse(te <= tlim, pm[e], as.numeric(e != entry))

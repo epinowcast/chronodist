@@ -696,3 +696,42 @@ test_that("plot_chronodist_events() draws each recorded date", {
   expect_true("site" %in% names(by_site$data))
   expect_error(plot_chronodist_events(data.frame(x = 1)), "chronodist")
 })
+
+test_that("without truncation the root window ends near the last first date", {
+  delays <- chronodist_delays("onset", "report")
+  onset <- as.Date("2025-01-01") + 0:9
+  ll <- data.frame(onset = onset, report = onset + 2)
+  # One wrong report long after every onset.
+  ll$report[3] <- as.Date("2025-06-01")
+  data <- suppressMessages(as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = Inf, max_delay = 10, primary = "uniform"
+  ))
+  ends <- function(width) {
+    return(unique(data$.anchor + data$cd_tref + width - 1L))
+  }
+  # The root window ends the largest delay after the latest first record,
+  # and wrong dates still run to the latest recorded date.
+  expect_identical(ends(data$cd_win), as.Date("2025-01-10") + 9L)
+  expect_identical(ends(data$cd_ewin), as.Date("2025-06-01"))
+  # A finite observation time sets both ends, as before.
+  fin <- suppressMessages(as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-06-10"), max_delay = 10, primary = "uniform"
+  ))
+  expect_identical(fin$cd_win, fin$cd_ewin)
+  # One row whose every date is wrong and late does not move the end.
+  late <- rbind(ll, data.frame(
+    onset = as.Date("2025-05-20"), report = as.Date("2025-05-22")
+  ))
+  many <- do.call(rbind, rep(list(ll), 20))
+  many <- rbind(many, late[nrow(late), ])
+  data_late <- suppressMessages(as_epidist_chronodist_model(
+    many, delays,
+    obs_time = Inf, max_delay = 10, primary = "uniform"
+  ))
+  expect_identical(
+    unique(data_late$.anchor + data_late$cd_tref + data_late$cd_win - 1L),
+    as.Date("2025-01-10") + 9L
+  )
+})
