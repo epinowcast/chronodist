@@ -777,10 +777,8 @@ test_that("new_epidist_chronodist_model() keeps epidist_data and tbl_df", {
 
 # Whether `epidist()` passes the merged prior on to `epidist_stancode()`.
 has_prior_hook <- function() {
-  return(any(grepl(
-    "prior = epidist_prior", deparse(body(epidist::epidist)),
-    fixed = TRUE
-  )))
+  code <- paste(deparse(body(epidist::epidist)), collapse = " ")
+  return(grepl("epidist_stancode\\([^)]*prior = epidist_prior", code))
 }
 
 # The reach of a fit's error kernel, from the Stan data `epidist()` builds
