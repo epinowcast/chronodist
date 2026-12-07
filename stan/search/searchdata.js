@@ -3,7 +3,7 @@ var indexSectionsWithContent =
   0: "aceflmstw",
   1: "cm",
   2: "c",
-  3: "aeltw",
+  3: "aceltw",
   4: "cfs"
 };
 
