@@ -130,7 +130,14 @@ simulated.
 
 [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 converts the line list into an `epidist` model object. We give the
-pathway column and the date the line list was extracted.
+pathway column, the date the line list was extracted and `date_min`, the
+first day a wrong date can fall on. The model spreads wrong dates
+uniformly from `date_min` to the observation time. Its default, the
+earliest recorded date less the longest path of maximum delays, is wider
+than the range this simulation draws wrong dates from, and would lower
+the estimated error probability, as the [growth-rates
+article](https://chronodist.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates)
+shows.
 
 An unrecorded event may be missing or may not have happened yet, which
 corrects right censoring. Give `obs_date` if you know when the line list
@@ -146,15 +153,16 @@ Code
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
   pathway = "pathway",
-  obs_date = as.Date("2025-03-01"), id = "id"
+  obs_date = as.Date("2025-03-01"), date_min = as.Date("2025-01-01"),
+  id = "id"
 )
 ```
 
 By default each delay gets its own `max_delay`, set from its recorded
 delays as
 [`?as_epidist_chronodist_model`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
-describes, and a message reports each value. Here the defaults are 17
-days for onset to report, 19 days for onset to hosp and 33 days for hosp
+describes, and a message reports each value. Here the defaults are 15
+days for onset to report, 15 days for onset to hosp and 30 days for hosp
 to death. Give one number for every delay, or a vector named by delay.
 Setting a value lower makes the fit faster, but delays longer than it
 less one day are then read as wrong dates.
@@ -223,7 +231,7 @@ epidist_diagnostics(fit)
 #> # A tibble: 1 × 8
 #>    time samples max_rhat divergent_transitions per_divergent_transitions
 #>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  75.5    1000     1.01                     0                         0
+#> 1  52.6    1000     1.01                     1                     0.001
 #> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
 #> #   per_at_max_treedepth <dbl>
 ```
@@ -273,9 +281,9 @@ Figure 5.1: Posterior density of each continuous delay, with its median
 and 90% credible interval. The dashed lines show the delays used to
 simulate the data.
 
-The 90% interval of the mean covers the true mean for 2 of the 3 delays
+The 90% interval of the mean covers the true mean for 3 of the 3 delays
 (Figure [5.1](#fig:delay-plot)). For hospitalisation to death the mean
-is 7.8 (90% interval 7.0 to 8.6) days, against a true 8, so the interval
+is 7.8 (90% interval 7.1 to 8.7) days, against a true 8, so the interval
 covers the truth.
 
 The draws are in the long format of `tidybayes`, with `.chain`,
@@ -292,9 +300,9 @@ draws |>
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.75       6.90       8.79  3.74     2.87     5.07   0.95 median
-#> 2 onset to ho…  4.47       4.00       5.04  2.42     1.92     3.28   0.95 median
-#> 3 onset to re…  3.29       2.93       3.80  2.45     1.93     3.23   0.95 median
+#> 1 hosp to dea…  7.84       7.02       8.97  3.75     2.90     5.15   0.95 median
+#> 2 onset to ho…  4.39       3.90       5.07  2.26     1.73     3.26   0.95 median
+#> 3 onset to re…  3.26       2.88       3.75  2.40     1.89     3.21   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -326,8 +334,8 @@ Figure 5.2: Posterior median and 50% and 90% credible intervals of the
 probability that a recorded date is wrong and that a date is missing.
 The hollow points show the values used to simulate the data.
 
-The probability that a recorded date is wrong is 0.031 (90% interval
-0.020 to 0.047), against a true 0.05, so the interval misses the truth
+The probability that a recorded date is wrong is 0.040 (90% interval
+0.026 to 0.059), against a true 0.05, so the interval covers the truth
 (Figure [5.2](#fig:prob-plot)). To let these probabilities differ by
 event or covariate, or to put wrong dates near the true date, see the
 [missing and wrong dates
@@ -351,20 +359,16 @@ Code
 
 dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
-#>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
-#> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.96 2025-02-19 2025-02-16
-#> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.53 2025-02-24 2025-02-20
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-04 2024-12-29
-#> 6    2  2 hospital   hosp 2025-01-08    0.09       1.00 2025-01-08 2025-01-08
-#>        upper          status
-#> 1 2025-02-14         Correct
-#> 2 2025-02-24 Imputed missing
-#> 3 2025-02-18         Correct
-#> 4 2025-02-28 Imputed missing
-#> 5 2025-02-22 Imputed missing
-#> 6 2025-02-26  Possible error
+#> # A tibble: 6 × 11
+#>    .row    id pathway  event recorded   p_error p_happened estimate   lower
+#>   <int> <int> <chr>    <chr> <date>       <dbl>      <dbl> <date>     <date>
+#> 1     1     1 hospital onset 2025-02-14    0           1   2025-02-14 2025-02-14
+#> 2     1     1 hospital hosp  NA           NA           1   2025-02-19 2025-02-16
+#> 3     1     1 hospital repo… 2025-02-18    0.01        1   2025-02-18 2025-02-18
+#> 4     1     1 hospital death NA           NA           0.5 2025-02-25 2025-02-19
+#> 5     2     2 hospital onset NA           NA           1   2025-01-05 2025-01-01
+#> 6     2     2 hospital hosp  2025-01-08    0.12        1   2025-01-08 2025-01-08
+#> # ℹ 2 more variables: upper <date>, status <chr>
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -393,7 +397,7 @@ check <- dates |>
 ```
 
 Of the 31 simulated errors, 13 are flagged with an error probability of
-at least 0.5. So are 2 of the 595 correct dates. Errors that land close
+at least 0.5. So are 3 of the 595 correct dates. Errors that land close
 to the true date are hard to detect, as they fit the delays almost as
 well.
 
@@ -420,7 +424,7 @@ wrong recorded dates, with arrows to their estimates. Estimates and
 imputed dates have thin 95% intervals. Open triangles mark events that
 have probably not happened by the observation time, the dashed line.
 
-Figure [6.1](#fig:dates-plot) shows the 15 people with at least one
+Figure [6.1](#fig:dates-plot) shows the 16 people with at least one
 likely error.
 
 [`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md)
@@ -465,7 +469,7 @@ lists.](figures/chronodist-linelist-1.png)
 
 Figure 6.2: One person’s imputed dates in each of 10 imputed line lists.
 
-2 of this person’s 4 events have the same date in all 10 imputations,
+1 of this person’s 4 events have the same date in all 10 imputations,
 and the others vary (Figure [6.2](#fig:linelist)).
 
 There is no single corrected line list. Run your analysis on each
@@ -588,8 +592,8 @@ Figure 7.1: Days between each pair of recorded dates in the line list
 give the tails, which are cut off beyond 30 days.
 
 The median recorded delay from hospitalisation to death is 6 days, and
-the replicates give 6 to 8 days (90% interval), so the recorded median
-lies inside the replicates (Figure [7.1](#fig:delays-check)).
+the replicates give 5.5 to 7.3 days (90% interval), so the recorded
+median lies inside the replicates (Figure [7.1](#fig:delays-check)).
 
 Code
 
@@ -608,7 +612,7 @@ whose pathway includes it. Crosses show the line list and intervals the
 
 Later events are recorded less often because some have not happened by 1
 March (Figure [7.2](#fig:missing-check)). Deaths are recorded for 59% of
-people in the hospital pathway, and the replicates give 50% to 61% (90%
+people in the hospital pathway, and the replicates give 49% to 60% (90%
 interval), so the recorded share lies inside the replicates.
 
 ## 8 Learning more

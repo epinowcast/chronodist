@@ -114,7 +114,7 @@ People whose entry event falls after the extraction date are left out altogether
 <code>obs_date</code> can be one date for the whole line list or a column of extraction dates, one per row (see the <a href="../reference/as_epidist_chronodist_model.html"><code>as_epidist_chronodist_model()</code> reference</a>).</p>
 <p>With <code>obs_date</code> set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, <code>pmiss</code>, weighs the two.
-So in real time <code>pmiss</code> can shift the delays, while in a line list where every event has happened it only reports how often dates are missing.
+So in real time <code>pmiss</code> can shift the delays, while with <code>obs_date = Inf</code> it cannot, and <code>chronodist</code> leaves it out unless the formula names it or one of its offsets.
 The <a href="missing-and-wrong-dates.html#missing-dates">missing and wrong dates article</a> compares the choices for <code>pmiss</code> on line lists cut before every event has happened.</p>
 <p>On each extraction date, or cut, we compare three fits to the same people.</p>
 <ul>
@@ -360,8 +360,8 @@ The fits keep the default root curve, so they do not assume this shape.</p>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_sim</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><p>Each delay takes its default <code>max_delay</code>, set from its recorded delays in each line list.
-On day 40 the defaults are 20 days for onset to report, 32 days for onset to hosp and 35 days for hosp to death in the real-time fits.
-In the retrospective fit they are 54 days for onset to report, 35 days for onset to hosp and 67 days for hosp to death.</p>
+On day 40 the defaults are 17 days for onset to report, 26 days for onset to hosp and 31 days for hosp to death in the real-time fits.
+In the retrospective fit they are 20 days for onset to report, 27 days for onset to hosp and 55 days for hosp to death.</p>
 </div>
 <div class="section level3" number="2.3">
 <h3 id="sim-estimates">
@@ -405,10 +405,10 @@ Figure 2.2: Posterior median and 66% and 95% credible intervals of the mean of e
 </div>
 <p>Hospitalisation to death is the last delay in the tree, so its events are the most likely to fall after a cut (Figure <a href="#fig:sim-estimates">2.2</a>).
 Its true mean is 10 days.
-On day 40 the retrospective fit gives 11.0 (95% interval 9.9 to 12.3) days.
-The real-time unadjusted fit gives 8.2 (95% interval 7.4 to 9.4) and the real-time adjusted fit 9.3 (95% interval 8.2 to 10.8).
-On day 70, just after the peak, the retrospective fit gives 10.2 (95% interval 9.7 to 10.7), the real-time unadjusted fit 8.9 (95% interval 8.3 to 9.4) and the real-time adjusted fit 10.1 (95% interval 9.4 to 10.9).
-On day 100 the three fits give 10.1 (95% interval 9.7 to 10.5), 9.7 (95% interval 9.3 to 10.2) and 10.1 (95% interval 9.6 to 10.5) days in the same order.
+On day 40 the retrospective fit gives 10.9 (95% interval 9.8 to 12.4) days.
+The real-time unadjusted fit gives 8.3 (95% interval 7.2 to 9.4) and the real-time adjusted fit 9.4 (95% interval 8.3 to 11.1).
+On day 70, just after the peak, the retrospective fit gives 10.2 (95% interval 9.7 to 10.7), the real-time unadjusted fit 8.9 (95% interval 8.4 to 9.4) and the real-time adjusted fit 10.2 (95% interval 9.6 to 10.9).
+On day 100 the three fits give 10.1 (95% interval 9.7 to 10.5), 9.8 (95% interval 9.4 to 10.2) and 10.1 (95% interval 9.6 to 10.5) days in the same order.
 On day 100 the medians of the two real-time fits differ by 0.3 days, against 1.1 on day 40.</p>
 </div>
 </div>
@@ -617,8 +617,8 @@ The real-time adjusted fit only sees the first set, so its estimate stays short.
 <span class="header-section-number">4</span> Findings<a class="anchor" aria-label="anchor" href="#findings"></a>
 </h2>
 <ul>
-<li>In the simulated outbreak on day 40, hospitalisation to death has a mean of 8.2 (95% interval 7.4 to 9.4) days in the real-time unadjusted fit, 9.3 (95% interval 8.2 to 10.8) in the real-time adjusted fit and 11.0 (95% interval 9.9 to 12.3) in the retrospective fit, against a true 10.
-By day 100 only 3% of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives 9.7 (95% interval 9.3 to 10.2).</li>
+<li>In the simulated outbreak on day 40, hospitalisation to death has a mean of 8.3 (95% interval 7.2 to 9.4) days in the real-time unadjusted fit, 9.4 (95% interval 8.3 to 11.1) in the real-time adjusted fit and 10.9 (95% interval 9.8 to 12.4) in the retrospective fit, against a true 10.
+By day 100 only 3% of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives 9.8 (95% interval 9.4 to 10.2).</li>
 <li>In the Ebola line list, onset to outcome report in November has a mean of 9.4 (95% interval 6.0 to 16.8) days in the real-time unadjusted fit, 10.9 (95% interval 6.9 to 23.6) in the real-time adjusted fit and 30.2 (95% interval 12.2 to 64.1) in the retrospective fit.
 17% of the final outcome report dates of these cases fall after the cut, against 6% of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most 0.7 days.</li>
 </ul>

@@ -426,12 +426,12 @@ Simulated line lists that show when a modelling choice matters.
   How the prior on the date of the first event biases imputed dates and
   delays when incidence grows or declines
 
-- [chronodist and epidist: when to model delays
+- [When to model delays
   jointly](https://chronodist.epinowcast.org/articles/joint-delays.md):
 
-  chronodist recovers epidist simulations with one delay and epidist
-  recovers chronodist simulations, until dates are missing or wrong
-  across several delays
+  epidist and chronodist give the same delays when every date is
+  recorded and right, and differ once dates in a chain are missing or
+  wrong
 
 - [Missing and wrong
   dates](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.md):
