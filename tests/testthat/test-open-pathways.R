@@ -169,3 +169,51 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
     )
   }
 })
+
+open_model <- function(pathway) {
+  ll <- open_linelist()
+  ll$pathway <- pathway
+  return(as_epidist_chronodist_model(
+    ll, open_delays(),
+    pathway = "pathway", obs_date = as.Date("2025-01-25")
+  ))
+}
+
+test_that("each pathway but the first has a ppath parameter", {
+  data <- open_model(c("dead", "alive", NA, NA))
+  spec <- .cd_dpar_spec(data)
+  # alive is the reference, as pathways are sorted
+  expect_identical(spec$ppath, "ppathdead")
+  expect_true("ppathdead" %in% spec$dpars)
+  expect_identical(spec$links[spec$dpars == "ppathdead"], "identity")
+})
+
+test_that("ppath is free when a row is open and fixed otherwise", {
+  open <- .cd_fixed_dpars(open_model(c("dead", "alive", NA, NA)))
+  expect_false("ppathdead" %in% names(open))
+  known <- .cd_fixed_dpars(open_model(c("dead", "alive", "alive", "dead")))
+  expect_identical(known$ppathdead$value, 0)
+  # A formula for any ppath parameter frees them all
+  expect_identical(known$ppathdead$freed_by, "ppathdead")
+})
+
+test_that("ppath has a logistic(0, 1) prior", {
+  data <- open_model(c("dead", "alive", NA, NA))
+  prior <- epidist_model_prior.epidist_chronodist_model(
+    data, brms::bf(mu ~ 1)
+  )
+  expect_identical(
+    prior$prior[prior$dpar == "ppathdead" & prior$class == "Intercept"],
+    "logistic(0, 1)"
+  )
+})
+
+test_that("a single pathway has no ppath parameter", {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  ll <- data.frame(
+    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
+    hosp = as.Date("2025-01-04")
+  )
+  data <- as_epidist_chronodist_model(ll, delays)
+  expect_length(.cd_dpar_spec(data)$ppath, 0)
+})
