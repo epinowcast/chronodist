@@ -345,7 +345,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @inheritParams chronodist_delay_summary_draws
 #' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
 #'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
-#' @return A tibble with the strata columns of `newdata`, then `.row`,
+#' @return A `tibble` with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `event` when the formula
 #'   frees an offset, then `perror` and `pmiss`. With an error kernel (see
 #'   [chronodist_family()]) it also has the kernel's scale, `errorscale`
@@ -377,10 +377,10 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
   fit_data <- .cd_fit_data(object)
   if (is.null(newdata)) newdata <- .cd_default_newdata(object)
   pp <- .cd_prepare(object, newdata, ndraws)
-  return(.cd_prob_draws(
+  return(tibble::as_tibble(.cd_prob_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
     strata = .cd_strata_cols(object, newdata)
-  ))
+  )))
 }
 
 #' Long draws of the error and missingness probabilities from a `brmsprep`
@@ -462,7 +462,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #'   pass the data from [as_epidist_chronodist_model()] instead.
 #' @param ndraws Number of posterior draws to use. With a subset, `.chain`
 #'   and `.iteration` are `NA`, as in `tidybayes`.
-#' @return A data frame with one row per individual, event in their group
+#' @return A `tibble` with one row per individual, event in their group
 #'   and draw. Columns are `.row`, `id`, `pathway`, `event`, `.chain`,
 #'   `.iteration`, `.draw`, the `recorded` date, the sampled true `date`
 #'   and `error`, whether the recorded date is wrong in that draw (`NA` if
@@ -487,12 +487,12 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' }
 #' @export
 chronodist_date_draws <- function(object, data, ndraws = 100) {
-  checkmate::assert_class(data, "epidist_chronodist_model")
+  assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(object, data, ndraws)
-  return(.cd_date_rows(pp$prep, data, function(s) {
+  return(tibble::as_tibble(.cd_date_rows(pp$prep, data, function(s) {
     return(.cd_row_draws(s, pp$index))
-  }))
+  })))
 }
 
 #' Sample the true dates of every row and apply a function to each
@@ -536,7 +536,7 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
       pathway = st$pathways[g],
       events = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
-      tobs = as.numeric(data$.obs_time[i]),
+      tobs = as.numeric(data$.obs_date[i]),
       true = anchor + smp$true[, ev, drop = FALSE],
       error = smp$error[, ev, drop = FALSE]
     ))
@@ -576,10 +576,10 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
 #' @inheritParams chronodist_date_draws
 #' @param thresholds Posterior error probabilities above which a recorded
 #'   date is a possible, likely and highly likely error, as in `chronofix`.
-#' @return A data frame with one row per individual and event in their
+#' @return A `tibble` with one row per individual and event in their
 #'   group, giving the recorded date, the posterior probability it is wrong
 #'   (`p_error`), the probability the event has happened by the observation
-#'   time (`p_happened`, one with `obs_time = Inf`), the posterior median
+#'   time (`p_happened`, one with `obs_date = Inf`), the posterior median
 #'   (`estimate`) and 95% interval of the true date, and a `status`. The
 #'   true date of an unrecorded event is summarised over
 #'   the draws in which it has happened by the observation time, so an
@@ -605,12 +605,12 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
 #' @export
 chronodist_dates <- function(object, data, ndraws = 100,
                              thresholds = c(0.05, 0.5, 0.95)) {
-  checkmate::assert_class(data, "epidist_chronodist_model")
+  assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   pp <- .cd_prepare(object, data, ndraws)
   out <- .cd_date_rows(pp$prep, data, .cd_row_summary)
   out$status <- .cd_status(out, thresholds)
-  return(out)
+  return(tibble::as_tibble(out))
 }
 
 #' Summarise one row's true dates
@@ -671,10 +671,10 @@ chronodist_dates <- function(object, data, ndraws = 100,
 #'   `"median"` for a single best guess.
 #' @param ... With `summary = "median"`, passed to [chronodist_dates()], for
 #'   example `ndraws`.
-#' @return By default a data frame in long format with one row per
+#' @return By default a `tibble` in long format with one row per
 #'   imputation and person. Columns are `.imputation`, `.chain`,
 #'   `.iteration`, `.draw`, `id`, `pathway` and one date column per event.
-#'   With `summary = "median"` a data frame with one row per person and, for
+#'   With `summary = "median"` a `tibble` with one row per person and, for
 #'   each event, the corrected date and its status.
 #' @family postprocess
 #' @examples
@@ -697,26 +697,28 @@ chronodist_dates <- function(object, data, ndraws = 100,
 #' @export
 chronodist_linelist <- function(object, data, m = 10,
                                 summary = c("none", "median"), ...) {
-  checkmate::assert_class(data, "epidist_chronodist_model")
+  assert_class(data, "epidist_chronodist_model")
   data <- .cd_drop_window_rows(data)
   summary <- match.arg(summary)
   if (summary == "median") {
-    cli::cli_warn(c(
+    cli_warn(c(
       "A single best-guess line list understates the uncertainty in the
        corrected and imputed dates.",
       i = "Use the default imputations and pool results over them."
     ))
-    return(.cd_median_linelist(chronodist_dates(object, data, ...)))
+    return(tibble::as_tibble(
+      .cd_median_linelist(chronodist_dates(object, data, ...))
+    ))
   }
-  checkmate::assert_count(m, positive = TRUE)
+  assert_count(m, positive = TRUE)
   pp <- .cd_prepare(object, data, m)
   if (nrow(pp$index) < m) {
-    cli::cli_warn(c(
+    cli_warn(c(
       "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",
       i = "Returning {nrow(pp$index)} imputations."
     ))
   }
-  return(.cd_imputations(pp$prep, data, pp$index))
+  return(tibble::as_tibble(.cd_imputations(pp$prep, data, pp$index)))
 }
 
 #' Imputed line lists from a `brmsprep`
@@ -830,7 +832,7 @@ chronodist_linelist <- function(object, data, m = 10,
 #'
 #' @inheritParams chronodist_delay_summary_draws
 #' @inheritParams chronodist_date_draws
-#' @return A data frame with columns `.chain`, `.iteration`, `.draw`,
+#' @return A `tibble` with columns `.chain`, `.iteration`, `.draw`,
 #'   `date` and `prior`, the probability of the root falling on that date.
 #'   Each draw's `prior` sums to one over the root window.
 #' @family postprocess
@@ -854,7 +856,7 @@ chronodist_linelist <- function(object, data, m = 10,
 chronodist_root_draws <- function(object, ndraws = NULL) {
   info <- .cd_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
-    cli::cli_abort(
+    cli_abort(
       "{.arg object} has no root curve.
        Fit it with {.code primary = \"curve\"}."
     )
@@ -863,12 +865,12 @@ chronodist_root_draws <- function(object, ndraws = NULL) {
   lq <- .cd_row_pars(pp$prep, 1L)$lroot
   W <- ncol(lq)
   n_s <- nrow(lq)
-  return(data.frame(
+  return(tibble::as_tibble(data.frame(
     pp$index[rep(seq_len(n_s), W), , drop = FALSE],
     date = rep(attr(info, "date_min") + seq_len(W) - 1L, each = n_s),
     prior = as.vector(exp(lq)),
     row.names = NULL
-  ))
+  )))
 }
 
 #' Drop the rows that hold the days of the root window

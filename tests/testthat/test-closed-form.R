@@ -125,8 +125,8 @@ test_that("the closed form applies to depth two trees with path nodes", {
   expect_false(.cd_closed_ok(1L, .cd_delay_structure(deep)))
 })
 
-test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
-  # With the root window ending long before obs_time every truncation term
+test_that("a distant obs_date gives the untruncated likelihood times pmiss", {
+  # With the root window ending long before obs_date every truncation term
   # is one, so rows differ from the old retrospective likelihood only by the
   # missingness terms and the conditioning on a recorded date.
   toy <- toy_structure()
@@ -140,7 +140,7 @@ test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
   )
   far <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-12-01"), max_delay = D, primary = "uniform"
+    obs_date = as.Date("2025-12-01"), max_delay = D, primary = "uniform"
   )
   rt <- toy_pars(D)
   retro <- toy_pars(D)
@@ -165,7 +165,7 @@ test_that("a distant obs_time gives the untruncated likelihood times pmiss", {
       tolerance = 1e-10
     )
     # Only days near the recorded dates are summed one by one. The rest are
-    # constant runs, as without obs_time.
+    # constant runs, as without obs_date.
     lo <- min(dates[obs]) - st$depth[1] * D
     hi <- max(dates[obs]) + st$depth[1] * D
     span_rt <- .cd_closed_days(

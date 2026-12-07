@@ -83,7 +83,7 @@ test_that("autoplot() errors without delay parameters", {
 test_that("plots take real draws from several rows of newdata", {
   data <- as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"),
+    max_delay = 6L, obs_date = as.Date("2025-01-10"),
     primary = "uniform"
   )
   dp <- toy_dpars(n = 4)
@@ -146,7 +146,7 @@ test_that("plot_chronodist_dates() marks errors and imputed dates", {
   dates <- mock_dates()
   p <- plot_chronodist_dates(
     dates,
-    ids = 1:3, obs_time = as.Date("2025-01-11")
+    ids = 1:3, obs_date = as.Date("2025-01-11")
   )
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)

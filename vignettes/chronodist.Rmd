@@ -94,7 +94,7 @@ sim <- simulate_chronodist(
   mean = truth$mean, sd = truth$sd,
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
-  obs_time = as.Date("2025-03-01"), max_delay = 25
+  obs_date = as.Date("2025-03-01"), max_delay = 25
 )
 head(sim$observed)
 #>   id   pathway      onset       hosp     report death
@@ -126,9 +126,9 @@ We give the pathway column and the date the line list was extracted.
 
 ::: {.alert .alert-primary}
 An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
-Give `obs_time` if you know when the line list was extracted, otherwise it is the latest recorded date.
+Give `obs_date` if you know when the line list was extracted, otherwise it is the latest recorded date.
 It can also name a column of per-row extraction dates.
-Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are missing only.
+Use `obs_date = Inf` to fit without truncation, so that unrecorded dates are missing only.
 :::
 
 
@@ -136,7 +136,7 @@ Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are mis
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
   pathway = "pathway",
-  obs_time = as.Date("2025-03-01"), id = "id"
+  obs_date = as.Date("2025-03-01"), id = "id"
 )
 ```
 
@@ -345,7 +345,7 @@ Figure \@ref(fig:dates-plot) shows each likely error moved to its estimate, alon
 
 
 ``` r
-plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
+plot_chronodist_dates(dates, obs_date = as.Date("2025-03-01"))
 ```
 
 <div class="figure">
@@ -517,7 +517,7 @@ p_missing_check
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
 Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 50% to 61% (90% interval), so the recorded share lies inside the replicates.
 
-# Next steps {#next}
+# Learning more {#learning-more}
 
 - See `vignette("model")` for the likelihood.
 - Any distributional parameter takes a `brms` formula, for example `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
@@ -527,4 +527,4 @@ Deaths are recorded for 59% of people in the hospital pathway, and the replicate
 - See the [Ebola case study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a fit to real data.
 - See the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html) for fits to the data available at each date of a simulated outbreak, with and without the right truncation adjustment.
 
-# References {-}
+## References {-}

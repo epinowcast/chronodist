@@ -40,7 +40,7 @@ We set out the model `chronodist` fits, one piece at a time.
 ## What you will learn
 
 - What the likelihood assumes about each recorded date.
-- How one observation time handles right truncation, and how `obs_time = Inf` switches it off.
+- How one observation time handles right truncation, and how `obs_date = Inf` switches it off.
 - What the model cannot do.
 
 ## What might I need to know
@@ -88,7 +88,7 @@ Each event has a true date $t_e$, counted in whole days.
 The line list holds a recorded date $y_e$ for some events and nothing for the rest.
 The *observation time* $T$ is the day the line list was extracted.
 By default it is the latest recorded date.
-`obs_time` sets it for every row, or row by row as a column.
+`obs_date` sets it for every row, or row by row as a column.
 
 A delay may apply to several pathways.
 It then has one set of parameters in all of them.
@@ -233,17 +233,17 @@ It applies to every delay in the tree, not only the first.
 For a row whose dates are all long before $T$, as for the early case in Figure \@ref(fig:obs-time), no event can fall after $T$, so the second term drops out.
 Let the *reach* $h$ be the longest sum of $D_k - 1$ along a path of the pathway, the latest an event can fall after the root.
 This holds for any row whose latest recorded date is at least $h$ days before $T$, unless all its dates are wrong.
-So the earlier part of a real-time line list needs no `obs_time = Inf` to skip the truncation correction.
+So the earlier part of a real-time line list needs no `obs_date = Inf` to skip the truncation correction.
 
 A pathway with one event cannot inform $\mu$, as its one date is always recorded.
 There the prior on $\mu$ alone sets it.
 
 ::: {.alert .alert-primary}
-Use `obs_time = Inf` to fit without truncation.
+Use `obs_date = Inf` to fit without truncation.
 Every event is then assumed to have happened, so an unrecorded event is missing.
 Then $\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]$ for a recorded event and $\ell_e(t) = \mu$ otherwise.
 The $\mu$ terms do not depend on the true dates, so $\mu$ cannot move the delays, $\epsilon$ or the imputed dates.
-When every row has `obs_time = Inf`, $\mu$ is fixed and leaves the model, unless the formula names it or one of its offsets, for example `pmiss ~ 1` or `pmisshosp ~ 1`.
+When every row has `obs_date = Inf`, $\mu$ is fixed and leaves the model, unless the formula names it or one of its offsets, for example `pmiss ~ 1` or `pmisshosp ~ 1`.
 $N$ then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows' first recorded dates plus the largest delay, as a root falls on or before its row's first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.
@@ -341,7 +341,7 @@ So $L_i$ is divided instead by the probability that the entry event happened by 
 That is Equation \@ref(eq:entry) less the same sum with every date unrecorded.
 There an unrecorded event contributes $\mu$ if it happened by $T$ and $1$ otherwise.
 This term is the same for every individual in a pathway with the same parameters and root window.
-With `obs_time = Inf` it is one less the probability that every event is missing.
+With `obs_date = Inf` it is one less the probability that every event is missing.
 
 `chronodist` follows the marginal model of `epidist` and uses the daily pmfs of `primarycensored`.
 It handles right truncation differently.
@@ -413,12 +413,12 @@ For an unrecorded leaf,
 $$
 m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
 $$
-With `obs_time = Inf`, $F_k(T - s)$ is replaced by one.
+With `obs_date = Inf`, $F_k(T - s)$ is replaced by one.
 These messages are constant except within $D_k$ days of $y_e$ or of $T$, so only those days are computed.
 
 As in `epidist`, a row whose latest recorded date is at least $h$ days before $T$ is treated as not truncated, and a message reports how many rows this applies to.
 Because each delay is capped at $D_k - 1$ days, this gives the same value at lower cost.
-Its roots up to $h$ days before $T$ see no truncation, so their messages are those for `obs_time = Inf` times the $\mu$ terms.
+Its roots up to $h$ days before $T$ see no truncation, so their messages are those for `obs_date = Inf` times the $\mu$ terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
 It is computed once per draw for each such pattern.
 

@@ -2,7 +2,7 @@ toy_data <- function(truncated = TRUE, D = 6L) {
   toy <- toy_structure()
   return(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    max_delay = D, obs_time = if (truncated) as.Date("2025-01-10") else Inf,
+    max_delay = D, obs_date = if (truncated) as.Date("2025-01-10") else Inf,
     primary = "uniform"
   ))
 }
@@ -94,7 +94,7 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   data <- as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
     max_delay = D,
-    obs_time = as.Date("2025-01-10"), primary = "uniform"
+    obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
   st <- attr(data, "structure")
   ndraws <- 2000

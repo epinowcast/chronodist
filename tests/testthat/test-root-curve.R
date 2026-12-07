@@ -68,12 +68,12 @@ curve_data <- function(...) {
   toy <- toy_structure()
   return(suppressMessages(as_epidist_chronodist_model(
     toy_linelist(), toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5,
+    obs_date = as.Date("2025-01-10"), max_delay = 5,
     ...
   )))
 }
 
-test_that("a root curve spans date_min to obs_time", {
+test_that("a root curve spans date_min to obs_date", {
   data <- curve_data(primary = "curve")
   # The window starts on date_min, by default a tree's depth of max_delay
   # before the earliest recorded date.

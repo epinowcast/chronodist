@@ -54,7 +54,7 @@ test_that("a threaded fit matches the unthreaded log density", {
     40, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    obs_time = as.Date("2025-02-20")
+    obs_date = as.Date("2025-02-20")
   )
   obs <- sim$observed
   # Several strata, so slices cut across them.
@@ -66,7 +66,7 @@ test_that("a threaded fit matches the unthreaded log density", {
   obs <- rbind(obs, obs[1:10, ])
   data <- suppressMessages(as_epidist_chronodist_model(
     obs, delays,
-    obs_time = "obs", max_delay = 15, primary = "uniform"
+    obs_date = "obs", max_delay = 15, primary = "uniform"
   ))
   sdata <- expect_same_density(
     data, brms::bf(mu ~ grp, perror ~ grp, pmiss ~ grp)
@@ -81,11 +81,11 @@ test_that("a threaded fit with a root curve matches the unthreaded one", {
     30, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
-    obs_time = as.Date("2025-02-10")
+    obs_date = as.Date("2025-02-10")
   )
   data <- suppressMessages(as_epidist_chronodist_model(
     sim$observed, delays,
-    obs_time = as.Date("2025-02-10"), max_delay = 15, primary = "curve",
+    obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "curve",
     date_min = as.Date("2025-01-01")
   ))
   # The rows holding the curve's window fall in several slices.

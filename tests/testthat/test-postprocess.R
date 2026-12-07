@@ -31,7 +31,7 @@ test_that(".cd_true_summary() gives NA when an event never happens", {
 pp_data <- function() {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"),
+    max_delay = 6L, obs_date = as.Date("2025-01-10"),
     primary = "uniform"
   ))
 }
@@ -89,7 +89,7 @@ test_that("the default newdata has one row per stratum, not per root day", {
   delays <- toy_structure()$delays
   data <- as_epidist_chronodist_model(
     ll, delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"),
+    max_delay = 6L, obs_date = as.Date("2025-01-10"),
     primary = "curve"
   )
   fam <- epidist::epidist_family(data, delays_family(delays))
@@ -186,7 +186,7 @@ test_that("the default newdata takes the strata variables asked for", {
   delays <- toy_structure()$delays
   data <- as_epidist_chronodist_model(
     ll, delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
   fam <- epidist::epidist_family(data, delays_family(delays))
   form <- epidist::epidist_formula(
@@ -289,8 +289,8 @@ test_that(".cd_row_summary() summarises the same samples as the draws", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 50))
   idx <- toy_index(50)
-  tobs <- as.numeric(data$.obs_time)[1]
-  expect_length(unique(data$.obs_time), 1L)
+  tobs <- as.numeric(data$.obs_date)[1]
+  expect_length(unique(data$.obs_date), 1L)
   withr::local_seed(3)
   summ <- .cd_date_rows(prep, data, function(s) {
     return(.cd_row_summary(s))
@@ -342,7 +342,7 @@ exp_gg_data <- function() {
   )
   return(as_epidist_chronodist_model(
     toy_linelist(), delays,
-    max_delay = 6L, obs_time = as.Date("2025-01-10"), primary = "uniform"
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   ))
 }
 
@@ -399,6 +399,49 @@ mock_linelist <- function(data, n, seed) {
   return(list(imp = imp, draws = draws))
 }
 
+test_that("the corrected dates and line lists are tibbles, as in epidist", {
+  data <- pp_data()
+  res <- mock_linelist(data, n = 5, seed = 1)
+  expect_s3_class(res$imp, "tbl_df")
+  expect_s3_class(res$draws, "tbl_df")
+  local_mocked_bindings(
+    .cd_prepare = function(object, newdata, ndraws) {
+      prep <- mock_prep(data, toy_dpars(n = 5))
+      return(list(prep = prep, index = toy_index(5)))
+    }
+  )
+  expect_s3_class(chronodist_dates(NULL, data, ndraws = 5), "tbl_df")
+  expect_s3_class(
+    chronodist_linelist(NULL, data, m = 5, summary = "median"), "tbl_df"
+  )
+})
+
+test_that("the probability and root curve draws are tibbles", {
+  data <- pp_data()
+  local_mocked_bindings(
+    .cd_fit_data = function(object) {
+      attr(data, "primary") <- "curve"
+      return(data)
+    },
+    .cd_prepare = function(object, newdata, ndraws) {
+      prep <- mock_prep(data, toy_dpars(n = 5))
+      return(list(prep = prep, index = toy_index(5)))
+    },
+    .cd_strata_cols = function(object, newdata) {
+      return(NULL)
+    },
+    .cd_row_pars = function(prep, i, cache) {
+      return(list(lroot = matrix(0, 5, 3)))
+    }
+  )
+  expect_s3_class(
+    chronodist_prob_draws(NULL, newdata = data[1:2, ]), "tbl_df"
+  )
+  root <- chronodist_root_draws(list(data = data))
+  expect_s3_class(root, "tbl_df")
+  expect_identical(nrow(root), 5L * 3L)
+})
+
 test_that("chronodist_linelist() returns imputations that differ", {
   data <- pp_data()
   out <- mock_linelist(data, n = 20, seed = 4)$imp
@@ -429,7 +472,7 @@ test_that("chronodist_linelist() keeps each person's dates from one draw", {
   )
 })
 
-test_that("chronodist_linelist() leaves events after obs_time as NA", {
+test_that("chronodist_linelist() leaves events after obs_date as NA", {
   data <- pp_data()
   res <- mock_linelist(data, n = 50, seed = 6)
   later <- is.na(res$draws$recorded) &

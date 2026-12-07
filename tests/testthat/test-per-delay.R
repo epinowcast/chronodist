@@ -50,11 +50,11 @@ test_that("a single max_delay gives the same results as one per delay", {
   ll <- toy_linelist()
   single <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
+    obs_date = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
   )
   named <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = c(a = 5, oh = 5, hd = 5),
+    obs_date = as.Date("2025-01-10"), max_delay = c(a = 5, oh = 5, hd = 5),
     primary = "uniform"
   )
   expect_identical(single, named)
@@ -66,7 +66,7 @@ test_that("max_delay can be given for each delay by name", {
   ll <- toy_linelist()
   d <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = c(hd = 3, a = 4, oh = 6),
+    obs_date = as.Date("2025-01-10"), max_delay = c(hd = 3, a = 4, oh = 6),
     primary = "uniform"
   )
   expect_identical(attr(d, "max_delay"), toy_limits)
@@ -125,7 +125,7 @@ test_that("date_min uses the longest sum of limits along a path", {
   ll <- toy_linelist()
   d <- as_epidist_chronodist_model(
     ll, toy$delays,
-    obs_time = as.Date("2025-01-10"), max_delay = toy_limits,
+    obs_date = as.Date("2025-01-10"), max_delay = toy_limits,
     primary = "uniform"
   )
   # Onset to report is 4 days. Onset to hosp to death is 6 + 3.

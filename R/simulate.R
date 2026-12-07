@@ -5,15 +5,15 @@
 #' [primarycensored::rpcens()] as the likelihood assumes: the earlier event
 #' is uniform within its day, or follows [primarycensored::rexpgrowth()] at
 #' rate `pgrowth`, and the delay is truncated at `max_delay`. Each date that
-#' has happened by `obs_time` is missing with probability `pmiss` and
+#' has happened by `obs_date` is missing with probability `pmiss` and
 #' otherwise wrong with probability `perror`. A wrong date is drawn from the
 #' error family `error`, as in [chronodist_family()], between `date_min`
-#' and `obs_time`. As in the model, a uniform wrong date may be the true
+#' and `obs_date`. As in the model, a uniform wrong date may be the true
 #' date, and a kernel moves a date by up to its reach.
-#' Events after `obs_time` have not happened yet and are not recorded.
-#' Individuals whose root event is after `obs_time`, or who have no recorded
+#' Events after `obs_date` have not happened yet and are not recorded.
+#' Individuals whose root event is after `obs_date`, or who have no recorded
 #' date, are not in the line list. With an `entry` event, only individuals
-#' whose entry event is on or before `obs_time` are in the line list.
+#' whose entry event is on or before `obs_date` are in the line list.
 #'
 #' @param n Number of individuals before truncation.
 #' @param delays A [chronodist_delays()] object.
@@ -36,7 +36,7 @@
 #'   deviation of the normal kernel, in days.
 #' @param errortheta Mixing weights of the error families, in the order of
 #'   `error` and summing to one. Defaults to equal weights.
-#' @param obs_time The date the line list is extracted. Defaults to the
+#' @param obs_date The date the line list is extracted. Defaults to the
 #'   latest true date, so every event has happened.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
 #'   `start`.
@@ -58,7 +58,7 @@
 #'   50, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-#'   obs_time = as.Date("2025-02-20")
+#'   obs_date = as.Date("2025-02-20")
 #' )
 #' head(sim$observed)
 simulate_chronodist <- function(n, delays, mean, sd,
@@ -67,34 +67,34 @@ simulate_chronodist <- function(n, delays, mean, sd,
                                 pmiss = 0.2, perror = 0.05,
                                 error = "uniform", errorscale = 3,
                                 errorsd = 3, errortheta = NULL,
-                                obs_time = NULL, date_min = start,
+                                obs_date = NULL, date_min = start,
                                 entry = NULL, max_delay = 30) {
-  checkmate::assert_count(n, positive = TRUE)
-  checkmate::assert_numeric(max_delay, lower = 1, any.missing = FALSE)
-  checkmate::assert_class(delays, "chronodist_delays")
-  checkmate::assert_numeric(mean, lower = 0, len = nrow(delays))
-  checkmate::assert_numeric(sd, lower = 0, len = nrow(delays))
-  checkmate::assert_numeric(
+  assert_count(n, positive = TRUE)
+  assert_numeric(max_delay, lower = 1, any.missing = FALSE)
+  assert_class(delays, "chronodist_delays")
+  assert_numeric(mean, lower = 0, len = nrow(delays))
+  assert_numeric(sd, lower = 0, len = nrow(delays))
+  assert_numeric(
     pmiss,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
-  checkmate::assert_numeric(
+  assert_numeric(
     perror,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
   kinds <- .cd_check_error(error)
   # A zero scale has no kernel, as under the log link of the model.
-  checkmate::assert_number(errorscale, lower = .Machine$double.eps)
-  checkmate::assert_number(errorsd, lower = .Machine$double.eps)
+  assert_number(errorscale, lower = .Machine$double.eps)
+  assert_number(errorsd, lower = .Machine$double.eps)
   if (is.null(errortheta)) {
     errortheta <- rep(1 / length(error), length(error))
   }
-  checkmate::assert_numeric(
+  assert_numeric(
     errortheta,
     lower = 0, len = length(error), any.missing = FALSE
   )
   if (abs(sum(errortheta) - 1) > 1e-8) {
-    cli::cli_abort("{.arg errortheta} must sum to one.")
+    cli_abort("{.arg errortheta} must sum to one.")
   }
   st <- .cd_delay_structure(delays)
   delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
@@ -135,10 +135,11 @@ simulate_chronodist <- function(n, delays, mean, sd,
         )
     }
   }
-  obs_time <- if (is.null(obs_time)) {
+  # The observation time is numeric, as days since the epoch.
+  obs_time <- if (is.null(obs_date)) {
     max(true_day, na.rm = TRUE)
   } else {
-    as.integer(as.Date(obs_time))
+    as.integer(as.Date(obs_date))
   }
   date_min <- as.integer(as.Date(date_min))
   happened <- !is.na(true_day) & true_day <= obs_time
@@ -196,10 +197,10 @@ simulate_chronodist <- function(n, delays, mean, sd,
     return(rep(x, length(events)))
   }
   if (!is.null(names(x))) {
-    checkmate::assert_set_equal(names(x), events, .var.name = arg)
+    assert_set_equal(names(x), events, .var.name = arg)
     return(unname(x[events]))
   }
-  checkmate::assert_numeric(x, len = length(events), .var.name = arg)
+  assert_numeric(x, len = length(events), .var.name = arg)
   return(x)
 }
 
@@ -242,7 +243,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
 .cd_sim_dist <- function(family, mean, sd) {
   dpars <- .cd_from_moments(family, mean, sd)
   if (is.null(dpars)) {
-    cli::cli_abort(
+    cli_abort(
       "{.fn simulate_chronodist} does not simulate {.val {family}} delays."
     )
   }

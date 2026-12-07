@@ -26,7 +26,7 @@
 #' @param newdata Rows to replicate, either the fitted data or an
 #'   `epidist_chronodist_model` from [as_epidist_chronodist_model()].
 #'   Defaults to the fitted data, so every individual in the line list.
-#' @return A data frame in the long format of `tidybayes`, with one row per
+#' @return A `tibble` in the long format of `tidybayes`, with one row per
 #'   individual, event in their pathway and draw. Columns are the strata
 #'   columns of `newdata` (the variables in the model's formulas), `.row`
 #'   (the row of `newdata`), `.individual` (an individual, numbered across
@@ -58,8 +58,8 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   if (is.null(newdata)) {
     newdata <- fit_data
   }
-  checkmate::assert_data_frame(newdata, min.rows = 1)
-  checkmate::assert_names(
+  assert_data_frame(newdata, min.rows = 1)
+  assert_names(
     names(newdata),
     must.include = c(.cd_vint_cols(attr(fit_data, "structure")), "n")
   )
@@ -68,10 +68,10 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   newdata <- .cd_set_attrs(newdata, .cd_info(object), overwrite = FALSE)
   newdata <- .cd_drop_window_rows(newdata)
   pp <- .cd_prepare(object, newdata, ndraws)
-  return(.cd_predicted_draws(
+  return(tibble::as_tibble(.cd_predicted_draws(
     pp$prep, newdata, pp$index,
     strata = .cd_strata_cols(object, newdata)
-  ))
+  )))
 }
 
 #' Long posterior predictive draws of the recorded dates from a `brmsprep`

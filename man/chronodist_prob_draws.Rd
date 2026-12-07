@@ -19,7 +19,7 @@ left out, as the curve is shared by every row.}
 subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 }
 \value{
-A tibble with the strata columns of \code{newdata}, then \code{.row},
+A \code{tibble} with the strata columns of \code{newdata}, then \code{.row},
 \code{.chain}, \code{.iteration} and \code{.draw}, then \code{event} when the formula
 frees an offset, then \code{perror} and \code{pmiss}. With an error kernel (see
 \code{\link[=chronodist_family]{chronodist_family()}}) it also has the kernel's scale, \code{errorscale}

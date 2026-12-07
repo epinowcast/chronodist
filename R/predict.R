@@ -350,7 +350,7 @@ NULL
   }
   days <- which(prep$data$vreal1 == 0)
   if (length(days) == 0) {
-    cli::cli_abort("The data have no rows for the days of the root window.")
+    cli_abort("The data have no rows for the days of the root window.")
   }
   lr <- brms::get_dpar(prep, "lroot", i = days)
   lr <- matrix(lr, nrow = prep$ndraws)
@@ -400,7 +400,7 @@ NULL
 .cd_zero_dpar <- function(dpar, prep) {
   x <- prep$dpars[[dpar]]
   if (is.null(x)) {
-    cli::cli_abort("{.val {dpar}} is not in {.arg prep}.")
+    cli_abort("{.val {dpar}} is not in {.arg prep}.")
   }
   return(.cd_is_zero(x))
 }

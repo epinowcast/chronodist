@@ -12,7 +12,7 @@ pmiss_terms <- function(dates, g, pars, st, s = 1) {
   )
 }
 
-test_that("obs_time = Inf matches the old retrospective likelihood", {
+test_that("obs_date = Inf matches the old retrospective likelihood", {
   toy <- toy_structure()
   ev <- c("onset", "report", "hosp", "death")
   D <- 4L
@@ -94,10 +94,10 @@ test_that("the observation time defaults to the latest recorded date", {
   data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = 6L)
   given <- as_epidist_chronodist_model(
     ll, toy$delays,
-    max_delay = 6L, obs_time = as.Date(latest)
+    max_delay = 6L, obs_date = as.Date(latest)
   )
   expect_identical(
-    as.numeric(attr(data, "obs_time")), as.numeric(as.Date(latest))
+    as.numeric(attr(data, "obs_date")), as.numeric(as.Date(latest))
   )
   expect_identical(data$cd_tobs, given$cd_tobs)
   expect_true("pmissonset" %in% .cd_dpar_spec(data)$dpars)
@@ -107,32 +107,32 @@ test_that("the observation time defaults to the latest recorded date", {
   expect_true(all(data$cd_win == n_err))
 })
 
-test_that("obs_time = Inf turns truncation off but keeps the error range", {
+test_that("obs_date = Inf turns truncation off but keeps the error range", {
   toy <- toy_structure()
   ll <- toy_linelist()
   data <- as_epidist_chronodist_model(ll, toy$delays, max_delay = 6L)
   inf <- as_epidist_chronodist_model(
     ll, toy$delays,
-    max_delay = 6L, obs_time = Inf
+    max_delay = 6L, obs_date = Inf
   )
   expect_true(all(.cd_is_inf(inf$cd_tobs)))
   # Wrong dates keep their range. The root window can end earlier.
   expect_identical(inf$cd_ewin, data$cd_win)
   expect_true(all(inf$cd_win <= inf$cd_ewin))
   expect_identical(inf$cd_tref, data$cd_tref)
-  expect_identical(attr(inf, "obs_time"), attr(data, "obs_time"))
+  expect_identical(attr(inf, "obs_date"), attr(data, "obs_date"))
   # Per row: a column with `Inf` for some rows.
   ll$obs <- as.Date(c("2025-01-09", "2025-01-12", NA))
   ll$obs[3] <- as.Date(Inf)
   mixed <- as_epidist_chronodist_model(
     ll, toy$delays,
-    max_delay = 6L, obs_time = "obs"
+    max_delay = 6L, obs_date = "obs"
   )
   expect_identical(.cd_is_inf(mixed$cd_tobs), c(FALSE, FALSE, TRUE))
   # The window ends at the latest finite observation time, and each
   # truncated row's range of wrong dates ends at its own.
   expect_identical(
-    as.numeric(attr(mixed, "obs_time")), as.numeric(as.Date("2025-01-12"))
+    as.numeric(attr(mixed, "obs_date")), as.numeric(as.Date("2025-01-12"))
   )
   expect_identical(diff(mixed$cd_win[1:2]), 3L)
   expect_identical(mixed$cd_ewin[3], mixed$cd_win[2])

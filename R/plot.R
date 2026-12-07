@@ -18,7 +18,9 @@
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
 #'   `sd`, such as the values used to simulate the data. They are drawn as
-#'   dashed lines in the panels of the delays they give.
+#'   dashed lines in the panels of the delays they give. `epidist`'s plot
+#'   takes a named vector of parameters for its one delay, while this takes
+#'   one row per delay.
 #' @param by Optional columns of the draws to colour by. Defaults to `.row`
 #'   when the draws have more than one row of `newdata`.
 #' @param ... Passed to `epidist`'s method, for example `ndraws`, `probs`
@@ -59,14 +61,14 @@ autoplot.chronodist_delay_draws <- function(object,
                                             ...) {
   .cd_check_ggplot2()
   type <- match.arg(type)
-  checkmate::assert_data_frame(object)
-  checkmate::assert_names(
+  assert_data_frame(object)
+  assert_names(
     names(object),
     must.include = c(".draw", "delay", "family", "mu")
   )
   if (!is.null(true_values)) {
-    checkmate::assert_data_frame(true_values)
-    checkmate::assert_names(
+    assert_data_frame(true_values)
+    assert_names(
       names(true_values),
       must.include = c("delay", "mean", "sd")
     )
@@ -160,21 +162,21 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
                                   .width = c(0.5, 0.9)) {
   .cd_check_ggplot2()
   if (!requireNamespace("ggdist", quietly = TRUE)) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "The {.pkg ggdist} package is needed to plot probabilities.",
       i = "Install it with {.code install.packages(\"ggdist\")}."
     ))
   }
-  checkmate::assert_data_frame(draws)
-  checkmate::assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
-  checkmate::assert_numeric(true_values, names = "unique", null.ok = TRUE)
+  assert_data_frame(draws)
+  assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
+  assert_numeric(true_values, names = "unique", null.ok = TRUE)
   cols <- intersect(c("perror", "pmiss"), names(draws))
   err_cols <- c(
     intersect(c("errorscale", "errorsd"), names(draws)),
     grep("^errortheta", names(draws), value = TRUE)
   )
   if (length(cols) == 0) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "{.arg draws} has no error or missingness probabilities.",
       i = "Use the output of {.fn chronodist_prob_draws}."
     ))
@@ -243,7 +245,7 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 #'
 #' @param data An `epidist_chronodist_model` from
 #'   [as_epidist_chronodist_model()].
-#' @param obs_time The observation time to mark with a dashed vertical
+#' @param obs_date The observation time to mark with a dashed vertical
 #'   line, as a date. If `NULL`, the default, no line is drawn.
 #' @param by A string naming a column of `data` to colour the individuals
 #'   by. Events then have their own shapes. If `NULL`, the default, events
@@ -262,22 +264,22 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 #' )
 #' data <- as_epidist_chronodist_model(sim$observed, delays)
 #' plot_chronodist_events(data, n = 50)
-plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
+plot_chronodist_events <- function(data, obs_date = NULL, by = NULL,
                                    n = 200) {
   .cd_check_ggplot2()
   if (!is_epidist_chronodist_model(data)) {
-    cli::cli_abort(
+    cli_abort(
       "{.arg data} must be an {.cls epidist_chronodist_model} object."
     )
   }
-  checkmate::assert_string(by, null.ok = TRUE)
-  checkmate::assert_number(n, lower = 1)
-  if (!is.null(by)) checkmate::assert_names(names(data), must.include = by)
+  assert_string(by, null.ok = TRUE)
+  assert_number(n, lower = 1)
+  if (!is.null(by)) assert_names(names(data), must.include = by)
   events <- attr(data, "structure")$events
   dates <- .cd_recorded_dates(data, events)
   recorded <- which(rowSums(!is.na(dates)) > 0)
   if (length(recorded) < nrow(dates)) {
-    cli::cli_inform(
+    cli_inform(
       "Leaving out {nrow(dates) - length(recorded)} row{?s} with no recorded
       dates."
     )
@@ -329,9 +331,9 @@ plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
       epidist::scale_colour_epidist() +
       ggplot2::labs(colour = by, shape = "Event")
   }
-  if (!is.null(obs_time)) {
+  if (!is.null(obs_date)) {
     p <- p + ggplot2::geom_vline(
-      xintercept = as.Date(obs_time), linetype = "dashed", colour = "grey30"
+      xintercept = as.Date(obs_date), linetype = "dashed", colour = "grey30"
     )
   }
   return(p +
@@ -366,7 +368,7 @@ plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
 #' @param dates Output of [chronodist_dates()].
 #' @param ids Individuals to show. Defaults to those with a likely error.
 #' @param n Maximum number of individuals to show.
-#' @param obs_time Optional observation time, drawn as a dashed line.
+#' @param obs_date Optional observation time, drawn as a dashed line.
 #' @return A `ggplot` object.
 #' @family plot
 #' @examples
@@ -388,21 +390,21 @@ plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
 #' }
 #' @export
 plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
-                                  obs_time = NULL) {
+                                  obs_date = NULL) {
   .cd_check_ggplot2()
-  checkmate::assert_data_frame(dates)
-  checkmate::assert_names(
+  assert_data_frame(dates)
+  assert_names(
     names(dates),
     must.include = c(
       "id", "event", "recorded", "estimate", "lower", "upper", "status"
     )
   )
-  checkmate::assert_count(n, positive = TRUE)
+  assert_count(n, positive = TRUE)
   dates$kind <- .cd_plot_status(dates$status)
   if (is.null(ids)) {
     ids <- unique(dates$id[dates$kind == "Likely error"])
     if (length(ids) == 0) {
-      cli::cli_inform("No likely errors, so showing every individual.")
+      cli_inform("No likely errors, so showing every individual.")
       ids <- unique(dates$id)
     }
   }
@@ -412,7 +414,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   d$shown <- d$estimate
   d$shown[d$kind == "Recorded"] <- d$recorded[d$kind == "Recorded"]
   late <- d$kind == "Not yet happened"
-  d$shown[late] <- if (is.null(obs_time)) NA else as.Date(obs_time)
+  d$shown[late] <- if (is.null(obs_date)) NA else as.Date(obs_date)
   first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
   d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
   d$kind <- factor(d$kind, levels = names(.cd_status_shapes()))
@@ -438,9 +440,9 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     ) +
     ggplot2::scale_shape_manual(values = .cd_status_shapes(), drop = TRUE) +
     epidist::scale_colour_epidist()
-  if (!is.null(obs_time)) {
+  if (!is.null(obs_date)) {
     p <- p + ggplot2::geom_vline(
-      xintercept = as.Date(obs_time), linetype = "dashed", colour = "grey30"
+      xintercept = as.Date(obs_date), linetype = "dashed", colour = "grey30"
     )
   }
   p <- p +
@@ -485,7 +487,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   fam <- .cd_family(d$family[1])
   absent <- setdiff(fam$dpars, names(d))
   if (length(absent) > 0) {
-    cli::cli_abort(
+    cli_abort(
       "{.arg draws} is missing the delay parameter{?s} {.val {absent}}."
     )
   }
@@ -521,7 +523,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   }
   dpars <- .cd_family(family)$dpars
   if (!all(dpars %in% names(truth))) {
-    cli::cli_warn(
+    cli_warn(
       "Cannot draw the true {.val {family}} delay {.val {delay}} from its
        mean and standard deviation, so it has no true line."
     )
@@ -652,7 +654,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' @keywords internal
 .cd_check_ggplot2 <- function() {
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
-    cli::cli_abort(c(
+    cli_abort(c(
       "The {.pkg ggplot2} package is needed to plot.",
       i = "Install it with {.code install.packages(\"ggplot2\")}."
     ))

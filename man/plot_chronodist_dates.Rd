@@ -4,7 +4,7 @@
 \alias{plot_chronodist_dates}
 \title{Plot corrected dates against recorded dates}
 \usage{
-plot_chronodist_dates(dates, ids = NULL, n = 30, obs_time = NULL)
+plot_chronodist_dates(dates, ids = NULL, n = 30, obs_date = NULL)
 }
 \arguments{
 \item{dates}{Output of \code{\link[=chronodist_dates]{chronodist_dates()}}.}
@@ -13,7 +13,7 @@ plot_chronodist_dates(dates, ids = NULL, n = 30, obs_time = NULL)
 
 \item{n}{Maximum number of individuals to show.}
 
-\item{obs_time}{Optional observation time, drawn as a dashed line.}
+\item{obs_date}{Optional observation time, drawn as a dashed line.}
 }
 \value{
 A \code{ggplot} object.

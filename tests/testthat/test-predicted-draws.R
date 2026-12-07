@@ -1,7 +1,7 @@
-ppc_data <- function(obs_time = as.Date("2025-01-10"), primary = "uniform") {
+ppc_data <- function(obs_date = as.Date("2025-01-10"), primary = "uniform") {
   return(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
-    max_delay = 6L, obs_time = obs_time,
+    max_delay = 6L, obs_date = obs_date,
     primary = primary
   ))
 }
@@ -65,7 +65,7 @@ test_that("replicated dates are not after the observation time", {
 test_that("replicated missingness matches pmiss in expectation", {
   # Far from the observation time every event has happened, so each is
   # recorded with probability 1 - pmiss, given at least one is recorded.
-  data <- ppc_data(obs_time = as.Date("2025-06-01"))
+  data <- ppc_data(obs_date = as.Date("2025-06-01"))
   ndraws <- 3000
   dp <- toy_dpars(n = ndraws)
   dp$perror <- rep(1e-6, ndraws)
@@ -79,7 +79,7 @@ test_that("replicated missingness matches pmiss in expectation", {
 })
 
 test_that("replicated errors match perror in expectation", {
-  data <- ppc_data(obs_time = as.Date("2025-06-01"))
+  data <- ppc_data(obs_date = as.Date("2025-06-01"))
   ndraws <- 3000
   dp <- toy_dpars(n = ndraws)
   dp$perror <- rep(0.2, ndraws)
@@ -143,6 +143,7 @@ test_that("chronodist_predicted_draws() expands the fitted rows", {
   expect_identical(names(formals(chronodist_predicted_draws))[1], "object")
   withr::local_seed(17)
   out <- chronodist_predicted_draws(object, ndraws = ndraws)
+  expect_s3_class(out, "tbl_df")
   # Six individuals in three patterns of two.
   expect_length(unique(out$.individual), 6L)
   expect_identical(nrow(out), 6L * ndraws * 4L)

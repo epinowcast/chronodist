@@ -21,24 +21,24 @@ test_that("simulate_chronodist() accepts per-event missingness", {
   )
 })
 
-test_that("simulate_chronodist() keeps only those entered by obs_time", {
+test_that("simulate_chronodist() keeps only those entered by obs_date", {
   withr::local_seed(5)
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  obs_time <- as.Date("2025-02-01")
+  obs_date <- as.Date("2025-02-01")
   sim <- simulate_chronodist(
     500, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    pmiss = 0.2, perror = 0, obs_time = obs_time, entry = "hosp"
+    pmiss = 0.2, perror = 0, obs_date = obs_date, entry = "hosp"
   )
-  expect_true(all(sim$true$hosp <= obs_time))
+  expect_true(all(sim$true$hosp <= obs_date))
   all_sim <- simulate_chronodist(
     500, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    pmiss = 0.2, perror = 0, obs_time = obs_time
+    pmiss = 0.2, perror = 0, obs_date = obs_date
   )
-  expect_true(any(all_sim$true$hosp > obs_time))
+  expect_true(any(all_sim$true$hosp > obs_date))
   expect_error(
     simulate_chronodist(
       10, delays,
@@ -85,7 +85,7 @@ test_that("simulated delays match primarycensored's pmf", {
       20000, delays,
       mean = mean, sd = sd, family = family, start = start, end = end,
       pgrowth = growth,
-      pmiss = 0, perror = 0, obs_time = end + 200,
+      pmiss = 0, perror = 0, obs_date = end + 200,
       max_delay = 12
     )
     tr <- sim$true
@@ -136,15 +136,15 @@ test_that("simulated wrong dates follow the model's error distribution", {
   withr::local_seed(11)
   delays <- chronodist_delays("onset", "report")
   start <- as.Date("2025-01-01")
-  obs_time <- as.Date("2025-01-10")
+  obs_date <- as.Date("2025-01-10")
   sim <- simulate_chronodist(
     4000, delays,
-    mean = 3, sd = 2, start = start, end = obs_time,
-    pmiss = 0, perror = 1, obs_time = obs_time
+    mean = 3, sd = 2, start = start, end = obs_date,
+    pmiss = 0, perror = 1, obs_date = obs_date
   )
   obs <- as.integer(sim$observed$onset - start) + 1L
   true <- as.integer(sim$true$onset - start) + 1L
-  n_days <- as.integer(obs_time - start) + 1L
+  n_days <- as.integer(obs_date - start) + 1L
   # The model draws a wrong date uniformly over every day, the true day
   # included, and flags it as an error.
   expect_true(all(sim$error$onset))
@@ -158,12 +158,12 @@ test_that("simulated kernel errors fall near the true date", {
   withr::local_seed(12)
   delays <- chronodist_delays("onset", "report")
   start <- as.Date("2025-01-01")
-  obs_time <- as.Date("2025-03-01")
+  obs_date <- as.Date("2025-03-01")
   sim <- simulate_chronodist(
     4000, delays,
-    mean = 3, sd = 2, start = start, end = obs_time,
+    mean = 3, sd = 2, start = start, end = obs_date,
     pmiss = 0, perror = 1, error = "laplace", errorscale = 2,
-    obs_time = obs_time, max_delay = 10
+    obs_date = obs_date, max_delay = 10
   )
   shift <- as.integer(sim$observed$onset - sim$true$onset)
   expect_true(all(sim$error$onset))
@@ -171,7 +171,7 @@ test_that("simulated kernel errors fall near the true date", {
   expect_true(all(abs(shift) >= 1 & abs(shift) <= 14))
   # Away from the ends of the window the shifts follow the kernel.
   true <- as.integer(sim$true$onset - start)
-  inside <- true >= 14 & true <= as.integer(obs_time - start) - 14
+  inside <- true >= 14 & true <= as.integer(obs_date - start) - 14
   k <- abs(shift[inside])
   p <- exp(-(1:14) / 2)
   test <- stats::chisq.test(tabulate(k, nbins = 14), p = p / sum(p))
@@ -182,12 +182,12 @@ test_that("simulated error mixtures take their weights", {
   withr::local_seed(13)
   delays <- chronodist_delays("onset", "report")
   start <- as.Date("2025-01-01")
-  obs_time <- as.Date("2025-06-01")
+  obs_date <- as.Date("2025-06-01")
   sim <- simulate_chronodist(
     4000, delays,
-    mean = 3, sd = 2, start = start, end = obs_time,
+    mean = 3, sd = 2, start = start, end = obs_date,
     pmiss = 0, perror = 1, error = c("uniform", "normal"),
-    errorsd = 1, errortheta = c(0.4, 0.6), obs_time = obs_time
+    errorsd = 1, errortheta = c(0.4, 0.6), obs_date = obs_date
   )
   shift <- abs(as.integer(sim$observed$onset - sim$true$onset))
   # Normal errors move a date by at most 10 days, and few uniform errors over
@@ -197,7 +197,7 @@ test_that("simulated error mixtures take their weights", {
   expect_error(
     simulate_chronodist(
       10, delays,
-      mean = 3, sd = 2, start = start, end = obs_time,
+      mean = 3, sd = 2, start = start, end = obs_date,
       error = c("uniform", "normal"), errortheta = c(0.5, 0.6)
     ),
     "errortheta"

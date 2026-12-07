@@ -18,7 +18,7 @@ Defaults to the fitted data, so every individual in the line list.}
 subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
 }
 \value{
-A data frame in the long format of \code{tidybayes}, with one row per
+A \code{tibble} in the long format of \code{tidybayes}, with one row per
 individual, event in their pathway and draw. Columns are the strata
 columns of \code{newdata} (the variables in the model's formulas), \code{.row}
 (the row of \code{newdata}), \code{.individual} (an individual, numbered across
