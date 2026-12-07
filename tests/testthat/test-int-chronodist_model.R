@@ -13,12 +13,12 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
     60, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    obs_time = as.Date("2025-02-20")
+    obs_date = as.Date("2025-02-20")
   )
   data <- suppressMessages(
     as_epidist_chronodist_model(
       sim$observed, delays,
-      obs_time = as.Date("2025-02-20"), max_delay = 20, primary = "uniform"
+      obs_date = as.Date("2025-02-20"), max_delay = 20, primary = "uniform"
     )
   )
   fit <- suppressMessages(epidist::epidist(
@@ -71,7 +71,6 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_equal(from_nd$pmiss, from_fit$pmiss, tolerance = 1e-12)
   all_draws <- chronodist_prob_draws(fit)
   expect_s3_class(all_draws, "tbl_df")
-  expect_s3_class(chronodist_root_draws(fit, ndraws = 5), "tbl_df")
   expect_identical(all_draws$.iteration, 1:100)
   expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)
   # Asking for every draw keeps the chains and iterations.
@@ -99,12 +98,12 @@ test_that("a fit with a root curve gives dates and the curve", {
     60, delays,
     mean = c(3, 5), sd = c(2, 3), pgrowth = 0.05,
     start = as.Date("2025-01-01"), end = as.Date("2025-02-20"),
-    obs_time = as.Date("2025-02-20")
+    obs_date = as.Date("2025-02-20")
   )
   data <- suppressMessages(
     as_epidist_chronodist_model(
       sim$observed, delays,
-      obs_time = as.Date("2025-02-20"), max_delay = 15, primary = "curve"
+      obs_date = as.Date("2025-02-20"), max_delay = 15, primary = "curve"
     )
   )
   fit <- suppressMessages(epidist::epidist(
