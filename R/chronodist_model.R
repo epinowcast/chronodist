@@ -1584,8 +1584,12 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
 #' @method epidist_stancode epidist_chronodist_model
 #' @importFrom epidist epidist_stancode
 #' @export
-epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
-                                                      ...) {
+epidist_stancode.epidist_chronodist_model <- function(
+  data,
+  family = epidist::epidist_family(data),
+  formula = epidist::epidist_formula(data, family, mu ~ 1),
+  ...
+) {
   st <- attr(data, "structure")
   seq_pairs <- .cd_pairs(st)
   ix <- .cd_data_index(data)
@@ -1739,12 +1743,15 @@ epidist_stancode.epidist_chronodist_model <- function(data, family, formula,
 
 #' The `primarycensored` Stan functions
 #'
-#' Loaded as Stan code (`cpp = FALSE`), so the model needs no C++ header and
-#' compiles with either `brms` backend.
+#' The `primarycensored` Stan functions the likelihood calls, loaded as Stan
+#' code (`cpp = FALSE`) so either `brms` backend compiles them.
 #' @return Stan code as a string.
 #' @keywords internal
 .cd_pcd_stan_functions <- function() {
-  return(primarycensored::pcd_load_stan_functions(cpp = FALSE))
+  return(primarycensored::pcd_load_stan_functions(
+    "primarycensored_sone_pmf_vectorized",
+    dependencies = TRUE, cpp = FALSE
+  ))
 }
 
 #' The generic `chronodist` Stan functions
