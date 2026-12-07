@@ -295,7 +295,12 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
         }
       }
     }
-    if (kws > 0) {
+    // Only a window of 4 kws + 1 days or more leaves a record's kernel uncut.
+    int wide = 0;
+    for (i in r:r_hi) {
+      wide = wide || win[i] > 4 * kws;
+    }
+    if (kws > 0 && wide) {
       profile("cd_kernel") {
         k0 = chronodist_kernel_k0(kwt, kth);
         for (k in 1:K) {
@@ -445,7 +450,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
             lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,
             pair,
             pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, kwt, kth,
-            kws > 0 ? k0 : nok0, sk, sk2, D, mp > 0 ? mstore : nomsgs, moff
+            kws > 0 && wide ? k0 : nok0, sk, sk2, D,
+            mp > 0 ? mstore : nomsgs, moff
           );
         } else {
           int mp = mpat[ri, 1];

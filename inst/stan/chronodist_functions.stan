@@ -400,7 +400,8 @@ vector chronodist_kernel_k0(matrix kwt, vector kth) {
   int kw = rows(kwt);
   vector[2 * kw + 1] out = rep_vector(0, 2 * kw + 1);
   for (m in 1:cols(kwt)) {
-    real z = sum(kwt[:, m]) + sum(kwt[:, m]);
+    // Uncut, both runs of chronodist_kernel_ev() span all kw shifts.
+    real z = 2 * sum(kwt[:, m]);
     for (j in 1:kw) {
       real v = kth[m] * kwt[j, m] / z;
       out[kw + 1 - j] += v;
@@ -609,7 +610,8 @@ vector chronodist_convolve_fwd(vector a, vector pmf, int L) {
   *
   * @param kap Output of chronodist_kernel_ev().
   * @param f The function, such as a delay pmf.
-  * @return Entries for `x` from 0 to `num_elements(f) - 1 + 2 kw`.
+  * @return Entries for `x` from 0 to `num_elements(f) - 1 + 2 kw`, the
+  *   same length however many trailing zeros `f` has.
   * @ingroup chronodist
   */
 vector chronodist_smooth(vector kap, vector f) {

@@ -1141,7 +1141,8 @@ test_that("the lpmf has profile blocks only when asked and still parses", {
 # `tobs` takes the fast path the lpmf gives it. Otherwise it takes the full
 # path.
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
-                        entry = 0L, s = 1L, fast = FALSE) {
+                        entry = 0L, s = 1L, fast = FALSE,
+                        tables = fast) {
   inf <- .cd_is_inf(tobs)
   if (inf) tobs <- .cd_inf_time
   growth <- !is.null(pars$pgrowth)
@@ -1222,9 +1223,9 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     late_tail <- tails[tobs - tcut]
   }
   if (far > 0L) kfree <- list()
-  # The fast path also takes the kernel of records it does not cut from the
-  # stratum's tables.
-  kt <- stan_kernel_tables(fns, err, pmf, conv, fast)
+  # By default the fast path also takes the kernel of records it does not
+  # cut from the stratum's tables.
+  kt <- stan_kernel_tables(fns, err, pmf, conv, tables)
   return(fns$chronodist_closed_ll(
     stan_dates, g, t_ev, tcut, tref, win, ix[[1]], ix[[2]], ix[[3]],
     ix[[4]], 1L, cf, pmf,
@@ -2061,6 +2062,104 @@ test_that("shared terms enter every event and an offset only its own", {
     return(agg$n[i] * up$loglik)
   }, numeric(1)))
   expect_equal(lp, expected, tolerance = 1e-10)
+})
+
+test_that("an uncut kernel is the stratum's kernel times its probability", {
+  fns <- toy_fns()
+  pars <- toy_errors(list(perror = 0.2), c("laplace", "normal"),
+    n = 1, theta = c(0.4, 0.6)
+  )
+  pars$errorscale <- 1.5
+  pars$errorsd <- 2
+  pars$error_reach <- 3L
+  err <- stan_errors(fns, pars)
+  k0 <- fns$chronodist_kernel_k0(err$kwt, err$kth)
+  kw <- 3L
+  c <- 0.2
+  # Each boundary of the cut condition, then one day across it.
+  cases <- list(
+    list(y = 16L, tref = 10L, tend = 30L, tobs = 30L, uncut = TRUE),
+    list(y = 15L, tref = 10L, tend = 30L, tobs = 30L, uncut = FALSE),
+    list(y = 24L, tref = 10L, tend = 30L, tobs = 30L, uncut = TRUE),
+    list(y = 25L, tref = 10L, tend = 30L, tobs = 30L, uncut = FALSE),
+    list(y = 24L, tref = 10L, tend = 40L, tobs = 27L, uncut = TRUE),
+    list(y = 25L, tref = 10L, tend = 40L, tobs = 27L, uncut = FALSE)
+  )
+  for (case in cases) {
+    label <- paste(unlist(case), collapse = " ")
+    expect_identical(
+      fns$chronodist_kernel_uncut(case$y, kw, case$tref, case$tend, case$tobs),
+      as.integer(case$uncut),
+      label = label
+    )
+    ev <- fns$chronodist_kernel_ev(
+      case$y, c, err$kwt, err$kth, case$tref, case$tend, case$tobs
+    )
+    if (case$uncut) {
+      expect_equal(ev, c * k0, tolerance = 1e-15, label = label)
+    } else {
+      expect_false(isTRUE(all.equal(ev, c * k0)), label = label)
+    }
+  }
+})
+
+test_that("smoothing gives the full convolution with trailing zeros left out", {
+  fns <- toy_fns()
+  withr::local_seed(305)
+  kap <- stats::runif(7)
+  full <- function(kap, f) {
+    a <- rev(kap)
+    n <- length(f) + length(kap) - 1L
+    return(vapply(seq_len(n) - 1L, function(x) {
+      d <- max(0L, x - length(a) + 1L):min(x, length(f) - 1L)
+      return(sum(a[x - d + 1L] * f[d + 1L]))
+    }, numeric(1)))
+  }
+  fs <- list(
+    trailing = c(stats::runif(4), 0, 0, 0),
+    none = stats::runif(6),
+    zero = rep(0, 5)
+  )
+  for (nm in names(fs)) {
+    expect_equal(
+      fns$chronodist_smooth(kap, fs[[nm]]), full(kap, fs[[nm]]),
+      tolerance = 1e-15, label = nm
+    )
+  }
+})
+
+test_that("the closed form gives the same value with the kernel tables", {
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  withr::local_seed(337)
+  n_uncut <- 0L
+  for (i in 1:60) {
+    D <- sample(c(4L, 7L), 1)
+    pars <- random_pars(D, stats::runif(1) < 0.5, FALSE, 4)
+    pars <- toy_errors(pars, c("uniform", "laplace"), theta = c(0.3, 0.7))
+    pars$errorscale <- stats::runif(2, 0.5, 5)
+    pars$error_reach <- sample.int(6L, 1)
+    x <- random_case(st, D)
+    x$dates <- x$dates - 2L * pars$error_reach - D
+    tref <- min(x$dates, na.rm = TRUE) - 2L * pars$error_reach - 1L
+    win <- x$tobs - tref + 1L
+    uncut <- vapply(
+      x$dates[!is.na(x$dates)], fns$chronodist_kernel_uncut, integer(1),
+      kw = pars$error_reach, tref = tref, tend = tref + win - 1L,
+      tobs = x$tobs
+    )
+    n_uncut <- n_uncut + sum(uncut)
+    args <- list(fns, x$dates, 1L, x$tobs, tref, win, pars, st, D,
+      fast = TRUE
+    )
+    expect_equal(
+      do.call(stan_closed, c(args, list(tables = TRUE))),
+      do.call(stan_closed, c(args, list(tables = FALSE))),
+      tolerance = 1e-12, label = paste(D, i)
+    )
+  }
+  # Most records are uncut, so the tables are used.
+  expect_gt(n_uncut, 60L)
 })
 
 test_that("the Stan likelihoods match R with error kernels", {
