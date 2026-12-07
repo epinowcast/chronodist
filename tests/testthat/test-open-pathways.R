@@ -301,27 +301,47 @@ test_that("log_lik of an open row is the R mixture times its count", {
   }
 })
 
-test_that("a pathway covariate on a delay with open rows errors for now", {
+test_that("open rows take the reference pathway's derived covariates", {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
-  ll$outcome <- c("dead", "alive", NA, NA)
+  ll$outcome <- c("died", "lived", NA, NA)
   data <- as_epidist_chronodist_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
     max_delay = 12, primary = "uniform"
   )
-  formulas <- list(
-    brms::bf(mu ~ pathway), brms::bf(mu ~ 1, pmisshosp ~ outcome)
+  sd <- epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ outcome, pmisshosp ~ pathway),
+    fn = brms::make_standata
   )
-  for (f in formulas) {
-    expect_error(
-      epidist::epidist(data, formula = f, fn = brms::make_stancode),
-      "derived from the pathway"
-    )
-  }
+  # No row is dropped for a missing covariate
+  expect_identical(sum(sd$vreal1), 4)
+  covs <- attr(.cd_pathway_covariates(data, c("outcome", "pathway")), "values")
+  expect_identical(covs$outcome, c(alive = "lived", dead = "died"))
+  expect_identical(covs$pathway, c(alive = "alive", dead = "dead"))
+})
+
+test_that("a pathway covariate in a smooth or random effect errors", {
+  ll <- open_linelist()
+  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  ll$outcome <- c("died", "lived", NA, NA)
+  data <- as_epidist_chronodist_model(
+    ll, open_delays(),
+    pathway = "pathway", obs_date = as.Date("2025-01-25"),
+    max_delay = 12, primary = "uniform"
+  )
+  expect_error(
+    epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ (1 | outcome)), fn = brms::make_stancode
+    ),
+    "smooth or random effect"
+  )
   # The pathway probabilities can depend on anything known
   expect_no_error(epidist::epidist(
-    data, formula = brms::bf(mu ~ 1, ppathdead ~ 1), fn = brms::make_stancode
+    data,
+    formula = brms::bf(mu ~ 1, ppathdead ~ 1), fn = brms::make_stancode
   ))
 })
 
