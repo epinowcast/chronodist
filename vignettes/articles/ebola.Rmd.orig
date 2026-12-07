@@ -682,16 +682,10 @@ fit_rows <- c(list(list(n = nrow(cases), fits = fits)), scaling) |>
   }) |>
   bind_rows() |>
   arrange(n)
-# Unique patterns of recorded delays in the full line list, ignoring where
-# in calendar time they fall.
-full_patterns <- ebola |>
-  mutate(
-    first = first_recorded(ebola),
-    across(all_of(events), \(x) as.integer(x - first))
-  ) |>
-  select(pathway, all_of(events)) |>
-  distinct() |>
-  nrow()
+# Message patterns of the full line list: rows in one pattern share the
+# messages to their root, wherever in calendar time they fall.
+full_patterns <- standata(full$fits[["chronodist, defaults"]])$cd_mpat[, 1] |>
+  n_distinct()
 # The overview says both chronodist fits are faster at every size.
 stopifnot(
   ratio("chronodist, defaults") > 1,
@@ -706,7 +700,7 @@ From `r min(speed$n)` to `r max(speed$n)` cases the run time changed by a factor
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
 Almost every case is its own row: `r knitr::combine_words(fit_rows$rows)` rows for `r knitr::combine_words(fit_rows$n)` cases.
-The patterns of recorded delays reach only `r full_patterns` in the full line list, but a pattern and its first recorded date together are nearly unique.
+In the full line list these rows share `r full_patterns` message patterns, but a pattern and its first recorded date together are nearly unique.
 Only the flat and exponential-growth root priors factorise across calendar position.
 Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
 A root curve with a larger `k` follows faster changes but is slower to fit (see the [growth-rate article](growth-rates.html)).
