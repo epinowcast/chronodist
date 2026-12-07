@@ -88,12 +88,15 @@ can be fitted by <code>brms</code> with Hamiltonian Monte Carlo.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The distributional parameters are, for each delay, its location and second
-parameter (see <code><a href="chronodist_delays.html">chronodist_delays()</a></code>), <code>perror</code> (logit link), <code>pmiss</code>
-(logit link, or one <code>pmiss&lt;event&gt;</code> per event with
-<code>pmiss_by_event = TRUE</code>), <code>pgrowth</code> (identity link, with
-<code>primary = "expgrowth"</code>) and <code>lroot</code>, the log root curve (with
+parameter (see <code><a href="chronodist_delays.html">chronodist_delays()</a></code>), <code>perror</code> and <code>pmiss</code> (logit
+link), an offset to each for every event, <code>perror&lt;event&gt;</code> and
+<code>pmiss&lt;event&gt;</code> (identity link, on the logit scale), <code>pgrowth</code> (identity
+link, with <code>primary = "expgrowth"</code>) and <code>lroot</code>, the log root curve (with
 <code>primary = "curve"</code>). Each takes a <code>brms</code> formula, for example
-<code>brms::bf(mu ~ 1, muhd ~ age, perror ~ site)</code>.</p>
+<code>brms::bf(mu ~ 1, muhd ~ age, perror ~ site)</code>. The <code>perror</code> and <code>pmiss</code>
+formulas apply to every event. An offset's formula adds terms for its
+event alone, for example <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code>.
+An offset is fixed at <code>0</code> unless the formula names it.</p>
 <p>Every delay is discretised to daily dates with the double censored
 distributions of <code>primarycensored</code>, truncated at <code>max_delay</code>. Chaining
 daily distributions through an unrecorded intermediate event ignores the

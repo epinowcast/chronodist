@@ -270,10 +270,18 @@ Figure 5.2: The observation time. For an early case every event has happened by 
 An event that has happened by <span class="math inline">\(T\)</span> is unrecorded with probability <span class="math inline">\(\mu\)</span> (<code>pmiss</code>).
 An event after <span class="math inline">\(T\)</span> cannot be recorded.
 Recorded dates, correct or not, are on or before <span class="math inline">\(T\)</span>.</p>
-<p>By default each event <span class="math inline">\(e\)</span> has its own <span class="math inline">\(\mu_e\)</span>, and each takes its own formula.
-Events are often missing at very different rates.
+<p>By default every event shares one <span class="math inline">\(\mu\)</span> and one <span class="math inline">\(\epsilon\)</span>.
+Each event <span class="math inline">\(e\)</span> can move them by an <em>offset</em>, a shift on the logit scale.
+The offsets are <code>pmiss&lt;event&gt;</code> and <code>perror&lt;event&gt;</code>, so that <span class="math inline">\(\mu_e = \text{logit}^{-1}(\text{logit}(\mu) + \delta_e)\)</span>.
+The <code>perror</code> and <code>pmiss</code> formulas apply to every event.
+An offset’s formula adds terms for its event alone.
+An offset is fixed at zero unless the formula names it, and a fixed offset adds no work.</p>
+<div class="alert alert-primary">
+<p>For example, <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code> gives the missingness of every event a site effect and adds an age effect for hospitalisation alone.</p>
+</div>
+<p>Events are often missing at different rates.
 One shared <span class="math inline">\(\mu\)</span> would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
-<code>pmiss_by_event = FALSE</code> uses one <span class="math inline">\(\mu\)</span> for every event.</p>
+Free that event’s offset when this is likely.</p>
 <p>Each event <span class="math inline">\(e\)</span> has an <em>evidence</em> function <span class="math inline">\(\ell_e(t)\)</span>, the probability of what was recorded for it given its true date <span class="math inline">\(t\)</span>.
 For a recorded event,
 <span class="math display" id="eq:ev-obs">\[
@@ -522,6 +530,7 @@ They also compare the R version with a brute-force sum over every combination of
 <p>Each delay takes its default priors from <code>epidist</code> for its family.
 The intercept of the error probability has a <span class="math inline">\(\text{Normal}(-3, 1.5)\)</span> prior on the logit scale.
 The intercept of the missingness probability has a <span class="math inline">\(\text{Normal}(-2, 1.5)\)</span> prior on the logit scale.
+The intercept of each per-event offset that a formula names has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior, which shrinks the event towards the shared probability.
 The growth rate has a <span class="math inline">\(\text{Normal}(0, 0.1)\)</span> prior.
 The standard deviation of the root curve’s smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
 The curve’s intercept is fixed at zero, as only its shape enters the likelihood.

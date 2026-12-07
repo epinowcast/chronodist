@@ -1,6 +1,6 @@
-# Readable labels of probability parameters
+# Readable labels of probabilities
 
-Readable labels of probability parameters
+Readable labels of probabilities
 
 ## Usage
 
@@ -12,7 +12,8 @@ Readable labels of probability parameters
 
 - x:
 
-  Parameter names, `perror`, `pmiss` or `pmiss<event>`.
+  `perror` or `pmiss`, followed by `:` and an event name for one event's
+  probability.
 
 ## Value
 

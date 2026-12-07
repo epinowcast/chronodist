@@ -61,8 +61,15 @@ The placeholders are:
 - `cd_root_prior_id`, the root prior: 0 flat, 1 growth, 2 a curve;
 
 - `cd_perror_dp`, `cd_pmiss_dp` and `cd_pgrowth_dp`, the index of
-  `perror`, of each event's `pmiss` and of `pgrowth` among the
-  distributional parameters, 0 without growth.
+  `perror`, `pmiss` and `pgrowth` among the distributional parameters, 0
+  without growth;
+
+- `cd_perror_off` and `cd_pmiss_off`, the index of each event's offset
+  to `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
+  never read, so the default model costs what a shared one does.
+
+A parameter the formula fixes is passed by `brms` as one value, so it is
+declared `real` and read without a row index.
 
 With `options(chronodist.profile = TRUE)` each stage keeps its Stan
 [`profile()`](https://rdrr.io/r/stats/profile.html) statement, so its

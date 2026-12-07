@@ -15,7 +15,6 @@ as_epidist_chronodist_model(
   date_min = NULL,
   max_delay = NULL,
   obs_time_threshold = 2,
-  pmiss_by_event = TRUE,
   entry = NULL,
   primary = c("curve", "uniform", "expgrowth"),
   id = NULL
@@ -75,11 +74,6 @@ as_epidist_chronodist_model(
   Must be finite and at least 1. Default is 2. Through the default
   `max_delay` it also sets when a row is treated as not truncated (see
   Details). Not used when `max_delay` is given.
-
-- pmiss_by_event:
-
-  Logical. Whether each event has its own missingness probability (the
-  default) rather than one shared by every event.
 
 - entry:
 
@@ -158,15 +152,22 @@ longest delay, and each delay is also capped at its `max_delay` because
 the likelihood sums over a daily grid. So treating these rows as not
 truncated does not change the likelihood.
 
-By default each event has its own missingness probability, named `pmiss`
-followed by the lower case letters of the event name (for example
-`pmissonset` and `pmissdeath`). Each takes its own formula, such as
-`pmissdeath ~ site`. Events are often missing at very different rates,
-and a shared `pmiss` then reads the extra unrecorded dates of the most
-often missing event as not yet happened, which lengthens the delays into
-it. `pmiss_by_event = FALSE` uses one `pmiss` for every event. A pathway
-with a single event cannot inform `pmiss`, so its prior alone sets it
-there.
+Every event shares one error probability, `perror`, and one missingness
+probability, `pmiss`. Each event adds an offset to each on the logit
+scale, named `perror` or `pmiss` followed by the lower case letters of
+the event name (for example `pmissonset` and `perrordeath`). The
+probability for an event is `inv_logit(pmiss + pmiss<event>)`. The
+`perror` and `pmiss` formulas apply to every event. An offset's formula
+adds terms for its event alone. For example,
+`brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)` gives the missingness
+of every event a site effect and adds an age effect for hospitalisation
+alone. Every offset is fixed at `0` unless the `formula` of
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+names it. Events are often missing at different rates, and a shared
+`pmiss` then reads the extra unrecorded dates of the most often missing
+event as not yet happened, which lengthens the delays into it. Free that
+event's offset when this is likely. A pathway with a single event cannot
+inform `pmiss`, so its prior alone sets it there.
 
 The root event falls in the *root window*, from `date_min` to the latest
 finite observation time, or to the latest recorded date if that is
@@ -201,7 +202,10 @@ The default priors are on the link scale of each parameter.
 
 - `perror`: `normal(-3, 1.5)`.
 
-- `pmiss`, or each `pmiss<event>`: `normal(-2, 1.5)`.
+- `pmiss`: `normal(-2, 1.5)`.
+
+- Each `perror<event>` and `pmiss<event>` offset named by the formula:
+  `normal(0, 1)`, which shrinks the event towards the shared value.
 
 - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
 

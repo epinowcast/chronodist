@@ -194,11 +194,22 @@ that has happened by \\T\\ is unrecorded with probability \\\mu\\
 (`pmiss`). An event after \\T\\ cannot be recorded. Recorded dates,
 correct or not, are on or before \\T\\.
 
-By default each event \\e\\ has its own \\\mu_e\\, and each takes its
-own formula. Events are often missing at very different rates. One
-shared \\\mu\\ would read the extra unrecorded dates of the most often
-missing event as not yet happened, and so lengthen the delays into it.
-`pmiss_by_event = FALSE` uses one \\\mu\\ for every event.
+By default every event shares one \\\mu\\ and one \\\epsilon\\. Each
+event \\e\\ can move them by an *offset*, a shift on the logit scale.
+The offsets are `pmiss<event>` and `perror<event>`, so that \\\mu_e =
+\text{logit}^{-1}(\text{logit}(\mu) + \delta_e)\\. The `perror` and
+`pmiss` formulas apply to every event. An offset’s formula adds terms
+for its event alone. An offset is fixed at zero unless the formula names
+it, and a fixed offset adds no work.
+
+For example, `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)` gives the
+missingness of every event a site effect and adds an age effect for
+hospitalisation alone.
+
+Events are often missing at different rates. One shared \\\mu\\ would
+read the extra unrecorded dates of the most often missing event as not
+yet happened, and so lengthen the delays into it. Free that event’s
+offset when this is likely.
 
 Each event \\e\\ has an *evidence* function \\\ell_e(t)\\, the
 probability of what was recorded for it given its true date \\t\\. For a
@@ -495,11 +506,14 @@ over every combination of true dates.
 Each delay takes its default priors from `epidist` for its family. The
 intercept of the error probability has a \\\text{Normal}(-3, 1.5)\\
 prior on the logit scale. The intercept of the missingness probability
-has a \\\text{Normal}(-2, 1.5)\\ prior on the logit scale. The growth
-rate has a \\\text{Normal}(0, 0.1)\\ prior. The standard deviation of
-the root curve’s smooth has a \\\text{Normal}(0, 1)\\ prior. The curve’s
-intercept is fixed at zero, as only its shape enters the likelihood. Any
-of these can be changed through the `prior` argument of
+has a \\\text{Normal}(-2, 1.5)\\ prior on the logit scale. The intercept
+of each per-event offset that a formula names has a \\\text{Normal}(0,
+1)\\ prior, which shrinks the event towards the shared probability. The
+growth rate has a \\\text{Normal}(0, 0.1)\\ prior. The standard
+deviation of the root curve’s smooth has a \\\text{Normal}(0, 1)\\
+prior. The curve’s intercept is fixed at zero, as only its shape enters
+the likelihood. Any of these can be changed through the `prior` argument
+of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
 
 ## 9 Reconstructing the true dates

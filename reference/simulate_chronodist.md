@@ -80,8 +80,8 @@ simulate_chronodist(
 - pmiss, perror:
 
   Probability a date is missing, and that a recorded date is wrong, as
-  in the model. `pmiss` may also give one probability per event, named
-  by event or in the event order of `delays`.
+  in the model. Each is one probability shared by every event, or one
+  per event, named by event or in the event order of `delays`.
 
 - obs_time:
 

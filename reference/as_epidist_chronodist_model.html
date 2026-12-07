@@ -76,7 +76,6 @@ event into an <code>epidist_chronodist_model</code> object for <code><a href="ht
 <span>  date_min <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_delay <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  obs_time_threshold <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  pmiss_by_event <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  entry <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  primary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"curve"</span>, <span class="st">"uniform"</span>, <span class="st">"expgrowth"</span><span class="op">)</span>,</span>
 <span>  id <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -135,11 +134,6 @@ to its longest recorded value, as in
 Default is 2. Through the default <code>max_delay</code> it also sets when a row
 is treated as not truncated (see Details). Not used when <code>max_delay</code>
 is given.</p></dd>
-
-
-<dt id="arg-pmiss-by-event">pmiss_by_event<a class="anchor" aria-label="anchor" href="#arg-pmiss-by-event"></a></dt>
-<dd><p>Logical. Whether each event has its own missingness
-probability (the default) rather than one shared by every event.</p></dd>
 
 
 <dt id="arg-entry">entry<a class="anchor" aria-label="anchor" href="#arg-entry"></a></dt>
@@ -207,13 +201,19 @@ delay's 95th percentile rather than the longest delay, and each delay is
 also capped at its <code>max_delay</code> because the likelihood sums over a daily
 grid. So treating these rows as not truncated does not change the
 likelihood.</p>
-<p>By default each event has its own missingness probability, named <code>pmiss</code>
-followed by the lower case letters of the event name (for example
-<code>pmissonset</code> and <code>pmissdeath</code>). Each takes its own formula, such as
-<code>pmissdeath ~ site</code>. Events are often missing at very different rates, and
-a shared <code>pmiss</code> then reads the extra unrecorded dates of the most often
-missing event as not yet happened, which lengthens the delays into it.
-<code>pmiss_by_event = FALSE</code> uses one <code>pmiss</code> for every event.
+<p>Every event shares one error probability, <code>perror</code>, and one missingness
+probability, <code>pmiss</code>. Each event adds an offset to each on the logit
+scale, named <code>perror</code> or <code>pmiss</code> followed by the lower case letters of the
+event name (for example <code>pmissonset</code> and <code>perrordeath</code>). The probability
+for an event is <code>inv_logit(pmiss + pmiss&lt;event&gt;)</code>. The <code>perror</code> and
+<code>pmiss</code> formulas apply to every event. An offset's formula adds terms for
+its event alone. For example, <code>brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)</code> gives the missingness of every event a site effect and
+adds an age effect for hospitalisation alone. Every offset is fixed at
+<code>0</code> unless the <code>formula</code> of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code> names it. Events are
+often missing at different rates, and a shared <code>pmiss</code> then reads
+the extra unrecorded dates of the most often missing event as not yet
+happened, which lengthens the delays into it. Free that event's offset
+when this is likely.
 A pathway with a single event cannot inform <code>pmiss</code>, so its prior alone
 sets it there.</p>
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
@@ -240,7 +240,9 @@ but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
 <p>The default priors are on the link scale of each parameter.</p><ul><li><p>Delay parameters take <code>epidist</code>'s family priors. Any it leaves out take
 <code>normal(1.5, 1)</code> for the location and <code>normal(0, 1)</code> otherwise.</p></li>
 <li><p><code>perror</code>: <code>normal(-3, 1.5)</code>.</p></li>
-<li><p><code>pmiss</code>, or each <code>pmiss&lt;event&gt;</code>: <code>normal(-2, 1.5)</code>.</p></li>
+<li><p><code>pmiss</code>: <code>normal(-2, 1.5)</code>.</p></li>
+<li><p>Each <code>perror&lt;event&gt;</code> and <code>pmiss&lt;event&gt;</code> offset named by the formula:
+<code>normal(0, 1)</code>, which shrinks the event towards the shared value.</p></li>
 <li><p><code>pgrowth</code>: <code>normal(0, 0.25)</code>, as in <code>epidist</code>.</p></li>
 <li><p>The standard deviation of the root curve smooth: <code>normal(0, 1)</code>.</p></li>
 </ul><p>See them with <code><a href="https://epidist.epinowcast.org/reference/epidist_prior.html" class="external-link">epidist::epidist_prior()</a></code> and change them with the <code>prior</code>

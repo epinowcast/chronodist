@@ -20,7 +20,8 @@ plot_chronodist_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
 - true_values:
 
   Optional named numeric vector of true values, such as
-  `c(perror = 0.05, pmiss = 0.2)`. They are drawn as hollow points.
+  `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
+  example, `"pmiss:onset"`. They are drawn as hollow points.
 
 - .width:
 

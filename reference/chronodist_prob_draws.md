@@ -1,7 +1,10 @@
 # Posterior draws of the error and missingness probabilities
 
 The draws are in the long format of `tidybayes`, with one row per draw
-and row of `newdata` and one column per probability.
+and row of `newdata` and one column per probability. Each event's
+probability is the shared one moved by the event's offset on the logit
+scale. When the formula frees an offset, each draw and row has one row
+per event.
 
 ## Usage
 
@@ -33,8 +36,8 @@ chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 ## Value
 
 A data frame with the strata columns of `newdata`, then `.row`,
-`.chain`, `.iteration`, `.draw`, `perror` and `pmiss`, or one
-`pmiss<event>` column per event.
+`.chain`, `.iteration` and `.draw`, then `event` when the formula frees
+an offset, then `perror` and `pmiss`.
 
 ## See also
 

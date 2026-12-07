@@ -16,11 +16,15 @@ Hamiltonian Monte Carlo.
 The distributional parameters are, for each delay, its location and
 second parameter (see
 [`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)),
-`perror` (logit link), `pmiss` (logit link, or one `pmiss<event>` per
-event with `pmiss_by_event = TRUE`), `pgrowth` (identity link, with
-`primary = "expgrowth"`) and `lroot`, the log root curve (with
-`primary = "curve"`). Each takes a `brms` formula, for example
-`brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`.
+`perror` and `pmiss` (logit link), an offset to each for every event,
+`perror<event>` and `pmiss<event>` (identity link, on the logit scale),
+`pgrowth` (identity link, with `primary = "expgrowth"`) and `lroot`, the
+log root curve (with `primary = "curve"`). Each takes a `brms` formula,
+for example `brms::bf(mu ~ 1, muhd ~ age, perror ~ site)`. The `perror`
+and `pmiss` formulas apply to every event. An offset's formula adds
+terms for its event alone, for example
+`brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)`. An offset is fixed at
+`0` unless the formula names it.
 
 Every delay is discretised to daily dates with the double censored
 distributions of `primarycensored`, truncated at `max_delay`. Chaining

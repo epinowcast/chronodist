@@ -20,6 +20,12 @@ with `chronofix` it:
   with `brms`, so every delay, the error probability and the missingness
   probability take a formula. A delay can vary over time, by place or
   with any covariate, with smooths or random effects;
+- lets each event have its own error and missingness probability. The
+  `perror` and `pmiss` formulas apply to every event. An event’s offset,
+  such as `pmissdeath ~ 1`, adds terms for that event alone, and is
+  fixed at 0 unless the formula names it. The `pmiss_by_event` argument
+  of development versions is removed
+  ([\#272](https://github.com/seabbs/chronodist/pull/272));
 - corrects for events that have not happened yet, so it can be used
   during an outbreak;
 - supports any delay family that `epidist` and
