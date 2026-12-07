@@ -359,8 +359,8 @@ The <code>primary</code> argument of <code><a href="../reference/as_epidist_chro
 <code>"uniform"</code> is flat.</li>
 <li>
 <code>"expgrowth"</code> follows exponential growth at rate <span class="math inline">\(\rho\)</span> (<code>pgrowth</code>).</li>
-<li>A data frame of <code>date</code> and <code>incidence</code> gives a fixed curve, for example one estimated by <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> or <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.</li>
 </ul>
+<p>With <code>"curve"</code>, the <code>root_curve</code> argument takes a data frame of <code>date</code> and <code>incidence</code> that fixes the curve, for example one estimated by <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> or <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott, Hellewell, et al. 2026</a>)</span>.</p>
 <p>The prior is zero outside the <em>root window</em>, the <span class="math inline">\(W\)</span> days from <code>date_min</code> to <span class="math inline">\(T\)</span>.
 With exponential growth,
 <span class="math display">\[

@@ -35,7 +35,8 @@ A `ggplot` object.
 
 Other plot:
 [`plot.chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md),
-[`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
+[`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md),
+[`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md)
 
 ## Examples
 

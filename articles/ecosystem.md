@@ -210,7 +210,7 @@ line list.
 
 An incidence curve from either package can be the prior on the root
 date. Pass a data frame with columns `date` and `incidence` as the
-`primary` argument of
+`root_curve` argument of
 [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
 It must be the incidence of the root event, such as a nowcast of cases
 by onset date. It must be positive on every day of the root window, from

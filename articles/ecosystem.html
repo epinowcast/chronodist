@@ -273,7 +273,7 @@ Either the <code>rstan</code> or the <code>cmdstanr</code> backend can fit the m
 <p><code>epinowcast</code> and <code>EpiNow2</code> estimate incidence from case counts (Table <a href="#tab:packages">2.1</a>, last row).
 <code>chronodist</code> estimates delays from a line list.</p>
 <p>An incidence curve from either package can be the prior on the root date.
-Pass a data frame with columns <code>date</code> and <code>incidence</code> as the <code>primary</code> argument of <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>.
+Pass a data frame with columns <code>date</code> and <code>incidence</code> as the <code>root_curve</code> argument of <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>.
 It must be the incidence of the root event, such as a nowcast of cases by onset date.
 It must be positive on every day of the root window, from <code>date_min</code> to <span class="math inline">\(T\)</span>.
 Only its shape enters the model.

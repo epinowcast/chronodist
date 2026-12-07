@@ -84,6 +84,7 @@ event into an <code>epidist_chronodist_model</code> object for <code><a href="ht
 <span>  obs_time_threshold <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  entry <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  primary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"curve"</span>, <span class="st">"uniform"</span>, <span class="st">"expgrowth"</span><span class="op">)</span>,</span>
+<span>  root_curve <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  id <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -158,8 +159,14 @@ uniform within the day, with a smooth root curve over calendar time as
 the prior on the root's date. <code>"uniform"</code> is uniform within the day
 with a flat prior on the root's date, the prior of <code>chronofix</code>.
 <code>"expgrowth"</code> adds the growth rate <code>pgrowth</code> as a distributional
-parameter for both. A data frame of <code>date</code> and <code>incidence</code> gives a
-fixed root curve. See Details.</p></dd>
+parameter for both. See Details.</p></dd>
+
+
+<dt id="arg-root-curve">root_curve<a class="anchor" aria-label="anchor" href="#arg-root-curve"></a></dt>
+<dd><p>Optional fixed root curve, a data frame with columns
+<code>date</code> and <code>incidence</code> covering every day of the root window, for
+example from <code>epinowcast</code> or <code>EpiNow2</code>. It replaces the smooth curve of
+<code>primary = "curve"</code>, so <code>primary</code> must be <code>"curve"</code>. See Details.</p></dd>
 
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
@@ -238,9 +245,8 @@ formula takes any <code>brms</code> smooth in <code>root_day</code> alone. A win
 two days is too short for a curve, so the prior is then flat, as with
 <code>primary = "uniform"</code>. The curve is normalised over the window, so only
 its shape is estimated. A fixed curve,
-for example from <code>epinowcast</code> or <code>EpiNow2</code>, can be given instead as a data
-frame with columns <code>date</code> and <code>incidence</code> covering every day of the
-window. A smooth curve adds one row per day of the window, with no
+for example from <code>epinowcast</code> or <code>EpiNow2</code>, can be given instead with
+<code>root_curve</code>. A smooth curve adds one row per day of the window, with no
 individuals, to the data <code>brms</code> sees. They add nothing to the likelihood
 but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
 <p>The default priors are on the link scale of each parameter.</p><ul><li><p>Delay parameters take <code>epidist</code>'s family priors. Any it leaves out take
@@ -264,9 +270,11 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <code><a href="epidist_family_model.epidist_chronodist_model.html">epidist_family_model.epidist_chronodist_model()</a></code>,
 <code><a href="epidist_formula_model.epidist_chronodist_model.html">epidist_formula_model.epidist_chronodist_model()</a></code>,
 <code><a href="epidist_model_prior.epidist_chronodist_model.html">epidist_model_prior.epidist_chronodist_model()</a></code>,
+<code><a href="epidist_newdata.epidist_chronodist_model.html">epidist_newdata.epidist_chronodist_model()</a></code>,
 <code><a href="epidist_stancode.epidist_chronodist_model.html">epidist_stancode.epidist_chronodist_model()</a></code>,
 <code><a href="epidist_transform_data_model.epidist_chronodist_model.html">epidist_transform_data_model.epidist_chronodist_model()</a></code>,
-<code><a href="is_epidist_chronodist_model.html">is_epidist_chronodist_model()</a></code></p></div>
+<code><a href="is_epidist_chronodist_model.html">is_epidist_chronodist_model()</a></code>,
+<code><a href="new_epidist_chronodist_model.html">new_epidist_chronodist_model()</a></code></p></div>
     </div>
 
     <div class="section level2">

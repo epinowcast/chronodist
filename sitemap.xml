@@ -139,6 +139,7 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_rbind_fill.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_rdelay.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_reach.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_recorded_dates.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_replicate.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_resolve_pathway.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/dot-cd_restore_delay_draws.html</loc></url>
@@ -186,12 +187,15 @@
 <url><loc>https://samabbott.co.uk/chronodist/reference/epidist_family_model.epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/epidist_formula_model.epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/epidist_model_prior.epidist_chronodist_model.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/epidist_newdata.epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/epidist_stancode.epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/epidist_transform_data_model.epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/index.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/new_epidist_chronodist_model.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.html</loc></url>
+<url><loc>https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.html</loc></url>
 <url><loc>https://samabbott.co.uk/chronodist/reference/simulate_chronodist.html</loc></url>
 </urlset>

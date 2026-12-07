@@ -311,10 +311,11 @@ sets it.
   estimated with the delays.
 - `"uniform"` is flat.
 - `"expgrowth"` follows exponential growth at rate \\\rho\\ (`pgrowth`).
-- A data frame of `date` and `incidence` gives a fixed curve, for
-  example one estimated by `epinowcast` ([Abbott et al.
-  2024](#ref-epinowcast)) or `EpiNow2` ([Abbott, Hellewell, et al.
-  2026](#ref-epinow2)).
+
+With `"curve"`, the `root_curve` argument takes a data frame of `date`
+and `incidence` that fixes the curve, for example one estimated by
+`epinowcast` ([Abbott et al. 2024](#ref-epinowcast)) or `EpiNow2`
+([Abbott, Hellewell, et al. 2026](#ref-epinow2)).
 
 The prior is zero outside the *root window*, the \\W\\ days from
 `date_min` to \\T\\. With exponential growth, \\ q(t_r) =

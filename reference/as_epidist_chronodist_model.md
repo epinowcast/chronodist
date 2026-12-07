@@ -17,6 +17,7 @@ as_epidist_chronodist_model(
   obs_time_threshold = 2,
   entry = NULL,
   primary = c("curve", "uniform", "expgrowth"),
+  root_curve = NULL,
   id = NULL
 )
 ```
@@ -92,8 +93,14 @@ as_epidist_chronodist_model(
   prior on the root's date. `"uniform"` is uniform within the day with a
   flat prior on the root's date, the prior of `chronofix`. `"expgrowth"`
   adds the growth rate `pgrowth` as a distributional parameter for both.
-  A data frame of `date` and `incidence` gives a fixed root curve. See
-  Details.
+  See Details.
+
+- root_curve:
+
+  Optional fixed root curve, a data frame with columns `date` and
+  `incidence` covering every day of the root window, for example from
+  `epinowcast` or `EpiNow2`. It replaces the smooth curve of
+  `primary = "curve"`, so `primary` must be `"curve"`. See Details.
 
 - id:
 
@@ -189,11 +196,10 @@ formula takes any `brms` smooth in `root_day` alone. A window of one or
 two days is too short for a curve, so the prior is then flat, as with
 `primary = "uniform"`. The curve is normalised over the window, so only
 its shape is estimated. A fixed curve, for example from `epinowcast` or
-`EpiNow2`, can be given instead as a data frame with columns `date` and
-`incidence` covering every day of the window. A smooth curve adds one
-row per day of the window, with no individuals, to the data `brms` sees.
-They add nothing to the likelihood but are counted by `loo()` and shown
-by `pp_check()`.
+`EpiNow2`, can be given instead with `root_curve`. A smooth curve adds
+one row per day of the window, with no individuals, to the data `brms`
+sees. They add nothing to the likelihood but are counted by `loo()` and
+shown by `pp_check()`.
 
 The default priors are on the link scale of each parameter.
 
@@ -230,9 +236,11 @@ Other chronodist_model:
 [`epidist_family_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_family_model.epidist_chronodist_model.md),
 [`epidist_formula_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_formula_model.epidist_chronodist_model.md),
 [`epidist_model_prior.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_model_prior.epidist_chronodist_model.md),
+[`epidist_newdata.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_newdata.epidist_chronodist_model.md),
 [`epidist_stancode.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_stancode.epidist_chronodist_model.md),
 [`epidist_transform_data_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_transform_data_model.epidist_chronodist_model.md),
-[`is_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.md)
+[`is_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.md),
+[`new_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/new_epidist_chronodist_model.md)
 
 ## Examples
 

@@ -1,0 +1,57 @@
+# Class constructor for `epidist_chronodist_model` objects
+
+Sets the class only.
+[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+builds the columns and attributes the model needs, so use it to prepare
+a line list.
+
+## Usage
+
+``` r
+new_epidist_chronodist_model(data)
+```
+
+## Arguments
+
+- data:
+
+  A data frame to convert.
+
+## Value
+
+An object of class `epidist_chronodist_model`.
+
+## See also
+
+Other chronodist_model:
+[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
+[`assert_epidist.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/assert_epidist.epidist_chronodist_model.md),
+[`chronodist-model`](https://samabbott.co.uk/chronodist/reference/chronodist-model.md),
+[`epidist_family_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_family_model.epidist_chronodist_model.md),
+[`epidist_formula_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_formula_model.epidist_chronodist_model.md),
+[`epidist_model_prior.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_model_prior.epidist_chronodist_model.md),
+[`epidist_newdata.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_newdata.epidist_chronodist_model.md),
+[`epidist_stancode.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_stancode.epidist_chronodist_model.md),
+[`epidist_transform_data_model.epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/epidist_transform_data_model.epidist_chronodist_model.md),
+[`is_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.md)
+
+## Examples
+
+``` r
+delays <- chronodist_delays("onset", "report")
+ll <- data.frame(
+  onset = as.Date(c("2025-01-01", "2025-01-03")),
+  report = as.Date(c("2025-01-04", "2025-01-06"))
+)
+data <- as_epidist_chronodist_model(ll, delays)
+#> Using `max_delay` of onsetreport = 7 days, set from the recorded delays. Give
+#> `max_delay` to change them, and lower them to fit faster.
+# Restore the class after an operation that drops it
+new_epidist_chronodist_model(as.data.frame(data))
+#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win root_day cd_d1 cd_d2
+#> 1 2025-01-01 2025-01-06          1       5      -7     13        0     0     3
+#> 2 2025-01-03 2025-01-06          1       3      -9     13        0     0     3
+#>   cd_stratum y n
+#> 1          1 2 1
+#> 2          1 2 1
+```

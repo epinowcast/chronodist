@@ -51,6 +51,11 @@ Preparing a line list for the model, and the model’s methods for the
 
   Default priors for the `chronodist` model
 
+- [`epidist_newdata(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_newdata.epidist_chronodist_model.md)
+  :
+
+  Build `newdata` for the `chronodist` model
+
 - [`epidist_stancode(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_stancode.epidist_chronodist_model.md)
   :
 
@@ -65,6 +70,11 @@ Preparing a line list for the model, and the model’s methods for the
   :
 
   Check if an object is an `epidist_chronodist_model`
+
+- [`new_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/new_epidist_chronodist_model.md)
+  :
+
+  Class constructor for `epidist_chronodist_model` objects
 
 ## Model fitting
 
@@ -124,6 +134,8 @@ Functions for plotting the delays, probabilities and corrected dates
   : Plot posterior delay draws
 - [`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
   : Plot corrected dates against recorded dates
+- [`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md)
+  : Plot the recorded dates of each individual
 - [`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
   : Plot the error and missingness probabilities
 

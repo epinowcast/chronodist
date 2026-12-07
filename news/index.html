@@ -79,8 +79,15 @@
 <li>returns draws and plots in the style of <code>epidist</code> and <code>tidybayes</code>, including posterior predictive draws of the recorded dates;</li>
 <li>returns delay draws as <code><a href="../reference/chronodist_delay_parameter_draws.html">chronodist_delay_parameter_draws()</a></code> and <code><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws()</a></code>, which follow <code><a href="https://epidist.epinowcast.org/reference/delay_parameter_draws.html" class="external-link">epidist::delay_parameter_draws()</a></code> and <code><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">epidist::delay_summary_draws()</a></code> and keep their class through <code>dplyr</code> verbs (<a href="https://github.com/seabbs/chronodist/pull/323" class="external-link">#323</a>).</li>
 </ul><p>See <a href="https://samabbott.co.uk/chronodist/articles/chronofix.html">chronodist and chronofix</a> for how the two compare, including where <code>chronofix</code> does better.</p>
+<div class="section level3">
+<h3 id="interface-0-1-0">Interface<a class="anchor" aria-label="anchor" href="#interface-0-1-0"></a></h3>
+<ul><li>
+<code><a href="https://epidist.epinowcast.org/reference/epidist_newdata.html" class="external-link">epidist_newdata()</a></code> has a method for the <code>chronodist</code> model, <code><a href="../reference/new_epidist_chronodist_model.html">new_epidist_chronodist_model()</a></code> is exported, and <code><a href="../reference/plot_chronodist_events.html">plot_chronodist_events()</a></code> plots the recorded dates of each individual, as <code><a href="https://epidist.epinowcast.org/reference/plot_events.html" class="external-link">epidist::plot_events()</a></code> does (<a href="https://github.com/seabbs/chronodist/pull/325" class="external-link">#325</a>).</li>
+<li>A fixed root curve is given with the new <code>root_curve</code> argument of <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>, and <code>primary</code> takes only <code>"curve"</code>, <code>"uniform"</code> or <code>"expgrowth"</code> (<a href="https://github.com/seabbs/chronodist/pull/325" class="external-link">#325</a>).</li>
+</ul></div>
 </div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

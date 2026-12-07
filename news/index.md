@@ -57,3 +57,18 @@ with `chronofix` it:
 See [chronodist and
 chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html)
 for how the two compare, including where `chronofix` does better.
+
+### Interface
+
+- [`epidist_newdata()`](https://epidist.epinowcast.org/reference/epidist_newdata.html)
+  has a method for the `chronodist` model,
+  [`new_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/new_epidist_chronodist_model.md)
+  is exported, and
+  [`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md)
+  plots the recorded dates of each individual, as
+  [`epidist::plot_events()`](https://epidist.epinowcast.org/reference/plot_events.html)
+  does ([\#325](https://github.com/seabbs/chronodist/pull/325)).
+- A fixed root curve is given with the new `root_curve` argument of
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
+  and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"`
+  ([\#325](https://github.com/seabbs/chronodist/pull/325)).
