@@ -10,11 +10,14 @@ new_epidist_chronodist_model(data)
 \item{data}{A data frame to convert.}
 }
 \value{
-An object of class \code{epidist_chronodist_model}.
+An object of class \code{epidist_chronodist_model} and
+\code{epidist_data}.
 }
 \description{
 Sets the class only. \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} builds the columns
-and attributes the model needs, so use it to prepare a line list.
+and attributes the model needs, so use it to prepare a line list. As in
+\code{epidist}, the \code{epidist_data} class follows the model class and the
+classes \code{data} already has, such as \code{tbl_df}, are kept.
 }
 \examples{
 delays <- chronodist_delays("onset", "report")

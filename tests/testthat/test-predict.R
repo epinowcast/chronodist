@@ -28,7 +28,10 @@ test_that("log_lik is the R likelihood of each row times its count", {
         ),
         perror = dp$perror, pmiss = dp$pmiss
       )
-      dates <- unlist(data[i, paste0("cd_d", 1:4)], use.names = FALSE)
+      dates <- unlist(
+        as.data.frame(data)[i, paste0("cd_d", 1:4)],
+        use.names = FALSE
+      )
       dates[dates == .cd_missing_date] <- NA
       up <- .cd_upward(
         dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
@@ -51,6 +54,62 @@ test_that("posterior_predict replicates the number of recorded dates", {
     yrep <- fam$posterior_predict(i, prep)
     expect_length(yrep, ndraws)
     expect_true(all(yrep %in% 1:4))
+  }
+})
+
+test_that("posterior_epred is the mean number of recorded dates", {
+  data <- toy_data()
+  ndraws <- 50
+  withr::local_seed(4)
+  prep <- mock_prep(data, toy_dpars(n = ndraws))
+  epred <- prep$family$posterior_epred(prep)
+  expect_identical(dim(epred), c(as.integer(ndraws), nrow(data)))
+  expect_true(all(epred >= 1 & epred <= 4))
+  expect_false(all(epred == round(epred)))
+})
+
+test_that("posterior_epred matches the mean of many replicates", {
+  mc_epred <- function(prep, i, copies) {
+    rw <- .cd_prep_row(i, prep)
+    reps <- .cd_replicate(
+      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+      rw$info$structure, rw$info$max_delay,
+      entry = rw$entry, copies = copies, ewin = rw$ewin
+    )
+    return(rowMeans(matrix(rowSums(!is.na(reps)), nrow = prep$ndraws)))
+  }
+  for (censored in c(TRUE, FALSE)) {
+    data <- toy_data(censored = censored, D = 5L)
+    withr::local_seed(6)
+    prep <- mock_prep(data, toy_dpars(n = 4))
+    epred <- prep$family$posterior_epred(prep)
+    for (i in seq_len(nrow(data))) {
+      expect_equal(
+        epred[, i], mc_epred(prep, i, 4000L),
+        tolerance = 0.03, info = paste(censored, i)
+      )
+    }
+  }
+})
+
+test_that("posterior_epred with an entry event averages replicates", {
+  toy <- toy_structure()
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy$delays,
+    max_delay = 6L, obs_date = as.Date("2025-01-10"),
+    entry = "hosp", primary = "uniform"
+  )
+  data <- data[!is.na(toy_linelist()$hosp), ]
+  ndraws <- 4
+  withr::local_seed(8)
+  prep <- mock_prep(data, toy_dpars(n = ndraws))
+  epred <- prep$family$posterior_epred(prep)
+  expect_identical(dim(epred), c(as.integer(ndraws), nrow(data)))
+  for (i in seq_len(nrow(data))) {
+    yrep <- vapply(seq_len(200), function(j) {
+      return(prep$family$posterior_predict(i, prep))
+    }, numeric(ndraws))
+    expect_equal(epred[, i], rowMeans(yrep), tolerance = 0.1)
   }
 })
 
@@ -113,7 +172,10 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   expect_equal(unname(pars$pmiss[1, ]), unname(pm), tolerance = 1e-12)
   # Error offsets that are not given are zero, so perror is shared.
   expect_null(dim(pars$perror))
-  dates <- unlist(data[1, paste0("cd_d", 1:4)], use.names = FALSE)
+  dates <- unlist(
+    as.data.frame(data)[1, paste0("cd_d", 1:4)],
+    use.names = FALSE
+  )
   dates[dates == .cd_missing_date] <- NA
   up <- .cd_upward(
     dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],

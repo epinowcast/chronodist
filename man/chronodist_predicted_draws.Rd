@@ -4,7 +4,7 @@
 \alias{chronodist_predicted_draws}
 \title{Posterior predictive draws of the recorded dates}
 \usage{
-chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL)
+chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL, ...)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
@@ -14,16 +14,23 @@ chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL)
 \code{epidist_chronodist_model} from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.
 Defaults to the fitted data, so every individual in the line list.}
 
-\item{ndraws}{Number of posterior draws. \code{NULL} uses all of them. With a
-subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
+\item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
+them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
+\code{tidybayes}.}
+
+\item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
+\code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
 }
 \value{
 A \code{tibble} in the long format of \code{tidybayes}, with one row per
 individual, event in their pathway and draw. Columns are the strata
 columns of \code{newdata} (the variables in the model's formulas), \code{.row}
-(the row of \code{newdata}), \code{.individual} (an individual, numbered across
-rows after expanding each by \code{n}), \code{pathway}, \code{event}, \code{.chain},
-\code{.iteration}, \code{.draw}, the \code{recorded} date, the replicated recorded
+(the row of \code{newdata}), \code{.chain}, \code{.iteration}, \code{.draw}, \code{id} (the
+\code{id} column given to \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}, or an individual
+numbered across rows after expanding each by \code{n}; a row with an \code{id}
+and a count above one gives each of its individuals that \code{id}),
+\code{pathway}, \code{event},
+the \code{recorded} date, the replicated recorded
 date \code{.prediction} (\code{NA} where unrecorded) and \code{error}, whether the
 replicated date is wrong (\code{NA} where unrecorded).
 }

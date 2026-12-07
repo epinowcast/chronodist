@@ -4,14 +4,18 @@
 \alias{chronodist_root_draws}
 \title{Posterior draws of the root curve}
 \usage{
-chronodist_root_draws(object, ndraws = NULL)
+chronodist_root_draws(object, ndraws = NULL, ...)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
-\item{ndraws}{Number of posterior draws to use. With a subset, \code{.chain}
-and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
+\item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
+them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
+\code{tidybayes}.}
+
+\item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
+\code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
 }
 \value{
 A \code{tibble} with columns \code{.chain}, \code{.iteration}, \code{.draw},

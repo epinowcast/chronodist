@@ -4,7 +4,7 @@
 \alias{chronodist_prob_draws}
 \title{Posterior draws of the error and missingness probabilities}
 \usage{
-chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
+chronodist_prob_draws(object, newdata = NULL, ndraws = NULL, ...)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
@@ -15,8 +15,12 @@ stratum of the variables in the model's formulas, from
 \code{\link[epidist:epidist_strata]{epidist::epidist_strata()}}. The day of the root curve, \code{root_day}, is
 left out, as the curve is shared by every row.}
 
-\item{ndraws}{Number of posterior draws. \code{NULL} uses all of them. With a
-subset, \code{.chain} and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
+\item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
+them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
+\code{tidybayes}.}
+
+\item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
+\code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
 }
 \value{
 A \code{tibble} with the strata columns of \code{newdata}, then \code{.row},
@@ -27,8 +31,8 @@ for a Laplace kernel and \code{errorsd} for a normal kernel, in days. With
 a mixture it has the weight of each error family, such as
 \code{errorthetauniform} and \code{errorthetalaplace}, which sum to one. These
 are shared by every event.
-\code{pmiss} is left out when no row is censored and the model fixes it
-for every event.
+When no row is censored and the model fixes \code{pmiss}, the column holds
+the fixed value, which the likelihood does not use.
 }
 \description{
 Also returns the parameters of an error kernel or mixture. The draws

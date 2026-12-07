@@ -242,7 +242,7 @@ test_that("the likelihood recovers per-event missingness", {
       pmiss = matrix(c(onset_miss, 0.05, 0.2), 1)
     )
     return(sum(vapply(seq_len(nrow(d)), function(i) {
-      dates <- unlist(d[i, cols], use.names = FALSE)
+      dates <- unlist(as.data.frame(d)[i, cols], use.names = FALSE)
       dates[dates == .cd_missing_date] <- NA
       return(.cd_upward(
         dates, d$cd_pathway[i], d$cd_tobs[i], 0L, d$cd_win[i], pars, st, D,

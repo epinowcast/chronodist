@@ -232,7 +232,7 @@ test_that("a fixed root curve is taken from an incidence curve", {
   expect_length(lq, 10L)
   expect_equal(sum(exp(lq)), 1, tolerance = 1e-12)
   expect_equal(diff(lq), rep(0.1, 9), tolerance = 1e-12)
-  expect_null(data$root_day)
+  expect_false("root_day" %in% names(data))
   expect_false("lroot" %in% .cd_dpar_spec(data)$dpars)
   sdata <- epidist::epidist(
     data,

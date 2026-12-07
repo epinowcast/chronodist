@@ -56,7 +56,9 @@ test_that("without censoring pmiss only scales the likelihood", {
   data <- uncensored_data()
   st <- attr(data, "structure")
   D <- max(attr(data, "max_delay"))
-  dates <- as.integer(unlist(data[1, paste0("cd_d", seq_along(st$events))]))
+  dates <- as.integer(unlist(
+    as.data.frame(data)[1, paste0("cd_d", seq_along(st$events))]
+  ))
   dates[dates == .cd_missing_date] <- NA
   ll <- function(mu, pmiss) {
     dp <- toy_dpars(n = 1)
@@ -81,30 +83,36 @@ test_that("without censoring pmiss only scales the likelihood", {
   expect_false(isTRUE(all.equal(ll(0.8, 0.2), ll(1.4, 0.2))))
 })
 
-test_that("draws and replicates leave out a pmiss the model fixes", {
+test_that("draws report a pmiss the model fixes at its fixed value", {
   data <- uncensored_data()
   dp <- toy_dpars(n = 200)
   dp$perror <- rep(1e-6, 200)
   dp$pmiss <- NULL
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
-  expect_false("pmiss" %in% names(draws))
+  n_events <- length(attr(data, "structure")$events)
+  expect_identical(draws$pmiss, rep(0.5, 400 * n_events))
   expect_true("perror" %in% names(draws))
   # Each replicate keeps the recorded events of its row.
   withr::local_seed(5)
   st <- attr(data, "structure")
   dcols <- paste0("cd_d", seq_along(st$events))
   for (i in seq_len(nrow(data))) {
-    recorded <- sum(unlist(data[i, dcols]) != .cd_missing_date)
+    recorded <- sum(unlist(as.data.frame(data)[i, dcols]) != .cd_missing_date)
     yrep <- prep$family$posterior_predict(i, prep)
     expect_true(all(yrep == recorded))
   }
+  # The expected count is the recorded count too.
+  recorded <- rowSums(.cd_model_dates(data) != .cd_missing_date)
+  epred <- prep$family$posterior_epred(prep)
+  expect_identical(
+    epred, matrix(as.numeric(recorded), 200, nrow(data), byrow = TRUE)
+  )
   # A freed pmiss is reported, and replicates vary in which events they
   # record.
   dp$pmiss <- rep(0.3, 200)
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
-  n_events <- length(attr(data, "structure")$events)
   expect_identical(draws$pmiss, rep(0.3, 400 * n_events))
   yrep <- prep$family$posterior_predict(1, prep)
   expect_gt(length(unique(yrep)), 1)
@@ -128,8 +136,7 @@ test_that("draws without pmiss keep per-event error probabilities", {
   dp$perrorhosp <- rep(1, 20)
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(20), rows = 1)
-  expect_true(all(c("event", "perror") %in% names(draws)))
-  expect_false("pmiss" %in% names(draws))
+  expect_true(all(c("event", "perror", "pmiss") %in% names(draws)))
   hosp <- draws$perror[draws$event == "hosp"]
   expect_equal(hosp, stats::plogis(stats::qlogis(dp$perror) + 1),
     tolerance = 1e-12
@@ -166,7 +173,7 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   withr::local_seed(6)
   dcols <- paste0("cd_d", seq_along(st$events))
   for (i in seq_len(nrow(data))) {
-    dates <- as.integer(unlist(data[i, dcols]))
+    dates <- as.integer(unlist(as.data.frame(data)[i, dcols]))
     dates[dates == .cd_missing_date] <- NA
     rep_dates <- .cd_replicate(
       dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
@@ -180,7 +187,7 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   }
   # With pmiss estimated the recorded events vary between replicates.
   pars$pmiss_fixed <- FALSE
-  dates <- as.integer(unlist(data[1, dcols]))
+  dates <- as.integer(unlist(as.data.frame(data)[1, dcols]))
   dates[dates == .cd_missing_date] <- NA
   rep_dates <- .cd_replicate(
     dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],

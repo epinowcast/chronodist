@@ -481,7 +481,7 @@ test_that("the default date_min keeps the full root support", {
     as.numeric(as.Date("2025-01-01")) - 2 * D
   )
   expect_lte(data$cd_tref[1], -2L * (D - 1L))
-  dates <- unlist(data[1, paste0("cd_d", 1:4)])
+  dates <- unlist(as.data.frame(data)[1, paste0("cd_d", 1:4)])
   dates[dates == .cd_missing_date] <- NA
   pars <- toy_pars(D)
   up <- .cd_upward(
@@ -647,8 +647,11 @@ events_data <- function() {
 test_that("new_epidist_chronodist_model() sets the class", {
   out <- new_epidist_chronodist_model(data.frame(x = 1))
   expect_true(is_epidist_chronodist_model(out))
-  expect_s3_class(out, c("epidist_chronodist_model", "data.frame"))
-  expect_s3_class(events_data(), class(out), exact = TRUE)
+  expect_s3_class(out, c("epidist_chronodist_model", "epidist_data"))
+  expect_s3_class(
+    events_data(), c(class(out)[1:2], "tbl_df", "tbl", "data.frame"),
+    exact = TRUE
+  )
 })
 
 test_that("epidist_newdata() builds rows to predict from", {
@@ -753,4 +756,21 @@ test_that("as_epidist_chronodist_model() dispatches on data, as epidist does", {
   )
   delays <- chronodist_delays("onset", "report")
   expect_error(as_epidist_chronodist_model(1:3, delays), "data frame")
+})
+
+test_that("new_epidist_chronodist_model() keeps epidist_data and tbl_df", {
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy_structure()$delays,
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
+  )
+  expect_true(epidist::is_epidist_data(data))
+  expect_s3_class(data, "tbl_df")
+  expect_identical(
+    class(data)[1:3], c("epidist_chronodist_model", "epidist_data", "tbl_df")
+  )
+  out <- new_epidist_chronodist_model(tibble::as_tibble(data))
+  expect_s3_class(out, class(data), exact = TRUE)
+  kept <- dplyr::filter(data, n > 0)
+  expect_s3_class(kept, "epidist_chronodist_model")
+  expect_identical(attr(kept, "delays"), attr(data, "delays"))
 })

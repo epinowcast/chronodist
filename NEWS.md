@@ -23,12 +23,18 @@ See [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chron
 
 ## Breaking changes
 
+- `chronodist_prob_draws()`, `chronodist_predicted_draws()`, `chronodist_date_draws()` and `chronodist_dates()` take `object`, `newdata`, `ndraws` and `...`, as `epidist`'s post-processing does. `...` is passed to `brms::prepare_predictions()`, and `ndraws` defaults to all draws. The date functions and `chronodist_linelist()` take `newdata` in place of `data`, and by default use the fitted data with one row per individual ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- The draws put `.row`, `.chain`, `.iteration` and `.draw` together, and name the individual `id` in `chronodist_date_draws()` and `chronodist_predicted_draws()` ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- `chronodist_prob_draws()` always has a `pmiss` column, which holds the fixed value when the model fixes it ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- `as_epidist_chronodist_model()` returns a tibble with the `epidist_data` class, and `new_epidist_chronodist_model()` keeps the classes it is given, as `epidist`'s constructors do ([#388](https://github.com/epinowcast/chronodist/pull/388)).
 - The observation date is `obs_date` in `as_epidist_chronodist_model()`, `simulate_chronodist()`, `plot_chronodist_dates()` and `plot_chronodist_events()`, and the model data's column is `.obs_date`, as `epidist` names date arguments. `obs_date = Inf` means nothing is censored or truncated ([#340](https://github.com/seabbs/chronodist/pull/340)).
 - `chronodist_prob_draws()`, `chronodist_root_draws()`, `chronodist_date_draws()`, `chronodist_dates()`, `chronodist_linelist()` and `chronodist_predicted_draws()` return tibbles, as `epidist`'s post-processing does ([#340](https://github.com/seabbs/chronodist/pull/340)).
 - A fixed root curve is given with the new `root_curve` argument of `as_epidist_chronodist_model()`, and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"` ([#325](https://github.com/seabbs/chronodist/pull/325)).
 
 ## New features
 
+- `brms::posterior_epred()` and `fitted()` work on a `chronodist` fit. They give the expected number of recorded dates of each row ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- `add_chronodist_delay_parameter_draws()` takes `newdata` first, as `epidist::add_delay_parameter_draws()` does ([#388](https://github.com/epinowcast/chronodist/pull/388)).
 - `simulate_chronodist()` takes `obs_date = Inf`, which keeps every event and individual, as `as_epidist_chronodist_model()` does ([#367](https://github.com/epinowcast/chronodist/pull/367)).
 - `as_epidist_chronodist_model()` is a generic with a `data.frame` method, as `epidist`'s model constructors are ([#340](https://github.com/seabbs/chronodist/pull/340)).
 - `epidist_newdata()` has a method for the `chronodist` model, `new_epidist_chronodist_model()` is exported, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does ([#325](https://github.com/seabbs/chronodist/pull/325)).

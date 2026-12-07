@@ -383,7 +383,7 @@ compare <- function(rep, obs) {
 
 delay_days <- function(x, date) {
   out <- x |>
-    select(.individual, .draw, event, date = {{ date }}) |>
+    select(id, .draw, event, date = {{ date }}) |>
     pivot_wider(names_from = event, values_from = date) |>
     transmute(
       .draw,

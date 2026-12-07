@@ -300,7 +300,9 @@ as_epidist_chronodist_model.data.frame <- function(
       root_curve, win$start, win$root_end
     )
   }
-  out <- new_epidist_chronodist_model(out)
+  out <- new_epidist_chronodist_model(
+    .cd_set_attrs(tibble::as_tibble(out), .cd_extra_attrs(out))
+  )
   epidist::assert_epidist(out)
   return(out)
 }
@@ -351,10 +353,13 @@ epidist_newdata.epidist_chronodist_model <- function(data, ...) {
 #' Class constructor for `epidist_chronodist_model` objects
 #'
 #' Sets the class only. [as_epidist_chronodist_model()] builds the columns
-#' and attributes the model needs, so use it to prepare a line list.
+#' and attributes the model needs, so use it to prepare a line list. As in
+#' `epidist`, the `epidist_data` class follows the model class and the
+#' classes `data` already has, such as `tbl_df`, are kept.
 #'
 #' @param data A data frame to convert.
-#' @return An object of class `epidist_chronodist_model`.
+#' @return An object of class `epidist_chronodist_model` and
+#'   `epidist_data`.
 #' @family chronodist_model
 #' @export
 #' @examples
@@ -368,7 +373,10 @@ epidist_newdata.epidist_chronodist_model <- function(data, ...) {
 #' new_epidist_chronodist_model(as.data.frame(data))
 new_epidist_chronodist_model <- function(data) {
   assert_data_frame(data)
-  class(data) <- c("epidist_chronodist_model", "data.frame")
+  model <- "epidist_chronodist_model"
+  class(data) <- c(
+    model, "epidist_data", setdiff(class(data), c(model, "epidist_data"))
+  )
   return(data)
 }
 
@@ -892,7 +900,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     ),
     loop = FALSE,
     log_lik = .cd_log_lik,
-    posterior_predict = .cd_posterior_predict
+    posterior_predict = .cd_posterior_predict,
+    posterior_epred = .cd_posterior_epred
   )
   fam$chronodist <- c(.cd_info(data), list(spec = spec))
   # Dispatches `epidist::epidist_delay_family()`.
@@ -1401,12 +1410,31 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   return(agg)
 }
 
+#' The recorded dates of a model as a matrix
+#'
+#' The `cd_d` columns of an `epidist_chronodist_model`, relative to each
+#' row's anchor. A subset of the columns is not a valid model, and
+#' `epidist`'s methods for `epidist_data` warn and drop the class, so the
+#' columns are taken from a plain data frame.
+#' @param data An `epidist_chronodist_model`.
+#' @return An integer matrix with one row per row of `data` and one column
+#'   per event, `.cd_missing_date` where unrecorded.
+#' @keywords internal
+.cd_model_dates <- function(data) {
+  st <- attr(data, "structure")
+  cols <- paste0("cd_d", seq_along(st$events))
+  return(as.matrix(as.data.frame(data)[cols]))
+}
+
 #' Sum the rows of a data set that share every model column
 #' @param data An `epidist_chronodist_model`.
 #' @param by_cols The columns rows must share.
 #' @return A data frame with `by_cols` and `n`, the number of individuals.
 #' @keywords internal
 .cd_aggregate <- function(data, by_cols) {
+  # A subset of the columns is not a valid model, so work on a plain data
+  # frame.
+  data <- as.data.frame(data)
   agg <- stats::aggregate(
     data["n"],
     by = data[by_cols], FUN = sum, drop = TRUE

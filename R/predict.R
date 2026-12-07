@@ -62,6 +62,90 @@ NULL
   return(as.integer(rowSums(!is.na(rep_dates))))
 }
 
+#' Expected number of recorded dates for `brms`
+#'
+#' The `posterior_epred` of the custom family: the expectation of the count
+#' `posterior_predict` replicates, exact without an entry event (see
+#' [.cd_epred_row()]). With an entry event it needs the joint probability
+#' that each event and the entry event have happened, which the likelihood
+#' code does not compute, so these rows average 100 replicates and carry
+#' Monte Carlo noise.
+#' @param prep A `brmsprep` object.
+#' @param copies Number of replicates averaged for each draw of a row with
+#'   an entry event.
+#' @return A matrix with one row per draw and one column per row of `prep`.
+#' @keywords internal
+.cd_posterior_epred <- function(prep, copies = 100L) {
+  out <- vapply(seq_len(prep$nobs), function(i) {
+    if (prep$data$vreal1[i] == 0) {
+      return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
+    }
+    rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+    if (rw$entry == 0L) {
+      return(.cd_epred_row(rw))
+    }
+    rep_dates <- .cd_replicate(
+      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+      rw$info$structure, rw$info$max_delay,
+      entry = rw$entry, copies = copies, ewin = rw$ewin
+    )
+    # Draws vary fastest, so each column holds one copy of every draw.
+    counts <- matrix(rowSums(!is.na(rep_dates)), nrow = prep$ndraws)
+    return(rowMeans(counts))
+  }, numeric(prep$ndraws))
+  return(matrix(out, nrow = prep$ndraws))
+}
+
+#' Expected number of recorded dates of one row
+#'
+#' `sum_e F_e(x) (1 - pmiss_e) / (1 - h(x))`, each part averaged over the
+#' root's posterior, where the root falls `x` days before the observation
+#' time, `F_e` is the cdf of the delays from the root to `e` and `h` is
+#' from [.cd_none_recorded_root()]. With `pmiss` fixed and no censoring the
+#' likelihood takes the recorded events as given, so the count is theirs.
+#' @param rw One row, from [.cd_prep_row()], with no entry event.
+#' @return A vector with one value per draw.
+#' @keywords internal
+.cd_epred_row <- function(rw) {
+  st <- rw$info$structure
+  pars <- rw$pars
+  g <- rw$g
+  n_s <- NROW(pars$perror)
+  on <- which(st$active[g, ] == 1L)
+  pmiss <- .cd_event_matrix(pars$pmiss, n_s, ncol(st$active))
+  pmiss <- pmiss[, on, drop = FALSE]
+  if (.cd_is_inf(rw$tobs)) {
+    if (isTRUE(pars$pmiss_fixed)) {
+      return(rep(sum(!is.na(rw$dates[on])), n_s))
+    }
+    return(rowSums(1 - pmiss) / (1 - apply(pmiss, 1, prod)))
+  }
+  limits <- .cd_limits(rw$info$max_delay, st)
+  up <- .cd_upward(
+    rw$dates, g, rw$tobs, rw$tref, rw$win, pars, st, limits,
+    ewin = rw$ewin
+  )
+  w <- up$bel[[up$order[1]]]
+  w[!is.finite(w)] <- 0
+  w <- w / rowSums(w)
+  x <- as.integer(rw$tobs - up$grid)
+  kept <- 0
+  for (j in seq_along(on)) {
+    path <- matrix(1, n_s, 1L)
+    for (k in .cd_entry_path(g, on[j], st)) {
+      path <- .cd_conv_pmf(path, pars$pmf[[k]])
+    }
+    happened <- .cd_lookup(.cd_row_cumsum(path), x, cdf = TRUE)
+    kept <- kept + (1 - pmiss[, j]) * happened
+  }
+  L <- .cd_reach(st, limits)[g] + 1L
+  h <- .cd_none_recorded_root(pars, g, 0L, st, limits, L)
+  # Before the root nothing has happened, and past the reach `h` is flat.
+  none <- h[, pmin(pmax(x, 0L), L - 1L) + 1L, drop = FALSE]
+  none[, x < 0L] <- 1
+  return(rowSums(w * kept) / rowSums(w * (1 - none)))
+}
+
 #' Replicate the recorded dates of one individual
 #'
 #' Draws the true root date from its posterior, simulates the later true

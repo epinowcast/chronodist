@@ -161,6 +161,7 @@ test_that("conditioning removes the downward bias in pmiss", {
   pars <- list(
     pmf = list(pmf[rep(1, n_s), ]), perror = rep(1e-6, n_s), pmiss = grid
   )
+  d <- as.data.frame(d)
   keys <- unique(d[c("cd_d1", "cd_d2", "cd_tobs", "cd_win", "cd_ewin")])
   n <- table(do.call(paste, d[names(keys)]))[do.call(paste, keys)]
   cond <- uncond <- 0

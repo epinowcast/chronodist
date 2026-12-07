@@ -59,6 +59,14 @@ chronodist_delay_parameter_draws <- function(object, newdata = NULL, ...) {
   ))
 }
 
+#' @rdname chronodist_delay_parameter_draws
+#' @export
+# The name mirrors epidist::add_delay_parameter_draws().
+# nolint next: object_length_linter.
+add_chronodist_delay_parameter_draws <- function(newdata, object, ...) {
+  return(chronodist_delay_parameter_draws(object, newdata = newdata, ...))
+}
+
 #' Posterior draws of each delay, summarised
 #'
 #' The `chronodist` version of [epidist::delay_summary_draws()]. Builds one
@@ -342,8 +350,11 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' scale. Without an offset every event has the shared value.
 #'
 #' @inheritParams chronodist_delay_summary_draws
-#' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
-#'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+#' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
+#'   them. With a subset, `.chain` and `.iteration` are `NA`, as in
+#'   `tidybayes`.
+#' @param ... Arguments passed to [brms::prepare_predictions()], such as
+#'   `draw_ids` or `re_formula`, as in [epidist::delay_parameter_draws()].
 #' @return A `tibble` with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `event`, then `perror` and
 #'   `pmiss`. With an error kernel (see
@@ -352,8 +363,8 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #'   a mixture it has the weight of each error family, such as
 #'   `errorthetauniform` and `errorthetalaplace`, which sum to one. These
 #'   are shared by every event.
-#'   `pmiss` is left out when no row is censored and the model fixes it
-#'   for every event.
+#'   When no row is censored and the model fixes `pmiss`, the column holds
+#'   the fixed value, which the likelihood does not use.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -372,10 +383,11 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' head(chronodist_prob_draws(fit))
 #' }
 #' @export
-chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
+chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
+                                  ...) {
   fit_data <- .cd_fit_data(object)
   if (is.null(newdata)) newdata <- .cd_default_newdata(object)
-  pp <- .cd_prepare(object, newdata, ndraws)
+  pp <- .cd_prepare(object, newdata, ndraws, ...)
   return(tibble::as_tibble(.cd_prob_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
     strata = .cd_strata_cols(object, newdata)
@@ -400,9 +412,6 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
     })
     return(do.call(rbind, p))
   })
-  if (.cd_pmiss_fixed(prep, offsets$pmiss) && .cd_uncensored(data)) {
-    probs$pmiss <- NULL
-  }
   n <- nrow(out)
   out <- out[rep(seq_len(n), length(events)), , drop = FALSE]
   out$event <- rep(events, each = n)
@@ -450,16 +459,22 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' missingness probabilities of that draw. The draws are in the long format
 #' of `tidybayes`. [chronodist_dates()] summarises the same samples.
 #'
-#' @param object A fit from [epidist::epidist()] with an
-#'   `epidist_chronodist_model`.
-#' @param data The `epidist_chronodist_model` the model was fitted to, with
-#'   one row per individual. `fit$data` is aggregated to unique patterns, so
-#'   pass the data from [as_epidist_chronodist_model()] instead.
-#' @param ndraws Number of posterior draws to use. With a subset, `.chain`
-#'   and `.iteration` are `NA`, as in `tidybayes`.
+#' @inheritParams chronodist_prob_draws
+#' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
+#'   them, as in `epidist`. The time taken and the size of the output grow
+#'   with the number of draws times the number of individuals, so give a
+#'   smaller number for a large line list. With a subset, `.chain` and
+#'   `.iteration` are `NA`, as in `tidybayes`.
+#' @param newdata The individuals, an `epidist_chronodist_model` from
+#'   [as_epidist_chronodist_model()] with one row per individual. `NULL`,
+#'   the default, uses the data the model was fitted to. These are
+#'   aggregated to unique patterns of recorded dates, so each row is
+#'   expanded to one individual per count, numbered in order.
 #' @return A `tibble` with one row per individual, event in their group
-#'   and draw. Columns are `.row`, `id`, `pathway`, `event`, `.chain`,
-#'   `.iteration`, `.draw`, the `recorded` date, the sampled true `date`
+#'   and draw. Columns are `.row` (the individual's row), `.chain`,
+#'   `.iteration`, `.draw`, `id` (the `id` column given to
+#'   [as_epidist_chronodist_model()], or the row), `pathway`, `event`,
+#'   the `recorded` date, the sampled true `date`
 #'   and `error`, whether the recorded date is wrong in that draw (`NA` if
 #'   it is unrecorded). A true date after the observation time means the
 #'   event has not happened yet.
@@ -481,11 +496,11 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
 #' head(chronodist_date_draws(fit, data, ndraws = 20))
 #' }
 #' @export
-chronodist_date_draws <- function(object, data, ndraws = 100) {
-  assert_class(data, "epidist_chronodist_model")
-  data <- .cd_drop_window_rows(data)
-  pp <- .cd_prepare(object, data, ndraws)
-  return(tibble::as_tibble(.cd_date_rows(pp$prep, data, function(s) {
+chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
+                                  ...) {
+  rows <- .cd_individual_rows(object, newdata)
+  pp <- .cd_prepare(object, rows, ndraws, ...)
+  return(tibble::as_tibble(.cd_date_rows(pp$prep, rows, function(s) {
     return(.cd_row_draws(s, pp$index))
   })))
 }
@@ -508,7 +523,7 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
 .cd_date_rows <- function(prep, data, fun) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
-  date_mat <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
+  date_mat <- .cd_model_dates(data)
   date_mat[date_mat == .cd_missing_date] <- NA
   entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
   cache <- new.env()
@@ -550,9 +565,10 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
   n_s <- nrow(s$true)
   n_ev <- length(s$events)
   return(data.frame(
-    .row = s$row, id = s$id, pathway = s$pathway,
-    event = rep(s$events, each = n_s),
+    .row = s$row,
     index[rep(seq_len(n_s), n_ev), , drop = FALSE],
+    id = s$id, pathway = s$pathway,
+    event = rep(s$events, each = n_s),
     recorded = rep(s$recorded, each = n_s),
     date = as.Date(as.vector(s$true)),
     error = as.vector(s$error),
@@ -598,12 +614,11 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
 #' head(chronodist_dates(fit, data))
 #' }
 #' @export
-chronodist_dates <- function(object, data, ndraws = 100,
-                             thresholds = c(0.05, 0.5, 0.95)) {
-  assert_class(data, "epidist_chronodist_model")
-  data <- .cd_drop_window_rows(data)
-  pp <- .cd_prepare(object, data, ndraws)
-  out <- .cd_date_rows(pp$prep, data, .cd_row_summary)
+chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
+                             thresholds = c(0.05, 0.5, 0.95), ...) {
+  rows <- .cd_individual_rows(object, newdata)
+  pp <- .cd_prepare(object, rows, ndraws, ...)
+  out <- .cd_date_rows(pp$prep, rows, .cd_row_summary)
   out$status <- .cd_status(out, thresholds)
   return(tibble::as_tibble(out))
 }
@@ -664,8 +679,9 @@ chronodist_dates <- function(object, data, ndraws = 100,
 #'   If the fit has fewer draws, it warns and uses all of them.
 #' @param summary `"none"`, the default, for `m` imputed line lists, or
 #'   `"median"` for a single best guess.
-#' @param ... With `summary = "median"`, passed to [chronodist_dates()], for
-#'   example `ndraws`.
+#' @param ... Passed to [brms::prepare_predictions()], such as `draw_ids`,
+#'   or with `summary = "median"` to [chronodist_dates()], such as
+#'   `ndraws`.
 #' @return By default a `tibble` in long format with one row per
 #'   imputation and person. Columns are `.imputation`, `.chain`,
 #'   `.iteration`, `.draw`, `id`, `pathway` and one date column per event.
@@ -690,10 +706,9 @@ chronodist_dates <- function(object, data, ndraws = 100,
 #' chronodist_linelist(fit, data, summary = "median")
 #' }
 #' @export
-chronodist_linelist <- function(object, data, m = 10,
+chronodist_linelist <- function(object, newdata = NULL, m = 10,
                                 summary = c("none", "median"), ...) {
-  assert_class(data, "epidist_chronodist_model")
-  data <- .cd_drop_window_rows(data)
+  rows <- .cd_individual_rows(object, newdata)
   summary <- match.arg(summary)
   if (summary == "median") {
     cli_warn(c(
@@ -702,18 +717,18 @@ chronodist_linelist <- function(object, data, m = 10,
       i = "Use the default imputations and pool results over them."
     ))
     return(tibble::as_tibble(
-      .cd_median_linelist(chronodist_dates(object, data, ...))
+      .cd_median_linelist(chronodist_dates(object, rows, ...))
     ))
   }
   assert_count(m, positive = TRUE)
-  pp <- .cd_prepare(object, data, m)
+  pp <- .cd_prepare(object, rows, m, ...)
   if (nrow(pp$index) < m) {
     cli_warn(c(
       "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",
       i = "Returning {nrow(pp$index)} imputations."
     ))
   }
-  return(tibble::as_tibble(.cd_imputations(pp$prep, data, pp$index)))
+  return(tibble::as_tibble(.cd_imputations(pp$prep, rows, pp$index)))
 }
 
 #' Imputed line lists from a `brmsprep`
@@ -825,8 +840,7 @@ chronodist_linelist <- function(object, data, m = 10,
 #' individuals who would be in the line list without truncation. The draws
 #' are in the long format of `tidybayes`.
 #'
-#' @inheritParams chronodist_delay_summary_draws
-#' @inheritParams chronodist_date_draws
+#' @inheritParams chronodist_prob_draws
 #' @return A `tibble` with columns `.chain`, `.iteration`, `.draw`,
 #'   `date` and `prior`, the probability of the root falling on that date.
 #'   Each draw's `prior` sums to one over the root window.
@@ -848,7 +862,7 @@ chronodist_linelist <- function(object, data, m = 10,
 #' head(chronodist_root_draws(fit, ndraws = 20))
 #' }
 #' @export
-chronodist_root_draws <- function(object, ndraws = NULL) {
+chronodist_root_draws <- function(object, ndraws = NULL, ...) {
   info <- .cd_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
     cli_abort(
@@ -856,7 +870,7 @@ chronodist_root_draws <- function(object, ndraws = NULL) {
        Fit it with {.code primary = \"curve\"}."
     )
   }
-  pp <- .cd_prepare(object, object$data[1, , drop = FALSE], ndraws)
+  pp <- .cd_prepare(object, object$data[1, , drop = FALSE], ndraws, ...)
   lq <- .cd_row_pars(pp$prep, 1L)$lroot
   W <- ncol(lq)
   n_s <- nrow(lq)
@@ -866,6 +880,39 @@ chronodist_root_draws <- function(object, ndraws = NULL) {
     prior = as.vector(exp(lq)),
     row.names = NULL
   )))
+}
+
+#' The rows of individuals to sample true dates for
+#'
+#' The data a model was fitted to are aggregated to unique patterns of
+#' recorded dates, without each row's anchor and observation date. Each
+#' row is expanded to one individual per count in `n`, and the anchor and
+#' observation date are recovered from the row's position in the root
+#' window.
+#' @param object A fit.
+#' @param newdata `NULL` for the fitted data, or an
+#'   `epidist_chronodist_model` with one row per individual.
+#' @return An `epidist_chronodist_model` with one row per individual and no
+#'   root-window rows.
+#' @keywords internal
+.cd_individual_rows <- function(object, newdata = NULL) {
+  if (!is.null(newdata)) {
+    assert_class(newdata, "epidist_chronodist_model")
+    return(.cd_drop_window_rows(newdata))
+  }
+  rows <- .cd_drop_window_rows(.cd_fit_data(object))
+  attrs <- .cd_extra_attrs(rows)
+  out <- as.data.frame(rows)
+  if (!".anchor" %in% names(out)) out$.anchor <- .cd_row_anchor(rows)
+  if (!".obs_date" %in% names(out)) {
+    out$.obs_date <- as.Date(ifelse(
+      .cd_is_inf(out$cd_tobs), Inf, as.numeric(out$.anchor) + out$cd_tobs
+    ))
+  }
+  out <- out[rep(seq_len(nrow(out)), .cd_row_counts(out)), , drop = FALSE]
+  out$n <- 1
+  rownames(out) <- NULL
+  return(new_epidist_chronodist_model(.cd_set_attrs(out, attrs)))
 }
 
 #' Drop the rows that hold the days of the root window

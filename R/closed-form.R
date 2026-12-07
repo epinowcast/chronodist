@@ -457,7 +457,7 @@
 #' @keywords internal
 .cd_data_index <- function(data) {
   st <- attr(data, "structure")
-  dates <- as.matrix(data[paste0("cd_d", seq_along(st$events))])
+  dates <- .cd_model_dates(data)
   return(.cd_row_index(
     dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
     nrow(attr(data, "delays")),
