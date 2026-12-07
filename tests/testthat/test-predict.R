@@ -28,7 +28,10 @@ test_that("log_lik is the R likelihood of each row times its count", {
         ),
         perror = dp$perror, pmiss = dp$pmiss
       )
-      dates <- unlist(data[i, paste0("cd_d", 1:4)], use.names = FALSE)
+      dates <- unlist(
+        as.data.frame(data)[i, paste0("cd_d", 1:4)],
+        use.names = FALSE
+      )
       dates[dates == .cd_missing_date] <- NA
       up <- .cd_upward(
         dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
@@ -125,7 +128,10 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   expect_equal(unname(pars$pmiss[1, ]), unname(pm), tolerance = 1e-12)
   # Error offsets that are not given are zero, so perror is shared.
   expect_null(dim(pars$perror))
-  dates <- unlist(data[1, paste0("cd_d", 1:4)], use.names = FALSE)
+  dates <- unlist(
+    as.data.frame(data)[1, paste0("cd_d", 1:4)],
+    use.names = FALSE
+  )
   dates[dates == .cd_missing_date] <- NA
   up <- .cd_upward(
     dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],

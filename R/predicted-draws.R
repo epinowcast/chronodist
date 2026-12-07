@@ -21,18 +21,17 @@
 #' to unique patterns of recorded dates, so each row is expanded to one
 #' individual per count in `n`.
 #'
-#' @inheritParams chronodist_delay_summary_draws
-#' @param ndraws Number of posterior draws. `NULL` uses all of them. With a
-#'   subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+#' @inheritParams chronodist_prob_draws
 #' @param newdata Rows to replicate, either the fitted data or an
 #'   `epidist_chronodist_model` from [as_epidist_chronodist_model()].
 #'   Defaults to the fitted data, so every individual in the line list.
 #' @return A `tibble` in the long format of `tidybayes`, with one row per
 #'   individual, event in their pathway and draw. Columns are the strata
 #'   columns of `newdata` (the variables in the model's formulas), `.row`
-#'   (the row of `newdata`), `.individual` (an individual, numbered across
-#'   rows after expanding each by `n`), `pathway`, `event`, `.chain`,
-#'   `.iteration`, `.draw`, the `recorded` date, the replicated recorded
+#'   (the row of `newdata`), `.chain`, `.iteration`, `.draw`, `id` (the
+#'   `id` column given to [as_epidist_chronodist_model()], or an individual
+#'   numbered across rows after expanding each by `n`), `pathway`, `event`,
+#'   the `recorded` date, the replicated recorded
 #'   date `.prediction` (`NA` where unrecorded) and `error`, whether the
 #'   replicated date is wrong (`NA` where unrecorded).
 #' @family postprocess
@@ -54,7 +53,7 @@
 #' }
 #' @export
 chronodist_predicted_draws <- function(object, newdata = NULL,
-                                       ndraws = NULL) {
+                                       ndraws = NULL, ...) {
   fit_data <- .cd_fit_data(object)
   if (is.null(newdata)) {
     newdata <- fit_data
@@ -68,7 +67,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   # `newdata` lacks.
   newdata <- .cd_set_attrs(newdata, .cd_info(object), overwrite = FALSE)
   newdata <- .cd_drop_window_rows(newdata)
-  pp <- .cd_prepare(object, newdata, ndraws)
+  pp <- .cd_prepare(object, newdata, ndraws, ...)
   return(tibble::as_tibble(.cd_predicted_draws(
     pp$prep, newdata, pp$index,
     strata = .cd_strata_cols(object, newdata)
@@ -96,14 +95,17 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
     )
     ev <- which(st$active[rw$g, ] == 1L)
     n_rep <- nrow(rep_dates)
+    ids <- if (!".id" %in% names(data)) {
+      first_id[i] + seq_len(counts[i])
+    } else {
+      rep(data$.id[i], counts[i])
+    }
     d <- data.frame(
       .row = i,
-      .individual = rep(
-        first_id[i] + rep(seq_len(counts[i]), each = n_s), length(ev)
-      ),
+      index[rep(seq_len(n_s), counts[i] * length(ev)), , drop = FALSE],
+      id = rep(rep(ids, each = n_s), length(ev)),
       pathway = st$pathways[rw$g],
       event = rep(st$events[ev], each = n_rep),
-      index[rep(seq_len(n_s), counts[i] * length(ev)), , drop = FALSE],
       recorded = rep(as.Date(anchor[i] + rw$dates[ev]), each = n_rep),
       .prediction = as.Date(anchor[i] + as.vector(rep_dates[, ev])),
       error = as.vector(attr(rep_dates, "error")[, ev]),
@@ -130,7 +132,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
 #' @return A `Date` vector.
 #' @keywords internal
 .cd_row_anchor <- function(data) {
-  if (!is.null(data$.anchor)) {
+  if (".anchor" %in% names(data)) {
     return(data$.anchor)
   }
   return(as.Date(as.numeric(attr(data, "date_min")) - data$cd_tref))

@@ -62,6 +62,35 @@ NULL
   return(as.integer(rowSums(!is.na(rep_dates))))
 }
 
+#' Expected number of recorded dates for `brms`
+#'
+#' The `posterior_epred` of the custom family, used by
+#' [brms::posterior_epred()], `fitted()` and `conditional_effects()`. For
+#' each draw it is the mean number of recorded dates over `copies`
+#' replicates of the row from [.cd_replicate()], the same replicates
+#' `posterior_predict` draws one of. A root-window row keeps its response.
+#' @param prep A `brmsprep` object.
+#' @param copies Number of replicates averaged for each draw and row.
+#' @return A matrix with one row per draw and one column per row of `prep`.
+#' @keywords internal
+.cd_posterior_epred <- function(prep, copies = 100L) {
+  out <- vapply(seq_len(prep$nobs), function(i) {
+    if (prep$data$vreal1[i] == 0) {
+      return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
+    }
+    rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+    rep_dates <- .cd_replicate(
+      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
+      rw$info$structure, rw$info$max_delay,
+      entry = rw$entry, copies = copies, ewin = rw$ewin
+    )
+    # Draws vary fastest, so each column holds one copy of every draw.
+    counts <- matrix(rowSums(!is.na(rep_dates)), nrow = prep$ndraws)
+    return(rowMeans(counts))
+  }, numeric(prep$ndraws))
+  return(matrix(out, nrow = prep$ndraws))
+}
+
 #' Replicate the recorded dates of one individual
 #'
 #' Draws the true root date from its posterior, simulates the later true

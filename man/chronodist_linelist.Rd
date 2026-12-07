@@ -4,15 +4,23 @@
 \alias{chronodist_linelist}
 \title{Imputed line lists}
 \usage{
-chronodist_linelist(object, data, m = 10, summary = c("none", "median"), ...)
+chronodist_linelist(
+  object,
+  newdata = NULL,
+  m = 10,
+  summary = c("none", "median"),
+  ...
+)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
-\item{data}{The \code{epidist_chronodist_model} the model was fitted to, with
-one row per individual. \code{fit$data} is aggregated to unique patterns, so
-pass the data from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} instead.}
+\item{newdata}{The individuals, an \code{epidist_chronodist_model} from
+\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} with one row per individual. \code{NULL},
+the default, uses the data the model was fitted to. These are
+aggregated to unique patterns of recorded dates, so each row is
+expanded to one individual per count, numbered in order.}
 
 \item{m}{Number of imputations, each from a different posterior draw.
 If the fit has fewer draws, it warns and uses all of them.}

@@ -2,9 +2,12 @@
 % Please edit documentation in R/postprocess.R
 \name{chronodist_delay_parameter_draws}
 \alias{chronodist_delay_parameter_draws}
+\alias{add_chronodist_delay_parameter_draws}
 \title{Posterior draws of each delay's parameters}
 \usage{
 chronodist_delay_parameter_draws(object, newdata = NULL, ...)
+
+add_chronodist_delay_parameter_draws(newdata, object, ...)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an

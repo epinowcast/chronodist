@@ -579,7 +579,9 @@ test_that("add_chronodist_delay_parameter_draws() takes newdata first", {
     }
   )
   out <- add_chronodist_delay_parameter_draws("rows", "fit", ndraws = 2)
-  expect_identical(out, list(object = "fit", newdata = "rows", dots = list(ndraws = 2)))
+  expect_identical(
+    out, list(object = "fit", newdata = "rows", dots = list(ndraws = 2))
+  )
 })
 
 test_that("date draws put the draw index after .row, then the individual", {
@@ -612,6 +614,6 @@ test_that("the date functions default to the fitted rows, one per person", {
   )
   withr::local_seed(3)
   out <- chronodist_dates(list(data = data))
-  expect_identical(length(unique(out$id)), 4L)
+  expect_length(unique(out$id), 4L)
   expect_setequal(unique(out$.row), 1:4)
 })

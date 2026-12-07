@@ -56,7 +56,9 @@ test_that("without censoring pmiss only scales the likelihood", {
   data <- uncensored_data()
   st <- attr(data, "structure")
   D <- max(attr(data, "max_delay"))
-  dates <- as.integer(unlist(data[1, paste0("cd_d", seq_along(st$events))]))
+  dates <- as.integer(unlist(
+    as.data.frame(data)[1, paste0("cd_d", seq_along(st$events))]
+  ))
   dates[dates == .cd_missing_date] <- NA
   ll <- function(mu, pmiss) {
     dp <- toy_dpars(n = 1)
@@ -96,7 +98,7 @@ test_that("draws report a pmiss the model fixes at its fixed value", {
   st <- attr(data, "structure")
   dcols <- paste0("cd_d", seq_along(st$events))
   for (i in seq_len(nrow(data))) {
-    recorded <- sum(unlist(data[i, dcols]) != .cd_missing_date)
+    recorded <- sum(unlist(as.data.frame(data)[i, dcols]) != .cd_missing_date)
     yrep <- prep$family$posterior_predict(i, prep)
     expect_true(all(yrep == recorded))
   }
@@ -165,7 +167,7 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   withr::local_seed(6)
   dcols <- paste0("cd_d", seq_along(st$events))
   for (i in seq_len(nrow(data))) {
-    dates <- as.integer(unlist(data[i, dcols]))
+    dates <- as.integer(unlist(as.data.frame(data)[i, dcols]))
     dates[dates == .cd_missing_date] <- NA
     rep_dates <- .cd_replicate(
       dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
@@ -179,7 +181,7 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   }
   # With pmiss estimated the recorded events vary between replicates.
   pars$pmiss_fixed <- FALSE
-  dates <- as.integer(unlist(data[1, dcols]))
+  dates <- as.integer(unlist(as.data.frame(data)[1, dcols]))
   dates[dates == .cd_missing_date] <- NA
   rep_dates <- .cd_replicate(
     dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],

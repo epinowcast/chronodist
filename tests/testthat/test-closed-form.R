@@ -147,7 +147,7 @@ test_that("a distant obs_date gives the uncensored likelihood times pmiss", {
   retro$pmiss <- NULL
   dcols <- paste0("cd_d", seq_along(st$events))
   for (i in seq_len(nrow(far))) {
-    dates <- unlist(far[i, dcols], use.names = FALSE)
+    dates <- unlist(as.data.frame(far)[i, dcols], use.names = FALSE)
     dates[dates == .cd_missing_date] <- NA
     tobs <- far$cd_tobs[i]
     obs <- !is.na(dates)

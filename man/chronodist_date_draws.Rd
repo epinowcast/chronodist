@@ -4,23 +4,31 @@
 \alias{chronodist_date_draws}
 \title{Posterior draws of the true dates of each individual}
 \usage{
-chronodist_date_draws(object, data, ndraws = 100)
+chronodist_date_draws(object, newdata = NULL, ndraws = NULL, ...)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
 
-\item{data}{The \code{epidist_chronodist_model} the model was fitted to, with
-one row per individual. \code{fit$data} is aggregated to unique patterns, so
-pass the data from \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} instead.}
+\item{newdata}{The individuals, an \code{epidist_chronodist_model} from
+\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}} with one row per individual. \code{NULL},
+the default, uses the data the model was fitted to. These are
+aggregated to unique patterns of recorded dates, so each row is
+expanded to one individual per count, numbered in order.}
 
-\item{ndraws}{Number of posterior draws to use. With a subset, \code{.chain}
-and \code{.iteration} are \code{NA}, as in \code{tidybayes}.}
+\item{ndraws}{Number of posterior draws. \code{NULL}, the default, uses all of
+them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
+\code{tidybayes}.}
+
+\item{...}{Arguments passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as
+\code{draw_ids} or \code{re_formula}, as in \code{\link[epidist:delay_parameter_draws]{epidist::delay_parameter_draws()}}.}
 }
 \value{
 A \code{tibble} with one row per individual, event in their group
-and draw. Columns are \code{.row}, \code{id}, \code{pathway}, \code{event}, \code{.chain},
-\code{.iteration}, \code{.draw}, the \code{recorded} date, the sampled true \code{date}
+and draw. Columns are \code{.row} (the individual's row), \code{.chain},
+\code{.iteration}, \code{.draw}, \code{id} (the \code{id} column given to
+\code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}, or the row), \code{pathway}, \code{event},
+the \code{recorded} date, the sampled true \code{date}
 and \code{error}, whether the recorded date is wrong in that draw (\code{NA} if
 it is unrecorded). A true date after the observation time means the
 event has not happened yet.

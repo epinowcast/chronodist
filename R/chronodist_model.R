@@ -300,7 +300,9 @@ as_epidist_chronodist_model.data.frame <- function(
       root_curve, win$start, win$root_end
     )
   }
-  out <- new_epidist_chronodist_model(out)
+  out <- new_epidist_chronodist_model(
+    .cd_set_attrs(tibble::as_tibble(out), .cd_extra_attrs(out))
+  )
   epidist::assert_epidist(out)
   return(out)
 }
@@ -351,10 +353,13 @@ epidist_newdata.epidist_chronodist_model <- function(data, ...) {
 #' Class constructor for `epidist_chronodist_model` objects
 #'
 #' Sets the class only. [as_epidist_chronodist_model()] builds the columns
-#' and attributes the model needs, so use it to prepare a line list.
+#' and attributes the model needs, so use it to prepare a line list. As in
+#' `epidist`, the `epidist_data` class follows the model class and the
+#' classes `data` already has, such as `tbl_df`, are kept.
 #'
 #' @param data A data frame to convert.
-#' @return An object of class `epidist_chronodist_model`.
+#' @return An object of class `epidist_chronodist_model` and
+#'   `epidist_data`.
 #' @family chronodist_model
 #' @export
 #' @examples
@@ -368,7 +373,10 @@ epidist_newdata.epidist_chronodist_model <- function(data, ...) {
 #' new_epidist_chronodist_model(as.data.frame(data))
 new_epidist_chronodist_model <- function(data) {
   assert_data_frame(data)
-  class(data) <- c("epidist_chronodist_model", "data.frame")
+  model <- "epidist_chronodist_model"
+  class(data) <- c(
+    model, "epidist_data", setdiff(class(data), c(model, "epidist_data"))
+  )
   return(data)
 }
 
@@ -892,7 +900,8 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     ),
     loop = FALSE,
     log_lik = .cd_log_lik,
-    posterior_predict = .cd_posterior_predict
+    posterior_predict = .cd_posterior_predict,
+    posterior_epred = .cd_posterior_epred
   )
   fam$chronodist <- c(.cd_info(data), list(spec = spec))
   # Dispatches `epidist::epidist_delay_family()`.
@@ -1407,6 +1416,9 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' @return A data frame with `by_cols` and `n`, the number of individuals.
 #' @keywords internal
 .cd_aggregate <- function(data, by_cols) {
+  # A subset of the columns is not a valid model, so work on a plain data
+  # frame.
+  data <- as.data.frame(data)
   agg <- stats::aggregate(
     data["n"],
     by = data[by_cols], FUN = sum, drop = TRUE
