@@ -5,13 +5,15 @@ concurrency:
   cancel-in-progress: true
 
 # The Stan programs are generated from R, so a change under `R/**` can
-# break the syntax of every model without touching a `.stan` file. Both
-# paths therefore trigger the check.
+# break the syntax of every model without touching a `.stan` file. Those
+# paths, the tests and this workflow trigger the check.
 on:
   push:
     paths:
       - '**.stan'
       - 'R/**'
+      - 'tests/**'
+      - '.github/workflows/check-cmdstan.yaml'
     branches:
       - main
       - develop
@@ -21,6 +23,8 @@ on:
     paths:
       - '**.stan'
       - 'R/**'
+      - 'tests/**'
+      - '.github/workflows/check-cmdstan.yaml'
     branches:
       - main
       - develop
@@ -106,8 +110,10 @@ jobs:
           )
         shell: Rscript {0}
 
-      - name: Test compiled Stan functions
-        run: testthat::test_local(filter = "stan", stop_on_failure = TRUE)
+      # Every test file, as any of them may compile Stan, and this is the
+      # only job with CmdStan, so the others skip those tests.
+      - name: Run the tests with CmdStan
+        run: testthat::test_local(stop_on_failure = TRUE)
         shell: Rscript {0}
 
       - name: Create issue on failure
