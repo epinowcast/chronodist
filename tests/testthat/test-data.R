@@ -627,3 +627,68 @@ test_that("the Stan code takes each error family", {
     expect_true(mod$check_syntax(quiet = TRUE), label = toString(error))
   }
 })
+
+events_data <- function() {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", NA, "2025-01-03")),
+    report = as.Date(c("2025-01-04", "2025-01-06", "2025-01-07")),
+    hosp = as.Date(c(NA, "2025-01-05", NA)),
+    site = c("a", "b", "a")
+  )
+  return(suppressMessages(as_epidist_chronodist_model(
+    ll, delays,
+    obs_time = as.Date("2025-01-10"), max_delay = 5, primary = "uniform"
+  )))
+}
+
+test_that("new_epidist_chronodist_model() sets the class", {
+  out <- new_epidist_chronodist_model(data.frame(x = 1))
+  expect_true(is_epidist_chronodist_model(out))
+  expect_identical(class(out), c("epidist_chronodist_model", "data.frame"))
+  expect_identical(class(events_data()), class(out))
+})
+
+test_that("epidist_newdata() builds rows to predict from", {
+  data <- events_data()
+  one <- epidist::epidist_newdata(data)
+  expect_s3_class(one, "tbl_df")
+  expect_identical(nrow(one), 1L)
+  model_cols <- setdiff(names(data), "site")
+  expect_true(all(model_cols %in% names(one)))
+  expect_false("site" %in% names(one))
+  expect_identical(one$n, 1)
+  by_site <- epidist::epidist_newdata(data, site)
+  expect_identical(by_site$site, c("a", "b"))
+  expect_identical(by_site$cd_tobs, rep(data$cd_tobs[1], 2))
+})
+
+test_that("plot_chronodist_events() draws each recorded date", {
+  skip_if_not_installed("ggplot2")
+  data <- events_data()
+  p <- plot_chronodist_events(data)
+  expect_s3_class(p, "ggplot")
+  pts <- ggplot2::layer_data(p, 2)
+  expect_identical(nrow(pts), 6L)
+  built <- p$data
+  expect_setequal(
+    as.character(built$event), c("onset", "report", "hosp")
+  )
+  expect_identical(
+    built$date[built$event == "hosp"], as.Date("2025-01-05")
+  )
+  # Individuals are numbered by their earliest recorded date.
+  first <- tapply(built$date, built$case, min)
+  expect_false(is.unsorted(first))
+  line <- plot_chronodist_events(data, obs_time = as.Date("2025-01-10"))
+  expect_length(line$layers, length(p$layers) + 1L)
+  expect_identical(
+    nrow(plot_chronodist_events(data, n = 2)$data[
+      !duplicated(plot_chronodist_events(data, n = 2)$data$case),
+    ]),
+    2L
+  )
+  by_site <- plot_chronodist_events(data, by = "site")
+  expect_true("site" %in% names(by_site$data))
+  expect_error(plot_chronodist_events(data.frame(x = 1)), "chronodist")
+})

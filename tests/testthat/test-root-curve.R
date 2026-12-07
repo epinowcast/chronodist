@@ -226,7 +226,7 @@ test_that("the root curve takes only smooths of the day of the window", {
 test_that("a fixed root curve is taken from an incidence curve", {
   days <- seq(as.Date("2024-12-30"), as.Date("2025-01-12"), by = "day")
   inc <- data.frame(date = days, incidence = exp(0.1 * seq_along(days)))
-  data <- curve_data(primary = inc, date_min = as.Date("2025-01-01"))
+  data <- curve_data(root_curve = inc, date_min = as.Date("2025-01-01"))
   expect_identical(attr(data, "primary"), "curve")
   lq <- attr(data, "root_lq")
   expect_length(lq, 10L)
@@ -242,9 +242,18 @@ test_that("a fixed root curve is taken from an incidence curve", {
   expect_identical(sdata$N, 3L)
   expect_equal(as.numeric(sdata$cd_lq), lq, tolerance = 1e-12)
   start <- as.Date("2025-01-01")
-  expect_error(curve_data(primary = inc[-5, ], date_min = start), "every day")
+  expect_error(
+    curve_data(root_curve = inc[-5, ], date_min = start), "every day"
+  )
   inc$incidence[3] <- 0
-  expect_error(curve_data(primary = inc, date_min = start), "positive")
+  expect_error(curve_data(root_curve = inc, date_min = start), "positive")
+  # The curve is the prior on the root date under `primary = "curve"`, so
+  # it has its own argument rather than standing in for `primary`.
+  expect_error(curve_data(primary = inc, date_min = start), "primary")
+  expect_error(
+    curve_data(primary = "uniform", root_curve = inc, date_min = start),
+    "curve"
+  )
 })
 
 test_that("log_lik reads the smooth root curve from the window rows", {
@@ -272,7 +281,7 @@ test_that("log_lik reads the smooth root curve from the window rows", {
 test_that("log_lik uses a fixed root curve", {
   days <- seq(as.Date("2025-01-01"), as.Date("2025-01-10"), by = "day")
   inc <- data.frame(date = days, incidence = exp(0.2 * seq_along(days)))
-  data <- curve_data(primary = inc, date_min = as.Date("2025-01-01"))
+  data <- curve_data(root_curve = inc, date_min = as.Date("2025-01-01"))
   prep <- mock_prep(data, toy_dpars())
   pars <- .cd_row_pars(prep, 1L)
   expect_equal(
