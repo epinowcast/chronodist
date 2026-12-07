@@ -92,7 +92,8 @@ the [model
 vignette](https://chronodist.epinowcast.org/articles/model.md). The
 `epidist` [getting started
 vignette](https://epidist.epinowcast.org/articles/epidist.html) fits one
-delay.
+delay. The fits use the `cmdstanr` backend, so they need CmdStan, as the
+[README](https://chronodist.epinowcast.org/#installation) describes.
 
 ### 1.4 Packages used in this article
 
@@ -346,8 +347,8 @@ interval 4.9 to 5.3) days and `chronodist` 5.1 (90% interval 5.0 to 5.4)
 (Figure [4.1](#fig:estimates-plot)). Their standard deviations are 3.1
 (90% interval 2.9 to 3.4) and 3.2 (90% interval 2.9 to 3.5) days. With
 one delay and both dates recorded, each person’s term in `chronodist` is
-that of the `epidist` marginal model, as the [model
-vignette](https://chronodist.epinowcast.org/articles/model.html#epidist-models)
+that of the `epidist` marginal model, as the [ecosystem
+article](https://chronodist.epinowcast.org/articles/ecosystem.html#epidist-models)
 sets out.
 
 With the chain and true dates, the three fits agree too. Hospitalisation

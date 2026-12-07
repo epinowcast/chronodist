@@ -106,6 +106,8 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
+<p>This page is for users who know <code>chronofix</code> and want to see how <code>chronodist</code> differs from it.
+For a first <code>chronodist</code> fit, see the <a href="https://chronodist.epinowcast.org/articles/chronodist.html">getting started article</a> instead.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do">
 <span class="header-section-number">1.1</span> What are we going to do<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do"></a>
@@ -185,7 +187,7 @@ Table <a href="#tab:compare">2.1</a> compares the two models feature by feature.
 <tr class="odd">
 <td>Missingness</td>
 <td>Not modelled. Missing dates are imputed.</td>
-<td>The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is truncated.</td>
+<td>The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is censored.</td>
 </tr>
 <tr class="even">
 <td>Entry</td>
@@ -328,8 +330,10 @@ The <a href="https://chronodist.epinowcast.org/articles/real-time.html">real-tim
 </h3>
 <p><code>chronofix</code> has no term for the date of the root event, so a missing onset is equally likely on any day of the date range (Table <a href="#tab:compare">2.1</a>, Root event row).
 During growth, recent onsets are more common than early ones.
-A flat prior then pushes imputed onsets too early, which makes delays from onset too long.
-In decline the bias runs the other way.</p>
+A flat prior then pushes imputed onsets too early.
+In decline the bias runs the other way.
+The <a href="https://chronodist.epinowcast.org/articles/growth-rates.html">growth-rates article</a> finds that the root prior moves the delays little, except where incidence falls and delays are long.
+There a flat prior shortens the delays from onset.</p>
 <p><code>chronodist</code> puts a smooth curve over calendar time on the root date by default, estimated with the delays.
 Flat and exponential growth priors are options.</p>
 <p>The curve removes most of the bias in imputed onsets when cases rise and fall.
@@ -370,15 +374,15 @@ Differences by place, time or age need separate groups, and groups share no info
 <p>In <code>chronodist</code> a delay is shared across the pathways it applies to.
 Every delay parameter and the error, missingness and growth parameters take a <code>brms</code> formula, including random effects.</p>
 <p>Shared delays and formulas let groups borrow strength and let delays vary with covariates.
-The <code>chronofix</code> set-up, with a separate copy of each delay per group, is one setting of these formulas (Section <a href="#approximation">6</a>).
+The <code>chronofix</code> set-up, with a separate copy of each delay per group, is one setting of these formulas (Section <a href="#chronofix-settings">6</a>).
 The <a href="https://chronodist.epinowcast.org/articles/ebola-covariates.html">Ebola covariates article</a> fits a delay that changes over time and by country.</p>
 </div>
 </div>
 <div class="section level2" number="6">
-<h2 id="approximation">
-<span class="header-section-number">6</span> A chronofix-like model in chronodist<a class="anchor" aria-label="anchor" href="#approximation"></a>
+<h2 id="chronofix-settings">
+<span class="header-section-number">6</span> chronodist, chronofix settings<a class="anchor" aria-label="anchor" href="#chronofix-settings"></a>
 </h2>
-<p><code>chronodist</code> can be set up to be close to <code>chronofix</code>.</p>
+<p>“chronodist, chronofix settings” is <code>chronodist</code> fitted with the assumptions of <code>chronofix</code>.</p>
 <ul>
 <li>
 <code>obs_date = Inf</code>, so every event is assumed to have happened.</li>

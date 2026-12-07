@@ -299,10 +299,10 @@ fit_retro_event <- fit_chronodist(retro, by_event, obs = Inf)
 ```
 
 Each richer model is fitted to the line list it is built for. The line
-list extracted after every event has happened is fitted without
-censoring (`obs_date = Inf`), with the default and with the per-event
-offsets. Onset takes the shared `pmiss` in the per-event fit, and the
-other events each have an offset.
+list extracted after every event has happened is fitted with the default
+and with the per-event offsets. Both fits use `obs_date = Inf`, which
+turns off right censoring and right truncation. Onset takes the shared
+`pmiss` in the per-event fit, and the other events each have an offset.
 
 The default `max_delay` in the shared line list is 17 days for onset to
 report, 23 for onset to hospitalisation and 45 for hospitalisation to
@@ -406,8 +406,8 @@ happened, then at the estimated probabilities and the delays when recent
 events may still be to come.
 
 When every event has happened, an unrecorded date can only be missing.
-Each row’s likelihood is then its delays and errors times \\\mu\\ for
-each unrecorded event and \\1 - \mu\\ for each recorded one, divided by
+Each row’s likelihood is then its delays and errors times `pmiss` for
+each unrecorded event and `1 - pmiss` for each recorded one, divided by
 the probability that at least one date is recorded. The missingness
 terms do not depend on the true dates, so `pmiss` cannot move the
 delays, `perror` or the imputed dates. So `chronodist` fixes `pmiss`
@@ -420,7 +420,7 @@ enough for the delays, and offsets only add per-event missing rates.
 
 Missingness matters when the line list is cut before every event has
 happened. An unrecorded event near the extraction date is then either
-missing or not yet happened, and \\\mu\\ sets the balance between the
+missing or not yet happened, and `pmiss` sets the balance between the
 two. The rest of this section uses line lists extracted on the last
 onset day. The [real-time
 article](https://chronodist.epinowcast.org/articles/real-time.md) covers
@@ -650,7 +650,7 @@ by line list and fit. {.table}
 Table [6.1](#tab:cost) shows the time each fit took. Each is a single
 run, and the default alone took from 115 to 138 seconds on different
 line lists, so only large differences say something. On the same line
-list the error kernels took about five times as long as the uniform
+list the error kernels took 5.3 and 6.0 times as long as the uniform
 default: 657 seconds for the Laplace kernel and 736 for the mixture,
 against 123.
 

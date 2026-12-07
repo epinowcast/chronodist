@@ -106,6 +106,7 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
+<p>This page is for users who want to know what <code>chronodist</code> assumes and how it computes the likelihood.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do">
 <span class="header-section-number">1.1</span> What are we going to do<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do"></a>
@@ -316,7 +317,8 @@ An offset is fixed at zero unless the formula names it, and a fixed offset adds 
 <p>Events are often missing at different rates.
 One shared <span class="math inline">\(\mu\)</span> would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
 Free that event’s offset when this is likely.
-The <a href="https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> shows this bias on a simulated line list, and how offsets and covariates on <span class="math inline">\(\mu\)</span> remove it.</p>
+The <a href="https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> shows this bias on a simulated line list.
+There the shift in the delays was small against their posterior width, and per-event offsets recovered each event’s missing rate.</p>
 <p>Each event <span class="math inline">\(e\)</span> has an <em>evidence</em> function <span class="math inline">\(\ell_e(t)\)</span>, the probability of what was recorded for it given its true date <span class="math inline">\(t\)</span>.
 For a recorded event,
 <span class="math display" id="eq:ev-obs">\[
@@ -575,7 +577,7 @@ The intercept of the error probability has a <span class="math inline">\(\text{N
 The intercepts of the kernel scales <code>errorscale</code> and <code>errorsd</code> have <span class="math inline">\(\text{Normal}(\log 3, 0.5)\)</span> priors on the log scale, and those of the mixing weights <span class="math inline">\(\text{Logistic}(0, 1)\)</span> priors, as in <code>brms</code>.
 The intercept of the missingness probability has a <span class="math inline">\(\text{Normal}(-2, 1.5)\)</span> prior on the logit scale.
 The intercept of each per-event offset that a formula names has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior, which shrinks the event towards the shared probability.
-The growth rate has a <span class="math inline">\(\text{Normal}(0, 0.1)\)</span> prior.
+The growth rate has a <span class="math inline">\(\text{Normal}(0, 0.25)\)</span> prior.
 The standard deviation of the root curve’s smooth has a <span class="math inline">\(\text{Normal}(0, 1)\)</span> prior.
 The curve’s intercept is fixed at zero, as only its shape enters the likelihood.
 Any of these can be changed through the <code>prior</code> argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist::epidist()</a></code>.</p>
@@ -605,8 +607,7 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
 </h2>
 <ul>
 <li>Each individual’s pathway is known.
-A pathway must not encode an outcome that has not happened by the observation time.
-<a href="https://github.com/epinowcast/chronodist/issues/2" class="external-link">Latent outcome pathways</a> would let an outcome not yet known at the observation time set the pathway.</li>
+A pathway must not encode an outcome that has not happened by the observation time.</li>
 <li>The line list is defined by its root event, or by one entry event given as <code>entry</code>.
 The entry probability uses the root prior, so it is only as good as that prior and the choice of <code>date_min</code>.</li>
 <li>Missingness does not depend on how long ago the event happened.

@@ -26,8 +26,8 @@ As described in
 
 - obs_time_threshold:
 
-  Ratio of the maximum delay to the longest recorded value of each
-  delay.
+  Ratio of the maximum delay to the 95th percentile of the recorded
+  values of each delay.
 
 - names:
 

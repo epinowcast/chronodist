@@ -2,6 +2,9 @@
 
 ## 1 Introduction
 
+This page is for users who want to know what `chronodist` assumes and
+how it computes the likelihood.
+
 ### 1.1 What are we going to do
 
 We set out the model `chronodist` fits, one piece at a time.
@@ -255,8 +258,9 @@ read the extra unrecorded dates of the most often missing event as not
 yet happened, and so lengthen the delays into it. Free that event’s
 offset when this is likely. The [missing and wrong dates
 article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html)
-shows this bias on a simulated line list, and how offsets and covariates
-on \\\mu\\ remove it.
+shows this bias on a simulated line list. There the shift in the delays
+was small against their posterior width, and per-event offsets recovered
+each event’s missing rate.
 
 Each event \\e\\ has an *evidence* function \\\ell_e(t)\\, the
 probability of what was recorded for it given its true date \\t\\. For a
@@ -578,7 +582,7 @@ priors, as in `brms`. The intercept of the missingness probability has a
 \\\text{Normal}(-2, 1.5)\\ prior on the logit scale. The intercept of
 each per-event offset that a formula names has a \\\text{Normal}(0, 1)\\
 prior, which shrinks the event towards the shared probability. The
-growth rate has a \\\text{Normal}(0, 0.1)\\ prior. The standard
+growth rate has a \\\text{Normal}(0, 0.25)\\ prior. The standard
 deviation of the root curve’s smooth has a \\\text{Normal}(0, 1)\\
 prior. The curve’s intercept is fixed at zero, as only its shape enters
 the likelihood. Any of these can be changed through the `prior` argument
@@ -618,9 +622,7 @@ likely and highly likely errors at error probabilities of 0.05, 0.5 and
 ## 10 Assumptions and limitations
 
 - Each individual’s pathway is known. A pathway must not encode an
-  outcome that has not happened by the observation time. [Latent outcome
-  pathways](https://github.com/epinowcast/chronodist/issues/2) would let
-  an outcome not yet known at the observation time set the pathway.
+  outcome that has not happened by the observation time.
 - The line list is defined by its root event, or by one entry event
   given as `entry`. The entry probability uses the root prior, so it is
   only as good as that prior and the choice of `date_min`.

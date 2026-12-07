@@ -5,7 +5,11 @@
 This article fits `chronodist` and
 [chronofix](https://epic-ic.github.io/chronofix/) to the West African
 Ebola line list analysed in
-[chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
+[chronofix-analysis](https://github.com/epic-ic/chronofix-analysis). It
+is for users who want to compare the two packages on real data. For a
+first fit, see the [getting started
+article](https://chronodist.epinowcast.org/articles/chronodist.md)
+instead.
 
 ### 1.1 What are we going to do in this article
 
@@ -27,10 +31,11 @@ Table [1.1](#tab:summary-table) compares the three fits.
   settings of `chronofix` and 16 (90% interval 9.6 to 27) with
   `chronofix`.
 - `chronodist` defaults and `chronodist` with the settings of
-  `chronofix` differ only in the prior on the onset date: a curve over
-  calendar time against the flat prior of `chronofix`. Comparing them
-  shows the effect of that prior, which is on where missing onsets are
-  imputed rather than on the delays.
+  `chronofix` differ in the prior on the onset date, a curve over
+  calendar time against the flat prior of `chronofix`, and in the range
+  of wrong dates. Comparing them shows the effect of these settings,
+  which is on where missing onsets are imputed rather than on the
+  delays.
 - The root prior changes where onsets are imputed over the epidemic,
   most for cases recorded when incidence changes fast (Figure
   [5.2](#fig:onset-plot)). On average they fall 3.8 (90% interval 2.2
@@ -201,11 +206,12 @@ The three fits are:
   chronofix-analysis.
 
 Both `chronodist` fits use `obs_date = Inf`, which turns off right
-censoring, so an unrecorded date is missing. The probability that a date
-is missing then does not inform the delays, so `chronodist` leaves it
-out of the model. `chronofix` does not model right censoring either.
-None of the models in this article are set up for a real-time outbreak.
-For `chronodist` set up for real-time use, see the [real-time
+censoring and right truncation, so an unrecorded date is missing. The
+probability that a date is missing then does not inform the delays, so
+`chronodist` leaves it out of the model. `chronofix` does not model
+right censoring either. None of the models in this article are set up
+for a real-time outbreak. For `chronodist` set up for real-time use, see
+the [real-time
 article](https://chronodist.epinowcast.org/articles/real-time.html).
 Both `chronodist` fits use the default `max_delay` of each delay, which
 comes from its recorded delays: onset to case report 21, onset to
@@ -629,16 +635,16 @@ each unique pattern of recorded dates and calendar position, and the
 number of these also grows with the number of cases. Almost every case
 is its own row: 250, 498, 993, 1970, 4818, and 7043 rows for 250, 500,
 1000, 2000, 5000, and 7439 cases. In the full line list these rows share
-929 message patterns, but a pattern and its first recorded date together
-are nearly unique. The flat prior used with the settings of `chronofix`
-factorises across calendar position, as does the exponential-growth
-prior, so each row’s root sum is one lookup in a sum shared by its
-pattern. The root curve of the defaults does not factorise, so each row
-sums over its own window. So with the defaults each extra row adds a sum
-over its window, and with the flat prior only a lookup. Summing out the
-dates and the compiled No-U-Turn sampler of Stan both contribute to the
-gain. A root curve with a larger `k` follows faster changes but is
-slower to fit (see the [growth-rate
+929 patterns of recorded dates, but a pattern and its first recorded
+date together are nearly unique. The flat prior used with the settings
+of `chronofix` factorises across calendar position, as does the
+exponential-growth prior, so each row’s root sum is one lookup in a sum
+shared by its pattern. The root curve of the defaults does not
+factorise, so each row sums over its own window. So with the defaults
+each extra row adds a sum over its window, and with the flat prior only
+a lookup. Summing out the dates and the compiled No-U-Turn sampler of
+Stan both contribute to the gain. A root curve with a larger `k` follows
+faster changes but is slower to fit (see the [growth-rate
 article](https://chronodist.epinowcast.org/articles/growth-rates.md)).
 
 ## 7 Going further

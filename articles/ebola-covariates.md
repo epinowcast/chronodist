@@ -2,6 +2,11 @@
 
 ## 1 Introduction
 
+This article is for users who want delays that change over time or with
+covariates. For a first fit, see the [getting started
+article](https://chronodist.epinowcast.org/articles/chronodist.md)
+instead.
+
 ### 1.1 What are we going to do in this article
 
 1.  Load 500 cases from the West African Ebola line list of the [Ebola
@@ -22,7 +27,9 @@ Read the [getting started
 article](https://chronodist.epinowcast.org/articles/chronodist.md) and
 the [Ebola
 article](https://chronodist.epinowcast.org/articles/ebola.md), which
-uses the same data and delays.
+uses the same data and delays. The fit uses the `cmdstanr` backend, so
+it needs CmdStan, as the
+[README](https://chronodist.epinowcast.org/#installation) describes.
 
 ### 1.4 Packages used in this article
 
@@ -33,7 +40,6 @@ Code
 library(chronodist)
 library(epidist)
 library(brms)
-library(posterior)
 library(dplyr)
 library(tidyr)
 library(purrr)
@@ -174,13 +180,11 @@ prior <- c(
 
 ## 4 Fit
 
-This section fits the model and checks that the chains agree. As in the
-Ebola article, `obs_date = Inf` turns off right censoring, so an
-unrecorded date is missing. This fit is not set up for a real-time
-outbreak. For `chronodist` set up for real-time use, see the [real-time
-article](https://chronodist.epinowcast.org/articles/real-time.html).
-Each delay uses the default `max_delay`, which comes from its recorded
-delays.
+This section fits the model. As in the Ebola article, `obs_date = Inf`
+turns off right censoring and right truncation, so an unrecorded date is
+missing. This fit is not set up for a real-time outbreak. For
+`chronodist` set up for real-time use, see the [real-time
+article](https://chronodist.epinowcast.org/articles/real-time.md).
 
 Code
 
@@ -198,7 +202,10 @@ fit <- epidist(
 )
 ```
 
-The fit had a largest R-hat of 1.015 and 0 divergent transitions.
+Each delay uses the default `max_delay`, which comes from its recorded
+delays: onset to case report 21, onset to hospitalisation 23,
+hospitalisation to outcome report 83, and onset to outcome report 221
+days.
 
 ## 5 Delays over time and by country
 

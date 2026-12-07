@@ -110,9 +110,10 @@ It also gives the probability that each recorded date is wrong and a posterior f
 <div class="alert alert-primary">
 <p>The model builds on <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, compared in the <a href="https://chronodist.epinowcast.org/articles/ebola.html">Ebola case study</a>.
 It is fitted as an <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> model with <code>brms</code> <span class="citation">(<a href="#ref-brms">Bürkner 2017</a>)</span>, so every delay, the error probability and the missingness probability can take a <code>brms</code> formula.
-For related packages, see the <a href="https://chronodist.epinowcast.org/#resources">README</a>.</p>
+For related packages, see the <a href="https://chronodist.epinowcast.org/#related-packages">README</a>.</p>
 </div>
-<p>This vignette simulates a line list, fits the model and checks the estimates against the truth.
+<p>This vignette is for anyone fitting <code>chronodist</code> for the first time.
+It simulates a line list, fits the model and checks the estimates against the truth.
 The <a href="https://chronodist.epinowcast.org/articles/model.html#overview">model schematic</a> shows these pieces for one person, and <code><a href="../articles/model.html">vignette("model")</a></code> gives the maths.</p>
 <p>You will need:</p>
 <ul>
@@ -132,7 +133,7 @@ The <a href="https://chronodist.epinowcast.org/articles/model.html#overview">mod
 <h2 id="delays">
 <span class="header-section-number">1</span> Specify the delays<a class="anchor" aria-label="anchor" href="#delays"></a>
 </h2>
-<p>We consider two pathways.
+<p>We consider two <em>pathways</em>, the sets of events a person can have.
 In the community pathway people have an onset and a report.
 In the hospital pathway they also have a hospital admission and a death.
 Each row of <code><a href="../reference/chronodist_delays.html">chronodist_delays()</a></code> is a delay between two events, with the pathways it applies to.</p>
@@ -200,7 +201,7 @@ The model spreads wrong dates uniformly from <code>date_min</code> to the observ
 Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from.
 In the <a href="https://chronodist.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates">growth-rates article</a> the default range gave the same estimates.</p>
 <div class="alert alert-primary">
-<p>An unrecorded event may be missing or may not have happened yet, which corrects right censoring.
+<p>The model reads an unrecorded event as either missing or not yet happened, which corrects right censoring.
 Give <code>obs_date</code> if you know when the line list was extracted, otherwise it is the latest recorded date.
 It can also name a column of per-row extraction dates.
 Use <code>obs_date = Inf</code> to fit without right censoring or truncation, so that unrecorded dates are missing only.</p>

@@ -16,10 +16,11 @@ fitted as an `epidist` ([Howes et al. 2026](#ref-epidist)) model with
 `brms` ([Bürkner 2017](#ref-brms)), so every delay, the error
 probability and the missingness probability can take a `brms` formula.
 For related packages, see the
-[README](https://chronodist.epinowcast.org/#resources).
+[README](https://chronodist.epinowcast.org/#related-packages).
 
-This vignette simulates a line list, fits the model and checks the
-estimates against the truth. The [model
+This vignette is for anyone fitting `chronodist` for the first time. It
+simulates a line list, fits the model and checks the estimates against
+the truth. The [model
 schematic](https://chronodist.epinowcast.org/articles/model.html#overview)
 shows these pieces for one person, and
 [`vignette("model")`](https://chronodist.epinowcast.org/articles/model.md)
@@ -46,9 +47,9 @@ set.seed(101)
 
 ## 1 Specify the delays
 
-We consider two pathways. In the community pathway people have an onset
-and a report. In the hospital pathway they also have a hospital
-admission and a death. Each row of
+We consider two *pathways*, the sets of events a person can have. In the
+community pathway people have an onset and a report. In the hospital
+pathway they also have a hospital admission and a death. Each row of
 [`chronodist_delays()`](https://chronodist.epinowcast.org/reference/chronodist_delays.md)
 is a delay between two events, with the pathways it applies to.
 
@@ -139,12 +140,12 @@ than the range this simulation draws wrong dates from. In the
 article](https://chronodist.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates)
 the default range gave the same estimates.
 
-An unrecorded event may be missing or may not have happened yet, which
-corrects right censoring. Give `obs_date` if you know when the line list
-was extracted, otherwise it is the latest recorded date. It can also
-name a column of per-row extraction dates. Use `obs_date = Inf` to fit
-without right censoring or truncation, so that unrecorded dates are
-missing only.
+The model reads an unrecorded event as either missing or not yet
+happened, which corrects right censoring. Give `obs_date` if you know
+when the line list was extracted, otherwise it is the latest recorded
+date. It can also name a column of per-row extraction dates. Use
+`obs_date = Inf` to fit without right censoring or truncation, so that
+unrecorded dates are missing only.
 
 Code
 

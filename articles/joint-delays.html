@@ -299,7 +299,8 @@ It also gives each recorded date a probability of being wrong <span class="citat
 <span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
 <p>Read the <a href="chronodist.html">getting started article</a> and the <a href="model.html">model vignette</a>.
-The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting started vignette</a> fits one delay.</p>
+The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting started vignette</a> fits one delay.
+The fits use the <code>cmdstanr</code> backend, so they need CmdStan, as the <a href="https://chronodist.epinowcast.org/#installation">README</a> describes.</p>
 </div>
 <div class="section level3" number="1.4">
 <h3 id="packages-used-in-this-article">
@@ -374,7 +375,7 @@ Click to expand for code to prepare the data
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># The pairs of dates of each delay in the line list, stacked.</span></span>
 <span><span class="va">date_pairs</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">line_list</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">chain_delays</span>, <span class="va">to</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">line_list</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">chain_delays</span>, <span class="va">to</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">line_list</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">delays</span><span class="op">$</span><span class="va">from</span>, <span class="va">delays</span><span class="op">$</span><span class="va">to</span>, \<span class="op">(</span><span class="va">from</span>, <span class="va">to</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">line_list</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span></span>
@@ -391,7 +392,7 @@ Click to expand for code to prepare the data
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">chronodist_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">line_lists</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">delays</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="st">"death"</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="va">chain_delays</span> <span class="kw">else</span> <span class="va">one_delay</span></span>
+<span>  <span class="va">delays</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="st">"death"</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="va">chain_delays</span> <span class="kw">else</span> <span class="va">one_delay</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>, id <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
@@ -506,7 +507,7 @@ Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and 
 </div>
 <p>With one delay and true dates, <code>epidist</code> gives a mean of 5.1 (90% interval 4.9 to 5.3) days and <code>chronodist</code> 5.1 (90% interval 5.0 to 5.4) (Figure <a href="#fig:estimates-plot">4.1</a>).
 Their standard deviations are 3.1 (90% interval 2.9 to 3.4) and 3.2 (90% interval 2.9 to 3.5) days.
-With one delay and both dates recorded, each person’s term in <code>chronodist</code> is that of the <code>epidist</code> marginal model, as the <a href="model.html#epidist-models">model vignette</a> sets out.</p>
+With one delay and both dates recorded, each person’s term in <code>chronodist</code> is that of the <code>epidist</code> marginal model, as the <a href="ecosystem.html#epidist-models">ecosystem article</a> sets out.</p>
 <p>With the chain and true dates, the three fits agree too.
 Hospitalisation to death has a mean of 10.2 (90% interval 9.9 to 10.6) days with <code>epidist</code> per delay, 10.3 (90% interval 10.0 to 10.6) with <code>epidist</code> jointly and 10.3 (90% interval 9.9 to 10.7) with <code>chronodist</code>.
 Across both delays the medians differ by at most 0.1 days.</p>

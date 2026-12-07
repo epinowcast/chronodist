@@ -148,8 +148,9 @@ when a row is treated as not censored (see Details).</p></dd>
 
 <dt id="arg-obs-time-threshold">obs_time_threshold<a class="anchor" aria-label="anchor" href="#arg-obs-time-threshold"></a></dt>
 <dd><p>Ratio of the default <code>max_delay</code> of each delay
-to its longest recorded value, as in
-<code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code>. Must be finite and at least 1.
+to the 95th percentile of its recorded delays, where the argument of
+the same name in <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code> scales the
+longest delay. Must be finite and at least 1.
 Default is 2. Through the default <code>max_delay</code> it also sets when a row
 is treated as not censored (see Details). Not used when <code>max_delay</code>
 is given.</p></dd>
@@ -206,10 +207,11 @@ truncation. Use it for a line list defined by a later event, such as
 hospital admission.</p></li>
 <li><p>Use <code>obs_date = Inf</code> to fit without right censoring or truncation.</p></li>
 </ul><p>Each delay has its own maximum. By default it is <code>obs_time_threshold</code>
-times the delay's longest recorded value, plus one day, as
-<code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code> treats observation times beyond
-that as having no truncation. The longest recorded value is the 95th
-percentile of the delay between recorded dates, so that a few wrong dates
+times the 95th percentile of the delay between recorded dates, plus one
+day. <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code> treats observation times
+beyond <code>obs_time_threshold</code> times the longest delay as having no
+truncation. The 95th percentile is used in place of the longest delay so
+that a few wrong dates
 do not set it. Wrong dates can still be common enough to reach that
 percentile. A wrong date falls anywhere in the window, so it makes a
 delay negative about as often as it makes it long, while a true delay is

@@ -2,6 +2,12 @@
 
 ## 1 Introduction
 
+This page is for users who know `chronofix` and want to see how
+`chronodist` differs from it. For a first `chronodist` fit, see the
+[getting started
+article](https://chronodist.epinowcast.org/articles/chronodist.html)
+instead.
+
 ### 1.1 What are we going to do
 
 `chronodist` follows `chronofix` ([Knock and Nash
@@ -51,7 +57,7 @@ Figure [2.1](#fig:side-by-side) shows one person in each model. Table
 | Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
 | Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Set by an error family. The default is uniform over every day from `date_min` to the observation time. Kernels near the true date and mixtures are also available. By default the range runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
 | Right censoring and truncation | Every event in the group is assumed to have happened, and the line list is assumed complete. | An unrecorded event is either missing or has not happened yet, which corrects right censoring in every delay. With `entry`, each person is divided by the probability that their entry event happened by the observation date, which corrects right truncation. `obs_date = Inf` assumes every event has happened. |
-| Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is truncated. |
+| Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is censored. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
 | Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://chronodist.epinowcast.org/reference/as_chronodist_delays.md) converts a `chronofix` delay map to a format `chronodist` can use. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
@@ -206,8 +212,11 @@ outbreak.
 onset is equally likely on any day of the date range (Table
 [2.1](#tab:compare), Root event row). During growth, recent onsets are
 more common than early ones. A flat prior then pushes imputed onsets too
-early, which makes delays from onset too long. In decline the bias runs
-the other way.
+early. In decline the bias runs the other way. The [growth-rates
+article](https://chronodist.epinowcast.org/articles/growth-rates.html)
+finds that the root prior moves the delays little, except where
+incidence falls and delays are long. There a flat prior shortens the
+delays from onset.
 
 `chronodist` puts a smooth curve over calendar time on the root date by
 default, estimated with the delays. Flat and exponential growth priors
@@ -268,13 +277,14 @@ take a `brms` formula, including random effects.
 Shared delays and formulas let groups borrow strength and let delays
 vary with covariates. The `chronofix` set-up, with a separate copy of
 each delay per group, is one setting of these formulas (Section
-[6](#approximation)). The [Ebola covariates
+[6](#chronofix-settings)). The [Ebola covariates
 article](https://chronodist.epinowcast.org/articles/ebola-covariates.html)
 fits a delay that changes over time and by country.
 
-## 6 A chronofix-like model in chronodist
+## 6 chronodist, chronofix settings
 
-`chronodist` can be set up to be close to `chronofix`.
+“chronodist, chronofix settings” is `chronodist` fitted with the
+assumptions of `chronofix`.
 
 - `obs_date = Inf`, so every event is assumed to have happened.
 - `primary = "uniform"`, for a flat root prior.

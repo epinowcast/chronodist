@@ -2,6 +2,12 @@
 
 ## 1 Introduction
 
+This page is for users who know the epinowcast packages and want to see
+where `chronodist` fits among them. For a first fit, see the [getting
+started
+article](https://chronodist.epinowcast.org/articles/chronodist.html)
+instead.
+
 ### 1.1 What are we going to do
 
 `chronodist` is built on packages from the

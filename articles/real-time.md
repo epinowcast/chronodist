@@ -2,6 +2,11 @@
 
 ## 1 Introduction
 
+This article is for users who fit line lists during an outbreak, before
+every event has happened. For a first fit, see the [getting started
+article](https://chronodist.epinowcast.org/articles/chronodist.md)
+instead.
+
 A line list extracted during an outbreak holds only the events that have
 happened by the extraction date. Recent cases have had less time for
 long delays, so their later events are more often absent. This is right
@@ -11,9 +16,10 @@ extraction date are left out altogether, which is right truncation.
 recorded, as in the [observation time
 schematic](https://chronodist.epinowcast.org/articles/model.html#missing)
 of the model vignette. `obs_date` can be one date for the whole line
-list or a column of extraction dates, one per row (see the
+list or a column of extraction dates, one per row. The
 [`as_epidist_chronodist_model()`
-reference](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)).
+reference](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
+describes both.
 
 With `obs_date` set, an unrecorded event near it is either missing or
 has not happened yet. The probability that a date is missing, `pmiss`,
@@ -67,6 +73,8 @@ and truncation.
 - The [Ebola
   article](https://chronodist.epinowcast.org/articles/ebola.md), whose
   line list and delays the second part uses.
+- CmdStan for the `cmdstanr` backend, installed as the
+  [README](https://chronodist.epinowcast.org/#installation) describes.
 
 ### 1.4 Packages used in this article
 
@@ -369,8 +377,8 @@ mean of each delay in the simulated outbreak, for the retrospective,
 real-time unadjusted and real-time adjusted fits at each cut. The dashed
 lines are the true means.
 
-Hospitalisation to death is the last delay in the tree, so its events
-are the most likely to fall after a cut (Figure
+Hospitalisation to death is the last delay of the hospital pathway, so
+its events are the most likely to fall after a cut (Figure
 [2.2](#fig:sim-estimates)). Its true mean is 10 days. On day 40 the
 retrospective fit gives 10.9 (95% interval 9.9 to 12.4) days. The
 real-time unadjusted fit gives 8.3 (95% interval 7.2 to 9.4) and the
@@ -392,18 +400,17 @@ the only reference.
 ### 3.1 Data and model
 
 The line list, its pathways and its delays are those of the [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.html#data-and-model).
-We keep cases whose earliest recorded date is before December 2014,
-sample 500 of them, and cut the line list on 1 September and 1 November
-2014. The delays are static, with the formula and priors of the Ebola
-article. Missing outcome reports differ by pathway, so each pathway has
-its own probability of a missing outcome report. The pathways come from
-each person’s final outcome and hospital status, which are not known at
-the cut, so these results are optimistic for real-time use. [Latent
-outcome pathways](https://github.com/epinowcast/chronodist/issues/2)
-would remove the need to know them. Each delay takes its default
-`max_delay`, set from its recorded delays in each line list. The [Ebola
-covariates
+article](https://chronodist.epinowcast.org/articles/ebola.html#data). We
+keep cases whose earliest recorded date is before December 2014, sample
+500 of them, and cut the line list on 1 September and 1 November 2014.
+The delays are static, with the formula and priors of the Ebola article.
+Missing outcome reports differ by pathway, so each pathway has its own
+probability of a missing outcome report. The pathways come from each
+person’s final outcome and hospital status, which are not known at the
+cut, so these results are optimistic for real-time use. [Latent outcome
+pathways](https://github.com/epinowcast/chronodist/issues/2) would
+remove the need to know them. Each delay takes its default `max_delay`,
+set from its recorded delays in each line list. The [Ebola covariates
 article](https://chronodist.epinowcast.org/articles/ebola-covariates.md)
 fits delays that change over time.
 

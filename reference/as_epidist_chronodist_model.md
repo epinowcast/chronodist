@@ -82,12 +82,12 @@ as_epidist_chronodist_model(
 
 - obs_time_threshold:
 
-  Ratio of the default `max_delay` of each delay to its longest recorded
-  value, as in
-  [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
-  Must be finite and at least 1. Default is 2. Through the default
-  `max_delay` it also sets when a row is treated as not censored (see
-  Details). Not used when `max_delay` is given.
+  Ratio of the default `max_delay` of each delay to the 95th percentile
+  of its recorded delays, where the argument of the same name in
+  [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html)
+  scales the longest delay. Must be finite and at least 1. Default is 2.
+  Through the default `max_delay` it also sets when a row is treated as
+  not censored (see Details). Not used when `max_delay` is given.
 
 - entry:
 
@@ -149,12 +149,13 @@ By default it is the latest recorded date.
 - Use `obs_date = Inf` to fit without right censoring or truncation.
 
 Each delay has its own maximum. By default it is `obs_time_threshold`
-times the delay's longest recorded value, plus one day, as
+times the 95th percentile of the delay between recorded dates, plus one
+day.
 [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html)
-treats observation times beyond that as having no truncation. The
-longest recorded value is the 95th percentile of the delay between
-recorded dates, so that a few wrong dates do not set it. Wrong dates can
-still be common enough to reach that percentile. A wrong date falls
+treats observation times beyond `obs_time_threshold` times the longest
+delay as having no truncation. The 95th percentile is used in place of
+the longest delay so that a few wrong dates do not set it. Wrong dates
+can still be common enough to reach that percentile. A wrong date falls
 anywhere in the window, so it makes a delay negative about as often as
 it makes it long, while a true delay is never negative. So each negative
 recorded delay is taken to stand for one long delay from a wrong date.
