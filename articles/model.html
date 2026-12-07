@@ -476,11 +476,13 @@ This is the sum-product algorithm on a tree.</p>
 <p>The messages in Figure <a href="#fig:messages">7.1</a> are functions of the parent’s day.
 The root can fall on any day of the root window.
 Near the recorded dates the sums run over a daily grid.
-The grid runs from <span class="math inline">\(\min_e y_e - h - d\)</span> to <span class="math inline">\(\max_e y_e + h + d\)</span>, where <span class="math inline">\(h\)</span> is the pathway’s reach (Section <a href="#missing">5.2</a>) and <span class="math inline">\(d\)</span> the depth of its tree.
-It stops at <span class="math inline">\(T\)</span>.</p>
-<p>A root before the grid or after the latest recorded date makes every recorded date wrong.
+The grid runs from <span class="math inline">\(\min_e y_e - h - d\)</span> to <span class="math inline">\(\max_e y_e + h + d\)</span> over the recorded dates below the root, where <span class="math inline">\(h\)</span> is the pathway’s reach (Section <a href="#missing">5.2</a>) and <span class="math inline">\(d\)</span> the depth of its tree.
+It stops at <span class="math inline">\(T\)</span>.
+The root’s own record is added to the root’s message day by day.</p>
+<p>A root before the grid or after the latest of these dates makes every date below it wrong.
 Before the grid every event has happened, so the root’s message is a constant.
-After the latest recorded date it depends only on the days to <span class="math inline">\(T\)</span>, and is computed as for the probability of no recorded date.</p>
+After the latest of these dates it depends only on the days to <span class="math inline">\(T\)</span>, and is computed as for the probability of no recorded date.
+A recorded root date off the grid adds the one day on which it is right.</p>
 <p>An event with nothing recorded at or below it can fall after the end of the grid.
 It and everything below it are then unrecorded with probability one.
 That mass is added to the message in closed form, as one minus the delay’s cdf.</p>

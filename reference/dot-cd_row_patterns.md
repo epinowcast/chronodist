@@ -94,7 +94,6 @@ sorted by stratum.
 
 ## Details
 
-The grid of other pathways also holds the root's evidence, so a grid
-row's pattern takes every date (`chronodist_grid_msgs()`). Its messages
-stop changing once its observation time is past its grid and every delay
-from it.
+Rows of other pathways share their grid of messages to the root in the
+same way (`chronodist_grid_msgs()`). The grid's messages stop changing
+once its observation time is past the grid and every delay from it.
