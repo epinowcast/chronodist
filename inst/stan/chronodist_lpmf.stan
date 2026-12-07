@@ -430,7 +430,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           int moff = mpat[ri, 2] - m_lo;
           if (mp > 0 && !mbuilt[mp - p_lo + 1]) {
             int sz = chronodist_grid_size(
-              di, g[i], tobs[i], active, depth, reach, 0
+              di, g[i], tobs[i], active, order, depth, reach, 0
             );
             if (sz > mpat[ri, 3] - mpat[ri, 2]) {
               reject("chronodist: too little room for a row's messages.");

@@ -255,6 +255,28 @@ array[] int chronodist_grid(array[] int dates, array[] int obs, int span,
 }
 
 /**
+  * Recorded events that set a row's grid
+  *
+  * Without local errors the grid follows the recorded dates below the root,
+  * and the root adds its own evidence row by row. A local error spreads the
+  * root's evidence over nearby days, so then the root's date sets the grid
+  * too.
+  *
+  * @param obs Output of chronodist_recorded().
+  * @param r The root event.
+  * @param kw Largest shift of a local error, 0 without local errors.
+  * @return `obs`, with the root unrecorded when `kw` is 0.
+  * @ingroup chronodist
+  */
+array[] int chronodist_grid_records(array[] int obs, int r, int kw) {
+  array[size(obs)] int out = obs;
+  if (kw == 0) {
+    out[r] = 0;
+  }
+  return out;
+}
+
+/**
   * Which events have children and which have a recorded date below them
   *
   * @param obs Output of chronodist_recorded().
@@ -381,7 +403,7 @@ vector chronodist_evidence(int n, int lo, int date, int obs, real log_kept,
     return rep_vector(log_miss, n);
   }
   vector[n] ev = rep_vector(log_kept + log_err, n);
-  if (date - lo + 1 <= n) {
+  if (date >= lo && date - lo + 1 <= n) {
     ev[date - lo + 1] = log_kept + log_ok;
   }
   return ev;
@@ -887,22 +909,23 @@ vector chronodist_inner_msg(vector bel, vector pmf, vector cdf, int D,
 }
 
 /**
-  * Message to the root on the grid, with the root's own evidence
+  * Messages to the root on the grid
   *
   * The upward pass of chronodist_ll() on its grid. The grid runs from the
-  * pathway's reach plus its depth before the earliest recorded date to the
-  * latest recorded date, and on to the observation time. A message on a
-  * day depends only on later days of the grid, so the start of a row's root
-  * window only cuts it. Every row of a stratum with the same pathway,
-  * relative dates and grid end shares it.
+  * pathway's reach plus its depth before the earliest recorded date that
+  * sets it (chronodist_grid_records()) to the latest, and on to the
+  * observation time. A message on a day depends only on later days of the
+  * grid, so the start of a row's root window only cuts it. The root's own
+  * evidence is left out, so without local errors every row of a stratum
+  * with the same pathway, dates below the root relative to their earliest
+  * and grid end shares it.
   *
   * @param dates,g,tobs,pmf,cdf,perror,pu,kwt,kth,pmiss,active,parent,pdelay,order,depth,reach,D,entry
   *   As in chronodist_ll().
   * @param tref,win First day and number of days of the root window, over
   *   which a uniform wrong date falls. A kernel is cut to it.
-  * @return The log of the root's evidence times its children's messages,
-  *   from the first grid day to the latest recorded date and the reach of
-  *   a kernel after it.
+  * @return The log of the root's children's messages, from the first grid
+  *   day to the last root day of the grid. Empty if nothing sets the grid.
   * @ingroup chronodist
   */
 vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
@@ -917,10 +940,15 @@ vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
   array[E] int obs = chronodist_recorded(dates, active[g]);
   int kw = chronodist_error_kw(perror, pu, kwt, win);
   int tend = tref + win - 1;
+  int r = order[g, 1];
   // No root window cuts the grid, and roots run to the observation time.
   array[3] int bounds = chronodist_grid(
-    dates, obs, reach[g] + depth[g], tobs, -chronodist_inf_time(), tobs, kw
+    dates, chronodist_grid_records(obs, r, kw), reach[g] + depth[g], tobs,
+    -chronodist_inf_time(), tobs, kw
   );
+  if (bounds[2] < bounds[1]) {
+    return rep_vector(0, 0);
+  }
   int lo = bounds[1];
   int n = bounds[3] - lo + 1;
   array[2, E] int sub = chronodist_subtrees(obs, parent[g], order[g]);
@@ -941,7 +969,6 @@ vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
   }
   vector[E] log_kept = log1m(pmiss);
   vector[E] log_miss = log(pmiss);
-  int r = order[g, 1];
   array[E] vector[n] incoming;
   for (e in 1:E) {
     incoming[e] = rep_vector(0, n);
@@ -979,29 +1006,20 @@ vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
       );
     }
   }
-  int nr = bounds[2] - lo + 1;
-  vector[nr] ev_r = chronodist_evidence(
-    nr, lo, dates[r], obs[r], log_kept[r], log_err[r], log_ok[r], log_miss[r]
-  );
-  if (obs[r] && kw > 0) {
-    ev_r = chronodist_add_near(
-      ev_r, lo, dates[r] - kw, chronodist_kernel_ev(
-        dates[r], exp(log_kept[r]) * perror[r], kwt[1:kw], kth, tref, tend,
-        tobs
-      )
-    );
-  }
-  return incoming[r][1:nr] + ev_r;
+  return incoming[r][1:(bounds[2] - lo + 1)];
 }
 
 /**
   * Log-likelihood of one individual's recorded dates from a shared grid
   *
   * chronodist_ll() with the grid messages of chronodist_grid_msgs() and the
-  * root message of chronodist_far_root() given, so rows that share them
-  * only sum over their own root window.
+  * root message of chronodist_grid_tail() given, so rows that share them
+  * only add their root's evidence and sum over their own root window. On
+  * days off the grid every date that sets it is wrong. Without local errors
+  * the grid follows the dates below the root, so a recorded root date off
+  * it adds the one day on which it is right.
   *
-  * @param dates,g,tobs,tref,win,pmf,cdf,perror,pmiss,pgrowth,root_prior,lq
+  * @param dates,g,tobs,tref,win,pmf,cdf,perror,pu,kwt,kth,pmiss,pgrowth,root_prior,lq
   *   As in chronodist_ll().
   * @param cw Running sums of the root curve's weights from the window's
   *   first day, starting at 0. Used when `root_prior` is 2.
@@ -1009,8 +1027,8 @@ vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
   *   chronodist_ll().
   * @param msgs,moff A vector holding chronodist_grid_msgs() for the row from
   *   position `moff + 1`, or an empty vector to build them here.
-  * @param hr chronodist_far_root() for the row's recorded pattern over its
-  *   reach plus one day, or an empty vector to build it here.
+  * @param hr chronodist_grid_tail() for the row's recorded pattern, or an
+  *   empty vector to build it here.
   * @return The log-likelihood.
   * @ingroup chronodist
   */
@@ -1023,88 +1041,112 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
                         array[,] int pdelay, array[,] int order,
                         array[] int depth, array[] int reach, int D,
                         int entry, vector msgs, int moff, vector hr) {
-  if (num_elements(msgs) == 0) {
-    return chronodist_grid_ll(
-      dates, g, tobs, tref, win, pmf, cdf, perror, pu, kwt, kth, pmiss,
-      pgrowth, root_prior, lq, cw, active, parent, pdelay, order, depth,
-      reach, D, entry, chronodist_grid_msgs(
-        dates, g, tobs, pmf, cdf, perror, pu, kwt, kth, pmiss, active,
-        parent, pdelay, order, depth, reach, D, entry, tref, win
-      ), 0, hr
-    );
-  }
   int E = size(dates);
+  int r = order[g, 1];
   int wstart = tref;
   int wlast = wstart + win - 1;
   int wend = min(wlast, tobs);
+  int L = reach[g] + 1;
   array[E] int obs = chronodist_recorded(dates, active[g]);
   int kw = chronodist_error_kw(perror, pu, kwt, win);
+  array[E] int gobs = chronodist_grid_records(obs, r, kw);
   array[3] int bounds = chronodist_grid(
-    dates, obs, reach[g] + depth[g], tobs, wstart, wend, kw
+    dates, gobs, reach[g] + depth[g], tobs, wstart, wend, kw
   );
   int lo = bounds[1];
   int rhi = bounds[2];
-  // The shared grid starts before any root window can.
-  int lo_all = chronodist_grid(
-    dates, obs, reach[g] + depth[g], tobs, -chronodist_inf_time(), tobs, kw
-  )[1];
+  // With nothing to set the grid every day is off it.
+  if (rhi < lo) {
+    lo = wstart;
+    rhi = wstart - 1;
+  }
   real lnorm = chronodist_root_lnorm(pgrowth, win);
   // Roots off the grid are too far from every record for a kernel error.
   vector[E] log_err = log(perror) + log(pu) - log(win);
+  real log_kept = log1m(pmiss[r]);
+  real log_ok = log_sum_exp(log1m(perror[r]), log_err[r]);
   real grid_ll = negative_infinity();
   if (rhi >= lo) {
     int n = rhi - lo + 1;
-    int o = moff + lo - lo_all;
+    // The shared grid starts before any root window can.
+    int o = lo - chronodist_grid(
+      dates, gobs, reach[g] + depth[g], tobs, -chronodist_inf_time(), tobs,
+      kw
+    )[1];
+    vector[n] m = num_elements(msgs) > 0
+                    ? msgs[(moff + o + 1):(moff + o + n)]
+                    : chronodist_grid_msgs(
+                      dates, g, tobs, pmf, cdf, perror, pu, kwt, kth, pmiss,
+                      active, parent, pdelay, order, depth, reach, D, entry,
+                      tref, win
+                    )[(o + 1):(o + n)];
+    vector[n] ev_r = chronodist_evidence(
+      n, lo, dates[r], obs[r], log_kept, log_err[r], log_ok, log(pmiss[r])
+    );
+    if (obs[r] && kw > 0) {
+      ev_r = chronodist_add_near(
+        ev_r, lo, dates[r] - kw, chronodist_kernel_ev(
+          dates[r], exp(log_kept) * perror[r], kwt[1:kw], kth, tref, wlast,
+          tobs
+        )
+      );
+    }
     grid_ll = log_sum_exp(
-      msgs[(o + 1):(o + n)]
+      m + ev_r
       + chronodist_root_lw(lo, n, tref, win, pgrowth, root_prior, lnorm, lq)
     );
   }
-  // Roots off the grid make every recorded date wrong. Before it every
-  // event has happened, so each contributes a constant.
+  // Roots off the grid make every date below the root wrong. Before it
+  // every event has happened, so each contributes a constant.
   vector[E] b = rep_vector(1, E);
-  vector[E] late = rep_vector(0, E);
   for (e in 1:E) {
     if (active[g, e]) {
       b[e] = exp(obs[e] ? log1m(pmiss[e]) + log_err[e] : log(pmiss[e]));
-      late[e] = !obs[e] && e != entry;
     }
   }
-  real c_all = prod(b);
+  real br = b[r];
+  b[r] = 1;
+  real c_kids = prod(b);
+  // A recorded root date off the grid is the one day it is right.
+  int t0 = dates[r];
+  int fix = obs[r] && t0 >= wstart && t0 <= wend && (t0 < lo || t0 > rhi);
+  int after = max(rhi, wstart - 1);
+  vector[L] h;
+  if ((wend > after && tobs - wend < L - 1)
+      || (fix && tobs - t0 < L - 1)) {
+    h = num_elements(hr) > 0
+          ? hr
+          : chronodist_grid_tail(
+            dates, g, pmf, perror, pu, pmiss, win, active, parent, pdelay,
+            order, L, D, entry
+          );
+  }
   real off = 0;
   int early = min(lo - 1, wend);
   if (early >= wstart) {
-    off += c_all * chronodist_root_wsum(
+    off += br * c_kids * chronodist_root_wsum(
       wstart, early, tref, win, pgrowth, root_prior, lnorm, cw
     );
   }
   // After it, events near the observation time may not have happened yet.
-  int after = max(rhi, wstart - 1);
   if (wend > after) {
-    int L = reach[g] + 1;
     // Far enough before the observation time every event has happened.
     if (tobs - wend >= L - 1) {
-      off += c_all * chronodist_root_wsum(
+      off += br * c_kids * chronodist_root_wsum(
         after + 1, wend, tref, win, pgrowth, root_prior, lnorm, cw
       );
     } else {
-      vector[L] h = num_elements(hr) > 0
-                      ? hr
-                      : chronodist_grid_tail(
-                        dates, g, pmf, perror, pu, pmiss, win, active,
-                        parent, pdelay, order, L, D, entry
-                      );
       // Days at least L - 1 before the observation time take its last value.
       int d1 = min(wend, tobs - L + 1);
       if (d1 > after) {
-        off += h[L] * chronodist_root_wsum(
+        off += br * h[L] * chronodist_root_wsum(
           after + 1, d1, tref, win, pgrowth, root_prior, lnorm, cw
         );
       }
       int d0 = max(after, d1) + 1;
       if (d0 <= wend) {
         int n = wend - d0 + 1;
-        off += dot_product(
+        off += br * dot_product(
           exp(chronodist_root_lw(
             d0, n, tref, win, pgrowth, root_prior, lnorm, lq
           )),
@@ -1112,6 +1154,13 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
         );
       }
     }
+  }
+  if (fix) {
+    real k0 = tobs - t0 >= L - 1 ? c_kids : h[tobs - t0 + 1];
+    off += (exp(log_kept + log_ok) - br) * k0
+           * exp(chronodist_root_lw(
+             t0, 1, tref, win, pgrowth, root_prior, lnorm, lq
+           )[1]);
   }
   return log_sum_exp(grid_ll, log(off));
 }
