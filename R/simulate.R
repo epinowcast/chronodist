@@ -29,7 +29,6 @@
 #'   probabilities are matched to the pathways by name, and every pathway
 #'   needs one. Unnamed probabilities follow the order of the pathways in
 #'   `delays`. Defaults to equal probabilities.
-#'   Defaults to equal.
 #' @param pmiss,perror Probability a date is missing, and that a recorded
 #'   date is wrong, as in the model. Each is one probability shared by every
 #'   event, or one per event, named by event or in the event order of
@@ -267,9 +266,15 @@ simulate_chronodist <- function(n, delays, mean, sd,
   }
   assert_numeric(pathway_probs, lower = 0, any.missing = FALSE)
   if (!is.null(names(pathway_probs))) {
-    assert_set_equal(names(pathway_probs), pathways)
+    assert_names(
+      names(pathway_probs),
+      type = "unique", permutation.of = pathways
+    )
     pathway_probs <- pathway_probs[pathways]
   }
   assert_numeric(pathway_probs, len = length(pathways))
+  if (sum(pathway_probs) <= 0) {
+    cli_abort("{.arg pathway_probs} must have a positive sum.")
+  }
   return(unname(pathway_probs))
 }

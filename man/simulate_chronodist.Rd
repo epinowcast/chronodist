@@ -46,8 +46,7 @@ growth rate of each delay's primary event within its day, as with
 \item{pathway_probs}{Probabilities of each pathway in \code{delays}. Named
 probabilities are matched to the pathways by name, and every pathway
 needs one. Unnamed probabilities follow the order of the pathways in
-\code{delays}. Defaults to equal probabilities.
-Defaults to equal.}
+\code{delays}. Defaults to equal probabilities.}
 
 \item{pmiss, perror}{Probability a date is missing, and that a recorded
 date is wrong, as in the model. Each is one probability shared by every

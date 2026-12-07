@@ -240,10 +240,18 @@ test_that("simulate_chronodist() matches named pathway_probs by name", {
   withr::local_seed(3)
   sim <- sim_with(c(dead = 0.2, alive = 0.8))
   expect_equal(mean(sim$observed$pathway == "dead"), 0.2, tolerance = 0.15)
+  # The order of the names does not matter.
+  withr::local_seed(3)
+  reordered <- sim_with(c(alive = 0.8, dead = 0.2))
+  expect_identical(reordered$observed$pathway, sim$observed$pathway)
   # Unnamed probabilities follow the order of the pathways in `delays`.
+  expect_identical(.cd_delay_structure(delays)$pathways, c("alive", "dead"))
   withr::local_seed(3)
   unnamed <- sim_with(c(0.8, 0.2))
   expect_identical(unnamed$observed$pathway, sim$observed$pathway)
   expect_error(sim_with(c(dead = 0.2), n = 10), "alive")
   expect_error(sim_with(c(dead = 0.2, alive = 0.7, other = 0.1)), "other")
+  dup <- stats::setNames(c(0.1, 0.2, 0.3), c("dead", "dead", "alive"))
+  expect_error(sim_with(dup), "duplicated")
+  expect_error(sim_with(c(dead = 0, alive = 0)), "positive")
 })
