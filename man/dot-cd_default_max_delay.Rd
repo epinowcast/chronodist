@@ -14,8 +14,8 @@ event.}
 
 \item{st}{The tree structure from \code{\link[=.cd_delay_structure]{.cd_delay_structure()}}.}
 
-\item{obs_time_threshold}{Ratio of the maximum delay to the longest
-recorded value of each delay.}
+\item{obs_time_threshold}{Ratio of the maximum delay to the 95th
+percentile of the recorded values of each delay.}
 
 \item{names}{The delay names.}
 }

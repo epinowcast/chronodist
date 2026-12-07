@@ -85,8 +85,9 @@ Each missing date gets an estimate, and each recorded date a probability of bein
 ```{r example-dates}
 dates |>
   filter(is.na(recorded) | p_error > 0.5) |>
+  arrange(desc(p_error)) |>
   select(id, event, recorded, p_error, estimate, lower, upper) |>
-  head()
+  head(8)
 ```
 
 ## Quickstart
