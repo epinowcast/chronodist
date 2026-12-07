@@ -178,7 +178,8 @@ The [real-time article](https://chronodist.epinowcast.org/articles/real-time.htm
 During growth, recent onsets are more common than early ones.
 A flat prior then pushes imputed onsets too early.
 In decline the bias runs the other way.
-The [growth-rates article](https://chronodist.epinowcast.org/articles/growth-rates.html) finds that the root prior moves the delays little, except in a decline with long delays.
+The [growth-rates article](https://chronodist.epinowcast.org/articles/growth-rates.html) finds that the root prior moves the delays little, except where incidence falls and delays are long.
+There a flat prior shortens the delays from onset.
 
 `chronodist` puts a smooth curve over calendar time on the root date by default, estimated with the delays.
 Flat and exponential growth priors are options.
