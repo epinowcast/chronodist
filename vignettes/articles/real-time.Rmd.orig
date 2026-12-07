@@ -28,6 +28,7 @@ A line list extracted during an outbreak holds only the events that have happene
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right truncation.
 `chronodist` adjusts for it with `obs_time`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
+`obs_time` can be one date for the whole line list or a column of extraction dates, one per row (see the [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodist_model.html)).
 
 With `obs_time` set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, `pmiss`, weighs the two.
@@ -626,14 +627,6 @@ In real time the recorded delays are cut short, so the default `max_delay` for o
 Refitting the November cut with the retrospective defaults for every delay gives `r refit_text` days for community deaths, so the limit does not explain the gap.
 By the November cut, `r reports_cut$long` of the `r reports_cut$n` community-death outcome reports of people with an onset before it had a delay over 30 days, against `r reports_final$long` of `r reports_final$n` in the final data.
 The real-time adjusted fit only sees the first set, so its estimate stays short.
-
-# Real data {#real-data}
-
-This section gives the settings for a real line list.
-The Ebola fits above show `obs_time` in use, and the [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodist_model.html) documents its forms, including a column of extraction dates.
-The adjustment splits each unrecorded date into missing and not yet happened.
-If missingness differs between events or pathways, give each its own probability of being missing, as the Ebola fits do for outcome reports.
-Otherwise the adjusted fit can read missing dates as events still to come.
 
 # Findings
 
