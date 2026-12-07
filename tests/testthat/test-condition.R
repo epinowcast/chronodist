@@ -85,7 +85,7 @@ test_that("the normaliser matches brute-force enumeration", {
   }
 })
 
-test_that("without truncation only a recorded date is conditioned on", {
+test_that("without censoring only a recorded date is conditioned on", {
   toy <- toy_structure()
   D <- 4L
   pars <- toy_pars(D)

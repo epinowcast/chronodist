@@ -82,7 +82,7 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
   * @param g,tobs,tref,win Pathway, observation time, and first day and
   *   number of days of the root window, by row.
   * @param ewin Number of days from `tref` a wrong date can fall on, by row.
-  *   It is `win` unless the row is not truncated.
+  *   It is `win` unless the row is not censored.
   * @param stratum,w Stratum and number of individuals of each row.
   * @param active,parent,pdelay,order,depth Pathway tree structure.
   * @param reach Latest an event can fall after the root, by pathway, as in

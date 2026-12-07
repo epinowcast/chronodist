@@ -1,8 +1,8 @@
-# Without truncation the missingness probability does not inform the delays,
+# Without censoring the missingness probability does not inform the delays,
 # the error probability or the true dates, so it is fixed unless the formula
 # names it.
 
-untruncated_data <- function(obs_date = Inf) {
+uncensored_data <- function(obs_date = Inf) {
   return(suppressMessages(as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = obs_date, primary = "uniform"
@@ -21,26 +21,26 @@ pmiss_prep <- function(data, formula) {
   ))
 }
 
-test_that("pmiss is fixed when no row is truncated", {
-  out <- pmiss_prep(untruncated_data(), mu ~ 1)
+test_that("pmiss is fixed when no row is censored", {
+  out <- pmiss_prep(uncensored_data(), mu ~ 1)
   expect_identical(out$formula$pfix$pmiss, 0.5)
   expect_false("pmiss" %in% out$prior$dpar)
   expect_identical(attr(out$data, "cd_fixed")$pmiss, 0.5)
   # A finite observation time keeps pmiss, even long after every date,
   # because a late root makes every date wrong and the events after it may
   # not have happened.
-  far <- pmiss_prep(untruncated_data(as.Date("2026-01-01")), mu ~ 1)
+  far <- pmiss_prep(uncensored_data(as.Date("2026-01-01")), mu ~ 1)
   expect_null(far$formula$pfix$pmiss)
 })
 
-test_that("pmiss is estimated when a row is truncated", {
-  out <- pmiss_prep(untruncated_data(as.Date("2025-01-07")), mu ~ 1)
+test_that("pmiss is estimated when a row is censored", {
+  out <- pmiss_prep(uncensored_data(as.Date("2025-01-07")), mu ~ 1)
   expect_null(out$formula$pfix$pmiss)
   expect_true("pmiss" %in% out$prior$dpar)
 })
 
-test_that("a formula frees pmiss without truncation", {
-  data <- untruncated_data()
+test_that("a formula frees pmiss without censoring", {
+  data <- uncensored_data()
   out <- pmiss_prep(data, brms::bf(mu ~ 1, pmiss ~ 1))
   expect_null(out$formula$pfix$pmiss)
   expect_true("pmiss" %in% out$prior$dpar)
@@ -52,8 +52,8 @@ test_that("a formula frees pmiss without truncation", {
   expect_identical(off$formula$pfix$pmissdeath, 0)
 })
 
-test_that("without truncation pmiss only scales the likelihood", {
-  data <- untruncated_data()
+test_that("without censoring pmiss only scales the likelihood", {
+  data <- uncensored_data()
   st <- attr(data, "structure")
   D <- max(attr(data, "max_delay"))
   dates <- as.integer(unlist(data[1, paste0("cd_d", seq_along(st$events))]))
@@ -82,7 +82,7 @@ test_that("without truncation pmiss only scales the likelihood", {
 })
 
 test_that("draws and replicates leave out a pmiss the model fixes", {
-  data <- untruncated_data()
+  data <- uncensored_data()
   dp <- toy_dpars(n = 200)
   dp$perror <- rep(1e-6, 200)
   dp$pmiss <- NULL
@@ -110,8 +110,8 @@ test_that("draws and replicates leave out a pmiss the model fixes", {
   expect_gt(length(unique(yrep)), 1)
 })
 
-test_that("a user-fixed pmiss is reported when rows are truncated", {
-  data <- untruncated_data(as.Date("2025-01-07"))
+test_that("a user-fixed pmiss is reported when rows are censored", {
+  data <- uncensored_data(as.Date("2025-01-07"))
   dp <- toy_dpars(n = 20)
   dp$pmiss <- NULL
   attr(data, "cd_fixed") <- c(.cd_fixed(data), list(pmiss = 0.3))
@@ -122,7 +122,7 @@ test_that("a user-fixed pmiss is reported when rows are truncated", {
 })
 
 test_that("draws without pmiss keep per-event error probabilities", {
-  data <- untruncated_data()
+  data <- uncensored_data()
   dp <- toy_dpars(n = 20)
   dp$pmiss <- NULL
   dp$perrorhosp <- rep(1, 20)
@@ -136,10 +136,10 @@ test_that("draws without pmiss keep per-event error probabilities", {
   )
 })
 
-test_that("a fit's Stan code without truncation has no pmiss prior", {
+test_that("a fit's Stan code without censoring has no pmiss prior", {
   skip_if_no_cmdstan()
   code <- suppressMessages(epidist::epidist(
-    untruncated_data(),
+    uncensored_data(),
     formula = mu ~ 1, family = brms::lognormal(), fn = brms::make_stancode
   ))
   expect_no_match(code, "Intercept_pmiss", fixed = TRUE)
@@ -151,7 +151,7 @@ test_that("a fit's Stan code without truncation has no pmiss prior", {
 })
 
 test_that("replicated line lists keep the recorded events without pmiss", {
-  data <- untruncated_data()
+  data <- uncensored_data()
   st <- attr(data, "structure")
   D <- max(attr(data, "max_delay"))
   dp <- toy_dpars(n = 50)
