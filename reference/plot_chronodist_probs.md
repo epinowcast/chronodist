@@ -19,7 +19,7 @@ plot_chronodist_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
 - draws:
 
   Output of
-  [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md).
+  [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md).
 
 - true_values:
 
@@ -39,9 +39,9 @@ A `ggplot` object.
 ## See also
 
 Other plot:
-[`plot.chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md),
-[`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md),
-[`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md)
+[`plot.chronodist_delay_draws()`](https://chronodist.epinowcast.org/reference/plot.chronodist_delay_draws.md),
+[`plot_chronodist_dates()`](https://chronodist.epinowcast.org/reference/plot_chronodist_dates.md),
+[`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md)
 
 ## Examples
 

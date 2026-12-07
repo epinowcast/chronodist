@@ -30,11 +30,11 @@ and Charniga et al. (2024)
 
 Useful links:
 
-- <https://samabbott.co.uk/chronodist/>
+- <https://chronodist.epinowcast.org/>
 
-- <https://github.com/seabbs/chronodist>
+- <https://github.com/epinowcast/chronodist>
 
-- Report bugs at <https://github.com/seabbs/chronodist/issues>
+- Report bugs at <https://github.com/epinowcast/chronodist/issues>
 
 ## Author
 

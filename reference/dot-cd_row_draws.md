@@ -13,15 +13,15 @@ Long draws of one row's true dates
 - s:
 
   One row's samples, as passed to `fun` by
-  [`.cd_date_rows()`](https://samabbott.co.uk/chronodist/reference/dot-cd_date_rows.md).
+  [`.cd_date_rows()`](https://chronodist.epinowcast.org/reference/dot-cd_date_rows.md).
 
 - index:
 
   The `index` of
-  [`.cd_prepare()`](https://samabbott.co.uk/chronodist/reference/dot-cd_prepare.md)
+  [`.cd_prepare()`](https://chronodist.epinowcast.org/reference/dot-cd_prepare.md)
   for the draws.
 
 ## Value
 
 A data frame as returned by
-[`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md).
+[`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md).

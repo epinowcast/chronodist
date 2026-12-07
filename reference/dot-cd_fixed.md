@@ -16,7 +16,7 @@ Parameters a `chronodist` model fixes
   [`epidist::epidist_transform_data()`](https://epidist.epinowcast.org/reference/epidist_transform_data.html)
   from the formula, holds the parameters fixed and their values. Without
   it, the defaults of
-  [`.cd_fixed_dpars()`](https://samabbott.co.uk/chronodist/reference/dot-cd_fixed_dpars.md)
+  [`.cd_fixed_dpars()`](https://chronodist.epinowcast.org/reference/dot-cd_fixed_dpars.md)
   are used, as for a formula that frees none.
 
 ## Value

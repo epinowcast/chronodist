@@ -44,9 +44,9 @@ ESS per second relative to chronofix. {.table}
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://samabbott.co.uk/chronodist/articles/chronodist.md) and
+article](https://chronodist.epinowcast.org/articles/chronodist.md) and
 [chronodist and
-chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.md).
+chronofix](https://chronodist.epinowcast.org/articles/chronofix.md).
 
 ### 1.4 Packages used in this article
 
@@ -189,7 +189,7 @@ truncation, so an unrecorded date is missing. `chronofix` does not model
 right truncation either. None of the models in this article are set up
 for a real-time outbreak. For `chronodist` set up for real-time use, see
 the [real-time
-article](https://samabbott.co.uk/chronodist/articles/real-time.html).
+article](https://chronodist.epinowcast.org/articles/real-time.html).
 Both `chronodist` fits use the default `max_delay` of each delay, which
 comes from its recorded delays: onset to case report 21, onset to
 hospitalisation 23, hospitalisation to outcome report 83, and onset to
@@ -479,11 +479,11 @@ with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with
 `chronofix`. The flat prior assumes onsets are as likely on every day,
 while the root curve follows the rise and fall of the epidemic. The
 [growth-rate
-article](https://samabbott.co.uk/chronodist/articles/growth-rates.md)
+article](https://chronodist.epinowcast.org/articles/growth-rates.md)
 shows on simulated data how a flat prior, as in `chronofix`, biases
 imputed onsets while incidence grows or falls. For the limits of the
 root curve, see the [model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
+vignette](https://chronodist.epinowcast.org/articles/model.html#root-limitations).
 
 ## 6 Speed
 
@@ -592,12 +592,12 @@ the compiled No-U-Turn sampler of Stan both contribute to the gain. The
 two `chronodist` fits to 500 cases had a largest R-hat of 1.013 and 0
 divergent transitions. A root curve with a larger `k` follows faster
 changes but is slower to fit (see the [growth-rate
-article](https://samabbott.co.uk/chronodist/articles/growth-rates.md)).
+article](https://chronodist.epinowcast.org/articles/growth-rates.md)).
 
 ## 7 Going further
 
 - The [Ebola covariates
-  article](https://samabbott.co.uk/chronodist/articles/ebola-covariates.md)
+  article](https://chronodist.epinowcast.org/articles/ebola-covariates.md)
   for onset to hospitalisation over time and by country on this line
   list.
 - The `epidist` [Ebola
@@ -605,17 +605,17 @@ article](https://samabbott.co.uk/chronodist/articles/growth-rates.md)).
   on covariates such as sex and location, and delays that change over
   time.
 - [chronodist and
-  chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.md)
+  chronofix](https://chronodist.epinowcast.org/articles/chronofix.md)
   for how the two models differ.
 - The [real-time
-  article](https://samabbott.co.uk/chronodist/articles/real-time.md) for
+  article](https://chronodist.epinowcast.org/articles/real-time.md) for
   fits to the data available at each date, with right truncation.
 - The [growth-rate
-  article](https://samabbott.co.uk/chronodist/articles/growth-rates.md)
+  article](https://chronodist.epinowcast.org/articles/growth-rates.md)
   for a flat prior on onset dates against the default curve.
 - The [model
-  vignette](https://samabbott.co.uk/chronodist/articles/model.md) for
-  the likelihood.
+  vignette](https://chronodist.epinowcast.org/articles/model.md) for the
+  likelihood.
 - The `epidist` [FAQ](https://epidist.epinowcast.org/articles/faq.html)
   and [approximate inference
   vignette](https://epidist.epinowcast.org/articles/approx-inference.html)

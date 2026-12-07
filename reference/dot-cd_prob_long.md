@@ -14,7 +14,7 @@ once. Otherwise it is shown for each event.
 - draws:
 
   Output of
-  [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md).
+  [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md).
 
 - cols:
 

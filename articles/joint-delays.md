@@ -21,9 +21,9 @@
 ### 1.3 What might I need to know before starting
 
 - The [getting started
-  article](https://samabbott.co.uk/chronodist/articles/chronodist.md)
-  and the [model
-  vignette](https://samabbott.co.uk/chronodist/articles/model.md).
+  article](https://chronodist.epinowcast.org/articles/chronodist.md) and
+  the [model
+  vignette](https://chronodist.epinowcast.org/articles/model.md).
 - The `epidist` [getting started
   vignette](https://epidist.epinowcast.org/articles/epidist.html), whose
   simulation we reuse.
@@ -58,7 +58,7 @@ With one delay, both dates recorded and no errors, each person’s term is
 that of the `epidist` marginal model. It corrects right truncation by
 keeping people whose later events have not happened yet, rather than by
 dividing by the probability that the delay has ended, as the [model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#epidist-models)
+vignette](https://chronodist.epinowcast.org/articles/model.html#epidist-models)
 sets out.
 
 ### 2.1 Simulated with epidist
@@ -153,7 +153,7 @@ epidist_sim_fits <- list(
 ### 2.2 Simulated with chronodist
 
 We simulate the same delay with
-[`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md),
+[`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md),
 with no wrong or missing dates. Cases grow by 10% a day for 40 days, and
 the line list is extracted on day 40. A case with no notification by
 then has not been notified yet. `epidist` drops these cases and
@@ -204,7 +204,7 @@ chronodist_sim_fits <- list(
 
 [`delay_summary_draws()`](https://epidist.epinowcast.org/reference/delay_summary_draws.html)
 gives draws of the `epidist` delay, and
-[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
 those of the `chronodist` delay. Both add the mean and standard
 deviation with
 [`add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html).
@@ -286,7 +286,7 @@ days.
 This section simulates a chain of three events with missing and wrong
 dates, fits each delay with `epidist` and the chain with `chronodist`,
 and compares the estimates. The [model
-schematic](https://samabbott.co.uk/chronodist/articles/model.html#several-delays)
+schematic](https://chronodist.epinowcast.org/articles/model.html#several-delays)
 shows how a chain links its delays.
 
 The models differ when a line list records several dates per person.
@@ -303,10 +303,10 @@ probability 0.3 and wrong with probability 0.05. People with no recorded
 date are not in the line list. All events have happened, so there is no
 truncation, and the `chronodist` fit sets `obs_date = Inf`. This fit is
 not set up for a line list extracted during an outbreak; the [real-time
-article](https://samabbott.co.uk/chronodist/articles/real-time.md)
-covers that case. The simulation truncates each delay at 40 days, which
-holds more than 99.9% of hospitalisation to death, and the `chronodist`
-fit uses the same `max_delay`.
+article](https://chronodist.epinowcast.org/articles/real-time.md) covers
+that case. The simulation truncates each delay at 40 days, which holds
+more than 99.9% of hospitalisation to death, and the `chronodist` fit
+uses the same `max_delay`.
 
 Code
 
@@ -434,7 +434,7 @@ true 5.
   wrong (Figure [3.1](#fig:chain)).
 - Both corrected right truncation of one delay in these simulations. The
   [real-time
-  article](https://samabbott.co.uk/chronodist/articles/real-time.md)
+  article](https://chronodist.epinowcast.org/articles/real-time.md)
   shows `chronodist` correcting it across a tree of delays.
 - Neither estimates incidence. When delays and case counts have to be
   estimated together, for example to nowcast cases that are not yet

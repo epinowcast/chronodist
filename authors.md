@@ -8,15 +8,15 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/seabbs/chronodist/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/epinowcast/chronodist/blob/main/inst/CITATION)
 
 Abbott S (2026). *chronodist: Real-Time Delay Estimation and Date
 Imputation from Error-Prone Line Lists*.
-<https://github.com/seabbs/chronodist>.
+<https://github.com/epinowcast/chronodist>.
 
     @Manual{,
       title = {chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists},
       author = {Sam Abbott},
       year = {2026},
-      url = {https://github.com/seabbs/chronodist},
+      url = {https://github.com/epinowcast/chronodist},
     }

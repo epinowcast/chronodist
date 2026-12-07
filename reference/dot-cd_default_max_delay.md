@@ -1,7 +1,7 @@
 # Default maximum delay of each delay from the recorded delays
 
 As described in
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
 
 ## Usage
 
@@ -22,7 +22,7 @@ As described in
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - obs_time_threshold:
 

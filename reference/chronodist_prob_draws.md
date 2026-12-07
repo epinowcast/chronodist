@@ -38,7 +38,7 @@ chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 A `tibble` with the strata columns of `newdata`, then `.row`, `.chain`,
 `.iteration` and `.draw`, then `event` when the formula frees an offset,
 then `perror` and `pmiss`. With an error kernel (see
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md))
+[`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md))
 it also has the kernel's scale, `errorscale` for a Laplace kernel and
 `errorsd` for a normal kernel, in days. With a mixture it has the weight
 of each error family, such as `errorthetauniform` and
@@ -49,15 +49,15 @@ every event.
 ## See also
 
 Other postprocess:
-[`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
-[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
-[`chronodist_delay_draws`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
-[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md),
-[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md),
-[`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
-[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md),
-[`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md),
-[`epidist_delay_family.chronodist_family()`](https://samabbott.co.uk/chronodist/reference/epidist_delay_family.chronodist_family.md)
+[`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
+[`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md),
+[`chronodist_delay_draws`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md),
+[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md),
+[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md),
+[`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md),
+[`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md),
+[`chronodist_root_draws()`](https://chronodist.epinowcast.org/reference/chronodist_root_draws.md),
+[`epidist_delay_family.chronodist_family()`](https://chronodist.epinowcast.org/reference/epidist_delay_family.chronodist_family.md)
 
 ## Examples
 

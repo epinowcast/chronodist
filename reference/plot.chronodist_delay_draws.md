@@ -2,9 +2,9 @@
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 `autoplot()` methods for the draws from
-[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
 or
-[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md).
+[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md).
 Each delay and pathway gets its own panel, drawn by `epidist`'s
 [plot()](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html)
 method for delay draws in the delay's family, so the plots have the same
@@ -31,9 +31,9 @@ autoplot(
 - x, object:
 
   Output of
-  [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+  [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
   or
-  [`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md).
+  [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md).
 
 - ...:
 
@@ -71,9 +71,9 @@ censoring.
 ## See also
 
 Other plot:
-[`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md),
-[`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md),
-[`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+[`plot_chronodist_dates()`](https://chronodist.epinowcast.org/reference/plot_chronodist_dates.md),
+[`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md),
+[`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
 
 ## Examples
 

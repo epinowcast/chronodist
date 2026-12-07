@@ -2,7 +2,7 @@
 
 The one place the model's default priors are set, on the link scale of
 each parameter. They are listed in
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
 
 ## Usage
 

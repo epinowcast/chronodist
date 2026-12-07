@@ -40,9 +40,9 @@ with `chronofix` it:
   with formulas for each kernel’s scale and mixing weight
   ([\#288](https://github.com/seabbs/chronodist/pull/288));
 - returns the error kernel scales and mixing weights from
-  [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),
+  [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md),
   as a tibble, and plots them with
-  [`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+  [`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
   ([\#335](https://github.com/seabbs/chronodist/pull/335));
 - supports any delay family that `epidist` and
   [`primarycensored`](https://primarycensored.epinowcast.org/) support,
@@ -54,9 +54,9 @@ with `chronofix` it:
 - returns draws and plots in the style of `epidist` and `tidybayes`,
   including posterior predictive draws of the recorded dates;
 - returns delay draws as
-  [`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+  [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
   and
-  [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md),
+  [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md),
   which follow
   [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
   and
@@ -71,39 +71,39 @@ for how the two compare, including where `chronofix` does better.
 ### Breaking changes
 
 - The observation date is `obs_date` in
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
-  [`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md),
-  [`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
+  [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md),
+  [`plot_chronodist_dates()`](https://chronodist.epinowcast.org/reference/plot_chronodist_dates.md)
   and
-  [`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md),
+  [`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md),
   and the model data’s column is `.obs_date`, as `epidist` names date
   arguments. `obs_date = Inf` means nothing is truncated
   ([\#340](https://github.com/seabbs/chronodist/pull/340)).
-- [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),
-  [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md),
-  [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
-  [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
-  [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
+- [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md),
+  [`chronodist_root_draws()`](https://chronodist.epinowcast.org/reference/chronodist_root_draws.md),
+  [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
+  [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md),
+  [`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md)
   and
-  [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+  [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
   return tibbles, as `epidist`’s post-processing does
   ([\#340](https://github.com/seabbs/chronodist/pull/340)).
 - A fixed root curve is given with the new `root_curve` argument of
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
   and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"`
   ([\#325](https://github.com/seabbs/chronodist/pull/325)).
 
 ### New features
 
-- [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+- [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
   is a generic with a `data.frame` method, as `epidist`’s model
   constructors are
   ([\#340](https://github.com/seabbs/chronodist/pull/340)).
 - [`epidist_newdata()`](https://epidist.epinowcast.org/reference/epidist_newdata.html)
   has a method for the `chronodist` model,
-  [`new_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/new_epidist_chronodist_model.md)
+  [`new_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/new_epidist_chronodist_model.md)
   is exported, and
-  [`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md)
+  [`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md)
   plots the recorded dates of each individual, as
   [`epidist::plot_events()`](https://epidist.epinowcast.org/reference/plot_events.html)
   does ([\#325](https://github.com/seabbs/chronodist/pull/325)).

@@ -23,7 +23,7 @@
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The chronodist model">
 <meta name="description" content="The delay tree, the observation model and the likelihood behind chronodist">
 <meta property="og:description" content="The delay tree, the observation model and the likelihood behind chronodist">
-<meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png">
+<meta property="og:image" content="https://chronodist.epinowcast.org/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -47,7 +47,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-reference" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Reference</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-reference">
 <li><a class="dropdown-item" href="../reference/index.html">R reference</a></li>
-    <li><a class="dropdown-item" href="https://samabbott.co.uk/chronodist/stan/">Stan reference</a></li>
+    <li><a class="dropdown-item" href="https://chronodist.epinowcast.org/stan/">Stan reference</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
@@ -74,7 +74,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/seabbs/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
@@ -96,7 +96,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>The chronodist model</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/seabbs/chronodist/blob/main/vignettes/model.Rmd" class="external-link"><code>vignettes/model.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/epinowcast/chronodist/blob/main/vignettes/model.Rmd" class="external-link"><code>vignettes/model.Rmd</code></a></small>
       <div class="d-none name"><code>model.Rmd</code></div>
     </div>
 
@@ -135,8 +135,8 @@
 </h3>
 <p>The page assumes you know what a delay distribution is and why censoring and truncation matter.
 The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/model.html" class="external-link">model vignette</a> covers both for a single delay.
-To fit a model first, read the <a href="https://samabbott.co.uk/chronodist/articles/chronodist.html">getting started article</a>.
-For how this model differs from <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, read <a href="https://samabbott.co.uk/chronodist/articles/chronofix.html">chronodist and chronofix</a>.</p>
+To fit a model first, read the <a href="https://chronodist.epinowcast.org/articles/chronodist.html">getting started article</a>.
+For how this model differs from <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, read <a href="https://chronodist.epinowcast.org/articles/chronofix.html">chronodist and chronofix</a>.</p>
 </div>
 <div class="section level3" number="1.4">
 <h3 id="packages">
@@ -288,7 +288,7 @@ Figure 5.1: The default uniform error family for one recorded date. With probabi
 </p>
 </div>
 <p>Figure <a href="#fig:errors">5.1</a> shows the uniform family: the true date takes weight <span class="math inline">\(1 - \epsilon\)</span> plus <span class="math inline">\(\epsilon / N\)</span>, and every other day <span class="math inline">\(\epsilon / N\)</span>.
-The <a href="https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> compares the error families and per-event error probabilities on simulated line lists.</p>
+The <a href="https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> compares the error families and per-event error probabilities on simulated line lists.</p>
 </div>
 <div class="section level3" number="5.2">
 <h3 id="missing">
@@ -316,7 +316,7 @@ An offset is fixed at zero unless the formula names it, and a fixed offset adds 
 <p>Events are often missing at different rates.
 One shared <span class="math inline">\(\mu\)</span> would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
 Free that event’s offset when this is likely.
-The <a href="https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> shows this bias on a simulated line list, and how offsets and covariates on <span class="math inline">\(\mu\)</span> remove it.</p>
+The <a href="https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html">missing and wrong dates article</a> shows this bias on a simulated line list, and how offsets and covariates on <span class="math inline">\(\mu\)</span> remove it.</p>
 <p>Each event <span class="math inline">\(e\)</span> has an <em>evidence</em> function <span class="math inline">\(\ell_e(t)\)</span>, the probability of what was recorded for it given its true date <span class="math inline">\(t\)</span>.
 For a recorded event,
 <span class="math display" id="eq:ev-obs">\[
@@ -440,7 +440,7 @@ This term is the same for every individual in a pathway with the same parameters
 With <code>obs_date = Inf</code> it is one less the probability that every event is missing.</p>
 <p><code>chronodist</code> follows the marginal model of <code>epidist</code> and uses the daily pmfs of <code>primarycensored</code>.
 It handles right truncation differently.
-<a href="https://samabbott.co.uk/chronodist/articles/ecosystem.html">chronodist and the epinowcast ecosystem</a> sets out how, and what <code>chronodist</code> uses from each package.</p>
+<a href="https://chronodist.epinowcast.org/articles/ecosystem.html">chronodist and the epinowcast ecosystem</a> sets out how, and what <code>chronodist</code> uses from each package.</p>
 </div>
 <div class="section level2" number="7">
 <h2 id="computation">
@@ -646,7 +646,7 @@ For incidence itself, renewal models such as <a href="https://epiforecasts.io/Ep
 <code>EpiNow2</code> fits a time series of case counts, often by report date, and takes the delays as fixed or as priors.
 Missing onset dates then do not enter it.
 <code>chronodist</code> estimates the curve and the delays together from the line list, so missing root dates weaken both.</p>
-<p>The <a href="https://samabbott.co.uk/chronodist/articles/growth-rates.html">growth-rate article</a> shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.</p>
+<p>The <a href="https://chronodist.epinowcast.org/articles/growth-rates.html">growth-rate article</a> shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.</p>
 </div>
 </div>
 <div class="section level2">

@@ -23,12 +23,12 @@ an event outside their pathway.
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - date_mat:
 
   Matrix of recorded dates from
-  [`.cd_date_matrix()`](https://samabbott.co.uk/chronodist/reference/dot-cd_date_matrix.md).
+  [`.cd_date_matrix()`](https://chronodist.epinowcast.org/reference/dot-cd_date_matrix.md).
 
 ## Value
 

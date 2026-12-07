@@ -17,4 +17,4 @@ Closed-form indices of each row of a prepared data set
 ## Value
 
 Output of
-[`.cd_row_index()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_index.md).
+[`.cd_row_index()`](https://chronodist.epinowcast.org/reference/dot-cd_row_index.md).

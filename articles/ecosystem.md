@@ -22,13 +22,13 @@ from each package.
 ### 1.3 What might I need to know
 
 The page assumes you have read [the chronodist
-model](https://samabbott.co.uk/chronodist/articles/model.html). The
+model](https://chronodist.epinowcast.org/articles/model.html). The
 `epidist` [model
 vignette](https://epidist.epinowcast.org/articles/model.html) sets out
 its latent and marginal models for a single delay. For how `chronodist`
 differs from `chronofix` ([Knock and Nash 2026](#ref-chronofix)), read
 [chronodist and
-chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
+chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
 
 ## 2 Overview
 
@@ -74,7 +74,7 @@ the latent model does better than the marginal model in very few
 settings, and the marginal model is faster in most ([Howes et al.
 2026](#ref-epidist)). Within each day it uses the daily
 `primarycensored` pmf from [the delays
-section](https://samabbott.co.uk/chronodist/articles/model.html#delays)
+section](https://chronodist.epinowcast.org/articles/model.html#delays)
 of the model article, as the marginal model does. It also sums over
 which day each event fell on, because a recorded date may be wrong or
 missing. For one delay with both dates recorded and no errors, each
@@ -90,7 +90,7 @@ given its primary event. A `chronodist` row is a person, who is in the
 line list whether or not their later events have happened. Those events
 are kept as unrecorded events, and the evidence of an unrecorded event
 in [the observation
-model](https://samabbott.co.uk/chronodist/articles/model.html#missing)
+model](https://chronodist.epinowcast.org/articles/model.html#missing)
 lets them fall after \\T\\, which corrects the delays leading to them.
 This is right censoring, and it uses the information that an event had
 not happened by \\T\\. Division by a probability, as in `epidist`,
@@ -126,7 +126,7 @@ et al. 2024](#ref-park2024estimating); [Charniga et al.
 - In R, `dpcens()` gives the same pmf for reconstructing the true dates
   and for posterior predictions. `rpcens()` draws the delays of line
   lists simulated with
-  [`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md).
+  [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md).
 - `pcd_stan_dist_id()` and `pcd_dist_name()` look up each family’s Stan
   identifier and R distribution function.
 
@@ -139,7 +139,7 @@ generalised gamma.
 `epidist` fits a delay model through a set of generic functions, one
 method per model type (Table [2.1](#tab:packages), `epidist` row).
 `chronodist` adds a model type.
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 returns a data frame of class `epidist_chronodist_model`. `chronodist`
 gives this class methods for the `epidist` generics that set the family,
 formula, priors, Stan code and data.
@@ -161,9 +161,9 @@ likelihood is written in Stan and given to `brms` as a custom family.
   exponential growth.
 - The default `max_delay` follows the `obs_time_threshold` of
   [`as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
-- [`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+- [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
   and
-  [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+  [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
   follow
   [`delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
   and
@@ -211,14 +211,14 @@ line list.
 An incidence curve from either package can be the prior on the root
 date. Pass a data frame with columns `date` and `incidence` as the
 `root_curve` argument of
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
 It must be the incidence of the root event, such as a nowcast of cases
 by onset date. It must be positive on every day of the root window, from
 `date_min` to \\T\\. Only its shape enters the model. It is treated as
 known, with no uncertainty.
 
 The delays can also go the other way.
-[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
 gives posterior draws of each delay’s parameters. These can be
 summarised into the delay distributions that `EpiNow2` takes.
 `chronodist` has no function for this conversion. `chronodist` delays

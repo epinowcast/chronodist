@@ -13,7 +13,7 @@ The panel of each plotted parameter
 - labels:
 
   Output of
-  [`.cd_prob_label()`](https://samabbott.co.uk/chronodist/reference/dot-cd_prob_label.md).
+  [`.cd_prob_label()`](https://chronodist.epinowcast.org/reference/dot-cd_prob_label.md).
 
 ## Value
 

@@ -1,7 +1,7 @@
 # The generic `chronodist` Stan functions
 
 Prefixed by
-[`.cd_stan_sentinels()`](https://samabbott.co.uk/chronodist/reference/dot-cd_stan_sentinels.md),
+[`.cd_stan_sentinels()`](https://chronodist.epinowcast.org/reference/dot-cd_stan_sentinels.md),
 which the Stan files call. The functions that share messages across rows
 of a pattern are in their own file.
 

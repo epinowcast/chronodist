@@ -46,12 +46,12 @@ it.
 - far:
 
   Output of
-  [`.cd_row_far()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_far.md).
+  [`.cd_row_far()`](https://chronodist.epinowcast.org/reference/dot-cd_row_far.md).
 
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - D:
 
@@ -60,7 +60,7 @@ it.
 - pairs:
 
   Output of
-  [`.cd_pairs()`](https://samabbott.co.uk/chronodist/reference/dot-cd_pairs.md).
+  [`.cd_pairs()`](https://chronodist.epinowcast.org/reference/dot-cd_pairs.md).
 
 - stratum:
 
@@ -74,12 +74,12 @@ it.
 - late:
 
   The `late` index of
-  [`.cd_row_index()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_index.md).
+  [`.cd_row_index()`](https://chronodist.epinowcast.org/reference/dot-cd_row_index.md).
 
 - kw:
 
   Largest shift of an error kernel (see
-  [`.cd_error_reach_of()`](https://samabbott.co.uk/chronodist/reference/dot-cd_error_reach_of.md)).
+  [`.cd_error_reach_of()`](https://chronodist.epinowcast.org/reference/dot-cd_error_reach_of.md)).
   A row is far only when its latest record is also more than this before
   its observation time. With a kernel no row shares its messages, as
   they depend on where the row's window falls.

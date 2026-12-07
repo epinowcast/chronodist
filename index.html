@@ -23,7 +23,7 @@
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists">
 <meta name="description" content="Estimates the delays between events in an epidemiological line list, such as onset to hospital admission and admission to death, while allowing for recorded dates that are wrong, dates that are missing and events that have not happened yet. Builds on the model of chronofix by Knock and Nash (2026) &lt;https://github.com/epic-ic/chronofix&gt;, which corrects line list dates by sampling the true dates, following the latent variable approach of Ward et al. (2022) &lt;doi:10.1136/bmj-2022-073153&gt;. Here the true dates and error indicators are marginalised out, which is faster than sampling them in most settings. The model has also been implemented as a custom family for epidist, so it is fitted with brms and every delay, the error probability and the missingness probability can take a brms formula. We also add a model for the date of the first event in each row, with the default being a smooth latent incidence curve rather than the flat prior of chronofix. This reduces bias in the imputed dates when incidence changes. We also account for right truncation, meaning that our approach can be used in real-time outbreak settings. The censored delay distributions come from primarycensored (Abbott et al. 2026) &lt;doi:10.5281/zenodo.13632839&gt;, building on Park et al. (2024) &lt;doi:10.1101/2024.01.12.24301247&gt; and Charniga et al. (2024) &lt;doi:10.1371/journal.pcbi.1012520&gt;.">
 <meta property="og:description" content="Estimates the delays between events in an epidemiological line list, such as onset to hospital admission and admission to death, while allowing for recorded dates that are wrong, dates that are missing and events that have not happened yet. Builds on the model of chronofix by Knock and Nash (2026) &lt;https://github.com/epic-ic/chronofix&gt;, which corrects line list dates by sampling the true dates, following the latent variable approach of Ward et al. (2022) &lt;doi:10.1136/bmj-2022-073153&gt;. Here the true dates and error indicators are marginalised out, which is faster than sampling them in most settings. The model has also been implemented as a custom family for epidist, so it is fitted with brms and every delay, the error probability and the missingness probability can take a brms formula. We also add a model for the date of the first event in each row, with the default being a smooth latent incidence curve rather than the flat prior of chronofix. This reduces bias in the imputed dates when incidence changes. We also account for right truncation, meaning that our approach can be used in real-time outbreak settings. The censored delay distributions come from primarycensored (Abbott et al. 2026) &lt;doi:10.5281/zenodo.13632839&gt;, building on Park et al. (2024) &lt;doi:10.1101/2024.01.12.24301247&gt; and Charniga et al. (2024) &lt;doi:10.1371/journal.pcbi.1012520&gt;.">
-<meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png">
+<meta property="og:image" content="https://chronodist.epinowcast.org/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -47,7 +47,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-reference" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Reference</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-reference">
 <li><a class="dropdown-item" href="reference/index.html">R reference</a></li>
-    <li><a class="dropdown-item" href="https://samabbott.co.uk/chronodist/stan/">Stan reference</a></li>
+    <li><a class="dropdown-item" href="https://chronodist.epinowcast.org/stan/">Stan reference</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -74,7 +74,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/seabbs/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
@@ -98,7 +98,7 @@
 </div>
 <!-- badges: start -->
 
-<p><a href="https://seabbs.r-universe.dev/chronodist" class="external-link"><img src="https://seabbs.r-universe.dev/badges/chronodist" alt="Universe"></a> <a href="https://cran.r-project.org/package=chronodist" class="external-link"><img src="https://www.r-pkg.org/badges/version/chronodist" alt="CRAN status"></a> <a href="https://cran.r-project.org/package=chronodist" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/chronodist" alt="CRAN downloads"></a> <a href="https://github.com/seabbs/chronodist/blob/main/LICENSE" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license"></a> <a href="https://github.com/seabbs/chronodist/graphs/contributors" class="external-link"><img src="https://img.shields.io/github/contributors/seabbs/chronodist" alt="GitHub contributors"></a> <a href="https://zenodo.org/badge/latestdoi/1483778830" class="external-link"><img src="https://zenodo.org/badge/1483778830.svg" alt="DOI"></a> <!-- badges: end --></p>
+<p><a href="https://seabbs.r-universe.dev/chronodist" class="external-link"><img src="https://seabbs.r-universe.dev/badges/chronodist" alt="Universe"></a> <a href="https://cran.r-project.org/package=chronodist" class="external-link"><img src="https://www.r-pkg.org/badges/version/chronodist" alt="CRAN status"></a> <a href="https://cran.r-project.org/package=chronodist" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/chronodist" alt="CRAN downloads"></a> <a href="https://github.com/epinowcast/chronodist/blob/main/LICENSE" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT license"></a> <a href="https://github.com/epinowcast/chronodist/graphs/contributors" class="external-link"><img src="https://img.shields.io/github/contributors/epinowcast/chronodist" alt="GitHub contributors"></a> <a href="https://zenodo.org/badge/latestdoi/1483778830" class="external-link"><img src="https://zenodo.org/badge/1483778830.svg" alt="DOI"></a> <!-- badges: end --></p>
 <div class="section level2">
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
@@ -109,11 +109,11 @@
 </h2>
 <p>To learn more about <code>chronodist</code> we recommend reading the vignettes in this order:</p>
 <ul>
-<li>To get started, <a href="https://samabbott.co.uk/chronodist/articles/chronodist.html">fitting a model to a line list with wrong and missing dates</a>.</li>
-<li>For the likelihood, the <a href="https://samabbott.co.uk/chronodist/articles/model.html">model guide</a>.</li>
-<li>For how the model differs from <code>chronofix</code>, <a href="https://samabbott.co.uk/chronodist/articles/chronofix.html">chronodist and chronofix</a>.</li>
-<li>For a worked example on real data, <a href="https://samabbott.co.uk/chronodist/articles/ebola.html">the Ebola line list compared with <code>chronofix</code></a>.</li>
-<li>For estimates part way through an outbreak, <a href="https://samabbott.co.uk/chronodist/articles/real-time.html">real-time delays adjusted for right truncation</a>.</li>
+<li>To get started, <a href="https://chronodist.epinowcast.org/articles/chronodist.html">fitting a model to a line list with wrong and missing dates</a>.</li>
+<li>For the likelihood, the <a href="https://chronodist.epinowcast.org/articles/model.html">model guide</a>.</li>
+<li>For how the model differs from <code>chronofix</code>, <a href="https://chronodist.epinowcast.org/articles/chronofix.html">chronodist and chronofix</a>.</li>
+<li>For a worked example on real data, <a href="https://chronodist.epinowcast.org/articles/ebola.html">the Ebola line list compared with <code>chronofix</code></a>.</li>
+<li>For estimates part way through an outbreak, <a href="https://chronodist.epinowcast.org/articles/real-time.html">real-time delays adjusted for right truncation</a>.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -123,11 +123,11 @@
 Installing the package
 </summary><!-- TODO: add the r-universe install once chronodist is on an r-universe. --><p>Install the development version from GitHub with the <a href="https://pak.r-lib.org/" class="external-link"><code>pak</code> package</a>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"seabbs/chronodist"</span><span class="op">)</span> <span class="co"># nolint: nonportable_path_linter.</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"epinowcast/chronodist"</span><span class="op">)</span> <span class="co"># nolint: nonportable_path_linter.</span></span></code></pre></div>
 <p>This also installs <code>epidist</code>, <code>brms</code> and <code>primarycensored</code>.</p>
 <p>You can install a specific commit or tag in the same way, for example to try an unreleased feature.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"seabbs/chronodist@main"</span><span class="op">)</span> <span class="co"># nolint: nonportable_path_linter.</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"epinowcast/chronodist@main"</span><span class="op">)</span> <span class="co"># nolint: nonportable_path_linter.</span></span></code></pre></div>
 <p>Replace <code>main</code> with the commit or tag you need.</p>
 </details><details><summary>
 Installing CmdStan (optional)
@@ -168,11 +168,11 @@ Related packages
 <div class="section level2">
 <h2 id="contributing">Contributing<a class="anchor" aria-label="anchor" href="#contributing"></a>
 </h2>
-<p>We welcome contributions and new contributors. Please check and add to the <a href="https://github.com/seabbs/chronodist/issues" class="external-link">issues</a>, or open a <a href="https://github.com/seabbs/chronodist/pulls" class="external-link">pull request</a>. See the epinowcast <a href="https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md" class="external-link">contributing guide</a> for more information.</p>
+<p>We welcome contributions and new contributors. Please check and add to the <a href="https://github.com/epinowcast/chronodist/issues" class="external-link">issues</a>, or open a <a href="https://github.com/epinowcast/chronodist/pulls" class="external-link">pull request</a>. See the epinowcast <a href="https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md" class="external-link">contributing guide</a> for more information.</p>
 <div class="section level3">
 <h3 id="how-to-make-a-bug-report-or-feature-request">How to make a bug report or feature request<a class="anchor" aria-label="anchor" href="#how-to-make-a-bug-report-or-feature-request"></a>
 </h3>
-<p>Please briefly describe your problem and the output you expect in an <a href="https://github.com/seabbs/chronodist/issues" class="external-link">issue</a>. If you have a question, please ask on the <a href="https://community.epinowcast.org/" class="external-link">forum</a> instead.</p>
+<p>Please briefly describe your problem and the output you expect in an <a href="https://github.com/epinowcast/chronodist/issues" class="external-link">issue</a>. If you have a question, please ask on the <a href="https://community.epinowcast.org/" class="external-link">forum</a> instead.</p>
 </div>
 <div class="section level3">
 <h3 id="code-of-conduct">Code of Conduct<a class="anchor" aria-label="anchor" href="#code-of-conduct"></a>
@@ -191,7 +191,7 @@ Package citation information
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  Abbott <span class="fu">S</span> (<span class="dv">2026</span>). _chronodist<span class="sc">:</span> Real<span class="sc">-</span>Time Delay Estimation and Date</span>
 <span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  Imputation from Error<span class="sc">-</span>Prone Line Lists_.</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>seabbs<span class="sc">/</span>chronodist<span class="sc">&gt;</span>.</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="sc">&lt;</span>https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>epinowcast<span class="sc">/</span>chronodist<span class="sc">&gt;</span>.</span>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a></span>
 <span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>A BibTeX entry <span class="cf">for</span> LaTeX users is</span>
 <span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a></span>
@@ -199,7 +199,7 @@ Package citation information
 <span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>    title <span class="ot">=</span> {chronodist<span class="sc">:</span> Real<span class="sc">-</span>Time Delay Estimation and Date Imputation from Error<span class="sc">-</span>Prone Line Lists},</span>
 <span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>    author <span class="ot">=</span> {Sam Abbott},</span>
 <span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>    year <span class="ot">=</span> {<span class="dv">2026</span>},</span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>    url <span class="ot">=</span> {https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>seabbs<span class="sc">/</span>chronodist},</span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>    url <span class="ot">=</span> {https<span class="sc">:</span><span class="er">//</span>github.com<span class="sc">/</span>epinowcast<span class="sc">/</span>chronodist},</span>
 <span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>  }</span></code></pre></div>
 </details><p>If using our methodology, or the methodology on which ours is based, please cite the relevant work. This may include:</p>
 <ul>
@@ -219,7 +219,7 @@ Package citation information
 <!-- prettier-ignore-start -->
 <!-- markdownlint-disable -->
 <p>All contributions to this project are gratefully acknowledged using the <a href="https://github.com/ropensci/allcontributors" class="external-link"><code>allcontributors</code> package</a> following the <a href="https://allcontributors.org" class="external-link">allcontributors</a> specification. Contributions of any kind are welcome!</p>
-<p><a href="https://github.com/seabbs/chronodist/commits?author=seabbs" class="external-link">seabbs</a></p>
+<p><a href="https://github.com/epinowcast/chronodist/commits?author=seabbs" class="external-link">seabbs</a></p>
 <!-- markdownlint-enable -->
 <!-- prettier-ignore-end -->
 <!-- ALL-CONTRIBUTORS-LIST:END -->
@@ -228,8 +228,8 @@ Package citation information
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
-<li><a href="https://github.com/seabbs/chronodist/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/seabbs/chronodist/issues" class="external-link">Report a bug</a></li>
+<li><a href="https://github.com/epinowcast/chronodist/" class="external-link">Browse source code</a></li>
+<li><a href="https://github.com/epinowcast/chronodist/issues" class="external-link">Report a bug</a></li>
 </ul>
 </div>
 

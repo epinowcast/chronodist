@@ -17,5 +17,5 @@ The error family of a `chronodist` model
 ## Value
 
 The error family, as in
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
+[`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md).
 Data without one have uniform errors.

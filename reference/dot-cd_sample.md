@@ -1,7 +1,7 @@
 # Sample true dates and error indicators for one individual
 
 Forward filtering, backward sampling from the beliefs of
-[`.cd_upward()`](https://samabbott.co.uk/chronodist/reference/dot-cd_upward.md).
+[`.cd_upward()`](https://chronodist.epinowcast.org/reference/dot-cd_upward.md).
 
 ## Usage
 
@@ -32,7 +32,7 @@ Forward filtering, backward sampling from the beliefs of
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - D:
 
@@ -42,12 +42,12 @@ Forward filtering, backward sampling from the beliefs of
 - win:
 
   Number of days a wrong date can fall on, the `ewin` of
-  [`.cd_upward()`](https://samabbott.co.uk/chronodist/reference/dot-cd_upward.md).
+  [`.cd_upward()`](https://chronodist.epinowcast.org/reference/dot-cd_upward.md).
 
 - up:
 
   Output of
-  [`.cd_upward()`](https://samabbott.co.uk/chronodist/reference/dot-cd_upward.md).
+  [`.cd_upward()`](https://chronodist.epinowcast.org/reference/dot-cd_upward.md).
 
 ## Value
 

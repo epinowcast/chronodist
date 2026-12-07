@@ -4,7 +4,7 @@ Each wrong date takes an error family with the mixing weights `theta`. A
 uniform wrong date keeps its draw from `wrong`. A kernel moves the true
 date by `k` days, for `k` from `1` to `W` within `first` to `last`, as
 in
-[`.cd_kernel()`](https://samabbott.co.uk/chronodist/reference/dot-cd_kernel.md).
+[`.cd_kernel()`](https://chronodist.epinowcast.org/reference/dot-cd_kernel.md).
 
 ## Usage
 
@@ -29,7 +29,7 @@ in
 - kinds:
 
   The error families, as in
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md).
 
 - theta:
 

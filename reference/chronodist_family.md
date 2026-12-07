@@ -4,7 +4,7 @@ The `family` of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 is shared by every delay. `chronodist_family()` gives some delays a
 different family, by the delay names of
-[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md),
+[`chronodist_delays()`](https://chronodist.epinowcast.org/reference/chronodist_delays.md),
 and sets the error family: where a wrong date falls. It returns `family`
 as a normal `brms` family that
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)

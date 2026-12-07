@@ -6,9 +6,9 @@ status](https://www.r-pkg.org/badges/version/chronodist)](https://cran.r-project
 [![CRAN
 downloads](https://cranlogs.r-pkg.org/badges/grand-total/chronodist)](https://cran.r-project.org/package=chronodist)
 [![MIT
-license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE)
+license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/epinowcast/chronodist/blob/main/LICENSE)
 [![GitHub
-contributors](https://img.shields.io/github/contributors/seabbs/chronodist)](https://github.com/seabbs/chronodist/graphs/contributors)
+contributors](https://img.shields.io/github/contributors/epinowcast/chronodist)](https://github.com/epinowcast/chronodist/graphs/contributors)
 [![DOI](https://zenodo.org/badge/1483778830.svg)](https://zenodo.org/badge/latestdoi/1483778830)
 
 ## Summary
@@ -44,16 +44,16 @@ To learn more about `chronodist` we recommend reading the vignettes in
 this order:
 
 - To get started, [fitting a model to a line list with wrong and missing
-  dates](https://samabbott.co.uk/chronodist/articles/chronodist.html).
+  dates](https://chronodist.epinowcast.org/articles/chronodist.html).
 - For the likelihood, the [model
-  guide](https://samabbott.co.uk/chronodist/articles/model.html).
+  guide](https://chronodist.epinowcast.org/articles/model.html).
 - For how the model differs from `chronofix`, [chronodist and
-  chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
+  chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
 - For a worked example on real data, [the Ebola line list compared with
-  `chronofix`](https://samabbott.co.uk/chronodist/articles/ebola.html).
+  `chronofix`](https://chronodist.epinowcast.org/articles/ebola.html).
 - For estimates part way through an outbreak, [real-time delays adjusted
   for right
-  truncation](https://samabbott.co.uk/chronodist/articles/real-time.html).
+  truncation](https://chronodist.epinowcast.org/articles/real-time.html).
 
 ## Installation
 
@@ -64,7 +64,7 @@ package](https://pak.r-lib.org/).
 
 ``` r
 
-pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
+pak::pak("epinowcast/chronodist") # nolint: nonportable_path_linter.
 ```
 
 This also installs `epidist`, `brms` and `primarycensored`.
@@ -74,7 +74,7 @@ try an unreleased feature.
 
 ``` r
 
-pak::pak("seabbs/chronodist@main") # nolint: nonportable_path_linter.
+pak::pak("epinowcast/chronodist@main") # nolint: nonportable_path_linter.
 ```
 
 Replace `main` with the commit or tag you need.
@@ -131,8 +131,8 @@ Related packages
 ## Contributing
 
 We welcome contributions and new contributors. Please check and add to
-the [issues](https://github.com/seabbs/chronodist/issues), or open a
-[pull request](https://github.com/seabbs/chronodist/pulls). See the
+the [issues](https://github.com/epinowcast/chronodist/issues), or open a
+[pull request](https://github.com/epinowcast/chronodist/pulls). See the
 epinowcast [contributing
 guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md)
 for more information.
@@ -140,7 +140,7 @@ for more information.
 ### How to make a bug report or feature request
 
 Please briefly describe your problem and the output you expect in an
-[issue](https://github.com/seabbs/chronodist/issues). If you have a
+[issue](https://github.com/epinowcast/chronodist/issues). If you have a
 question, please ask on the [forum](https://community.epinowcast.org/)
 instead.
 
@@ -163,7 +163,7 @@ To cite package 'chronodist' in publications use:
 
   Abbott S (2026). _chronodist: Real-Time Delay Estimation and Date
   Imputation from Error-Prone Line Lists_.
-  <https://github.com/seabbs/chronodist>.
+  <https://github.com/epinowcast/chronodist>.
 
 A BibTeX entry for LaTeX users is
 
@@ -171,7 +171,7 @@ A BibTeX entry for LaTeX users is
     title = {chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists},
     author = {Sam Abbott},
     year = {2026},
-    url = {https://github.com/seabbs/chronodist},
+    url = {https://github.com/epinowcast/chronodist},
   }
 ```
 
@@ -198,7 +198,7 @@ All contributions to this project are gratefully acknowledged using the
 following the [allcontributors](https://allcontributors.org)
 specification. Contributions of any kind are welcome!
 
-[seabbs](https://github.com/seabbs/chronodist/commits?author=seabbs)
+[seabbs](https://github.com/epinowcast/chronodist/commits?author=seabbs)
 
 # Package index
 
@@ -208,12 +208,12 @@ specification. Contributions of any kind are welcome!
 
 Functions for specifying the delays between events
 
-- [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md)
+- [`as_chronodist_delays()`](https://chronodist.epinowcast.org/reference/as_chronodist_delays.md)
   :
 
   Convert a `chronofix` delay map to `chronodist` delays
 
-- [`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
+- [`chronodist_delays()`](https://chronodist.epinowcast.org/reference/chronodist_delays.md)
   : Specify the delays between events in a line list
 
 ## Models
@@ -223,57 +223,57 @@ Functions for specifying the delays between events
 Preparing a line list for the model, and the model’s methods for the
 `epidist` generics
 
-- [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+- [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
   :
 
   Prepare a multi-event line list for the `chronodist` model
 
-- [`assert_epidist(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/assert_epidist.epidist_chronodist_model.md)
+- [`assert_epidist(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/assert_epidist.epidist_chronodist_model.md)
   :
 
   Check an `epidist_chronodist_model` object
 
-- [`chronodist-model`](https://samabbott.co.uk/chronodist/reference/chronodist-model.md)
+- [`chronodist-model`](https://chronodist.epinowcast.org/reference/chronodist-model.md)
   :
 
   The `chronodist` model as an `epidist` model type
 
-- [`epidist_family_model(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_family_model.epidist_chronodist_model.md)
+- [`epidist_family_model(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/epidist_family_model.epidist_chronodist_model.md)
   :
 
   Create the model-specific component of the `chronodist` custom family
 
-- [`epidist_formula_model(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_formula_model.epidist_chronodist_model.md)
+- [`epidist_formula_model(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/epidist_formula_model.epidist_chronodist_model.md)
   :
 
   Define the model-specific component of the `chronodist` custom formula
 
-- [`epidist_model_prior(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_model_prior.epidist_chronodist_model.md)
+- [`epidist_model_prior(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/epidist_model_prior.epidist_chronodist_model.md)
   :
 
   Default priors for the `chronodist` model
 
-- [`epidist_newdata(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_newdata.epidist_chronodist_model.md)
+- [`epidist_newdata(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/epidist_newdata.epidist_chronodist_model.md)
   :
 
   Build `newdata` for the `chronodist` model
 
-- [`epidist_stancode(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_stancode.epidist_chronodist_model.md)
+- [`epidist_stancode(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/epidist_stancode.epidist_chronodist_model.md)
   :
 
   The `chronodist` likelihood as Stan code for `brms`
 
-- [`epidist_transform_data_model(`*`<epidist_chronodist_model>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_transform_data_model.epidist_chronodist_model.md)
+- [`epidist_transform_data_model(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/epidist_transform_data_model.epidist_chronodist_model.md)
   :
 
   Transform data for the `chronodist` model
 
-- [`is_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/is_epidist_chronodist_model.md)
+- [`is_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/is_epidist_chronodist_model.md)
   :
 
   Check if an object is an `epidist_chronodist_model`
 
-- [`new_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/new_epidist_chronodist_model.md)
+- [`new_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/new_epidist_chronodist_model.md)
   :
 
   Class constructor for `epidist_chronodist_model` objects
@@ -285,42 +285,42 @@ Preparing a line list for the model, and the model’s methods for the
 Posterior draws in `tidybayes` format, corrected dates and the corrected
 line list
 
-- [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
+- [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md)
   : Posterior draws of the true dates of each individual
 
-- [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
+- [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md)
   : Summarise the true dates of each individual
 
-- [`` `[`( ``*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  [`` `names<-`( ``*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  [`dplyr_reconstruct(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  [`dplyr_row_slice(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  [`dplyr_col_modify(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  [`group_by(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  [`ungroup(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+- [`` `[`( ``*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md)
+  [`` `names<-`( ``*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md)
+  [`dplyr_reconstruct(`*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md)
+  [`dplyr_row_slice(`*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md)
+  [`dplyr_col_modify(`*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md)
+  [`group_by(`*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md)
+  [`ungroup(`*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md)
   :
 
   Keep the `chronodist_delay_draws` class through `dplyr` verbs
 
-- [`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+- [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
   : Posterior draws of each delay's parameters
 
-- [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+- [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
   : Posterior draws of each delay, summarised
 
-- [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
+- [`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md)
   : Imputed line lists
 
-- [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+- [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
   : Posterior predictive draws of the recorded dates
 
-- [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
+- [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md)
   : Posterior draws of the error and missingness probabilities
 
-- [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md)
+- [`chronodist_root_draws()`](https://chronodist.epinowcast.org/reference/chronodist_root_draws.md)
   : Posterior draws of the root curve
 
-- [`epidist_delay_family(`*`<chronodist_family>`*`)`](https://samabbott.co.uk/chronodist/reference/epidist_delay_family.chronodist_family.md)
+- [`epidist_delay_family(`*`<chronodist_family>`*`)`](https://chronodist.epinowcast.org/reference/epidist_delay_family.chronodist_family.md)
   :
 
   The delay family of the first delay of a `chronodist` fit
@@ -331,14 +331,14 @@ line list
 
 Functions for plotting the delays, probabilities and corrected dates
 
-- [`plot(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
-  [`autoplot(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
+- [`plot(`*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/plot.chronodist_delay_draws.md)
+  [`autoplot(`*`<chronodist_delay_draws>`*`)`](https://chronodist.epinowcast.org/reference/plot.chronodist_delay_draws.md)
   : Plot posterior delay draws
-- [`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
+- [`plot_chronodist_dates()`](https://chronodist.epinowcast.org/reference/plot_chronodist_dates.md)
   : Plot corrected dates against recorded dates
-- [`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md)
+- [`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md)
   : Plot the recorded dates of each individual
-- [`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+- [`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
   : Plot the error and missingness probabilities
 
 ## Model specification
@@ -347,7 +347,7 @@ Functions for plotting the delays, probabilities and corrected dates
 
 Functions for specifying the delay and error families
 
-- [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+- [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md)
   : Choose the families of the delays and of wrong dates
 
 ## Simulation and Data
@@ -356,7 +356,7 @@ Functions for specifying the delay and error families
 
 Tools for simulating line lists
 
-- [`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md)
+- [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
   : Simulate a multi-event line list with errors, missingness and
   truncation
 
@@ -365,7 +365,7 @@ Tools for simulating line lists
 ### Getting started
 
 - [Getting started with
-  chronodist](https://samabbott.co.uk/chronodist/articles/chronodist.md):
+  chronodist](https://chronodist.epinowcast.org/articles/chronodist.md):
 
   Simulate a line list, fit the model and correct the dates
 
@@ -374,19 +374,19 @@ Tools for simulating line lists
 How the model works and how it relates to other packages.
 
 - [The chronodist
-  model](https://samabbott.co.uk/chronodist/articles/model.md):
+  model](https://chronodist.epinowcast.org/articles/model.md):
 
   The delay tree, the observation model and the likelihood behind
   chronodist
 
 - [chronodist and
-  chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.md):
+  chronofix](https://chronodist.epinowcast.org/articles/chronofix.md):
 
   What chronodist keeps from chronofix, where it differs, and what each
   choice costs
 
 - [chronodist and the epinowcast
-  ecosystem](https://samabbott.co.uk/chronodist/articles/ecosystem.md):
+  ecosystem](https://chronodist.epinowcast.org/articles/ecosystem.md):
 
   How chronodist relates to the epidist models and what it uses from
   primarycensored, epidist, brms, epinowcast and EpiNow2
@@ -396,19 +396,19 @@ How the model works and how it relates to other packages.
 Worked fits to line lists, with real data or a simulated outbreak.
 
 - [Ebola: comparing chronodist with
-  chronofix](https://samabbott.co.uk/chronodist/articles/ebola.md):
+  chronofix](https://chronodist.epinowcast.org/articles/ebola.md):
 
   Delay estimates, flagged date errors and speed on the West African
   Ebola line list
 
 - [Ebola: delays over time and by
-  country](https://samabbott.co.uk/chronodist/articles/ebola-covariates.md):
+  country](https://chronodist.epinowcast.org/articles/ebola-covariates.md):
 
   A delay that changes with calendar time and differs between countries,
   fitted with brms formulas on the West African Ebola line list
 
 - [Real-time delays: adjusting for right
-  truncation](https://samabbott.co.uk/chronodist/articles/real-time.md):
+  truncation](https://chronodist.epinowcast.org/articles/real-time.md):
 
   How fits to the line list available on a date recover the delays of a
   retrospective fit to the same people, with and without the right
@@ -420,20 +420,20 @@ Worked fits to line lists, with real data or a simulated outbreak.
 Simulated line lists that show when a modelling choice matters.
 
 - [Epidemic phase and the root-date
-  prior](https://samabbott.co.uk/chronodist/articles/growth-rates.md):
+  prior](https://chronodist.epinowcast.org/articles/growth-rates.md):
 
   How the prior on the date of the first event biases imputed dates and
   delays when incidence grows or declines
 
 - [chronodist and epidist: when to model delays
-  jointly](https://samabbott.co.uk/chronodist/articles/joint-delays.md):
+  jointly](https://chronodist.epinowcast.org/articles/joint-delays.md):
 
   chronodist recovers epidist simulations with one delay and epidist
   recovers chronodist simulations, until dates are missing or wrong
   across several delays
 
 - [Missing and wrong
-  dates](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.md):
+  dates](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.md):
 
   How to model missing dates and wrong dates, and when a simpler model
   biases the delays

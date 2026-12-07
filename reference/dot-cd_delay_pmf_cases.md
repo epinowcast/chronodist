@@ -20,7 +20,7 @@ parameters on row `i`.
 - spec:
 
   The model's parameters from
-  [`.cd_dpar_spec()`](https://samabbott.co.uk/chronodist/reference/dot-cd_dpar_spec.md).
+  [`.cd_dpar_spec()`](https://chronodist.epinowcast.org/reference/dot-cd_dpar_spec.md).
 
 ## Value
 

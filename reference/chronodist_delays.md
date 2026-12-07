@@ -26,7 +26,7 @@ chronodist_delays(from, to, pathway = NULL, name = NULL)
 - name:
 
   Optional names of the delays, used by
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md)
   and to suffix the distributional parameters of every delay but the
   first. Lower case letters only. Defaults to the letters of
   `paste0(from, to)`.
@@ -49,7 +49,7 @@ The delays' distribution families are set when fitting, as in `epidist`.
 The `family` of
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 is shared by every delay, and
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+[`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md)
 gives some delays a different family.
 
 Each delay gets its own distributional parameters, named after the
@@ -62,7 +62,7 @@ delay named `hd` has `muhd` and `sigmahd`.
 ## See also
 
 Other delays:
-[`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md)
+[`as_chronodist_delays()`](https://chronodist.epinowcast.org/reference/as_chronodist_delays.md)
 
 ## Examples
 

@@ -23,7 +23,7 @@ the window `1` to `W` days from `u`, and is `0` elsewhere.
 - lw:
 
   Output of
-  [`.cd_kernel_lw()`](https://samabbott.co.uk/chronodist/reference/dot-cd_kernel_lw.md).
+  [`.cd_kernel_lw()`](https://chronodist.epinowcast.org/reference/dot-cd_kernel_lw.md).
 
 - W:
 

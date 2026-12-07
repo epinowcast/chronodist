@@ -1,7 +1,7 @@
 # The `chronodist` lpmf for a given data set
 
 The lpmf is the Stan chunk `inst/stan/chronodist_lpmf.stan`, read with
-[`.cd_stan_chunk()`](https://samabbott.co.uk/chronodist/reference/dot-cd_stan_chunk.md)
+[`.cd_stan_chunk()`](https://chronodist.epinowcast.org/reference/dot-cd_stan_chunk.md)
 and its placeholders filled in for the model, as epidist does for its
 model chunks. Its body, `chronodist_lpmf_impl()`, is fixed. Each delay's
 daily pmf and CDF are built with `primarycensored` once per stratum of
@@ -14,7 +14,7 @@ observation time. Every row's recorded dates are passed to
 likelihood `chronodist_ll()` otherwise, less that log probability, and
 weighted by how many individuals share them. What the closed form needs
 from each row's dates is built once in R
-([`.cd_row_index()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_index.md)),
+([`.cd_row_index()`](https://chronodist.epinowcast.org/reference/dot-cd_row_index.md)),
 so each row only looks it up.
 
 ## Usage

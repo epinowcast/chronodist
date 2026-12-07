@@ -13,7 +13,7 @@ Median of a parameter's default normal prior, on the link scale
 - dpar:
 
   A parameter with a default prior in
-  [`.cd_priors()`](https://samabbott.co.uk/chronodist/reference/dot-cd_priors.md).
+  [`.cd_priors()`](https://chronodist.epinowcast.org/reference/dot-cd_priors.md).
 
 ## Value
 

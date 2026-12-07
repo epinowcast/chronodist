@@ -1,7 +1,7 @@
 # Rows far from their observation time
 
 A row's reach is the latest an event can fall after its root (see
-[`.cd_reach()`](https://samabbott.co.uk/chronodist/reference/dot-cd_reach.md)).
+[`.cd_reach()`](https://chronodist.epinowcast.org/reference/dot-cd_reach.md)).
 A row is far when its latest recorded date is at least its reach before
 its observation time, or that time is infinite. Every event below a root
 up to the reach before the observation time has happened by then. A
@@ -34,7 +34,7 @@ once per stratum, pathway and recorded pattern.
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - D:
 

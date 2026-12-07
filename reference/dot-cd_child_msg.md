@@ -26,7 +26,7 @@ the sum of the two delays, and `m_x` the leaf's own message.
 - ctx:
 
   Row context built by
-  [`.cd_closed()`](https://samabbott.co.uk/chronodist/reference/dot-cd_closed.md).
+  [`.cd_closed()`](https://chronodist.epinowcast.org/reference/dot-cd_closed.md).
 
 ## Value
 

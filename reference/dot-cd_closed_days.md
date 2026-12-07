@@ -27,7 +27,7 @@ constant. Those runs are summed in closed form.
 - reach:
 
   Latest an event can fall after the root, from
-  [`.cd_reach()`](https://samabbott.co.uk/chronodist/reference/dot-cd_reach.md).
+  [`.cd_reach()`](https://chronodist.epinowcast.org/reference/dot-cd_reach.md).
 
 - near:
 

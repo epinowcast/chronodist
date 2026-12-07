@@ -26,8 +26,8 @@ The `chronodist` parameters of one row
 ## Value
 
 A list with `pmf`, `perror`, `pmiss` and `pgrowth` as used by
-[`.cd_upward()`](https://samabbott.co.uk/chronodist/reference/dot-cd_upward.md).
+[`.cd_upward()`](https://chronodist.epinowcast.org/reference/dot-cd_upward.md).
 `perror` and `pmiss` are draw by event matrices when an offset is not
 fixed at `0` (see
-[`.cd_event_prob()`](https://samabbott.co.uk/chronodist/reference/dot-cd_event_prob.md)),
+[`.cd_event_prob()`](https://chronodist.epinowcast.org/reference/dot-cd_event_prob.md)),
 and vectors of draws otherwise.

@@ -13,12 +13,12 @@ Index of the entry event
 - entry:
 
   `NULL` or an event name, as returned by
-  [`.cd_check_entry()`](https://samabbott.co.uk/chronodist/reference/dot-cd_check_entry.md).
+  [`.cd_check_entry()`](https://chronodist.epinowcast.org/reference/dot-cd_check_entry.md).
 
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 ## Value
 

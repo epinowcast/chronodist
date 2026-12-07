@@ -13,7 +13,7 @@ An error family, uniform when none is given
 - error:
 
   An error family, as in
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md),
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md),
   or `NULL`.
 
 ## Value

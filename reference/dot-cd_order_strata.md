@@ -19,7 +19,7 @@ delay's pmf only when it changes.
 - agg:
 
   Aggregated rows from
-  [`.cd_aggregate()`](https://samabbott.co.uk/chronodist/reference/dot-cd_aggregate.md).
+  [`.cd_aggregate()`](https://chronodist.epinowcast.org/reference/dot-cd_aggregate.md).
 
 - data:
 

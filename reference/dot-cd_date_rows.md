@@ -1,8 +1,8 @@
 # Sample the true dates of every row and apply a function to each
 
-[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
+[`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md)
 summarises each row as it goes rather than building the long draws of
-[`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
+[`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
 which keeps it fast and small for large line lists.
 
 ## Usage

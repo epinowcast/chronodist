@@ -4,7 +4,7 @@ Takes
 [`epidist::epidist_family_prior()`](https://epidist.epinowcast.org/reference/epidist_family_prior.html)
 for each delay's family and renames its parameters to the delay's.
 Parameters it gives no prior take the defaults in
-[`.cd_priors()`](https://samabbott.co.uk/chronodist/reference/dot-cd_priors.md).
+[`.cd_priors()`](https://chronodist.epinowcast.org/reference/dot-cd_priors.md).
 
 ## Usage
 

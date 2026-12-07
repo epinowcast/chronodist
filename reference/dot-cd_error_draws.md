@@ -27,5 +27,5 @@ softmax with the first family as reference.
 ## Value
 
 A named list of vectors in the row order of
-[`.cd_long_rows()`](https://samabbott.co.uk/chronodist/reference/dot-cd_long_rows.md),
+[`.cd_long_rows()`](https://chronodist.epinowcast.org/reference/dot-cd_long_rows.md),
 empty with uniform errors alone.

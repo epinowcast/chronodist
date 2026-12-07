@@ -5,7 +5,7 @@
 ### 1.1 What are we going to do in this article
 
 1.  Load 500 cases from the West African Ebola line list of the [Ebola
-    article](https://samabbott.co.uk/chronodist/articles/ebola.md).
+    article](https://chronodist.epinowcast.org/articles/ebola.md).
 2.  Give the log mean of onset to hospitalisation a smooth over time and
     an effect for each country.
 3.  Plot the mean delay by country and period.
@@ -19,9 +19,9 @@
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://samabbott.co.uk/chronodist/articles/chronodist.md) and
+article](https://chronodist.epinowcast.org/articles/chronodist.md) and
 the [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md), which
+article](https://chronodist.epinowcast.org/articles/ebola.md), which
 uses the same data and delays.
 
 ### 1.4 Packages used in this article
@@ -47,7 +47,7 @@ The line list is the supplementary data of Garske et al. (2017),
 compiled by the WHO Ebola Response Team. We download it from
 chronofix-analysis, filter it as chronofix-analysis does and sample 500
 cases within pathway, as in the [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md). Time is
+article](https://chronodist.epinowcast.org/articles/ebola.md). Time is
 the two-month period of each case’s earliest recorded date, usually the
 onset.
 
@@ -109,7 +109,7 @@ cases <- ebola |>
 
 This section sets out the delays, the formulas and the priors. The
 delays are those of the [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.html#model).
+article](https://chronodist.epinowcast.org/articles/ebola.html#model).
 
 Code
 
@@ -181,7 +181,7 @@ This section fits the model and checks that the chains agree. As in the
 Ebola article, `obs_date = Inf` turns off right truncation, so an
 unrecorded date is missing. This fit is not set up for a real-time
 outbreak. For `chronodist` set up for real-time use, see the [real-time
-article](https://samabbott.co.uk/chronodist/articles/real-time.html).
+article](https://chronodist.epinowcast.org/articles/real-time.html).
 Each delay uses the default `max_delay`, which comes from its recorded
 delays.
 
@@ -207,7 +207,7 @@ The fit had a largest R-hat of 1.014 and 11 divergent transitions.
 
 This section plots the mean onset to hospitalisation by country and
 period.
-[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
 gives draws of each delay at the rows of `newdata`. We ask for
 hospitalised survivors in each country and period.
 
@@ -269,14 +269,14 @@ formulas work in `chronodist` as in `epidist`.
   on covariates such as sex and location, and delays that change over
   time.
 - The [Ebola
-  article](https://samabbott.co.uk/chronodist/articles/ebola.md) for the
+  article](https://chronodist.epinowcast.org/articles/ebola.md) for the
   same line list fitted with `chronodist` and `chronofix`.
 - The [real-time
-  article](https://samabbott.co.uk/chronodist/articles/real-time.md) for
+  article](https://chronodist.epinowcast.org/articles/real-time.md) for
   fits to the data available at each date, with right truncation.
 - The [model
-  vignette](https://samabbott.co.uk/chronodist/articles/model.md) for
-  the likelihood.
+  vignette](https://chronodist.epinowcast.org/articles/model.md) for the
+  likelihood.
 
 ## 7 Acknowledgements
 

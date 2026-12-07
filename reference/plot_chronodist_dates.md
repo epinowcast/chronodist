@@ -19,7 +19,7 @@ plot_chronodist_dates(dates, ids = NULL, n = 30, obs_date = NULL)
 - dates:
 
   Output of
-  [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md).
+  [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md).
 
 - ids:
 
@@ -40,9 +40,9 @@ A `ggplot` object.
 ## See also
 
 Other plot:
-[`plot.chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md),
-[`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md),
-[`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+[`plot.chronodist_delay_draws()`](https://chronodist.epinowcast.org/reference/plot.chronodist_delay_draws.md),
+[`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md),
+[`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
 
 ## Examples
 

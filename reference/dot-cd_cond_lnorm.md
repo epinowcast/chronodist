@@ -4,9 +4,9 @@ The normalising constant of the likelihood of one individual. An
 individual is in the line list only if their entry event has happened by
 the observation time and at least one of their dates is recorded. Its
 probability is that of entry (see
-[`.cd_entry_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_entry_lnorm.md))
+[`.cd_entry_lnorm()`](https://chronodist.epinowcast.org/reference/dot-cd_entry_lnorm.md))
 less that of entry with nothing recorded (see
-[`.cd_none_recorded()`](https://samabbott.co.uk/chronodist/reference/dot-cd_none_recorded.md)).
+[`.cd_none_recorded()`](https://chronodist.epinowcast.org/reference/dot-cd_none_recorded.md)).
 Both average over the root prior, so they depend on the delays, the
 missingness and the growth rate only, and are the same for every
 individual in a stratum and pathway. Without truncation every event has
@@ -43,7 +43,7 @@ happened, so the probability is that of at least one recorded date.
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - D:
 

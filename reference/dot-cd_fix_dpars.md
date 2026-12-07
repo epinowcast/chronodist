@@ -19,7 +19,7 @@ formula or is fixed at a value other than its default.
 - fixed:
 
   A list as returned by
-  [`.cd_fixed_dpars()`](https://samabbott.co.uk/chronodist/reference/dot-cd_fixed_dpars.md).
+  [`.cd_fixed_dpars()`](https://chronodist.epinowcast.org/reference/dot-cd_fixed_dpars.md).
 
 ## Value
 

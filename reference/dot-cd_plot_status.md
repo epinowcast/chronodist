@@ -13,7 +13,7 @@ Collapse date statuses for plotting
 - status:
 
   Statuses from
-  [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md).
+  [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md).
 
 ## Value
 

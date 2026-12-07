@@ -5,7 +5,7 @@ The `chronodist` version of
 Builds one row per stratum with
 [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html),
 draws each delay's parameters for it as
-[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
 does, and adds the mean and standard deviation of each (untruncated)
 delay distribution, and any quantiles asked for, with
 [`epidist::add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html).
@@ -77,24 +77,24 @@ chronodist_delay_summary_draws(
 ## Value
 
 The output of
-[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
 with `mean`, `sd` and one column per element of `probs` added.
 
 ## See also
 
-[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
 for the parameters alone.
 
 Other postprocess:
-[`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
-[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
-[`chronodist_delay_draws`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
-[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md),
-[`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
-[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md),
-[`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),
-[`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md),
-[`epidist_delay_family.chronodist_family()`](https://samabbott.co.uk/chronodist/reference/epidist_delay_family.chronodist_family.md)
+[`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
+[`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md),
+[`chronodist_delay_draws`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md),
+[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md),
+[`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md),
+[`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md),
+[`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md),
+[`chronodist_root_draws()`](https://chronodist.epinowcast.org/reference/chronodist_root_draws.md),
+[`epidist_delay_family.chronodist_family()`](https://chronodist.epinowcast.org/reference/epidist_delay_family.chronodist_family.md)
 
 ## Examples
 

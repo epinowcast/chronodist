@@ -17,7 +17,7 @@ Give each delay its family
 - families:
 
   A list with the resolved family of each delay, from
-  [`.cd_delay_families()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_families.md).
+  [`.cd_delay_families()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_families.md).
 
 ## Value
 

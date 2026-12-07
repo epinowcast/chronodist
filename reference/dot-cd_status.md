@@ -13,7 +13,7 @@ Status of each date, following `chronofix_linelist()`
 - x:
 
   Output rows of
-  [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md).
+  [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md).
 
 - thresholds:
 

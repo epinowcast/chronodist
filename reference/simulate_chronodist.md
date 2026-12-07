@@ -10,7 +10,7 @@ at rate `pgrowth`, and the delay is truncated at `max_delay`. Each date
 that has happened by `obs_date` is missing with probability `pmiss` and
 otherwise wrong with probability `perror`. A wrong date is drawn from
 the error family `error`, as in
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md),
+[`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md),
 between `date_min` and `obs_date`. As in the model, a uniform wrong date
 may be the true date, and a kernel moves a date by up to its reach.
 Events after `obs_date` have not happened yet and are not recorded.
@@ -54,7 +54,7 @@ simulate_chronodist(
 - delays:
 
   A
-  [`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
+  [`chronodist_delays()`](https://chronodist.epinowcast.org/reference/chronodist_delays.md)
   object.
 
 - mean, sd:
@@ -66,7 +66,7 @@ simulate_chronodist(
   The family of every delay, as in
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html),
   or the output of
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md)
   to give some delays their own.
 
 - start, end:
@@ -78,7 +78,7 @@ simulate_chronodist(
   Daily exponential growth rate of root events. It is also the growth
   rate of each delay's primary event within its day, as with
   `primary = "expgrowth"` in
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
 
 - pathway_probs:
 
@@ -93,7 +93,7 @@ simulate_chronodist(
 - error:
 
   The error family, or several for a mixture, as in
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md).
 
 - errorscale, errorsd:
 
@@ -124,7 +124,7 @@ simulate_chronodist(
 
   Maximum length of each delay in days, one number or one per delay
   named by delay, as in
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
   Delays are truncated to `0` to `max_delay - 1` days. `Inf` leaves a
   delay untruncated, for every delay or for some.
 

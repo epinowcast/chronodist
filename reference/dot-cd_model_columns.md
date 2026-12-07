@@ -18,7 +18,7 @@ with `.cd_missing_date` where unrecorded.
 - date_mat:
 
   Matrix of recorded dates from
-  [`.cd_date_matrix()`](https://samabbott.co.uk/chronodist/reference/dot-cd_date_matrix.md).
+  [`.cd_date_matrix()`](https://chronodist.epinowcast.org/reference/dot-cd_date_matrix.md).
 
 - g:
 
@@ -27,7 +27,7 @@ with `.cd_missing_date` where unrecorded.
 - win:
 
   The root window from
-  [`.cd_root_window()`](https://samabbott.co.uk/chronodist/reference/dot-cd_root_window.md).
+  [`.cd_root_window()`](https://chronodist.epinowcast.org/reference/dot-cd_root_window.md).
 
 - smooth:
 

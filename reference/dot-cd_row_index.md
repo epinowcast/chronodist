@@ -41,7 +41,7 @@ in epidist's marginal model, Stan then only looks these up.
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - D:
 
@@ -54,12 +54,12 @@ in epidist's marginal model, Stan then only looks these up.
 - pairs:
 
   Output of
-  [`.cd_pairs()`](https://samabbott.co.uk/chronodist/reference/dot-cd_pairs.md).
+  [`.cd_pairs()`](https://chronodist.epinowcast.org/reference/dot-cd_pairs.md).
 
 - far:
 
   Output of
-  [`.cd_row_far()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_far.md).
+  [`.cd_row_far()`](https://chronodist.epinowcast.org/reference/dot-cd_row_far.md).
   Rows far from their observation time are indexed as if it were
   infinite.
 
@@ -69,23 +69,23 @@ in epidist's marginal model, Stan then only looks these up.
   latest recorded date and look the later roots up. `FALSE` sums every
   root of a near row, which the tests use as the reference. The lookup
   assumes each row's root window ends at its observation time, as
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
   builds it.
 
 - stratum:
 
   Stratum of each row, as in
-  [`.cd_row_patterns()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_patterns.md).
+  [`.cd_row_patterns()`](https://chronodist.epinowcast.org/reference/dot-cd_row_patterns.md).
 
 - curve:
 
   Whether the root prior is a curve, as in
-  [`.cd_row_patterns()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_patterns.md).
+  [`.cd_row_patterns()`](https://chronodist.epinowcast.org/reference/dot-cd_row_patterns.md).
 
 - kw:
 
   Largest shift of an error kernel (see
-  [`.cd_error_reach_of()`](https://samabbott.co.uk/chronodist/reference/dot-cd_error_reach_of.md)).
+  [`.cd_error_reach_of()`](https://chronodist.epinowcast.org/reference/dot-cd_error_reach_of.md)).
   A row is far only when its latest record is also more than this before
   its observation time. With a kernel no row shares its messages, as
   they depend on where the row's window falls.
@@ -105,14 +105,14 @@ A list of integer arrays, each with one row per row of data:
   (five): the basis function (`-1` for no term, `0` for a constant) and
   offset of each term of the child's message to the root. Basis
   functions are numbered as in
-  [`.cd_tables()`](https://samabbott.co.uk/chronodist/reference/dot-cd_tables.md);
+  [`.cd_tables()`](https://chronodist.epinowcast.org/reference/dot-cd_tables.md);
 
 - `far`: as `far`;
 
 - `late`: the pathway and recorded pattern of each row with a finite
   observation time, and `0` for every other row. A root after a row's
   latest recorded date, or after its reach (see
-  [`.cd_row_far()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_far.md))
+  [`.cd_row_far()`](https://chronodist.epinowcast.org/reference/dot-cd_row_far.md))
   before its observation time if far, makes every record wrong. So the
   likelihood of those roots depends only on the pathway, the pattern and
   how far the observation time is from the cut. The Stan likelihood
@@ -121,4 +121,4 @@ A list of integer arrays, each with one row per row of data:
   is cut.
 
 - `mpat`: the output of
-  [`.cd_row_patterns()`](https://samabbott.co.uk/chronodist/reference/dot-cd_row_patterns.md).
+  [`.cd_row_patterns()`](https://chronodist.epinowcast.org/reference/dot-cd_row_patterns.md).

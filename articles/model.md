@@ -26,10 +26,10 @@ The page assumes you know what a delay distribution is and why censoring
 and truncation matter. The `epidist` [model
 vignette](https://epidist.epinowcast.org/articles/model.html) covers
 both for a single delay. To fit a model first, read the [getting started
-article](https://samabbott.co.uk/chronodist/articles/chronodist.html).
+article](https://chronodist.epinowcast.org/articles/chronodist.html).
 For how this model differs from `chronofix` ([Knock and Nash
 2026](#ref-chronofix)), read [chronodist and
-chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
+chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
 
 ### 1.4 Packages
 
@@ -106,7 +106,7 @@ lognormal, gamma, Weibull, exponential and generalised gamma. The
 `family` of
 [`epidist()`](https://epidist.epinowcast.org/reference/epidist.html) is
 shared by every delay, and
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+[`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md)
 gives some delays a different family. Each of its parameters takes a
 `brms` formula.
 
@@ -218,7 +218,7 @@ uniform over the \\N\\ days from `date_min` to \\T\\.
 Figure [5.1](#fig:errors) shows the uniform family: the true date takes
 weight \\1 - \epsilon\\ plus \\\epsilon / N\\, and every other day
 \\\epsilon / N\\. The [missing and wrong dates
-article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html)
+article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html)
 compares the error families and per-event error probabilities on
 simulated line lists.
 
@@ -254,7 +254,7 @@ Events are often missing at different rates. One shared \\\mu\\ would
 read the extra unrecorded dates of the most often missing event as not
 yet happened, and so lengthen the delays into it. Free that event’s
 offset when this is likely. The [missing and wrong dates
-article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html)
+article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html)
 shows this bias on a simulated line list, and how offsets and covariates
 on \\\mu\\ remove it.
 
@@ -316,7 +316,7 @@ its weights from the curve and spreads them over its possible days.
 
 The root event’s date has a prior \\q(t_r)\\ (Figure
 [5.3](#fig:root-curve)). The `primary` argument of
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 sets it.
 
 - `"curve"`, the default, is a smooth curve over calendar time,
@@ -393,7 +393,7 @@ line list holds people once they have been admitted. Such a line list is
 truncated on its entry event as well.
 
 The `entry` argument of
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 names that event. Each individual’s likelihood is then divided by the
 probability that their entry event happened by \\T\\: \\
 \Pr(t\_{\text{entry}} \le T) = \sum\_{u = 0}^{W - 1} q(T - u)\\
@@ -426,7 +426,7 @@ event is missing.
 `chronodist` follows the marginal model of `epidist` and uses the daily
 pmfs of `primarycensored`. It handles right truncation differently.
 [chronodist and the epinowcast
-ecosystem](https://samabbott.co.uk/chronodist/articles/ecosystem.html)
+ecosystem](https://chronodist.epinowcast.org/articles/ecosystem.html)
 sets out how, and what `chronodist` uses from each package.
 
 ## 7 Computation
@@ -582,7 +582,7 @@ of
 
 The fit gives posterior draws of the parameters but not of the true
 dates.
-[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
+[`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md)
 recovers them for each draw by forward filtering, backward sampling.
 
 1.  Run the upward pass of Equation [(7.1)](#eq:msg) and keep each
@@ -597,11 +597,11 @@ recovers them for each draw by forward filtering, backward sampling.
     is replaced by \\\epsilon\\ times the uniform family’s weight, as a
     kernel never records the true date.
 
-[`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
+[`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md)
 returns these draws.
-[`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
+[`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md)
 returns each draw as an imputed line list.
-[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
+[`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md)
 summarises them as the probability each recorded date is wrong, the
 posterior median and 95% interval of every true date and the probability
 that an unrecorded event has happened. Dates are flagged as possible,
@@ -671,7 +671,7 @@ fixed or as priors. Missing onset dates then do not enter it.
 list, so missing root dates weaken both.
 
 The [growth-rate
-article](https://samabbott.co.uk/chronodist/articles/growth-rates.html)
+article](https://chronodist.epinowcast.org/articles/growth-rates.html)
 shows how each root prior performs on simulated line lists that grow,
 stay flat, decline, or rise and fall.
 

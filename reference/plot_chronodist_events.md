@@ -19,7 +19,7 @@ plot_chronodist_events(data, obs_date = NULL, by = NULL, n = 200)
 - data:
 
   An `epidist_chronodist_model` from
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
 
 - obs_date:
 
@@ -51,9 +51,9 @@ plot can be faceted by it.
 ## See also
 
 Other plot:
-[`plot.chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md),
-[`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md),
-[`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+[`plot.chronodist_delay_draws()`](https://chronodist.epinowcast.org/reference/plot.chronodist_delay_draws.md),
+[`plot_chronodist_dates()`](https://chronodist.epinowcast.org/reference/plot_chronodist_dates.md),
+[`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
 
 ## Examples
 

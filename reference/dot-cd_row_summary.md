@@ -13,10 +13,10 @@ Summarise one row's true dates
 - s:
 
   One row's samples, as passed to `fun` by
-  [`.cd_date_rows()`](https://samabbott.co.uk/chronodist/reference/dot-cd_date_rows.md).
+  [`.cd_date_rows()`](https://chronodist.epinowcast.org/reference/dot-cd_date_rows.md).
 
 ## Value
 
 A data frame as returned by
-[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
+[`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md),
 without `status`.

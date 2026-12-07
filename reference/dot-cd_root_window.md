@@ -24,12 +24,12 @@ a first recorded date that is wrong and early.
 - date_mat:
 
   Matrix of recorded dates from
-  [`.cd_date_matrix()`](https://samabbott.co.uk/chronodist/reference/dot-cd_date_matrix.md).
+  [`.cd_date_matrix()`](https://chronodist.epinowcast.org/reference/dot-cd_date_matrix.md).
 
 - obs_date, date_min:
 
   As in
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
 
 - reach:
 

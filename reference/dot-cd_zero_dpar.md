@@ -2,7 +2,7 @@
 
 `brms` keeps a parameter the formula fixes as its value, and one it
 estimates as a list, as tested by
-[`.cd_is_zero()`](https://samabbott.co.uk/chronodist/reference/dot-cd_is_zero.md).
+[`.cd_is_zero()`](https://chronodist.epinowcast.org/reference/dot-cd_is_zero.md).
 
 ## Usage
 

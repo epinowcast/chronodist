@@ -13,7 +13,7 @@ Check an error family
 - error:
 
   The `error` argument of
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md).
 
 ## Value
 

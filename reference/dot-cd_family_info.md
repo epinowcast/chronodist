@@ -18,6 +18,6 @@ What the `chronodist` family keeps of a model
 ## Value
 
 The settings in
-[`.cd_attrs()`](https://samabbott.co.uk/chronodist/reference/dot-cd_attrs.md)
+[`.cd_attrs()`](https://chronodist.epinowcast.org/reference/dot-cd_attrs.md)
 and `spec`, the output of
-[`.cd_dpar_spec()`](https://samabbott.co.uk/chronodist/reference/dot-cd_dpar_spec.md).
+[`.cd_dpar_spec()`](https://chronodist.epinowcast.org/reference/dot-cd_dpar_spec.md).

@@ -5,7 +5,7 @@
 This article is for users who want to know when the prior on onset dates
 matters, and which prior to use. For a first fit, see the [getting
 started
-article](https://samabbott.co.uk/chronodist/articles/chronodist.md)
+article](https://chronodist.epinowcast.org/articles/chronodist.md)
 instead.
 
 When a person’s onset date is missing, `chronodist` imputes it from
@@ -13,11 +13,11 @@ their later dates. Where it lands depends on the prior on the *root
 date*, the date of the first event, here the onset. The default prior is
 the *root curve*, a smooth curve over calendar time set by
 `lroot ~ s(root_day, k = 3)`. The root curve figure in the [model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#root)
+vignette](https://chronodist.epinowcast.org/articles/model.html#root)
 shows it. `k` is the number of basis functions, so a larger `k` lets the
 curve bend more. A flat prior makes onsets equally likely on every day.
 It is also the prior of
-[`chronofix`](https://samabbott.co.uk/chronodist/articles/chronofix.html#root).
+[`chronofix`](https://chronodist.epinowcast.org/articles/chronofix.html#root).
 An exponential growth prior makes onsets grow or decline at one rate,
 estimated with the delays.
 
@@ -90,11 +90,11 @@ the last uses the `chronodist` default. {.table}
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://samabbott.co.uk/chronodist/articles/chronodist.md) and
+article](https://chronodist.epinowcast.org/articles/chronodist.md) and
 the [root date section of the model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#root).
+vignette](https://chronodist.epinowcast.org/articles/model.html#root).
 For a fit to real data, see the [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md).
+article](https://chronodist.epinowcast.org/articles/ebola.md).
 
 ### 1.4 Packages used in this article
 
@@ -268,7 +268,7 @@ so the intervals below are posterior intervals for that dataset, not
 spread across repeated simulations. These are retrospective line lists,
 and the fits are not set up for real-time use. For real-time use, see
 the [real-time
-article](https://samabbott.co.uk/chronodist/articles/real-time.md).
+article](https://chronodist.epinowcast.org/articles/real-time.md).
 
 ## 3 Fits
 
@@ -776,7 +776,7 @@ With `k = 5` it holds 18% (90% interval 16% to 19%) and with `k = 15`
 (-0.2 to 1.1) days out with `k = 3` and 0.3 (-0.4 to 1.1) with `k = 15`,
 so the more flexible curve did not move them. For the limits of the root
 curve, see the [model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#root-limitations).
+vignette](https://chronodist.epinowcast.org/articles/model.html#root-limitations).
 
 ## 7 The range of wrong dates
 
@@ -784,11 +784,11 @@ This section refits one line list with the default range of wrong dates.
 
 `date_min` is the first day a wrong date can fall on and the first day
 of the root window. The [model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#errors)
+vignette](https://chronodist.epinowcast.org/articles/model.html#errors)
 describes it. The fits above start it 60 days before the first reporting
 day, on 2024-11-02. The default is set from the `max_delay` of each
 delay, here 2024-10-15.
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 describes how. We refit the line list growing by 5% a day with short
 delays, with the default curve and the default `date_min`.
 

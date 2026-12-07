@@ -18,7 +18,7 @@ keeps names that end in a number for its own mixtures.
 - error:
 
   The error family, as in
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md).
 
 ## Value
 

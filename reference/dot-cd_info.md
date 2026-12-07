@@ -1,7 +1,7 @@
 # The settings of a `chronodist` model
 
 The settings are the attributes named in
-[`.cd_attrs()`](https://samabbott.co.uk/chronodist/reference/dot-cd_attrs.md).
+[`.cd_attrs()`](https://chronodist.epinowcast.org/reference/dot-cd_attrs.md).
 Data keep them as attributes. The family keeps them in `chronodist`, as
 do a fit and a `brmsprep` through their family.
 
@@ -16,13 +16,13 @@ do a fit and a `brmsprep` through their family.
 - x:
 
   An `epidist_chronodist_model`, or anything
-  [`.cd_family_info()`](https://samabbott.co.uk/chronodist/reference/dot-cd_family_info.md)
+  [`.cd_family_info()`](https://chronodist.epinowcast.org/reference/dot-cd_family_info.md)
   takes.
 
 - fit:
 
   `NULL`, or anything
-  [`.cd_family_info()`](https://samabbott.co.uk/chronodist/reference/dot-cd_family_info.md)
+  [`.cd_family_info()`](https://chronodist.epinowcast.org/reference/dot-cd_family_info.md)
   takes. Its delays, which carry the fitted families, replace those of
   `x`.
 

@@ -122,7 +122,7 @@ the reference index.
     Keep lines under 80 characters.
 24. Internal helpers start with `.cd_` and carry `@keywords internal`.
 25. The Stan likelihood and its R reference
-    ([`.cd_upward()`](https://samabbott.co.uk/chronodist/reference/dot-cd_upward.md))
+    ([`.cd_upward()`](https://chronodist.epinowcast.org/reference/dot-cd_upward.md))
     change together. Every change to one is covered by a test that they
     agree.
 

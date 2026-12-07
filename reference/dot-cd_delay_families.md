@@ -2,7 +2,7 @@
 
 `family` is the family of every delay, except those named in its
 `delay_families` element (see
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)).
+[`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md)).
 
 ## Usage
 
@@ -15,7 +15,7 @@
 - family:
 
   A family, or the output of
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md).
 
 - delays:
 

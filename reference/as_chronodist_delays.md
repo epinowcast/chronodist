@@ -21,7 +21,7 @@ as_chronodist_delays(delay_map)
 ## Value
 
 A
-[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
+[`chronodist_delays()`](https://chronodist.epinowcast.org/reference/chronodist_delays.md)
 object.
 
 ## Details
@@ -30,13 +30,13 @@ The delay map's `distribution` column is not used, as the families are
 set when fitting. Pass them to
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 with
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md),
+[`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md),
 as in its examples.
 
 ## See also
 
 Other delays:
-[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
+[`chronodist_delays()`](https://chronodist.epinowcast.org/reference/chronodist_delays.md)
 
 ## Examples
 

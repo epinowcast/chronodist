@@ -9,7 +9,7 @@ and a wrong date is uniform over the window. Each can be made richer: an
 *offset* gives an event its own probability, a formula lets a
 probability vary with a covariate, and an *error family* puts wrong
 dates near the true date. The [model
-article](https://samabbott.co.uk/chronodist/articles/model.html#missing)
+article](https://chronodist.epinowcast.org/articles/model.html#missing)
 defines these. Here we simulate line lists where the default is wrong in
 one way at a time, and fit each with the default and a richer model.
 
@@ -66,16 +66,16 @@ style="width:100%;"}
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://samabbott.co.uk/chronodist/articles/chronodist.md) and
+article](https://chronodist.epinowcast.org/articles/chronodist.md) and
 the
-[error](https://samabbott.co.uk/chronodist/articles/model.html#errors)
+[error](https://chronodist.epinowcast.org/articles/model.html#errors)
 and
-[missingness](https://samabbott.co.uk/chronodist/articles/model.html#missing)
+[missingness](https://chronodist.epinowcast.org/articles/model.html#missing)
 sections of the model article. For missingness in a real line list, see
 the [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.md), and for
+article](https://chronodist.epinowcast.org/articles/ebola.md), and for
 line lists cut before every event has happened, the [real-time
-article](https://samabbott.co.uk/chronodist/articles/real-time.md).
+article](https://chronodist.epinowcast.org/articles/real-time.md).
 
 ### 1.4 Packages used in this article
 
@@ -425,8 +425,8 @@ happened. An unrecorded event near the extraction date is then either
 missing or not yet happened, and \\\mu\\ sets the balance between the
 two. The rest of this section uses line lists extracted on the last
 onset day. The [real-time
-article](https://samabbott.co.uk/chronodist/articles/real-time.md)
-covers truncation in more depth.
+article](https://chronodist.epinowcast.org/articles/real-time.md) covers
+truncation in more depth.
 
 Click to expand for code to plot the missingness estimates
 

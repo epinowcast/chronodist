@@ -30,7 +30,7 @@ Long draws of each delay from a `brmsprep`
 - index:
 
   The `index` of
-  [`.cd_prepare()`](https://samabbott.co.uk/chronodist/reference/dot-cd_prepare.md)
+  [`.cd_prepare()`](https://chronodist.epinowcast.org/reference/dot-cd_prepare.md)
   for the draws in `prep`.
 
 - rows:
@@ -40,7 +40,7 @@ Long draws of each delay from a `brmsprep`
 - probs:
 
   Optional quantiles, as in
-  [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md).
+  [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md).
 
 - strata:
 
@@ -60,7 +60,7 @@ Long draws of each delay from a `brmsprep`
 ## Value
 
 A `chronodist_delay_draws` object, as returned by
-[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md),
+[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md),
 or by
-[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
 when `summarise` is `FALSE`.

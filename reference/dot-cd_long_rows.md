@@ -13,7 +13,7 @@ Draws vary fastest, then rows, as in `tidybayes`.
 - index:
 
   The `index` of
-  [`.cd_prepare()`](https://samabbott.co.uk/chronodist/reference/dot-cd_prepare.md).
+  [`.cd_prepare()`](https://chronodist.epinowcast.org/reference/dot-cd_prepare.md).
 
 - rows:
 

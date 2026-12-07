@@ -13,7 +13,7 @@ A single best-guess line list
 - dates:
 
   Output of
-  [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md).
+  [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md).
 
 ## Value
 

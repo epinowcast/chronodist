@@ -10,18 +10,18 @@ and a posterior for every true date.
 
 The model builds on `chronofix` ([Knock and Nash 2026](#ref-chronofix)),
 compared in the [Ebola case
-study](https://samabbott.co.uk/chronodist/articles/ebola.html). It is
+study](https://chronodist.epinowcast.org/articles/ebola.html). It is
 fitted as an `epidist` ([Howes et al. 2026](#ref-epidist)) model with
 `brms` ([Bürkner 2017](#ref-brms)), so every delay, the error
 probability and the missingness probability can take a `brms` formula.
 For related packages, see the
-[README](https://samabbott.co.uk/chronodist/#resources).
+[README](https://chronodist.epinowcast.org/#resources).
 
 This vignette simulates a line list, fits the model and checks the
 estimates against the truth. The [model
-schematic](https://samabbott.co.uk/chronodist/articles/model.html#overview)
+schematic](https://chronodist.epinowcast.org/articles/model.html#overview)
 shows these pieces for one person, and
-[`vignette("model")`](https://samabbott.co.uk/chronodist/articles/model.md)
+[`vignette("model")`](https://chronodist.epinowcast.org/articles/model.md)
 gives the maths.
 
 You will need:
@@ -48,7 +48,7 @@ set.seed(101)
 We consider two pathways. In the community pathway people have an onset
 and a report. In the hospital pathway they also have a hospital
 admission and a death. Each row of
-[`chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/chronodist_delays.md)
+[`chronodist_delays()`](https://chronodist.epinowcast.org/reference/chronodist_delays.md)
 is a delay between two events, with the pathways it applies to.
 
 Code
@@ -75,7 +75,7 @@ formula, for example `mu ~ pathway`.
 
 We simulate a line list whose dates can be wrong or missing, and whose
 later events are cut off by the extraction date.
-[`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md)
+[`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
 draws true event dates and then records them with errors and missing
 dates. Each date is missing with probability 0.2 and wrong with
 probability 0.05. A wrong date is uniform over the outbreak. The line
@@ -127,7 +127,7 @@ simulated.
 
 ## 3 Prepare the data
 
-[`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 converts the line list into an `epidist` model object. We give the
 pathway column and the date the line list was extracted.
 
@@ -150,7 +150,7 @@ data <- as_epidist_chronodist_model(
 
 By default each delay gets its own `max_delay`, set from its recorded
 delays as
-[`?as_epidist_chronodist_model`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+[`?as_epidist_chronodist_model`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 describes, and a message reports each value. Here the defaults are 17
 days for onset to report, 19 days for onset to hosp and 33 days for hosp
 to death. Give one number for every delay, or a vector named by delay.
@@ -159,13 +159,13 @@ less one day are then read as wrong dates.
 
 By default the date of each person’s first event follows a smooth curve
 over time, estimated with the delays. The [model
-vignette](https://samabbott.co.uk/chronodist/articles/model.html#root)
+vignette](https://chronodist.epinowcast.org/articles/model.html#root)
 explains the curve and how to make it more flexible.
 
 This curve sets where missing onsets are imputed. A *flat prior* makes
 every onset day equally likely instead. In the simulations of the
 [growth-rates
-article](https://samabbott.co.uk/chronodist/articles/growth-rates.html),
+article](https://chronodist.epinowcast.org/articles/growth-rates.html),
 a flat prior gave delays similar to the curve, except in a decline with
 long delays, and fitted faster. Its imputed onsets were too early for
 people first recorded early in growth and too late for people first
@@ -182,7 +182,7 @@ effect on the likelihood.
 We fit with
 [`epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
 Its family is shared by every delay, so every delay here is lognormal.
-[`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md)
+[`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md)
 gives some delays a different family. Every distributional parameter
 defaults to an intercept, so `mu ~ 1` is enough here. We use the default
 `rstan` backend of `brms`, which needs no further setup.
@@ -204,7 +204,7 @@ fit <- epidist(
 
 `backend = "cmdstanr"` also gives `cmdstanr`’s other algorithms, such as
 `algorithm = "pathfinder"`. It needs CmdStan, as described in the
-[README](https://samabbott.co.uk/chronodist/#installation). Either
+[README](https://chronodist.epinowcast.org/#installation). Either
 backend can thread within chains with `threads = brms::threading()`.
 
 Code
@@ -234,7 +234,7 @@ so the chains agree.
 
 This section compares the estimated delays and the error and missingness
 probabilities with the values used to simulate the data.
-[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
 gives draws of each delay’s parameters, mean and standard deviation. The
 means and standard deviations come from
 [`epidist::add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html),
@@ -296,9 +296,9 @@ draws |>
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
-[`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md)
+[`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md)
 gives draws of the error and missingness probabilities.
-[`plot_chronodist_probs()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_probs.md)
+[`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
 shows their 50% and 90% credible intervals with `ggdist`. Figure
 [5.2](#fig:prob-plot) compares them with the values used to simulate the
 data.
@@ -329,18 +329,18 @@ The probability that a recorded date is wrong is 0.031 (90% interval
 (Figure [5.2](#fig:prob-plot)). To let these probabilities differ by
 event or covariate, or to put wrong dates near the true date, see the
 [missing and wrong dates
-article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html).
+article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html).
 
 ## 6 Correct the dates
 
 This section estimates each person’s true dates, checks the error flags
 against the simulated errors and draws imputed line lists.
-[`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
+[`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md)
 samples each person’s true dates for a set of posterior draws. It
 returns the probability each recorded date is wrong, the probability
 each event has happened, and the posterior median and 95% interval of
 each true date.
-[`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md)
+[`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md)
 returns the draws themselves.
 
 Code
@@ -395,7 +395,7 @@ at least 0.5. So are 2 of the 595 correct dates. Errors that land close
 to the true date are hard to detect, as they fit the delays almost as
 well.
 
-[`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
+[`plot_chronodist_dates()`](https://chronodist.epinowcast.org/reference/plot_chronodist_dates.md)
 plots the corrected dates of people with a likely error. Figure
 [6.1](#fig:dates-plot) shows each likely error moved to its estimate,
 alongside the person’s other dates.
@@ -421,7 +421,7 @@ have probably not happened by the observation time, the dashed line.
 Figure [6.1](#fig:dates-plot) shows the 15 people with at least one
 likely error.
 
-[`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
+[`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md)
 returns `m` imputed line lists, each a joint posterior draw of every
 person’s true dates. Figure [6.2](#fig:linelist) shows one person’s
 dates across the imputations.
@@ -474,7 +474,7 @@ imputation and pool the results, for example with Rubin’s rules as in
 
 This section replicates the line list from the fit and compares its
 delays and recorded shares with the line list.
-[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+[`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
 replicates every person’s recorded dates for a set of posterior draws.
 It is the line list version of
 [`tidybayes::add_predicted_draws()`](https://mjskay.github.io/tidybayes/reference/add_predicted_draws.html),
@@ -612,7 +612,7 @@ interval), so the recorded share lies inside the replicates.
 ## 8 Learning more
 
 - See
-  [`vignette("model")`](https://samabbott.co.uk/chronodist/articles/model.md)
+  [`vignette("model")`](https://chronodist.epinowcast.org/articles/model.md)
   for the likelihood.
 - Any distributional parameter takes a `brms` formula, for example
   `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
@@ -621,12 +621,12 @@ interval), so the recorded share lies inside the replicates.
   example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
 - For a line list defined by a later event, such as hospital admission,
   give that event as `entry` in
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
 - See the [Ebola case
-  study](https://samabbott.co.uk/chronodist/articles/ebola.html) for a
+  study](https://chronodist.epinowcast.org/articles/ebola.html) for a
   fit to real data.
 - See the [real-time
-  article](https://samabbott.co.uk/chronodist/articles/real-time.html)
+  article](https://chronodist.epinowcast.org/articles/real-time.html)
   for fits to the data available at each date of a simulated outbreak,
   with and without the right truncation adjustment.
 

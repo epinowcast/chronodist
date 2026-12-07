@@ -2,7 +2,7 @@
 
 The curve is the `lroot` distributional parameter on the rows that hold
 the days of the root window, which have a weight of zero (see
-[`.cd_window_rows()`](https://samabbott.co.uk/chronodist/reference/dot-cd_window_rows.md)).
+[`.cd_window_rows()`](https://chronodist.epinowcast.org/reference/dot-cd_window_rows.md)).
 It is normalised over the window for each draw.
 
 ## Usage

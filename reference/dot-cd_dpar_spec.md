@@ -19,4 +19,4 @@ Distributional parameters of a `chronodist` model
 A list with `dpars`, `links`, `lb`, `ub`, `delay` (the parameter names
 of each delay) and `offsets` (the per-event offsets of `perror` and
 `pmiss`, from
-[`.cd_offset_dpars()`](https://samabbott.co.uk/chronodist/reference/dot-cd_offset_dpars.md)).
+[`.cd_offset_dpars()`](https://chronodist.epinowcast.org/reference/dot-cd_offset_dpars.md)).

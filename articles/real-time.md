@@ -7,18 +7,18 @@ happened by the extraction date. Recent cases have had less time for
 long delays, so their later events are more often absent. This is right
 truncation. `chronodist` adjusts for it with `obs_date`, the last day a
 date can be recorded, as in the [observation time
-schematic](https://samabbott.co.uk/chronodist/articles/model.html#missing)
+schematic](https://chronodist.epinowcast.org/articles/model.html#missing)
 of the model vignette. `obs_date` can be one date for the whole line
 list or a column of extraction dates, one per row (see the
 [`as_epidist_chronodist_model()`
-reference](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)).
+reference](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)).
 
 With `obs_date` set, an unrecorded event near it is either missing or
 has not happened yet. The probability that a date is missing, `pmiss`,
 weighs the two. So in real time `pmiss` can shift the delays, while in a
 line list where every event has happened it only reports how often dates
 are missing. The [missing and wrong dates
-article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html#missing-dates)
+article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html#missing-dates)
 compares the choices for `pmiss` on line lists cut before every event
 has happened.
 
@@ -56,14 +56,14 @@ truncation.
 ### 1.3 What might I need to know before starting
 
 - The [getting started
-  article](https://samabbott.co.uk/chronodist/articles/chronodist.md)
-  and the [model
-  vignette](https://samabbott.co.uk/chronodist/articles/model.html#observation).
+  article](https://chronodist.epinowcast.org/articles/chronodist.md) and
+  the [model
+  vignette](https://chronodist.epinowcast.org/articles/model.html#observation).
 - The `epidist` [getting started
   vignette](https://epidist.epinowcast.org/articles/epidist.html), which
   explains right truncation for a single delay.
 - The [Ebola
-  article](https://samabbott.co.uk/chronodist/articles/ebola.md), whose
+  article](https://chronodist.epinowcast.org/articles/ebola.md), whose
   line list and delays the second part uses.
 
 ### 1.4 Packages used in this article
@@ -167,7 +167,7 @@ sim_delays <- chronodist_delays(
 ```
 
 Onsets grow by 5% a day for 60 days and then decline by 5% a day.
-[`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md)
+[`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
 takes one growth rate, so we simulate the two phases apart and join
 them. We simulate the final data, in which every event has happened, and
 cut it on days 40, 70 and 100. At each cut, events after it are removed
@@ -315,7 +315,7 @@ report, 35 days for onset to hosp and 67 days for hosp to death.
 
 ### 2.3 Estimates
 
-[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
 gives draws of the mean of each delay.
 
 Click to expand for code to plot the estimates
@@ -385,7 +385,7 @@ the only reference.
 ### 3.1 Data and model
 
 The line list, its pathways and its delays are those of the [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.html#data-and-model).
+article](https://chronodist.epinowcast.org/articles/ebola.html#data-and-model).
 We keep cases whose earliest recorded date is before December 2014,
 sample 500 of them, and cut the line list on 1 September and 1 November
 2014. The delays are static, with the formula and priors of the Ebola
@@ -393,7 +393,7 @@ article. Missing outcome reports differ by pathway, so each pathway has
 its own probability of a missing outcome report. Each delay takes its
 default `max_delay`, set from its recorded delays in each line list. The
 [Ebola covariates
-article](https://samabbott.co.uk/chronodist/articles/ebola-covariates.md)
+article](https://chronodist.epinowcast.org/articles/ebola-covariates.md)
 fits delays that change over time.
 
 Click to expand for code to prepare the line list, delays, formula and
@@ -646,7 +646,7 @@ adjusted fit only sees the first set, so its estimate stays short.
 - The simulated delays are lognormal and the fits assume so. Real delays
   may follow another family.
 - The delays do not change over time. The [Ebola covariates
-  article](https://samabbott.co.uk/chronodist/articles/ebola-covariates.md)
+  article](https://chronodist.epinowcast.org/articles/ebola-covariates.md)
   fits delays that do.
 - The retrospective fit is itself a model fit, so on the Ebola data it
   shares the model’s assumptions about delays and errors.

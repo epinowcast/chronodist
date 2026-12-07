@@ -17,7 +17,7 @@ A parameter the formula fixes is one value rather than a vector.
 - data:
 
   An `epidist_chronodist_model`. Its fixed parameters are those of
-  [`.cd_fixed()`](https://samabbott.co.uk/chronodist/reference/dot-cd_fixed.md).
+  [`.cd_fixed()`](https://chronodist.epinowcast.org/reference/dot-cd_fixed.md).
 
 ## Value
 

@@ -18,5 +18,5 @@ Mark draws as `chronodist` delay draws
 
 `x` as a `tibble` with the `chronodist_delay_draws` class, which gives
 it
-[plot()](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
+[plot()](https://chronodist.epinowcast.org/reference/plot.chronodist_delay_draws.md)
 and `autoplot()` methods.

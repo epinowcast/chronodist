@@ -1,7 +1,7 @@
 # True values of one delay
 
 Gives the delay's mean and standard deviation and, for the families
-[`.cd_from_moments()`](https://samabbott.co.uk/chronodist/reference/dot-cd_from_moments.md)
+[`.cd_from_moments()`](https://chronodist.epinowcast.org/reference/dot-cd_from_moments.md)
 can invert, its distributional parameters in `brms` names.
 
 ## Usage

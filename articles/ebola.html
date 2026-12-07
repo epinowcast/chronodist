@@ -23,7 +23,7 @@
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Ebola: comparing chronodist with chronofix">
 <meta name="description" content="Delay estimates, flagged date errors and speed on the West African Ebola line list">
 <meta property="og:description" content="Delay estimates, flagged date errors and speed on the West African Ebola line list">
-<meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png">
+<meta property="og:image" content="https://chronodist.epinowcast.org/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -47,7 +47,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-reference" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Reference</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-reference">
 <li><a class="dropdown-item" href="../reference/index.html">R reference</a></li>
-    <li><a class="dropdown-item" href="https://samabbott.co.uk/chronodist/stan/">Stan reference</a></li>
+    <li><a class="dropdown-item" href="https://chronodist.epinowcast.org/stan/">Stan reference</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
@@ -74,7 +74,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/seabbs/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
@@ -96,7 +96,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Ebola: comparing chronodist with chronofix</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/seabbs/chronodist/blob/main/vignettes/articles/ebola.Rmd" class="external-link"><code>vignettes/articles/ebola.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/epinowcast/chronodist/blob/main/vignettes/articles/ebola.Rmd" class="external-link"><code>vignettes/articles/ebola.Rmd</code></a></small>
       <div class="d-none name"><code>ebola.Rmd</code></div>
     </div>
 
@@ -185,7 +185,7 @@
 </h3>
 <p>We use <code>chronodist</code>, <code>epidist</code>, <code>chronofix</code> (<code>remotes::install_github("epic-ic/chronofix")</code>), CmdStan, <code>brms</code>, <code>dplyr</code>, <code>tidyr</code>, <code>purrr</code>, <code>ggplot2</code>, <code>tidybayes</code> and <code>posterior</code>.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://samabbott.co.uk/chronodist/">chronodist</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chronodist.epinowcast.org/">chronodist</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidist.epinowcast.org/" class="external-link">epidist</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
@@ -302,7 +302,7 @@ Click to expand for code to download and prepare the line list
 <p>Both <code>chronodist</code> fits use <code>obs_date = Inf</code>, which turns off right truncation, so an unrecorded date is missing.
 <code>chronofix</code> does not model right truncation either.
 None of the models in this article are set up for a real-time outbreak.
-For <code>chronodist</code> set up for real-time use, see the <a href="https://samabbott.co.uk/chronodist/articles/real-time.html">real-time article</a>.
+For <code>chronodist</code> set up for real-time use, see the <a href="https://chronodist.epinowcast.org/articles/real-time.html">real-time article</a>.
 Both <code>chronodist</code> fits use the default <code>max_delay</code> of each delay, which comes from its recorded delays: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.
 The limit for onset to outcome report covers every recorded community-death delay, the longest of which is 168 days.
 Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.

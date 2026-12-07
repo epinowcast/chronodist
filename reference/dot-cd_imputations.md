@@ -21,10 +21,10 @@ Imputed line lists from a `brmsprep`
 - index:
 
   The `index` of
-  [`.cd_prepare()`](https://samabbott.co.uk/chronodist/reference/dot-cd_prepare.md)
+  [`.cd_prepare()`](https://chronodist.epinowcast.org/reference/dot-cd_prepare.md)
   for the draws in `prep`.
 
 ## Value
 
 A data frame as returned by
-[`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md).
+[`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md).

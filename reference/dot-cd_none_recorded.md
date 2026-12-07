@@ -39,12 +39,12 @@ root no longer changes.
   for the root. An unrecorded entry event must have happened by `tobs`.
   The likelihood is divided by the probability that it has and that at
   least one date is recorded (see
-  [`.cd_cond_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_cond_lnorm.md)).
+  [`.cd_cond_lnorm()`](https://chronodist.epinowcast.org/reference/dot-cd_cond_lnorm.md)).
 
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - D:
 

@@ -17,7 +17,7 @@ it is set when the family is built, from the default prior.
 - error:
 
   The error family, as in
-  [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md).
+  [`chronodist_family()`](https://chronodist.epinowcast.org/reference/chronodist_family.md).
 
 ## Value
 

@@ -1,17 +1,17 @@
 # Closed-form likelihood for one individual
 
 The same likelihood as
-[`.cd_upward()`](https://samabbott.co.uk/chronodist/reference/dot-cd_upward.md),
+[`.cd_upward()`](https://chronodist.epinowcast.org/reference/dot-cd_upward.md),
 summed in closed form rather than on a daily grid. Each event's evidence
 is a mixture of a point mass at its recorded date and indicators of
 falling before or after the observation time (see
-[`.cd_evidence_coef()`](https://samabbott.co.uk/chronodist/reference/dot-cd_evidence_coef.md)).
+[`.cd_evidence_coef()`](https://chronodist.epinowcast.org/reference/dot-cd_evidence_coef.md)).
 Expanding that mixture pins each true date or leaves it free, and the
 sum over free dates below the root is a delay pmf, CDF or the pmf or CDF
 of two delays in sequence. Only the sum over the root's date remains. It
 runs over the days on which the messages vary, and over runs of constant
 messages in closed form. Applies to the pathways
-[`.cd_closed_ok()`](https://samabbott.co.uk/chronodist/reference/dot-cd_closed_ok.md)
+[`.cd_closed_ok()`](https://chronodist.epinowcast.org/reference/dot-cd_closed_ok.md)
 accepts.
 
 ## Usage
@@ -49,7 +49,7 @@ accepts.
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - D:
 
@@ -62,7 +62,7 @@ accepts.
   for the root. An unrecorded entry event must have happened by `tobs`.
   The likelihood is divided by the probability that it has and that at
   least one date is recorded (see
-  [`.cd_cond_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_cond_lnorm.md)).
+  [`.cd_cond_lnorm()`](https://chronodist.epinowcast.org/reference/dot-cd_cond_lnorm.md)).
 
 - ewin:
 

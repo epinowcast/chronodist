@@ -3,7 +3,7 @@
 Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
 by the observation time with probability `1 - pmiss`, or as in
-[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+[`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
 when `pmiss` is fixed without truncation. A recorded date is wrong with
 probability `perror`, in which case it is uniform over the `ewin` days
 ending at `err_end`. Draws with no recorded date, or whose entry event
@@ -59,7 +59,7 @@ that every replicate is in the line list.
 - st:
 
   The tree structure from
-  [`.cd_delay_structure()`](https://samabbott.co.uk/chronodist/reference/dot-cd_delay_structure.md).
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
 
 - D:
 
@@ -77,7 +77,7 @@ that every replicate is in the line list.
   for the root. An unrecorded entry event must have happened by `tobs`.
   The likelihood is divided by the probability that it has and that at
   least one date is recorded (see
-  [`.cd_cond_lnorm()`](https://samabbott.co.uk/chronodist/reference/dot-cd_cond_lnorm.md)).
+  [`.cd_cond_lnorm()`](https://chronodist.epinowcast.org/reference/dot-cd_cond_lnorm.md)).
 
 - max_tries:
 

@@ -24,10 +24,10 @@ and where `chronofix` does better.
 ### 1.3 What might I need to know
 
 The page assumes you have read [the chronodist
-model](https://samabbott.co.uk/chronodist/articles/model.html). For
+model](https://chronodist.epinowcast.org/articles/model.html). For
 `chronofix` itself, see its
 [documentation](https://epic-ic.github.io/chronofix/). The [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits
+article](https://chronodist.epinowcast.org/articles/ebola.html) fits
 both packages to the same line list.
 
 ## 2 Two models side by side
@@ -53,7 +53,7 @@ Figure [2.1](#fig:side-by-side) shows one person in each model. Table
 | Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_date = Inf` assumes every event has happened. |
 | Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is truncated. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
-| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md) converts a `chronofix` delay map to a format `chronodist` can use. |
+| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://chronodist.epinowcast.org/reference/as_chronodist_delays.md) converts a `chronofix` delay map to a format `chronodist` can use. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
 | Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
 | Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
@@ -94,7 +94,7 @@ copy of each delay.
 outputs of `chronofix`. The outputs are the probability that each
 recorded date is wrong, a posterior for every true date, error flags at
 the same thresholds and imputed line lists. We can use
-[`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md)
+[`as_chronodist_delays()`](https://chronodist.epinowcast.org/reference/as_chronodist_delays.md)
 to convert a `chronofix` delay map to a format that `chronodist` can
 use.
 
@@ -142,7 +142,7 @@ likelihood term. True dates are drawn after the fit.
 
 In `chronofix` every date and indicator has to be updated at each step,
 so the cost grows with the size of the line list. In the [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.html)
+article](https://chronodist.epinowcast.org/articles/ebola.html)
 `chronodist` gives more effective samples per second at every size we
 tried. But `chronofix` is easier to write down and to extend, as each
 new piece is one more conditional update. A change to the `chronodist`
@@ -162,14 +162,14 @@ time within its day, which ends the delay into it and starts the delay
 out of it. Each pmf integrates over that time on its own, so the two
 delays do not share it. This slightly widens the total delay through
 that event, more so for delays of about a day (see the [model
-article](https://samabbott.co.uk/chronodist/articles/model.html#several-delays)).
+article](https://chronodist.epinowcast.org/articles/model.html#several-delays)).
 `chronofix` tracks the time within the day, so it has no such
 approximation.
 
 Each pmf is also truncated at `max_delay`, while `chronofix` has no
 maximum delay. A recorded delay longer than `max_delay` is then read as
 a wrong date rather than a long delay. The [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.html) shows
+article](https://chronodist.epinowcast.org/articles/ebola.html) shows
 this for community deaths. Raising `max_delay` avoids it, at the cost of
 a slower fit.
 
@@ -196,7 +196,7 @@ that could fall after it, so the missingness model does not affect their
 delays. For a line list analysed after the outbreak, `obs_date = Inf`
 gives the same assumption as `chronofix` and needs no missingness model
 to separate the two. The [real-time
-article](https://samabbott.co.uk/chronodist/articles/real-time.html)
+article](https://chronodist.epinowcast.org/articles/real-time.html)
 shows how well real-time fits recover the true delays of a simulated
 outbreak.
 
@@ -217,7 +217,7 @@ The curve removes most of the bias in imputed onsets when cases rise and
 fall. It is slower to fit, it smooths sharp peaks, and it is uncertain
 near the observation time. A flat prior is simpler, and matters less
 when few root dates are missing. The [growth-rate
-article](https://samabbott.co.uk/chronodist/articles/growth-rates.html)
+article](https://chronodist.epinowcast.org/articles/growth-rates.html)
 compares the priors on simulated outbreaks.
 
 ### 5.5 The error model
@@ -230,7 +230,7 @@ In `chronodist` an error family sets where a wrong date falls (Table
 it over every day from `date_min` to the observation time. The
 `"laplace"` and `"normal"` families put it near the true date, and a
 mixture such as `c("uniform", "laplace")` does both. The [model
-article](https://samabbott.co.uk/chronodist/articles/model.html#errors)
+article](https://chronodist.epinowcast.org/articles/model.html#errors)
 gives the details. Apart from the true day, the `chronodist` error model
 is strictly more general than the `chronofix` one.
 
@@ -269,7 +269,7 @@ Shared delays and formulas let groups borrow strength and let delays
 vary with covariates. The `chronofix` set-up, with a separate copy of
 each delay per group, is one setting of these formulas (Section
 [6](#approximation)). The [Ebola covariates
-article](https://samabbott.co.uk/chronodist/articles/ebola-covariates.html)
+article](https://chronodist.epinowcast.org/articles/ebola-covariates.html)
 fits a delay that changes over time and by country.
 
 ## 6 A chronofix-like model in chronodist
@@ -283,7 +283,7 @@ fits a delay that changes over time and by country.
 - A gamma or lognormal family, the two `chronofix` supports.
 
 The [Ebola
-article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits
+article](https://chronodist.epinowcast.org/articles/ebola.html) fits
 this setup alongside `chronofix` and the `chronodist` defaults, all with
 `obs_date = Inf` and pathway formulas.
 

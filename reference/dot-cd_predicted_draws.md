@@ -21,7 +21,7 @@ Long posterior predictive draws of the recorded dates from a `brmsprep`
 - index:
 
   The `index` of
-  [`.cd_prepare()`](https://samabbott.co.uk/chronodist/reference/dot-cd_prepare.md)
+  [`.cd_prepare()`](https://chronodist.epinowcast.org/reference/dot-cd_prepare.md)
   for the draws in `prep`.
 
 - strata:
@@ -32,4 +32,4 @@ Long posterior predictive draws of the recorded dates from a `brmsprep`
 ## Value
 
 A data frame as returned by
-[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md).
+[`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md).

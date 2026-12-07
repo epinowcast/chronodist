@@ -6,9 +6,9 @@ status](https://www.r-pkg.org/badges/version/chronodist)](https://cran.r-project
 [![CRAN
 downloads](https://cranlogs.r-pkg.org/badges/grand-total/chronodist)](https://cran.r-project.org/package=chronodist)
 [![MIT
-license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/seabbs/chronodist/blob/main/LICENSE)
+license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/epinowcast/chronodist/blob/main/LICENSE)
 [![GitHub
-contributors](https://img.shields.io/github/contributors/seabbs/chronodist)](https://github.com/seabbs/chronodist/graphs/contributors)
+contributors](https://img.shields.io/github/contributors/epinowcast/chronodist)](https://github.com/epinowcast/chronodist/graphs/contributors)
 [![DOI](https://zenodo.org/badge/1483778830.svg)](https://zenodo.org/badge/latestdoi/1483778830)
 
 ## Summary
@@ -44,16 +44,16 @@ To learn more about `chronodist` we recommend reading the vignettes in
 this order:
 
 - To get started, [fitting a model to a line list with wrong and missing
-  dates](https://samabbott.co.uk/chronodist/articles/chronodist.html).
+  dates](https://chronodist.epinowcast.org/articles/chronodist.html).
 - For the likelihood, the [model
-  guide](https://samabbott.co.uk/chronodist/articles/model.html).
+  guide](https://chronodist.epinowcast.org/articles/model.html).
 - For how the model differs from `chronofix`, [chronodist and
-  chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
+  chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
 - For a worked example on real data, [the Ebola line list compared with
-  `chronofix`](https://samabbott.co.uk/chronodist/articles/ebola.html).
+  `chronofix`](https://chronodist.epinowcast.org/articles/ebola.html).
 - For estimates part way through an outbreak, [real-time delays adjusted
   for right
-  truncation](https://samabbott.co.uk/chronodist/articles/real-time.html).
+  truncation](https://chronodist.epinowcast.org/articles/real-time.html).
 
 ## Installation
 
@@ -64,7 +64,7 @@ package](https://pak.r-lib.org/).
 
 ``` r
 
-pak::pak("seabbs/chronodist") # nolint: nonportable_path_linter.
+pak::pak("epinowcast/chronodist") # nolint: nonportable_path_linter.
 ```
 
 This also installs `epidist`, `brms` and `primarycensored`.
@@ -74,7 +74,7 @@ try an unreleased feature.
 
 ``` r
 
-pak::pak("seabbs/chronodist@main") # nolint: nonportable_path_linter.
+pak::pak("epinowcast/chronodist@main") # nolint: nonportable_path_linter.
 ```
 
 Replace `main` with the commit or tag you need.
@@ -131,8 +131,8 @@ Related packages
 ## Contributing
 
 We welcome contributions and new contributors. Please check and add to
-the [issues](https://github.com/seabbs/chronodist/issues), or open a
-[pull request](https://github.com/seabbs/chronodist/pulls). See the
+the [issues](https://github.com/epinowcast/chronodist/issues), or open a
+[pull request](https://github.com/epinowcast/chronodist/pulls). See the
 epinowcast [contributing
 guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md)
 for more information.
@@ -140,7 +140,7 @@ for more information.
 ### How to make a bug report or feature request
 
 Please briefly describe your problem and the output you expect in an
-[issue](https://github.com/seabbs/chronodist/issues). If you have a
+[issue](https://github.com/epinowcast/chronodist/issues). If you have a
 question, please ask on the [forum](https://community.epinowcast.org/)
 instead.
 
@@ -163,7 +163,7 @@ To cite package 'chronodist' in publications use:
 
   Abbott S (2026). _chronodist: Real-Time Delay Estimation and Date
   Imputation from Error-Prone Line Lists_.
-  <https://github.com/seabbs/chronodist>.
+  <https://github.com/epinowcast/chronodist>.
 
 A BibTeX entry for LaTeX users is
 
@@ -171,7 +171,7 @@ A BibTeX entry for LaTeX users is
     title = {chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists},
     author = {Sam Abbott},
     year = {2026},
-    url = {https://github.com/seabbs/chronodist},
+    url = {https://github.com/epinowcast/chronodist},
   }
 ```
 
@@ -198,4 +198,4 @@ All contributions to this project are gratefully acknowledged using the
 following the [allcontributors](https://allcontributors.org)
 specification. Contributions of any kind are welcome!
 
-[seabbs](https://github.com/seabbs/chronodist/commits?author=seabbs)
+[seabbs](https://github.com/epinowcast/chronodist/commits?author=seabbs)
