@@ -49,7 +49,7 @@ chronofix_jobs <- function() {
     )
     return(data.frame(
       file = file, index = seq_along(keys), key = keys,
-      asset = paste0(basename(fits$dir), "--", keys, ".rds"),
+      asset = chronofix_asset(fits$dir, keys),
       stringsAsFactors = FALSE
     ))
   })
@@ -71,7 +71,7 @@ chronofix_fit <- function(file, index, key, out_dir) {
     stop("The key of fit ", index, " of ", file, " changed", call. = FALSE)
   }
   out <- do.call(fits$fn, fit_args)
-  path <- file.path(out_dir, paste0(basename(fits$dir), "--", key, ".rds"))
+  path <- file.path(out_dir, chronofix_asset(fits$dir, key))
   saveRDS(out, path)
   return(path)
 }

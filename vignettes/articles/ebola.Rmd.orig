@@ -157,6 +157,8 @@ sample_cases <- function(n, seed = 20161208) {
   return(out)
 }
 cases <- sample_cases(500)
+# Line list sizes for the speed comparison.
+sizes <- c(250, 500, 1000, 2000, 5000)
 ```
 
 </details>
@@ -287,7 +289,6 @@ fit_chronofix <- function(cases) {
 ```{r stored-chronofix-fits, eval = FALSE, include = FALSE, chronofix = TRUE}
 # Every chronofix fit the article uses, one per size of line list. The
 # fit-chronofix workflow fits them, and the knit only reads them.
-sizes <- c(250, 500, 1000, 2000, 5000)
 chronofix_fits <- list(
   fn = fit_chronofix, dir = file.path("chronofix", "ebola"),
   extra = list(hosp, events),
@@ -568,7 +569,6 @@ We do not fit `chronofix` to the full line list, as it would take hours.
 
 ```{r scaling, eval = FALSE}
 # The main fits use 500 cases, so the other sizes are fitted here.
-# `sizes` is set with the chronofix fits.
 scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
   sampled <- sample_cases(n)
   fits <- list(

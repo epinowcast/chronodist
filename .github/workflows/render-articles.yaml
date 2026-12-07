@@ -206,8 +206,6 @@ jobs:
           writeLines(sub("[ \t]+$", "", readLines(out)), out)
         shell: Rscript {0}
 
-      # Uploaded even when the knit fails, so the next run reuses finished
-      # fits. Only summaries the release does not have yet are uploaded.
       - name: Bundle the knitted output
         env:
           FILE: ${{ matrix.file.path }}

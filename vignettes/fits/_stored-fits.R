@@ -13,11 +13,22 @@ chronofix_key <- function(fn, args, extra = NULL) {
   )
   # A serialised object starts with a 14 byte header that records the R
   # version. It is dropped, so a new R release does not force a refit.
+  # The code of `fn` is deparsed without its source references, so the key
+  # does not depend on how the code was parsed or on its comments.
+  code <- deparse(
+    fn,
+    control = c("keepNA", "keepInteger", "niceNames", "showAttributes")
+  )
   key <- serialize(
-    list(args, deparse(fn), extra, cf_version), NULL,
+    list(args, code, extra, cf_version), NULL,
     version = 2
   )[-(1:14)]
   return(unname(tools::md5sum(bytes = key)))
+}
+
+# The release asset that holds the summary of `key` for the fits in `dir`.
+chronofix_asset <- function(dir, key) {
+  return(paste0(basename(dir), "--", key, ".rds"))
 }
 
 # Wraps `fn` so that a call reads the stored summary for its arguments. If
@@ -34,7 +45,7 @@ stored_fits <- function(fn, dir, extra = NULL) {
     }
     if (nzchar(Sys.getenv("CHRONOFIX_NO_FIT"))) {
       stop(
-        "The chronofix summary ", basename(dir), "--", key, ".rds is not ",
+        "The chronofix summary ", chronofix_asset(dir, key), " is not ",
         "on the chronofix-fits release. Declare the fit in the ",
         "`chronofix_fits` of the article and run the fit-chronofix workflow.",
         call. = FALSE
