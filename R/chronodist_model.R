@@ -16,12 +16,13 @@
 #' - An unrecorded event is missing, with probability `pmiss`, or has not
 #'   happened by the observation time.
 #' - Recorded dates must be on or before the observation time.
-#' - This corrects the right truncation of every delay.
+#' - This corrects the right censoring of every delay.
 #' - Each likelihood is conditioned on at least one recorded date.
 #' - With `entry`, each likelihood is also conditioned on the entry event
-#'   having happened by the observation time. Use it for a line list defined
-#'   by a later event, such as hospital admission.
-#' - Use `obs_date = Inf` to fit without truncation.
+#'   having happened by the observation time, which corrects right
+#'   truncation. Use it for a line list defined by a later event, such as
+#'   hospital admission.
+#' - Use `obs_date = Inf` to fit without right censoring or truncation.
 #'
 #' Each delay has its own maximum. By default it is `obs_time_threshold`
 #' times the delay's longest recorded value, plus one day, as
@@ -133,7 +134,7 @@
 #' @param obs_date The date the line list was extracted, or the name of a
 #'   column of per-row extraction dates. `NULL` (the default) uses the latest
 #'   recorded date. `Inf`, for all rows or for some rows of a column, is no
-#'   right truncation. As in [epidist::as_epidist_linelist_data()],
+#'   right censoring or truncation. As in [epidist::as_epidist_linelist_data()],
 #'   `obs_date` is a date. See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
@@ -186,7 +187,7 @@
 #' as_epidist_chronodist_model(ll, delays)
 #' # Observed up to a later date
 #' as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
-#' # No right truncation
+#' # No right censoring or truncation
 #' as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 as_epidist_chronodist_model <- function(data, ...) {
   UseMethod("as_epidist_chronodist_model")

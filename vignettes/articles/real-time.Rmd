@@ -1,6 +1,6 @@
 ---
-title: "Real-time delays: adjusting for right truncation"
-description: "How fits to the line list available on a date recover the delays of a retrospective fit to the same people, with and without the right truncation adjustment, in a simulated outbreak and the West African Ebola line list"
+title: "Real-time delays: adjusting for right censoring and truncation"
+description: "How fits to the line list available on a date recover the delays of a retrospective fit to the same people, with and without the right censoring and truncation adjustment, in a simulated outbreak and the West African Ebola line list"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -16,7 +16,8 @@ pkgdown:
 
 A line list extracted during an outbreak holds only the events that have happened by the extraction date.
 Recent cases have had less time for long delays, so their later events are more often absent.
-This is right truncation.
+This is right censoring of their delays.
+People whose entry event falls after the extraction date are left out altogether, which is right truncation.
 `chronodist` adjusts for it with `obs_date`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
 `obs_date` can be one date for the whole line list or a column of extraction dates, one per row (see the [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodist_model.html)).
 

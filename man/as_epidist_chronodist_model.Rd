@@ -41,7 +41,7 @@ used in formulas.}
 \item{obs_date}{The date the line list was extracted, or the name of a
 column of per-row extraction dates. \code{NULL} (the default) uses the latest
 recorded date. \code{Inf}, for all rows or for some rows of a column, is no
-right truncation. As in \code{\link[epidist:as_epidist_linelist_data]{epidist::as_epidist_linelist_data()}},
+right censoring or truncation. As in \code{\link[epidist:as_epidist_linelist_data]{epidist::as_epidist_linelist_data()}},
 \code{obs_date} is a date. See Details.}
 
 \item{date_min}{The earliest date an erroneous date can take, and the
@@ -105,12 +105,13 @@ By default it is the latest recorded date.
 \item An unrecorded event is missing, with probability \code{pmiss}, or has not
 happened by the observation time.
 \item Recorded dates must be on or before the observation time.
-\item This corrects the right truncation of every delay.
+\item This corrects the right censoring of every delay.
 \item Each likelihood is conditioned on at least one recorded date.
 \item With \code{entry}, each likelihood is also conditioned on the entry event
-having happened by the observation time. Use it for a line list defined
-by a later event, such as hospital admission.
-\item Use \code{obs_date = Inf} to fit without truncation.
+having happened by the observation time, which corrects right
+truncation. Use it for a line list defined by a later event, such as
+hospital admission.
+\item Use \code{obs_date = Inf} to fit without right censoring or truncation.
 }
 
 Each delay has its own maximum. By default it is \code{obs_time_threshold}
@@ -225,7 +226,7 @@ ll <- data.frame(
 as_epidist_chronodist_model(ll, delays)
 # Observed up to a later date
 as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
-# No right truncation
+# No right censoring or truncation
 as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 }
 \seealso{
