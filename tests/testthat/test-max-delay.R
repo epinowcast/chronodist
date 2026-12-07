@@ -50,6 +50,10 @@ test_that("negative delays discount as many of the longest delays", {
   d <- suppressMessages(as_epidist_chronodist_model(ll, delays))
   d_clean <- suppressMessages(as_epidist_chronodist_model(clean, delays))
   expect_identical(attr(d, "max_delay"), attr(d_clean, "max_delay"))
+  expect_message(
+    as_epidist_chronodist_model(ll, delays),
+    "3 of the longest recorded delays are left out"
+  )
 })
 
 test_that("long delays are kept when no delay is negative", {

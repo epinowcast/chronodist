@@ -108,7 +108,15 @@ times the delay's longest recorded value, plus one day, as
 \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} treats observation times beyond
 that as having no truncation. The longest recorded value is the 95th
 percentile of the delay between recorded dates, so that a few wrong dates
-do not set it. A delay with no recorded pair of dates takes the largest
+do not set it. Wrong dates can still be common enough to reach that
+percentile. A wrong date falls anywhere in the window, so it makes a
+delay negative about as often as it makes it long, while a true delay is
+never negative. So each negative recorded delay is taken to stand for one
+long delay from a wrong date. The percentile is then taken without as
+many of the longest recorded delays as there are negative ones. A line
+list with no negative delays keeps all of its long delays, as these are
+then more likely to be true. A delay with no recorded pair of dates takes
+the largest
 maximum of the others. This default is a heuristic from the recorded
 delays. In real time the recorded delays are truncated, so the default is
 shorter than the true delays need. Delays longer than their maximum less

@@ -28,7 +28,15 @@
 #' [epidist::as_epidist_marginal_model()] treats observation times beyond
 #' that as having no truncation. The longest recorded value is the 95th
 #' percentile of the delay between recorded dates, so that a few wrong dates
-#' do not set it. A delay with no recorded pair of dates takes the largest
+#' do not set it. Wrong dates can still be common enough to reach that
+#' percentile. A wrong date falls anywhere in the window, so it makes a
+#' delay negative about as often as it makes it long, while a true delay is
+#' never negative. So each negative recorded delay is taken to stand for one
+#' long delay from a wrong date. The percentile is then taken without as
+#' many of the longest recorded delays as there are negative ones. A line
+#' list with no negative delays keeps all of its long delays, as these are
+#' then more likely to be true. A delay with no recorded pair of dates takes
+#' the largest
 #' maximum of the others. This default is a heuristic from the recorded
 #' delays. In real time the recorded delays are truncated, so the default is
 #' shorter than the true delays need. Delays longer than their maximum less
@@ -487,6 +495,28 @@ new_epidist_chronodist_model <- function(data) {
   return(stats::setNames(out, names))
 }
 
+#' Recorded delays without those likely to come from wrong dates
+#'
+#' A wrong date is about as likely to make a delay negative as to make it
+#' long, and a true delay is never negative. So each negative delay is taken
+#' to stand for one long delay from a wrong date, and as many of the longest
+#' delays are dropped.
+#'
+#' @param x Recorded delays in days, `NA` where a date is missing.
+#' @return The non-negative delays, sorted, less as many of the longest as
+#'   there are negative ones, keeping at least one. The attribute
+#'   `discounted` gives how many were dropped.
+#' @keywords internal
+.cd_discount_wrong <- function(x) {
+  x <- x[!is.na(x)]
+  neg <- sum(x < 0)
+  x <- sort(x[x >= 0])
+  keep <- if (length(x) > 0) max(1L, length(x) - neg) else 0L
+  out <- x[seq_len(keep)]
+  attr(out, "discounted") <- length(x) - keep
+  return(out)
+}
+
 #' Default maximum delay of each delay from the recorded delays
 #'
 #' As described in [as_epidist_chronodist_model()].
@@ -503,6 +533,7 @@ new_epidist_chronodist_model <- function(data) {
 .cd_default_max_delay <- function(date_mat, g, st, obs_time_threshold,
                                   names) {
   longest <- rep(NA_real_, length(names))
+  discounted <- 0L
   for (e in seq_along(st$events)) {
     rows <- which(st$parent[cbind(g, e)] > 0L)
     p <- st$parent[cbind(g[rows], e)]
@@ -510,8 +541,8 @@ new_epidist_chronodist_model <- function(data) {
     # Two delays can end in the same event, so each delay is kept apart.
     k <- st$pdelay[cbind(g[rows], e)]
     for (kk in unique(k)) {
-      x <- delay[k == kk]
-      x <- x[!is.na(x) & x >= 0L]
+      x <- .cd_discount_wrong(delay[k == kk])
+      discounted <- discounted + attr(x, "discounted")
       if (length(x) > 0) {
         longest[kk] <- stats::quantile(x, 0.95, names = FALSE)
       }
@@ -533,6 +564,11 @@ new_epidist_chronodist_model <- function(data) {
   msg <- "Using {.arg max_delay} of {each} days, set from the recorded
     delays. Give {.arg max_delay} to change them, and lower them to fit
     faster."
+  if (discounted > 0) {
+    msg <- c(msg, i = "{discounted} of the longest recorded delay{?s}
+      {?is/are} left out, one for each negative delay, as wrong dates
+      likely give them.")
+  }
   if (length(filled) > 0) {
     msg <- c(msg, i = "No pair of dates is recorded for {.val {filled}}, so
       {?it takes/they take} the largest of the others.")
