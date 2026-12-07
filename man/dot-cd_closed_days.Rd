@@ -16,7 +16,7 @@
 \item{reach}{Latest an event can fall after the root, from
 \code{\link[=.cd_reach]{.cd_reach()}}.}
 
-\item{near}{Whether the observation time is close enough to truncate.}
+\item{near}{Whether the observation time is close enough to censor.}
 }
 \value{
 A list with \code{days}, the days to sum one by one, and \code{runs}, a

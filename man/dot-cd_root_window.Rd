@@ -17,11 +17,11 @@
 days.}
 
 \item{margin}{Days the root window runs past the first recorded dates
-without truncation, the longest delay.}
+without censoring, the longest delay.}
 }
 \value{
 A list with \code{row_obs}, each row's observation time (\code{Inf} for
-no truncation), \code{inf}, whether it is \code{Inf}, \code{row_end}, the last day a
+no censoring), \code{inf}, whether it is \code{Inf}, \code{row_end}, the last day a
 row's wrong dates can fall on, \code{row_root_end}, the end of each row's
 root window, \code{start} and \code{end}, the first and last days of the whole
 window, and \code{root_end}, the last day of any root window. Days are
@@ -31,7 +31,7 @@ integers since the epoch.
 The window runs from \code{date_min} to the latest finite observation time,
 or to the latest recorded date if that is later. Wrong dates can fall on
 any day of it. A row's root window ends at its observation time. Without
-truncation it ends \code{margin} days after the 99th percentile of the rows'
+censoring it ends \code{margin} days after the 99th percentile of the rows'
 first recorded dates, as a root falls on or before its row's first
 recorded date unless that date is wrong. The percentile keeps a row
 whose every date is wrong and late from moving it, and the margin

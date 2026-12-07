@@ -353,7 +353,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #'   a mixture it has the weight of each error family, such as
 #'   `errorthetauniform` and `errorthetalaplace`, which sum to one. These
 #'   are shared by every event.
-#'   `pmiss` is left out when no row is truncated and the model fixes it
+#'   `pmiss` is left out when no row is censored and the model fixes it
 #'   for every event.
 #' @family postprocess
 #' @examples

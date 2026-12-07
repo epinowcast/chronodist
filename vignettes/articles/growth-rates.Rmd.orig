@@ -276,8 +276,8 @@ sims <- pmap(
 </details>
 
 Each line list keeps everyone with an onset in the period, whenever their later events fall.
-Every event has happened, and the fits use `obs_date = Inf`, so nothing is right truncated and the root prior is the only thing that differs between fits.
-A line list collected during an outbreak would usually be right truncated.
+Every event has happened, and the fits use `obs_date = Inf`, so nothing is right censored or truncated and the root prior is the only thing that differs between fits.
+A line list collected during an outbreak would usually be right censored.
 The [real-time article](real-time.html) covers that case.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.

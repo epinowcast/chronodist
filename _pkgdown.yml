@@ -30,7 +30,7 @@ navbar:
         href: articles/ebola.html
       - text: "Ebola: delays over time and by country"
         href: articles/ebola-covariates.html
-      - text: "Real-time delays: adjusting for right truncation"
+      - text: "Real-time delays: adjusting for right censoring and truncation"
         href: articles/real-time.html
       - text: "──── Simulation studies ────"
         href: null

@@ -14,7 +14,7 @@
 
 \item{tobs, tref, win}{Observation time, first day of the root window and
 number of days in it, as in the prepared data. \code{tobs} is \code{Inf}, or at
-least \code{.cd_inf_time}, for no truncation.}
+least \code{.cd_inf_time}, for no censoring.}
 
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
 delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
@@ -34,7 +34,7 @@ or \code{0} for the root. An unrecorded entry event must have happened by
 that at least one date is recorded (see \code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}).}
 
 \item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
-\code{win} unless the row is not truncated, when wrong dates can fall after
+\code{win} unless the row is not censored, when wrong dates can fall after
 the last possible root.}
 }
 \value{

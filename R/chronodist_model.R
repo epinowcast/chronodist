@@ -16,12 +16,13 @@
 #' - An unrecorded event is missing, with probability `pmiss`, or has not
 #'   happened by the observation time.
 #' - Recorded dates must be on or before the observation time.
-#' - This corrects the right truncation of every delay.
+#' - This corrects the right censoring of every delay.
 #' - Each likelihood is conditioned on at least one recorded date.
 #' - With `entry`, each likelihood is also conditioned on the entry event
-#'   having happened by the observation time. Use it for a line list defined
-#'   by a later event, such as hospital admission.
-#' - Use `obs_date = Inf` to fit without truncation.
+#'   having happened by the observation time, which corrects right
+#'   truncation. Use it for a line list defined by a later event, such as
+#'   hospital admission.
+#' - Use `obs_date = Inf` to fit without right censoring or truncation.
 #'
 #' Each delay has its own maximum. By default it is `obs_time_threshold`
 #' times the delay's longest recorded value, plus one day, as
@@ -39,21 +40,22 @@
 #' likely to be true. A delay with no recorded pair of dates takes
 #' the largest
 #' maximum of the others. This default is a heuristic from the recorded
-#' delays. In real time the recorded delays are truncated, so the default is
-#' shorter than the true delays need. Delays longer than their maximum less
+#' delays. In real time the recorded delays are right censored, so the default
+#' is shorter than the true delays need. Delays longer than their maximum less
 #' one day are read as wrong dates. So set `max_delay` for any delay you
 #' expect to be longer than the line list shows. A value for each delay lets
 #' you raise one delay without slowing the others. Lower a value to fit
 #' faster.
 #'
-#' As in [epidist::as_epidist_marginal_model()], a row is treated as not
-#' truncated when its observation time is at least its pathway's reach after
+#' A row is treated as not censored, as
+#' [epidist::as_epidist_marginal_model()] treats a row as not truncated,
+#' when its observation time is at least its pathway's reach after
 #' its latest recorded date. The reach is the longest sum along a path of
 #' each delay's `max_delay` less one day. A message reports how many rows
 #' this applies to. Unlike `epidist`, `obs_time_threshold` scales each
 #' delay's 95th percentile rather than the longest delay, and each delay is
 #' also capped at its `max_delay` because the likelihood sums over a daily
-#' grid. So treating these rows as not truncated does not change the
+#' grid. So treating these rows as not censored does not change the
 #' likelihood.
 #'
 #' Every event shares one error probability, `perror`, and one missingness
@@ -113,7 +115,7 @@
 #' - `perror`: `normal(-3, 1.5)`.
 #' - `errorscale` and `errorsd`, with an error kernel: `normal(log(3), 0.5)`.
 #' - Each mixing weight of an error mixture: `logistic(0, 1)`, as in `brms`.
-#' - `pmiss`, when some row is truncated or the formula names it:
+#' - `pmiss`, when some row is censored or the formula names it:
 #'   `normal(-2, 1.5)`.
 #' - Each `perror<event>` and `pmiss<event>` offset named by the formula:
 #'   `normal(0, 1)`, which shrinks the event towards the shared value.
@@ -133,7 +135,7 @@
 #' @param obs_date The date the line list was extracted, or the name of a
 #'   column of per-row extraction dates. `NULL` (the default) uses the latest
 #'   recorded date. `Inf`, for all rows or for some rows of a column, is no
-#'   right truncation. As in [epidist::as_epidist_linelist_data()],
+#'   right censoring or truncation. As in [epidist::as_epidist_linelist_data()],
 #'   `obs_date` is a date. See Details.
 #' @param date_min The earliest date an erroneous date can take, and the
 #'   first day of the root window (see Details). Defaults to the earliest
@@ -146,12 +148,12 @@
 #'   truncated to `0` to `max_delay - 1` days. One number for every delay,
 #'   or a vector named by the delay names of `delays` with one for each.
 #'   `NULL` (the default) sets each from its recorded delays. It also sets
-#'   when a row is treated as not truncated (see Details).
+#'   when a row is treated as not censored (see Details).
 #' @param obs_time_threshold Ratio of the default `max_delay` of each delay
 #'   to its longest recorded value, as in
 #'   [epidist::as_epidist_marginal_model()]. Must be finite and at least 1.
 #'   Default is 2. Through the default `max_delay` it also sets when a row
-#'   is treated as not truncated (see Details). Not used when `max_delay`
+#'   is treated as not censored (see Details). Not used when `max_delay`
 #'   is given.
 #' @param entry Optional name of the event that puts an individual in the line
 #'   list. It must be in every pathway. `NULL` (the default) means an
@@ -186,7 +188,7 @@
 #' as_epidist_chronodist_model(ll, delays)
 #' # Observed up to a later date
 #' as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
-#' # No right truncation
+#' # No right censoring or truncation
 #' as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 as_epidist_chronodist_model <- function(data, ...) {
   UseMethod("as_epidist_chronodist_model")
@@ -274,7 +276,7 @@ as_epidist_chronodist_model.data.frame <- function(
     !.cd_is_inf(out$cd_tobs)
   if (any(untrunc)) {
     msg <- c(
-      "Treating {sum(untrunc)} row{?s} as not truncated, as their
+      "Treating {sum(untrunc)} row{?s} as not censored, as their
       observation time is at least their pathway's reach after their latest
       recorded date.",
       "This does not change the likelihood, as no delay is longer than its
@@ -430,7 +432,7 @@ new_epidist_chronodist_model <- function(data) {
 #' The window runs from `date_min` to the latest finite observation time,
 #' or to the latest recorded date if that is later. Wrong dates can fall on
 #' any day of it. A row's root window ends at its observation time. Without
-#' truncation it ends `margin` days after the 99th percentile of the rows'
+#' censoring it ends `margin` days after the 99th percentile of the rows'
 #' first recorded dates, as a root falls on or before its row's first
 #' recorded date unless that date is wrong. The percentile keeps a row
 #' whose every date is wrong and late from moving it, and the margin
@@ -441,9 +443,9 @@ new_epidist_chronodist_model <- function(data) {
 #' @param reach The furthest a root can fall before a recorded date, in
 #'   days.
 #' @param margin Days the root window runs past the first recorded dates
-#'   without truncation, the longest delay.
+#'   without censoring, the longest delay.
 #' @return A list with `row_obs`, each row's observation time (`Inf` for
-#'   no truncation), `inf`, whether it is `Inf`, `row_end`, the last day a
+#'   no censoring), `inf`, whether it is `Inf`, `row_end`, the last day a
 #'   row's wrong dates can fall on, `row_root_end`, the end of each row's
 #'   root window, `start` and `end`, the first and last days of the whole
 #'   window, and `root_end`, the last day of any root window. Days are
@@ -513,7 +515,7 @@ new_epidist_chronodist_model <- function(data) {
   out$cd_tref <- as.integer(win$start - anchor)
   # Days in the row's root window.
   out$cd_win <- as.integer(win$row_root_end - win$start + 1L)
-  # Days from the same start a wrong date can fall on. Without truncation
+  # Days from the same start a wrong date can fall on. Without censoring
   # they run past the root window.
   out$cd_ewin <- as.integer(win$row_end - win$start + 1L)
   # Rows of individuals take the first day of the window, so they add no
@@ -674,7 +676,7 @@ new_epidist_chronodist_model <- function(data) {
 #' @param data The line list.
 #' @param date_mat Matrix of recorded dates as integers.
 #' @return A numeric vector with one observation time per row, as days
-#'   since the epoch, `Inf` for no truncation. With `obs_date = NULL` every
+#'   since the epoch, `Inf` for no censoring. With `obs_date = NULL` every
 #'   row gets the latest recorded date.
 #' @keywords internal
 .cd_obs_time <- function(obs_date, data, date_mat) {
@@ -1208,9 +1210,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   return(out)
 }
 
-#' Whether no row of a line list is truncated
+#' Whether no row of a line list is censored
 #'
-#' Without truncation `pmiss` only adds a constant to the log likelihood,
+#' Without censoring `pmiss` only adds a constant to the log likelihood,
 #' so the value it is fixed at does not matter. The model vignette's
 #' missingness section shows why.
 #' @param data An `epidist_chronodist_model`.
@@ -1420,7 +1422,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' Rows sharing covariates share every distributional parameter, so the
 #' delay distributions are computed once per stratum. The normaliser and
 #' the range of wrong dates also depend on the row's root window, and on
-#' whether it is truncated. Rows are sorted by stratum, so a threaded slice
+#' whether it is censored. Rows are sorted by stratum, so a threaded slice
 #' touches few strata. Strata are ordered by each delay's pmf, fewest pmfs
 #' first, so neighbouring strata share most of them and the lpmf rebuilds a
 #' delay's pmf only when it changes.

@@ -58,7 +58,7 @@ rows are sorted by stratum.
 The messages to the root depend only on a row's stratum and pathway, on
 its dates below the root relative to the earliest of them, and on its
 observation time relative to that date where it is near enough to
-truncate them. They do not depend on the root's own date or on where the
+censor them. They do not depend on the root's own date or on where the
 row's root window falls. Rows of a closed-form pathway that share these
 form a \emph{pattern}, and the Stan likelihood builds each pattern's messages
 once per stratum (\code{chronodist_closed_msgs()}). Each row then sums them

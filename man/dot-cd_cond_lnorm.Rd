@@ -37,7 +37,7 @@ probability is that of entry (see \code{\link[=.cd_entry_lnorm]{.cd_entry_lnorm(
 entry with nothing recorded (see \code{\link[=.cd_none_recorded]{.cd_none_recorded()}}). Both average
 over the root prior, so they depend on the delays, the missingness and
 the growth rate only, and are the same for every individual in a stratum
-and pathway. Without truncation every event has happened, so the
+and pathway. Without censoring every event has happened, so the
 probability is that of at least one recorded date.
 }
 \keyword{internal}

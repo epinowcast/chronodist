@@ -2,7 +2,8 @@
 % Please edit documentation in R/simulate.R
 \name{simulate_chronodist}
 \alias{simulate_chronodist}
-\title{Simulate a multi-event line list with errors, missingness and truncation}
+\title{Simulate a multi-event line list with errors, missingness, censoring and
+truncation}
 \usage{
 simulate_chronodist(
   n,
