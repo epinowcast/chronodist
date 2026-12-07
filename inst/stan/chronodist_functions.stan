@@ -2474,13 +2474,14 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
     tref, win, tcut, min_obs, root[ri, 2], reach[g], depth[g], n_kids,
     root_prior, kw
   );
-  array[2] int span = chronodist_kid_span(dates, cfcol, ri, r);
-  if (span[1] <= span[2]) {
-    span = {span[1] - kw, span[2] + kw};
+  array[2, 2] int iv = {{1, 0}, {1, 0}};
+  if (by_day) {
+    array[2] int span = chronodist_kid_span(dates, cfcol, ri, r);
+    if (span[1] <= span[2]) {
+      span = {span[1] - kw, span[2] + kw};
+    }
+    iv = chronodist_msg_runs(span[1], span[2], tobs, reach[g], near, tcut);
   }
-  array[2, 2] int iv = chronodist_msg_runs(
-    span[1], span[2], tobs, reach[g], near, tcut
-  );
   int shared = num_elements(msgs) > 0;
   vector[by_day && !shared ? chronodist_msgs_size(iv, root_prior) : 0] own;
   if (by_day && !shared) {
@@ -2522,14 +2523,16 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
                       : exp(chronodist_root_lw(
                           a, n, tref, win, rho, root_prior, lnorm, lq
                         ));
-      // Floored at 0 as chronodist_root_msg() floors its messages, with a
-      // ternary rather than fmax(), which would hide a NaN.
+      // Neither the runs nor chronodist_root_msg_vec() floor the product at
+      // 0 as chronodist_root_msg() does, so it is floored here, with a
+      // ternary rather than fmax(), which would hide a NaN. Days with no
+      // kernel weight add nothing, whatever their message.
       for (i in 1:n) {
-        msg[i] = msg[i] < 0 ? 0 : msg[i];
+        real k = kap[a - dates[r] + kw + i];
+        if (k > 0) {
+          lik += k * w[i] * (msg[i] < 0 ? 0 : msg[i]);
+        }
       }
-      lik += dot_product(
-        kap[(a - dates[r] + kw + 1):(b - dates[r] + kw + 1)] .* w, msg
-      );
     }
   }
   real free;
