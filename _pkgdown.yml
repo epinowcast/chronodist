@@ -14,24 +14,30 @@ navbar:
     articles:
       text: Articles
       menu:
+      - text: Getting started
+        href: articles/chronodist.html
+      - text: "──── Background ────"
+        href: null
       - text: The chronodist model
         href: articles/model.html
       - text: chronodist and chronofix
         href: articles/chronofix.html
       - text: chronodist and the epinowcast ecosystem
         href: articles/ecosystem.html
+      - text: "──── Case studies ────"
+        href: null
+      - text: "Ebola: comparing chronodist with chronofix"
+        href: articles/ebola.html
+      - text: "Ebola: delays over time and by country"
+        href: articles/ebola-covariates.html
+      - text: "Real-time delays: adjusting for right truncation"
+        href: articles/real-time.html
+      - text: "──── Simulation studies ────"
+        href: null
       - text: Epidemic phase and the root-date prior
         href: articles/growth-rates.html
       - text: When to model delays jointly
         href: articles/joint-delays.html
-      - text: "──── Case studies ────"
-        href: null
-      - text: Ebola line list compared with chronofix
-        href: articles/ebola.html
-      - text: Ebola delays over time and by country
-        href: articles/ebola-covariates.html
-      - text: "Real-time delays: adjusting for right truncation"
-        href: articles/real-time.html
     reference:
       text: Reference
       menu:
@@ -49,20 +55,26 @@ articles:
   navbar: ~
   contents:
   - chronodist
-- title: Explanation
+- title: Background
+  desc: How the model works and how it relates to other packages.
   navbar: ~
   contents:
   - model
   - chronofix
   - ecosystem
-  - articles/growth-rates
-  - articles/joint-delays
 - title: Case studies
+  desc: Fits to real line lists.
   navbar: ~
   contents:
   - articles/ebola
   - articles/ebola-covariates
   - articles/real-time
+- title: Simulation studies
+  desc: Simulated line lists that show when a modelling choice matters.
+  navbar: ~
+  contents:
+  - articles/growth-rates
+  - articles/joint-delays
 
 reference:
 - title: Delays
