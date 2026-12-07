@@ -536,3 +536,31 @@ test_that("rows per pathway fit without threading, with a message", {
   # Without rows per pathway threading is kept.
   expect_identical(args_for(brms::bf(mu ~ 1))$threads, thr)
 })
+
+test_that("predicted draws of an open row sample each draw's pathway", {
+  data <- open_prep_data()
+  ndraws <- 400
+  idx <- data.frame(
+    .chain = 1L, .iteration = seq_len(ndraws), .draw = seq_len(ndraws)
+  )
+  draws_with <- function(ppath) {
+    prep <- mock_prep(data, open_dpars(data, ndraws, rep(ppath, ndraws)))
+    withr::local_seed(3)
+    out <- .cd_predicted_draws(prep, data, idx)
+    return(out[out$.row == 3, ])
+  }
+  dead <- draws_with(20)
+  alive <- draws_with(-20)
+  # Each replicate takes one pathway, and has every event of the possible
+  # pathways, with no date for events not on its pathway.
+  expect_setequal(dead$event, c("onset", "hosp", "death", "discharge"))
+  expect_true(all(dead$pathway == "dead"))
+  expect_true(all(alive$pathway == "alive"))
+  expect_true(all(is.na(dead$.prediction[dead$event == "discharge"])))
+  expect_true(all(is.na(alive$.prediction[alive$event == "death"])))
+  # Even odds give both pathways.
+  even <- draws_with(0)
+  expect_setequal(unique(even$pathway), c("alive", "dead"))
+  per_draw <- tapply(even$pathway, even$.draw, function(x) length(unique(x)))
+  expect_true(all(per_draw == 1L))
+})
