@@ -28,30 +28,17 @@ date falls. It returns \code{family} as a normal \code{brms} family that
 in its \code{delay_families} element and the error family in \code{error}.
 }
 \details{
-The error families are:
-\itemize{
-\item \code{"uniform"}, the default: a wrong date is uniform over the row's root
-window.
-\item \code{"laplace"}: a wrong date falls \code{k} days from the true date with
-probability proportional to \code{exp(-k / errorscale)}.
-\item \code{"normal"}: as \code{"laplace"}, but proportional to
-\verb{exp(-k^2 / (2 errorsd^2))}.
-}
+The error families are \code{"uniform"} (the default), over the row's root
+window, and the kernels \code{"laplace"} (scale \code{errorscale}) and \code{"normal"}
+(standard deviation \code{errorsd}), centred on the true date. A kernel
+reaches 14 (Laplace) or 10 (normal) days from the true date, so it is
+usually mixed with \code{"uniform"}. The model article gives the formulas.
 
-The two kernels are cut to the root window and to \code{k} from \code{1} to the
-kernel's reach, and renormalised. The reach is where the kernel falls
-below 1\% of its peak at the median of the default intercept prior of
-its scale, 14 days for \code{"laplace"} and 10 days for \code{"normal"}. A wrong
-date further from the true date has no probability under a kernel, so
-a kernel is usually mixed with \code{"uniform"}.
-
-Several error families form a mixture, as in \code{\link[brms:mixture]{brms::mixture()}}. For
-example \code{error = c("uniform", "laplace")} gives each wrong date a
-probability of being uniform or near the true date. Each family but the
-first has a mixing weight named after it, such as \code{errorthetalaplace},
-on the scale of a softmax with the first family as reference.
-\code{errorscale}, \code{errorsd} and the mixing weights are distributional
-parameters, so they take formulas such as
+Several error families form a mixture, as in \code{\link[brms:mixture]{brms::mixture()}}, such as
+\code{error = c("uniform", "laplace")}. Each family but the first has a
+mixing weight named after it, such as \code{errorthetalaplace}, on the scale
+of a softmax with the first family as reference. The kernel parameters
+and mixing weights take formulas, such as
 \code{brms::bf(mu ~ 1, errorthetalaplace ~ site)}. Each error family can
 appear once.
 

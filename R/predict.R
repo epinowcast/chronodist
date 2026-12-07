@@ -191,6 +191,8 @@ NULL
       -k^2 / (2 * errorsd[j]^2)
     }
     w <- exp(lw) * (k >= 1 & days >= first & days <= last)
+    # A one-day window leaves a kernel no day, and the likelihood gives the
+    # kernel no weight there, so the date stays uniform.
     if (sum(w) > 0) {
       wrong[j] <- days[sample.int(length(days), 1, prob = w)]
     }
@@ -286,8 +288,7 @@ NULL
   n_s <- NROW(perror)
   err <- spec$error
   if (is.null(err)) err <- .cd_error_dpars("uniform")
-  kinds <- info$error
-  if (is.null(kinds)) kinds <- "uniform"
+  kinds <- .cd_error_or_uniform(info$error)
   size <- function(dp) {
     if (!dp %in% spec$dpars) {
       return(NULL)

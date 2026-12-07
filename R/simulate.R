@@ -83,8 +83,9 @@ simulate_chronodist <- function(n, delays, mean, sd,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
   kinds <- .cd_check_error(error)
-  checkmate::assert_number(errorscale, lower = 0)
-  checkmate::assert_number(errorsd, lower = 0)
+  # A zero scale has no kernel, as under the log link of the model.
+  checkmate::assert_number(errorscale, lower = .Machine$double.eps)
+  checkmate::assert_number(errorsd, lower = .Machine$double.eps)
   if (is.null(errortheta)) {
     errortheta <- rep(1 / length(error), length(error))
   }
@@ -148,8 +149,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
   error <- recorded &
     matrix(stats::runif(n * n_e) < rep(perror, each = n), n, n_e)
   observed <- ifelse(recorded, true_day, NA_real_)
-  # As in the model, a uniform wrong date is over every day and may fall on
-  # the true day.
+  # A uniform wrong date can fall on the true day, as in the likelihood.
   wrong <- which(error)
   n_wrong <- length(wrong)
   observed[wrong] <- .cd_draw_wrong(

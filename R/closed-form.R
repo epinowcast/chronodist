@@ -358,7 +358,7 @@
 #' @param stratum Stratum of each row, as in [.cd_row_patterns()].
 #' @param curve Whether the root prior is a curve, as in
 #'   [.cd_row_patterns()].
-#' @param kw Largest shift of an error kernel (see [.cd_error_shift()]). A
+#' @param kw Largest shift of an error kernel (see [.cd_error_reach_of()]). A
 #'   row is far only when its latest record is also more than this before
 #'   its observation time. With a kernel no row shares its messages, as they
 #'   depend on where the row's window falls.
@@ -462,7 +462,7 @@
     nrow(attr(data, "delays")),
     stratum = data$cd_stratum,
     curve = identical(attr(data, "primary"), "curve"),
-    kw = .cd_error_shift(data)
+    kw = .cd_error_reach_of(data)
   ))
 }
 
@@ -486,7 +486,6 @@
 #' @inheritParams .cd_row_index
 #' @param far Output of [.cd_row_far()].
 #' @param late The `late` index of [.cd_row_index()].
-
 #' @param stratum Stratum of each row. Rows of different strata are never
 #'   in one pattern.
 #' @param curve Whether the root prior is a curve, which stores less per

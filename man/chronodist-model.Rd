@@ -8,8 +8,9 @@
 individual as an \code{\link[epidist:epidist]{epidist::epidist()}} model type. The model follows
 \code{chronofix}. True event dates are linked by delays on a tree. A recorded
 date is wrong with probability \code{perror}, in which case its error family
-sets where it falls (see \code{\link[=chronodist_family]{chronodist_family()}}). Dates may be missing. Rather than sampling the true
-dates and error indicators, the likelihood sums over them, in closed form
+sets where it falls (see \code{\link[=chronodist_family]{chronodist_family()}}). Dates may be missing.
+Rather than sampling the true dates and error indicators, the likelihood
+sums over them, in closed form
 for trees of depth one or two and on a daily grid otherwise, so the model
 can be fitted by \code{brms} with Hamiltonian Monte Carlo.
 }

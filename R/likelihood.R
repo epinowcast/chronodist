@@ -176,9 +176,7 @@
 #' @return `pars$error_kinds`, or `"uniform"` without it.
 #' @keywords internal
 .cd_error_parts <- function(pars) {
-  kinds <- pars$error_kinds
-  if (is.null(kinds)) kinds <- "uniform"
-  return(kinds)
+  return(.cd_error_or_uniform(pars$error_kinds))
 }
 
 #' Mixing weights of the error families

@@ -42,7 +42,7 @@ pattern.}
 
 \item{late}{The \code{late} index of \code{\link[=.cd_row_index]{.cd_row_index()}}.}
 
-\item{kw}{Largest shift of an error kernel (see \code{\link[=.cd_error_shift]{.cd_error_shift()}}). A
+\item{kw}{Largest shift of an error kernel (see \code{\link[=.cd_error_reach_of]{.cd_error_reach_of()}}). A
 row is far only when its latest record is also more than this before
 its observation time. With a kernel no row shares its messages, as they
 depend on where the row's window falls.}

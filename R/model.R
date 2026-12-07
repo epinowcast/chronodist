@@ -4,8 +4,9 @@
 #' individual as an [epidist::epidist()] model type. The model follows
 #' `chronofix`. True event dates are linked by delays on a tree. A recorded
 #' date is wrong with probability `perror`, in which case its error family
-#' sets where it falls (see [chronodist_family()]). Dates may be missing. Rather than sampling the true
-#' dates and error indicators, the likelihood sums over them, in closed form
+#' sets where it falls (see [chronodist_family()]). Dates may be missing.
+#' Rather than sampling the true dates and error indicators, the likelihood
+#' sums over them, in closed form
 #' for trees of depth one or two and on a daily grid otherwise, so the model
 #' can be fitted by `brms` with Hamiltonian Monte Carlo.
 #'
@@ -39,8 +40,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   attr(data, "delays") <- .cd_set_families(
     delays, .cd_delay_families(family, delays)
   )
-  error <- family$error
-  if (is.null(error)) error <- "uniform"
+  error <- .cd_error_or_uniform(family$error)
   attr(data, "error") <- .cd_check_error(error)
   attr(data, "error_reach") <- .cd_error_reach(error)
   spec <- .cd_dpar_spec(data)
@@ -209,8 +209,17 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #'   have uniform errors.
 #' @keywords internal
 .cd_error <- function(data) {
-  error <- attr(data, "error")
-  if (is.null(error)) error <- "uniform"
+  return(.cd_error_or_uniform(attr(data, "error")))
+}
+
+#' An error family, uniform when none is given
+#' @param error An error family, as in [chronodist_family()], or `NULL`.
+#' @return `error`, or `"uniform"` when it is `NULL`.
+#' @keywords internal
+.cd_error_or_uniform <- function(error) {
+  if (is.null(error)) {
+    return("uniform")
+  }
   return(error)
 }
 
@@ -261,17 +270,6 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     reach <- max(reach, as.integer(ceiling(s * sqrt(2 * log(100)))))
   }
   return(reach)
-}
-
-#' Largest shift of a model's error kernels
-#' @param data An `epidist_chronodist_model`.
-#' @return The reach of its kernels, `0` with uniform errors only.
-#' @keywords internal
-.cd_error_shift <- function(data) {
-  if (all(.cd_error(data) == "uniform")) {
-    return(0L)
-  }
-  return(.cd_error_reach_of(data))
 }
 
 #' Reach of a model's error kernels
