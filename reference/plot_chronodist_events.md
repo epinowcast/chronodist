@@ -65,9 +65,11 @@ sim <- simulate_chronodist(
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 )
 data <- as_epidist_chronodist_model(sim$observed, delays)
-#> Using `max_delay` of onsetreport = 21, onsethosp = 27 days, set from the
+#> Using `max_delay` of onsetreport = 19, onsethosp = 25 days, set from the
 #> recorded delays. Give `max_delay` to change them, and lower them to fit faster.
-#> ℹ Treating 64 rows as not truncated, as their observation time is at least
+#> ℹ 3 of the longest recorded delays are left out, as negative delays show that
+#>   wrong dates likely give some of them.
+#> ℹ Treating 67 rows as not truncated, as their observation time is at least
 #>   their pathway's reach after their latest recorded date.
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.

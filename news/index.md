@@ -72,3 +72,8 @@ for how the two compare, including where `chronofix` does better.
   [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
   and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"`
   ([\#325](https://github.com/seabbs/chronodist/pull/325)).
+- The default `max_delay` of each delay leaves out as many of its
+  longest recorded delays as there are negative ones before taking the
+  95th percentile, as wrong dates give both. A line list with no
+  negative delays gets the same defaults as before
+  ([\#332](https://github.com/seabbs/chronodist/pull/332)).

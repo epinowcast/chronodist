@@ -84,6 +84,7 @@
 <ul><li>
 <code><a href="https://epidist.epinowcast.org/reference/epidist_newdata.html" class="external-link">epidist_newdata()</a></code> has a method for the <code>chronodist</code> model, <code><a href="../reference/new_epidist_chronodist_model.html">new_epidist_chronodist_model()</a></code> is exported, and <code><a href="../reference/plot_chronodist_events.html">plot_chronodist_events()</a></code> plots the recorded dates of each individual, as <code><a href="https://epidist.epinowcast.org/reference/plot_events.html" class="external-link">epidist::plot_events()</a></code> does (<a href="https://github.com/seabbs/chronodist/pull/325" class="external-link">#325</a>).</li>
 <li>A fixed root curve is given with the new <code>root_curve</code> argument of <code><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>, and <code>primary</code> takes only <code>"curve"</code>, <code>"uniform"</code> or <code>"expgrowth"</code> (<a href="https://github.com/seabbs/chronodist/pull/325" class="external-link">#325</a>).</li>
+<li>The default <code>max_delay</code> of each delay leaves out as many of its longest recorded delays as there are negative ones before taking the 95th percentile, as wrong dates give both. A line list with no negative delays gets the same defaults as before (<a href="https://github.com/seabbs/chronodist/pull/332" class="external-link">#332</a>).</li>
 </ul></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

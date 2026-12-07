@@ -126,8 +126,11 @@ its pmf is truncated and normalised over \\0, \dots, D_k - 1\\. By
 default \\D_k\\ is twice the delay’s longest recorded value, as
 `epidist`’s marginal model treats observation times beyond that as
 untruncated. The longest recorded value is taken as the delay’s 95th
-percentile, so that a few wrong dates do not set it. Short delays then
-stay cheap to compute when another delay is long.
+percentile, so that a few wrong dates do not set it. A wrong date makes
+a delay negative about as often as it makes it long, so the percentile
+is taken without as many of the longest delays as there are negative
+ones. Short delays then stay cheap to compute when another delay is
+long.
 
 ### 4.1 Several delays
 

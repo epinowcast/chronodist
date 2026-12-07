@@ -214,6 +214,7 @@ With <code>primary = "expgrowth"</code> it follows exponential growth at rate <s
 Each delay has its own maximum <span class="math inline">\(D_k\)</span> (<code>max_delay</code>), and its pmf is truncated and normalised over <span class="math inline">\(0, \dots, D_k - 1\)</span>.
 By default <span class="math inline">\(D_k\)</span> is twice the delay’s longest recorded value, as <code>epidist</code>’s marginal model treats observation times beyond that as untruncated.
 The longest recorded value is taken as the delay’s 95th percentile, so that a few wrong dates do not set it.
+A wrong date makes a delay negative about as often as it makes it long, so the percentile is taken without as many of the longest delays as there are negative ones.
 Short delays then stay cheap to compute when another delay is long.</p>
 <div class="section level3" number="4.1">
 <h3 id="several-delays">
