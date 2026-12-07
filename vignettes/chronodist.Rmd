@@ -122,7 +122,9 @@ colSums(sim$error[events], na.rm = TRUE)
 # Prepare the data {#data}
 
 `as_epidist_chronodist_model()` converts the line list into an `epidist` model object.
-We give the pathway column and the date the line list was extracted.
+We give the pathway column, the date the line list was extracted and `date_min`, the first day a wrong date can fall on.
+The model spreads wrong dates uniformly from `date_min` to the observation time.
+Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from, and would lower the estimated error probability, as the [growth-rates article](https://samabbott.co.uk/chronodist/articles/growth-rates.html#the-range-of-wrong-dates) shows.
 
 ::: {.alert .alert-primary}
 An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
@@ -136,7 +138,8 @@ Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are mis
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
   pathway = "pathway",
-  obs_time = as.Date("2025-03-01"), id = "id"
+  obs_time = as.Date("2025-03-01"), date_min = as.Date("2025-01-01"),
+  id = "id"
 )
 ```
 
@@ -206,7 +209,7 @@ epidist_diagnostics(fit)
 #> # A tibble: 1 × 8
 #>    time samples max_rhat divergent_transitions per_divergent_transitions
 #>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  75.5    1000     1.01                     0                         0
+#> 1  55.2    1000     1.01                     0                         0
 #> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
 #> #   per_at_max_treedepth <dbl>
 ```
@@ -242,7 +245,7 @@ plot(draws, type = "delay", true_values = truth)
 
 
 The 90% interval of the mean covers the true mean for 2 of the 3 delays (Figure \@ref(fig:delay-plot)).
-For hospitalisation to death the mean is 7.8 (90% interval 7.0 to 8.6) days, against a true 8, so the interval covers the truth.
+For hospitalisation to death the mean is 7.7 (90% interval 7.0 to 8.5) days, against a true 8, so the interval covers the truth.
 
 The draws are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
 So `ggdist` and `tidybayes` summaries work on them directly.
@@ -255,9 +258,9 @@ draws |>
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.75       6.90       8.79  3.74     2.87     5.07   0.95 median
-#> 2 onset to ho…  4.47       4.00       5.04  2.42     1.92     3.28   0.95 median
-#> 3 onset to re…  3.29       2.93       3.80  2.45     1.93     3.23   0.95 median
+#> 1 hosp to dea…  7.69       6.88       8.74  3.63     2.77     5.02   0.95 median
+#> 2 onset to ho…  4.46       3.94       5.09  2.39     1.86     3.26   0.95 median
+#> 3 onset to re…  3.24       2.87       3.76  2.36     1.87     3.20   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -282,7 +285,7 @@ plot_chronodist_probs(probs, true_values = truth_probs)
 
 
 
-The probability that a recorded date is wrong is 0.031 (90% interval 0.020 to 0.047), against a true 0.05, so the interval misses the truth (Figure \@ref(fig:prob-plot)).
+The probability that a recorded date is wrong is 0.038 (90% interval 0.024 to 0.056), against a true 0.05, so the interval covers the truth (Figure \@ref(fig:prob-plot)).
 
 # Correct the dates {#dates}
 
@@ -297,18 +300,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.96 2025-02-19 2025-02-16
+#> 2    1  1 hospital   hosp       <NA>      NA       0.99 2025-02-18 2025-02-16
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.53 2025-02-24 2025-02-20
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-04 2024-12-29
-#> 6    2  2 hospital   hosp 2025-01-08    0.09       1.00 2025-01-08 2025-01-08
-#>        upper          status
-#> 1 2025-02-14         Correct
-#> 2 2025-02-24 Imputed missing
-#> 3 2025-02-18         Correct
-#> 4 2025-02-28 Imputed missing
-#> 5 2025-02-22 Imputed missing
-#> 6 2025-02-26  Possible error
+#> 4    1  1 hospital  death       <NA>      NA       0.46 2025-02-24 2025-02-20
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-04 2025-01-02
+#> 6    2  2 hospital   hosp 2025-01-08    0.12       1.00 2025-01-08 2025-01-08
+#>        upper           status
+#> 1 2025-02-14          Correct
+#> 2 2025-02-26  Imputed missing
+#> 3 2025-02-18          Correct
+#> 4 2025-02-28 Not yet happened
+#> 5 2025-02-26  Imputed missing
+#> 6 2025-03-01   Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not happened by the observation time, rather than being missing.
@@ -501,7 +504,7 @@ p_delays_check
 
 
 
-The median recorded delay from hospitalisation to death is 6 days, and the replicates give 6 to 8 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
+The median recorded delay from hospitalisation to death is 6 days, and the replicates give 6 to 7.5 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
 
 
 ``` r
@@ -514,7 +517,7 @@ p_missing_check
 </div>
 
 Later events are recorded less often because some have not happened by 1 March (Figure \@ref(fig:missing-check)).
-Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 50% to 61% (90% interval), so the recorded share lies inside the replicates.
+Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 51% to 60% (90% interval), so the recorded share lies inside the replicates.
 
 # Next steps {#next}
 
