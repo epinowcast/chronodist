@@ -166,10 +166,10 @@ This curve sets where missing onsets are imputed. A *flat prior* makes
 every onset day equally likely instead. In the simulations of the
 [growth-rates
 article](https://samabbott.co.uk/chronodist/articles/growth-rates.html),
-a flat prior gave delays similar to the curve in 25 seconds per fit
-against 60. Its imputed onsets were too early when incidence grew and
-too late when it fell. If you only need the delays and every event in
-the line list has happened, use a flat prior with `primary = "uniform"`.
+a flat prior gave delays similar to the curve and fitted faster. Its
+imputed onsets were too early when incidence grew and too late when it
+fell. If you only need the delays and every event in the line list has
+happened, use a flat prior with `primary = "uniform"`.
 
 Individuals with the same pathway, relative dates and covariates are
 aggregated into one row with a weight. This speeds up the fit and has no
