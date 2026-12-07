@@ -301,48 +301,75 @@ test_that("log_lik of an open row is the R mixture times its count", {
   }
 })
 
-test_that("open rows take the reference pathway's derived covariates", {
+# The line list of `open_linelist()` with an outcome known only for rows
+# whose pathway is known, as model data.
+covariate_data <- function() {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
   ll$outcome <- c("died", "lived", NA, NA)
-  data <- as_epidist_chronodist_model(
+  return(as_epidist_chronodist_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
     max_delay = 12, primary = "uniform"
-  )
-  sd <- epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ outcome, pmisshosp ~ pathway),
-    fn = brms::make_standata
-  )
-  # No row is dropped for a missing covariate
-  expect_identical(sum(sd$vreal1), 4)
+  ))
+}
+
+transform_with <- function(data, formula) {
+  fam <- epidist::epidist_family(data, family = brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, formula)
+  return(suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  ))
+}
+
+test_that("covariates derived from the pathway are found", {
+  data <- covariate_data()
   covs <- attr(.cd_pathway_covariates(data, c("outcome", "pathway")), "values")
   expect_identical(covs$outcome, c(alive = "lived", dead = "died"))
   expect_identical(covs$pathway, c(alive = "alive", dead = "dead"))
+  expect_length(.cd_pathway_covariates(data, "onset"), 0)
 })
 
-test_that("a pathway covariate in a smooth or random effect errors", {
-  ll <- open_linelist()
-  ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
-  ll$outcome <- c("died", "lived", NA, NA)
-  data <- as_epidist_chronodist_model(
-    ll, open_delays(),
-    pathway = "pathway", obs_date = as.Date("2025-01-25"),
-    max_delay = 12, primary = "uniform"
+test_that("a pathway covariate gives each individual a row per pathway", {
+  tdata <- transform_with(covariate_data(), brms::bf(mu ~ outcome))
+  # Each individual is counted once, on its own row.
+  expect_identical(sum(tdata$n), 4)
+  expect_identical(sum(tdata$n > 0), 4L)
+  expect_identical(nrow(tdata), 8L)
+  # Each individual has one row for each pathway, with the pathway's
+  # covariates.
+  by_unit <- split(seq_len(nrow(tdata)), tdata$cd_unit)
+  expect_length(by_unit, 4)
+  for (rows in by_unit) {
+    expect_setequal(tdata$cd_pathway[rows], 1:2)
+    expect_identical(
+      as.character(tdata$outcome[rows]),
+      unname(c("lived", "died")[tdata$cd_pathway[rows]])
+    )
+    expect_identical(sum(tdata$n[rows] > 0), 1L)
+  }
+})
+
+test_that("rows are not copied without a pathway covariate", {
+  data <- covariate_data()
+  expect_identical(nrow(transform_with(data, brms::bf(mu ~ 1))), 4L)
+  # The pathway probabilities do not need copies.
+  expect_identical(
+    nrow(transform_with(data, brms::bf(mu ~ 1, ppathdead ~ outcome))), 4L
   )
-  expect_error(
-    epidist::epidist(
-      data,
-      formula = brms::bf(mu ~ (1 | outcome)), fn = brms::make_stancode
-    ),
-    "smooth or random effect"
-  )
-  # The pathway probabilities can depend on anything known
-  expect_no_error(epidist::epidist(
-    data,
-    formula = brms::bf(mu ~ 1, ppathdead ~ 1), fn = brms::make_stancode
-  ))
+})
+
+test_that("pathway covariates work in any term", {
+  data <- covariate_data()
+  data$age <- c(30, 40, 50, 60)
+  for (f in list(
+    brms::bf(mu ~ (1 | outcome)), brms::bf(mu ~ s(age, by = outcome, k = 3)),
+    brms::bf(mu ~ age * outcome), brms::bf(mu ~ gp(age, by = outcome, k = 3))
+  )) {
+    expect_no_error(
+      epidist::epidist(data, formula = f, fn = brms::make_stancode)
+    )
+  }
 })
 
 open_prep_data <- function() {
