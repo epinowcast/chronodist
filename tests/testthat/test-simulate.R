@@ -234,7 +234,7 @@ test_that("simulate_chronodist() matches named pathway_probs by name", {
       n, delays,
       mean = c(3, 5), sd = c(2, 3),
       start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-      pathway_probs = probs, pmiss = 0, perror = 0, obs_date = Inf
+      pathway_probs = probs, pmiss = 0, perror = 0
     ))
   }
   withr::local_seed(3)

@@ -25,7 +25,10 @@
 #' @param pgrowth Daily exponential growth rate of root events. It is also the
 #'   growth rate of each delay's primary event within its day, as with
 #'   `primary = "expgrowth"` in [as_epidist_chronodist_model()].
-#' @param pathway_probs Probabilities of each pathway in `delays`.
+#' @param pathway_probs Probabilities of each pathway in `delays`. Named
+#'   probabilities are matched to the pathways by name, and every pathway
+#'   needs one. Unnamed probabilities follow the order of the pathways in
+#'   `delays`. Defaults to equal probabilities.
 #'   Defaults to equal.
 #' @param pmiss,perror Probability a date is missing, and that a recorded
 #'   date is wrong, as in the model. Each is one probability shared by every
@@ -114,9 +117,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
   days <- start:end
   w <- exp(pgrowth * (days - start))
   root_day <- days[sample.int(length(days), n, replace = TRUE, prob = w)]
-  if (is.null(pathway_probs)) {
-    pathway_probs <- rep(1, length(st$pathways))
-  }
+  pathway_probs <- .cd_pathway_probs(pathway_probs, st$pathways)
   g <- sample.int(
     length(st$pathways), n,
     replace = TRUE, prob = pathway_probs
@@ -251,4 +252,24 @@ simulate_chronodist <- function(n, delays, mean, sd,
   }
   delay_dist <- epidist::epidist_family_dist(family)
   return(list(rdist = delay_dist$r, args = delay_dist$args(dpars)))
+}
+
+#' Pathway probabilities in the order of the pathways
+#' @param pathway_probs `NULL`, or a numeric vector of probabilities, named
+#'   by pathway or in the order of `pathways`.
+#' @param pathways Pathway names, in the model's order.
+#' @return A numeric vector with one probability per pathway, in the order
+#'   of `pathways`.
+#' @keywords internal
+.cd_pathway_probs <- function(pathway_probs, pathways) {
+  if (is.null(pathway_probs)) {
+    return(rep(1, length(pathways)))
+  }
+  assert_numeric(pathway_probs, lower = 0, any.missing = FALSE)
+  if (!is.null(names(pathway_probs))) {
+    assert_set_equal(names(pathway_probs), pathways)
+    pathway_probs <- pathway_probs[pathways]
+  }
+  assert_numeric(pathway_probs, len = length(pathways))
+  return(unname(pathway_probs))
 }

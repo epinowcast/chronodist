@@ -43,7 +43,10 @@ the output of \code{\link[=chronodist_family]{chronodist_family()}} to give some
 growth rate of each delay's primary event within its day, as with
 \code{primary = "expgrowth"} in \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}.}
 
-\item{pathway_probs}{Probabilities of each pathway in \code{delays}.
+\item{pathway_probs}{Probabilities of each pathway in \code{delays}. Named
+probabilities are matched to the pathways by name, and every pathway
+needs one. Unnamed probabilities follow the order of the pathways in
+\code{delays}. Defaults to equal probabilities.
 Defaults to equal.}
 
 \item{pmiss, perror}{Probability a date is missing, and that a recorded
