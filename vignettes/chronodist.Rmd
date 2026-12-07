@@ -283,6 +283,7 @@ plot_chronodist_probs(probs, true_values = truth_probs)
 
 
 The probability that a recorded date is wrong is 0.031 (90% interval 0.020 to 0.047), against a true 0.05, so the interval misses the truth (Figure \@ref(fig:prob-plot)).
+To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://samabbott.co.uk/chronodist/articles/missing-and-wrong-dates.html).
 
 # Correct the dates {#dates}
 
