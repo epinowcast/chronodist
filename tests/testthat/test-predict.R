@@ -54,6 +54,18 @@ test_that("posterior_predict replicates the number of recorded dates", {
   }
 })
 
+test_that("posterior_epred is the mean number of recorded dates", {
+  data <- toy_data()
+  ndraws <- 50
+  withr::local_seed(4)
+  prep <- mock_prep(data, toy_dpars(n = ndraws))
+  epred <- prep$family$posterior_epred(prep)
+  expect_identical(dim(epred), c(as.integer(ndraws), nrow(data)))
+  expect_true(all(epred >= 1 & epred <= 4))
+  # Each value averages replicates, so it is not always a whole number.
+  expect_false(all(epred == round(epred)))
+})
+
 test_that("posterior_predict reflects missingness and censoring", {
   data <- toy_data(D = 5L)
   ndraws <- 2000

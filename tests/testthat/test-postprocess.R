@@ -549,3 +549,69 @@ test_that("epidist reads the first delay's family from a fit's family", {
     list(name = "lognormal", dpars = c("mu", "sigma"))
   )
 })
+
+test_that("the post-processing functions share epidist's signature", {
+  fns <- list(
+    chronodist_prob_draws, chronodist_predicted_draws,
+    chronodist_date_draws, chronodist_dates
+  )
+  for (f in fns) {
+    args <- formals(f)
+    expect_identical(names(args)[1:3], c("object", "newdata", "ndraws"))
+    expect_null(args$newdata)
+    expect_null(args$ndraws)
+    expect_true("..." %in% names(args))
+  }
+  expect_identical(
+    names(formals(chronodist_linelist))[1:2], c("object", "newdata")
+  )
+  expect_true("..." %in% names(formals(chronodist_root_draws)))
+})
+
+test_that("add_chronodist_delay_parameter_draws() takes newdata first", {
+  expect_named(
+    formals(add_chronodist_delay_parameter_draws),
+    names(formals(epidist::add_delay_parameter_draws))
+  )
+  local_mocked_bindings(
+    chronodist_delay_parameter_draws = function(object, newdata = NULL, ...) {
+      return(list(object = object, newdata = newdata, dots = list(...)))
+    }
+  )
+  out <- add_chronodist_delay_parameter_draws("rows", "fit", ndraws = 2)
+  expect_identical(out, list(object = "fit", newdata = "rows", dots = list(ndraws = 2)))
+})
+
+test_that("date draws put the draw index after .row, then the individual", {
+  s <- list(
+    row = 1L, id = 7L, pathway = "all", events = c("a", "b"),
+    recorded = as.Date(c("2025-01-02", NA)),
+    true = cbind(c(5, 12), c(11, 11)) + 20000,
+    error = cbind(c(FALSE, TRUE), c(NA, NA)), tobs = 20010
+  )
+  out <- .cd_row_draws(s, toy_index(2))
+  expect_named(out, c(
+    ".row", ".chain", ".iteration", ".draw", "id", "pathway", "event",
+    "recorded", "date", "error"
+  ))
+  expect_identical(unique(out$id), 7L)
+})
+
+test_that("the date functions default to the fitted rows, one per person", {
+  data <- pp_data()
+  data$n <- c(1, 2, 1)
+  local_mocked_bindings(
+    .cd_fit_data = function(object) {
+      return(data)
+    },
+    .cd_prepare = function(object, newdata, ndraws = NULL, ...) {
+      return(list(
+        prep = mock_prep(newdata, toy_dpars(n = 3)), index = toy_index(3)
+      ))
+    }
+  )
+  withr::local_seed(3)
+  out <- chronodist_dates(list(data = data))
+  expect_identical(length(unique(out$id)), 4L)
+  expect_setequal(unique(out$.row), 1:4)
+})

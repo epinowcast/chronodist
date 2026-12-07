@@ -81,14 +81,15 @@ test_that("without censoring pmiss only scales the likelihood", {
   expect_false(isTRUE(all.equal(ll(0.8, 0.2), ll(1.4, 0.2))))
 })
 
-test_that("draws and replicates leave out a pmiss the model fixes", {
+test_that("draws report a pmiss the model fixes at its fixed value", {
   data <- uncensored_data()
   dp <- toy_dpars(n = 200)
   dp$perror <- rep(1e-6, 200)
   dp$pmiss <- NULL
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
-  expect_false("pmiss" %in% names(draws))
+  n_events <- length(attr(data, "structure")$events)
+  expect_identical(draws$pmiss, rep(0.5, 400 * n_events))
   expect_true("perror" %in% names(draws))
   # Each replicate keeps the recorded events of its row.
   withr::local_seed(5)
@@ -104,7 +105,6 @@ test_that("draws and replicates leave out a pmiss the model fixes", {
   dp$pmiss <- rep(0.3, 200)
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
-  n_events <- length(attr(data, "structure")$events)
   expect_identical(draws$pmiss, rep(0.3, 400 * n_events))
   yrep <- prep$family$posterior_predict(1, prep)
   expect_gt(length(unique(yrep)), 1)
@@ -128,8 +128,7 @@ test_that("draws without pmiss keep per-event error probabilities", {
   dp$perrorhosp <- rep(1, 20)
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(20), rows = 1)
-  expect_true(all(c("event", "perror") %in% names(draws)))
-  expect_false("pmiss" %in% names(draws))
+  expect_true(all(c("event", "perror", "pmiss") %in% names(draws)))
   hosp <- draws$perror[draws$event == "hosp"]
   expect_equal(hosp, stats::plogis(stats::qlogis(dp$perror) + 1),
     tolerance = 1e-12

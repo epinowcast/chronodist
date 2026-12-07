@@ -19,14 +19,14 @@ test_that(".cd_predicted_draws() gives a row per individual, event, draw", {
   withr::local_seed(11)
   out <- ppc_draws(data, toy_dpars(n = 10))
   expect_named(out, c(
-    ".row", ".individual", "pathway", "event", ".chain", ".iteration",
-    ".draw", "recorded", ".prediction", "error"
+    ".row", ".chain", ".iteration", ".draw", "id", "pathway", "event",
+    "recorded", ".prediction", "error"
   ))
   # Every row is expanded by its count, and each individual has every event
   # of their pathway in every draw.
   expect_identical(nrow(out), 6L * 10L * 4L)
-  expect_length(unique(out$.individual), 6L)
-  per_row <- tapply(out$.individual, out$.row, function(x) {
+  expect_length(unique(out$id), 6L)
+  per_row <- tapply(out$id, out$.row, function(x) {
     return(length(unique(x)))
   })
   expect_identical(as.integer(per_row), c(1L, 3L, 2L))
@@ -43,7 +43,7 @@ test_that(".cd_predicted_draws() puts the strata columns first", {
   strata <- data.frame(site = c("a", "b", "a"), stringsAsFactors = FALSE)
   withr::local_seed(12)
   out <- ppc_draws(data, toy_dpars(n = 4), strata = strata)
-  expect_identical(names(out)[1:3], c("site", ".row", ".individual"))
+  expect_identical(names(out)[1:3], c("site", ".row", ".chain"))
   expect_identical(out$site, strata$site[out$.row])
 })
 
@@ -145,7 +145,7 @@ test_that("chronodist_predicted_draws() expands the fitted rows", {
   out <- chronodist_predicted_draws(object, ndraws = ndraws)
   expect_s3_class(out, "tbl_df")
   # Six individuals in three patterns of two.
-  expect_length(unique(out$.individual), 6L)
+  expect_length(unique(out$id), 6L)
   expect_identical(nrow(out), 6L * ndraws * 4L)
   expect_setequal(
     unique(out$recorded[out$event == "onset"]),

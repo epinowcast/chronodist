@@ -754,3 +754,20 @@ test_that("as_epidist_chronodist_model() dispatches on data, as epidist does", {
   delays <- chronodist_delays("onset", "report")
   expect_error(as_epidist_chronodist_model(1:3, delays), "data frame")
 })
+
+test_that("new_epidist_chronodist_model() keeps epidist_data and tbl_df", {
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy_structure()$delays,
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
+  )
+  expect_true(epidist::is_epidist_data(data))
+  expect_s3_class(data, "tbl_df")
+  expect_identical(
+    class(data)[1:3], c("epidist_chronodist_model", "epidist_data", "tbl_df")
+  )
+  out <- new_epidist_chronodist_model(tibble::as_tibble(data))
+  expect_identical(class(out), class(data))
+  kept <- dplyr::filter(data, n > 0)
+  expect_s3_class(kept, "epidist_chronodist_model")
+  expect_identical(attr(kept, "delays"), attr(data, "delays"))
+})

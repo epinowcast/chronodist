@@ -33,6 +33,10 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_identical(dim(pp), dim(ll))
   expect_true(all(pp >= 0 & pp <= 3))
   expect_s3_class(suppressWarnings(loo::loo(fit)), "loo")
+  # brms' expected values work, as for other epidist models.
+  epred <- brms::posterior_epred(fit)
+  expect_identical(dim(epred), dim(ll))
+  expect_identical(nrow(fitted(fit)), nrow(fit$data))
 
   # An intercept-only fit has one stratum, so no strata columns.
   dd <- chronodist_delay_summary_draws(fit, ndraws = 10)
