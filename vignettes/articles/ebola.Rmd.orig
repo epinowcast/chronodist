@@ -47,7 +47,7 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 3. Fit `chronodist` with the settings of `chronofix`.
 4. Fit `chronofix` with the settings of chronofix-analysis.
 5. Compare delays, flagged dates and imputed onsets.
-6. Fit all three to line lists of 250 to 5000 cases, and both `chronodist` fits to the full line list, to compare speed.
+6. Fit all three to line lists of `r min(sizes)` to `r max(sizes)` cases, and both `chronodist` fits to the full line list, to compare speed.
 
 ## What you will learn
 
@@ -56,7 +56,7 @@ Table \@ref(tab:summary-table) compares the three fits.
 - The fits agree on most delays. The mean onset to outcome report in community deaths is `r community[["chronodist, defaults"]]` days with `chronodist` defaults, `r community[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix`.
 - `chronodist` defaults and `chronodist` with the settings of `chronofix` differ only in the prior on the onset date: a curve over calendar time against the flat prior of `chronofix`. Comparing them shows the effect of that prior, which is on where missing onsets are imputed rather than on the delays.
 - The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). On average they fall `r gap[["chronodist, defaults"]]` days before the first recorded date with `chronodist` defaults, `r gap[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
-- At 500 cases `chronodist` gives `r round(at_ratio("chronodist, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("chronodist, defaults"))` times with its own defaults. Both stay faster at every size from 250 to 5000 cases. On the full line list of `r nrow(ebola)` cases, which we do not fit with `chronofix`, `chronodist` defaults took `r round(at("chronodist, defaults", nrow(ebola), "seconds"))` seconds and `chronodist` with the settings of `chronofix` `r round(at("chronodist, chronofix settings", nrow(ebola), "seconds"))` seconds.
+- At `r nrow(cases)` cases `chronodist` gives `r round(at_ratio("chronodist, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("chronodist, defaults"))` times with its own defaults. Both stay faster at every size from `r min(sizes)` to `r max(sizes)` cases. On the full line list of `r nrow(ebola)` cases, which we do not fit with `chronofix`, `chronodist` defaults took `r round(at("chronodist, defaults", nrow(ebola), "seconds"))` seconds and `chronodist` with the settings of `chronofix` `r round(at("chronodist, chronofix settings", nrow(ebola), "seconds"))` seconds.
 
 ```{r summary-table-prep, eval = FALSE, include = FALSE}
 summary_table <- tibble(
@@ -489,7 +489,9 @@ flagged_cf <- flags |>
 # Smallest share, over the chronodist fits, of recorded dates that the fit
 # and chronofix both flag, or both do not, at a probability of 0.5.
 agree <- flags |>
-  summarise(agree = mean((p_error >= 0.5) == (p_error_cf >= 0.5)), .by = model) |>
+  summarise(
+    agree = mean((p_error >= 0.5) == (p_error_cf >= 0.5)), .by = model
+  ) |>
   pull(agree)
 agree_min <- floor(100 * min(agree))
 ```
@@ -553,7 +555,6 @@ gap_range <- signif(range(map_dbl(gap_draws, median)), 2)
 ```
 
 The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)). The default curve follows the rise and fall of cases, so it moves onsets for cases recorded when incidence changes fast, while the flat prior of the other two fits treats every day alike. On average the imputed onsets fall `r gap_range[1]` to `r gap_range[2]` days before the first recorded date.
-That is `r gap[["chronodist, defaults"]]` days with `chronodist` defaults, `r gap[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
 The [growth-rate article](growth-rates.html) shows on simulated data how a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls.
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
@@ -653,7 +654,7 @@ p_speed
 ```
 
 ```{r ratio, eval = FALSE, include = FALSE}
-at <- function(m, n = 500, what = "ess_per_s") {
+at <- function(m, n = nrow(cases), what = "ess_per_s") {
   out <- speed |>
     filter(.data$model == m, .data$n == .env$n) |>
     pull(.data[[what]])
@@ -668,7 +669,7 @@ ratio <- function(m) {
     filter(!is.na(chronofix))
   return(pull(out, all_of(m)) / pull(out, chronofix))
 }
-# The same ratio with 500 cases, the size of the main fits.
+# The same ratio at the size of the main fits.
 at_ratio <- function(m) {
   return(at(m) / at("chronofix"))
 }
@@ -693,10 +694,13 @@ fit_rows <- c(list(list(n = nrow(cases), fits = fits)), scaling) |>
 # messages to their root, wherever in calendar time they fall.
 full_patterns <- standata(full$fits[["chronodist, defaults"]])$cd_mpat[, 1] |>
   n_distinct()
-# The overview says both chronodist fits are faster at every size.
+# Fail the knit if a chronodist fit is not faster than chronofix at some
+# size.
 stopifnot(
-  ratio("chronodist, defaults") > 1,
-  ratio("chronodist, chronofix settings") > 1
+  "chronodist defaults is not faster at every size" =
+    ratio("chronodist, defaults") > 1,
+  "chronodist, chronofix settings is not faster at every size" =
+    ratio("chronodist, chronofix settings") > 1
 )
 ```
 
