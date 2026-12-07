@@ -266,6 +266,48 @@ real chronodist_free_shared(int lo, int tc, array[,] int iv, vector msgs,
 }
 
 /**
+  * The product of the messages to the root on one day, from the row's runs
+  *
+  * Looks up a day of chronodist_closed_msgs(), as chronodist_free_shared()
+  * reads them: on a run, or before, between or after the runs, where the
+  * product is constant. A run of a flat or growing prior holds the product
+  * times exp(pgrowth (t - ref)), which is divided out.
+  *
+  * @param u Root date.
+  * @param iv Output of chronodist_msg_runs().
+  * @param msgs,off chronodist_closed_msgs() from position `off + 1`.
+  * @param rho Growth rate of the root prior, 0 unless it grows.
+  * @param root_prior The root prior, as in the group description.
+  * @return The product of the messages on day `u`.
+  * @ingroup chronodist
+  */
+real chronodist_msg_at(int u, array[,] int iv, vector msgs, int off,
+                       real rho, int root_prior) {
+  int sz = chronodist_msgs_size(iv, root_prior);
+  int at = off;
+  for (j in 1:2) {
+    int s = iv[j, 1];
+    int e = iv[j, 2];
+    int n = e - s + 1;
+    if (n < 1) {
+      continue;
+    }
+    if (u < s) {
+      return msgs[off + sz - 3 + j];
+    }
+    if (u <= e) {
+      if (root_prior == 2) {
+        return msgs[at + u - s + 1];
+      }
+      return msgs[at + u - s + 1]
+             * exp(-rho * (u - chronodist_run_ref(s, e, rho)));
+    }
+    at += root_prior == 2 ? n : 2 * n + 1;
+  }
+  return msgs[off + sz];
+}
+
+/**
   * Whether a closed-form row sums its root day by day
   *
   * The tables of chronodist_free_table() sum over every day the root can

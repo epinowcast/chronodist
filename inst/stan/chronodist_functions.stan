@@ -2468,6 +2468,27 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
             cdf, conv, cconv, D, tobs, ks, ks2, kw
           );
   }
+  // The messages depend only on the row's pattern, so they may be shared.
+  // A kernel moves the days on which they vary by up to its reach.
+  int by_day = chronodist_closed_window(
+    tref, win, tcut, min_obs, root[ri, 2], reach[g], depth[g], n_kids,
+    root_prior, kw
+  );
+  array[2] int span = chronodist_kid_span(dates, cfcol, ri, r);
+  if (span[1] <= span[2]) {
+    span = {span[1] - kw, span[2] + kw};
+  }
+  array[2, 2] int iv = chronodist_msg_runs(
+    span[1], span[2], tobs, reach[g], near, tcut
+  );
+  int shared = num_elements(msgs) > 0;
+  vector[by_day && !shared ? chronodist_msgs_size(iv, root_prior) : 0] own;
+  if (by_day && !shared) {
+    own = chronodist_closed_msgs(
+      iv, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
+      conv, cconv, D, tobs, kfree, rho, root_prior, ks, ks2, kw
+    );
+  }
   // A root recorded with a kernel error truly falls near its record.
   if (kw > 0 && cfcol[ri, r] > E) {
     vector[2 * kw + 1] kap
@@ -2481,10 +2502,21 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
     int b = min(dates[r] + kw, tc);
     if (b >= a) {
       int n = b - a + 1;
-      vector[n] msg = chronodist_root_msg_vec(
-        a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-        conv, cconv, D, tobs, ks, ks2, kw
-      );
+      vector[n] msg;
+      if (by_day) {
+        // The messages on these days are among the row's messages.
+        for (i in 1:n) {
+          msg[i] = chronodist_msg_at(
+            a + i - 1, iv, shared ? msgs : own, shared ? moff : 0, rho,
+            root_prior
+          );
+        }
+      } else {
+        msg = chronodist_root_msg_vec(
+          a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
+          conv, cconv, D, tobs, ks, ks2, kw
+        );
+      }
       vector[n] w = root_prior == 2
                       ? wq[(a - tref + 1):(b - tref + 1)]
                       : exp(chronodist_root_lw(
@@ -2501,10 +2533,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
     }
   }
   real free;
-  if (!chronodist_closed_window(
-        tref, win, tcut, min_obs, root[ri, 2], reach[g], depth[g], n_kids,
-        root_prior, kw
-      )) {
+  if (!by_day) {
     real m1 = 0;
     real m2 = 0;
     if (n_kids > 0) {
@@ -2526,27 +2555,10 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
       P, D
     );
   } else {
-    // The messages depend only on the row's pattern, so they may be shared.
-    // A kernel moves the days on which they vary by up to its reach.
-    array[2] int span = chronodist_kid_span(dates, cfcol, ri, r);
-    if (span[1] <= span[2]) {
-      span = {span[1] - kw, span[2] + kw};
-    }
-    array[2, 2] int iv = chronodist_msg_runs(
-      span[1], span[2], tobs, reach[g], near, tcut
+    free = chronodist_free_shared(
+      wstart, tc, iv, shared ? msgs : own, shared ? moff : 0, tref, win, rho,
+      root_prior, lnorm, wq, cw
     );
-    if (num_elements(msgs) > 0) {
-      free = chronodist_free_shared(
-        wstart, tc, iv, msgs, moff, tref, win, rho, root_prior, lnorm, wq, cw
-      );
-    } else {
-      free = chronodist_free_shared(
-        wstart, tc, iv, chronodist_closed_msgs(
-          iv, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
-          conv, cconv, D, tobs, kfree, rho, root_prior, ks, ks2, kw
-        ), 0, tref, win, rho, root_prior, lnorm, wq, cw
-      );
-    }
   }
   // Floored as the grid floors its messages.
   return log(
