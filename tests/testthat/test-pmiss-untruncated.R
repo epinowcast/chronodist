@@ -103,7 +103,7 @@ test_that("draws and replicates leave out a pmiss the model fixes", {
   dp$pmiss <- rep(0.3, 200)
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
-  expect_equal(draws$pmiss, rep(0.3, 400))
+  expect_identical(draws$pmiss, rep(0.3, 400))
   yrep <- prep$family$posterior_predict(1, prep)
   expect_gt(length(unique(yrep)), 1)
 })
@@ -115,7 +115,7 @@ test_that("a user-fixed pmiss is reported when rows are truncated", {
   attr(data, "cd_fixed") <- c(.cd_fixed(data), list(pmiss = 0.3))
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(20), rows = 1)
-  expect_equal(draws$pmiss, rep(0.3, 20))
+  expect_identical(draws$pmiss, rep(0.3, 20))
 })
 
 test_that("draws without pmiss keep per-event error probabilities", {
@@ -128,7 +128,9 @@ test_that("draws without pmiss keep per-event error probabilities", {
   expect_true(all(c("event", "perror") %in% names(draws)))
   expect_false("pmiss" %in% names(draws))
   hosp <- draws$perror[draws$event == "hosp"]
-  expect_equal(hosp, stats::plogis(stats::qlogis(dp$perror) + 1))
+  expect_equal(hosp, stats::plogis(stats::qlogis(dp$perror) + 1),
+    tolerance = 1e-12
+  )
 })
 
 test_that("a fit's Stan code without truncation has no pmiss prior", {
