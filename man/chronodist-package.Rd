@@ -13,9 +13,9 @@ Estimates the delays between events in an epidemiological line list, such as ons
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://samabbott.co.uk/chronodist/}
-  \item \url{https://github.com/seabbs/chronodist}
-  \item Report bugs at \url{https://github.com/seabbs/chronodist/issues}
+  \item \url{https://chronodist.epinowcast.org/}
+  \item \url{https://github.com/epinowcast/chronodist}
+  \item Report bugs at \url{https://github.com/epinowcast/chronodist/issues}
 }
 
 }

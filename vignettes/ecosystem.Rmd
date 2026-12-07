@@ -40,9 +40,9 @@ We set out how the `chronodist` model relates to the `epidist` models, and what 
 
 ## What might I need to know
 
-The page assumes you have read [the chronodist model](https://samabbott.co.uk/chronodist/articles/model.html).
+The page assumes you have read [the chronodist model](https://chronodist.epinowcast.org/articles/model.html).
 The `epidist` [model vignette](https://epidist.epinowcast.org/articles/model.html) sets out its latent and marginal models for a single delay.
-For how `chronodist` differs from `chronofix` [@chronofix], read [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html).
+For how `chronodist` differs from `chronofix` [@chronofix], read [chronodist and chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
 
 # Overview {#overview}
 
@@ -73,7 +73,7 @@ Table: (\#tab:packages) What `chronodist` uses from each package.
 This is a modelling choice, separate from using Stan or building on `epidist`.
 Stan could fit a latent version of this model, and `epidist` has both.
 For a single delay the latent model does better than the marginal model in very few settings, and the marginal model is faster in most [@epidist].
-Within each day it uses the daily `primarycensored` pmf from [the delays section](https://samabbott.co.uk/chronodist/articles/model.html#delays) of the model article, as the marginal model does.
+Within each day it uses the daily `primarycensored` pmf from [the delays section](https://chronodist.epinowcast.org/articles/model.html#delays) of the model article, as the marginal model does.
 It also sums over which day each event fell on, because a recorded date may be wrong or missing.
 For one delay with both dates recorded and no errors, each person's term is the `primarycensored` pmf of their delay, as in the marginal model.
 
@@ -82,7 +82,7 @@ Let $T$ be the observation time, the day the line list was extracted.
 An `epidist` row is a delay that has ended, so it is only in the data if its secondary event happened by $T$.
 The `epidist` models therefore divide each delay by the probability that it ended by $T$, given its primary event.
 A `chronodist` row is a person, who is in the line list whether or not their later events have happened.
-Those events are kept as unrecorded events, and the evidence of an unrecorded event in [the observation model](https://samabbott.co.uk/chronodist/articles/model.html#missing) lets them fall after $T$, which corrects the delays leading to them.
+Those events are kept as unrecorded events, and the evidence of an unrecorded event in [the observation model](https://chronodist.epinowcast.org/articles/model.html#missing) lets them fall after $T$, which corrects the delays leading to them.
 This is right censoring, and it uses the information that an event had not happened by $T$.
 Division by a probability, as in `epidist`, enters only through `entry`.
 When the line list is defined by a later event, each row is divided by the probability that its entry event happened by $T$.

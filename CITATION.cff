@@ -42,9 +42,9 @@ preferred-citation:
     email: contact@samabbott.co.uk
     orcid: https://orcid.org/0000-0001-8057-8037
   year: '2026'
-  url: https://github.com/seabbs/chronodist
-repository-code: https://github.com/seabbs/chronodist
-url: https://samabbott.co.uk/chronodist/
+  url: https://github.com/epinowcast/chronodist
+repository-code: https://github.com/epinowcast/chronodist
+url: https://chronodist.epinowcast.org/
 contact:
 - family-names: Abbott
   given-names: Sam

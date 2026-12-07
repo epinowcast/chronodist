@@ -187,7 +187,7 @@ The three fits are:
 Both `chronodist` fits use `obs_date = Inf`, which turns off right truncation, so an unrecorded date is missing.
 `chronofix` does not model right truncation either.
 None of the models in this article are set up for a real-time outbreak.
-For `chronodist` set up for real-time use, see the [real-time article](https://samabbott.co.uk/chronodist/articles/real-time.html).
+For `chronodist` set up for real-time use, see the [real-time article](https://chronodist.epinowcast.org/articles/real-time.html).
 Both `chronodist` fits use the default `max_delay` of each delay, which comes from its recorded delays: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.
 The limit for onset to outcome report covers every recorded community-death delay, the longest of which is 168 days.
 Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
