@@ -116,8 +116,8 @@ dates |>
   select(id, event, recorded, p_error, estimate, lower, upper) |>
   head(8)
 # A tibble: 8 × 7
-     id event  recorded   p_error estimate   lower      upper     
-  <int> <chr>  <date>       <dbl> <date>     <date>     <date>    
+     id event  recorded   p_error estimate   lower      upper
+  <int> <chr>  <date>       <dbl> <date>     <date>     <date>
 1    42 hosp   2025-01-29    1    2025-02-22 2025-02-19 2025-03-03
 2    67 onset  2025-03-12    1    2025-02-16 2025-02-12 2025-02-18
 3   125 onset  2025-01-23    1    2025-01-14 2025-01-10 2025-01-16
