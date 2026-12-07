@@ -315,6 +315,13 @@ Plots of the delays, probabilities and corrected dates
   How the prior on the date of the first event biases imputed dates and
   delays when incidence grows or declines
 
+- [chronodist and epidist: when to model delays
+  jointly](https://samabbott.co.uk/chronodist/articles/joint-delays.md):
+
+  chronodist recovers epidist simulations with one delay and epidist
+  recovers chronodist simulations, until dates are missing or wrong
+  across several delays
+
 ### Case studies
 
 - [Ebola: comparing chronodist with
@@ -329,9 +336,10 @@ Plots of the delays, probabilities and corrected dates
   A delay that changes with calendar time and differs between countries,
   fitted with brms formulas on the West African Ebola line list
 
-- [Real-time delays: Ebola partway through the
-  epidemic](https://samabbott.co.uk/chronodist/articles/real-time.md):
+- [Real-time delays: adjusting for right
+  truncation](https://samabbott.co.uk/chronodist/articles/real-time.md):
 
-  How well fits to the data available at each date recover the delays
-  from the final data, with and without the right truncation adjustment,
-  on the West African Ebola line list
+  How fits to the line list available on a date recover the delays of a
+  retrospective fit to the same people, with and without the right
+  truncation adjustment, in a simulated outbreak and the West African
+  Ebola line list

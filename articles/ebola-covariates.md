@@ -107,7 +107,8 @@ cases <- ebola |>
 
 ## 3 Model
 
-The delays are those of the [Ebola
+This section sets out the delays, the formulas and the priors. The
+delays are those of the [Ebola
 article](https://samabbott.co.uk/chronodist/articles/ebola.html#model).
 
 Code
@@ -174,8 +175,13 @@ prior <- c(
 
 ## 4 Fit
 
-As in the Ebola article, `obs_time = Inf` turns off right truncation, so
-an unrecorded date is missing.
+This section fits the model and checks that the chains agree. As in the
+Ebola article, `obs_time = Inf` turns off right truncation, so an
+unrecorded date is missing. This fit is not set up for a real-time
+outbreak. For `chronodist` set up for real-time use, see the [real-time
+article](https://samabbott.co.uk/chronodist/articles/real-time.html).
+Each delay uses the default `max_delay`, which comes from its recorded
+delays.
 
 Code
 
@@ -183,7 +189,7 @@ Code
 
 model_data <- as_epidist_chronodist_model(
   cases, delays,
-  pathway = "pathway", obs_time = Inf, max_delay = 60, id = "row_id"
+  pathway = "pathway", obs_time = Inf, id = "row_id"
 )
 fit <- epidist(
   model_data,
@@ -193,10 +199,12 @@ fit <- epidist(
 )
 ```
 
-The fit had a largest R-hat of 1.012 and 3 divergent transitions.
+The fit had a largest R-hat of 1.009 and 12 divergent transitions.
 
 ## 5 Delays over time and by country
 
+This section plots the mean onset to hospitalisation by country and
+period.
 [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
 gives draws of each delay at the rows of `newdata`. We ask for
 hospitalised survivors in each country and period.
@@ -247,8 +255,8 @@ intervals.
 
 Figure [5.1](#fig:covariates-plot) shows the mean delay for hospitalised
 cases who survived. In the period with the most cases, from August 2014,
-it is 5.0 (90% interval 4.5 to 5.8) days in Guinea, 5.2 (90% interval
-4.5 to 6.1) in Liberia and 3.9 (90% interval 3.3 to 4.8) in Sierra
+it is 5.2 (90% interval 4.5 to 6.0) days in Guinea, 5.2 (90% interval
+4.4 to 6.2) in Liberia and 4.0 (90% interval 3.4 to 4.7) in Sierra
 Leone. The first and last periods hold few cases. The same `brms`
 formulas work in `chronodist` as in `epidist`.
 
