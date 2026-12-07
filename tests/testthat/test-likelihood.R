@@ -245,7 +245,8 @@ test_that("the likelihood recovers per-event missingness", {
       dates <- unlist(d[i, cols], use.names = FALSE)
       dates[dates == .cd_missing_date] <- NA
       return(.cd_upward(
-        dates, d$cd_pathway[i], d$cd_tobs[i], 0L, d$cd_win[i], pars, st, D
+        dates, d$cd_pathway[i], d$cd_tobs[i], 0L, d$cd_win[i], pars, st, D,
+        ewin = d$cd_ewin[i]
       )$loglik)
     }, numeric(1))))
   }
@@ -334,7 +335,7 @@ test_that("entry normalisation recovers a delay from a hospital line list", {
       return(.cd_upward(
         c(d$cd_d1[i], d$cd_d2[i]), 1L, d$cd_tobs[i], d$cd_tref[i],
         d$cd_win[i], pars, st, D,
-        entry = entry
+        entry = entry, ewin = d$cd_ewin[i]
       )$loglik)
     }, numeric(1))))
   }
