@@ -118,7 +118,7 @@ knitr::kable(
 - Long delays make it larger at 3% growth, `r bi(ll("growing 3%", "long"), "uniform", "first two weeks", flip = TRUE)` days, and at the end of a decline, `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days too late.
 - Over everyone a flat prior is close to the truth, because errors at the two ends of a line list cancel. The exception is a decline with long delays, at `r bi(ll("declining 5%", "long"), "uniform")` days.
 - The default curve is `r bi(ll("growing 5%"), "curve", "first two weeks")` days out for people first recorded early in 5% growth with short delays, and `r bi(ll("growing 5%", "long"), "curve", "first two weeks")` with long delays.
-- Exponential growth recovers a decline, with a rate of `r rate(ll("declining 5%", "long"))` against the simulated -0.05 with long delays. In growth it estimates `r rate(ll("growing 5%", "long"))` against 0.05, because one rate has to cover a root window that runs `r days_after` days past the last onset.
+- With long delays exponential growth estimates a rate of `r rate(ll("declining 5%", "long"))` in a decline at 5% a day and `r rate(ll("growing 5%", "long"))` in growth at 5% a day, against the simulated -0.05 and 0.05.
 - The root prior moves the delays little, except in a decline with long delays (Figure \@ref(fig:estimates-plot)).
 - A flat prior is the cheapest fit (Table \@ref(tab:cost)). The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long and exponential growth `r round(cost("expgrowth") / cost("uniform"), 1)` times.
 - The default curve smooths a sharp peak, and a larger `k` follows it more closely at a cost in speed.
@@ -516,13 +516,6 @@ rate <- function(l) {
   qs <- quantile(x, c(0.05, 0.95))
   return(sprintf("%.3f (%.3f to %.3f)", median(x), qs[1], qs[2]))
 }
-# Days from the last onset to the latest recorded date of any line list.
-days_after <- sims |>
-  map_dbl(\(s) {
-    dates <- unlist(select(s$observed, onset, report, hosp))
-    return(max(dates, na.rm = TRUE))
-  }) |>
-  max() - as.numeric(end)
 ```
 
 ```{r onset-plot, fig.height = 4, fig.cap = "Average error of the imputed onsets over everyone in each posterior draw, in days, by line list and fit. A negative error means the imputed onset is too early. Panels split the line lists by delay length."}
@@ -538,10 +531,11 @@ There a flat prior is `r bi(ll("declining 5%", "long"), "uniform")` days out.
 The default curve is `r bi(ll("declining 5%", "long"), "curve")` days out and exponential growth `r bi(ll("declining 5%", "long"), "expgrowth")`.
 
 Exponential growth assumes one growth rate over the whole root window.
-With `obs_date = Inf` that window ends at the latest recorded date, which here is up to `r days_after` days after the last onset, as late reports and wrong dates fall after it.
-In a decline those days carry little weight, and exponential growth estimates a daily rate of `r rate(ll("declining 5%", "long"))` with long delays and `r rate(ll("declining 5%"))` with short delays, against the simulated -0.05.
-In growth it has to fit onsets that rise and then stop, and estimates `r rate(ll("growing 5%", "long"))` with long delays and `r rate(ll("growing 5%"))` with short delays, against 0.05.
-The default curve is not tied to one rate, so it follows the onsets up to the end of the period.
+With `obs_date = Inf` that window ends at the 99th percentile of the first recorded dates plus the longest `max_delay`, as a root falls on or before its row's first recorded date unless that date is wrong.
+So it runs past the last onset by up to the longest `max_delay`.
+In a decline at 5% a day exponential growth estimates a daily rate of `r rate(ll("declining 5%", "long"))` with long delays and `r rate(ll("declining 5%"))` with short delays, against the simulated -0.05.
+In growth at 5% a day it estimates `r rate(ll("growing 5%", "long"))` with long delays and `r rate(ll("growing 5%"))` with short delays, against 0.05.
+The default curve is not tied to one rate.
 
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
 p_onset_when
