@@ -97,15 +97,20 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
   *   event with a leaf below it, and whether the closed form covers each
   *   pathway.
   * @param lags,tails,lagid,tailid Closed-form tables and their indices.
-  * @param cfcol,root,basis,term_offset,far,late Row indices built in R.
-  * @param crow Far and late keys, as for far and late rows below, and the
-  *   pathway of each component.
-  * @param cmp First component and number of components of each row. A
-  *   component is one possible pathway of a row. A row with one possible
-  *   pathway has one component. The index arrays cfcol, root, basis,
-  *   term_offset, crow and mpat are indexed by component. With the pathway
-  *   probabilities in the model, every row is a mixture over its possible
-  *   pathways, normalised over every pathway.
+  * @param cfcol,root,basis,term_offset,far,late Row indices built in R,
+  *   for each component of a possible pathway.
+  * @param crow Each component's pathway, whether it is a possible pathway
+  *   of its individual, its position in the index arrays (0 if not
+  *   possible), and its far and late keys, as for far and late rows below.
+  *   A component is one pathway of an individual, with the row whose
+  *   parameters it takes.
+  * @param cmp For each row, its first component and number of components,
+  *   then for the row an individual is counted on, the first position of
+  *   its components in unit and their number.
+  * @param unit The components of each individual in turn. Without the
+  *   pathway probabilities an individual is one component. With them it
+  *   has one for every pathway: its possible pathways give its likelihood,
+  *   weighted by their probabilities, and every pathway normalises it.
   * @param ppath_dp Index of each `ppath` parameter among the distributional
   *   parameters, for the pathways after the first.
   * @param mpat Pattern of each row, built in R: its number, 0 for none, and
@@ -152,7 +157,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
                           data array[,] int crow,
                           data array[,] int mpat,
                           data array[,] int kids, data array[,] int below,
-                          data array[,] int cmp, data array[] int ppath_dp,
+                          data array[,] int cmp, data array[] int unit,
+                          data array[] int ppath_dp,
                           int start, array[] real primary_params, vector lq,
                           data int root_prior, data int perror_dp,
                           data int pmiss_dp, data array[] int perror_off,
@@ -225,6 +231,12 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   // The root curve's weights and their running sums, for the closed form.
   vector[num_elements(lq)] wq = exp(lq);
   vector[num_elements(lq) + 1] cw = append_row(0, cumulative_sum(wq));
+  // Each component's likelihood and its pathway's normalising constant, for
+  // the components of the slice's rows.
+  int u0 = cmp[start, 1];
+  int nu = cmp[last, 1] + cmp[last, 2] - u0;
+  vector[nu] lpc = rep_vector(0, nu);
+  vector[nu] lnc = rep_vector(0, nu);
   // Rows are sorted by stratum, so each stratum's rows in this slice are a
   // block, and the slice holds only strata from its first row's to its
   // largest.
@@ -237,9 +249,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
       continue;
     }
     step += 1;
-    // With pathway probabilities every pathway's normalising constant is
-    // needed, and an open row passes messages for each possible pathway.
-    array[G] int gused = cd_mix_id ? rep_array(1, G) : spaths[s];
+    // The pathways of the stratum's components.
+    array[G] int gused = spaths[s];
     array[K] int used = chronodist_paths_delays(gused, active, pdelay, K);
     // Every parameter is shared within a stratum, so so is everything built
     // from them.
@@ -366,14 +377,21 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
     }
     // Each pattern's messages are stored once for the stratum, from the
     // positions built in R.
-    int m_lo = mpat[cmp[start + r - 1, 1], 2];
-    int m_hi = m_lo;
-    int p_lo = mpat[cmp[start + r - 1, 1], 1];
-    int p_hi = p_lo;
+    int m_lo = 0;
+    int m_hi = 0;
+    int p_lo = 0;
+    int p_hi = 0;
     for (i in r:r_hi) {
       int ri = start + i - 1;
-      for (ci in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
-        if (mpat[ci, 1] > 0) {
+      for (u in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
+        int ci = crow[u, 3];
+        if (ci > 0 && mpat[ci, 1] > 0) {
+          if (p_lo == 0) {
+            m_lo = mpat[ci, 2];
+            m_hi = mpat[ci, 3];
+            p_lo = mpat[ci, 1];
+            p_hi = p_lo;
+          }
           m_lo = min(m_lo, mpat[ci, 2]);
           m_hi = max(m_hi, mpat[ci, 3]);
           p_lo = min(p_lo, mpat[ci, 1]);
@@ -385,9 +403,10 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
     array[p_hi - p_lo + 1] int mbuilt = rep_array(0, p_hi - p_lo + 1);
     profile("cd_rows") {
       for (i in r:r_hi) {
-        // Rows that hold no individuals, such as the days of the root
-        // window a smooth curve is built on, add nothing.
-        if (w[i] == 0) {
+        int ri = start + i - 1;
+        // Rows without components, such as the days of the root window a
+        // smooth curve is built on, add nothing.
+        if (cmp[ri, 2] == 0) {
           continue;
         }
         // Filled element by element: whole-array assignments allocate and
@@ -395,20 +414,21 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
         for (e in 1:E) {
           di[e] = dates[e, i];
         }
-        int ri = start + i - 1;
-        int nc = cmp[ri, 2];
-        // One message pass per possible pathway of the row.
-        vector[nc] lpc;
-        for (cc in 1:nc) {
-          int ci = cmp[ri, 1] + cc - 1;
-          int gc = crow[ci, 3];
+        // One message pass per possible pathway on this row.
+        for (u in cmp[ri, 1]:(cmp[ri, 1] + cmp[ri, 2] - 1)) {
+          int gc = crow[u, 1];
+          int ci = crow[u, 3];
+          lnc[u - u0 + 1] = lnorm[gc];
+          if (!crow[u, 2]) {
+            continue;
+          }
           real lp;
           if (closed[gc]) {
             // A far row sums its early roots with no observation time. A near
             // row sums its roots up to its latest record. Both look up the
             // later roots, which make every record wrong.
-            int fk = crow[ci, 1];
-            int lk = crow[ci, 2];
+            int fk = crow[u, 4];
+            int lk = crow[u, 5];
             int t_ev = fk > 0 ? chronodist_inf_time() : tobs[i];
             int tcut = tobs[i];
             if (fk > 0) {
@@ -499,7 +519,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
             }
             // The root message when every record is wrong depends only on
             // the recorded pattern.
-            int lk = crow[ci, 2];
+            int lk = crow[u, 5];
             int L = reach[gc] + 1;
             if (lk > 0 && gstep[lk] != step) {
               gtail[lk][1:L] = chronodist_grid_tail(
@@ -517,30 +537,42 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
               lk > 0 ? gtail[lk][1:L] : nomsgs
             );
           }
-          lpc[cc] = lp;
-        }
-        if (cd_mix_id) {
-          // The pathway is a categorical outcome: each possible pathway's
-          // likelihood is weighted by its probability, and the row is
-          // normalised by the probability of being in the line list
-          // averaged over every pathway.
-          vector[G] eta = rep_vector(0, G);
-          for (h in 2:G) {
-            eta[h] = chronodist_dpar(ppath_dp[h - 1], i, cd_dpars_pack);
-          }
-          vector[G] lpp = log_softmax(eta);
-          vector[nc] num;
-          for (cc in 1:nc) {
-            num[cc] = lpp[crow[cmp[ri, 1] + cc - 1, 3]] + lpc[cc];
-          }
-          tgt += w[i] * (
-            log_sum_exp(num) - log_sum_exp(lpp + to_vector(lnorm))
-          );
-        } else {
-          tgt += w[i] * (lpc[1] - lnorm[g[i]]);
+          lpc[u - u0 + 1] = lp;
         }
       }
     }
+  }
+  // Each individual is its possible pathways' likelihoods weighted by
+  // their probabilities, normalised by the probability of being in the
+  // line list averaged over every pathway. Without pathway probabilities
+  // it is its own pathway's likelihood over its normalising constant.
+  for (i in 1:N) {
+    int ri = start + i - 1;
+    int n_u = cmp[ri, 4];
+    if (n_u == 0) {
+      continue;
+    }
+    if (!cd_mix_id) {
+      int u = unit[cmp[ri, 3]] - u0 + 1;
+      tgt += w[i] * (lpc[u] - lnc[u]);
+      continue;
+    }
+    vector[G] eta = rep_vector(0, G);
+    for (h in 2:G) {
+      eta[h] = chronodist_dpar(ppath_dp[h - 1], i, cd_dpars_pack);
+    }
+    vector[G] lpp = log_softmax(eta);
+    vector[n_u] num = rep_vector(negative_infinity(), n_u);
+    vector[n_u] den;
+    for (j in 1:n_u) {
+      int u = unit[cmp[ri, 3] + j - 1];
+      int gc = crow[u, 1];
+      den[j] = lpp[gc] + lnc[u - u0 + 1];
+      if (crow[u, 2]) {
+        num[j] = lpp[gc] + lpc[u - u0 + 1];
+      }
+    }
+    tgt += w[i] * (log_sum_exp(num) - log_sum_exp(den));
   }
   return tgt;
 }
@@ -573,6 +605,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      data array[,,] int term_offset,
                      data array[,] int crow, data array[,] int mpat,
                      data array[,,] int kb, data array[,] int cmp,
+                     data array[] int unit,
                      int start,
                      array[] real primary_paramscd_lq_decl) {
   return chronodist_lpmf_impl(
@@ -582,7 +615,8 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
     strata[:, (3 + size(depth)):(2 + size(depth) + size(Dk))], D,
     Dk, NF,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
-    basis, term_offset, crow, mpat, kb[:, 1], kb[:, 2], cmp, cd_ppath_dp,
+    basis, term_offset, crow, mpat, kb[:, 1], kb[:, 2], cmp, unit,
+    cd_ppath_dp,
     start,
     primary_params,
     cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,

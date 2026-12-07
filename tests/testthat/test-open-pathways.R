@@ -475,3 +475,44 @@ test_that("posterior_predict of an open row replicates each draw's pathway", {
   expect_equal(mean(y), known(2L), tolerance = 0.05)
   expect_gt(known(2L) - known(1L), 0.1)
 })
+
+# The summed log_lik of a short fit at one draw, and the Stan lpmf at the
+# parameters `brms` gives each row for that draw.
+loglik_and_lpmf <- function(data, formula) {
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = formula, family = brms::lognormal(), backend = "cmdstanr",
+    chains = 1, iter = 40, warmup = 20, refresh = 0, seed = 1
+  )))
+  prep <- brms::prepare_predictions(fit, draw_ids = 1)
+  ll <- vapply(seq_len(prep$nobs), prep$family$log_lik, numeric(1),
+    prep = prep
+  )
+  tdata <- transform_with(data, formula)
+  free <- setdiff(.cd_dpar_spec(tdata)$dpars, names(.cd_fixed(tdata)))
+  dp <- lapply(stats::setNames(free, free), function(x) {
+    return(.cd_get_dpar(prep, x, seq_len(nrow(tdata))))
+  })
+  fns <- compile_cd_functions(tdata)
+  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(tdata, dp))
+  return(list(ll = sum(ll), lp = lp, tdata = tdata))
+}
+
+test_that("log_lik with pathway covariates in any term matches Stan", {
+  skip_on_cran()
+  skip_if_no_cmdstan()
+  data <- open_sim(40, 5)
+  expect_true(attr(data, "cd_open"))
+  formulas <- list(
+    smooth = brms::bf(mu ~ s(age, by = outcome, k = 3), ppathdead ~ 1),
+    group = brms::bf(mu ~ (1 | outcome), pmisshosp ~ outcome),
+    interaction = brms::bf(mu ~ age * outcome, perrordeath ~ pathway),
+    gp = brms::bf(mu ~ gp(age, by = outcome, k = 5, c = 5 / 4))
+  )
+  for (term in names(formulas)) {
+    res <- loglik_and_lpmf(data, formulas[[term]])
+    # Each individual has a row for each pathway.
+    expect_identical(nrow(res$tdata), 2L * sum(res$tdata$n > 0), label = term)
+    expect_equal(res$ll, res$lp, tolerance = 1e-8, label = term)
+  }
+})

@@ -38,7 +38,8 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_log_lik <- function(i, prep, ...) {
-  # Rows of the root window carry no individuals.
+  # Rows of the root window, and rows of an individual under another
+  # pathway, carry no individuals.
   if (prep$data$vreal1[i] == 0) {
     return(rep(0, prep$ndraws))
   }
@@ -46,10 +47,11 @@ NULL
   lpp <- .cd_row_lpp(prep, i)
   if (!is.null(lpp)) {
     st <- rw$info$structure
-    pars <- rep(list(rw$pars), length(st$pathways))
+    comps <- .cd_unit_comps(prep, i, rw$g)
     return(rw$n * .cd_mix_loglik(
-      rw$dates, .cd_row_set(prep, i, rw$g), lpp, rw$tobs, rw$tref, rw$win,
-      pars, st, rw$info$max_delay,
+      rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
+      rw$win, .cd_pathway_pars(prep, comps, rw, .cd_brms_cache()), st,
+      rw$info$max_delay,
       entry = rw$entry, ewin = rw$ewin
     ))
   }
@@ -61,21 +63,43 @@ NULL
   return(rw$n * up$loglik)
 }
 
-#' Possible pathways of a row of a fit
+#' The components of an individual in a fit
 #'
-#' Read from the components of the Stan data, `cd_cmp` and `cd_crow`.
+#' Read from the Stan data, `cd_cmp`, `cd_crow` and `cd_unit` (see
+#' [.cd_components()]).
 #' @param prep A `brmsprep` object.
-#' @param i Row of the fitted data.
+#' @param i The row of the fitted data the individual is counted on.
 #' @param g The row's pathway, used when the data have no components.
-#' @return Indices of the row's possible pathways.
+#' @return A data frame with each component's `pathway`, whether it is
+#'   `possible`, and the `row` whose parameters it takes.
 #' @keywords internal
-.cd_row_set <- function(prep, i, g) {
+.cd_unit_comps <- function(prep, i, g) {
   cmp <- prep$data$cd_cmp
   if (is.null(cmp)) {
-    return(g)
+    return(data.frame(pathway = g, possible = TRUE, row = i))
   }
-  comps <- seq(cmp[i, 1], length.out = cmp[i, 2])
-  return(as.integer(prep$data$cd_crow[comps, 3]))
+  u <- prep$data$cd_unit[seq(cmp[i, 3], length.out = cmp[i, 4])]
+  crow <- prep$data$cd_crow
+  return(data.frame(
+    pathway = as.integer(crow[u, 1]), possible = crow[u, 2] == 1L,
+    row = rep(seq_len(nrow(cmp)), cmp[, 2])[u]
+  ))
+}
+
+#' The parameters of an individual under each pathway
+#' @param prep A `brmsprep` object.
+#' @param comps Output of [.cd_unit_comps()].
+#' @param rw Output of [.cd_prep_row()] for the individual's row.
+#' @param cache An environment of delay pmfs, as for [.cd_row_pars()].
+#' @return A list with the parameters under each pathway, those of the
+#'   individual's own row for pathways without a component.
+#' @keywords internal
+.cd_pathway_pars <- function(prep, comps, rw, cache = new.env()) {
+  pars <- rep(list(rw$pars), length(rw$info$structure$pathways))
+  for (j in seq_len(nrow(comps))) {
+    pars[[comps$pathway[j]]] <- .cd_row_pars(prep, comps$row[j], cache)
+  }
+  return(pars)
 }
 
 #' Log probability of each pathway for a row of a fit
@@ -110,11 +134,17 @@ NULL
   rw <- .cd_prep_row(i, prep, .cd_brms_cache())
   info <- rw$info
   lpp <- .cd_row_lpp(prep, i)
-  set <- if (is.null(lpp)) rw$g else .cd_row_set(prep, i, rw$g)
+  pars <- rep(list(rw$pars), length(info$structure$pathways))
+  set <- rw$g
+  if (!is.null(lpp)) {
+    comps <- .cd_unit_comps(prep, i, rw$g)
+    set <- comps$pathway[comps$possible]
+    pars <- .cd_pathway_pars(prep, comps, rw, .cd_brms_cache())
+  }
   # Each draw replicates the pathway it takes from its posterior.
   counts <- vapply(set, function(k) {
     rep_dates <- .cd_replicate(
-      rw$dates, k, rw$tobs, rw$tref, rw$win, rw$pars,
+      rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]],
       info$structure, info$max_delay,
       entry = rw$entry, ewin = rw$ewin
     )
@@ -126,7 +156,7 @@ NULL
   }
   ups <- lapply(set, function(k) {
     return(.cd_upward(
-      rw$dates, k, rw$tobs, rw$tref, rw$win, rw$pars, info$structure,
+      rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]], info$structure,
       info$max_delay,
       entry = rw$entry, ewin = rw$ewin
     ))

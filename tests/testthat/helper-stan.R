@@ -68,7 +68,9 @@ stan_index <- function(ix, g = 0L) {
   return(list(
     cfcol = rows(ix$cfcol), root = rows(ix$root),
     basis = slabs(ix$basis), term_offset = slabs(ix$offset),
-    crow = rows(cbind(ix$far, ix$late, rep_len(g, length(ix$far)))),
+    crow = rows(cbind(
+      rep_len(g, length(ix$far)), 1L, seq_along(ix$far), ix$far, ix$late
+    )),
     mpat = rows(ix$mpat)
   ))
 }
@@ -98,10 +100,13 @@ data_idx_args <- function(data, near_only = FALSE) {
       split = FALSE
     )
   }
-  return(c(
-    stan_index(ix, cdata$cd_pathway), stan_kids(st),
-    list(cmp = rows(comp$cmp))
-  ))
+  out <- c(stan_index(ix, cdata$cd_pathway), stan_kids(st))
+  out$crow <- rows(cbind(comp$crow, .cd_scatter(
+    cbind(ix$far, ix$late), comp$crow[, 3]
+  )))
+  out$cmp <- rows(comp$cmp)
+  out$unit <- as.array(comp$unit)
+  return(out)
 }
 
 # Each stratum's rows, pathways and delay pmfs, as the lpmf's named
@@ -168,12 +173,17 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   )
   over <- list(...)
   out[names(over)] <- over
-  # Without components each row is one, under its own pathway.
+  # Without components each row with individuals is one, under its own
+  # pathway.
   if (is.null(out$cmp)) {
     n <- length(out$g)
-    out$cmp <- rows(cbind(seq_len(n), rep(1L, n)))
+    has <- as.integer(out$w > 0)
+    out$cmp <- rows(cbind(seq_len(n), has, seq_len(n), has))
+    out$unit <- as.array(seq_len(n))
     out$crow <- lapply(seq_len(n), function(i) {
-      return(c(out$crow[[i]][1:2], out$g[i]))
+      x <- out$crow[[i]]
+      x[1] <- out$g[i]
+      return(x)
     })
   }
   out <- c(out, lapply(dpars, rep_len, length.out = nrow(dates)))
