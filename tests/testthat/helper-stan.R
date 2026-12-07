@@ -114,7 +114,7 @@ data_strata_args <- function(data) {
   }
   s <- .cd_strata(data)
   return(list(
-    srange = rows(s$range), spaths = rows(s$paths), spmf = rows(s$pmf)
+    strata = rows(cbind(s$range, s$paths, s$pmf))
   ))
 }
 

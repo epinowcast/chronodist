@@ -927,7 +927,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     vars = c(
       paste0("vint", seq_len(n_vint), "[start:end]"), "vreal1[start:end]",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
-      "cd_reach", "cd_srange", "cd_spaths", "cd_spmf", "cd_D", "cd_Dk",
+      "cd_reach", "cd_strata", "cd_D", "cd_Dk",
       "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
@@ -1774,9 +1774,11 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_depth = list(as.array(st$depth), "cd_G"),
     cd_reach = list(as.array(.cd_reach(st, attr(data, "max_delay"))), "cd_G"),
     cd_Dk = list(as.array(unname(attr(data, "max_delay"))), "cd_K"),
-    cd_srange = list(strata$range, "cd_S, 2"),
-    cd_spaths = list(strata$paths, "cd_S, cd_G"),
-    cd_spmf = list(strata$pmf, "cd_S, cd_K"),
+    # Each stratum's first and last row, the pathways it uses and the pmf
+    # of each delay.
+    cd_strata = list(
+      cbind(strata$range, strata$paths, strata$pmf), "cd_S, 2 + cd_G + cd_K"
+    ),
     cd_pairs = list(seq_pairs$pairs, "cd_P, 2"),
     cd_pair = list(seq_pairs$index, "cd_G, cd_E"),
     cd_closed = list(as.array(seq_pairs$closed), "cd_G"),

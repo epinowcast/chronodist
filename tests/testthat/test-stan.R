@@ -70,8 +70,7 @@ idx_args <- function(dates, g, tobs, st, D, n_k) {
 # delays, as the lpmf's named arguments.
 one_stratum <- function(n, n_g, n_k) {
   return(list(
-    srange = list(c(1L, n)), spaths = list(rep(1L, n_g)),
-    spmf = list(rep(1L, n_k))
+    strata = list(c(1L, n, rep(1L, n_g), rep(1L, n_k)))
   ))
 }
 
