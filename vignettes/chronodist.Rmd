@@ -157,7 +157,7 @@ This curve sets where missing onsets are imputed.
 It matters when incidence grows or falls fast relative to the delays.
 Delay estimates depend on it far less.
 A *flat prior* makes every onset day equally likely.
-In the [growth-rates article](https://samabbott.co.uk/chronodist/articles/growth-rates.html), retrospective fits with a flat prior gave delays similar to the default curve and ran much faster.
+In the [growth-rates article](https://samabbott.co.uk/chronodist/articles/growth-rates.html), retrospective fits with a flat prior gave delays similar to the default curve in less than half the time.
 If you only need the delays from a retrospective line list, use a flat prior with `primary = "uniform"`.
 :::
 
