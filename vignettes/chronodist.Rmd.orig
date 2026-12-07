@@ -71,7 +71,8 @@ delays <- chronodist_delays(
   to = c("report", "hosp", "death"),
   pathway = list(c("community", "hospital"), "hospital", "hospital")
 )
-delays[c("from", "to", "name")]
+delays |>
+  select(from, to, name)
 ```
 
 The onset to report delay applies to both pathways and has one set of parameters.
@@ -94,7 +95,7 @@ truth <- data.frame(
 )
 sim <- simulate_chronodist(
   300, delays,
-  mean = truth$mean, sd = truth$sd,
+  mean = pull(truth, mean), sd = pull(truth, sd),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
   obs_date = as.Date("2025-03-01"), max_delay = 25
@@ -107,10 +108,12 @@ The simulation also returns the true dates and which recorded dates are wrong.
 
 ```{r sim-errors}
 events <- c("onset", "report", "hosp", "death")
-colSums(sim$error[events], na.rm = TRUE)
+sim$error |>
+  select(all_of(events)) |>
+  colSums(na.rm = TRUE)
 ```
 
-`r sum(sim$error[events], na.rm = TRUE)` of the `r sum(!is.na(sim$error[events]))` recorded dates are wrong, about one in twenty as simulated.
+`r sum(select(sim$error, all_of(events)), na.rm = TRUE)` of the `r sum(!is.na(select(sim$error, all_of(events))))` recorded dates are wrong, about one in twenty as simulated.
 
 # Prepare the data {#data}
 
@@ -137,10 +140,10 @@ data <- as_epidist_chronodist_model(
 ```
 
 ```{r max-delay, include = FALSE}
-max_delays <- attr(data, "max_delay")[delays$name]
-max_delay_text <- paste(
-  max_delays, "days for", delays$from, "to", delays$to
-)
+max_delays <- attr(data, "max_delay")
+max_delay_text <- delays |>
+  mutate(text = paste(max_delays[name], "days for", from, "to", to)) |>
+  pull(text)
 max_delay_text <- paste(
   toString(head(max_delay_text, -1)), "and", tail(max_delay_text, 1)
 )
@@ -231,14 +234,14 @@ mean_summ <- draws |>
     lower = quantile(mean, 0.05), upper = quantile(mean, 0.95)
   ) |>
   left_join(rename(truth, true = mean), by = "delay")
-n_covered <- sum(mean_summ$lower <= mean_summ$true &
-  mean_summ$upper >= mean_summ$true)
+mean_summ <- mutate(mean_summ, covers = lower <= true & upper >= true)
+n_covered <- sum(pull(mean_summ, covers))
 hd <- filter(mean_summ, delay == "hosp to death")
-hd_covers <- hd$lower <= hd$true && hd$upper >= hd$true
+hd_covers <- pull(hd, covers)
 ```
 
 The 90% interval of the mean covers the true mean for `r n_covered` of the `r nrow(mean_summ)` delays (Figure \@ref(fig:delay-plot)).
-For hospitalisation to death the mean is `r sprintf("%.1f (90%% interval %.1f to %.1f)", hd$median, hd$lower, hd$upper)` days, against a true `r hd$true`, so the interval `r if (hd_covers) "covers" else "misses"` the truth.
+For hospitalisation to death the mean is `r sprintf("%.1f (90%% interval %.1f to %.1f)", pull(hd, median), pull(hd, lower), pull(hd, upper))` days, against a true `r pull(hd, true)`, so the interval `r if (hd_covers) "covers" else "misses"` the truth.
 
 The draws are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
 So `ggdist` and `tidybayes` summaries work on them directly.
@@ -263,7 +266,9 @@ plot_chronodist_probs(probs, true_values = truth_probs)
 ```
 
 ```{r prob-numbers, include = FALSE}
-perror_qi <- quantile(probs$perror, c(0.05, 0.5, 0.95))
+perror_qi <- probs |>
+  pull(perror) |>
+  quantile(c(0.05, 0.5, 0.95))
 perror_covers <- perror_qi[1] <= 0.05 && perror_qi[3] >= 0.05
 ```
 
@@ -305,8 +310,8 @@ check <- dates |>
 
 </details>
 
-Of the `r check$errors` simulated errors, `r check$found` are flagged with an error probability of at least 0.5.
-So are `r check$false_flags` of the `r check$correct` correct dates.
+Of the `r pull(check, errors)` simulated errors, `r pull(check, found)` are flagged with an error probability of at least 0.5.
+So are `r pull(check, false_flags)` of the `r pull(check, correct)` correct dates.
 Errors that land close to the true date are hard to detect, as they fit the delays almost as well.
 
 `plot_chronodist_dates()` plots the corrected dates of people with a likely error.
@@ -316,7 +321,7 @@ Figure \@ref(fig:dates-plot) shows each likely error moved to its estimate, alon
 plot_chronodist_dates(dates, obs_date = as.Date("2025-03-01"))
 ```
 
-Figure \@ref(fig:dates-plot) shows the `r n_distinct(dates$id[dates$status %in% c("Likely error", "Highly likely error")])` people with at least one likely error.
+Figure \@ref(fig:dates-plot) shows the `r dates |> filter(status %in% c("Likely error", "Highly likely error")) |> pull(id) |> n_distinct()` people with at least one likely error.
 
 `chronodist_linelist()` returns `m` imputed line lists, each a joint posterior draw of every person's true dates.
 Figure \@ref(fig:linelist) shows one person's dates across the imputations.
@@ -351,7 +356,7 @@ person_events <- person |>
   filter(!is.na(date)) |>
   group_by(event) |>
   summarise(fixed = n_distinct(date) == 1)
-n_fixed <- sum(person_events$fixed)
+n_fixed <- sum(pull(person_events, fixed))
 ```
 
 `r n_fixed` of this person's `r nrow(person_events)` events have the same date in all `r m` imputations`r if (n_fixed < nrow(person_events)) ", and the others vary"` (Figure \@ref(fig:linelist)).
@@ -458,16 +463,24 @@ hd_check <- check_delays |>
   filter(delay == "hosp to death") |>
   group_by(data, .draw) |>
   summarise(median = median(days), .groups = "drop")
-hd_rec <- round(filter(hd_check, data == "Recorded")$median, 1)
-hd_rep <- round(
-  quantile(filter(hd_check, data == "Replicated")$median, c(0.05, 0.95)), 1
-)
+hd_rec <- hd_check |>
+  filter(data == "Recorded") |>
+  pull(median) |>
+  round(1)
+hd_rep <- hd_check |>
+  filter(data == "Replicated") |>
+  pull(median) |>
+  quantile(c(0.05, 0.95)) |>
+  round(1)
 hd_inside <- hd_rec >= hd_rep[1] && hd_rec <= hd_rep[2]
 death_check <- filter(check_missing, event == "death")
-death_rec <- filter(death_check, data == "Recorded")$share
-death_rep <- quantile(
-  filter(death_check, data == "Replicated")$share, c(0.05, 0.95)
-)
+death_rec <- death_check |>
+  filter(data == "Recorded") |>
+  pull(share)
+death_rep <- death_check |>
+  filter(data == "Replicated") |>
+  pull(share) |>
+  quantile(c(0.05, 0.95))
 death_inside <- death_rec >= death_rep[1] && death_rec <= death_rep[2]
 ```
 

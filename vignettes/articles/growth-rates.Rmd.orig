@@ -65,7 +65,7 @@ So how much the root prior matters depends on the growth rate and on the length 
 
 ```{r scenarios, echo = FALSE}
 knitr::kable(
-  data.frame(
+  tibble(
     `Line list` = c(
       "flat", "growing 3%", "growing 5%", "declining 5%", "peaked"
     ),
@@ -73,8 +73,7 @@ knitr::kable(
       "0", "0.03", "0.05", "-0.05", "0.05 to the peak, then -0.05"
     ),
     `Doubling or halving time (days)` = c("", "23", "14", "14", "14"),
-    Delays = c(rep("short and long", 4), "short"),
-    stringsAsFactors = FALSE, check.names = FALSE
+    Delays = c(rep("short and long", 4), "short")
   ),
   caption = paste(
     "The simulated line lists.",
@@ -88,7 +87,7 @@ knitr::kable(
 
 ```{r fits, echo = FALSE}
 knitr::kable(
-  data.frame(
+  tibble(
     Fit = c(
       "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15",
       "curve, default date_min"
@@ -99,8 +98,7 @@ knitr::kable(
     ),
     `Line lists` = c(
       rep("all", 3), "peaked", "peaked", "growing 5%, short delays"
-    ),
-    stringsAsFactors = FALSE, check.names = FALSE
+    )
   ),
   caption = paste(
     "The fits.",
@@ -128,11 +126,14 @@ For a fit to real data, see the [Ebola article](ebola.html).
 
 ## Packages used in this article
 
-We use `chronodist`, `epidist`, CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+We use `chronodist`, `epidist`, CmdStan, `brms`, `rstan`, `posterior`, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
 ```{r packages, eval = FALSE}
 library(chronodist)
 library(epidist)
+library(brms)
+library(rstan)
+library(posterior)
 library(dplyr)
 library(tidyr)
 library(purrr)
@@ -175,7 +176,7 @@ delay_sets <- list(
 truth <- delay_sets |>
   imap(\(d, set) {
     return(tibble(
-      delays = set, quantity = quantities, value = c(d$mean, 0.05)
+      delays = set, quantity = quantities, value = c(pluck(d, "mean"), 0.05)
     ))
   }) |>
   bind_rows()
@@ -205,14 +206,16 @@ scenarios <- tribble(
   "declining 5%", "long", -0.05, -0.05
 ) |>
   mutate(line_list = ll(growth, delays))
-growth_levels <- unique(scenarios$growth)
+growth_levels <- scenarios |>
+  distinct(growth) |>
+  pull(growth)
 ```
 
 ```{r simulate, eval = FALSE}
 simulate_line_list <- function(before, after, delays_set, seed) {
   set.seed(seed)
   r <- c(before, after)
-  d <- delay_sets[[delays_set]]
+  d <- pluck(delay_sets, delays_set)
   # Split onsets between the two sides of the peak by their incidence.
   n_before <- as.numeric(peak - start) + 1
   n_after <- as.numeric(end - peak)
@@ -226,7 +229,8 @@ simulate_line_list <- function(before, after, delays_set, seed) {
     \(n, from, to, rate) {
       return(simulate_chronodist(
         n, delays,
-        mean = d$mean, sd = d$sd, family = Gamma(link = "log"),
+        mean = pluck(d, "mean"), sd = pluck(d, "sd"),
+        family = Gamma(link = "log"),
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
@@ -261,14 +265,10 @@ simulate_line_list <- function(before, after, delays_set, seed) {
     left_join(when, by = "id")
   return(list(observed = observed, people = people))
 }
-sims <- pmap(
-  list(
-    scenarios$before, scenarios$after, scenarios$delays,
-    seq_len(nrow(scenarios))
-  ),
-  simulate_line_list
-) |>
-  set_names(scenarios$line_list)
+sims <- scenarios |>
+  transmute(before, after, delays_set = delays, seed = row_number()) |>
+  pmap(simulate_line_list) |>
+  set_names(pull(scenarios, line_list))
 ```
 
 </details>
@@ -314,7 +314,7 @@ summarise_fit <- function(fit, model_data, sim, primary) {
   # Error of each imputed onset in each draw.
   err <- chronodist_date_draws(fit, model_data, ndraws = 400) |>
     filter(event == "onset", is.na(recorded)) |>
-    left_join(sim$people, by = "id") |>
+    left_join(pluck(sim, "people"), by = "id") |>
     mutate(error = as.numeric(date - onset)) |>
     summarise(error = mean(error), .by = c(id, when, .draw))
   root <- NULL
@@ -334,25 +334,29 @@ summarise_fit <- function(fit, model_data, sim, primary) {
       ) |>
       arrange(date)
   }
-  draws <- posterior::as_draws_df(fit)
+  draws <- as_draws_df(fit)
   conv <- draws |>
-    posterior::subset_draws("^b_", regex = TRUE) |>
-    posterior::summarise_draws("rhat", "ess_bulk")
+    subset_draws("^b_", regex = TRUE) |>
+    summarise_draws("rhat", "ess_bulk")
   # The fitted growth rate, for exponential growth fits only.
-  pg <- grep("^b_pgrowth", names(draws), value = TRUE)
+  pg <- draws |>
+    as_tibble() |>
+    select(starts_with("b_pgrowth"))
   return(list(
     estimates = estimates,
-    growth = if (length(pg) > 0) draws[[pg[1]]],
+    growth = if (ncol(pg) > 0) pull(pg, 1),
     onset = onset_error(err),
     curve = root,
     peak_share = peak_share,
     # Wall time of sampling, with the chains in parallel.
-    seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
-    rhat = max(conv$rhat, na.rm = TRUE),
-    ess = min(conv$ess_bulk, na.rm = TRUE),
-    divergent = epidist_diagnostics(fit)$divergent_transitions,
+    seconds = max(rowSums(get_elapsed_time(fit$fit))),
+    rhat = max(pull(conv, rhat), na.rm = TRUE),
+    ess = min(pull(conv, ess_bulk), na.rm = TRUE),
+    divergent = pull(epidist_diagnostics(fit), divergent_transitions),
     # Mean leapfrog steps per iteration after warm-up.
-    steps = mean(brms::nuts_params(fit, pars = "n_leapfrog__")$Value)
+    steps = nuts_params(fit, pars = "n_leapfrog__") |>
+      pull(Value) |>
+      mean()
   ))
 }
 ```
@@ -362,10 +366,10 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 <details><summary>Click to expand for code to fit chronodist</summary>
 
 ```{r fit-chronodist, eval = FALSE}
-fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
+fit_chronodist <- function(sim, primary, formula = bf(mu ~ 1),
                            dmin = date_min) {
   model_data <- as_epidist_chronodist_model(
-    sim$observed, delays,
+    pluck(sim, "observed"), delays,
     obs_date = obs_date, date_min = dmin, primary = primary, id = "id"
   )
   fit <- epidist(
@@ -385,15 +389,17 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
 limits <- sims |>
   map(\(s) {
     model_data <- as_epidist_chronodist_model(
-      s$observed, delays,
+      pluck(s, "observed"), delays,
       obs_date = obs_date, id = "id"
     )
     return(as_tibble(as.list(attr(model_data, "max_delay"))))
   }) |>
   bind_rows() |>
-  mutate(delays = scenarios$delays)
+  mutate(delays = pull(scenarios, delays))
 limit_range <- function(d, set) {
-  x <- limits[[d]][limits$delays == set]
+  x <- limits |>
+    filter(delays == set) |>
+    pull(all_of(d))
   return(paste(unique(range(x)), collapse = " to "))
 }
 ```
@@ -421,11 +427,11 @@ We do this for the line list with a peak, where the growth rate turns from 5% to
 
 ```{r fit-curve-k, eval = FALSE}
 peaked <- "peaked, short delays"
-bendy <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 5))
-wiggly <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15))
-fit_curve_k5 <- list(fit_chronodist(sims[[peaked]], "curve", bendy)) |>
+bendy <- bf(mu ~ 1, lroot ~ s(root_day, k = 5))
+wiggly <- bf(mu ~ 1, lroot ~ s(root_day, k = 15))
+fit_curve_k5 <- list(fit_chronodist(pluck(sims, peaked), "curve", bendy)) |>
   set_names(peaked)
-fit_curve_k <- list(fit_chronodist(sims[[peaked]], "curve", wiggly)) |>
+fit_curve_k <- list(fit_chronodist(pluck(sims, peaked), "curve", wiggly)) |>
   set_names(peaked)
 ```
 
@@ -508,7 +514,9 @@ bi <- function(l, m, w = "all", flip = FALSE) {
   return(sprintf("%s (%s to %s)", round(mean(e), 1), qs[1], qs[2]))
 }
 # Number of people in one window of a line list.
-n_when <- function(l, w) sum(sims[[l]]$people$when == w)
+n_when <- function(l, w) {
+  return(sims |> pluck(l, "people") |> filter(when == w) |> nrow())
+}
 # The largest absolute mean error of one fit over some line lists, in days.
 max_err <- function(m, lists = scenarios$line_list, w = "all") {
   out <- onset |>
@@ -525,7 +533,7 @@ not_falling <- c(
 # Posterior median and 90% interval of the growth rate of an exponential
 # growth fit.
 rate <- function(l) {
-  x <- by_model$expgrowth[[l]]$growth
+  x <- pluck(by_model, "expgrowth", l, "growth")
   qs <- quantile(x, c(0.05, 0.95))
   return(sprintf("%.3f (%.3f to %.3f)", median(x), qs[1], qs[2]))
 }
@@ -617,7 +625,7 @@ pick <- function(q, l, m) {
 ```
 
 Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
-With long delays at 5% growth, the mean onset to report delay is `r pick("onset to report", ll("growing 5%", "long"), "curve")` days with the default curve and `r pick("onset to report", ll("growing 5%", "long"), "uniform")` with a flat prior, against a truth of `r delay_sets$long$mean[1]`.
+With long delays at 5% growth, the mean onset to report delay is `r pick("onset to report", ll("growing 5%", "long"), "curve")` days with the default curve and `r pick("onset to report", ll("growing 5%", "long"), "uniform")` with a flat prior, against a truth of `r pluck(delay_sets, "long", "mean", 1)`.
 In a decline at 5% with long delays it is `r pick("onset to report", ll("declining 5%", "long"), "curve")` days with the default curve, `r pick("onset to report", ll("declining 5%", "long"), "uniform")` with a flat prior and `r pick("onset to report", ll("declining 5%", "long"), "expgrowth")` with exponential growth.
 A flat prior puts the onsets of that decline too late, which shortens the delays from onset.
 
@@ -637,9 +645,10 @@ onsets <- map(sims, "people") |>
   count(line_list, date) |>
   complete(line_list, date = days, fill = list(n = 0)) |>
   mutate(
-    share = n / n_people, line_list = factor(line_list, scenarios$line_list)
+    share = n / n_people,
+    line_list = factor(line_list, pull(scenarios, line_list))
   )
-root <- mutate(root, line_list = factor(line_list, scenarios$line_list))
+root <- mutate(root, line_list = factor(line_list, pull(scenarios, line_list)))
 p_curve <- ggplot(onsets, aes(x = date)) +
   geom_col(aes(y = share), fill = "grey80", width = 1) +
   geom_ribbon(
@@ -692,7 +701,8 @@ This section refits one line list with the default range of wrong dates.
 
 ```{r date-min-default, eval = FALSE, include = FALSE}
 dmin_list <- ll("growing 5%")
-dmin_default <- sims[[dmin_list]]$observed |>
+dmin_default <- sims |>
+  pluck(dmin_list, "observed") |>
   as_epidist_chronodist_model(delays, obs_date = obs_date, id = "id") |>
   attr("date_min")
 ```
@@ -705,7 +715,7 @@ The default is set from the `max_delay` of each delay, here `r format(dmin_defau
 We refit the line list growing by 5% a day with short delays, with the default curve and the default `date_min`.
 
 ```{r fit-date-min, eval = FALSE}
-fit_dmin <- fit_chronodist(sims[[dmin_list]], "curve", dmin = NULL)
+fit_dmin <- fit_chronodist(pluck(sims, dmin_list), "curve", dmin = NULL)
 ```
 
 This refit differs from the default curve fit above only in `date_min`.
@@ -715,13 +725,15 @@ This refit differs from the default curve fit above only in `date_min`.
 ```{r date-min-prep, eval = FALSE}
 # Estimates and imputed onset error of one fit, in one long table.
 dmin_parts <- function(f) {
-  err <- filter(f$onset, window == "all") |>
+  err <- f |>
+    pluck("onset") |>
+    filter(window == "all") |>
     transmute(quantity = "imputed onset error (days)", value = error)
-  return(bind_rows(f$estimates, err))
+  return(bind_rows(pluck(f, "estimates"), err))
 }
 dmin_levels <- c(quantities, "imputed onset error (days)")
 dmin_cmp <- bind_rows(
-  "onset period start" = dmin_parts(fit_curve[[dmin_list]]),
+  "onset period start" = dmin_parts(pluck(fit_curve, dmin_list)),
   default = dmin_parts(fit_dmin),
   .id = "date_min"
 ) |>
@@ -751,7 +763,10 @@ p_dmin
 ```{r date-min-numbers, eval = FALSE, include = FALSE}
 # Posterior median and 90% interval of one estimate of the refit.
 pick_dmin <- function(q) {
-  x <- filter(fit_dmin$estimates, quantity == q)$value
+  x <- fit_dmin |>
+    pluck("estimates") |>
+    filter(quantity == q) |>
+    pull(value)
   qs <- signif(quantile(x, c(0.05, 0.95)), 2)
   return(sprintf(
     "%s (90%% interval %s to %s)", signif(median(x), 2), qs[1], qs[2]
@@ -759,7 +774,10 @@ pick_dmin <- function(q) {
 }
 # Mean onset error of the refit with its 90% interval over draws.
 bi_dmin <- function(w = "all") {
-  e <- filter(fit_dmin$onset, window == w)$error
+  e <- fit_dmin |>
+    pluck("onset") |>
+    filter(window == w) |>
+    pull(error)
   qs <- round(quantile(e, c(0.05, 0.95)), 1)
   return(sprintf("%s (%s to %s)", round(mean(e), 1), qs[1], qs[2]))
 }
@@ -778,9 +796,8 @@ conv <- by_model |>
   map(\(fits) {
     out <- fits |>
       map(\(f) {
-        return(tibble(
-          seconds = f$seconds, rhat = f$rhat, ess = f$ess,
-          divergent = f$divergent, steps = f$steps
+        return(as_tibble(
+          keep_at(f, c("seconds", "rhat", "ess", "divergent", "steps"))
         ))
       }) |>
       bind_rows(.id = "line_list")
@@ -793,23 +810,31 @@ conv <- by_model |>
 cost <- function(m, d = NULL, what = "seconds") {
   x <- filter(conv, model == m)
   if (!is.null(d)) x <- filter(x, delays == d)
-  return(mean(x[[what]]))
+  return(mean(pull(x, all_of(what))))
 }
 ```
 
 ```{r cost, echo = FALSE}
-# Mean of x, or NA when no line list has those delays.
-mean_or_na <- function(x) if (length(x) == 0) NA else mean(x)
+# Mean seconds by delay length, NA when no line list has those delays.
+seconds_by_delays <- conv |>
+  summarise(seconds = mean(seconds), .by = c(model, delays)) |>
+  pivot_wider(
+    names_from = delays, values_from = seconds,
+    names_glue = "Seconds, {delays} delays"
+  )
 cost_table <- conv |>
   summarise(
     `Line lists` = n(),
-    `Seconds, short delays` = mean_or_na(seconds[delays == "short"]),
-    `Seconds, long delays` = mean_or_na(seconds[delays == "long"]),
     `ESS per second` = mean(ess_s),
     `Leapfrog steps` = mean(steps),
     `Largest R-hat` = max(rhat),
     `Divergent transitions` = sum(divergent),
     .by = model
+  ) |>
+  left_join(seconds_by_delays, by = "model") |>
+  relocate(
+    `Seconds, short delays`, `Seconds, long delays`,
+    .after = `Line lists`
   ) |>
   arrange(model) |>
   rename(Fit = model)
@@ -829,6 +854,6 @@ knitr::kable(
 Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior and exponential growth the dearest.
 A fit with the default curve took `r round(cost("curve"))` seconds on average, against `r round(cost("uniform"))` with a flat prior and `r round(cost("expgrowth"))` with exponential growth.
 Long delays add days to sum over, so the default curve took `r round(cost("curve", "long"))` seconds with long delays against `r round(cost("curve", "short"))` with short delays.
-On the peaked line list the curve took `r round(filter(conv, model == "curve", line_list == peaked)$seconds)` seconds with the default `k = 3` and `r round(cost("curve, k = 15"))` with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
-Every fit had an R-hat of at most `r round(max(conv$rhat), 3)`.
-The number of divergent transitions over all fits was `r sum(conv$divergent)`.
+On the peaked line list the curve took `r conv |> filter(model == "curve", line_list == peaked) |> pull(seconds) |> round()` seconds with the default `k = 3` and `r round(cost("curve, k = 15"))` with `k = 15`, so raise `k` when following changes in the growth rate matters more than speed.
+Every fit had an R-hat of at most `r round(max(pull(conv, rhat)), 3)`.
+The number of divergent transitions over all fits was `r sum(pull(conv, divergent))`.
