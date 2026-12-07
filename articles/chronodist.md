@@ -211,13 +211,15 @@ Code
 
 fit$family$dpars
 #>  [1] "mu"             "sigma"          "muonsethosp"    "sigmaonsethosp"
-#>  [5] "muhospdeath"    "sigmahospdeath" "perror"         "pmissonset"
-#>  [9] "pmisshosp"      "pmissreport"    "pmissdeath"     "lroot"
+#>  [5] "muhospdeath"    "sigmahospdeath" "perror"         "pmiss"
+#>  [9] "perroronset"    "perrorhosp"     "perrorreport"   "perrordeath"
+#> [13] "pmissonset"     "pmisshosp"      "pmissreport"    "pmissdeath"
+#> [17] "lroot"
 epidist_diagnostics(fit)
 #> # A tibble: 1 × 8
 #>    time samples max_rhat divergent_transitions per_divergent_transitions
 #>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  60.9    1000     1.01                     0                         0
+#> 1  83.3    1000     1.01                     0                         0
 #> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
 #> #   per_at_max_treedepth <dbl>
 ```
@@ -269,7 +271,7 @@ simulate the data.
 
 The 90% interval of the mean covers the true mean for 2 of the 3 delays
 (Figure [5.1](#fig:delay-plot)). For hospitalisation to death the mean
-is 7.8 (90% interval 7.1 to 8.8) days, against a true 8, so the interval
+is 7.7 (90% interval 7.0 to 8.6) days, against a true 8, so the interval
 covers the truth.
 
 The draws are in the long format of `tidybayes`, with `.chain`,
@@ -286,9 +288,9 @@ draws |>
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.82       6.97       9.03  3.80     2.88     5.33   0.95 median
-#> 2 onset to ho…  4.46       3.98       5.08  2.42     1.89     3.29   0.95 median
-#> 3 onset to re…  3.27       2.93       3.82  2.43     1.95     3.34   0.95 median
+#> 1 hosp to dea…  7.75       6.89       8.76  3.69     2.86     4.91   0.95 median
+#> 2 onset to ho…  4.46       3.98       5.08  2.41     1.85     3.34   0.95 median
+#> 3 onset to re…  3.29       2.94       3.75  2.44     1.94     3.30   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -306,7 +308,7 @@ Code
 probs <- chronodist_prob_draws(fit)
 truth_probs <- c(
   perror = 0.05,
-  pmissonset = 0.2, pmissreport = 0.2, pmisshosp = 0.2, pmissdeath = 0.2
+  pmiss = 0.2
 )
 plot_chronodist_probs(probs, true_values = truth_probs)
 ```
@@ -321,7 +323,7 @@ probability that a recorded date is wrong and that a date is missing.
 The hollow points show the values used to simulate the data.
 
 The probability that a recorded date is wrong is 0.031 (90% interval
-0.020 to 0.046), against a true 0.05, so the interval misses the truth
+0.019 to 0.047), against a true 0.05, so the interval misses the truth
 (Figure [5.2](#fig:prob-plot)).
 
 ## 6 Correct the dates
@@ -344,18 +346,18 @@ dates <- chronodist_dates(fit, data, ndraws = 100)
 head(dates)
 #>   .row id  pathway  event   recorded p_error p_happened   estimate      lower
 #> 1    1  1 hospital  onset 2025-02-14    0.00       1.00 2025-02-14 2025-02-14
-#> 2    1  1 hospital   hosp       <NA>      NA       0.98 2025-02-19 2025-02-15
+#> 2    1  1 hospital   hosp       <NA>      NA       0.96 2025-02-18 2025-02-16
 #> 3    1  1 hospital report 2025-02-18    0.00       1.00 2025-02-18 2025-02-18
-#> 4    1  1 hospital  death       <NA>      NA       0.46 2025-02-24 2025-02-20
-#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-05 2025-01-01
-#> 6    2  2 hospital   hosp 2025-01-08    0.17       1.00 2025-01-08 2025-01-08
+#> 4    1  1 hospital  death       <NA>      NA       0.48 2025-02-24 2025-02-19
+#> 5    2  2 hospital  onset       <NA>      NA       1.00 2025-01-04 2024-12-30
+#> 6    2  2 hospital   hosp 2025-01-08    0.09       1.00 2025-01-08 2025-01-08
 #>        upper           status
 #> 1 2025-02-14          Correct
 #> 2 2025-02-26  Imputed missing
 #> 3 2025-02-18          Correct
 #> 4 2025-03-01 Not yet happened
-#> 5 2025-02-26  Imputed missing
-#> 6 2025-02-28   Possible error
+#> 5 2025-02-23  Imputed missing
+#> 6 2025-02-26   Possible error
 ```
 
 *Not yet happened* marks unrecorded events that probably had not
@@ -579,7 +581,7 @@ Figure 7.1: Days between each pair of recorded dates in the line list
 give the tails, which are cut off beyond 30 days.
 
 The median recorded delay from hospitalisation to death is 6 days, and
-the replicates give 6 to 8 days (90% interval), so the recorded median
+the replicates give 6 to 7 days (90% interval), so the recorded median
 lies inside the replicates (Figure [7.1](#fig:delays-check)).
 
 Code
@@ -599,7 +601,7 @@ whose pathway includes it. Crosses show the line list and intervals the
 
 Later events are recorded less often because some have not happened by 1
 March (Figure [7.2](#fig:missing-check)). Deaths are recorded for 59% of
-people in the hospital pathway, and the replicates give 49% to 66% (90%
+people in the hospital pathway, and the replicates give 48% to 61% (90%
 interval), so the recorded share lies inside the replicates.
 
 ## 8 Next steps
@@ -609,6 +611,9 @@ interval), so the recorded share lies inside the replicates.
   for the likelihood.
 - Any distributional parameter takes a `brms` formula, for example
   `brms::bf(mu ~ 1, perror ~ site, muhospdeath ~ age)`.
+- Every event shares one error and one missingness probability by
+  default. Name an event’s offset in the formula to let it differ, for
+  example `brms::bf(mu ~ 1, pmissdeath ~ 1)`.
 - For a line list defined by a later event, such as hospital admission,
   give that event as `entry` in
   [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).

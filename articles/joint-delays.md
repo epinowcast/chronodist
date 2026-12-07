@@ -275,10 +275,10 @@ mean and standard deviation of onset to notification, from each model
 and each simulation. The dashed lines are the true values.
 
 On the `epidist` simulation the mean delay is 5.3 (90% interval 4.9 to
-5.9) days with `epidist` and 5.5 (90% interval 5.1 to 6.1) with
+5.9) days with `epidist` and 5.5 (90% interval 5.0 to 6.1) with
 `chronodist` (Figure [2.1](#fig:one-delay)). On the `chronodist`
 simulation it is 6.0 (90% interval 5.5 to 6.7) days with `epidist` and
-5.5 (90% interval 5.2 to 6.0) with `chronodist`. The true mean is 5.6
+5.6 (90% interval 5.2 to 6.0) with `chronodist`. The true mean is 5.6
 days.
 
 ## 3 A chain of delays
@@ -418,9 +418,9 @@ The dashed lines are the true values.
 Each `epidist` fit uses 279 and 280 of the 585 people. `chronodist` uses
 every recorded date. The mean of hospitalisation to death is 11.1 (90%
 interval 10.5 to 11.7) days with `epidist` and 10.1 (90% interval 9.6 to
-10.5) with `chronodist`, against a true 10 (Figure [3.1](#fig:chain)).
+10.6) with `chronodist`, against a true 10 (Figure [3.1](#fig:chain)).
 Its standard deviation is 6.3 (90% interval 5.7 to 7.1) days with
-`epidist` and 4.9 (90% interval 4.4 to 5.4) with `chronodist`, against a
+`epidist` and 4.9 (90% interval 4.4 to 5.6) with `chronodist`, against a
 true 5.
 
 ## 4 When to model delays jointly
