@@ -661,10 +661,10 @@ Figure 4.1: Average error of the imputed onsets over everyone in each posterior 
 <p>Figure <a href="#fig:onset-plot">4.1</a> shows the average error of the imputed onsets over everyone, with 90% intervals.
 Over everyone the root prior matters little, because people recorded early and late pull in opposite directions.
 With a flat prior <code>chronodist</code> is 0.1 (-1.1 to 1.3) days out at 5% growth with short delays and -1.4 (-3.1 to 0.1) with long delays.
-The default curve is 0.1 (-0.4 to 0.6) and -0.2 (-1.3 to 0.9) days out.
+The default curve is 0.1 (-0.4 to 0.5) and -0.2 (-1.2 to 0.7) days out.
 The largest errors over everyone are in a decline at 5% with long delays.
 There a flat prior is 3 (1 to 5.1) days out in <code>chronodist</code> and 3.9 (2 to 6) in <code>chronofix</code>.
-The default curve is 2.7 (1.1 to 4.4) days out and exponential growth -4 (-6.4 to -1.8).</p>
+The default curve is 2.7 (1.1 to 4.2) days out and exponential growth -4 (-6.4 to -1.8).</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_onset_when</span></span></code></pre></div>
 </details><div class="figure">
@@ -684,9 +684,9 @@ Only 15 people are in that window with long delays, so its interval is wide.
 So the bias grows with the growth rate, and with the delay length at 3% growth and at the end of a decline.
 When incidence is flat a flat prior is -3 (-6.3 to 0.7) days out in the first two weeks, and the interval includes 0.
 Its lean to early onsets there comes from selecting people by report date, which leaves fewer onsets at the start of the line list than later.</p>
-<p>The default curve is -0.3 (-3.8 to 1.9) days out in the first two weeks of growth at 5% with short delays and 3.2 (-0.5 to 7.1) with long delays.
-In the last two weeks of a decline at 5% with long delays it is 0.5 (-6.4 to 7.2) days out.
-Near the peak the default curve is 0.3 (-0.4 to 1.2) days out and exponential growth 0.5 (-1 to 2.1) days out.</p>
+<p>The default curve is -0.3 (-3.7 to 2.2) days out in the first two weeks of growth at 5% with short delays and 3.2 (-0.5 to 7) with long delays.
+In the last two weeks of a decline at 5% with long delays it is 1.1 (-5.4 to 8.4) days out.
+Near the peak the default curve is 0.4 (-0.2 to 1.1) days out and exponential growth 0.5 (-1 to 2.1) days out.</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="delays-and-missingness">
@@ -778,8 +778,8 @@ Figure 6.1: Share of true onsets on each day (bars) and the fitted root curves w
 These rise and then fall even in growth, because each line list keeps only people reported in the 60 days.
 The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.
 In the week around the peak it holds 15% (90% interval 14% to 16%) of onsets, against 18% of the true onsets.
-With <code>k = 5</code> it holds 17% (90% interval 16% to 19%) and with <code>k = 15</code> 19% (90% interval 17% to 20%).
-Near the peak the imputed onsets were 0.3 (-0.4 to 1.2) days out with <code>k = 3</code> and 0.3 (-0.4 to 1) with <code>k = 15</code>, so the more flexible curve did not move them.
+With <code>k = 5</code> it holds 18% (90% interval 16% to 19%) and with <code>k = 15</code> 19% (90% interval 18% to 20%).
+Near the peak the imputed onsets were 0.4 (-0.2 to 1.1) days out with <code>k = 3</code> and 0.3 (-0.4 to 1.1) with <code>k = 15</code>, so the more flexible curve did not move them.
 For the limits of the root curve, see the <a href="model.html#root-limitations">model vignette</a>.</p>
 </div>
 <div class="section level2" number="7">
@@ -797,9 +797,9 @@ We refit the line list growing by 5% a day with short delays, with the default c
 <code class="sourceCode R"><span><span class="va">fit_dmin</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">sims</span><span class="op">[[</span><span class="va">dmin_list</span><span class="op">]</span><span class="op">]</span>, <span class="st">"curve"</span>, dmin <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
 </details><p>This refit differs from the default curve fit above only in <code>date_min</code>.</p>
 <p>With the default <code>date_min</code> the mean onset to report delay is 4.4 (90% interval 4 to 4.7) days, against 4.4 (90% interval 4 to 4.7) with <code>date_min</code> 60 days before the first reporting day.
-The mean onset to hospitalisation delay is 8.5 (90% interval 8.1 to 9) days, against 8.5 (90% interval 8 to 9).
-The error probability is 0.039 (90% interval 0.028 to 0.051), against 0.039 (90% interval 0.028 to 0.053).
-Imputed onsets are 0.1 (-0.4 to 0.5) days from the truth over everyone, against 0.1 (-0.4 to 0.6).</p>
+The mean onset to hospitalisation delay is 8.5 (90% interval 8 to 9) days, against 8.5 (90% interval 8 to 9).
+The error probability is 0.039 (90% interval 0.028 to 0.052), against 0.039 (90% interval 0.029 to 0.052).
+Imputed onsets are 0.1 (-0.4 to 0.6) days from the truth over everyone, against 0.1 (-0.4 to 0.5).</p>
 </div>
 <div class="section level2" number="8">
 <h2 id="computation">
@@ -807,11 +807,11 @@ Imputed onsets are 0.1 (-0.4 to 0.5) days from the truth over everyone, against 
 </h2>
 <p>This section compares the time each fit took and how well it sampled.</p>
 <p>Times are the wall time of sampling with two chains in parallel.
-On average a <code>chronodist</code> fit took 88 seconds with the default curve, 58 with a flat prior and 305 with exponential growth.
-With the default curve it took 74 seconds with short delays and 110 with long delays, as the longer <code>max_delay</code> adds days to sum over.
-On the peaked line list the curve took 24 seconds with the default <code>k = 3</code>, 81 with <code>k = 5</code> and 117 with <code>k = 15</code>.
-The smallest bulk ESS of the <code>b_</code> coefficients per second, averaged over line lists, was 47 with the default curve and 84 with a flat prior.
-The sampler took 14.1 leapfrog steps per iteration with the default curve and 7.2 with a flat prior.
+On average a <code>chronodist</code> fit took 100 seconds with the default curve, 62 with a flat prior and 328 with exponential growth.
+With the default curve it took 78 seconds with short delays and 135 with long delays, as the longer <code>max_delay</code> adds days to sum over.
+On the peaked line list the curve took 29 seconds with the default <code>k = 3</code>, 102 with <code>k = 5</code> and 142 with <code>k = 15</code>.
+The smallest bulk ESS of the <code>b_</code> coefficients per second, averaged over line lists, was 38 with the default curve and 70 with a flat prior.
+The sampler took 13.8 leapfrog steps per iteration with the default curve and 7.2 with a flat prior.
 Raise <code>k</code> when following changes in the growth rate matters more than speed.
 A <code>chronofix</code> fit took 19 minutes on average.
 Across all fits the largest R-hat of the main parameters (the <code>b_</code> coefficients in <code>chronodist</code>, the delay means and error probability in <code>chronofix</code>) was 1.01 and the smallest bulk effective sample size was 1137.
