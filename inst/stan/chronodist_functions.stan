@@ -384,6 +384,52 @@ vector chronodist_kernel_ev(int y, real c, matrix kwt, vector kth, int tref,
 }
 
 /**
+  * Evidence of a kernel error that the window and observation time do not cut
+  *
+  * chronodist_kernel_ev() for a date the window and the observation time
+  * leave every shift of every true date (chronodist_kernel_uncut()), per
+  * unit probability of a recorded wrong date. It is the same for every such
+  * date, so it is built once per stratum.
+  *
+  * @param kwt,kth As in chronodist_kernel_ev().
+  * @return Entry `j + kw + 1` is the evidence for a true date `j` days from
+  *   the record, for `j` from `-kw` to `kw`.
+  * @ingroup chronodist
+  */
+vector chronodist_kernel_k0(matrix kwt, vector kth) {
+  int kw = rows(kwt);
+  vector[2 * kw + 1] out = rep_vector(0, 2 * kw + 1);
+  for (m in 1:cols(kwt)) {
+    real z = sum(kwt[:, m]) + sum(kwt[:, m]);
+    for (j in 1:kw) {
+      real v = kth[m] * kwt[j, m] / z;
+      out[kw + 1 - j] += v;
+      out[kw + 1 + j] += v;
+    }
+  }
+  return out;
+}
+
+/**
+  * Whether the window and the observation time cut a date's kernel
+  *
+  * A true date within `kw` days of a record at `y` has all its shifts in
+  * the window when the window holds `2 kw` days either side of `y`, and has
+  * happened when it is no later than `tobs`.
+  *
+  * @param y Recorded date.
+  * @param kw Largest shift.
+  * @param tref,tend First and last day of the window.
+  * @param tobs Observation time.
+  * @return 1 if chronodist_kernel_ev() is chronodist_kernel_k0() times the
+  *   probability of a recorded wrong date.
+  * @ingroup chronodist
+  */
+int chronodist_kernel_uncut(int y, int kw, int tref, int tend, int tobs) {
+  return y - 2 * kw >= tref && y + 2 * kw <= tend && y + kw <= tobs;
+}
+
+/**
   * Log evidence an event's record gives about its true date on the grid
   *
   * @param n Grid length.
@@ -567,8 +613,18 @@ vector chronodist_convolve_fwd(vector a, vector pmf, int L) {
   * @ingroup chronodist
   */
 vector chronodist_smooth(vector kap, vector f) {
-  int n = num_elements(f) + num_elements(kap) - 1;
-  return chronodist_convolve_fwd(reverse(kap), f, n);
+  int nk = num_elements(kap);
+  int n = num_elements(f) + nk - 1;
+  // Trailing zeros of `f`, such as a pmf past its delay's maximum, add
+  // nothing, so they are left out of the sums.
+  int nf = num_elements(f);
+  while (nf > 1 && f[nf] == 0) {
+    nf -= 1;
+  }
+  return append_row(
+    chronodist_convolve_fwd(reverse(kap), f[1:nf], nf + nk - 1),
+    rep_vector(0, n - nf - nk + 1)
+  );
 }
 
 /**
@@ -2282,6 +2338,10 @@ real chronodist_free_table(int g, int n_kids, array[,] int kids,
   * @param kfree As in chronodist_root_msg_cached().
   * @param kwt,kth As in chronodist_ll(). A kernel's evidence, smoothed by
   *   the pmfs each message is built from, is tabulated once per row.
+  * @param k0,sk,sk2 The stratum's kernel (chronodist_kernel_k0()), and each
+  *   delay's pmf and each pair's pmf smoothed by it (chronodist_smooth()),
+  *   used for records whose kernel is not cut (chronodist_kernel_uncut()).
+  *   With an empty `k0` every record's kernel is built here.
   * @param D Maximum delay.
   * @param msgs,moff A vector holding chronodist_closed_msgs() for the row's
   *   pattern from position `moff + 1`, or an empty vector to build them
@@ -2305,6 +2365,7 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
                           array[,] int pdelay, array[,] int lagid,
                           array[,] int tailid, real tail,
                           array[] vector kfree, matrix kwt, vector kth,
+                          vector k0, array[] vector sk, array[] vector sk2,
                           int D, vector msgs, int moff) {
   int E = size(dates);
   int K = size(pmf);
@@ -2332,33 +2393,51 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
   matrix[kw, cols(kwt)] wk = kwt[1:kw];
   array[E] vector[kw > 0 ? D + 2 * kw : 0] ks;
   array[E] vector[kw > 0 ? 2 * D - 1 + 2 * kw : 0] ks2;
+  // A kernel the window and observation time do not cut is the stratum's
+  // kernel, and the stratum's smoothed pmfs, times the record's probability.
+  int tabled = num_elements(k0) == 2 * kw + 1;
   if (kw > 0) {
     for (j in 1:n_kids) {
       int e = kids[g, j];
       int x = below[g, e];
       if (x > 0 && cfcol[ri, x] > E) {
-        vector[2 * kw + 1] kap = chronodist_kernel_ev(
-          dates[x], cf[4, cfcol[ri, x]], wk, kth, tref, tend, tobs
-        );
-        ks[x] = chronodist_smooth(kap, pmf[pdelay[g, x]]);
-        ks2[x] = chronodist_smooth(kap, conv[pair[g, e]]);
+        real c = cf[4, cfcol[ri, x]];
+        if (tabled && chronodist_kernel_uncut(dates[x], kw, tref, tend, tobs)) {
+          ks[x] = c * sk[pdelay[g, x]];
+          ks2[x] = c * sk2[pair[g, e]];
+        } else {
+          vector[2 * kw + 1] kap = chronodist_kernel_ev(
+            dates[x], c, wk, kth, tref, tend, tobs
+          );
+          ks[x] = chronodist_smooth(kap, pmf[pdelay[g, x]]);
+          ks2[x] = chronodist_smooth(kap, conv[pair[g, e]]);
+        }
       }
       if (cfcol[ri, e] > E) {
-        vector[2 * kw + 1] kap = chronodist_kernel_ev(
-          dates[e], cf[4, cfcol[ri, e]], wk, kth, tref, tend, tobs
-        );
-        // An event with a leaf below it weighs each day it may truly fall
-        // on by the leaf's message.
-        for (i in 1:(x > 0 ? 2 * kw + 1 : 0)) {
-          if (kap[i] > 0) {
-            int kx = pdelay[g, x];
-            kap[i] *= chronodist_leaf_at(
-              dates[e] - kw + i - 1, x, dates, cfcol, ri, cf, pmf[kx],
-              cdf[kx], D, tobs, ks[x], kw
-            );
+        real c = cf[4, cfcol[ri, e]];
+        int uncut = tabled
+                    && chronodist_kernel_uncut(dates[e], kw, tref, tend, tobs);
+        if (uncut && x == 0) {
+          ks[e] = c * sk[pdelay[g, e]];
+        } else {
+          vector[2 * kw + 1] kap = uncut
+                                     ? c * k0
+                                     : chronodist_kernel_ev(
+                                         dates[e], c, wk, kth, tref, tend, tobs
+                                       );
+          // An event with a leaf below it weighs each day it may truly fall
+          // on by the leaf's message.
+          for (i in 1:(x > 0 ? 2 * kw + 1 : 0)) {
+            if (kap[i] > 0) {
+              int kx = pdelay[g, x];
+              kap[i] *= chronodist_leaf_at(
+                dates[e] - kw + i - 1, x, dates, cfcol, ri, cf, pmf[kx],
+                cdf[kx], D, tobs, ks[x], kw
+              );
+            }
           }
+          ks[e] = chronodist_smooth(kap, pmf[pdelay[g, e]]);
         }
-        ks[e] = chronodist_smooth(kap, pmf[pdelay[g, e]]);
       }
     }
   }
@@ -2378,9 +2457,12 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
   }
   // A root recorded with a kernel error truly falls near its record.
   if (kw > 0 && cfcol[ri, r] > E) {
-    vector[2 * kw + 1] kap = chronodist_kernel_ev(
-      dates[r], cf[4, cfcol[ri, r]], wk, kth, tref, tend, tobs
-    );
+    vector[2 * kw + 1] kap
+      = tabled && chronodist_kernel_uncut(dates[r], kw, tref, tend, tobs)
+          ? cf[4, cfcol[ri, r]] * k0
+          : chronodist_kernel_ev(
+              dates[r], cf[4, cfcol[ri, r]], wk, kth, tref, tend, tobs
+            );
     for (i in 1:(2 * kw + 1)) {
       int u = dates[r] - kw + i - 1;
       if (u < wstart || u > tc || !(kap[i] > 0)) {

@@ -33,6 +33,21 @@ stan_errors <- function(fns, pars, s = 1L) {
   ))
 }
 
+# The stratum's kernel and each pmf and pair pmf smoothed by it, as the
+# lpmf builds them for records whose kernel is not cut, or empty tables to
+# build every record's kernel in the row.
+stan_kernel_tables <- function(fns, err, pmf, conv, use = TRUE) {
+  if (!use || err$pu >= 1 || nrow(err$kwt) == 0L) {
+    return(list(k0 = numeric(0), sk = list(), sk2 = list()))
+  }
+  k0 <- fns$chronodist_kernel_k0(err$kwt, err$kth)
+  return(list(
+    k0 = k0,
+    sk = lapply(pmf, function(f) fns$chronodist_smooth(k0, f)),
+    sk2 = lapply(conv, function(f) fns$chronodist_smooth(k0, f))
+  ))
+}
+
 # The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
 stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...) {
   return(fns$chronodist_ll(
@@ -1207,6 +1222,9 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     late_tail <- tails[tobs - tcut]
   }
   if (far > 0L) kfree <- list()
+  # The fast path also takes the kernel of records it does not cut from the
+  # stratum's tables.
+  kt <- stan_kernel_tables(fns, err, pmf, conv, fast)
   return(fns$chronodist_closed_ll(
     stan_dates, g, t_ev, tcut, tref, win, ix[[1]], ix[[2]], ix[[3]],
     ix[[4]], 1L, cf, pmf,
@@ -1215,8 +1233,8 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     c(0, cumsum(wq)), as.integer(far == 0L), rows(st$order), st$depth,
     st$depth * (D - 1L), rows(kids$kids), rows(kids$below), rows(pp$index),
     rows(st$pdelay),
-    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, err$kwt, err$kth, D,
-    numeric(0), 0L
+    rows(tb$lagid), rows(tb$tailid), late_tail, kfree, err$kwt, err$kth,
+    kt$k0, kt$sk, kt$sk2, D, numeric(0), 0L
   ))
 }
 
@@ -2071,6 +2089,12 @@ test_that("the Stan likelihoods match R with error kernels", {
       matrix(stats::runif(8, 0.05, 0.5), 2, 4)
     }
     x <- random_case(st, D)
+    # Records well inside the window, whose kernels the window and the
+    # observation time do not cut, which the fast path takes from the
+    # stratum's tables.
+    if (stats::runif(1) < 0.4) {
+      x$dates <- x$dates - 2L * pars$error_reach - D
+    }
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     # The root window ends at the observation time and starts on or before
     # the earliest record, as the data build it.
