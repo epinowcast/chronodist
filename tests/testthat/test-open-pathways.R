@@ -103,3 +103,69 @@ test_that("rows with one pathway are fitted as before", {
   expect_identical(lengths(possible(data)), rep(1L, 4))
   expect_false(attr(data, "cd_open"))
 })
+
+# Two pathways sharing onset to hosp, then death or discharge
+toy_open <- function() {
+  delays <- with_families(
+    chronodist_delays(
+      from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
+      pathway = list(c("alive", "dead"), "dead", "alive"),
+      name = c("oh", "hd", "hc")
+    ),
+    chronodist_family("lognormal", hd = "gamma", hc = "weibull")
+  )
+  return(list(delays = delays, st = .cd_delay_structure(delays)))
+}
+
+# Parameters for one pathway, so pathways can differ as with a pathway
+# covariate
+toy_open_pars <- function(D, shift = 0) {
+  return(list(
+    pmf = list(
+      .cd_pmf("lognormal", list(0.8 + shift, 0.5), D, D),
+      .cd_pmf("gamma", list(2 + shift, 2), D, D),
+      .cd_pmf("weibull", list(2.5, 1.5 + shift), D, D)
+    ),
+    perror = 0.1, pmiss = 0.2 + shift / 10
+  ))
+}
+
+test_that("the R mixture likelihood matches brute-force enumeration", {
+  toy <- toy_open()
+  D <- 5L
+  # alive is pathway 1 and dead pathway 2
+  pars <- list(toy_open_pars(D), toy_open_pars(D, shift = 0.3))
+  lpp <- log(c(0.7, 0.3))
+  cases <- list(
+    open = list(dates = c(0L, 2L, NA, NA), set = 1:2),
+    dead = list(dates = c(0L, 2L, 4L, NA), set = 2L),
+    alive = list(dates = c(NA, 0L, NA, 3L), set = 1L),
+    hosp_only = list(dates = c(NA, 0L, NA, NA), set = 1:2)
+  )
+  ev <- match(toy$st$events, c("onset", "hosp", "death", "discharge"))
+  for (case in names(cases)) {
+    x <- cases[[case]]
+    dates <- x$dates[ev]
+    tobs <- 8L
+    win <- 6L
+    tref <- -3L
+    mix <- .cd_mix_loglik(
+      dates, x$set, lpp, tobs, tref, win, pars, toy$st, D
+    )
+    raw <- vapply(x$set, function(k) {
+      return(lpp[k] + brute_loglik(
+        dates, k, tobs, tref, win, pars[[k]], toy$st, D
+      ) + brute_cond_lnorm(k, 0L, pars[[k]], toy$st, D, win, tobs = tobs))
+    }, numeric(1))
+    norm <- vapply(1:2, function(k) {
+      return(lpp[k] + brute_cond_lnorm(
+        k, 0L, pars[[k]], toy$st, D, win, tobs = tobs
+      ))
+    }, numeric(1))
+    lse <- function(x) max(x) + log(sum(exp(x - max(x))))
+    expect_equal(
+      mix, lse(raw) - lse(norm),
+      tolerance = 1e-10, label = case
+    )
+  }
+})
