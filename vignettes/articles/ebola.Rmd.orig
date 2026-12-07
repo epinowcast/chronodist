@@ -703,7 +703,7 @@ Almost every case is its own row: `r knitr::combine_words(fit_rows$rows)` rows f
 In the full line list these rows share `r full_patterns` message patterns, but a pattern and its first recorded date together are nearly unique.
 The flat prior used with the settings of `chronofix` factorises across calendar position, as does the exponential-growth prior, so each row's root sum is one lookup in a sum shared by its pattern.
 The root curve of the defaults does not factorise, so each row sums over its own window.
-This is why the defaults slow down more as the line list grows.
+So with the defaults each extra row adds a sum over its window, and with the flat prior only a lookup.
 Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
 A root curve with a larger `k` follows faster changes but is slower to fit (see the [growth-rate article](growth-rates.html)).
 
