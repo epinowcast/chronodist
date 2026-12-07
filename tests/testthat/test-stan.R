@@ -206,8 +206,7 @@ test_that("log_lik sums to the Stan lpmf with error kernels", {
   for (error in list("laplace", c("uniform", "normal"))) {
     data <- as_epidist_chronodist_model(
       toy_linelist(), toy$delays,
-      max_delay = D, obs_time = as.Date("2025-01-10"), primary = "uniform",
-      pmiss_by_event = FALSE
+      max_delay = D, obs_time = as.Date("2025-01-10"), primary = "uniform"
     )
     attr(data, "error") <- error
     attr(data, "error_reach") <- .cd_error_reach(error)
@@ -2032,7 +2031,12 @@ test_that("the Stan likelihoods match R with error kernels", {
     pars$errorscale <- stats::runif(2, 0.5, 5)
     pars$errorsd <- stats::runif(2, 0.5, 4)
     pars$error_reach <- sample.int(12L, 1)
-    pars$perror <- stats::runif(2, 0.05, 0.5)
+    # Each event may have its own error probability.
+    pars$perror <- if (stats::runif(1) < 0.5) {
+      stats::runif(2, 0.05, 0.5)
+    } else {
+      matrix(stats::runif(8, 0.05, 0.5), 2, 4)
+    }
     x <- random_case(st, D)
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     # The root window ends at the observation time and starts on or before
@@ -2045,7 +2049,7 @@ test_that("the Stan likelihoods match R with error kernels", {
       entry = entry
     )
     expected <- up$loglik[1] + up$lnorm[1]
-    label <- paste(toString(kind), D, i)
+    label <- paste(toString(kind), is.matrix(pars$perror), D, i)
     args <- list(fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry)
     if (expected == -Inf) {
       expect_lt(do.call(stan_closed, args), -600, label = label)
@@ -2062,7 +2066,8 @@ test_that("the Stan likelihoods match R with error kernels", {
     pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
     grid <- stan_ll(
       fns, sd, 1L, if (rt) x$tobs else .cd_inf_time, tref, win,
-      lapply(pars$pmf, function(m) m[1, ]), pars$perror[1], err$pu,
+      lapply(pars$pmf, function(m) m[1, ]),
+      .cd_event_matrix(pars$perror, 2L, 4L)[1, ], err$pu,
       err$kwt, err$kth, pm, if (growth) pars$pgrowth[1] else 0,
       as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
       rows(st$pdelay), rows(st$order), st$depth, st$depth * (D - 1L), D,

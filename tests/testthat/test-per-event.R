@@ -156,7 +156,8 @@ test_that("the Stan likelihood matches R with per-event errors", {
       sd, 1L, x$tobs, 0L, 1L,
       lapply(pars$pmf, function(m) m[1, ]),
       lapply(pars$pmf, function(m) cumsum(m[1, ])),
-      pars$perror[1, ], pars$pmiss[1, ], 0, 0L, numeric(1),
+      pars$perror[1, ], 1, matrix(0, 0, 0), numeric(0), pars$pmiss[1, ], 0,
+      0L, numeric(1),
       rows(toy$st$active), rows(toy$st$parent), rows(toy$st$pdelay),
       rows(toy$st$order), toy$st$depth, toy$st$depth * (D - 1L), D, 0L
     )
