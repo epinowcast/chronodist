@@ -456,6 +456,9 @@ Of the final dates of these cases, `r share_after(ebola, ebola_cuts$September[[1
 
 ## Fits {#ebola-fits}
 
+We fit the three models to the September and November line lists.
+Each of the six fits runs two chains of 1000 iterations.
+
 ```{r ebola-fit-function}
 fit_ebola <- function(model_data) {
   return(epidist(
@@ -492,6 +495,9 @@ ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
     return(fit_ebola(model_data))
   }))
 ```
+
+The six fits share one formula and prior.
+They differ only in their line list and `obs_time`, so gaps between them come from what each line list holds.
 
 ## Estimates {#ebola-estimates}
 
