@@ -38,7 +38,8 @@
 #' @param errortheta Mixing weights of the error families, in the order of
 #'   `error` and summing to one. Defaults to equal weights.
 #' @param obs_date The date the line list is extracted. Defaults to the
-#'   latest true date, so every event has happened.
+#'   latest true date, so every event has happened. `Inf` is the same as
+#'   `NULL`.
 #' @param date_min Earliest date an erroneous date can take. Defaults to
 #'   `start`.
 #' @param entry Optional name of the event that puts an individual in the
@@ -137,7 +138,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
     }
   }
   # The observation time is numeric, as days since the epoch.
-  obs_time <- if (is.null(obs_date)) {
+  obs_time <- if (is.null(obs_date) || identical(obs_date, Inf)) {
     max(true_day, na.rm = TRUE)
   } else {
     as.integer(as.Date(obs_date))

@@ -203,3 +203,22 @@ test_that("simulated error mixtures take their weights", {
     "errortheta"
   )
 })
+
+test_that("simulate_chronodist() treats obs_date = Inf as the default", {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim_with <- function(...) {
+    return(simulate_chronodist(
+      300, delays,
+      mean = c(3, 5), sd = c(2, 3),
+      start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+      pmiss = 0.1, perror = 0.2, ...
+    ))
+  }
+  withr::local_seed(4)
+  inf <- sim_with(obs_date = Inf)
+  withr::local_seed(4)
+  default <- sim_with()
+  expect_identical(inf, default)
+  # A character date is read as a date, without a warning.
+  expect_no_warning(sim_with(obs_date = "2025-02-15"))
+})
