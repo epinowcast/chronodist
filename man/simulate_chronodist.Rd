@@ -61,9 +61,8 @@ deviation of the normal kernel, in days.}
 \code{error} and summing to one. Defaults to equal weights.}
 
 \item{obs_date}{The date the line list is extracted. Defaults to the
-latest true date, so every event has happened. \code{Inf} also keeps every
-event and individual, with nothing censored or truncated, and wrong
-dates then fall up to the latest true date.}
+latest true date, so every event has happened. \code{Inf} is the same as
+\code{NULL}.}
 
 \item{date_min}{Earliest date an erroneous date can take. Defaults to
 \code{start}.}

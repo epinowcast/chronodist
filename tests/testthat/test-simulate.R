@@ -204,24 +204,21 @@ test_that("simulated error mixtures take their weights", {
   )
 })
 
-test_that("simulate_chronodist() with obs_date = Inf records every event", {
+test_that("simulate_chronodist() treats obs_date = Inf as the default", {
   delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim_with <- function(...) {
+    return(simulate_chronodist(
+      300, delays,
+      mean = c(3, 5), sd = c(2, 3),
+      start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+      pmiss = 0.1, perror = 0.2, ...
+    ))
+  }
   withr::local_seed(4)
-  sim <- simulate_chronodist(
-    300, delays,
-    mean = c(3, 5), sd = c(2, 3),
-    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-    pmiss = 0, perror = 0.2, obs_date = Inf
-  )
-  # Every individual is kept, and every event happens.
-  expect_identical(nrow(sim$observed), 300L)
-  expect_false(anyNA(sim$observed[c("onset", "report", "hosp")]))
-  # Wrong dates fall within the range of the simulated true dates.
-  true_range <- range(unlist(sim$true[c("onset", "report", "hosp")]))
-  wrong <- unlist(sim$observed[c("onset", "report", "hosp")])[
-    unlist(sim$error[c("onset", "report", "hosp")])
-  ]
-  expect_gt(length(wrong), 0L)
-  expect_true(all(wrong >= as.numeric(as.Date("2025-01-01"))))
-  expect_true(all(wrong <= true_range[2]))
+  inf <- sim_with(obs_date = Inf)
+  withr::local_seed(4)
+  default <- sim_with()
+  expect_identical(inf, default)
+  # A character date is read as a date, without a warning.
+  expect_no_warning(sim_with(obs_date = "2025-02-15"))
 })
