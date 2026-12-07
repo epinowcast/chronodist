@@ -324,11 +324,11 @@ p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
 
 Hospitalisation to death is the last delay in the tree, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
 Its true mean is 10 days.
-On day 40 the retrospective fit gives 11.0 (95% interval 9.9 to 12.3) days.
-The real-time unadjusted fit gives 8.2 (95% interval 7.4 to 9.4) and the real-time adjusted fit 9.3 (95% interval 8.2 to 10.8).
-On day 70, just after the peak, the retrospective fit gives 10.2 (95% interval 9.7 to 10.7), the real-time unadjusted fit 8.9 (95% interval 8.3 to 9.4) and the real-time adjusted fit 10.1 (95% interval 9.4 to 10.9).
-On day 100 the three fits give 10.1 (95% interval 9.7 to 10.5), 9.7 (95% interval 9.3 to 10.2) and 10.1 (95% interval 9.6 to 10.5) days in the same order.
-On day 100 the medians of the two real-time fits differ by 0.3 days, against 1.1 on day 40.
+On day 40 the retrospective fit gives 11.0 (95% interval 9.8 to 12.3) days.
+The real-time unadjusted fit gives 8.3 (95% interval 7.3 to 9.5) and the real-time adjusted fit 9.3 (95% interval 8.1 to 10.9).
+On day 70, just after the peak, the retrospective fit gives 10.2 (95% interval 9.7 to 10.7), the real-time unadjusted fit 8.9 (95% interval 8.4 to 9.4) and the real-time adjusted fit 10.1 (95% interval 9.5 to 11.0).
+On day 100 the three fits give 10.1 (95% interval 9.7 to 10.5), 9.8 (95% interval 9.4 to 10.2) and 10.1 (95% interval 9.6 to 10.5) days in the same order.
+On day 100 the medians of the two real-time fits differ by 0.3 days, against 1.0 on day 40.
 
 # The Ebola line list {#ebola}
 
@@ -504,7 +504,7 @@ p_ebola <- ggplot(ebola_draws, aes(x = cut, y = mean, colour = fit)) +
 
 
 The real-time unadjusted fit is furthest from the retrospective fit for onset to outcome report in November (Figure \@ref(fig:ebola-estimates)).
-There the retrospective fit gives 30.2 (95% interval 12.2 to 64.1) days, the real-time unadjusted fit 9.4 (95% interval 6.0 to 16.8) and the real-time adjusted fit 10.9 (95% interval 6.9 to 23.6).
+There the retrospective fit gives 29.7 (95% interval 10.0 to 59.3) days, the real-time unadjusted fit 9.4 (95% interval 6.1 to 16.8) and the real-time adjusted fit 10.9 (95% interval 7.0 to 25.1).
 
 <details><summary>Click to expand for code to refit the November cut with the retrospective max_delay and count long outcome reports</summary>
 
@@ -544,7 +544,7 @@ reports_final <- long_reports(nov$retrospective$cases)
 </details>
 
 In real time the recorded delays are cut short, so the default `max_delay` for onset to outcome report in community deaths is 50 days for the November cut against 342 for its retrospective fit.
-Refitting the November cut with the retrospective defaults for every delay gives 10.0 (95% interval 7.2 to 19.6) days for community deaths, so the limit does not explain the gap.
+Refitting the November cut with the retrospective defaults for every delay gives 10.8 (95% interval 7.0 to 21.6) days for community deaths, so the limit does not explain the gap.
 By the November cut, 0 of the 14 community-death outcome reports of people with an onset before it had a delay over 30 days, against 4 of 20 in the final data.
 The real-time adjusted fit only sees the first set, so its estimate stays short.
 
@@ -558,10 +558,10 @@ Otherwise the adjusted fit can read missing dates as events still to come.
 
 # Findings
 
-- In the simulated outbreak on day 40, hospitalisation to death has a mean of 8.2 (95% interval 7.4 to 9.4) days in the real-time unadjusted fit, 9.3 (95% interval 8.2 to 10.8) in the real-time adjusted fit and 11.0 (95% interval 9.9 to 12.3) in the retrospective fit, against a true 10.
-  By day 100 only 3% of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives 9.7 (95% interval 9.3 to 10.2).
-- In the Ebola line list, onset to outcome report in November has a mean of 9.4 (95% interval 6.0 to 16.8) days in the real-time unadjusted fit, 10.9 (95% interval 6.9 to 23.6) in the real-time adjusted fit and 30.2 (95% interval 12.2 to 64.1) in the retrospective fit.
-  17% of the final outcome report dates of these cases fall after the cut, against 6% of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most 0.7 days.
+- In the simulated outbreak on day 40, hospitalisation to death has a mean of 8.3 (95% interval 7.3 to 9.5) days in the real-time unadjusted fit, 9.3 (95% interval 8.1 to 10.9) in the real-time adjusted fit and 11.0 (95% interval 9.8 to 12.3) in the retrospective fit, against a true 10.
+  By day 100 only 3% of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives 9.8 (95% interval 9.4 to 10.2).
+- In the Ebola line list, onset to outcome report in November has a mean of 9.4 (95% interval 6.1 to 16.8) days in the real-time unadjusted fit, 10.9 (95% interval 7.0 to 25.1) in the real-time adjusted fit and 29.7 (95% interval 10.0 to 59.3) in the retrospective fit.
+  17% of the final outcome report dates of these cases fall after the cut, against 6% of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most 0.5 days.
 
 # Limits
 

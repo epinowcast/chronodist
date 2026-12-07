@@ -733,9 +733,9 @@ This section compares the time each fit took and how well it sampled.
 
 
 Times are the wall time of sampling with two chains in parallel.
-On average a `chronodist` fit took 100 seconds with the default curve, 62 with a flat prior and 328 with exponential growth.
-With the default curve it took 78 seconds with short delays and 135 with long delays, as the longer `max_delay` adds days to sum over.
-On the peaked line list the curve took 29 seconds with the default `k = 3`, 102 with `k = 5` and 142 with `k = 15`.
+On average a `chronodist` fit took 99 seconds with the default curve, 60 with a flat prior and 337 with exponential growth.
+With the default curve it took 80 seconds with short delays and 131 with long delays, as the longer `max_delay` adds days to sum over.
+On the peaked line list the curve took 29 seconds with the default `k = 3`, 104 with `k = 5` and 144 with `k = 15`.
 The smallest bulk ESS of the `b_` coefficients per second, averaged over line lists, was 38 with the default curve and 70 with a flat prior.
 The sampler took 13.8 leapfrog steps per iteration with the default curve and 7.2 with a flat prior.
 Raise `k` when following changes in the growth rate matters more than speed.
