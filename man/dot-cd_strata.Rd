@@ -4,22 +4,25 @@
 \alias{.cd_strata}
 \title{Rows, pathways and delay pmfs of each stratum}
 \usage{
-.cd_strata(data)
+.cd_strata(data, comp = .cd_components(data))
 }
 \arguments{
 \item{data}{An \code{epidist_chronodist_model} after
 \code{\link[epidist:epidist_transform_data_model]{epidist::epidist_transform_data_model()}}.}
+
+\item{comp}{Output of \code{\link[=.cd_components]{.cd_components()}}.}
 }
 \value{
 A list with \code{range}, a matrix of each stratum's first and last
 row (\code{1} and \code{0} for a stratum with no such rows), \code{paths}, a strata
-by pathways matrix with \code{1} for each pathway with a row in the stratum,
+by pathways matrix with \code{1} for each pathway of a component in the
+stratum,
 and \code{pmf}, a strata by delays matrix numbering the distinct pmfs of
 each delay. Strata with the same number share that delay's pmf.
 }
 \description{
-Rows are sorted by stratum, so the rows of a stratum that hold
-individuals are a block. The root window rows, which hold none, are left
-out.
+Rows are sorted by stratum, so the rows of a stratum with components
+(see \code{\link[=.cd_components]{.cd_components()}}) are a block. The root window rows, which have
+none, are left out.
 }
 \keyword{internal}

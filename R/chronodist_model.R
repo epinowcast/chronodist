@@ -1761,6 +1761,42 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   ))
 }
 
+#' Fitting arguments for a `chronodist` model
+#'
+#' When a parameter uses a covariate derived from the pathway, each
+#' individual has a row for each pathway (see [.cd_pathway_rows()]). The
+#' likelihood of an individual then needs all of its rows, which threading
+#' can split, so these models fit without threading and say so.
+#'
+#' @inheritParams epidist::epidist_fit_args
+#' @param ... Not used.
+#' @returns `args`, without `threads` when the model has rows per pathway.
+#' @family chronodist_model
+#' @method epidist_fit_args epidist_chronodist_model
+#' @importFrom epidist epidist_fit_args
+#' @export
+epidist_fit_args.epidist_chronodist_model <- function(data, args, ...) {
+  if (!is.null(args$threads) && .cd_has_pathway_rows(data)) {
+    cli_inform(c(
+      "Fitting without threading.",
+      i = "Some parameters use a covariate derived from the pathway, so each
+      individual has a row for each pathway, and threading would split
+      them."
+    ))
+    args$threads <- NULL
+  }
+  return(args)
+}
+
+#' Whether model data have a row for each pathway of an individual
+#' @param data Model data after [epidist::epidist_transform_data()].
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.cd_has_pathway_rows <- function(data) {
+  unit <- data$cd_unit
+  return(!is.null(unit) && anyDuplicated(unit[unit > 0]) > 0)
+}
+
 #' Default priors for the `chronodist` model
 #'
 #' The priors of every delay's parameters, the error and missingness

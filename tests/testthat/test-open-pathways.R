@@ -529,9 +529,8 @@ test_that("rows per pathway fit without threading, with a message", {
       family = fam, formula = form
     ))
   }
-  expect_message(
-    args <- args_for(brms::bf(mu ~ outcome)), "without threading"
-  )
+  expect_message(args_for(brms::bf(mu ~ outcome)), "without threading")
+  args <- suppressMessages(args_for(brms::bf(mu ~ outcome)))
   expect_null(args$threads)
   expect_identical(args$init, 0)
   # Without rows per pathway threading is kept.
