@@ -114,7 +114,9 @@ colSums(sim$error[events], na.rm = TRUE)
 # Prepare the data {#data}
 
 `as_epidist_chronodist_model()` converts the line list into an `epidist` model object.
-We give the pathway column and the date the line list was extracted.
+We give the pathway column, the date the line list was extracted and `date_min`, the first day a wrong date can fall on.
+The model spreads wrong dates uniformly from `date_min` to the observation time.
+Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from, and would lower the estimated error probability, as the [growth-rates article](https://samabbott.co.uk/chronodist/articles/growth-rates.html#the-range-of-wrong-dates) shows.
 
 ::: {.alert .alert-primary}
 An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
@@ -127,7 +129,8 @@ Use `obs_time = Inf` to fit without truncation, so that unrecorded dates are mis
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
   pathway = "pathway",
-  obs_time = as.Date("2025-03-01"), id = "id"
+  obs_time = as.Date("2025-03-01"), date_min = as.Date("2025-01-01"),
+  id = "id"
 )
 ```
 
