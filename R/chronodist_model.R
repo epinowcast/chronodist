@@ -1212,7 +1212,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 
 #' Whether no row of a line list is censored
 #'
-#' Without censoring `pmiss` only adds a constant to the log likelihood,
+#' A row is censored unless its observation time is `Inf`, set by
+#' `obs_date = Inf`. With no row censored `pmiss` only adds a constant to
+#' the log likelihood,
 #' so the value it is fixed at does not matter. The model vignette's
 #' missingness section shows why.
 #' @param data An `epidist_chronodist_model`.

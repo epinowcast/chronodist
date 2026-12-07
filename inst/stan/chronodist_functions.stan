@@ -890,7 +890,8 @@ real chronodist_cond_lnorm(array[] vector pmf, array[] int parent,
 }
 
 /**
-  * Log probability that an individual is in a line list without censoring
+  * Log probability that an individual is in a line list when every event
+  * has happened
   *
   * With an infinite observation time every event has happened, so an
   * individual is in the line list if at least one date is recorded.

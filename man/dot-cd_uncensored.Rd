@@ -13,7 +13,9 @@
 \code{TRUE} when every row has \code{obs_date = Inf}.
 }
 \description{
-Without censoring \code{pmiss} only adds a constant to the log likelihood,
+A row is censored unless its observation time is \code{Inf}, set by
+\code{obs_date = Inf}. With no row censored \code{pmiss} only adds a constant to
+the log likelihood,
 so the value it is fixed at does not matter. The model vignette's
 missingness section shows why.
 }
