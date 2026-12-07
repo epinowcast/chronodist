@@ -37,7 +37,6 @@ lik
 lpmf
 mathbb
 mathcal
-meanlog
 msg
 ne
 nowcast
@@ -56,7 +55,6 @@ propto
 rfloor
 rstb
 sd
-sdlog
 seabbs
 smooth's
 softmax
