@@ -43,7 +43,7 @@ Table \@ref(tab:summary-table) compares the three fits.
 - The fits agree on most delays. The mean onset to outcome report in community deaths is 23 (90% interval 13 to 38) days with `chronodist` defaults, 21 (90% interval 10 to 35) with `chronodist` with the settings of `chronofix` and 16 (90% interval 9.6 to 27) with `chronofix`.
 - `chronodist` defaults and `chronodist` with the settings of `chronofix` differ only in the prior on the onset date: a curve over calendar time against the flat prior of `chronofix`. Comparing them shows the effect of that prior, which is on where missing onsets are imputed rather than on the delays.
 - The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). On average they fall 3.8 (90% interval 2.2 to 8) days before the first recorded date with `chronodist` defaults, 3.5 (90% interval 2.3 to 7) with `chronodist` with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
-- At 500 cases `chronodist` gives 60 times the ESS per second of `chronofix` with the settings of `chronofix`, and 12 times with its own defaults. Both stay faster at every size from 250 to 5000 cases. On the full line list of 7439 cases, which we do not fit with `chronofix`, `chronodist` defaults took 1936 seconds and `chronodist` with the settings of `chronofix` 257 seconds.
+- At 500 cases `chronodist` gives 65 times the ESS per second of `chronofix` with the settings of `chronofix`, and 14 times with its own defaults. Both stay faster at every size from 250 to 5000 cases. On the full line list of 7439 cases, which we do not fit with `chronofix`, `chronodist` defaults took 1733 seconds and `chronodist` with the settings of `chronofix` 243 seconds.
 
 
 
@@ -56,7 +56,7 @@ Table: (\#tab:summary-table)Posterior median and 90% interval of each measure by
 |Community-death mean onset to outcome report (days) |23 (90% interval 13 to 38)          |21 (90% interval 10 to 35)         |16 (90% interval 9.6 to 27)         |
 |P(recorded date is wrong)                           |0.019 (90% interval 0.014 to 0.025) |0.02 (90% interval 0.015 to 0.028) |0.014 (90% interval 0.0086 to 0.02) |
 |Days from imputed onset to first recorded date      |3.8 (90% interval 2.2 to 8)         |3.5 (90% interval 2.3 to 7)        |3.2 (90% interval 1.7 to 6.4)       |
-|ESS per second relative to chronofix, 500 cases     |12                                  |60                                 |1                                   |
+|ESS per second relative to chronofix, 500 cases     |14                                  |65                                 |1                                   |
 
 
 
@@ -561,9 +561,9 @@ p_speed
 
 
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
-Across the 5 sizes, `chronodist` with the settings of `chronofix` gave 21 to 110 times the ESS per second of `chronofix`, and `chronodist` defaults 6 to 16 times.
-On the full line list of 7439 cases `chronodist` defaults took 1936 seconds at 0.31 ESS per second, and `chronodist` with the settings of `chronofix` took 257 seconds at 4.9 ESS per second.
-From 250 to 7439 cases the run time changed by a factor of 20.3 for `chronodist` defaults and 8.7 for `chronodist` with the settings of `chronofix`, and from 250 to 5000 cases by 14.6 for `chronofix`.
+Across the 5 sizes, `chronodist` with the settings of `chronofix` gave 22 to 117 times the ESS per second of `chronofix`, and `chronodist` defaults 7 to 18 times.
+On the full line list of 7439 cases `chronodist` defaults took 1733 seconds at 0.35 ESS per second, and `chronodist` with the settings of `chronofix` took 243 seconds at 5.1 ESS per second.
+From 250 to 7439 cases the run time changed by a factor of 20 for `chronodist` defaults and 8.8 for `chronodist` with the settings of `chronofix`, and from 250 to 5000 cases by 14.6 for `chronofix`.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
 Almost every case is its own row: 250, 498, 993, 1970, 4818, and 7043 rows for 250, 500, 1000, 2000, 5000, and 7439 cases.
