@@ -142,10 +142,10 @@ test_that("replicated line lists keep the recorded events without pmiss", {
       dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
       data$cd_win[i], pars, st, D
     )
-    observed <- matrix(!is.na(dates), nrow(rep_dates), length(dates),
+    unrecorded <- matrix(is.na(dates), nrow(rep_dates), length(dates),
       byrow = TRUE
     )
-    expect_true(all(!is.na(rep_dates) == observed))
+    expect_identical(as.vector(is.na(rep_dates)), as.vector(unrecorded))
   }
   # With pmiss estimated the recorded events vary between replicates.
   pars$pmiss_fixed <- FALSE

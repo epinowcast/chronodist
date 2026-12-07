@@ -71,6 +71,9 @@ sliced_lpmf <- function(fns, args, dpars, slices) {
 # The Stan lpmf of `data` with shared messages, with every row building its
 # own, and the R likelihood summed over rows.
 shared_lpmfs <- function(data, dp, fns, lq = NULL) {
+  # Parameters the data fixes, such as pmiss without truncation, take their
+  # fixed value.
+  dp <- dp[setdiff(names(dp), names(.cd_fixed(data)))]
   prep_data <- data
   dpars <- dp
   if (!is.null(lq)) {
