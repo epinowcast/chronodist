@@ -343,3 +343,14 @@ test_that("a window too short for a smooth falls back to the flat prior", {
   )
   expect_identical(attr(data, "primary"), "uniform")
 })
+
+test_that("epidist_stancode() takes epidist's family and formula defaults", {
+  data <- curve_data(primary = "curve")
+  family <- epidist::epidist_family(data)
+  formula <- epidist::epidist_formula(data, family, mu ~ 1)
+  prepped <- epidist::epidist_transform_data_model(data, family, formula)
+  expect_identical(
+    epidist::epidist_stancode(prepped),
+    epidist::epidist_stancode(prepped, family, formula)
+  )
+})

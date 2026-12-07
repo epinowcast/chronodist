@@ -94,3 +94,10 @@ test_that("the header is linked and leaves the cmdstanr density unchanged", {
     expect_lt(max(abs(grads$header - grads$plain)), 1e-6)
   }
 })
+
+test_that("the model loads only the primarycensored functions it calls", {
+  full <- primarycensored::pcd_load_stan_functions(cpp = FALSE)
+  code <- .cd_pcd_stan_functions()
+  expect_match(code, "primarycensored_sone_pmf_vectorized", fixed = TRUE)
+  expect_lt(nchar(code), nchar(full))
+})
