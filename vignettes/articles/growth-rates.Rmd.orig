@@ -22,6 +22,17 @@ knitr::opts_chunk$set(
 )
 ```
 
+<!-- Run the analysis before the overview, so its findings can cite the results inline. The code is shown later where it belongs. -->
+
+```{r run-setup, ref.label = c("packages", "delays", "simulate-setup", "simulate", "summarise-fit", "fit-chronodist", "default-limits"), include = FALSE}
+```
+
+```{r run-fits, ref.label = c("fit-uniform", "fit-expgrowth", "fit-curve", "fit-curve-k", "date-min-default", "fit-date-min"), include = FALSE, cache = TRUE}
+```
+
+```{r run-summaries, ref.label = c("fit-all", "onset-prep", "onset-numbers", "estimates-prep", "estimates-numbers", "curve-prep", "curve-numbers", "date-min-prep", "date-min-numbers", "diagnostics"), include = FALSE}
+```
+
 # Introduction
 
 This article is for users who want to know when the prior on onset dates matters, and which prior to use.
@@ -120,7 +131,7 @@ For a fit to real data, see the [Ebola article](ebola.html).
 
 We use `chronodist`, `epidist`, CmdStan, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
-```{r packages}
+```{r packages, eval = FALSE}
 library(chronodist)
 library(epidist)
 library(dplyr)
@@ -143,7 +154,7 @@ Long delays have means of 15 and 20 days, with standard deviations of 10 and 12 
 70% of onsets are missing, so most onsets are imputed.
 5% of recorded dates are wrong.
 
-```{r delays}
+```{r delays, eval = FALSE}
 delays <- chronodist_delays(
   c("onset", "onset"), c("report", "hosp"),
   name = c("report", "hosp")
@@ -154,7 +165,7 @@ Every line list has these two delays from onset, with short or long means.
 
 <details><summary>Click to expand for code to simulate the line lists</summary>
 
-```{r simulate-setup}
+```{r simulate-setup, eval = FALSE}
 quantities <- c("onset to report", "onset to hosp", "missing onset", "error")
 delay_sets <- list(
   short = list(mean = c(5, 8), sd = c(3, 4)),
@@ -192,7 +203,7 @@ scenarios <- tribble(
 growth_levels <- unique(scenarios$growth)
 ```
 
-```{r simulate}
+```{r simulate, eval = FALSE}
 simulate_line_list <- function(before, after, delays_set, seed) {
   set.seed(seed)
   r <- c(before, after)
@@ -278,7 +289,7 @@ Each fit runs two chains in parallel.
 
 <details><summary>Click to expand for code to summarise each fit</summary>
 
-```{r summarise-fit}
+```{r summarise-fit, eval = FALSE}
 windows <- c("all", "first two weeks", "middle two weeks", "last two weeks")
 # Average error of imputed onsets in each draw, overall and by window, from
 # the error of each person's imputed onset in each draw.
@@ -348,7 +359,7 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 
 <details><summary>Click to expand for code to fit chronodist</summary>
 
-```{r fit-chronodist}
+```{r fit-chronodist, eval = FALSE}
 fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
                            dmin = date_min) {
   model_data <- as_epidist_chronodist_model(
@@ -369,7 +380,7 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
 
 </details>
 
-```{r default-limits, include = FALSE}
+```{r default-limits, eval = FALSE, include = FALSE}
 # The default max_delay of each delay in each line list.
 limits <- sims |>
   map(\(s) {
@@ -392,15 +403,15 @@ With short delays it is `r limit_range("report", "short")` days for onset to rep
 With long delays it is `r limit_range("report", "long")` and `r limit_range("hosp", "long")` days.
 Wrong dates in the recorded delays widen it, which is why it varies so much between line lists.
 
-```{r fit-uniform, cache = TRUE, results = "hide"}
+```{r fit-uniform, eval = FALSE}
 fit_uniform <- map(sims, fit_chronodist, primary = "uniform")
 ```
 
-```{r fit-expgrowth, cache = TRUE, results = "hide"}
+```{r fit-expgrowth, eval = FALSE}
 fit_expgrowth <- map(sims, fit_chronodist, primary = "expgrowth")
 ```
 
-```{r fit-curve, cache = TRUE, results = "hide"}
+```{r fit-curve, eval = FALSE}
 fit_curve <- map(sims, fit_chronodist, primary = "curve")
 ```
 
@@ -409,7 +420,7 @@ These three sets of fits differ only in the root prior, so any difference in imp
 To let the curve change faster, give `lroot` its own formula with a larger `k`.
 We do this for the line list with a peak, where the growth rate turns from 5% to -5% a day, with `k = 5` and `k = 15`.
 
-```{r fit-curve-k, cache = TRUE, results = "hide"}
+```{r fit-curve-k, eval = FALSE}
 peaked <- "peaked, short delays"
 bendy <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 5))
 wiggly <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15))
@@ -423,7 +434,7 @@ These two fits show what a more flexible curve gains at a peak and what it costs
 
 <details><summary>Click to expand for code to combine the fits</summary>
 
-```{r fit-all}
+```{r fit-all, eval = FALSE}
 models <- c(
   "curve", "uniform", "expgrowth", "curve, k = 5", "curve, k = 15"
 )
@@ -455,7 +466,7 @@ It first looks over everyone, by growth rate and delay length, and then by when 
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
 
-```{r onset-prep}
+```{r onset-prep, eval = FALSE}
 onset <- collect("onset") |>
   mutate(window = factor(window, windows))
 # The fits on every line list.
@@ -487,7 +498,7 @@ p_onset_when <- onset |>
 
 </details>
 
-```{r onset-numbers, include = FALSE}
+```{r onset-numbers, eval = FALSE, include = FALSE}
 # The mean with its 90% interval over draws, negated with `flip`.
 bi <- function(l, m, w = "all", flip = FALSE) {
   e <- onset |>
@@ -538,7 +549,7 @@ This section compares the mean delays, the probability that an onset is missing 
 
 <details><summary>Click to expand for code to plot the estimates</summary>
 
-```{r estimates-prep}
+```{r estimates-prep, eval = FALSE}
 est <- collect("estimates") |>
   filter(model %in% main_models) |>
   mutate(quantity = factor(quantity, quantities))
@@ -569,7 +580,7 @@ p_estimates <- ggplot(est, aes(x = value, y = growth, colour = model)) +
 p_estimates
 ```
 
-```{r estimates-numbers, include = FALSE}
+```{r estimates-numbers, eval = FALSE, include = FALSE}
 # Posterior median and 90% interval of one estimate.
 pick <- function(q, l, m) {
   x <- est |>
@@ -594,7 +605,7 @@ This section compares the fitted root curves with the share of true onsets on ea
 
 <details><summary>Click to expand for code to plot the root curves</summary>
 
-```{r curve-prep}
+```{r curve-prep, eval = FALSE}
 root <- collect("curve")
 days <- seq(date_min, obs_time, by = "day")
 onsets <- map(sims, "people") |>
@@ -626,7 +637,7 @@ p_curve <- ggplot(onsets, aes(x = date)) +
 p_curve
 ```
 
-```{r curve-numbers, include = FALSE}
+```{r curve-numbers, eval = FALSE, include = FALSE}
 # Median and 90% interval of the fitted share around the peak, as
 # percentages.
 pk_fit <- collect("peak_share") |>
@@ -658,7 +669,7 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 This section refits one line list with the default range of wrong dates.
 
-```{r date-min-default, include = FALSE}
+```{r date-min-default, eval = FALSE, include = FALSE}
 dmin_list <- ll("growing 5%")
 dmin_default <- sims[[dmin_list]]$observed |>
   as_epidist_chronodist_model(delays, obs_time = obs_time, id = "id") |>
@@ -672,7 +683,7 @@ The default is set from the `max_delay` of each delay, here `r format(dmin_defau
 [`as_epidist_chronodist_model()`](../reference/as_epidist_chronodist_model.html) describes how.
 We refit the line list growing by 5% a day with short delays, with the default curve and the default `date_min`.
 
-```{r fit-date-min, cache = TRUE, results = "hide"}
+```{r fit-date-min, eval = FALSE}
 fit_dmin <- fit_chronodist(sims[[dmin_list]], "curve", dmin = NULL)
 ```
 
@@ -680,7 +691,7 @@ This refit differs from the default curve fit above only in `date_min`.
 
 <details><summary>Click to expand for code to plot the two ranges</summary>
 
-```{r date-min-prep}
+```{r date-min-prep, eval = FALSE}
 # Estimates and imputed onset error of one fit, in one long table.
 dmin_parts <- function(f) {
   err <- filter(f$onset, window == "all") |>
@@ -716,7 +727,7 @@ p_dmin <- ggplot(dmin_cmp, aes(x = value, y = date_min)) +
 p_dmin
 ```
 
-```{r date-min-numbers, include = FALSE}
+```{r date-min-numbers, eval = FALSE, include = FALSE}
 # Posterior median and 90% interval of one estimate of the refit.
 pick_dmin <- function(q) {
   x <- filter(fit_dmin$estimates, quantity == q)$value
@@ -741,7 +752,7 @@ Imputed onsets are `r bi_dmin()` days from the truth over everyone, against `r b
 
 This section compares the time each fit took and how well it sampled, in Table \@ref(tab:cost).
 
-```{r diagnostics, include = FALSE}
+```{r diagnostics, eval = FALSE, include = FALSE}
 conv <- by_model |>
   map(\(fits) {
     out <- fits |>
