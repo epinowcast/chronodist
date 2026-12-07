@@ -31,7 +31,7 @@ This is right truncation.
 
 With `obs_time` set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, `pmiss`, weighs the two.
-So in real time `pmiss` affects the delays, while in a line list where every event has happened it only reports how often dates are missing.
+So in real time `pmiss` can shift the delays, while in a line list where every event has happened it only reports how often dates are missing.
 The [missing and wrong dates article](missing-and-wrong-dates.html#missing-dates) compares the choices for `pmiss` on line lists cut before every event has happened.
 
 On each extraction date, or cut, we compare three fits to the same people.
