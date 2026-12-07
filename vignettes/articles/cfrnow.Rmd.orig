@@ -35,6 +35,8 @@ Each case dies with probability `prob`, after an onset to death delay, and other
 A case with no outcome by the extraction date is *right censored*: it may still die or recover.
 `cfrnow` sums over both outcomes for such a case.
 `chronodist` fits the same two delays as two pathways, died and recovered, and adds missing and wrong dates.
+A case whose outcome is not known is *open*: it may follow either pathway.
+`chronodist` sums over both pathways for an open case, weighted by the pathway probabilities, so the CFR is the probability of the died pathway.
 
 We build up from a retrospective line list with every date right, to real time, and then to missing and wrong dates.
 
@@ -70,17 +72,16 @@ knitr::kable(
     Model = c(
       "Deaths over cases",
       "Mixture cure model with timed deaths and recoveries",
-      "Two pathways, died and recovered, with known outcomes"
+      "Two pathways, died and recovered, with open cases"
     ),
-    CFR = c("yes", "yes", "no"),
+    CFR = c("yes", "yes", "yes"),
     Delays = c("no", "yes", "yes"),
-    Scenarios = c("all", "all", "retrospective"),
+    Scenarios = c("all", "all", "all"),
     stringsAsFactors = FALSE, check.names = FALSE
   ),
   caption = paste(
     "The fits. Every delay is lognormal.",
-    "The chronodist fits know each case's final outcome, which holds only",
-    "retrospectively."
+    "cfrnow and chronodist both read a case's outcome from its dates."
   )
 )
 ```
@@ -101,10 +102,10 @@ knitr::kable(
 
 ## What you will learn
 
-- Retrospectively, with true dates, `cfrnow` gives a CFR of `r est("Retrospective", "final", "cfrnow", "CFR")` against a true 0.3, and `cfrnow` and `chronodist` give onset to death means of `r est("Retrospective", "final", "cfrnow", "onset to death")` and `r est("Retrospective", "final", "chronodist", "onset to death")` days.
-- On day 40 the naive CFR is `r naive_text("Real time", "day 40")`, and `cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")`.
-- With missing and wrong dates, `cfrnow` gives a retrospective CFR of `r est(errors, "final", "cfrnow", "CFR")`, because deaths with a missing date count as recoveries.
-- With missing and wrong dates on day 40, `cfrnow` gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and an onset to death mean of `r est(errors, "day 40", "cfrnow", "onset to death")` days, against a true 0.3 and 10.
+- Retrospectively, with true dates, `cfrnow` and `chronodist` give CFRs of `r est("Retrospective", "final", "cfrnow", "CFR")` and `r est("Retrospective", "final", "chronodist", "CFR")`, against a true 0.3.
+- On day 40 the naive CFR is `r naive_text("Real time", "day 40")`. `cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `chronodist` `r est("Real time", "day 40", "chronodist", "CFR")`.
+- With missing and wrong dates on day 40, `cfrnow` gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and an onset to death mean of `r est(errors, "day 40", "cfrnow", "onset to death")` days. `chronodist` gives `r est(errors, "day 40", "chronodist", "CFR")` and `r est(errors, "day 40", "chronodist", "onset to death")` days, against a true 0.3 and 10.
+- With missing and wrong dates retrospectively, `cfrnow` gives a CFR of `r est(errors, "final", "cfrnow", "CFR")`, because deaths with a missing date count as recoveries. `chronodist` gives `r est(errors, "final", "chronodist", "CFR")`.
 
 ## What might I need to know before starting
 
@@ -170,9 +171,8 @@ simulate_outbreak <- function(cut, pmiss, perror) {
 
 </details>
 
-A case's outcome is known on an extraction date only once it has happened.
-`cfrnow` reads it from the death and recovery dates.
-The `chronodist` fits use the final outcome of every case, which is known only retrospectively.
+A case's outcome is known on an extraction date only once it has happened and its date is recorded.
+Both `cfrnow` and `chronodist` read it from the death and recovery dates.
 
 <details><summary>Click to expand for code to build each line list</summary>
 
@@ -262,17 +262,25 @@ if (nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))) {
 }
 ```
 
-`chronodist` takes each case's pathway and fits both delays with the default formula and `max_delay`.
+`chronodist` takes `pathway = NA` for every case, so each case may follow either pathway.
+A recorded death or recovery date then fixes the pathway, and a case with neither stays open.
+"died" is the first pathway, so `ppathrecovered` is the log-odds of recovery against death and the CFR is `plogis(-ppathrecovered)`.
+A formula for `ppathrecovered` puts it in the model even when no case is open.
+Both delays take the default `max_delay`.
 
 ```{r fit-chronodist, eval = FALSE}
-fit_chronodist <- function(sim) {
-  cd_data <- as_epidist_chronodist_model(
-    sim$observed, outcome_delays,
-    pathway = "pathway", obs_date = Inf, id = "id"
-  )
+fit_chronodist <- function(sim, day) {
+  obs_date <- if (day == "final") Inf else sim_start + cut_days[[day]]
+  cd_data <- sim$observed |>
+    mutate(pathway = NA_character_) |>
+    as_epidist_chronodist_model(
+      outcome_delays,
+      pathway = "pathway", obs_date = obs_date, id = "id"
+    )
   fast <- nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))
   fit <- epidist(
     cd_data,
+    formula = bf(mu ~ 1, ppathrecovered ~ 1),
     family = lognormal(), backend = "cmdstanr",
     chains = if (fast) 1 else 2, cores = if (fast) 1 else 2,
     iter = if (fast) 500 else 2000, seed = 101, refresh = 0, silent = 2
@@ -285,16 +293,11 @@ fit_chronodist <- function(sim) {
 fits <- scenarios |>
   mutate(
     cfrnow = map2(sim, day, fit_cfrnow),
-    chronodist = map2(sim, day, \(sim, day) {
-      if (day != "final") {
-        return(NULL)
-      }
-      return(fit_chronodist(sim))
-    })
+    chronodist = map2(sim, day, fit_chronodist)
   )
 ```
 
-Every fit is on the line list of its day, so the real-time `cfrnow` fits see only what was known then.
+Every fit is on the line list of its day, so the real-time fits see only what was known then.
 
 # Estimates {#estimates}
 
@@ -318,11 +321,18 @@ cfrnow_draws <- function(fit) {
   return(out)
 }
 chronodist_draws <- function(fit) {
-  out <- chronodist_delay_summary_draws(fit, ndraws = 500) |>
+  delays <- chronodist_delay_summary_draws(fit, ndraws = 500) |>
     ungroup() |>
     distinct(.draw, delay, .keep_all = TRUE) |>
     transmute(.draw, quantity = delay, value = mean)
-  return(out)
+  cfr <- as_draws_df(fit) |>
+    as_tibble() |>
+    filter(.draw %in% delays$.draw) |>
+    transmute(
+      .draw,
+      quantity = "CFR", value = plogis(-b_ppathrecovered_Intercept)
+    )
+  return(bind_rows(cfr, delays))
 }
 draws <- fits |>
   select(scenario, day, cfrnow, chronodist) |>
@@ -418,34 +428,38 @@ p_estimates
 
 ## Retrospective {#retrospective}
 
-Retrospectively, with true dates, `cfrnow` gives a CFR of `r est("Retrospective", "final", "cfrnow", "CFR")`, against a naive `r naive_text("Retrospective", "final")` and a true 0.3 (Figure \@ref(fig:estimates-plot)).
+Retrospectively, with true dates, `cfrnow` gives a CFR of `r est("Retrospective", "final", "cfrnow", "CFR")` and `chronodist` `r est("Retrospective", "final", "chronodist", "CFR")`, against a naive `r naive_text("Retrospective", "final")` and a true 0.3 (Figure \@ref(fig:estimates-plot)).
 Onset to death has a mean of `r est("Retrospective", "final", "cfrnow", "onset to death")` days with `cfrnow` and `r est("Retrospective", "final", "chronodist", "onset to death")` with `chronodist`, against a true 10.
 Onset to recovery has a mean of `r est("Retrospective", "final", "cfrnow", "onset to recovery")` and `r est("Retrospective", "final", "chronodist", "onset to recovery")` days, against a true 15.
 
 ## Real time {#real-time}
 
 On day 40 the naive CFR is `r naive_text("Real time", "day 40")`, because many cases have no outcome yet.
-`cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")`.
-On day 60 the naive CFR is `r naive_text("Real time", "day 60")` and `cfrnow` gives `r est("Real time", "day 60", "cfrnow", "CFR")`.
-Onset to death has a mean of `r est("Real time", "day 40", "cfrnow", "onset to death")` days on day 40 and `r est("Real time", "day 60", "cfrnow", "onset to death")` on day 60.
+`cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `chronodist` `r est("Real time", "day 40", "chronodist", "CFR")`.
+On day 60 the naive CFR is `r naive_text("Real time", "day 60")`, `cfrnow` gives `r est("Real time", "day 60", "cfrnow", "CFR")` and `chronodist` `r est("Real time", "day 60", "chronodist", "CFR")`.
+Onset to death has a mean of `r est("Real time", "day 40", "cfrnow", "onset to death")` days with `cfrnow` and `r est("Real time", "day 40", "chronodist", "onset to death")` with `chronodist` on day 40.
+Both models sum over the two outcomes for a case with no outcome yet, so with true dates they agree.
 
 ## Missing and wrong dates {#missing-and-wrong}
 
 With missing and wrong dates, a death whose date is missing looks to `cfrnow` like a case with no outcome.
 Retrospectively it counts as a recovery.
 `cfrnow` gives a retrospective CFR of `r est(errors, "final", "cfrnow", "CFR")`, against a true 0.3.
+`chronodist` keeps such a case open, and the missing onset dates tell it how often a date is missing, so it gives `r est(errors, "final", "chronodist", "CFR")`.
 Onset to death has a mean of `r est(errors, "final", "cfrnow", "onset to death")` days with `cfrnow` and `r est(errors, "final", "chronodist", "onset to death")` with `chronodist`.
 Onset to recovery has a mean of `r est(errors, "final", "cfrnow", "onset to recovery")` and `r est(errors, "final", "chronodist", "onset to recovery")` days.
 In real time a recovery whose date is missing stays without an outcome.
 `cfrnow` reads a case that stays without an outcome for long as more likely to die, as its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing) notes.
 On day 40 it gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and on day 60 `r est(errors, "day 60", "cfrnow", "CFR")`.
 Wrong death dates far after onset lengthen onset to death to `r est(errors, "day 40", "cfrnow", "onset to death")` days on day 40.
+`chronodist` reads an open case as possibly missing its outcome date, and gives each recorded date a probability of being wrong.
+It gives a CFR of `r est(errors, "day 40", "chronodist", "CFR")` on day 40 and `r est(errors, "day 60", "chronodist", "CFR")` on day 60, with onset to death means of `r est(errors, "day 40", "chronodist", "onset to death")` and `r est(errors, "day 60", "chronodist", "onset to death")` days.
 
 # Limits
 
 - Each scenario uses one simulated line list and one seed.
 - The CFR is constant over time.
-- The `chronodist` fits know each case's final outcome, so they are retrospective only.
+- The probability that a date is missing is shared by every event, so missing onsets tell `chronodist` how often an outcome date is missing. If outcome dates go missing more often than onsets, that needs a `pmiss` offset with a prior.
 - Every delay is lognormal, in the simulation and in the fits.
 
 # References {-}
