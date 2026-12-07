@@ -1847,6 +1847,28 @@ int chronodist_basis_len(int b, int K, int D) {
 }
 
 /**
+  * Number of days a closed-form basis function varies over
+  *
+  * A pmf is zero, and a CDF constant, past its delay's own maximum, or the
+  * sum of the two maxima less one for a pair.
+  *
+  * @param b Basis function, numbered as in chronodist_is_pmf().
+  * @param K Number of delays.
+  * @param Dk Maximum of each delay.
+  * @param pairs The two delays of each pair.
+  * @return The number of days.
+  * @ingroup chronodist
+  */
+int chronodist_basis_support(int b, int K, array[] int Dk,
+                             array[,] int pairs) {
+  if (b <= 2 * K) {
+    return Dk[(b - 1) % K + 1];
+  }
+  int p = (b - 2 * K - 1) % size(pairs) + 1;
+  return Dk[pairs[p, 1]] + Dk[pairs[p, 2]] - 1;
+}
+
+/**
   * A closed-form basis function
   *
   * @param b Basis function, numbered as in chronodist_is_pmf().
@@ -1878,38 +1900,49 @@ vector chronodist_basis(int b, array[] vector pmf, array[] vector cdf,
   * `delta` from `1 - a` to `b - 1`, where `a` and `b` are the lengths of
   * `phi` and `psi`. A CDF `psi` is 0 below 0 and 1 from its last day on.
   * The sum over the root's date of the product of a pmf term and another
-  * term is one entry.
+  * term is one entry. Only the first `ae` days of `phi` and `be` days of
+  * `psi` vary, so the sums run over those, and each entry is as over the
+  * full lengths.
   *
-  * @param phi A pmf.
-  * @param psi A pmf or CDF.
+  * @param phi A pmf, zero from day `ae` on.
+  * @param psi A pmf, zero from day `be` on, or a CDF, constant from day
+  *   `be - 1` on.
   * @param psi_cdf Whether `psi` is a CDF.
   * @param rho Growth rate of the root prior, 0 for a flat prior.
   * @param n_out Length of the padded output.
+  * @param ae,be Number of days `phi` and `psi` vary over
+  *   (chronodist_basis_support()).
   * @return The table, padded with zeros.
   * @ingroup chronodist
   */
 vector chronodist_lag_table(vector phi, vector psi, int psi_cdf, real rho,
-                            int n_out) {
+                            int n_out, int ae, int be) {
   int a = num_elements(phi);
   int b = num_elements(psi);
-  vector[a] wphi = phi .* exp(-rho * linspaced_vector(a, 0, a - 1));
-  vector[a] above = reverse(cumulative_sum(reverse(wphi)));
-  int top = psi_cdf ? b - 2 : b - 1;
+  vector[ae] wphi = phi[1:ae] .* exp(-rho * linspaced_vector(ae, 0, ae - 1));
+  // The weighted mass of `phi` from each day on, and none past `ae`.
+  vector[ae + 1] above = append_row(
+    reverse(cumulative_sum(reverse(wphi))), 0
+  );
+  int top = psi_cdf ? be - 2 : be - 1;
   vector[n_out] out = rep_vector(0, n_out);
   for (j in 1:(a + b - 1)) {
     int delta = j - a;
     int u0 = max(0, -delta);
-    int u1 = min(a - 1, top - delta);
+    int u1 = min(ae - 1, top - delta);
     if (u0 <= u1) {
       out[j] = dot_product(
         wphi[(u0 + 1):(u1 + 1)], psi[(u0 + delta + 1):(u1 + delta + 1)]
       );
     }
     if (psi_cdf) {
-      int c0 = max(0, b - 1 - delta);
-      if (c0 <= a - 1) {
-        out[j] += above[c0 + 1];
+      // `psi` holds its last value from day `be - 1` and is 1 from `b - 1`.
+      int c1 = min(ae, max(0, be - 1 - delta));
+      int c0 = min(ae, max(0, b - 1 - delta));
+      if (c1 < c0) {
+        out[j] += psi[be] * (above[c1 + 1] - above[c0 + 1]);
       }
+      out[j] += above[c0 + 1];
     }
   }
   return out;
@@ -2535,6 +2568,7 @@ array[] int chronodist_tables_todo(array[,] int lags, array[,] int tails,
   *   tables for.
   * @param rho Growth rate of the root prior, 0 for a flat prior.
   * @param D Maximum delay.
+  * @param Dk Maximum of each delay.
   * @param used Whether each delay is used by the stratum.
   * @param pairs The two delays of each pair.
   * @return The lag tables, then the tail tables, each padded to 4 D - 3
@@ -2546,8 +2580,8 @@ array[] vector chronodist_tables(array[] vector tab, array[] int todo,
                                  array[] vector pmf, array[] vector cdf,
                                  array[] vector conv, array[] vector cconv,
                                  array[,] int lags, array[,] int tails,
-                                 real rho, int D, array[] int used,
-                                 array[,] int pairs) {
+                                 real rho, int D, array[] int Dk,
+                                 array[] int used, array[,] int pairs) {
   int K = size(pmf);
   int P = size(conv);
   int NL = size(lags);
@@ -2561,7 +2595,9 @@ array[] vector chronodist_tables(array[] vector tab, array[] int todo,
     out[l] = chronodist_lag_table(
       chronodist_basis(lags[l, 1], pmf, cdf, conv, cconv),
       chronodist_basis(lags[l, 2], pmf, cdf, conv, cconv),
-      !chronodist_is_pmf(lags[l, 2], K, P), rho, n_out
+      !chronodist_is_pmf(lags[l, 2], K, P), rho, n_out,
+      chronodist_basis_support(lags[l, 1], K, Dk, pairs),
+      chronodist_basis_support(lags[l, 2], K, Dk, pairs)
     );
   }
   for (q in 1:NR) {

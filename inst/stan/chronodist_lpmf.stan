@@ -296,7 +296,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
           lags, tails, used, pairs, kstep, tstep
         );
         tab = chronodist_tables(
-          tab, todo, pmf, cdf, conv, cconv, lags, tails, rho, D, used, pairs
+          tab, todo, pmf, cdf, conv, cconv, lags, tails, rho, D, Dk, used,
+          pairs
         );
         for (l in 1:(NT - 1)) {
           if (todo[l]) {

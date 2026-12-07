@@ -1001,7 +1001,8 @@ test_that("far rows take a fast path with the same lpmf", {
 
 # The closed-form tables of a stratum built from scratch, as the lpmf builds
 # them for the first stratum of a slice.
-fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp) {
+fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp,
+                         Dk = rep(D, length(pmf))) {
   n_t <- nrow(tb$lags) + nrow(tb$tails)
   n_out <- max(4 * D - 3, 2 * length(pmf) + 2 * length(conv))
   todo <- fns$chronodist_tables_todo(
@@ -1010,10 +1011,42 @@ fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp) {
   )
   return(fns$chronodist_tables(
     rep(list(rep(0, n_out)), n_t + 1), todo, pmf, lapply(pmf, cumsum), conv,
-    lapply(conv, cumsum), rows(tb$lags), rows(tb$tails), rho, D, used,
+    lapply(conv, cumsum), rows(tb$lags), rows(tb$tails), rho, D, Dk, used,
     rows(pp$pairs)
   ))
 }
+
+test_that("tables over each delay's own maximum match those over the largest", {
+  fns <- ebola_fns()
+  st <- .cd_delay_structure(ebola_delays())
+  D <- 60L
+  Dk <- c(12L, 21L, 35L, 60L)
+  pp <- .cd_pairs(st)
+  tb <- .cd_tables(st, 4L, TRUE, pp)
+  # Each pmf is zero past its own maximum, as the lpmf builds it.
+  pmf <- lapply(1:4, function(k) {
+    return(c(
+      .cd_pmf("gamma", list(1 + k / 4, 1 + k), Dk[k])[1, ],
+      rep(0, D - Dk[k])
+    ))
+  })
+  conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+    return(as.vector(.cd_conv_pmf(
+      matrix(pmf[[pp$pairs[p, 1]]], nrow = 1),
+      matrix(pmf[[pp$pairs[p, 2]]], nrow = 1)
+    )))
+  })
+  used <- rep(1L, 4)
+  for (rho in c(0, 0.04, -0.07)) {
+    own <- fresh_tables(fns, pmf, conv, tb, rho, D, used, pp, Dk)
+    full <- fresh_tables(fns, pmf, conv, tb, rho, D, used, pp)
+    for (l in seq_along(full)) {
+      expect_equal(own[[l]], full[[l]],
+        tolerance = 1e-12, label = paste(rho, l)
+      )
+    }
+  }
+})
 
 test_that("tables of unused delays are zero and the rest are unchanged", {
   fns <- ebola_fns()
