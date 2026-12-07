@@ -1587,10 +1587,11 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
 #' @importFrom epidist epidist_stancode
 #' @export
 epidist_stancode.epidist_chronodist_model <- function(
-    data,
-    family = epidist::epidist_family(data),
-    formula = epidist::epidist_formula(data, family, mu ~ 1),
-    ...) {
+  data,
+  family = epidist::epidist_family(data),
+  formula = epidist::epidist_formula(data, family, mu ~ 1),
+  ...
+) {
   st <- attr(data, "structure")
   seq_pairs <- .cd_pairs(st)
   ix <- .cd_data_index(data)

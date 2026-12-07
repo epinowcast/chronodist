@@ -10,7 +10,8 @@
 Stan code as a string.
 }
 \description{
-Loaded as Stan code (\code{cpp = FALSE}), so the model needs no C++ header and
-compiles with either \code{brms} backend.
+The function the likelihood calls and the functions it depends on, as
+\code{\link[epidist:epidist]{epidist::epidist()}} loads them. Loaded as Stan code (\code{cpp = FALSE}), so
+the model needs no C++ header and compiles with either \code{brms} backend.
 }
 \keyword{internal}
