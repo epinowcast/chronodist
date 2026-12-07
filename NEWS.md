@@ -18,3 +18,8 @@ Compared with `chronofix` it:
 - returns delay draws as `chronodist_delay_parameter_draws()` and `chronodist_delay_summary_draws()`, which follow `epidist::delay_parameter_draws()` and `epidist::delay_summary_draws()` and keep their class through `dplyr` verbs ([#323](https://github.com/seabbs/chronodist/pull/323)).
 
 See [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html) for how the two compare, including where `chronofix` does better.
+
+## Interface
+
+- `epidist_newdata()` has a method for the `chronodist` model, `new_epidist_chronodist_model()` is exported, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does ([#325](https://github.com/seabbs/chronodist/pull/325)).
+- A fixed root curve is given with the new `root_curve` argument of `as_epidist_chronodist_model()`, and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"` ([#325](https://github.com/seabbs/chronodist/pull/325)).

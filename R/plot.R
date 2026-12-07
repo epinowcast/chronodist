@@ -208,6 +208,131 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   return(p)
 }
 
+#' Plot the recorded dates of each individual
+#'
+#' The `chronodist` version of [epidist::plot_events()], for a line list with
+#' several events. Draws one row per individual, ordered by their earliest
+#' recorded date, with a point for each recorded date coloured by event and
+#' a line from the earliest to the latest. Missing dates are not drawn. A
+#' dashed vertical line marks the observation time when one is given.
+#'
+#' When there are more than `n` individuals, `n` evenly spaced individuals
+#' in that order are drawn, which keeps the shape of the outbreak without
+#' over-plotting. The column named by `by` is kept in the plot data, so the
+#' plot can be faceted by it.
+#'
+#' @param data An `epidist_chronodist_model` from
+#'   [as_epidist_chronodist_model()].
+#' @param obs_time The observation time to mark with a dashed vertical
+#'   line, as a date. If `NULL`, the default, no line is drawn.
+#' @param by A string naming a column of `data` to colour the individuals
+#'   by. Events then have their own shapes. If `NULL`, the default, events
+#'   are coloured.
+#' @param n The maximum number of individuals to draw. Defaults to 200. Use
+#'   `Inf` to draw every individual.
+#' @return A `ggplot` object.
+#' @family plot
+#' @export
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_chronodist(
+#'   100, delays,
+#'   mean = c(3, 5), sd = c(2, 3),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' plot_chronodist_events(data, n = 50)
+plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
+                                   n = 200) {
+  .cd_check_ggplot2()
+  if (!is_epidist_chronodist_model(data)) {
+    cli::cli_abort(
+      "{.arg data} must be an {.cls epidist_chronodist_model} object."
+    )
+  }
+  checkmate::assert_string(by, null.ok = TRUE)
+  checkmate::assert_number(n, lower = 1)
+  if (!is.null(by)) checkmate::assert_names(names(data), must.include = by)
+  events <- attr(data, "structure")$events
+  dates <- .cd_recorded_dates(data, events)
+  recorded <- which(rowSums(!is.na(dates)) > 0)
+  if (length(recorded) < nrow(dates)) {
+    cli::cli_inform(
+      "Leaving out {nrow(dates) - length(recorded)} row{?s} with no recorded
+      dates."
+    )
+  }
+  first <- apply(dates[recorded, , drop = FALSE], 1, min, na.rm = TRUE)
+  ord <- recorded[order(first)]
+  keep <- ord
+  if (length(ord) > n) keep <- ord[round(seq(1, length(ord), length.out = n))]
+  case <- match(keep, ord)
+  long <- do.call(rbind, lapply(seq_along(events), function(k) {
+    out <- data.frame(
+      case = case,
+      event = events[k],
+      date = as.Date(dates[keep, k], origin = "1970-01-01"),
+      stringsAsFactors = FALSE
+    )
+    if (!is.null(by)) out[[by]] <- factor(data[[by]][keep])
+    return(out)
+  }))
+  long <- long[!is.na(long$date), , drop = FALSE]
+  long$event <- factor(long$event, levels = events)
+  spans <- do.call(rbind, lapply(split(long, long$case), function(d) {
+    out <- data.frame(case = d$case[1], from = min(d$date), to = max(d$date))
+    if (!is.null(by)) out[[by]] <- d[[by]][1]
+    return(out)
+  }))
+  p <- ggplot2::ggplot(long, ggplot2::aes(y = .data$case)) +
+    ggplot2::geom_segment(
+      data = spans,
+      ggplot2::aes(x = .data$from, xend = .data$to, yend = .data$case),
+      colour = "grey70", linewidth = 0.4
+    )
+  if (is.null(by)) {
+    p <- p +
+      ggplot2::geom_point(
+        ggplot2::aes(x = .data$date, colour = .data$event),
+        size = 1.2
+      ) +
+      epidist::scale_colour_epidist() +
+      ggplot2::labs(colour = "Event")
+  } else {
+    p <- p +
+      ggplot2::geom_point(
+        ggplot2::aes(
+          x = .data$date, colour = .data[[by]], shape = .data$event
+        ),
+        size = 1.2
+      ) +
+      epidist::scale_colour_epidist() +
+      ggplot2::labs(colour = by, shape = "Event")
+  }
+  if (!is.null(obs_time)) {
+    p <- p + ggplot2::geom_vline(
+      xintercept = as.Date(obs_time), linetype = "dashed", colour = "grey30"
+    )
+  }
+  return(p +
+    ggplot2::labs(x = "Date", y = "Individual") +
+    epidist::theme_epidist())
+}
+
+#' Recorded dates of each row of the model data
+#' @param data An `epidist_chronodist_model`.
+#' @param events Event names, in the order of the `cd_d` columns.
+#' @return A numeric matrix of dates (days since 1970-01-01), rows by
+#'   events, `NA` where unrecorded.
+#' @keywords internal
+.cd_recorded_dates <- function(data, events) {
+  rel <- as.matrix(as.data.frame(data)[paste0("cd_d", seq_along(events))])
+  rel[rel == .cd_missing_date] <- NA
+  out <- as.numeric(data$.anchor) + rel
+  colnames(out) <- events
+  return(out)
+}
+
 #' Plot corrected dates against recorded dates
 #'
 #' A timeline of the corrected line list, with one row per individual and

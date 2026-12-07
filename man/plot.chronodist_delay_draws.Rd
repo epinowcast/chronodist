@@ -72,6 +72,7 @@ plot(draws, type = "delay")
 \seealso{
 Other plot:
 \code{\link[=plot_chronodist_dates]{plot_chronodist_dates()}},
+\code{\link[=plot_chronodist_events]{plot_chronodist_events()}},
 \code{\link[=plot_chronodist_probs]{plot_chronodist_probs()}}
 }
 \concept{plot}
