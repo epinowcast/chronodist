@@ -14,6 +14,12 @@ pkgdown:
 
 # Introduction
 
+::: {.alert .alert-warning}
+The pathways in these fits come from each person's final outcome and hospital status.
+These are not known at the cut, so the results overstate how well `chronodist` does in real time.
+[Latent outcome pathways](https://github.com/epinowcast/chronodist/issues/2) will remove the need to know them.
+:::
+
 A line list extracted during an outbreak holds only the events that have happened by the extraction date.
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right censoring of their delays.
@@ -137,7 +143,6 @@ People in the hospital pathway also have a hospital admission and a death.
 Onset to report has a mean of 4 days, onset to hospitalisation 5 days and hospitalisation to death 10 days.
 Each date is missing with probability 0.2 and wrong with probability 0.05.
 Each person's pathway is taken from whether they are eventually admitted to hospital, which is not known at the cut.
-This makes the real-time results optimistic, as the [model vignette's limitations](model.html#limitations) explain.
 
 
 ``` r
@@ -349,8 +354,7 @@ The line list, its pathways and its delays are those of the [Ebola article](ebol
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
 Missing outcome reports differ by pathway, so each pathway has its own probability of a missing outcome report.
-The pathways come from each person's final outcome and hospital status, which are not known at the cut, so these results are optimistic for real-time use.
-[Latent outcome pathways](https://github.com/epinowcast/chronodist/issues/2) would remove the need to know them.
+The pathways come from each person's final outcome and hospital status, which are not known at the cut.
 Each delay takes its default `max_delay`, set from its recorded delays in each line list.
 The [Ebola covariates article](ebola-covariates.html) fits delays that change over time.
 
