@@ -294,6 +294,7 @@ as_epidist_chronodist_model.data.frame <- function(
   }
   out$cd_paths <- paths
   if (!is.null(id)) out$.id <- data[[id]]
+  attr(out, "cd_pathway_col") <- pathway
 
   attr(out, "delays") <- delays
   attr(out, "structure") <- st
@@ -1465,6 +1466,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     c("y", "n", vint)
   )
   covs <- intersect(vars, names(data))
+  .cd_check_open_covariates(data, formula)
   # Rows with different possible pathways stay apart.
   by_cols <- unique(c("y", setdiff(vint, "cd_stratum"), "cd_paths", covs))
   agg <- .cd_aggregate(data, by_cols)
@@ -1499,6 +1501,52 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   st <- attr(data, "structure")
   cols <- paste0("cd_d", seq_along(st$events))
   return(as.matrix(as.data.frame(data)[cols]))
+}
+
+#' Check that open rows do not need pathway covariates
+#'
+#' A covariate is derived from the pathway when it is the pathway column,
+#' or when it is constant within each pathway among rows with one possible
+#' pathway and differs between pathways. Such a covariate is unknown for a
+#' row with more than one possible pathway, so when some row is open it can
+#' only be used by the pathway probabilities.
+#' @param data An `epidist_chronodist_model`.
+#' @param formula The model formula.
+#' @return `NULL`, invisibly. Errors if an open row needs a pathway
+#'   covariate.
+#' @keywords internal
+.cd_check_open_covariates <- function(data, formula) {
+  if (!isTRUE(attr(data, "cd_open"))) {
+    return(invisible(NULL))
+  }
+  bt <- brms::brmsterms(formula)
+  dpars <- names(bt$dpars)
+  dpars <- dpars[!startsWith(dpars, "ppath")]
+  used <- unique(unlist(lapply(dpars, function(dp) {
+    return(all.vars(bt$dpars[[dp]]$allvars))
+  })))
+  used <- intersect(used, names(data))
+  known <- bitwAnd(data$cd_paths, data$cd_paths - 1L) == 0L
+  derived <- vapply(used, function(v) {
+    if (identical(v, attr(data, "cd_pathway_col"))) {
+      return(TRUE)
+    }
+    x <- data[[v]][known]
+    g <- data$cd_pathway[known]
+    within <- tapply(x, g, function(y) length(unique(y)) == 1L)
+    return(all(within) && length(unique(x)) > 1L)
+  }, logical(1))
+  if (any(derived)) {
+    cli_abort(c(
+      "Some rows have more than one possible pathway, so covariates derived
+      from the pathway cannot be used by the delays, missingness or wrong
+      dates.",
+      x = "{.val {used[derived]}} {?is/are} derived from the pathway.",
+      i = "Give each pathway its own delays with {.fn chronodist_delays}, or
+      use these covariates only in a {.code ppath} formula."
+    ))
+  }
+  return(invisible(NULL))
 }
 
 #' Sum the rows of a data set that share every model column
