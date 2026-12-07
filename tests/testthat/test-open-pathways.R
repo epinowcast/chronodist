@@ -516,3 +516,24 @@ test_that("log_lik with pathway covariates in any term matches Stan", {
     expect_equal(res$ll, res$lp, tolerance = 1e-8, label = term)
   }
 })
+
+test_that("rows per pathway fit without threading, with a message", {
+  data <- covariate_data()
+  thr <- brms::threading(2)
+  fam <- epidist::epidist_family(data, family = brms::lognormal())
+  args_for <- function(formula) {
+    form <- epidist::epidist_formula(data, fam, formula)
+    tdata <- transform_with(data, formula)
+    return(epidist::epidist_fit_args(
+      tdata, list(threads = thr, init = 0),
+      family = fam, formula = form
+    ))
+  }
+  expect_message(
+    args <- args_for(brms::bf(mu ~ outcome)), "without threading"
+  )
+  expect_null(args$threads)
+  expect_identical(args$init, 0)
+  # Without rows per pathway threading is kept.
+  expect_identical(args_for(brms::bf(mu ~ 1))$threads, thr)
+})
