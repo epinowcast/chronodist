@@ -404,7 +404,7 @@ limit_range <- function(d, set) {
 The `chronodist` fits use the default `max_delay` of each delay, set from the recorded delays.
 With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
 With long delays it is `r limit_range("report", "long")` and `r limit_range("hosp", "long")` days.
-Wrong dates in the recorded delays widen it, which is why it varies so much between line lists.
+It is set from the recorded delays, which include the wrong dates.
 
 ```{r fit-uniform, eval = FALSE}
 fit_uniform <- map(sims, fit_chronodist, primary = "uniform")
