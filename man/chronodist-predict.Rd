@@ -41,9 +41,9 @@ each pattern. For each draw the true date of the root event is drawn from
 its posterior given the recorded dates. The later true dates are then
 simulated forward from the delays, as in \code{\link[=simulate_chronodist]{simulate_chronodist()}}. An
 event is recorded if it has happened by the observation time and is not
-missing, which has probability \code{1 - pmiss}. When no row is truncated and
-the model fixes \code{pmiss}, each replicate records the events the individual
-has recorded. As the likelihood is conditioned on at least one recorded
-date, so are the replicates.
+missing, which has probability \code{1 - pmiss}, or as in
+\code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}} when \code{pmiss} is fixed without truncation.
+As the likelihood is conditioned on at least one recorded date, so are
+the replicates.
 }
 \keyword{internal}

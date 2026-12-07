@@ -16,7 +16,6 @@
 }
 \description{
 True when \code{pmiss} is one fixed value and every per-event offset of it is
-fixed at \code{0}, as when no row of the data is truncated (see
-\code{\link[=.cd_untruncated]{.cd_untruncated()}}).
+fixed at \code{0}.
 }
 \keyword{internal}
