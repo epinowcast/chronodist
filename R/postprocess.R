@@ -401,7 +401,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
     })
     return(do.call(rbind, p))
   })
-  if (.cd_pmiss_fixed(prep, offsets$pmiss)) {
+  if (.cd_pmiss_fixed(prep, offsets$pmiss) && .cd_untruncated(data)) {
     probs$pmiss <- NULL
   }
   if (all(vapply(probs, ncol, integer(1)) == 1L)) {

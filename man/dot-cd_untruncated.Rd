@@ -13,11 +13,8 @@
 \code{TRUE} when every row has \code{obs_time = Inf}.
 }
 \description{
-Without truncation every unrecorded event has happened, so the
-likelihood is \code{pmiss} to the number of unrecorded events, times
-\code{1 - pmiss} to the number recorded, over the probability of a recorded
-date, times a part that does not depend on \code{pmiss}. \code{pmiss} then does not
-inform the delays, the error probability or the true dates, and fixing it
-only adds a constant to the log likelihood.
+Without truncation \code{pmiss} only adds a constant to the log likelihood,
+so the value it is fixed at does not matter. The model vignette's
+missingness section shows why.
 }
 \keyword{internal}

@@ -21,7 +21,6 @@ the formula is built. Each per-event offset of \code{perror} and \code{pmiss} is
 fixed at \code{0}, and freed by a formula of its own. When every row has
 \code{obs_time = Inf}, \code{pmiss} is fixed at \code{0.5} too (see
 \code{\link[=.cd_untruncated]{.cd_untruncated()}}), and freed by a formula for it or for any of its
-offsets. Add a parameter here to make it optional in the
-same way.
+offsets. Add a parameter here to make it optional in the same way.
 }
 \keyword{internal}

@@ -65,10 +65,9 @@ matrix of the same shape, \code{TRUE} where the replicated date is wrong.
 \description{
 Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
-by the observation time with probability \code{1 - pmiss}. Without truncation
-and with \code{pmiss} fixed for every event, each replicate keeps the events
-the row has recorded instead. A recorded date is
-wrong with probability \code{perror}, in which case it is uniform over the
+by the observation time with probability \code{1 - pmiss}, or as in
+\code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}} when \code{pmiss} is fixed without truncation.
+A recorded date is wrong with probability \code{perror}, in which case it is uniform over the
 \code{win} days ending at \code{err_end}. Draws with no recorded date, or whose
 entry event is after the observation time, are redrawn, up to
 \code{max_tries} times, so that every replicate is in the line list.

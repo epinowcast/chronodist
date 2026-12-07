@@ -98,16 +98,41 @@ test_that("draws and replicates leave out a pmiss the model fixes", {
     yrep <- prep$family$posterior_predict(i, prep)
     expect_true(all(yrep == recorded))
   }
-  # A freed pmiss is reported and replicated as before.
+  # A freed pmiss is reported, and replicates vary in which events they
+  # record.
   dp$pmiss <- rep(0.3, 200)
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
-  expect_true("pmiss" %in% names(draws))
+  expect_equal(draws$pmiss, rep(0.3, 400))
+  yrep <- prep$family$posterior_predict(1, prep)
+  expect_gt(length(unique(yrep)), 1)
+})
+
+test_that("a user-fixed pmiss is reported when rows are truncated", {
+  data <- untruncated_data(as.Date("2025-01-07"))
+  dp <- toy_dpars(n = 20)
+  dp$pmiss <- NULL
+  attr(data, "cd_fixed") <- c(.cd_fixed(data), list(pmiss = 0.3))
+  prep <- mock_prep(data, dp)
+  draws <- .cd_prob_draws(prep, data, toy_index(20), rows = 1)
+  expect_equal(draws$pmiss, rep(0.3, 20))
+})
+
+test_that("draws without pmiss keep per-event error probabilities", {
+  data <- untruncated_data()
+  dp <- toy_dpars(n = 20)
+  dp$pmiss <- NULL
+  dp$perrorhosp <- rep(1, 20)
+  prep <- mock_prep(data, dp)
+  draws <- .cd_prob_draws(prep, data, toy_index(20), rows = 1)
+  expect_true(all(c("event", "perror") %in% names(draws)))
+  expect_false("pmiss" %in% names(draws))
+  hosp <- draws$perror[draws$event == "hosp"]
+  expect_equal(hosp, stats::plogis(stats::qlogis(dp$perror) + 1))
 })
 
 test_that("a fit's Stan code without truncation has no pmiss prior", {
-  skip_on_cran()
-  skip_if_not_installed("cmdstanr")
+  skip_if_no_cmdstan()
   code <- suppressMessages(epidist::epidist(
     untruncated_data(),
     formula = mu ~ 1, family = brms::lognormal(), fn = brms::make_stancode

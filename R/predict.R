@@ -19,10 +19,10 @@
 #' its posterior given the recorded dates. The later true dates are then
 #' simulated forward from the delays, as in [simulate_chronodist()]. An
 #' event is recorded if it has happened by the observation time and is not
-#' missing, which has probability `1 - pmiss`. When no row is truncated and
-#' the model fixes `pmiss`, each replicate records the events the individual
-#' has recorded. As the likelihood is conditioned on at least one recorded
-#' date, so are the replicates.
+#' missing, which has probability `1 - pmiss`, or as in
+#' [chronodist_predicted_draws()] when `pmiss` is fixed without truncation.
+#' As the likelihood is conditioned on at least one recorded date, so are
+#' the replicates.
 #'
 #' @param i Row of the fitted data.
 #' @param prep A `brmsprep` object.
@@ -66,10 +66,9 @@ NULL
 #'
 #' Draws the true root date from its posterior, simulates the later true
 #' dates forward from the delays and records each event that has happened
-#' by the observation time with probability `1 - pmiss`. Without truncation
-#' and with `pmiss` fixed for every event, each replicate keeps the events
-#' the row has recorded instead. A recorded date is
-#' wrong with probability `perror`, in which case it is uniform over the
+#' by the observation time with probability `1 - pmiss`, or as in
+#' [chronodist_predicted_draws()] when `pmiss` is fixed without truncation.
+#' A recorded date is wrong with probability `perror`, in which case it is uniform over the
 #' `win` days ending at `err_end`. Draws with no recorded date, or whose
 #' entry event is after the observation time, are redrawn, up to
 #' `max_tries` times, so that every replicate is in the line list.
@@ -113,8 +112,8 @@ NULL
   }
   pmiss <- .cd_event_matrix(pars$pmiss, NROW(pars$perror), n_e)
   perror <- .cd_event_matrix(pars$perror, NROW(pars$perror), n_e)
-  # Without truncation a fixed pmiss says nothing about which events are
-  # recorded, so each replicate keeps the row's recorded events.
+  # Without truncation the likelihood takes which events are recorded as
+  # given, so the replicates do too.
   keep_pattern <- isTRUE(pars$pmiss_fixed) && .cd_is_inf(tobs)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
@@ -407,8 +406,7 @@ NULL
 #' Whether a `brmsprep` fixes the missingness probability of every event
 #'
 #' True when `pmiss` is one fixed value and every per-event offset of it is
-#' fixed at `0`, as when no row of the data is truncated (see
-#' [.cd_untruncated()]).
+#' fixed at `0`.
 #' @param prep A `brmsprep` object.
 #' @param offsets The `pmiss` offset of each event.
 #' @return `TRUE` or `FALSE`.
