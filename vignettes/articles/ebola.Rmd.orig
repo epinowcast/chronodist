@@ -417,16 +417,22 @@ limits_text <- knitr::combine_words(paste(
   limits[delays$name]
 ))
 # Mean onset to outcome report in community deaths: median (90% interval).
-community <- draws |>
-  filter(
-    delay == "onset to outcome_report", pathway == "community-dead"
-  ) |>
+community_draws <- draws |>
+  filter(delay == "onset to outcome_report", pathway == "community-dead")
+community <- community_draws |>
   summarise(text = med_qi(mean), .by = model) |>
   pull(text, name = model)
+# The text says the three 90% intervals overlap, so stop the knit if not.
+bounds <- community_draws |>
+  summarise(
+    lower = quantile(mean, 0.05), upper = quantile(mean, 0.95), .by = model
+  )
+stopifnot(max(bounds$lower) <= min(bounds$upper))
 ```
 
 The fits differ most for onset to outcome report in community deaths (Figure \@ref(fig:delay-plot)).
 Its mean is `r community[["chronodist, defaults"]]` days with `chronodist` defaults, `r community[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix` (Table \@ref(tab:summary-table)).
+The 90% intervals of all three overlap, so the line list does not separate these estimates.
 The posterior median probability that a recorded date is wrong is `r perror[["chronodist, defaults"]]`, `r perror[["chronodist, chronofix settings"]]` and `r perror[["chronofix"]]` in the same order.
 
 # Flagged errors and imputed onsets
@@ -470,19 +476,17 @@ flagged_cf <- flags |>
   filter(model == "chronodist, defaults") |>
   summarise(n = sum(p_error_cf >= 0.5)) |>
   pull(n)
-# Share of recorded dates that a chronodist fit and chronofix both flag, or
-# both do not, at a probability of 0.5.
+# Smallest share, over the chronodist fits, of recorded dates that the fit
+# and chronofix both flag, or both do not, at a probability of 0.5.
 agree <- flags |>
-  summarise(
-    agree = round(100 * mean((p_error >= 0.5) == (p_error_cf >= 0.5))),
-    .by = model
-  ) |>
-  pull(agree, name = model)
+  summarise(agree = mean((p_error >= 0.5) == (p_error_cf >= 0.5)), .by = model) |>
+  pull(agree)
+agree_min <- floor(100 * min(agree))
 ```
 
 Figure \@ref(fig:flags-plot) plots each recorded date's probability of being wrong in each `chronodist` fit against `chronofix`.
 At a probability of at least 0.5, `chronodist` defaults flags `r flagged[["chronodist, defaults"]]`, `chronodist` with the settings of `chronofix` `r flagged[["chronodist, chronofix settings"]]` and `chronofix` `r flagged_cf` of `r sum(flags$model == "chronodist, defaults")` recorded dates.
-At that threshold `chronodist` defaults agrees with `chronofix` on `r agree[["chronodist, defaults"]]`% of dates, and `chronodist` with the settings of `chronofix` on `r agree[["chronodist, chronofix settings"]]`%.
+At that threshold both `chronodist` fits agree with `chronofix` on at least `r agree_min`% of recorded dates.
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
 
@@ -652,7 +656,7 @@ conv <- map(fits[1:2], epidist_diagnostics) |>
 
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
 Across the three sizes, `chronodist` with the settings of `chronofix` gave `r round(min(ratio("chronodist, chronofix settings")))` to `r round(max(ratio("chronodist, chronofix settings")))` times the ESS per second of `chronofix`, and `chronodist` defaults `r round(min(ratio("chronodist, defaults")))` to `r round(max(ratio("chronodist, defaults")))` times.
-From 250 to 1000 cases the run time grew `r growth("chronodist, defaults")`-fold for `chronodist` defaults, `r growth("chronodist, chronofix settings")`-fold for `chronodist` with the settings of `chronofix` and `r growth("chronofix")`-fold for `chronofix`.
+From 250 to 1000 cases the run time changed by a factor of `r growth("chronodist, defaults")` for `chronodist` defaults, `r growth("chronodist, chronofix settings")` for `chronodist` with the settings of `chronofix` and `r growth("chronofix")` for `chronofix`.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
 Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
