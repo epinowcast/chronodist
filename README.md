@@ -41,8 +41,8 @@ incidence curve rather than the flat prior of ‘chronofix’. This reduces
 bias in the imputed dates when incidence changes. We also account for
 right censoring of events that have not happened yet and right
 truncation of the line list on its entry event, so the approach can be
-used in real-time outbreak settings. The censored delay distributions come from
-‘primarycensored’ (Abbott et al. 2026)
+used in real-time outbreak settings. The censored delay distributions
+come from ‘primarycensored’ (Abbott et al. 2026)
 [doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
 building on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
@@ -63,7 +63,7 @@ this order:
 - For a worked example on real data, [the Ebola line list compared with
   `chronofix`](https://chronodist.epinowcast.org/articles/ebola.html).
 - For estimates part way through an outbreak, [real-time delays adjusted
-  for right
+  for right censoring and
   truncation](https://chronodist.epinowcast.org/articles/real-time.html).
 
 ## Installation
