@@ -1,26 +1,26 @@
 open_delays <- function() {
-  chronodist_delays(
+  return(chronodist_delays(
     from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
     pathway = list(c("alive", "dead"), "dead", "alive"),
     name = c("hosp", "death", "discharge")
-  )
+  ))
 }
 
 open_linelist <- function() {
-  data.frame(
+  return(data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03", NA)),
     hosp = as.Date(c("2025-01-04", "2025-01-05", "2025-01-06", "2025-01-07")),
     death = as.Date(c("2025-01-10", NA, NA, NA)),
     discharge = as.Date(c(NA, "2025-01-20", NA, NA))
-  )
+  ))
 }
 
 # Possible pathways of each row, from the bitmask in `cd_paths`.
 possible <- function(data) {
   pathways <- attr(data, "structure")$pathways
-  lapply(data$cd_paths, function(m) {
-    pathways[bitwAnd(m, 2^(seq_along(pathways) - 1)) > 0]
-  })
+  return(lapply(data$cd_paths, function(m) {
+    return(pathways[bitwAnd(m, 2^(seq_along(pathways) - 1)) > 0])
+  }))
 }
 
 test_that("a list-column pathway gives each row its possible pathways", {
@@ -77,7 +77,7 @@ test_that("a row with no possible pathway errors", {
       ll, open_delays(),
       pathway = "pathway", obs_date = as.Date("2025-01-25")
     ),
-    "not in any of its possible pathways"
+    "not in any of their possible pathways"
   )
 })
 

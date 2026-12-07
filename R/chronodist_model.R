@@ -240,7 +240,13 @@ as_epidist_chronodist_model.data.frame <- function(
   entry <- .cd_check_entry(entry, st)
   assert_names(names(data), must.include = st$events)
   date_mat <- .cd_date_matrix(data, st$events)
-  g <- .cd_resolve_pathway(data, pathway, st, date_mat)
+  resolved <- .cd_resolve_pathway(data, pathway, st, date_mat)
+  g <- resolved$g
+  paths <- resolved$paths
+  if (!is.null(pathway)) {
+    # Formulas see each row's first possible pathway.
+    data[[pathway]] <- st$pathways[g]
+  }
   n_obs <- rowSums(!is.na(date_mat))
   if (any(n_obs == 0)) {
     cli_inform(
@@ -251,6 +257,7 @@ as_epidist_chronodist_model.data.frame <- function(
   data <- data[keep, , drop = FALSE]
   date_mat <- date_mat[keep, , drop = FALSE]
   g <- g[keep]
+  paths <- paths[keep]
   max_delay <- if (is.null(max_delay)) {
     .cd_default_max_delay(date_mat, g, st, obs_time_threshold, delays$name)
   } else {
@@ -285,6 +292,7 @@ as_epidist_chronodist_model.data.frame <- function(
     )
     cli_inform(stats::setNames(msg, rep("i", 3)))
   }
+  out$cd_paths <- paths
   if (!is.null(id)) out$.id <- data[[id]]
 
   attr(out, "delays") <- delays
@@ -294,6 +302,8 @@ as_epidist_chronodist_model.data.frame <- function(
   attr(out, "max_delay") <- max_delay
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
+  # Whether some row has more than one possible pathway.
+  attr(out, "cd_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
   if (primary == "curve") {
     attr(out, "cd_W") <- as.integer(win$root_end - win$start + 1L)
   }
@@ -395,44 +405,69 @@ new_epidist_chronodist_model <- function(data) {
   return(matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events)))
 }
 
-#' Pathway of each individual in a line list
+#' Possible pathways of each individual in a line list
 #'
-#' Checks that every pathway is in `delays` and that nobody has a date for
-#' an event outside their pathway.
+#' Reads each individual's possible pathways from the `pathway` column. A
+#' character value is one pathway and `NA` is any pathway. A list-column
+#' gives a set of pathways, where `NA` or an empty element is any pathway.
+#' A recorded date for an event a pathway does not have removes that
+#' pathway. Checks that every pathway is in `delays` and that everyone has
+#' a possible pathway left.
 #' @param data The line list.
 #' @param pathway `NULL` for a single pathway, or the name of the column of
-#'   `data` giving each individual's pathway.
+#'   `data` giving each individual's pathway or possible pathways.
 #' @param st The tree structure from [.cd_delay_structure()].
 #' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
-#' @return The index of each individual's pathway in `st$pathways`.
+#' @return A list with `g`, the index in `st$pathways` of each individual's
+#'   first possible pathway, and `paths`, a bitmask of their possible
+#'   pathways, with bit `k - 1` for pathway `k`.
 #' @keywords internal
 .cd_resolve_pathway <- function(data, pathway, st, date_mat) {
+  n_g <- length(st$pathways)
   if (is.null(pathway)) {
-    if (length(st$pathways) != 1) {
+    if (n_g != 1) {
       cli_abort(paste(
         "{.arg delays} has several pathways, so {.arg pathway} must be",
         "supplied."
       ))
     }
-    grp <- rep(st$pathways, nrow(data))
+    sets <- rep(list(st$pathways), nrow(data))
   } else {
     assert_names(names(data), must.include = pathway)
-    grp <- as.character(data[[pathway]])
+    sets <- lapply(data[[pathway]], function(x) {
+      x <- as.character(unlist(x))
+      if (length(x) == 0 || all(is.na(x))) {
+        return(st$pathways)
+      }
+      return(x)
+    })
   }
-  g <- match(grp, st$pathways)
-  if (anyNA(g)) {
-    cli_abort(
-      "Pathways {.val {unique(grp[is.na(g)])}} are not in {.arg delays}."
-    )
+  unknown <- setdiff(unlist(sets), st$pathways)
+  if (length(unknown) > 0) {
+    cli_abort("Pathways {.val {unknown}} are not in {.arg delays}.")
   }
-  inactive <- !is.na(date_mat) & st$active[g, , drop = FALSE] == 0L
-  if (any(inactive)) {
+  # Pathway k is possible for a row if every recorded event is in it.
+  recorded <- !is.na(date_mat)
+  fits <- vapply(seq_len(n_g), function(k) {
+    return(rowSums(recorded[, st$active[k, ] == 0L, drop = FALSE]) == 0)
+  }, logical(nrow(data)))
+  fits <- matrix(fits, nrow = nrow(data))
+  listed <- vapply(seq_len(n_g), function(k) {
+    return(vapply(sets, function(x) st$pathways[k] %in% x, logical(1)))
+  }, logical(nrow(data)))
+  listed <- matrix(listed, nrow = nrow(data))
+  ok <- fits & listed
+  none <- rowSums(ok) == 0
+  if (any(none)) {
     cli_abort(c(
-      "Some individuals have dates for events not in their pathway.",
-      x = "{sum(rowSums(inactive) > 0)} row{?s} affected."
+      "Some individuals have dates for events not in any of their possible
+      pathways.",
+      x = "{sum(none)} row{?s} affected."
     ))
   }
-  return(g)
+  g <- max.col(ok, ties.method = "first")
+  paths <- as.integer(ok %*% (2L^(seq_len(n_g) - 1L)))
+  return(list(g = g, paths = paths))
 }
 
 #' Observation times and root window of a line list
