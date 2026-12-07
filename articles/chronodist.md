@@ -231,7 +231,7 @@ epidist_diagnostics(fit)
 #> # A tibble: 1 × 8
 #>    time samples max_rhat divergent_transitions per_divergent_transitions
 #>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  52.6    1000     1.01                     1                     0.001
+#> 1  41.2    1000     1.01                     0                         0
 #> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
 #> #   per_at_max_treedepth <dbl>
 ```
@@ -283,7 +283,7 @@ simulate the data.
 
 The 90% interval of the mean covers the true mean for 3 of the 3 delays
 (Figure [5.1](#fig:delay-plot)). For hospitalisation to death the mean
-is 7.8 (90% interval 7.1 to 8.7) days, against a true 8, so the interval
+is 7.9 (90% interval 7.1 to 8.8) days, against a true 8, so the interval
 covers the truth.
 
 The draws are in the long format of `tidybayes`, with `.chain`,
@@ -300,9 +300,9 @@ draws |>
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.84       7.02       8.97  3.75     2.90     5.15   0.95 median
-#> 2 onset to ho…  4.39       3.90       5.07  2.26     1.73     3.26   0.95 median
-#> 3 onset to re…  3.26       2.88       3.75  2.40     1.89     3.21   0.95 median
+#> 1 hosp to dea…  7.86       6.95       8.98  3.74     2.85     5.14   0.95 median
+#> 2 onset to ho…  4.37       3.91       4.95  2.28     1.77     3.13   0.95 median
+#> 3 onset to re…  3.25       2.88       3.74  2.37     1.88     3.13   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -335,7 +335,7 @@ probability that a recorded date is wrong and that a date is missing.
 The hollow points show the values used to simulate the data.
 
 The probability that a recorded date is wrong is 0.040 (90% interval
-0.026 to 0.059), against a true 0.05, so the interval covers the truth
+0.026 to 0.058), against a true 0.05, so the interval covers the truth
 (Figure [5.2](#fig:prob-plot)). To let these probabilities differ by
 event or covariate, or to put wrong dates near the true date, see the
 [missing and wrong dates
@@ -363,11 +363,11 @@ head(dates)
 #>    .row    id pathway  event recorded   p_error p_happened estimate   lower
 #>   <int> <int> <chr>    <chr> <date>       <dbl>      <dbl> <date>     <date>
 #> 1     1     1 hospital onset 2025-02-14    0           1   2025-02-14 2025-02-14
-#> 2     1     1 hospital hosp  NA           NA           1   2025-02-19 2025-02-16
+#> 2     1     1 hospital hosp  NA           NA           1   2025-02-18 2025-02-16
 #> 3     1     1 hospital repo… 2025-02-18    0.01        1   2025-02-18 2025-02-18
-#> 4     1     1 hospital death NA           NA           0.5 2025-02-25 2025-02-19
-#> 5     2     2 hospital onset NA           NA           1   2025-01-05 2025-01-01
-#> 6     2     2 hospital hosp  2025-01-08    0.12        1   2025-01-08 2025-01-08
+#> 4     1     1 hospital death NA           NA           0.5 2025-02-25 2025-02-20
+#> 5     2     2 hospital onset NA           NA           1   2025-01-04 2025-01-01
+#> 6     2     2 hospital hosp  2025-01-08    0.11        1   2025-01-08 2025-01-08
 #> # ℹ 2 more variables: upper <date>, status <chr>
 ```
 
@@ -592,8 +592,8 @@ Figure 7.1: Days between each pair of recorded dates in the line list
 give the tails, which are cut off beyond 30 days.
 
 The median recorded delay from hospitalisation to death is 6 days, and
-the replicates give 5.5 to 7.3 days (90% interval), so the recorded
-median lies inside the replicates (Figure [7.1](#fig:delays-check)).
+the replicates give 6 to 8 days (90% interval), so the recorded median
+lies inside the replicates (Figure [7.1](#fig:delays-check)).
 
 Code
 
@@ -612,7 +612,7 @@ whose pathway includes it. Crosses show the line list and intervals the
 
 Later events are recorded less often because some have not happened by 1
 March (Figure [7.2](#fig:missing-check)). Deaths are recorded for 59% of
-people in the hospital pathway, and the replicates give 49% to 60% (90%
+people in the hospital pathway, and the replicates give 51% to 61% (90%
 interval), so the recorded share lies inside the replicates.
 
 ## 8 Learning more

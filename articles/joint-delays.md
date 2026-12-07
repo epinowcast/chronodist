@@ -54,13 +54,13 @@ Table 1.2: The fits. Every delay is lognormal. {.table}
 | Scenario | Fit | onset to hosp, mean | onset to hosp, sd | hosp to death, mean | hosp to death, sd |
 |:---|:---|:---|:---|:---|:---|
 | One delay | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | NA | NA |
-| One delay | chronodist | 5.1 (4.9 to 5.4) | 3.1 (2.9 to 3.5) | NA | NA |
+| One delay | chronodist | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | NA | NA |
 | Chain | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.8 to 3.4) | 10.2 (9.9 to 10.6) | 4.9 (4.6 to 5.3) |
 | Chain | epidist, joint | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | 10.3 (10.0 to 10.6) | 4.9 (4.6 to 5.3) |
-| Chain | chronodist | 5.1 (4.9 to 5.4) | 3.1 (2.9 to 3.4) | 10.3 (10.0 to 10.6) | 5.0 (4.7 to 5.4) |
+| Chain | chronodist | 5.1 (4.9 to 5.4) | 3.1 (2.9 to 3.4) | 10.3 (10.0 to 10.7) | 5.0 (4.6 to 5.4) |
 | Chain, missing and wrong dates | epidist, per delay | 6.3 (5.8 to 6.9) | 5.2 (4.4 to 6.1) | 11.1 (10.6 to 11.6) | 6.3 (5.7 to 7.2) |
 | Chain, missing and wrong dates | epidist, joint | 6.4 (5.9 to 6.9) | 5.3 (4.6 to 6.0) | 11.2 (10.6 to 11.8) | 6.3 (5.7 to 7.1) |
-| Chain, missing and wrong dates | chronodist | 5.1 (4.8 to 5.4) | 3.0 (2.6 to 3.5) | 10.0 (9.6 to 10.4) | 4.8 (4.3 to 5.3) |
+| Chain, missing and wrong dates | chronodist | 5.1 (4.8 to 5.5) | 3.0 (2.7 to 3.5) | 10.0 (9.5 to 10.5) | 4.9 (4.3 to 5.5) |
 
 Table 1.3: Posterior median and 90% interval of the mean and standard
 deviation of each delay, in days, by scenario and fit. {.table}
@@ -69,14 +69,14 @@ deviation of each delay, in days, by scenario and fit. {.table}
 
 - With one delay and true dates, the mean of onset to hospitalisation is
   5.1 (90% interval 4.9 to 5.3) days with `epidist` and 5.1 (90%
-  interval 4.9 to 5.4) with `chronodist`.
+  interval 4.9 to 5.3) with `chronodist`.
 - With the chain and true dates, the medians of the three fits differ by
   at most 0.1 days for any mean or standard deviation.
 - With missing and wrong dates, `epidist` per delay puts the mean of
   onset to hospitalisation at 6.3 (90% interval 5.8 to 6.9) days and its
   standard deviation at 5.2 (90% interval 4.4 to 6.1), against a true 5
-  and 3. `chronodist` gives 5.1 (90% interval 4.8 to 5.4) and 3.0 (90%
-  interval 2.6 to 3.5).
+  and 3. `chronodist` gives 5.1 (90% interval 4.8 to 5.5) and 3.0 (90%
+  interval 2.7 to 3.5).
 - Fitting the `epidist` delays jointly gives 6.4 (90% interval 5.9 to
   6.9) and 5.3 (90% interval 4.6 to 6.0), so it does not remove this
   bias.
@@ -342,9 +342,9 @@ mean and standard deviation of each delay, by scenario and fit. The
 dashed lines are the true values.
 
 With one delay and true dates, `epidist` gives a mean of 5.1 (90%
-interval 4.9 to 5.3) days and `chronodist` 5.1 (90% interval 4.9 to 5.4)
+interval 4.9 to 5.3) days and `chronodist` 5.1 (90% interval 4.9 to 5.3)
 (Figure [4.1](#fig:estimates-plot)). Their standard deviations are 3.1
-(90% interval 2.9 to 3.4) and 3.1 (90% interval 2.9 to 3.5) days. With
+(90% interval 2.9 to 3.4) and 3.1 (90% interval 2.9 to 3.4) days. With
 one delay and both dates recorded, each person’s term in `chronodist` is
 that of the `epidist` marginal model, as the [model
 vignette](https://chronodist.epinowcast.org/articles/model.html#epidist-models)
@@ -353,7 +353,7 @@ sets out.
 With the chain and true dates, the three fits agree too. Hospitalisation
 to death has a mean of 10.2 (90% interval 9.9 to 10.6) days with
 `epidist` per delay, 10.3 (90% interval 10.0 to 10.6) with `epidist`
-jointly and 10.3 (90% interval 10.0 to 10.6) with `chronodist`. Across
+jointly and 10.3 (90% interval 10.0 to 10.7) with `chronodist`. Across
 both delays the medians differ by at most 0.1 days.
 
 With missing and wrong dates, `epidist` uses 279 pairs for onset to
@@ -361,11 +361,11 @@ hospitalisation and 280 for hospitalisation to death, out of 585 people.
 `chronodist` uses every recorded date. Onset to hospitalisation has a
 mean of 6.3 (90% interval 5.8 to 6.9) days with `epidist` per delay, 6.4
 (90% interval 5.9 to 6.9) with `epidist` jointly and 5.1 (90% interval
-4.8 to 5.4) with `chronodist`, against a true 5. Its standard deviation
+4.8 to 5.5) with `chronodist`, against a true 5. Its standard deviation
 is 5.2 (90% interval 4.4 to 6.1), 5.3 (90% interval 4.6 to 6.0) and 3.0
-(90% interval 2.6 to 3.5) days, against a true 3. Hospitalisation to
+(90% interval 2.7 to 3.5) days, against a true 3. Hospitalisation to
 death has a mean of 11.1 (90% interval 10.6 to 11.6), 11.2 (90% interval
-10.6 to 11.8) and 10.0 (90% interval 9.6 to 10.4) days, against a true
+10.6 to 11.8) and 10.0 (90% interval 9.5 to 10.5) days, against a true
 10. Of these pairs, 18 and 17 hold a wrong date. `epidist` fits them as
 delays. `chronodist` gives each recorded date a probability of being
 wrong.

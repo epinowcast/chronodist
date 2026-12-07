@@ -48,7 +48,8 @@ style="width:100%;"}
 ### 1.2 What you will learn
 
 - When every event has happened, `pmiss` does not affect the delays, so
-  the shared default is enough for them.
+  `chronodist` leaves it out unless the formula names it or one of its
+  offsets.
 - In a line list cut before every event has happened, the shared default
   can read the extra unrecorded dates of an often missing event as
   events still to come. In this line list the shift in the delays was
@@ -303,8 +304,8 @@ censoring (`obs_date = Inf`), with the default and with the per-event
 offsets. Onset takes the shared `pmiss` in the per-event fit, and the
 other events each have an offset.
 
-The default `max_delay` in the shared line list is 23 days for onset to
-report, 43 for onset to hospitalisation and 61 for hospitalisation to
+The default `max_delay` in the shared line list is 17 days for onset to
+report, 23 for onset to hospitalisation and 45 for hospitalisation to
 death.
 
 Click to expand for code to combine the fits
@@ -409,13 +410,13 @@ Each row’s likelihood is then its delays and errors times \\\mu\\ for
 each unrecorded event and \\1 - \mu\\ for each recorded one, divided by
 the probability that at least one date is recorded. The missingness
 terms do not depend on the true dates, so `pmiss` cannot move the
-delays, `perror` or the imputed dates. It only reports how often dates
-are missing. In the per-event missing line list extracted after every
-event, the default estimates a mean delay from hospitalisation to death
-of 10.2 (9.8 to 10.7) days and the per-event fit 10.2 (9.7 to 10.7),
-against a truth of 10. So in a retrospective line list the shared
-default is enough for the delays, and offsets only add per-event missing
-rates.
+delays, `perror` or the imputed dates. So `chronodist` fixes `pmiss`
+when no row is censored, unless the formula names it or one of its
+offsets. In the per-event missing line list extracted after every event,
+the default estimates a mean delay from hospitalisation to death of 10.1
+(9.7 to 10.6) days and the per-event fit 10.1 (9.7 to 10.6), against a
+truth of 10. So in a retrospective line list the shared default is
+enough for the delays, and offsets only add per-event missing rates.
 
 Missingness matters when the line list is cut before every event has
 happened. An unrecorded event near the extraction date is then either
@@ -473,9 +474,9 @@ Crosses are the true values.
 Figure [4.1](#fig:pmiss-plot) shows the probability that each event is
 missing. In the shared line list the default estimates 0.21 (0.19 to
 0.22) against a truth of 0.2. Where events are missing at different
-rates, the default puts every event at 0.22 (0.2 to 0.24). The per-event
-fit recovers each rate: 0.39 (0.36 to 0.42) for onset (truth 0.4), 0.05
-(0.03 to 0.06) for report (0.05), 0.15 (0.12 to 0.18) for
+rates, the default puts every event at 0.22 (0.21 to 0.24). The
+per-event fit recovers each rate: 0.39 (0.35 to 0.42) for onset (truth
+0.4), 0.05 (0.03 to 0.06) for report (0.05), 0.15 (0.12 to 0.18) for
 hospitalisation (0.15) and 0.29 (0.25 to 0.33) for death (0.3). With two
 sites the default gives 0.23 (0.22 to 0.25), between the two.
 `pmiss ~ site` recovers 0.1 (0.09 to 0.12) at site a (truth 0.1) and
@@ -524,14 +525,14 @@ missingness line lists. The dashed lines are the true values.
 
 Figure [4.2](#fig:miss-delays-plot) shows the delays. In the shared line
 list the default estimates a mean delay from hospitalisation to death of
-10.6 (9.9 to 11.3) days, against a truth of 10. Where events are missing
-at different rates, the default estimates 10.9 (10.2 to 11.7) days and
-the per-event fit 10.6 (10 to 11.3). The shift is small against the
+10.5 (9.9 to 11.2) days, against a truth of 10. Where events are missing
+at different rates, the default estimates 10.8 (10.2 to 11.6) days and
+the per-event fit 10.5 (9.9 to 11.2). The shift is small against the
 width of either interval, in this one line list. For onset to
-hospitalisation they estimate 5.9 (5.7 to 6.2) and 6 (5.8 to 6.3) days,
-against a truth of 6. With two sites the default estimates 10 (9.5 to
-10.6) days from hospitalisation to death and `pmiss ~ site` 10 (9.5 to
-10.6).
+hospitalisation they estimate 5.9 (5.6 to 6.2) and 6 (5.7 to 6.3) days,
+against a truth of 6. With two sites the default estimates 10 (9.4 to
+10.6) days from hospitalisation to death and `pmiss ~ site` 10 (9.4 to
+10.7).
 
 ## 5 Wrong dates
 
@@ -587,16 +588,16 @@ Crosses are the true values.
 
 Figure [5.1](#fig:perror-plot) shows the probability that each event’s
 date is wrong. Where onset is wrong more often, the default puts every
-event at 0.07 (0.06 to 0.08). `perroronset ~ 1` gives onset 0.2 (0.17 to
-0.23) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02). In
+event at 0.08 (0.07 to 0.09). `perroronset ~ 1` gives onset 0.21 (0.18
+to 0.24) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02). In
 the line list with dates near and far from the truth, the uniform
 default estimates 0.04 (0.03 to 0.05) against a truth of 0.15. The
-mixture estimates 0.13 (0.09 to 0.18), and the Laplace kernel alone 0.1
+mixture estimates 0.13 (0.09 to 0.19), and the Laplace kernel alone 0.1
 (0.08 to 0.13).
 
-The mixture puts 0.79 (0.69 to 0.86) of wrong dates near the true date,
-against a truth of 0.7, with a kernel scale of 2.42 (1.76 to 3.63) days
-against 2. The Laplace kernel alone has a scale of 11.95 (7.91 to 19.37)
+The mixture puts 0.78 (0.68 to 0.85) of wrong dates near the true date,
+against a truth of 0.7, with a kernel scale of 2.45 (1.72 to 3.63) days
+against 2. The Laplace kernel alone has a scale of 11.67 (7.51 to 18.81)
 days, as it must also explain the dates that are far off.
 
 Code
@@ -617,13 +618,13 @@ error line lists. The dashed lines are the true values.
 
 Figure [5.2](#fig:err-delays-plot) shows the delays. Where onset is
 wrong more often, the default estimates a mean delay from onset to
-report of 4.1 (3.9 to 4.3) days and the per-event fit 4.1 (3.9 to 4.3),
+report of 4 (3.8 to 4.3) days and the per-event fit 4.1 (3.8 to 4.3),
 against a truth of 4. With dates near the truth, the uniform default
-estimates a standard deviation from onset to report of 2.5 (2.2 to 2.9)
+estimates a standard deviation from onset to report of 2.6 (2.2 to 3)
 days, against a truth of 2. The mixture estimates 1.9 (1.6 to 2.2) days
-and the Laplace kernel alone 2.1 (1.9 to 2.5). For hospitalisation to
-death the uniform default estimates 5.3 (4.6 to 6) days, the mixture 5
-(4.4 to 5.8) and the Laplace kernel 6.2 (5.4 to 7.3), against a truth of
+and the Laplace kernel alone 2 (1.8 to 2.4). For hospitalisation to
+death the uniform default estimates 5.3 (4.7 to 6) days, the mixture 5.1
+(4.4 to 5.8) and the Laplace kernel 6.2 (5.3 to 7.3), against a truth of
 5.
 
 ## 6 Cost
@@ -632,26 +633,26 @@ This section shows that the error kernels are the costly choice.
 
 | Line list           | Fit               | Seconds | Max Rhat | Min bulk ESS |
 |:--------------------|:------------------|--------:|---------:|-------------:|
-| shared              | default           |     289 |    1.002 |         1794 |
-| per-event missing   | default           |     166 |    1.004 |         2678 |
-| per-event missing   | pmiss by event    |     185 |    1.001 |         1812 |
-| two sites           | default           |     152 |    1.006 |         2967 |
-| two sites           | pmiss by site     |     212 |    1.005 |         2189 |
-| per-event errors    | default           |     377 |    1.006 |         2339 |
-| per-event errors    | perror by event   |     433 |    1.003 |         1679 |
-| near and far errors | default           |     172 |    1.004 |         2936 |
-| near and far errors | laplace           |     906 |    1.001 |         2458 |
-| near and far errors | uniform + laplace |     961 |    1.004 |         1241 |
+| shared              | default           |     241 |    1.005 |         3284 |
+| per-event missing   | default           |     206 |    1.002 |         2777 |
+| per-event missing   | pmiss by event    |     200 |    1.004 |         2159 |
+| two sites           | default           |     182 |    1.012 |         3101 |
+| two sites           | pmiss by site     |     200 |    1.003 |         2404 |
+| per-event errors    | default           |     238 |    1.009 |         3167 |
+| per-event errors    | perror by event   |     244 |    1.002 |         1871 |
+| near and far errors | default           |     209 |    1.005 |         2830 |
+| near and far errors | laplace           |     831 |    1.005 |         2291 |
+| near and far errors | uniform + laplace |     876 |    1.010 |         1549 |
 
 Table 6.1: Sampling time with two chains in parallel, and convergence,
 by line list and fit. {.table}
 
 Table [6.1](#tab:cost) shows the time each fit took. Each is a single
-run, and the default alone took from 152 to 377 seconds on different
+run, and the default alone took from 182 to 241 seconds on different
 line lists, so only large differences say something. On the same line
 list the error kernels took about five times as long as the uniform
-default: 906 seconds for the Laplace kernel and 961 for the mixture,
-against 172.
+default: 831 seconds for the Laplace kernel and 876 for the mixture,
+against 209.
 
 ## 7 Summary
 
