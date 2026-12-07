@@ -260,6 +260,21 @@ test_that("probability draws report each event from shared and offset", {
     tolerance = 1e-12
   )
   expect_equal(out$pmiss[hosp], rep(dp$pmiss, 2), tolerance = 1e-12)
+  # The error family's parameters are shared, so repeat on every event.
+  attr(data, "error") <- c("uniform", "laplace")
+  dp$errorscale <- c(2, 3, 4)
+  dp$errorthetalaplace <- c(0, 1, -1)
+  err <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
+  expect_true("event" %in% names(err))
+  expect_equal(
+    err$errorscale, rep(rep(dp$errorscale, 2), length(events)),
+    tolerance = 1e-12
+  )
+  expect_equal(
+    err$errorthetalaplace,
+    rep(rep(stats::plogis(dp$errorthetalaplace), 2), length(events)),
+    tolerance = 1e-12
+  )
 
   # Plots show a probability by event only where it varies by event.
   long <- .cd_prob_long(out, c("perror", "pmiss"))

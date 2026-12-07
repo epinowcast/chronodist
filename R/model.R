@@ -259,6 +259,21 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   ))
 }
 
+#' Mixing weights of an error mixture
+#'
+#' A softmax with the first family as reference, whose linear predictor is
+#' 0, as in [brms::mixture()].
+#' @param eta A draw by family matrix of the linear predictors of every
+#'   family but the first, or a vector for one family.
+#' @return A draw by family matrix of weights that sum to one, the first
+#'   family first.
+#' @keywords internal
+.cd_softmax_theta <- function(eta) {
+  eta <- cbind(0, eta)
+  eta <- eta - apply(eta, 1, max)
+  return(exp(eta) / rowSums(exp(eta)))
+}
+
 #' Largest shift of an error kernel
 #'
 #' Where each kernel falls below 1% of its peak at the median of the default

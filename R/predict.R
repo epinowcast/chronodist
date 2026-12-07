@@ -299,11 +299,9 @@ NULL
     error_kinds = kinds,
     # Softmax of the mixing weights, with the first family as reference.
     errortheta = if (length(kinds) > 1L) {
-      eta <- cbind(0, vapply(err$theta[-1], function(dp) {
+      .cd_softmax_theta(vapply(err$theta[-1], function(dp) {
         return(.cd_get_dpar(prep, dp, i))
       }, numeric(n_s)))
-      eta <- eta - apply(eta, 1, max)
-      exp(eta) / rowSums(exp(eta))
     },
     errorscale = size("errorscale"),
     errorsd = size("errorsd"),

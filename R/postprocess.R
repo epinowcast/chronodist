@@ -432,11 +432,9 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
   })
   kinds <- .cd_error(data)
   if (length(kinds) > 1L) {
-    eta <- cbind(0, vapply(spec$theta[-1], function(dp) {
+    theta <- .cd_softmax_theta(vapply(spec$theta[-1], function(dp) {
       return(.cd_dpar_long(prep, dp, rows))
     }, numeric(prep$ndraws * length(rows))))
-    eta <- eta - apply(eta, 1, max)
-    theta <- exp(eta) / rowSums(exp(eta))
     for (k in seq_along(kinds)) {
       out[[paste0("errortheta", kinds[k])]] <- theta[, k]
     }

@@ -167,7 +167,10 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   checkmate::assert_numeric(.width, lower = 0, upper = 1, min.len = 1)
   checkmate::assert_numeric(true_values, names = "unique", null.ok = TRUE)
   cols <- intersect(c("perror", "pmiss"), names(draws))
-  err_cols <- grep("^error(scale|sd|theta[a-z]+)$", names(draws), value = TRUE)
+  err_cols <- c(
+    intersect(c("errorscale", "errorsd"), names(draws)),
+    grep("^errortheta", names(draws), value = TRUE)
+  )
   if (length(cols) == 0) {
     cli::cli_abort(c(
       "{.arg draws} has no error or missingness probabilities.",
@@ -579,7 +582,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' @keywords internal
 .cd_prob_long <- function(draws, cols) {
   row_id <- if (".row" %in% names(draws)) draws$.row else rep(1L, nrow(draws))
-  # Read only when present, as a tibble warns on a missing column.
+  # `$` on a tibble warns for a missing column. `NULL` means no events.
   event <- if ("event" %in% names(draws)) draws$event
   draw <- if (".draw" %in% names(draws)) draws$.draw else seq_len(nrow(draws))
   pieces <- lapply(cols, function(col) {
