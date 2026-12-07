@@ -28,6 +28,11 @@ with `chronofix` it:
   ([\#272](https://github.com/seabbs/chronodist/pull/272));
 - corrects for events that have not happened yet, so it can be used
   during an outbreak;
+- leaves the missingness probability out of the model when no row is
+  truncated, as it then does not inform the delays, the error
+  probability or the true dates. Naming it or one of its offsets in the
+  formula, such as `pmiss ~ 1` or `pmisshosp ~ 1`, estimates it
+  ([\#336](https://github.com/seabbs/chronodist/pull/336));
 - chooses where a wrong date falls with an error family: uniform over
   the window (the default), a Laplace or normal kernel near the true
   date, or a mixture of these as in

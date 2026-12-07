@@ -119,7 +119,9 @@ frees an offset, then <code>perror</code> and <code>pmiss</code>. With an error 
 for a Laplace kernel and <code>errorsd</code> for a normal kernel, in days. With
 a mixture it has the weight of each error family, such as
 <code>errorthetauniform</code> and <code>errorthetalaplace</code>, which sum to one. These
-are shared by every event.</p>
+are shared by every event.
+<code>pmiss</code> is left out when no row is truncated and the model fixes it
+for every event.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

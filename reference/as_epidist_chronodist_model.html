@@ -238,6 +238,12 @@ happened, which lengthens the delays into it. Free that event's offset
 when this is likely.
 A pathway with a single event cannot inform <code>pmiss</code>, so its prior alone
 sets it there.</p>
+<p>When every row has <code>obs_time = Inf</code>, an unrecorded event can only be
+missing. The <code>pmiss</code> terms then do not depend on the true dates, so
+<code>pmiss</code> cannot move the delays, <code>perror</code> or the imputed dates. It is then
+fixed and leaves the model, unless the formula names it or one of its
+offsets, for example <code>brms::bf(mu ~ 1, pmiss ~ 1)</code> or
+<code>brms::bf(mu ~ 1, pmisshosp ~ 1)</code>.</p>
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
 finite observation time, or to the latest recorded date if that is later.</p>
 <p>By default (<code>primary = "curve"</code>) the root's date follows a curve over the
@@ -263,7 +269,8 @@ but are counted by <code>loo()</code> and shown by <code>pp_check()</code>.</p>
 <li><p><code>perror</code>: <code>normal(-3, 1.5)</code>.</p></li>
 <li><p><code>errorscale</code> and <code>errorsd</code>, with an error kernel: <code>normal(log(3), 0.5)</code>.</p></li>
 <li><p>Each mixing weight of an error mixture: <code>logistic(0, 1)</code>, as in <code>brms</code>.</p></li>
-<li><p><code>pmiss</code>: <code>normal(-2, 1.5)</code>.</p></li>
+<li><p><code>pmiss</code>, when some row is truncated or the formula names it:
+<code>normal(-2, 1.5)</code>.</p></li>
 <li><p>Each <code>perror&lt;event&gt;</code> and <code>pmiss&lt;event&gt;</code> offset named by the formula:
 <code>normal(0, 1)</code>, which shrinks the event towards the shared value.</p></li>
 <li><p><code>pgrowth</code>: <code>normal(0, 0.25)</code>, as in <code>epidist</code>.</p></li>

@@ -2,11 +2,13 @@
 
 Draws the true root date from its posterior, simulates the later true
 dates forward from the delays and records each event that has happened
-by the observation time with probability `1 - pmiss`. A recorded date is
-wrong with probability `perror`, in which case it is uniform over the
-`win` days ending at `err_end`. Draws with no recorded date, or whose
-entry event is after the observation time, are redrawn, up to
-`max_tries` times, so that every replicate is in the line list.
+by the observation time with probability `1 - pmiss`, or as in
+[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+when `pmiss` is fixed without truncation. A recorded date is wrong with
+probability `perror`, in which case it is uniform over the `win` days
+ending at `err_end`. Draws with no recorded date, or whose entry event
+is after the observation time, are redrawn, up to `max_tries` times, so
+that every replicate is in the line list.
 
 ## Usage
 

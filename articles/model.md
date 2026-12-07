@@ -281,8 +281,12 @@ Use `obs_time = Inf` to fit without truncation. Every event is then
 assumed to have happened, so an unrecorded event is missing. Then
 \\\ell_e(t) = (1 - \mu) \left\[(1 - \epsilon)\\ \mathbb{1}(y_e = t) +
 \epsilon / N\right\]\\ for a recorded event and \\\ell_e(t) = \mu\\
-otherwise. The root window and \\N\\ then end at the latest recorded
-date, or at the latest finite observation time of other rows.
+otherwise. The \\\mu\\ terms do not depend on the true dates, so \\\mu\\
+cannot move the delays, \\\epsilon\\ or the imputed dates. When every
+row has `obs_time = Inf`, \\\mu\\ is fixed and leaves the model, unless
+the formula names it or one of its offsets, for example `pmiss ~ 1` or
+`pmisshosp ~ 1`. The root window and \\N\\ then end at the latest
+recorded date, or at the latest finite observation time of other rows.
 
 ### 5.3 The root event
 

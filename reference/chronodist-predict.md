@@ -53,5 +53,7 @@ from its posterior given the recorded dates. The later true dates are
 then simulated forward from the delays, as in
 [`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md).
 An event is recorded if it has happened by the observation time and is
-not missing, which has probability `1 - pmiss`. As the likelihood is
+not missing, which has probability `1 - pmiss`, or as in
+[`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+when `pmiss` is fixed without truncation. As the likelihood is
 conditioned on at least one recorded date, so are the replicates.
