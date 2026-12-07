@@ -2476,21 +2476,28 @@ real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut,
           : chronodist_kernel_ev(
               dates[r], cf[4, cfcol[ri, r]], wk, kth, tref, tend, tobs
             );
-    for (i in 1:(2 * kw + 1)) {
-      int u = dates[r] - kw + i - 1;
-      if (u < wstart || u > tc || !(kap[i] > 0)) {
-        continue;
+    // The root's days within the kernel and the window, as one run.
+    int a = max(dates[r] - kw, wstart);
+    int b = min(dates[r] + kw, tc);
+    if (b >= a) {
+      int n = b - a + 1;
+      vector[n] msg = chronodist_root_msg_vec(
+        a, n, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf, cdf,
+        conv, cconv, D, tobs, ks, ks2, kw
+      );
+      vector[n] w = root_prior == 2
+                      ? wq[(a - tref + 1):(b - tref + 1)]
+                      : exp(chronodist_root_lw(
+                          a, n, tref, win, rho, root_prior, lnorm, lq
+                        ));
+      // Floored at 0 as chronodist_root_msg() floors its messages, with a
+      // ternary rather than fmax(), which would hide a NaN.
+      for (i in 1:n) {
+        msg[i] = msg[i] < 0 ? 0 : msg[i];
       }
-      real w = root_prior == 2
-                 ? wq[u - tref + 1]
-                 : exp(chronodist_root_lw(
-                     u, 1, tref, win, rho, root_prior, lnorm, lq
-                   )[1]);
-      lik += kap[i] * w
-             * chronodist_root_msg(
-               u, g, kids, below, pair, pdelay, dates, cfcol, ri, cf, pmf,
-               cdf, conv, cconv, D, tobs, ks, ks2, kw
-             );
+      lik += dot_product(
+        kap[(a - dates[r] + kw + 1):(b - dates[r] + kw + 1)] .* w, msg
+      );
     }
   }
   real free;
