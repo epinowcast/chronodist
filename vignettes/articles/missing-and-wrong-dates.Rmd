@@ -60,7 +60,7 @@ Table: (\#tab:fits)The fits. Every fit uses `chronodist`.
 ## What you will learn
 
 - When every event has happened, `pmiss` does not affect the delays, so the shared default is enough for them.
-- In a line list cut before every event has happened, the shared default reads the extra unrecorded dates of an often missing event as events still to come. Here that lengthened the delay into death by about a third of a day, and per-event offsets removed it.
+- In a line list cut before every event has happened, the shared default can read the extra unrecorded dates of an often missing event as events still to come. In this line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate.
 - A covariate on the shared `pmiss` recovers rates that differ by site. Here the delays were the same with and without it.
 - A shared `perror` averages over events, and the delays change little when one event is wrong more often.
 - Uniform errors read wrong dates near the true date as more variable delays and miss most of the errors. An error mixture recovers the delays and the error probability. A kernel alone stretches its scale to cover the dates that are far off, which widens the longest delay.
@@ -477,6 +477,7 @@ p_miss_delays
 Figure \@ref(fig:miss-delays-plot) shows the delays.
 In the shared line list the default estimates a mean delay from hospitalisation to death of 10.6 (9.9 to 11.3) days, against a truth of 10.
 Where events are missing at different rates, the default estimates 10.9 (10.2 to 11.7) days and the per-event fit 10.6 (10 to 11.3).
+The shift is small against the width of either interval, in this one line list.
 For onset to hospitalisation they estimate 5.9 (5.7 to 6.2) and 6 (5.8 to 6.3) days, against a truth of 6.
 With two sites the default estimates 10 (9.5 to 10.6) days from hospitalisation to death and `pmiss ~ site` 10 (9.5 to 10.6).
 
@@ -576,15 +577,14 @@ Table: (\#tab:cost)Sampling time with two chains in parallel, and convergence, b
 
 
 Table \@ref(tab:cost) shows the time each fit took.
-Offsets and covariates cost little: the per-event missingness fit took 185 seconds against 166 for the default.
-Error kernels cost more, as each recorded date spreads its evidence over twice the kernel's reach.
-The mixture took 961 seconds against 172 for the uniform default.
+Each is a single run, and the default alone took from 152 to 377 seconds on different line lists, so only large differences say something.
+On the same line list the error kernels took about five times as long as the uniform default: 906 seconds for the Laplace kernel and 961 for the mixture, against 172.
 
 # Summary
 
 - The shared default is enough for the delays when every event has happened by the extraction date, as `pmiss` then does not affect them.
 - It is also enough when events are missing at similar rates.
-- When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`.
+- When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`, to estimate each event's rate. In this line list it moved the delays little.
 - When missingness differs by a known group, give `pmiss` a formula, such as `pmiss ~ site`.
 - A shared `perror` is enough when wrong dates are uniform, even if one event is wrong more often.
 - When wrong dates fall near the true date, use `chronodist_family(error = c("uniform", "laplace"))`. A kernel alone has no room for dates that are far off.

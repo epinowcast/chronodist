@@ -89,7 +89,7 @@ knitr::kable(
 ## What you will learn
 
 - When every event has happened, `pmiss` does not affect the delays, so the shared default is enough for them.
-- In a line list cut before every event has happened, the shared default reads the extra unrecorded dates of an often missing event as events still to come. Here that lengthened the delay into death by about a third of a day, and per-event offsets removed it.
+- In a line list cut before every event has happened, the shared default can read the extra unrecorded dates of an often missing event as events still to come. In this line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate.
 - A covariate on the shared `pmiss` recovers rates that differ by site. Here the delays were the same with and without it.
 - A shared `perror` averages over events, and the delays change little when one event is wrong more often.
 - Uniform errors read wrong dates near the true date as more variable delays and miss most of the errors. An error mixture recovers the delays and the error probability. A kernel alone stretches its scale to cover the dates that are far off, which widens the longest delay.
@@ -493,6 +493,7 @@ p_miss_delays
 Figure \@ref(fig:miss-delays-plot) shows the delays.
 In the shared line list the default estimates a mean delay from hospitalisation to death of `r dl("shared", "default", "hosp to death")` days, against a truth of 10.
 Where events are missing at different rates, the default estimates `r dl("per-event missing", "default", "hosp to death")` days and the per-event fit `r dl("per-event missing", "pmiss by event", "hosp to death")`.
+The shift is small against the width of either interval, in this one line list.
 For onset to hospitalisation they estimate `r dl("per-event missing", "default", "onset to hosp")` and `r dl("per-event missing", "pmiss by event", "onset to hosp")` days, against a truth of 6.
 With two sites the default estimates `r dl("two sites", "default", "hosp to death")` days from hospitalisation to death and `pmiss ~ site` `r dl("two sites", "pmiss by site", "hosp to death")`.
 
@@ -580,15 +581,14 @@ secs <- function(l, f) {
 ```
 
 Table \@ref(tab:cost) shows the time each fit took.
-Offsets and covariates cost little: the per-event missingness fit took `r secs("per-event missing", "pmiss by event")` seconds against `r secs("per-event missing", "default")` for the default.
-Error kernels cost more, as each recorded date spreads its evidence over twice the kernel's reach.
-The mixture took `r secs("near and far errors", "uniform + laplace")` seconds against `r secs("near and far errors", "default")` for the uniform default.
+Each is a single run, and the default alone took from `r min(map_dbl(keep(fits, \(x) x$fit == "default"), \(x) round(x$res$seconds)))` to `r max(map_dbl(keep(fits, \(x) x$fit == "default"), \(x) round(x$res$seconds)))` seconds on different line lists, so only large differences say something.
+On the same line list the error kernels took about five times as long as the uniform default: `r secs("near and far errors", "laplace")` seconds for the Laplace kernel and `r secs("near and far errors", "uniform + laplace")` for the mixture, against `r secs("near and far errors", "default")`.
 
 # Summary
 
 - The shared default is enough for the delays when every event has happened by the extraction date, as `pmiss` then does not affect them.
 - It is also enough when events are missing at similar rates.
-- When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`.
+- When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`, to estimate each event's rate. In this line list it moved the delays little.
 - When missingness differs by a known group, give `pmiss` a formula, such as `pmiss ~ site`.
 - A shared `perror` is enough when wrong dates are uniform, even if one event is wrong more often.
 - When wrong dates fall near the true date, use `chronodist_family(error = c("uniform", "laplace"))`. A kernel alone has no room for dates that are far off.
