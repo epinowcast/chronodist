@@ -155,6 +155,19 @@ test_that("rows share a pattern only when their messages are the same", {
   mr <- .cd_row_patterns(dr, rep(1L, 4), rep(300L, 4), far_r, deep, D)
   expect_identical(mr[1:3, 1], rep(mr[1, 1], 3))
   expect_false(mr[4, 1] == mr[1, 1])
+  # Their observation time counts, relative to the earliest date below the
+  # root, until it passes the grid and every delay from it.
+  cap <- 9L + (.cd_reach(deep, D) + deep$depth)[1] + D - 1L
+  dc <- dr[c(1L, 2L, 1L, 2L), ]
+  check_cap <- function(tobs) {
+    far_c <- .cd_row_far(dc, rep(1L, 4), tobs, deep, D)
+    return(.cd_row_patterns(dc, rep(1L, 4), tobs, far_c, deep, D)[, 1])
+  }
+  mc <- check_cap(c(cap - 1L, cap - 1L, cap - 2L, cap - 2L))
+  expect_identical(mc[1], mc[2])
+  expect_false(mc[1] == mc[3])
+  mc <- check_cap(c(cap, cap + 1L, cap + 5L, cap))
+  expect_identical(mc, rep(mc[1], 4))
 })
 
 test_that("shared closed-form messages leave the lpmf unchanged", {

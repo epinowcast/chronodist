@@ -1014,10 +1014,8 @@ vector chronodist_grid_msgs(array[] int dates, int g, int tobs,
   *
   * chronodist_ll() with the grid messages of chronodist_grid_msgs() and the
   * root message of chronodist_grid_tail() given, so rows that share them
-  * only add their root's evidence and sum over their own root window. On
-  * days off the grid every date that sets it is wrong. Without local errors
-  * the grid follows the dates below the root, so a recorded root date off
-  * it adds the one day on which it is right.
+  * only add their root's evidence and sum over their own root window. A
+  * recorded root date off the grid adds the one day on which it is right.
   *
   * @param dates,g,tobs,tref,win,pmf,cdf,perror,pu,kwt,kth,pmiss,pgrowth,root_prior,lq
   *   As in chronodist_ll().
