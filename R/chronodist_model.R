@@ -353,7 +353,7 @@ epidist_newdata.epidist_chronodist_model <- function(data, ...) {
   out <- tidyr::expand(as.data.frame(data), ...)
   own <- c(
     ".anchor", ".obs_date", .cd_vint_cols(attr(data, "structure")),
-    "root_day", "y"
+    "cd_paths", "root_day", "y"
   )
   own <- setdiff(intersect(own, names(data)), names(out))
   for (col in own) {
@@ -1533,8 +1533,8 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     }
     x <- data[[v]][known]
     g <- data$cd_pathway[known]
-    within <- tapply(x, g, function(y) length(unique(y)) == 1L)
-    return(all(within) && length(unique(x)) > 1L)
+    constant <- tapply(x, g, function(y) length(unique(y)) == 1L)
+    return(all(constant) && length(unique(x)) > 1L)
   }, logical(1))
   if (any(derived)) {
     cli_abort(c(
