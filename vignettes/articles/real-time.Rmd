@@ -19,6 +19,11 @@ Recent cases have had less time for long delays, so their later events are more 
 This is right truncation.
 `chronodist` adjusts for it with `obs_time`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
 
+With `obs_time` set, an unrecorded event near it is either missing or has not happened yet.
+The probability that a date is missing, `pmiss`, weighs the two.
+So in real time `pmiss` affects the delays, while in a line list where every event has happened it only reports how often dates are missing.
+The [missing and wrong dates article](missing-and-wrong-dates.html#missing-dates) compares the choices for `pmiss` on line lists cut before every event has happened.
+
 On each extraction date, or cut, we compare three fits to the same people.
 
 - **Real-time, adjusted**: the line list as it stood on the cut, with `obs_time` set to the cut.
