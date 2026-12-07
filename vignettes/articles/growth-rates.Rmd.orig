@@ -192,6 +192,7 @@ date_min <- start
 # assume so with obs_time = Inf.
 sim_end <- end + 150
 obs_time <- Inf
+ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 # Each line list: its daily growth rate before and after the peak, and its
 # delays.
 scenarios <- tribble(
@@ -205,10 +206,8 @@ scenarios <- tribble(
   "growing 5%", "long", 0.05, 0.05,
   "declining 5%", "long", -0.05, -0.05
 ) |>
-  mutate(line_list = paste0(growth, ", ", delays, " delays"))
+  mutate(line_list = ll(growth, delays))
 growth_levels <- unique(scenarios$growth)
-# The line list of one growth rate and delay length.
-ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 ```
 
 ```{r simulate, eval = FALSE}
@@ -403,10 +402,9 @@ limit_range <- function(d, set) {
 }
 ```
 
-The `chronodist` fits use the default `max_delay` of each delay, set from the recorded delays.
+The `chronodist` fits use the default `max_delay` of each delay, set from the recorded delays, wrong dates included.
 With short delays it is `r limit_range("report", "short")` days for onset to report and `r limit_range("hosp", "short")` days for onset to hospitalisation.
 With long delays it is `r limit_range("report", "long")` and `r limit_range("hosp", "long")` days.
-It is set from the recorded delays, which include the wrong dates.
 
 ```{r fit-uniform, eval = FALSE}
 fit_uniform <- map(sims, fit_chronodist, primary = "uniform")
