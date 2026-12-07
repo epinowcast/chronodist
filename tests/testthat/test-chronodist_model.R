@@ -713,9 +713,9 @@ test_that("without censoring the root window ends near the last first date", {
     return(as.numeric(unique(data$.anchor + data$cd_tref + width - 1L)))
   }
   day <- function(x) as.numeric(as.Date(x))
-  # The root window ends the largest delay after the latest first record,
-  # and wrong dates still run to the latest recorded date.
-  expect_identical(ends(data$cd_win), day("2025-01-10") + 9)
+  # The root window ends at the latest first record, and wrong dates still
+  # run to the latest recorded date.
+  expect_identical(ends(data$cd_win), day("2025-01-10"))
   expect_identical(ends(data$cd_ewin), day("2025-06-01"))
   # A finite observation time sets both ends, as before.
   fin <- suppressMessages(as_epidist_chronodist_model(
@@ -737,7 +737,7 @@ test_that("without censoring the root window ends near the last first date", {
     as.numeric(unique(
       data_late$.anchor + data_late$cd_tref + data_late$cd_win - 1L
     )),
-    day("2025-01-10") + 9
+    day("2025-01-10")
   )
 })
 
