@@ -1,0 +1,60 @@
+# Model data and the family and formula a fit of it uses.
+fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- withr::with_seed(1, simulate_chronodist(
+    30, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
+    obs_date = as.Date("2025-02-10")
+  ))
+  data <- suppressMessages(as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "uniform"
+  ))
+  fam <- epidist::epidist_family(data, family = brms::lognormal())
+  form <- epidist::epidist_formula(data, fam, formula)
+  tdata <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  )
+  return(list(data = tdata, family = fam, formula = form))
+}
+
+test_that("wrong-date and missingness intercepts start at their prior", {
+  s <- fit_args_setup(brms::bf(mu ~ 1, pmiss ~ 1, perrorreport ~ 1))
+  args <- epidist::epidist_fit_args(
+    s$data, list(chains = 3),
+    family = s$family, formula = s$formula
+  )
+  expect_length(args$init, 3)
+  for (init in args$init) {
+    expect_named(
+      init, c("Intercept_perror", "Intercept_pmiss", "Intercept_perrorreport"),
+      ignore.order = TRUE
+    )
+    expect_lt(abs(init$Intercept_perror + 3), 0.5 + 1e-12)
+    expect_lt(abs(init$Intercept_pmiss + 2), 0.5 + 1e-12)
+    expect_lt(abs(init$Intercept_perrorreport), 0.5 + 1e-12)
+  }
+  # Chains start at different values.
+  expect_false(identical(args$init[[1]], args$init[[2]]))
+})
+
+test_that("an init the user gives is kept", {
+  s <- fit_args_setup()
+  for (init in list(0, "random", list(list(Intercept = 1)))) {
+    args <- epidist::epidist_fit_args(
+      s$data, list(init = init),
+      family = s$family, formula = s$formula
+    )
+    expect_identical(args$init, init)
+  }
+})
+
+test_that("chains default to four for the inits", {
+  s <- fit_args_setup()
+  args <- epidist::epidist_fit_args(
+    s$data, list(),
+    family = s$family, formula = s$formula
+  )
+  expect_length(args$init, 4)
+})
