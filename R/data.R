@@ -73,6 +73,13 @@
 #' A pathway with a single event cannot inform `pmiss`, so its prior alone
 #' sets it there.
 #'
+#' When every row has `obs_time = Inf`, an unrecorded event can only be
+#' missing. The `pmiss` terms then do not depend on the true dates, so
+#' `pmiss` cannot move the delays, `perror` or the imputed dates. It is then
+#' fixed and leaves the model, unless the formula names it or one of its
+#' offsets, for example `brms::bf(mu ~ 1, pmiss ~ 1)` or
+#' `brms::bf(mu ~ 1, pmisshosp ~ 1)`.
+#'
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' finite observation time, or to the latest recorded date if that is later.
 #'
@@ -101,7 +108,8 @@
 #' - `perror`: `normal(-3, 1.5)`.
 #' - `errorscale` and `errorsd`, with an error kernel: `normal(log(3), 0.5)`.
 #' - Each mixing weight of an error mixture: `logistic(0, 1)`, as in `brms`.
-#' - `pmiss`: `normal(-2, 1.5)`.
+#' - `pmiss`, when some row is truncated or the formula names it:
+#'   `normal(-2, 1.5)`.
 #' - Each `perror<event>` and `pmiss<event>` offset named by the formula:
 #'   `normal(0, 1)`, which shrinks the event towards the shared value.
 #' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.

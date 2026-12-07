@@ -353,6 +353,8 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #'   a mixture it has the weight of each error family, such as
 #'   `errorthetauniform` and `errorthetalaplace`, which sum to one. These
 #'   are shared by every event.
+#'   `pmiss` is left out when no row is truncated and the model fixes it
+#'   for every event.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -399,6 +401,9 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL) {
     })
     return(do.call(rbind, p))
   })
+  if (.cd_pmiss_fixed(prep, offsets$pmiss)) {
+    probs$pmiss <- NULL
+  }
   if (all(vapply(probs, ncol, integer(1)) == 1L)) {
     out$perror <- probs$perror[, 1]
     out$pmiss <- probs$pmiss[, 1]

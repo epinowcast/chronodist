@@ -139,10 +139,7 @@ formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
   muhosp ~ 0 + outcome + country + s(period, k = 4), shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
-  mudeath ~ 1, shapedeath ~ 1,
-  # Events are missing at different rates. Onset takes the shared rate.
-  pmisscasereport ~ 1, pmisshospitalisation ~ 1, pmissoutcomereport ~ 1,
-  perror ~ 1
+  mudeath ~ 1, shapedeath ~ 1, perror ~ 1
 )
 ```
 

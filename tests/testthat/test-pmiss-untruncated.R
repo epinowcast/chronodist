@@ -26,9 +26,11 @@ test_that("pmiss is fixed when no row is truncated", {
   expect_identical(out$formula$pfix$pmiss, 0.5)
   expect_false("pmiss" %in% out$prior$dpar)
   expect_identical(attr(out$data, "cd_fixed")$pmiss, 0.5)
-  # Rows far enough before their observation time are not truncated either.
+  # A finite observation time keeps pmiss, even long after every date,
+  # because a late root makes every date wrong and the events after it may
+  # not have happened.
   far <- pmiss_prep(untruncated_data(as.Date("2026-01-01")), mu ~ 1)
-  expect_identical(far$formula$pfix$pmiss, 0.5)
+  expect_null(far$formula$pfix$pmiss)
 })
 
 test_that("pmiss is estimated when a row is truncated", {
@@ -42,10 +44,12 @@ test_that("a formula frees pmiss without truncation", {
   out <- pmiss_prep(data, brms::bf(mu ~ 1, pmiss ~ 1))
   expect_null(out$formula$pfix$pmiss)
   expect_true("pmiss" %in% out$prior$dpar)
-  # An offset alone moves one event from the fixed shared value.
-  off <- pmiss_prep(data, brms::bf(mu ~ 1, pmissdeath ~ 1))
-  expect_identical(off$formula$pfix$pmiss, 0.5)
-  expect_null(off$formula$pfix$pmissdeath)
+  # Naming an offset frees pmiss too, so the offset has a rate to shift.
+  off <- pmiss_prep(data, brms::bf(mu ~ 1, pmisshosp ~ 1))
+  expect_null(off$formula$pfix$pmiss)
+  expect_null(off$formula$pfix$pmisshosp)
+  expect_true(all(c("pmiss", "pmisshosp") %in% off$prior$dpar))
+  expect_identical(off$formula$pfix$pmissdeath, 0)
 })
 
 test_that("without truncation pmiss only scales the likelihood", {
@@ -99,4 +103,57 @@ test_that("draws and replicates leave out a pmiss the model fixes", {
   prep <- mock_prep(data, dp)
   draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
   expect_true("pmiss" %in% names(draws))
+})
+
+test_that("a fit's Stan code without truncation has no pmiss prior", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  code <- suppressMessages(epidist::epidist(
+    untruncated_data(),
+    formula = mu ~ 1, family = brms::lognormal(), fn = brms::make_stancode
+  ))
+  expect_no_match(code, "Intercept_pmiss", fixed = TRUE)
+  mod <- cmdstanr::cmdstan_model(
+    cmdstanr::write_stan_file(code),
+    compile = FALSE
+  )
+  expect_true(mod$check_syntax(quiet = TRUE))
+})
+
+test_that("replicated line lists keep the recorded events without pmiss", {
+  data <- untruncated_data()
+  st <- attr(data, "structure")
+  D <- max(attr(data, "max_delay"))
+  dp <- toy_dpars(n = 50)
+  pars <- list(
+    pmf = list(
+      .cd_pmf("lognormal", list(dp$mu, dp$sigma), D),
+      .cd_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
+      .cd_pmf("weibull", list(dp$muhd, dp$shapehd), D)
+    ),
+    perror = dp$perror, pmiss = rep(0.5, 50), pmiss_fixed = TRUE
+  )
+  withr::local_seed(6)
+  dcols <- paste0("cd_d", seq_along(st$events))
+  for (i in seq_len(nrow(data))) {
+    dates <- as.integer(unlist(data[i, dcols]))
+    dates[dates == .cd_missing_date] <- NA
+    rep_dates <- .cd_replicate(
+      dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
+      data$cd_win[i], pars, st, D
+    )
+    observed <- matrix(!is.na(dates), nrow(rep_dates), length(dates),
+      byrow = TRUE
+    )
+    expect_true(all(!is.na(rep_dates) == observed))
+  }
+  # With pmiss estimated the recorded events vary between replicates.
+  pars$pmiss_fixed <- FALSE
+  dates <- as.integer(unlist(data[1, dcols]))
+  dates[dates == .cd_missing_date] <- NA
+  rep_dates <- .cd_replicate(
+    dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
+    data$cd_win[1], pars, st, D
+  )
+  expect_gt(length(unique(rowSums(!is.na(rep_dates)))), 1)
 })
