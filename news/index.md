@@ -43,7 +43,10 @@ with `chronofix` it:
   [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md),
   as a tibble, and plots them with
   [`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
-  ([\#335](https://github.com/seabbs/chronodist/pull/335));
+  ([\#335](https://github.com/seabbs/chronodist/pull/335)). The tibble
+  always has one row per draw and event, with an `event` column, whether
+  or not an event has its own offset
+  ([\#362](https://github.com/epinowcast/chronodist/pull/362));
 - supports any delay family that `epidist` and
   [`primarycensored`](https://primarycensored.epinowcast.org/) support,
   such as lognormal, gamma and Weibull, with a different family for each
@@ -95,6 +98,10 @@ for how the two compare, including where `chronofix` does better.
 
 ### New features
 
+- [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
+  takes `obs_date = Inf`, which keeps every event and individual, as
+  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
+  does ([\#367](https://github.com/epinowcast/chronodist/pull/367)).
 - [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
   is a generic with a `data.frame` method, as `epidist`’s model
   constructors are

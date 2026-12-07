@@ -108,7 +108,7 @@ simulate_chronodist(
 - obs_date:
 
   The date the line list is extracted. Defaults to the latest true date,
-  so every event has happened.
+  so every event has happened. `Inf` is the same as `NULL`.
 
 - date_min:
 
