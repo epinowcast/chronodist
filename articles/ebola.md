@@ -356,10 +356,12 @@ The fits differ most for onset to outcome report in community deaths
 (Figure [4.1](#fig:delay-plot)). Its mean is 20 (90% interval 12 to 32)
 days with `chronodist` defaults, 19 (90% interval 10 to 29) with
 `chronodist` with the settings of `chronofix` and 16 (90% interval 9.6
-to 27) with `chronofix` (Table [1.1](#tab:summary-table)). The posterior
-median probability that a recorded date is wrong is 0.012 (90% interval
-0.0078 to 0.018), 0.013 (90% interval 0.0085 to 0.019) and 0.014 (90%
-interval 0.0086 to 0.02) in the same order.
+to 27) with `chronofix` (Table [1.1](#tab:summary-table)). The 90%
+intervals of all three overlap, so the line list does not separate these
+estimates. The posterior median probability that a recorded date is
+wrong is 0.012 (90% interval 0.0078 to 0.018), 0.013 (90% interval
+0.0085 to 0.019) and 0.014 (90% interval 0.0086 to 0.02) in the same
+order.
 
 ## 5 Flagged errors and imputed onsets
 
@@ -411,9 +413,8 @@ Figure [5.1](#fig:flags-plot) plots each recorded date’s probability of
 being wrong in each `chronodist` fit against `chronofix`. At a
 probability of at least 0.5, `chronodist` defaults flags 17,
 `chronodist` with the settings of `chronofix` 18 and `chronofix` 17 of
-1643 recorded dates. At that threshold `chronodist` defaults agrees with
-`chronofix` on 100% of dates, and `chronodist` with the settings of
-`chronofix` on 100%.
+1643 recorded dates. At that threshold both `chronodist` fits agree with
+`chronofix` on at least 99% of recorded dates.
 
 Click to expand for code to plot the imputed onsets
 
@@ -580,8 +581,8 @@ Figure [6.1](#fig:scaling-plot) shows run time and ESS per second at
 each size. Across the three sizes, `chronodist` with the settings of
 `chronofix` gave 13 to 81 times the ESS per second of `chronofix`, and
 `chronodist` defaults 8 to 25 times. From 250 to 1000 cases the run time
-grew 3-fold for `chronodist` defaults, 0.8-fold for `chronodist` with
-the settings of `chronofix` and 3.6-fold for `chronofix`. `chronofix`
+changed by a factor of 3 for `chronodist` defaults, 0.8 for `chronodist`
+with the settings of `chronofix` and 3.6 for `chronofix`. `chronofix`
 updates every case’s dates at each step, so its cost grows with the
 number of cases. `chronodist` sums over the dates of each unique pattern
 of recorded dates and calendar position, and the number of these also
