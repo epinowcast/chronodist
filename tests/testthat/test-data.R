@@ -486,7 +486,8 @@ test_that("the default date_min keeps the full root support", {
   pars <- toy_pars(D)
   up <- .cd_upward(
     dates, 1L, data$cd_tobs[1], data$cd_tref[1], data$cd_win[1], pars,
-    toy$st, D
+    toy$st, D,
+    ewin = data$cd_ewin[1]
   )
   root <- up$bel[[up$order[1]]]
   expect_true(all(root[, up$grid >= -2L * (D - 1L) & up$grid <= 0L] > 0))

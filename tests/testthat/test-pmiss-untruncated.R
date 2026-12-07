@@ -70,7 +70,8 @@ test_that("without truncation pmiss only scales the likelihood", {
     )
     return(.cd_upward(
       dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
-      data$cd_win[1], pars, st, D
+      data$cd_win[1], pars, st, D,
+      ewin = data$cd_ewin[1]
     )$loglik)
   }
   expect_equal(
@@ -167,7 +168,8 @@ test_that("replicated line lists keep the recorded events without pmiss", {
     dates[dates == .cd_missing_date] <- NA
     rep_dates <- .cd_replicate(
       dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
-      data$cd_win[i], pars, st, D
+      data$cd_win[i], pars, st, D,
+      ewin = data$cd_ewin[i]
     )
     unrecorded <- matrix(is.na(dates), nrow(rep_dates), length(dates),
       byrow = TRUE
@@ -180,7 +182,8 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   dates[dates == .cd_missing_date] <- NA
   rep_dates <- .cd_replicate(
     dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
-    data$cd_win[1], pars, st, D
+    data$cd_win[1], pars, st, D,
+    ewin = data$cd_ewin[1]
   )
   expect_gt(length(unique(rowSums(!is.na(rep_dates)))), 1)
 })

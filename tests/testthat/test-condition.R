@@ -161,14 +161,15 @@ test_that("conditioning removes the downward bias in pmiss", {
   pars <- list(
     pmf = list(pmf[rep(1, n_s), ]), perror = rep(1e-6, n_s), pmiss = grid
   )
-  keys <- unique(d[c("cd_d1", "cd_d2", "cd_tobs", "cd_win")])
+  keys <- unique(d[c("cd_d1", "cd_d2", "cd_tobs", "cd_win", "cd_ewin")])
   n <- table(do.call(paste, d[names(keys)]))[do.call(paste, keys)]
   cond <- uncond <- 0
   for (i in seq_len(nrow(keys))) {
     dates <- c(keys$cd_d1[i], keys$cd_d2[i])
     dates[dates == .cd_missing_date] <- NA
     up <- .cd_upward(
-      dates, 1L, keys$cd_tobs[i], 0L, keys$cd_win[i], pars, st, D
+      dates, 1L, keys$cd_tobs[i], 0L, keys$cd_win[i], pars, st, D,
+      ewin = keys$cd_ewin[i]
     )
     cond <- cond + n[[i]] * up$loglik
     uncond <- uncond + n[[i]] * (up$loglik + up$lnorm)

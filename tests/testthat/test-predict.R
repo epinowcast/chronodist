@@ -32,7 +32,8 @@ test_that("log_lik is the R likelihood of each row times its count", {
       dates[dates == .cd_missing_date] <- NA
       up <- .cd_upward(
         dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
-        data$cd_win[i], pars, st, D
+        data$cd_win[i], pars, st, D,
+        ewin = data$cd_ewin[i]
       )
       expect_equal(ll, data$n[i] * up$loglik, tolerance = 1e-10)
     }
@@ -116,7 +117,8 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   dates[dates == .cd_missing_date] <- NA
   up <- .cd_upward(
     dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
-    data$cd_win[1], pars, st, D
+    data$cd_win[1], pars, st, D,
+    ewin = data$cd_ewin[1]
   )
   expect_equal(
     prep$family$log_lik(1, prep), data$n[1] * up$loglik,

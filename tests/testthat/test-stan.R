@@ -143,7 +143,8 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     dates = two, strata = one_stratum(2L, nrow(toy$st$active), 3L),
     index = idx_args(two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L),
     y = c(4L, 4L), g = c(1L, 1L), tobs = rep(x$tobs, 2), tref = c(0L, 0L),
-    win = c(1L, 1L), stratum = c(1L, 1L), w = c(1, 2), entry = 0L
+    win = c(1L, 1L), ewin = c(1L, 1L), stratum = c(1L, 1L), w = c(1, 2),
+    entry = 0L
   )
   lp <- do.call(fns$chronodist_lpmf, lpmf_args)
   # two rows with weights 1 and 2 give three times one individual
@@ -189,7 +190,8 @@ test_that("the generated lpmf passes gengamma parameters as R does", {
     data, dp,
     dates = matrix(dates, 1), strata = one_stratum(1L, nrow(st$active), 1L),
     index = idx_args(matrix(dates, 1), 1L, 10L, st, D, 1L),
-    y = 1L, g = 1L, tobs = 10L, tref = 0L, win = 11L, stratum = 1L, w = 1
+    y = 1L, g = 1L, tobs = 10L, tref = 0L, win = 11L, ewin = 11L, stratum = 1L,
+    w = 1
   ))
   expect_equal(lp, up$loglik, tolerance = 1e-6)
 })
@@ -579,7 +581,8 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
     one, dp,
     dates = matrix(sd, 1), strata = one_stratum(1L, nrow(st$active), 4L),
     index = idx_args(matrix(sd, 1), g, tobs, st, D, 4L),
-    y = 2L, g = g, tobs = tobs, tref = 0L, win = 1L, stratum = 1L, w = 1
+    y = 2L, g = g, tobs = tobs, tref = 0L, win = 1L, ewin = 1L, stratum = 1L,
+    w = 1
   ))
   expect_true(is.finite(lp))
   expect_equal(lp, up$loglik, tolerance = 1e-6)
@@ -715,7 +718,7 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
     up <- .cd_upward(
       dates, cd_data$cd_pathway[i], cd_data$cd_tobs[i], cd_data$cd_tref[i],
       cd_data$cd_win[i], pars, st, max_d,
-      entry = entry
+      entry = entry, ewin = cd_data$cd_ewin[i]
     )
     return(w[i] * up$loglik)
   }, numeric(1)))
@@ -1961,7 +1964,8 @@ test_that("the lpmf matches R with different per-event rates", {
     dates[dates == .cd_missing_date] <- NA
     up <- .cd_upward(
       dates, cd_data$cd_pathway[i], cd_data$cd_tobs[i], cd_data$cd_tref[i],
-      cd_data$cd_win[i], pars, st, max_d
+      cd_data$cd_win[i], pars, st, max_d,
+      ewin = cd_data$cd_ewin[i]
     )
     return(cd_data$n[i] * up$loglik)
   }, numeric(1)))
@@ -2058,7 +2062,8 @@ test_that("shared terms enter every event and an offset only its own", {
     dates[dates == .cd_missing_date] <- NA
     up <- .cd_upward(
       dates, agg$cd_pathway[i], agg$cd_tobs[i], agg$cd_tref[i],
-      agg$cd_win[i], pars, st, max_d
+      agg$cd_win[i], pars, st, max_d,
+      ewin = agg$cd_ewin[i]
     )
     return(agg$n[i] * up$loglik)
   }, numeric(1)))
