@@ -54,9 +54,9 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 Table \@ref(tab:summary-table) compares the three fits.
 
 - The fits agree on most delays. The mean onset to outcome report in community deaths is `r community[["chronodist, defaults"]]` days with `chronodist` defaults, `r community[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix`.
-- The main difference we expect between `chronodist` defaults and `chronofix` is how missing onset dates are imputed. `chronodist` puts a curve over calendar time on the onset date, and `chronofix` a flat prior.
-- On this line list the root prior has limited impact on the imputed onsets. On average they fall `r gap[["chronodist, defaults"]]` days before the first recorded date with `chronodist` defaults, `r gap[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
-- When `chronodist` is set up with the assumptions of `chronofix` it is `r round(at_ratio("chronodist, chronofix settings"))` times faster than `chronofix`. In its default setup it is `r round(at_ratio("chronodist, defaults"))` times faster. Both stay faster at every size from 250 to 5000 cases.
+- `chronodist` defaults and `chronodist` with the settings of `chronofix` differ only in the prior on the onset date: a curve over calendar time against the flat prior of `chronofix`. Comparing them shows the effect of that prior, which is on where missing onsets are imputed rather than on the delays.
+- The root prior changes where onsets are imputed over the epidemic, most for the few cases first recorded in late July and in December (Figure \@ref(fig:onset-plot)). On average they fall `r gap[["chronodist, defaults"]]` days before the first recorded date with `chronodist` defaults, `r gap[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
+- At 500 cases `chronodist` gives `r round(at_ratio("chronodist, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("chronodist, defaults"))` times with its own defaults. Both stay faster at every size from 250 to 5000 cases.
 
 ```{r summary-table-prep, eval = FALSE, include = FALSE}
 summary_table <- tibble(
@@ -546,7 +546,7 @@ gap <- map_chr(gap_draws, med_qi)
 gap_range <- signif(range(map_dbl(gap_draws, median)), 2)
 ```
 
-Imputed onsets are recovered similarly by all three fits (Figure \@ref(fig:onset-plot)): on average they fall `r gap_range[1]` to `r gap_range[2]` days before the first recorded date.
+The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)). The default curve follows the rise and fall of cases, so it moves onsets for cases recorded when incidence changes fast, such as late July and December, while the flat prior of the other two fits does not. On average the imputed onsets fall `r gap_range[1]` to `r gap_range[2]` days before the first recorded date.
 That is `r gap[["chronodist, defaults"]]` days with `chronodist` defaults, `r gap[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
 The [growth-rate article](growth-rates.html) shows on simulated data that a flat prior, in `chronodist` and in `chronofix`, places onsets too early while incidence grows.
@@ -672,7 +672,6 @@ From `r min(speed$n)` to `r max(speed$n)` cases the run time changed by a factor
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
 Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
-The two `chronodist` fits to 500 cases had a largest R-hat of `r round(max(conv$max_rhat), 3)` and `r sum(conv$divergent_transitions)` divergent transitions.
 A root curve with a larger `k` follows faster changes but is slower to fit (see the [growth-rate article](growth-rates.html)).
 
 # Going further
