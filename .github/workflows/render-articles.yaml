@@ -7,9 +7,10 @@
 # without fitting anything.
 #
 # Each file is knitted in its own job, so the slowest file sets the run time.
-# `chronofix` fits do not depend on chronodist, so their summaries are kept
-# as assets of the `chronofix-fits` release, named `<name>--<key>.rds`. They
-# are refitted only when their data, their code or chronofix change.
+# `chronofix` fits do not depend on chronodist, so the fit-chronofix
+# workflow fits them first and stores their summaries as assets of the
+# `chronofix-fits` release, named `<name>--<key>.rds`. Knits only download
+# them, and a knit fails if a summary it needs is missing.
 #
 # The action runs when:
 # - an `.Rmd.orig` or this workflow changes on main
@@ -27,7 +28,9 @@ on:
     paths:
       - 'vignettes/*.Rmd.orig'
       - 'vignettes/articles/*.Rmd.orig'
+      - 'vignettes/fits/**'
       - .github/workflows/render-articles.yaml
+      - .github/workflows/fit-chronofix.yaml
   schedule:
     - cron: '0 6 1 * *'
   workflow_dispatch:
@@ -46,25 +49,17 @@ concurrency:
 name: render-articles
 
 jobs:
-  list:
-    runs-on: ubuntu-latest
+  fits:
+    uses: ./.github/workflows/fit-chronofix.yaml
     permissions:
       contents: write
+
+  list:
+    runs-on: ubuntu-latest
     outputs:
       files: ${{ steps.list.outputs.files }}
     steps:
       - uses: actions/checkout@v7
-
-      # A prerelease that is never latest, so it stays out of the package
-      # releases.
-      - name: Make sure the chronofix-fits release exists
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view chronofix-fits > /dev/null 2>&1 ||
-            gh release create chronofix-fits --prerelease --latest=false \
-              --title "chronofix fits" \
-              --notes "Summaries of the chronofix fits used by the articles. Written by the render-articles workflow."
 
       - name: List files to knit
         id: list
@@ -89,7 +84,7 @@ jobs:
           echo "files=$files" >> "$GITHUB_OUTPUT"
 
   knit:
-    needs: list
+    needs: [fits, list]
     if: needs.list.outputs.files != '[]'
     runs-on: ubuntu-latest
     name: knit ${{ matrix.file.name }}
@@ -98,10 +93,12 @@ jobs:
       matrix:
         file: ${{ fromJSON(needs.list.outputs.files) }}
     permissions:
-      contents: write
+      contents: read
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # A missing chronofix summary fails the knit instead of being fitted.
+      CHRONOFIX_NO_FIT: true
     steps:
       - uses: actions/checkout@v7
 
@@ -211,27 +208,6 @@ jobs:
 
       # Uploaded even when the knit fails, so the next run reuses finished
       # fits. Only summaries the release does not have yet are uploaded.
-      - name: Upload new chronofix summaries
-        if: always() && steps.knit.outcome != 'skipped'
-        env:
-          FILE: ${{ matrix.file.path }}
-          NAME: ${{ matrix.file.name }}
-        run: |
-          dir="$(dirname "$FILE")/chronofix/$NAME"
-          existing=$(
-            gh release view chronofix-fits --json assets --jq '.assets[].name'
-          )
-          mkdir -p "$RUNNER_TEMP/upload"
-          for f in "$dir"/*.rds; do
-            [ -e "$f" ] || continue
-            asset="$NAME--$(basename "$f")"
-            case "$existing" in
-              *"$asset"*) continue ;;
-            esac
-            cp "$f" "$RUNNER_TEMP/upload/$asset"
-            gh release upload chronofix-fits "$RUNNER_TEMP/upload/$asset"
-          done
-
       - name: Bundle the knitted output
         env:
           FILE: ${{ matrix.file.path }}
