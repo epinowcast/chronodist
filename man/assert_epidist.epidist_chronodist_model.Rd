@@ -15,8 +15,9 @@
 \code{NULL}, invisibly, or an error.
 }
 \description{
-Checks the columns the likelihood reads are present and are whole
-numbers.
+Checks that the columns the likelihood reads, \code{y} and \code{n} are present,
+that the columns the likelihood reads are whole numbers without missing
+values, and that \code{n} is not negative.
 }
 \seealso{
 Other chronodist_model:
