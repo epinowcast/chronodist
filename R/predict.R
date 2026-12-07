@@ -64,22 +64,12 @@ NULL
 
 #' Expected number of recorded dates for `brms`
 #'
-#' The `posterior_epred` of the custom family, used by
-#' [brms::posterior_epred()] and `fitted()`. It is the expectation of the
-#' count `posterior_predict` replicates, with the root drawn from its
-#' posterior given the row's dates. A row is in the line list only if at
-#' least one date is recorded, and the count is at least one exactly then,
-#' so the expectation is the expected count over the probability of at
-#' least one recorded date (see [.cd_epred_row()]). A root-window row keeps
-#' its response.
-#'
-#' With an entry event the line list is also conditioned on the entry
-#' event having happened, and the expected count then needs the joint
-#' probability that each event and the entry event have happened, which
-#' the likelihood code does not compute. These rows use the mean count
-#' over `copies` replicates from [.cd_replicate()]. `brms` does not pass
-#' `copies` on, so it is fixed at 100 and these values carry Monte Carlo
-#' noise.
+#' The `posterior_epred` of the custom family: the expectation of the count
+#' `posterior_predict` replicates, exact without an entry event (see
+#' [.cd_epred_row()]). With an entry event it needs the joint probability
+#' that each event and the entry event have happened, which the likelihood
+#' code does not compute, so these rows average 100 replicates and carry
+#' Monte Carlo noise.
 #' @param prep A `brmsprep` object.
 #' @param copies Number of replicates averaged for each draw of a row with
 #'   an entry event.
@@ -108,15 +98,11 @@ NULL
 
 #' Expected number of recorded dates of one row
 #'
-#' For the root falling `x` days before the observation time, event `e` is
-#' recorded with probability `F_e(x) (1 - pmiss_e)`, where `F_e` is the
-#' cdf of the sum of the delays from the root to `e`, and no date is
-#' recorded with probability `h(x)` from [.cd_none_recorded_root()]. Both
-#' are averaged over the root's posterior given the row's dates, and the
-#' expected count is the first over one minus the second. Without
-#' censoring every event has happened. When the model also fixes `pmiss`,
-#' the likelihood takes the recorded events as given, so the count is
-#' theirs.
+#' `sum_e F_e(x) (1 - pmiss_e) / (1 - h(x))`, each part averaged over the
+#' root's posterior, where the root falls `x` days before the observation
+#' time, `F_e` is the cdf of the delays from the root to `e` and `h` is
+#' from [.cd_none_recorded_root()]. With `pmiss` fixed and no censoring the
+#' likelihood takes the recorded events as given, so the count is theirs.
 #' @param rw One row, from [.cd_prep_row()], with no entry event.
 #' @return A vector with one value per draw.
 #' @keywords internal

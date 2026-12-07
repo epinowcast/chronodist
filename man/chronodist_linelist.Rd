@@ -28,8 +28,9 @@ If the fit has fewer draws, it warns and uses all of them.}
 \item{summary}{\code{"none"}, the default, for \code{m} imputed line lists, or
 \code{"median"} for a single best guess.}
 
-\item{...}{With \code{summary = "median"}, passed to \code{\link[=chronodist_dates]{chronodist_dates()}}, for
-example \code{ndraws}.}
+\item{...}{Passed to \code{\link[brms:prepare_predictions]{brms::prepare_predictions()}}, such as \code{draw_ids},
+or with \code{summary = "median"} to \code{\link[=chronodist_dates]{chronodist_dates()}}, such as
+\code{ndraws}.}
 }
 \value{
 By default a \code{tibble} in long format with one row per

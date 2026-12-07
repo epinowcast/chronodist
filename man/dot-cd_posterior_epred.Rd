@@ -16,22 +16,11 @@ an entry event.}
 A matrix with one row per draw and one column per row of \code{prep}.
 }
 \description{
-The \code{posterior_epred} of the custom family, used by
-\code{\link[brms:posterior_epred]{brms::posterior_epred()}} and \code{fitted()}. It is the expectation of the
-count \code{posterior_predict} replicates, with the root drawn from its
-posterior given the row's dates. A row is in the line list only if at
-least one date is recorded, and the count is at least one exactly then,
-so the expectation is the expected count over the probability of at
-least one recorded date (see \code{\link[=.cd_epred_row]{.cd_epred_row()}}). A root-window row keeps
-its response.
-}
-\details{
-With an entry event the line list is also conditioned on the entry
-event having happened, and the expected count then needs the joint
-probability that each event and the entry event have happened, which
-the likelihood code does not compute. These rows use the mean count
-over \code{copies} replicates from \code{\link[=.cd_replicate]{.cd_replicate()}}. \code{brms} does not pass
-\code{copies} on, so it is fixed at 100 and these values carry Monte Carlo
-noise.
+The \code{posterior_epred} of the custom family: the expectation of the count
+\code{posterior_predict} replicates, exact without an entry event (see
+\code{\link[=.cd_epred_row]{.cd_epred_row()}}). With an entry event it needs the joint probability
+that each event and the entry event have happened, which the likelihood
+code does not compute, so these rows average 100 replicates and carry
+Monte Carlo noise.
 }
 \keyword{internal}

@@ -13,14 +13,10 @@
 A vector with one value per draw.
 }
 \description{
-For the root falling \code{x} days before the observation time, event \code{e} is
-recorded with probability \code{F_e(x) (1 - pmiss_e)}, where \code{F_e} is the
-cdf of the sum of the delays from the root to \code{e}, and no date is
-recorded with probability \code{h(x)} from \code{\link[=.cd_none_recorded_root]{.cd_none_recorded_root()}}. Both
-are averaged over the root's posterior given the row's dates, and the
-expected count is the first over one minus the second. Without
-censoring every event has happened. When the model also fixes \code{pmiss},
-the likelihood takes the recorded events as given, so the count is
-theirs.
+\verb{sum_e F_e(x) (1 - pmiss_e) / (1 - h(x))}, each part averaged over the
+root's posterior, where the root falls \code{x} days before the observation
+time, \code{F_e} is the cdf of the delays from the root to \code{e} and \code{h} is
+from \code{\link[=.cd_none_recorded_root]{.cd_none_recorded_root()}}. With \code{pmiss} fixed and no censoring the
+likelihood takes the recorded events as given, so the count is theirs.
 }
 \keyword{internal}

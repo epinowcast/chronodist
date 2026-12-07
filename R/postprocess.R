@@ -679,8 +679,9 @@ chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
 #'   If the fit has fewer draws, it warns and uses all of them.
 #' @param summary `"none"`, the default, for `m` imputed line lists, or
 #'   `"median"` for a single best guess.
-#' @param ... With `summary = "median"`, passed to [chronodist_dates()], for
-#'   example `ndraws`.
+#' @param ... Passed to [brms::prepare_predictions()], such as `draw_ids`,
+#'   or with `summary = "median"` to [chronodist_dates()], such as
+#'   `ndraws`.
 #' @return By default a `tibble` in long format with one row per
 #'   imputation and person. Columns are `.imputation`, `.chain`,
 #'   `.iteration`, `.draw`, `id`, `pathway` and one date column per event.
@@ -720,7 +721,7 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
     ))
   }
   assert_count(m, positive = TRUE)
-  pp <- .cd_prepare(object, rows, m)
+  pp <- .cd_prepare(object, rows, m, ...)
   if (nrow(pp$index) < m) {
     cli_warn(c(
       "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",

@@ -30,7 +30,8 @@
 #'   columns of `newdata` (the variables in the model's formulas), `.row`
 #'   (the row of `newdata`), `.chain`, `.iteration`, `.draw`, `id` (the
 #'   `id` column given to [as_epidist_chronodist_model()], or an individual
-#'   numbered across rows after expanding each by `n`), `pathway`, `event`,
+#'   numbered across rows after expanding each by `n`; a row with an `id`
+#'   and a count above one gives each of its individuals that `id`), `pathway`, `event`,
 #'   the `recorded` date, the replicated recorded
 #'   date `.prediction` (`NA` where unrecorded) and `error`, whether the
 #'   replicated date is wrong (`NA` where unrecorded).

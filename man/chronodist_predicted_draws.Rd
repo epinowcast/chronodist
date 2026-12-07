@@ -27,7 +27,8 @@ individual, event in their pathway and draw. Columns are the strata
 columns of \code{newdata} (the variables in the model's formulas), \code{.row}
 (the row of \code{newdata}), \code{.chain}, \code{.iteration}, \code{.draw}, \code{id} (the
 \code{id} column given to \code{\link[=as_epidist_chronodist_model]{as_epidist_chronodist_model()}}, or an individual
-numbered across rows after expanding each by \code{n}), \code{pathway}, \code{event},
+numbered across rows after expanding each by \code{n}; a row with an \code{id}
+and a count above one gives each of its individuals that \code{id}), \code{pathway}, \code{event},
 the \code{recorded} date, the replicated recorded
 date \code{.prediction} (\code{NA} where unrecorded) and \code{error}, whether the
 replicated date is wrong (\code{NA} where unrecorded).
