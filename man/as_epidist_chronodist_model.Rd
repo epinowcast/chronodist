@@ -59,8 +59,10 @@ or a vector named by the delay names of \code{delays} with one for each.
 when a row is treated as not censored (see Details).}
 
 \item{obs_time_threshold}{Ratio of the default \code{max_delay} of each delay
-to its longest recorded value, as in
-\code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}. Must be finite and at least 1.
+to the 95th percentile of its recorded delays. It plays a different
+part from the argument of the same name in
+\code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} (see Details). Must be finite
+and at least 1.
 Default is 2. Through the default \code{max_delay} it also sets when a row
 is treated as not censored (see Details). Not used when \code{max_delay}
 is given.}
