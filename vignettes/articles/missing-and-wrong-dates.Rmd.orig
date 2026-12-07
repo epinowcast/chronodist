@@ -34,8 +34,9 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 
 1. Simulate five line lists in Table \@ref(tab:scenarios).
 2. Fit each with the models in Table \@ref(tab:fits).
-3. Compare the estimated probabilities and delays with the truth.
-4. Compare the cost of each fit.
+3. Show that `pmiss` does not move the delays once every event has happened.
+4. Compare the estimated probabilities and delays with the truth in line lists cut before every event has happened.
+5. Compare the cost of each fit.
 
 ```{r scenarios, echo = FALSE}
 knitr::kable(
@@ -87,7 +88,8 @@ knitr::kable(
 
 ## What you will learn
 
-- When events are missing at different rates, the shared default reads the extra unrecorded dates of recent cases as events still to come, and lengthens the delays into them. Per-event offsets remove this.
+- When every event has happened, `pmiss` does not affect the delays, so the shared default is enough for them.
+- In a line list cut before every event has happened, events missing at different rates make the shared default read the extra unrecorded dates of recent cases as events still to come, which lengthens the delays into them. Per-event offsets remove this.
 - A covariate on the shared `pmiss` recovers rates that differ by site.
 - A shared `perror` averages over events, and the delays change little when one event is wrong more often.
 - Uniform errors read wrong dates near the true date as longer, more variable delays. An error mixture recovers the delays, and a kernel alone misreads the dates that are far off.
@@ -95,7 +97,7 @@ knitr::kable(
 ## What might I need to know before starting
 
 Read the [getting started article](chronodist.html) and the [error](model.html#errors) and [missingness](model.html#missing) sections of the model article.
-For missingness in a real line list, see the [Ebola article](ebola.html).
+For missingness in a real line list, see the [Ebola article](ebola.html), and for line lists cut before every event has happened, the [real-time article](real-time.html).
 
 ## Packages used in this article
 
@@ -118,7 +120,8 @@ These packages simulate, fit and plot every line list below.
 This section sets up the delays and simulates the line lists in Table \@ref(tab:scenarios).
 Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report, from onset to hospitalisation and from hospitalisation to death.
-The line list is extracted on the last onset day, so recent cases have dates still to come.
+Each line list is extracted on the last onset day, so recent cases have dates still to come.
+One more copy of the per-event missing line list is extracted 120 days later, once every event has happened.
 
 ```{r delays}
 delays <- chronodist_delays(
@@ -140,13 +143,13 @@ events <- c("onset", "report", "hosp", "death")
 start <- as.Date("2025-01-01")
 end <- start + 89
 simulate_line_list <- function(seed, n = 600, pmiss = 0.2, perror = 0.05,
-                               ...) {
+                               obs = end, ...) {
   set.seed(seed)
   sim <- simulate_chronodist(
     n, delays,
     mean = true_delays$mean, sd = true_delays$sd,
     start = start, end = end, pgrowth = 0.02,
-    pmiss = pmiss, perror = perror, obs_time = end, max_delay = 60, ...
+    pmiss = pmiss, perror = perror, obs_time = obs, max_delay = 60, ...
   )
   return(mutate(sim$observed, id = row_number()))
 }
@@ -171,6 +174,12 @@ sims <- list(
     perror = 0.15, error = c("uniform", "laplace"),
     errortheta = c(0.3, 0.7), errorscale = 2
   )
+)
+# The per-event missing line list extracted once every event has happened.
+retro <- simulate_line_list(
+  2,
+  pmiss = c(onset = 0.4, report = 0.05, hosp = 0.15, death = 0.3),
+  obs = end + 120
 )
 # The true probability of each event in each line list.
 truth_probs <- bind_rows(
@@ -215,10 +224,10 @@ Each fit runs two chains in parallel and uses the default `max_delay` of each de
 
 ```{r fit-function}
 fit_chronodist <- function(sim, formula = brms::bf(mu ~ 1),
-                           error = "uniform") {
+                           error = "uniform", obs = end) {
   model_data <- as_epidist_chronodist_model(
     sim, delays,
-    obs_time = end, id = "id"
+    obs_time = obs, id = "id"
   )
   fit <- epidist(
     model_data,
@@ -288,7 +297,13 @@ fit_mixture <- fit_chronodist(
 )
 ```
 
+```{r fit-retro, cache = TRUE, results = "hide"}
+fit_retro_default <- fit_chronodist(retro, obs = Inf)
+fit_retro_event <- fit_chronodist(retro, by_event, obs = Inf)
+```
+
 Each richer model is fitted to the line list it is built for.
+The line list extracted after every event has happened is fitted without truncation (`obs_time = Inf`), with the default and with the per-event offsets.
 Onset takes the shared `pmiss` in the per-event fit, and the other events each have an offset.
 
 ```{r max-delay, include = FALSE}
@@ -386,7 +401,26 @@ pr <- function(l, f, e, p = "pmiss", s = NULL) {
 # Missing dates
 
 This section compares the shared default with per-event offsets and with a covariate on `pmiss`.
-It looks first at the estimated probabilities and then at the delays.
+It looks first at a line list where every event has happened, then at the estimated probabilities and the delays when recent events may still be to come.
+
+```{r retro-numbers, include = FALSE}
+rd <- function(res, d, s = "mean") {
+  x <- filter(res$delays, delay == d)[[s]]
+  return(mi(x, 1))
+}
+```
+
+When every event has happened, an unrecorded date can only be missing.
+Each row's likelihood is then its delays and errors times $\mu$ for each unrecorded event and $1 - \mu$ for each recorded one, divided by the probability that at least one date is recorded.
+The missingness terms do not depend on the true dates, so `pmiss` cannot move the delays, `perror` or the imputed dates.
+It only reports how often dates are missing.
+In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of `r rd(fit_retro_default, "hosp to death")` days and the per-event fit `r rd(fit_retro_event, "hosp to death")`, against a truth of 10.
+So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.
+
+Missingness matters when the line list is cut before every event has happened.
+An unrecorded event near the extraction date is then either missing or not yet happened, and $\mu$ sets the balance between the two.
+The rest of this section uses line lists extracted on the last onset day.
+The [real-time article](real-time.html) covers truncation in more depth.
 
 <details><summary>Click to expand for code to plot the missingness estimates</summary>
 
@@ -552,7 +586,8 @@ The mixture took `r secs("near and far errors", "uniform + laplace")` seconds ag
 
 # Summary
 
-- The shared default is enough when events are missing at similar rates, or when every event has happened by the extraction date.
+- The shared default is enough for the delays when every event has happened by the extraction date, as `pmiss` then does not affect them.
+- It is also enough when events are missing at similar rates.
 - When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`.
 - When missingness differs by a known group, give `pmiss` a formula, such as `pmiss ~ site`.
 - A shared `perror` is enough when wrong dates are uniform, even if one event is wrong more often.
