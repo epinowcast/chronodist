@@ -82,7 +82,10 @@ simulate_chronodist(
 
 - pathway_probs:
 
-  Probabilities of each pathway in `delays`. Defaults to equal.
+  Probabilities of each pathway in `delays`. Named probabilities are
+  matched to the pathways by name, and every pathway needs one. Unnamed
+  probabilities follow the order of the pathways in `delays`. Defaults
+  to equal probabilities.
 
 - pmiss, perror:
 

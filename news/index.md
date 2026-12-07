@@ -119,3 +119,11 @@ for how the two compare, including where `chronofix` does better.
   95th percentile, as wrong dates give both. A line list with no
   negative delays gets the same defaults as before
   ([\#332](https://github.com/seabbs/chronodist/pull/332)).
+
+### Bug fixes
+
+- [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
+  matches named `pathway_probs` to the pathways by name, and errors when
+  a name is missing or unknown. Unnamed probabilities still follow the
+  order of the pathways in `delays`
+  ([\#366](https://github.com/epinowcast/chronodist/pull/366)).
