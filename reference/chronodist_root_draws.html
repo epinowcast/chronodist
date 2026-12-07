@@ -83,7 +83,7 @@ are in the long format of <code>tidybayes</code>.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_root_draws</span><span class="op">(</span><span class="va">object</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_root_draws</span><span class="op">(</span><span class="va">object</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -96,8 +96,14 @@ are in the long format of <code>tidybayes</code>.</p>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
-<dd><p>Number of posterior draws to use. With a subset, <code>.chain</code>
-and <code>.iteration</code> are <code>NA</code>, as in <code>tidybayes</code>.</p></dd>
+<dd><p>Number of posterior draws. <code>NULL</code>, the default, uses all of
+them. With a subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as in
+<code>tidybayes</code>.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Arguments passed to <code><a href="https://paulbuerkner.com/brms/reference/prepare_predictions.html" class="external-link">brms::prepare_predictions()</a></code>, such as
+<code>draw_ids</code> or <code>re_formula</code>, as in <code><a href="https://epidist.epinowcast.org/reference/delay_parameter_draws.html" class="external-link">epidist::delay_parameter_draws()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

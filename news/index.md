@@ -73,6 +73,34 @@ for how the two compare, including where `chronofix` does better.
 
 ### Breaking changes
 
+- [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md),
+  [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md),
+  [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md)
+  and
+  [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md)
+  take `object`, `newdata`, `ndraws` and `...`, as `epidist`’s
+  post-processing does. `...` is passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  and `ndraws` defaults to all draws. The date functions and
+  [`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md)
+  take `newdata` in place of `data`, and by default use the fitted data
+  with one row per individual
+  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+- The draws put `.row`, `.chain`, `.iteration` and `.draw` together, and
+  name the individual `id` in
+  [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md)
+  and
+  [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
+  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+- [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md)
+  always has a `pmiss` column, which holds the fixed value when the
+  model fixes it
+  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+- [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
+  returns a tibble with the `epidist_data` class, and
+  [`new_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/new_epidist_chronodist_model.md)
+  keeps the classes it is given, as `epidist`’s constructors do
+  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
 - The observation date is `obs_date` in
   [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
   [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md),
@@ -98,6 +126,14 @@ for how the two compare, including where `chronofix` does better.
 
 ### New features
 
+- [`brms::posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html)
+  and [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) work on a
+  `chronodist` fit. They give the expected number of recorded dates of
+  each row ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+- [`add_chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
+  takes `newdata` first, as
+  [`epidist::add_delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
+  does ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
 - [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
   takes `obs_date = Inf`, which keeps every event and individual, as
   [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)

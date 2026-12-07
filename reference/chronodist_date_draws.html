@@ -80,7 +80,7 @@ of <code>tidybayes</code>. <code><a href="chronodist_dates.html">chronodist_date
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_date_draws</span><span class="op">(</span><span class="va">object</span>, <span class="va">data</span>, ndraws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_date_draws</span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -92,22 +92,34 @@ of <code>tidybayes</code>. <code><a href="chronodist_dates.html">chronodist_date
 <code>epidist_chronodist_model</code>.</p></dd>
 
 
-<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>The <code>epidist_chronodist_model</code> the model was fitted to, with
-one row per individual. <code>fit$data</code> is aggregated to unique patterns, so
-pass the data from <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code> instead.</p></dd>
+<dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
+<dd><p>The individuals, an <code>epidist_chronodist_model</code> from
+<code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code> with one row per individual. <code>NULL</code>,
+the default, uses the data the model was fitted to. These are
+aggregated to unique patterns of recorded dates, so each row is
+expanded to one individual per count, numbered in order.</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
-<dd><p>Number of posterior draws to use. With a subset, <code>.chain</code>
-and <code>.iteration</code> are <code>NA</code>, as in <code>tidybayes</code>.</p></dd>
+<dd><p>Number of posterior draws. <code>NULL</code>, the default, uses all of
+them, as in <code>epidist</code>. The time taken and the size of the output grow
+with the number of draws times the number of individuals, so give a
+smaller number for a large line list. With a subset, <code>.chain</code> and
+<code>.iteration</code> are <code>NA</code>, as in <code>tidybayes</code>.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Arguments passed to <code><a href="https://paulbuerkner.com/brms/reference/prepare_predictions.html" class="external-link">brms::prepare_predictions()</a></code>, such as
+<code>draw_ids</code> or <code>re_formula</code>, as in <code><a href="https://epidist.epinowcast.org/reference/delay_parameter_draws.html" class="external-link">epidist::delay_parameter_draws()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>tibble</code> with one row per individual, event in their group
-and draw. Columns are <code>.row</code>, <code>id</code>, <code>pathway</code>, <code>event</code>, <code>.chain</code>,
-<code>.iteration</code>, <code>.draw</code>, the <code>recorded</code> date, the sampled true <code>date</code>
+and draw. Columns are <code>.row</code> (the individual's row), <code>.chain</code>,
+<code>.iteration</code>, <code>.draw</code>, <code>id</code> (the <code>id</code> column given to
+<code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>, or the row), <code>pathway</code>, <code>event</code>,
+the <code>recorded</code> date, the sampled true <code>date</code>
 and <code>error</code>, whether the recorded date is wrong in that draw (<code>NA</code> if
 it is unrecorded). A true date after the observation time means the
 event has not happened yet.</p>

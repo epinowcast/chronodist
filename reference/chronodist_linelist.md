@@ -9,7 +9,13 @@ Rubin's rules as in `mice::pool()`.
 ## Usage
 
 ``` r
-chronodist_linelist(object, data, m = 10, summary = c("none", "median"), ...)
+chronodist_linelist(
+  object,
+  newdata = NULL,
+  m = 10,
+  summary = c("none", "median"),
+  ...
+)
 ```
 
 ## Arguments
@@ -20,13 +26,14 @@ chronodist_linelist(object, data, m = 10, summary = c("none", "median"), ...)
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
   with an `epidist_chronodist_model`.
 
-- data:
+- newdata:
 
-  The `epidist_chronodist_model` the model was fitted to, with one row
-  per individual. `fit$data` is aggregated to unique patterns, so pass
-  the data from
+  The individuals, an `epidist_chronodist_model` from
   [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
-  instead.
+  with one row per individual. `NULL`, the default, uses the data the
+  model was fitted to. These are aggregated to unique patterns of
+  recorded dates, so each row is expanded to one individual per count,
+  numbered in order.
 
 - m:
 
@@ -40,9 +47,11 @@ chronodist_linelist(object, data, m = 10, summary = c("none", "median"), ...)
 
 - ...:
 
-  With `summary = "median"`, passed to
+  Passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  such as `draw_ids`, or with `summary = "median"` to
   [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md),
-  for example `ndraws`.
+  such as `ndraws`.
 
 ## Value
 

@@ -9,7 +9,7 @@ scale. Without an offset every event has the shared value.
 ## Usage
 
 ``` r
-chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
+chronodist_prob_draws(object, newdata = NULL, ndraws = NULL, ...)
 ```
 
 ## Arguments
@@ -30,8 +30,15 @@ chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 
 - ndraws:
 
-  Number of posterior draws. `NULL` uses all of them. With a subset,
-  `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+  Number of posterior draws. `NULL`, the default, uses all of them. With
+  a subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+
+- ...:
+
+  Arguments passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  such as `draw_ids` or `re_formula`, as in
+  [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
 
 ## Value
 
@@ -43,8 +50,8 @@ it also has the kernel's scale, `errorscale` for a Laplace kernel and
 `errorsd` for a normal kernel, in days. With a mixture it has the weight
 of each error family, such as `errorthetauniform` and
 `errorthetalaplace`, which sum to one. These are shared by every event.
-`pmiss` is left out when no row is censored and the model fixes it for
-every event.
+When no row is censored and the model fixes `pmiss`, the column holds
+the fixed value, which the likelihood does not use.
 
 ## See also
 

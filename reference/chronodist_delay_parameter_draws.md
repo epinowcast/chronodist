@@ -9,6 +9,8 @@ Evaluates every delay's distributional parameters for the rows of
 
 ``` r
 chronodist_delay_parameter_draws(object, newdata = NULL, ...)
+
+add_chronodist_delay_parameter_draws(newdata, object, ...)
 ```
 
 ## Arguments

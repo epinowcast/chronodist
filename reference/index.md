@@ -101,6 +101,7 @@ line list
   Keep the `chronodist_delay_draws` class through `dplyr` verbs
 
 - [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
+  [`add_chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
   : Posterior draws of each delay's parameters
 
 - [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)

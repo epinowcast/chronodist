@@ -10,7 +10,13 @@ that an unrecorded event has already happened.
 ## Usage
 
 ``` r
-chronodist_dates(object, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
+chronodist_dates(
+  object,
+  newdata = NULL,
+  ndraws = NULL,
+  thresholds = c(0.05, 0.5, 0.95),
+  ...
+)
 ```
 
 ## Arguments
@@ -21,23 +27,34 @@ chronodist_dates(object, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
   with an `epidist_chronodist_model`.
 
-- data:
+- newdata:
 
-  The `epidist_chronodist_model` the model was fitted to, with one row
-  per individual. `fit$data` is aggregated to unique patterns, so pass
-  the data from
+  The individuals, an `epidist_chronodist_model` from
   [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
-  instead.
+  with one row per individual. `NULL`, the default, uses the data the
+  model was fitted to. These are aggregated to unique patterns of
+  recorded dates, so each row is expanded to one individual per count,
+  numbered in order.
 
 - ndraws:
 
-  Number of posterior draws to use. With a subset, `.chain` and
-  `.iteration` are `NA`, as in `tidybayes`.
+  Number of posterior draws. `NULL`, the default, uses all of them, as
+  in `epidist`. The time taken and the size of the output grow with the
+  number of draws times the number of individuals, so give a smaller
+  number for a large line list. With a subset, `.chain` and `.iteration`
+  are `NA`, as in `tidybayes`.
 
 - thresholds:
 
   Posterior error probabilities above which a recorded date is a
   possible, likely and highly likely error, as in `chronofix`.
+
+- ...:
+
+  Arguments passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  such as `draw_ids` or `re_formula`, as in
+  [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
 
 ## Value
 

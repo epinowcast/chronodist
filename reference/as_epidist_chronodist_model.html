@@ -325,12 +325,13 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_date cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-06          1       1     -11     13      13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 14</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day cd_d1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 2025-01-06          1       5      -<span style="color: #BB0000;">7</span>     13      13        0   0<span style="color: #949494;"> </span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 2025-01-06          1       1     -<span style="color: #BB0000;">11</span>     13      13        0  -<span style="color: #BB0000;">1</span><span style="color: #949494;">e</span>5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 5 more variables: cd_d2 &lt;int&gt;, cd_d3 &lt;int&gt;, cd_stratum &lt;int&gt;, y &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   n &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="co"># Observed up to a later date</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-10"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded</span>
@@ -342,24 +343,26 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This does not change the likelihood, as no delay is longer than its</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `max_delay`.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` to treat fewer rows this way.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_date cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-10          1       9      -7     17      17        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-10          1       5     -11     17      17        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 14</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day cd_d1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 2025-01-10          1       9      -<span style="color: #BB0000;">7</span>     17      17        0   0<span style="color: #949494;"> </span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 2025-01-10          1       5     -<span style="color: #BB0000;">11</span>     17      17        0  -<span style="color: #BB0000;">1</span><span style="color: #949494;">e</span>5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 5 more variables: cd_d2 &lt;int&gt;, cd_d3 &lt;int&gt;, cd_stratum &lt;int&gt;, y &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   n &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="co"># No right censoring or truncation</span></span></span>
 <span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor .obs_date cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01       Inf          1 1000000000      -7     12      13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05       Inf          1 1000000000     -11     12      13        0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 14</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date cd_pathway  cd_tobs cd_tref cd_win cd_ewin root_day cd_d1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 Inf                1      1<span style="color: #949494;">e</span>9      -<span style="color: #BB0000;">7</span>     12      13        0   0<span style="color: #949494;"> </span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> 2025-01-05 Inf                1      1<span style="color: #949494;">e</span>9     -<span style="color: #BB0000;">11</span>     12      13        0  -<span style="color: #BB0000;">1</span><span style="color: #949494;">e</span>5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 5 more variables: cd_d2 &lt;int&gt;, cd_d3 &lt;int&gt;, cd_stratum &lt;int&gt;, y &lt;int&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   n &lt;dbl&gt;</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

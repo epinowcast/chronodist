@@ -86,7 +86,7 @@ truncation.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_predicted_draws</span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">chronodist_predicted_draws</span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="cn">NULL</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -105,8 +105,14 @@ Defaults to the fitted data, so every individual in the line list.</p></dd>
 
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
-<dd><p>Number of posterior draws. <code>NULL</code> uses all of them. With a
-subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as in <code>tidybayes</code>.</p></dd>
+<dd><p>Number of posterior draws. <code>NULL</code>, the default, uses all of
+them. With a subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as in
+<code>tidybayes</code>.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Arguments passed to <code><a href="https://paulbuerkner.com/brms/reference/prepare_predictions.html" class="external-link">brms::prepare_predictions()</a></code>, such as
+<code>draw_ids</code> or <code>re_formula</code>, as in <code><a href="https://epidist.epinowcast.org/reference/delay_parameter_draws.html" class="external-link">epidist::delay_parameter_draws()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -114,9 +120,12 @@ subset, <code>.chain</code> and <code>.iteration</code> are <code>NA</code>, as 
     <p>A <code>tibble</code> in the long format of <code>tidybayes</code>, with one row per
 individual, event in their pathway and draw. Columns are the strata
 columns of <code>newdata</code> (the variables in the model's formulas), <code>.row</code>
-(the row of <code>newdata</code>), <code>.individual</code> (an individual, numbered across
-rows after expanding each by <code>n</code>), <code>pathway</code>, <code>event</code>, <code>.chain</code>,
-<code>.iteration</code>, <code>.draw</code>, the <code>recorded</code> date, the replicated recorded
+(the row of <code>newdata</code>), <code>.chain</code>, <code>.iteration</code>, <code>.draw</code>, <code>id</code> (the
+<code>id</code> column given to <code><a href="as_epidist_chronodist_model.html">as_epidist_chronodist_model()</a></code>, or an individual
+numbered across rows after expanding each by <code>n</code>; a row with an <code>id</code>
+and a count above one gives each of its individuals that <code>id</code>),
+<code>pathway</code>, <code>event</code>,
+the <code>recorded</code> date, the replicated recorded
 date <code>.prediction</code> (<code>NA</code> where unrecorded) and <code>error</code>, whether the
 replicated date is wrong (<code>NA</code> where unrecorded).</p>
     </div>

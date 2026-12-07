@@ -3,7 +3,8 @@
 Sets the class only.
 [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
 builds the columns and attributes the model needs, so use it to prepare
-a line list.
+a line list. As in `epidist`, the `epidist_data` class follows the model
+class and the classes `data` already has, such as `tbl_df`, are kept.
 
 ## Usage
 
@@ -19,7 +20,7 @@ new_epidist_chronodist_model(data)
 
 ## Value
 
-An object of class `epidist_chronodist_model`.
+An object of class `epidist_chronodist_model` and `epidist_data`.
 
 ## See also
 

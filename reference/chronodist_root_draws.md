@@ -10,7 +10,7 @@ truncation. The draws are in the long format of `tidybayes`.
 ## Usage
 
 ``` r
-chronodist_root_draws(object, ndraws = NULL)
+chronodist_root_draws(object, ndraws = NULL, ...)
 ```
 
 ## Arguments
@@ -23,8 +23,15 @@ chronodist_root_draws(object, ndraws = NULL)
 
 - ndraws:
 
-  Number of posterior draws to use. With a subset, `.chain` and
-  `.iteration` are `NA`, as in `tidybayes`.
+  Number of posterior draws. `NULL`, the default, uses all of them. With
+  a subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+
+- ...:
+
+  Arguments passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  such as `draw_ids` or `re_formula`, as in
+  [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
 
 ## Value
 

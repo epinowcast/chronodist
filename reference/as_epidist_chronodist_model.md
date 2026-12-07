@@ -290,12 +290,13 @@ as_epidist_chronodist_model(ll, delays)
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#>      .anchor  .obs_date cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day
-#> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0
-#> 2 2025-01-05 2025-01-06          1       1     -11     13      13        0
-#>     cd_d1 cd_d2   cd_d3 cd_stratum y n
-#> 1       0     3 -100000          1 2 1
-#> 2 -100000     1       0          1 2 1
+#> # A tibble: 2 × 14
+#>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
+#>   <date>     <date>          <int>   <int>   <int>  <int>   <int>    <int> <int>
+#> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0   0  
+#> 2 2025-01-05 2025-01-06          1       1     -11     13      13        0  -1e5
+#> # ℹ 5 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>, y <int>,
+#> #   n <dbl>
 # Observed up to a later date
 as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
@@ -307,22 +308,24 @@ as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.
-#>      .anchor  .obs_date cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day
-#> 1 2025-01-01 2025-01-10          1       9      -7     17      17        0
-#> 2 2025-01-05 2025-01-10          1       5     -11     17      17        0
-#>     cd_d1 cd_d2   cd_d3 cd_stratum y n
-#> 1       0     3 -100000          1 2 1
-#> 2 -100000     1       0          1 2 1
+#> # A tibble: 2 × 14
+#>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
+#>   <date>     <date>          <int>   <int>   <int>  <int>   <int>    <int> <int>
+#> 1 2025-01-01 2025-01-10          1       9      -7     17      17        0   0  
+#> 2 2025-01-05 2025-01-10          1       5     -11     17      17        0  -1e5
+#> # ℹ 5 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>, y <int>,
+#> #   n <dbl>
 # No right censoring or truncation
 as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 #> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#>      .anchor .obs_date cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day
-#> 1 2025-01-01       Inf          1 1000000000      -7     12      13        0
-#> 2 2025-01-05       Inf          1 1000000000     -11     12      13        0
-#>     cd_d1 cd_d2   cd_d3 cd_stratum y n
-#> 1       0     3 -100000          1 2 1
-#> 2 -100000     1       0          1 2 1
+#> # A tibble: 2 × 14
+#>   .anchor    .obs_date cd_pathway  cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
+#>   <date>     <date>         <int>    <int>   <int>  <int>   <int>    <int> <int>
+#> 1 2025-01-01 Inf                1      1e9      -7     12      13        0   0  
+#> 2 2025-01-05 Inf                1      1e9     -11     12      13        0  -1e5
+#> # ℹ 5 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>, y <int>,
+#> #   n <dbl>
 ```

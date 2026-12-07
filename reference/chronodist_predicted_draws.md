@@ -10,7 +10,7 @@ missingness, errors, right censoring and right truncation.
 ## Usage
 
 ``` r
-chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL)
+chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL, ...)
 ```
 
 ## Arguments
@@ -30,18 +30,28 @@ chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL)
 
 - ndraws:
 
-  Number of posterior draws. `NULL` uses all of them. With a subset,
-  `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+  Number of posterior draws. `NULL`, the default, uses all of them. With
+  a subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+
+- ...:
+
+  Arguments passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  such as `draw_ids` or `re_formula`, as in
+  [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
 
 ## Value
 
 A `tibble` in the long format of `tidybayes`, with one row per
 individual, event in their pathway and draw. Columns are the strata
 columns of `newdata` (the variables in the model's formulas), `.row`
-(the row of `newdata`), `.individual` (an individual, numbered across
-rows after expanding each by `n`), `pathway`, `event`, `.chain`,
-`.iteration`, `.draw`, the `recorded` date, the replicated recorded date
-`.prediction` (`NA` where unrecorded) and `error`, whether the
+(the row of `newdata`), `.chain`, `.iteration`, `.draw`, `id` (the `id`
+column given to
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
+or an individual numbered across rows after expanding each by `n`; a row
+with an `id` and a count above one gives each of its individuals that
+`id`), `pathway`, `event`, the `recorded` date, the replicated recorded
+date `.prediction` (`NA` where unrecorded) and `error`, whether the
 replicated date is wrong (`NA` where unrecorded).
 
 ## Details

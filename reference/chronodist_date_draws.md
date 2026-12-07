@@ -10,7 +10,7 @@ summarises the same samples.
 ## Usage
 
 ``` r
-chronodist_date_draws(object, data, ndraws = 100)
+chronodist_date_draws(object, newdata = NULL, ndraws = NULL, ...)
 ```
 
 ## Arguments
@@ -21,27 +21,40 @@ chronodist_date_draws(object, data, ndraws = 100)
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
   with an `epidist_chronodist_model`.
 
-- data:
+- newdata:
 
-  The `epidist_chronodist_model` the model was fitted to, with one row
-  per individual. `fit$data` is aggregated to unique patterns, so pass
-  the data from
+  The individuals, an `epidist_chronodist_model` from
   [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
-  instead.
+  with one row per individual. `NULL`, the default, uses the data the
+  model was fitted to. These are aggregated to unique patterns of
+  recorded dates, so each row is expanded to one individual per count,
+  numbered in order.
 
 - ndraws:
 
-  Number of posterior draws to use. With a subset, `.chain` and
-  `.iteration` are `NA`, as in `tidybayes`.
+  Number of posterior draws. `NULL`, the default, uses all of them, as
+  in `epidist`. The time taken and the size of the output grow with the
+  number of draws times the number of individuals, so give a smaller
+  number for a large line list. With a subset, `.chain` and `.iteration`
+  are `NA`, as in `tidybayes`.
+
+- ...:
+
+  Arguments passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  such as `draw_ids` or `re_formula`, as in
+  [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
 
 ## Value
 
 A `tibble` with one row per individual, event in their group and draw.
-Columns are `.row`, `id`, `pathway`, `event`, `.chain`, `.iteration`,
-`.draw`, the `recorded` date, the sampled true `date` and `error`,
-whether the recorded date is wrong in that draw (`NA` if it is
-unrecorded). A true date after the observation time means the event has
-not happened yet.
+Columns are `.row` (the individual's row), `.chain`, `.iteration`,
+`.draw`, `id` (the `id` column given to
+[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
+or the row), `pathway`, `event`, the `recorded` date, the sampled true
+`date` and `error`, whether the recorded date is wrong in that draw
+(`NA` if it is unrecorded). A true date after the observation time means
+the event has not happened yet.
 
 ## See also
 
