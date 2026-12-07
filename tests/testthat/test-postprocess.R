@@ -130,7 +130,8 @@ test_that(".cd_delay_draws() gives parameters alone without summaries", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 3))
   out <- .cd_delay_draws(
-    prep, data, toy_index(3), rows = 1:2, summarise = FALSE
+    prep, data, toy_index(3),
+    rows = 1:2, summarise = FALSE
   )
   expect_s3_class(out, c("chronodist_delay_draws", "tbl_df"))
   expect_true(all(c("mu", "sigma", "shape") %in% names(out)))
@@ -144,11 +145,13 @@ test_that(".cd_delay_draws() passes the summary method to epidist", {
     return(out$mean[out$delay == "onset to report"])
   }
   analytic <- .cd_delay_draws(
-    prep, data, toy_index(2), rows = 1, method = "analytic"
+    prep, data, toy_index(2),
+    rows = 1, method = "analytic"
   )
   withr::local_seed(1)
   sampled <- .cd_delay_draws(
-    prep, data, toy_index(2), rows = 1, method = "sample", nsim = 50
+    prep, data, toy_index(2),
+    rows = 1, method = "sample", nsim = 50
   )
   expect_equal(first(analytic), rep(exp(0.8 + 0.5^2 / 2), 2), tolerance = 1e-12)
   # Fifty simulated delays give a mean near the analytic one, but not equal.

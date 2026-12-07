@@ -51,7 +51,8 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   mu <- brms::as_draws_matrix(fit, variable = "b_Intercept")[c(2, 5), 1]
   expect_equal(
     unique(picked$mu[picked$delay == "onset to report"]),
-    as.numeric(mu), tolerance = 1e-10
+    as.numeric(mu),
+    tolerance = 1e-10
   )
   expect_false("mean" %in% names(picked))
   # epidist's own summaries describe the first delay, with no family given.
