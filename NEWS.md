@@ -21,5 +21,5 @@ See [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chron
 
 ## Interface
 
-- `epidist_newdata()` has a method for the `chronodist` model, `new_epidist_chronodist_model()` is exported, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does (PRNUM).
-- A fixed root curve is given with the new `root_curve` argument of `as_epidist_chronodist_model()`, and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"` (PRNUM).
+- `epidist_newdata()` has a method for the `chronodist` model, `new_epidist_chronodist_model()` is exported, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does ([#325](https://github.com/seabbs/chronodist/pull/325)).
+- A fixed root curve is given with the new `root_curve` argument of `as_epidist_chronodist_model()`, and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"` ([#325](https://github.com/seabbs/chronodist/pull/325)).
