@@ -91,7 +91,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
     rep_dates <- .cd_replicate(
       rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
       st, rw$info$max_delay,
-      entry = rw$entry, copies = counts[i]
+      entry = rw$entry, copies = counts[i], ewin = rw$ewin
     )
     ev <- which(st$active[rw$g, ] == 1L)
     n_rep <- nrow(rep_dates)

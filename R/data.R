@@ -82,6 +82,11 @@
 #'
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' finite observation time, or to the latest recorded date if that is later.
+#' For a row with `obs_time = Inf` the root window instead ends at the 99th
+#' percentile of the first recorded dates of such rows, plus the longest
+#' delay, as a root falls on or before its row's first recorded date unless
+#' that date is wrong. Its wrong dates can still fall up to the latest
+#' recorded date.
 #'
 #' By default (`primary = "curve"`) the root's date follows a curve over the
 #' root window. The log of the curve is the distributional parameter
@@ -134,8 +139,8 @@
 #'   recorded date less the longest sum of maximum delays along a path, the
 #'   furthest a root can fall before a recorded date. This widens the range
 #'   of wrong dates beyond the recorded dates. Erroneous dates are uniform over
-#'   `date_min` to the row's observation time, or to the end of the root
-#'   window when that is `Inf`.
+#'   `date_min` to the row's observation time, or to the latest recorded
+#'   date when that is `Inf`.
 #' @param max_delay Maximum length of each delay in days. A delay is
 #'   truncated to `0` to `max_delay - 1` days. One number for every delay,
 #'   or a vector named by the delay names of `delays` with one for each.
@@ -224,11 +229,12 @@ as_epidist_chronodist_model <- function(data, delays,
     .cd_check_max_delay(max_delay, delays$name)
   }
   win <- .cd_root_window(
-    data, date_mat, obs_time, date_min, max(.cd_path_limit(st, max_delay))
+    data, date_mat, obs_time, date_min, max(.cd_path_limit(st, max_delay)),
+    max(max_delay) - 1L
   )
   # A smooth needs at least three days in the window.
   if (primary == "curve" && is.null(root_curve) &&
-    win$end - win$start + 1L < 3L) {
+    win$root_end - win$start + 1L < 3L) {
     cli::cli_inform(
       "The root window is too short for a curve, so the root prior is flat."
     )
@@ -262,10 +268,12 @@ as_epidist_chronodist_model <- function(data, delays,
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
   if (primary == "curve") {
-    attr(out, "cd_W") <- as.integer(win$end - win$start + 1L)
+    attr(out, "cd_W") <- as.integer(win$root_end - win$start + 1L)
   }
   if (!is.null(root_curve)) {
-    attr(out, "root_lq") <- .cd_fixed_curve(root_curve, win$start, win$end)
+    attr(out, "root_lq") <- .cd_fixed_curve(
+      root_curve, win$start, win$root_end
+    )
   }
   out <- new_epidist_chronodist_model(out)
   epidist::assert_epidist(out)
@@ -394,21 +402,30 @@ new_epidist_chronodist_model <- function(data) {
 
 #' Observation times and root window of a line list
 #'
-#' The root window runs from `date_min` to the latest finite observation
-#' time, or to the latest recorded date if that is later. Each row's window
-#' ends at its observation time, or at the end of the whole window without
-#' truncation.
+#' The window runs from `date_min` to the latest finite observation time,
+#' or to the latest recorded date if that is later. Wrong dates can fall on
+#' any day of it. A row's root window ends at its observation time. Without
+#' truncation it ends `margin` days after the 99th percentile of the rows'
+#' first recorded dates, as a root falls on or before its row's first
+#' recorded date unless that date is wrong. The percentile keeps a row
+#' whose every date is wrong and late from moving it, and the margin
+#' covers a first recorded date that is wrong and early.
 #' @param data The line list, rows with no recorded date dropped.
 #' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
 #' @param obs_time,date_min As in [as_epidist_chronodist_model()].
 #' @param reach The furthest a root can fall before a recorded date, in
 #'   days.
+#' @param margin Days the root window runs past the first recorded dates
+#'   without truncation, the longest delay.
 #' @return A list with `row_obs`, each row's observation time (`Inf` for
-#'   no truncation), `inf`, whether it is `Inf`, `row_end`, the end of each
-#'   row's window, and `start` and `end`, the first and last days of the
-#'   whole window. Days are integers since the epoch.
+#'   no truncation), `inf`, whether it is `Inf`, `row_end`, the last day a
+#'   row's wrong dates can fall on, `row_root_end`, the end of each row's
+#'   root window, `start` and `end`, the first and last days of the whole
+#'   window, and `root_end`, the last day of any root window. Days are
+#'   integers since the epoch.
 #' @keywords internal
-.cd_root_window <- function(data, date_mat, obs_time, date_min, reach) {
+.cd_root_window <- function(data, date_mat, obs_time, date_min, reach,
+                            margin = 0L) {
   row_obs <- .cd_obs_time(obs_time, data, date_mat)
   if (any(date_mat > row_obs, na.rm = TRUE)) {
     cli::cli_abort("Recorded dates must be on or before {.arg obs_time}.")
@@ -427,10 +444,20 @@ new_epidist_chronodist_model <- function(data) {
       "{.arg date_min} must be on or before the earliest recorded date."
     )
   }
+  row_end <- as.integer(ifelse(inf, last, row_obs))
+  row_root_end <- row_end
+  if (any(inf)) {
+    first_rec <- apply(date_mat[inf, , drop = FALSE], 1, min, na.rm = TRUE)
+    inf_end <- min(
+      last,
+      as.integer(stats::quantile(first_rec, 0.99, type = 1)) + margin
+    )
+    row_root_end[inf] <- inf_end
+  }
   return(list(
-    row_obs = row_obs, inf = inf,
-    row_end = as.integer(ifelse(inf, last, row_obs)),
-    start = first, end = last
+    row_obs = row_obs, inf = inf, row_end = row_end,
+    row_root_end = as.integer(row_root_end),
+    start = first, end = last, root_end = max(row_root_end)
   ))
 }
 
@@ -459,9 +486,11 @@ new_epidist_chronodist_model <- function(data) {
   )
   # The first day of the row's root window.
   out$cd_tref <- as.integer(win$start - anchor)
-  # Days in the row's root window, which are also the days a wrong date
-  # can fall on.
-  out$cd_win <- as.integer(win$row_end - win$start + 1L)
+  # Days in the row's root window.
+  out$cd_win <- as.integer(win$row_root_end - win$start + 1L)
+  # Days from the same start a wrong date can fall on. Without truncation
+  # they run past the root window.
+  out$cd_ewin <- as.integer(win$row_end - win$start + 1L)
   # Rows of individuals take the first day of the window, so they add no
   # new value of `root_day` to the smooth's basis.
   if (smooth) out$root_day <- 0L
@@ -717,7 +746,7 @@ new_epidist_chronodist_model <- function(data) {
 .cd_vint_cols <- function(st) {
   n_e <- length(st$events)
   return(c(
-    "cd_pathway", "cd_tobs", "cd_tref", "cd_win",
+    "cd_pathway", "cd_tobs", "cd_tref", "cd_win", "cd_ewin",
     paste0("cd_d", seq_len(n_e)), "cd_stratum"
   ))
 }

@@ -105,6 +105,43 @@ test_that("a date near its true date is read as an error under a kernel", {
   expect_gt(ll[2], ll[1])
 })
 
+test_that("a root window shorter than the error range matches brute force", {
+  toy <- toy_structure()
+  D <- 5L
+  ev <- c("onset", "report", "hosp", "death")
+  for (kind in list("uniform", c("uniform", "laplace"))) {
+    for (growth in c(FALSE, TRUE)) {
+      pars <- toy_errors(toy_pars(D, growth = growth), kind)
+      for (case in names(toy_cases())) {
+        x <- toy_cases()[[case]]
+        dates <- x$dates[match(toy$st$events, ev)]
+        # Without truncation the root window ends at the latest first
+        # record, before the wrong dates' range ends.
+        tref <- -3L
+        win <- 5L
+        ewin <- 14L
+        up <- .cd_upward(
+          dates, 1L, Inf, tref, win, pars, toy$st, D,
+          ewin = ewin
+        )
+        cl <- .cd_closed(
+          dates, 1L, Inf, tref, win, pars, toy$st, D,
+          ewin = ewin
+        )
+        for (s in 1:2) {
+          bf <- brute_loglik(
+            dates, 1L, Inf, tref, win, pars, toy$st, D,
+            s = s, ewin = ewin
+          )
+          label <- paste(toString(kind), case, growth, s)
+          expect_equal(up$loglik[s], bf, tolerance = 1e-8, label = label)
+          expect_equal(cl[s], bf, tolerance = 1e-8, label = label)
+        }
+      }
+    }
+  }
+})
+
 test_that("an implausible date is flagged as an error", {
   toy <- toy_structure()
   D <- 5L

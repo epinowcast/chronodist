@@ -219,7 +219,8 @@
 #' @return The log-likelihood for each draw. An impossible row gives `-Inf`
 #'   here, but about -690 in Stan, which floors the likelihood at 1e-300.
 #' @keywords internal
-.cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L) {
+.cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
+                       ewin = win) {
   obs <- st$active[g, ] == 1L & !is.na(dates)
   near <- !.cd_is_inf(tobs)
   min_obs <- min(dates[obs])
@@ -229,7 +230,7 @@
   if (!is.null(pars$lroot) || any(.cd_error_parts(pars) != "uniform")) {
     return(.cd_upward(
       dates, g, tobs, tref, win, pars, st, D,
-      entry = entry
+      entry = entry, ewin = ewin
     )$loglik)
   }
   # The root can fall on any day of its window, up to the observation time.
@@ -248,7 +249,7 @@
     dates = dates, obs = obs, tlim = tlim, pdelay = st$pdelay[g, ],
     child = child, pmf = pars$pmf,
     cdf = lapply(pars$pmf, .cd_row_cumsum),
-    cf = .cd_evidence_coef(dates, obs, pars, win, tlim, entry)
+    cf = .cd_evidence_coef(dates, obs, pars, ewin, tlim, entry)
   )
   kids <- ord[parent[ord] == r]
   root_msg <- function(s) {

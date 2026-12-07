@@ -13,10 +13,11 @@
   pars,
   st,
   D,
-  err_end = tref + win - 1L,
+  err_end = tref + ewin - 1L,
   entry = 0L,
   max_tries = 100L,
-  copies = 1L
+  copies = 1L,
+  ewin = win
 )
 }
 \arguments{
@@ -27,8 +28,7 @@
 
 \item{tobs, tref, win}{Observation time, first day of the root window and
 number of days in it, as in the prepared data. \code{tobs} is \code{Inf}, or at
-least \code{.cd_inf_time}, for no truncation. A wrong date is uniform over
-the \code{win} days of the window.}
+least \code{.cd_inf_time}, for no truncation.}
 
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
 delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
@@ -43,7 +43,7 @@ root window, normalised over it).}
 \code{pars} covers the largest.}
 
 \item{err_end}{Last day, relative to the anchor, an erroneous date can
-take. Defaults to the last day of the root window.}
+take. Defaults to the last of the \code{ewin} days from \code{tref}.}
 
 \item{entry}{Index of the event that puts an individual in the line list,
 or \code{0} for the root. An unrecorded entry event must have happened by
@@ -55,6 +55,10 @@ in the line list. Draws still outside it are kept.}
 
 \item{copies}{Number of individuals with these recorded dates. Each is
 replicated independently for every draw.}
+
+\item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
+\code{win} unless the row is not truncated, when wrong dates can fall after
+the last possible root.}
 }
 \value{
 A matrix of replicated recorded dates relative to the anchor,
@@ -68,7 +72,7 @@ dates forward from the delays and records each event that has happened
 by the observation time with probability \code{1 - pmiss}, or as in
 \code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}} when \code{pmiss} is fixed without truncation.
 A recorded date is wrong with probability \code{perror}, in which case it
-is uniform over the \code{win} days ending at \code{err_end}. Draws with no
+is uniform over the \code{ewin} days ending at \code{err_end}. Draws with no
 recorded date, or whose entry event is after the observation time, are
 redrawn, up to \code{max_tries} times, so that every replicate is in the line
 list.

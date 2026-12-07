@@ -42,7 +42,7 @@ NULL
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
     rw$info$structure, rw$info$max_delay,
-    entry = rw$entry
+    entry = rw$entry, ewin = rw$ewin
   )
   return(rw$n * up$loglik)
 }
@@ -57,7 +57,7 @@ NULL
   rep_dates <- .cd_replicate(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
     info$structure, info$max_delay,
-    entry = rw$entry
+    entry = rw$entry, ewin = rw$ewin
   )
   return(as.integer(rowSums(!is.na(rep_dates))))
 }
@@ -69,7 +69,7 @@ NULL
 #' by the observation time with probability `1 - pmiss`, or as in
 #' [chronodist_predicted_draws()] when `pmiss` is fixed without truncation.
 #' A recorded date is wrong with probability `perror`, in which case it
-#' is uniform over the `win` days ending at `err_end`. Draws with no
+#' is uniform over the `ewin` days ending at `err_end`. Draws with no
 #' recorded date, or whose entry event is after the observation time, are
 #' redrawn, up to `max_tries` times, so that every replicate is in the line
 #' list.
@@ -78,7 +78,7 @@ NULL
 #' @param max_tries Maximum number of times a draw is redrawn so that it is
 #'   in the line list. Draws still outside it are kept.
 #' @param err_end Last day, relative to the anchor, an erroneous date can
-#'   take. Defaults to the last day of the root window.
+#'   take. Defaults to the last of the `ewin` days from `tref`.
 #' @param copies Number of individuals with these recorded dates. Each is
 #'   replicated independently for every draw.
 #' @return A matrix of replicated recorded dates relative to the anchor,
@@ -87,9 +87,9 @@ NULL
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
 .cd_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
-                          err_end = tref + win - 1L, entry = 0L,
-                          max_tries = 100L, copies = 1L) {
-  up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, entry)
+                          err_end = tref + ewin - 1L, entry = 0L,
+                          max_tries = 100L, copies = 1L, ewin = win) {
+  up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, entry, ewin)
   draws <- rep(seq_len(NROW(pars$perror)), copies)
   n_s <- length(draws)
   n_e <- length(dates)
@@ -149,12 +149,12 @@ NULL
   if (n_err > 0) {
     s <- draws[which(error, arr.ind = TRUE)[, 1]]
     out[error] <- .cd_draw_wrong(
-      err_end - sample.int(win, n_err, replace = TRUE) + 1L, out[error],
-      err_end - win + 1L, err_end, .cd_error_parts(pars),
+      err_end - sample.int(ewin, n_err, replace = TRUE) + 1L, out[error],
+      err_end - ewin + 1L, err_end, .cd_error_parts(pars),
       .cd_error_theta(pars, NROW(pars$perror))[s, , drop = FALSE],
       rep_len(pars$errorscale, NROW(pars$perror))[s],
       rep_len(pars$errorsd, NROW(pars$perror))[s],
-      min(pars$error_reach, win - 1L)
+      min(pars$error_reach, ewin - 1L)
     )
   }
   error[!recorded] <- NA
@@ -233,6 +233,7 @@ NULL
   return(list(
     dates = dates, g = vint[["cd_pathway"]], tobs = vint[["cd_tobs"]],
     tref = vint[["cd_tref"]], win = vint[["cd_win"]],
+    ewin = vint[["cd_ewin"]],
     n = prep$data$vreal1[i],
     entry = .cd_entry_index(info$entry, info$structure),
     pars = .cd_row_pars(prep, i, cache), info = info

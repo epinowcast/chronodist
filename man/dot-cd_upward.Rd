@@ -4,7 +4,7 @@
 \alias{.cd_upward}
 \title{Upward pass of the \code{chronodist} likelihood for one individual}
 \usage{
-.cd_upward(dates, g, tobs, tref, win, pars, st, D, entry = 0L)
+.cd_upward(dates, g, tobs, tref, win, pars, st, D, entry = 0L, ewin = win)
 }
 \arguments{
 \item{dates}{Integer vector of recorded dates relative to the anchor,
@@ -14,8 +14,7 @@
 
 \item{tobs, tref, win}{Observation time, first day of the root window and
 number of days in it, as in the prepared data. \code{tobs} is \code{Inf}, or at
-least \code{.cd_inf_time}, for no truncation. A wrong date is uniform over
-the \code{win} days of the window.}
+least \code{.cd_inf_time}, for no truncation.}
 
 \item{pars}{A list with \code{pmf} (a list of draw by day matrices, one per
 delay), \code{perror} and \code{pmiss} (each a vector of draws, or a draw by
@@ -33,6 +32,10 @@ root window, normalised over it).}
 or \code{0} for the root. An unrecorded entry event must have happened by
 \code{tobs}. The likelihood is divided by the probability that it has and
 that at least one date is recorded (see \code{\link[=.cd_cond_lnorm]{.cd_cond_lnorm()}}).}
+
+\item{ewin}{Number of days from \code{tref} a wrong date can fall on. It is
+\code{win} unless the row is not truncated, when wrong dates can fall after
+the last possible root.}
 }
 \value{
 A list with the log-likelihood per draw, the log normalising

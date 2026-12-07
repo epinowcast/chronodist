@@ -525,9 +525,9 @@ chronodist_date_draws <- function(object, data, ndraws = 100) {
     up <- .cd_upward(
       dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
       st, max_delay,
-      entry = entry
+      entry = entry, ewin = data$cd_ewin[i]
     )
-    smp <- .cd_sample(dates, g, pars, st, max_delay, data$cd_win[i], up)
+    smp <- .cd_sample(dates, g, pars, st, max_delay, data$cd_ewin[i], up)
     anchor <- as.integer(data$.anchor[i])
     ev <- which(st$active[g, ] == 1L)
     out[[i]] <- fun(list(
