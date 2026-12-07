@@ -585,11 +585,14 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @param prep A `brmsprep` object for the rows of `data`.
 #' @param data An `epidist_chronodist_model`.
 #' @param fun A function of one row's samples, a list with `row`, `id`,
-#'   `pathway`, `events`, `recorded` (dates), `tobs` (the row's observation
-#'   time as days since 1970-01-01), `true` (a draws by events
-#'   matrix of true dates as days since 1970-01-01) and `error` (a draws by
+#'   `pathway` (the pathway of each draw), `events`, `recorded` (dates),
+#'   `tobs` (the row's observation time as days since 1970-01-01), `true` (a
+#'   draws by events matrix of true dates as days since 1970-01-01, `NA` for
+#'   an event the draw's pathway does not have) and `error` (a draws by
 #'   events logical matrix, `NA` for unrecorded events). It returns a data
-#'   frame.
+#'   frame. A row with more than one possible pathway samples a pathway for
+#'   each draw from its posterior, and its events are those of every
+#'   possible pathway.
 #' @return The row-bound output of `fun`.
 #' @keywords internal
 .cd_date_rows <- function(prep, data, fun) {
@@ -603,19 +606,32 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   for (i in seq_len(nrow(data))) {
     pars <- .cd_row_pars(prep, i, cache)
     dates <- unname(date_mat[i, ])
-    g <- data$cd_pathway[i]
-    up <- .cd_upward(
-      dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
-      st, max_delay,
-      entry = entry, ewin = data$cd_ewin[i]
-    )
-    smp <- .cd_sample(dates, g, pars, st, max_delay, data$cd_ewin[i], up)
+    set <- .cd_paths_set(data, i)
+    lpp <- .cd_row_lpp(prep, i)
+    if (is.null(lpp)) set <- data$cd_pathway[i]
+    ups <- lapply(set, function(k) {
+      return(.cd_upward(
+        dates, k, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
+        st, max_delay,
+        entry = entry, ewin = data$cd_ewin[i]
+      ))
+    })
+    smps <- Map(function(k, up) {
+      return(.cd_sample(dates, k, pars, st, max_delay, data$cd_ewin[i], up))
+    }, set, ups)
+    pick <- .cd_pick_pathway(set, ups, lpp)
+    smp <- smps[[1]]
+    for (j in seq_along(set)[-1]) {
+      at <- pick == j
+      smp$true[at, ] <- smps[[j]]$true[at, ]
+      smp$error[at, ] <- smps[[j]]$error[at, ]
+    }
     anchor <- as.integer(data$.anchor[i])
-    ev <- which(st$active[g, ] == 1L)
+    ev <- which(colSums(st$active[set, , drop = FALSE]) > 0)
     out[[i]] <- fun(list(
       row = i,
       id = if (".id" %in% names(data)) data$.id[i] else i,
-      pathway = st$pathways[g],
+      pathway = st$pathways[set[pick]],
       events = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
       tobs = as.numeric(data$.obs_date[i]),
@@ -628,6 +644,46 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(out)
 }
 
+#' Possible pathways of a row of model data
+#' @param data An `epidist_chronodist_model`.
+#' @param i Row.
+#' @return Indices of the row's possible pathways.
+#' @keywords internal
+.cd_paths_set <- function(data, i) {
+  m <- data$cd_paths[i]
+  if (is.null(m)) {
+    return(data$cd_pathway[i])
+  }
+  n_g <- length(attr(data, "structure")$pathways)
+  return(which(bitwAnd(m, 2L^(seq_len(n_g) - 1L)) > 0L))
+}
+
+#' Pathway of each draw of a row
+#'
+#' Samples each draw's pathway from its posterior given the row's dates,
+#' with weights proportional to the pathway's probability times its
+#' unnormalised likelihood.
+#' @param set The row's possible pathways.
+#' @param ups The output of [.cd_upward()] for each pathway in `set`.
+#' @param lpp A draw by pathway matrix of log pathway probabilities, or
+#'   `NULL` with one pathway.
+#' @return The position in `set` of each draw's pathway.
+#' @keywords internal
+.cd_pick_pathway <- function(set, ups, lpp) {
+  n_s <- length(ups[[1]]$loglik)
+  if (length(set) == 1L) {
+    return(rep(1L, n_s))
+  }
+  lw <- vapply(seq_along(set), function(j) {
+    return(lpp[, set[j]] + ups[[j]]$loglik + ups[[j]]$lnorm)
+  }, numeric(n_s))
+  lw <- matrix(lw, nrow = n_s)
+  return(vapply(seq_len(n_s), function(s) {
+    w <- exp(lw[s, ] - max(lw[s, ]))
+    return(sample.int(length(w), 1, prob = w))
+  }, integer(1)))
+}
+
 #' Long draws of one row's true dates
 #' @param s One row's samples, as passed to `fun` by [.cd_date_rows()].
 #' @param index The `index` of [.cd_prepare()] for the draws.
@@ -636,16 +692,21 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 .cd_row_draws <- function(s, index) {
   n_s <- nrow(s$true)
   n_ev <- length(s$events)
-  return(data.frame(
+  out <- data.frame(
     .row = s$row,
     index[rep(seq_len(n_s), n_ev), , drop = FALSE],
-    id = s$id, pathway = s$pathway,
+    id = s$id, pathway = rep(s$pathway, n_ev),
     event = rep(s$events, each = n_s),
     recorded = rep(s$recorded, each = n_s),
     date = as.Date(as.vector(s$true)),
     error = as.vector(s$error),
     stringsAsFactors = FALSE
-  ))
+  )
+  # A draw has only the events of its pathway.
+  if (length(unique(s$pathway)) > 1L) {
+    out <- out[!is.na(out$date), , drop = FALSE]
+  }
+  return(out)
 }
 
 #' Summarise the true dates of each individual
@@ -703,9 +764,18 @@ chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
 .cd_row_summary <- function(s) {
   summ <- .cd_true_summary(s$true, is.na(s$recorded), s$tobs)
   return(data.frame(
-    .row = s$row, id = s$id, pathway = s$pathway, event = s$events,
-    recorded = s$recorded, p_error = colMeans(s$error),
-    p_happened = colMeans(s$true <= s$tobs),
+    .row = s$row, id = s$id,
+    # One pathway per row, or NA when the draws' pathways differ.
+    pathway = if (length(unique(s$pathway)) == 1L) s$pathway[1] else NA,
+    event = s$events,
+    recorded = s$recorded,
+    p_error = if (length(unique(s$pathway)) == 1L) {
+      colMeans(s$error)
+    } else {
+      colMeans(s$error, na.rm = TRUE)
+    },
+    # An event the draw's pathway does not have has not happened.
+    p_happened = colMeans(!is.na(s$true) & s$true <= s$tobs),
     estimate = as.Date(summ$estimate), lower = as.Date(summ$lower),
     upper = as.Date(summ$upper), stringsAsFactors = FALSE
   ))
@@ -815,7 +885,7 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
     n_s <- nrow(true)
     return(data.frame(
       .imputation = rep(seq_len(n_s), length(s$events)),
-      .row = s$row, id = s$id, pathway = s$pathway,
+      .row = s$row, id = s$id, pathway = rep(s$pathway, length(s$events)),
       event = rep(s$events, each = n_s),
       date = as.Date(as.vector(true)), stringsAsFactors = FALSE
     ))
@@ -870,6 +940,7 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
   )
   for (e in seq_len(n_ev)) {
     x <- true_ev[, e]
+    x <- x[!is.na(x)]
     if (unrecorded[e]) {
       x <- x[x <= tobs]
     }

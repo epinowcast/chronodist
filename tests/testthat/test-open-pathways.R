@@ -399,7 +399,8 @@ test_that("date draws of an open row sample its pathway from its posterior", {
   })
   by_draw <- unique(out[c(".draw", "pathway")])
   expect_identical(nrow(by_draw), as.integer(ndraws))
-  expect_equal(mean(by_draw$pathway == "dead"), p_dead, tolerance = 0.03)
+  # Within about four Monte Carlo standard errors
+  expect_lt(abs(mean(by_draw$pathway == "dead") - p_dead), 0.03)
   # Each draw has only the events of its pathway
   expect_false(any(out$pathway == "dead" & out$event == "discharge"))
   expect_false(any(out$pathway == "alive" & out$event == "death"))
