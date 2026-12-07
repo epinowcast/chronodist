@@ -110,9 +110,9 @@ test_that("a threaded fit with open pathways matches the unthreaded one", {
   )
   obs <- sim$observed
   # The pathway is known only once the outcome is recorded.
-  obs$pathway <- ifelse(
-    !is.na(obs$death), "dead", ifelse(!is.na(obs$discharge), "alive", NA)
-  )
+  obs$pathway <- NA_character_
+  obs$pathway[!is.na(obs$death)] <- "dead"
+  obs$pathway[!is.na(obs$discharge)] <- "alive"
   obs$grp <- rep_len(c("a", "b"), nrow(obs))
   data <- suppressMessages(as_epidist_chronodist_model(
     obs, delays,
