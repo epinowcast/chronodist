@@ -107,7 +107,6 @@ We use `chronodist`, `epidist`, CmdStan, `brms`, `rstan`, `posterior`, `dplyr`, 
 library(chronodist)
 library(epidist)
 library(brms)
-library(rstan)
 library(posterior)
 library(dplyr)
 library(tidyr)
@@ -268,7 +267,7 @@ fit_chronodist <- function(sim, formula = bf(mu ~ 1),
     kernel = kernel,
     max_delay = attr(model_data, "max_delay"),
     # Wall time of sampling, with the chains in parallel.
-    seconds = max(rowSums(get_elapsed_time(fit$fit))),
+    seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
     rhat = max(pull(conv, rhat), na.rm = TRUE),
     ess = min(pull(conv, ess_bulk), na.rm = TRUE)
   ))
