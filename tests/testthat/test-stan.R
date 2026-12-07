@@ -1322,6 +1322,71 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
   }
 })
 
+test_that("messages looked up from a row's runs match those day by day", {
+  # Days before, on, between and after the runs, under a flat, a growing and
+  # a curve root prior, where a run holds the product times the growth
+  # weight.
+  st <- toy_structure()$st
+  fns <- toy_fns()
+  kids <- .cd_kids(st)
+  pp <- .cd_pairs(st)
+  withr::local_seed(346)
+  for (i in 1:40) {
+    D <- sample(c(4L, 7L), 1)
+    rt <- stats::runif(1) < 0.6
+    pars <- random_pars(D, FALSE, FALSE, 4)
+    x <- random_case(st, D)
+    pmf <- lapply(pars$pmf, function(m) m[1, ])
+    conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
+      return(as.vector(.cd_conv_pmf(
+        pars$pmf[[pp$pairs[p, 1]]][1, , drop = FALSE],
+        pars$pmf[[pp$pairs[p, 2]]][1, , drop = FALSE]
+      )))
+    })
+    dates <- x$dates
+    dates[is.na(dates)] <- .cd_missing_date
+    tlim <- if (rt) x$tobs else .cd_inf_time
+    ix <- stan_index(.cd_row_index(
+      matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
+      far = as.integer(!rt)
+    ))
+    cf <- fns$chronodist_cf_kinds(
+      rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
+    )
+    reach <- st$depth[1] * (D - 1L)
+    span <- fns$chronodist_kid_span(dates, ix[[1]], 1L, st$order[1, 1])
+    iv <- fns$chronodist_msg_runs(span[1], span[2], tlim, reach, rt, tlim)
+    args <- list(
+      1L, rows(kids$kids), rows(kids$below), rows(pp$index),
+      rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
+      conv, lapply(conv, cumsum), D, tlim
+    )
+    no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
+    lo <- min(unlist(iv)) - 4L
+    hi <- if (rt) x$tobs else max(unlist(iv)) + 4L
+    by_day <- vapply(lo:hi, function(u) {
+      return(do.call(fns$chronodist_root_msg, c(list(u), args, no_ks)))
+    }, numeric(1))
+    for (prior in 0:2) {
+      rho <- if (prior == 1L) stats::runif(1, -0.2, 0.2) else 0
+      msgs <- do.call(
+        fns$chronodist_closed_msgs,
+        c(list(iv), args, list(list(), rho, prior), no_ks)
+      )
+      # Padded on both sides, as the lpmf's store holds other patterns.
+      off <- 3L
+      padded <- c(rep(NA_real_, off), msgs, NA_real_)
+      looked <- vapply(
+        lo:hi, fns$chronodist_msg_at, numeric(1),
+        iv = iv, msgs = padded, off = off, rho = rho, root_prior = prior
+      )
+      expect_equal(pmax(looked, 0), by_day,
+        tolerance = 1e-12, label = paste(i, prior)
+      )
+    }
+  }
+})
+
 test_that("root messages on a run of days match those day by day", {
   # Runs before, across and after the recorded dates and the observation
   # time, so CDF and pmf terms are constant on some and vary on others.
