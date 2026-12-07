@@ -65,7 +65,9 @@ test_that("the header is linked and leaves the cmdstanr density unchanged", {
   code <- build(brms::make_stancode)
   sdata <- unclass(build(brms::make_standata))
   # The executables, not the model methods, as cmdstanr compiles the methods
-  # without the user header.
+  # without the user header. `diagnose()` runs an executable at an init and
+  # gives its log density and its autodiff gradient (`model`), which do not
+  # depend on the finite differences it also reports.
   mods <- list(
     plain = compile_cmdstan_model(code, methods = FALSE),
     header = compile_cmdstan_model(

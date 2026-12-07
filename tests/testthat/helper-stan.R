@@ -184,24 +184,43 @@ draw_init <- function(fit, mod, j) {
   )
   pars <- names(mod$variables()$parameters)
   return(lapply(stats::setNames(pars, pars), function(p) {
+    # For example `primary_params`, which is `array[0] real` with a uniform
+    # primary.
     if (is.null(draws[[p]])) {
       return(array(numeric(0), dim = 0))
     }
     x <- posterior::draws_of(draws[[p]])
-    dims <- dim(x)[-1]
     if (mod$variables()$parameters[[p]]$dimensions == 0) {
       return(as.numeric(x))
     }
-    return(array(as.numeric(x), dim = dims))
+    return(array(as.numeric(x), dim = dim(x)[-1]))
   }))
 }
 
+# A message of the argument checks of the primarycensored C++ functions. It
+# is in a compiled model only if the model calls them.
+pcd_cpp_marker <- "dist_id has no C++ version"
+
+# Expect the marker to be in the primarycensored C++ header and not in its
+# Stan functions, so a reworded message fails here rather than in a binary.
+expect_pcd_cpp_marker <- function() {
+  include <- dirname(primarycensored::pcd_stan_header())
+  header <- unlist(lapply(
+    list.files(include, pattern = "[.]hpp$", recursive = TRUE,
+      full.names = TRUE),
+    readLines
+  ))
+  expect_true(any(grepl(pcd_cpp_marker, header, fixed = TRUE)))
+  stan <- primarycensored::pcd_load_stan_functions(cpp = FALSE)
+  expect_false(grepl(pcd_cpp_marker, stan, fixed = TRUE))
+  return(invisible(TRUE))
+}
+
 # Expect the compiled model in `binary`, a raw vector, to hold the
-# primarycensored C++ functions or not. A message of their argument checks
-# is in the binary only if the model calls them: the Stan versions of the
-# same functions do not have it.
+# primarycensored C++ functions or not.
 expect_pcd_cpp <- function(binary, linked = TRUE, label = "model") {
-  marker <- charToRaw("dist_id has no C++ version")
+  expect_pcd_cpp_marker()
+  marker <- charToRaw(pcd_cpp_marker)
   found <- length(grepRaw(marker, binary, fixed = TRUE)) > 0
   expect_identical(found, linked, label = label)
   return(invisible(binary))
@@ -213,11 +232,15 @@ cmdstan_binary <- function(mod) {
   return(readBin(path, "raw", file.size(path)))
 }
 
-# The bytes of the shared library of an rstan model, which rstan keeps
-# with the model by default (`save_dso = TRUE`).
+# The bytes of the shared library of an rstan model. rstan keeps them with
+# the model by default (`save_dso = TRUE`) in an internal slot, checked with
+# rstan 2.32.7, so the test is skipped if the slot is empty.
 rstan_binary <- function(stanmodel) {
   binary <- stanmodel@dso@.CXXDSOMISC$dso_bin
-  expect_gt(length(binary), 0)
+  skip_if(
+    length(binary) == 0,
+    "rstan did not keep the compiled model's library"
+  )
   return(binary)
 }
 
