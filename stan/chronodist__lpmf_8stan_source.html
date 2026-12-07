@@ -303,233 +303,234 @@ $(function(){ initResizable(false); });
 <div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span>        array[NT - 1] <span class="keywordtype">int</span> todo = <a class="code hl_function" href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6">chronodist_tables_todo</a>(</div>
 <div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span>          lags, tails, used, pairs, kstep, tstep</div>
 <div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>        );</div>
-<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>        tab = <a class="code hl_function" href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a">chronodist_tables</a>(</div>
-<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span>          tab, todo, pmf, cdf, conv, cconv, lags, tails, rho, D, used, pairs</div>
-<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>        );</div>
-<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>        <span class="keywordflow">for</span> (l in 1:(NT - 1)) {</div>
-<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>          <span class="keywordflow">if</span> (todo[l]) {</div>
-<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>            tstep[l] = step;</div>
-<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>          }</div>
-<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>        }</div>
-<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>      }</div>
-<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>    }</div>
-<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>    lnorm = rep_array(0, G);</div>
-<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>    profile(<span class="stringliteral">&quot;cd_lnorm&quot;</span>) {</div>
-<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>      <span class="keywordflow">for</span> (h in 1:G) {</div>
-<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>        <span class="keywordflow">if</span> (!gused[h]) {</div>
-<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>          <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>        }</div>
-<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>        <span class="keywordflow">if</span> (tobs[r] &gt;= chronodist_inf_time()) {</div>
-<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>          lnorm[h] = <a class="code hl_function" href="group__chronodist.html#gad918609e12d31803f8671e89d4bd055b">chronodist_inf_lnorm</a>(pm, active[h]);</div>
-<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span>        } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span>          lnorm[h] = <a class="code hl_function" href="group__chronodist.html#ga977ffa6052e5fb4eefd0e377364768af">chronodist_cond_lnorm</a>(</div>
-<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>            pmf, parent[h], pdelay[h], order[h], entry, reach[h], win[r],</div>
-<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>            rho, root_prior, lq, pm, D</div>
-<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>          );</div>
-<div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span>        }</div>
-<div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>      }</div>
-<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span>    }</div>
-<div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span>    <span class="comment">// Each pattern&#39;s messages are stored once for the stratum, from the</span></div>
-<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span>    <span class="comment">// positions built in R.</span></div>
-<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span>    <span class="keywordtype">int</span> m_lo = mpat[start + r - 1, 2];</div>
-<div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span>    <span class="keywordtype">int</span> m_hi = m_lo;</div>
-<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span>    <span class="keywordtype">int</span> p_lo = mpat[start + r - 1, 1];</div>
-<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>    <span class="keywordtype">int</span> p_hi = p_lo;</div>
-<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>    <span class="keywordflow">for</span> (i in r:r_hi) {</div>
-<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span>      <span class="keywordtype">int</span> ri = start + i - 1;</div>
-<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>      <span class="keywordflow">if</span> (mpat[ri, 1] &gt; 0) {</div>
-<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span>        m_lo = min(m_lo, mpat[ri, 2]);</div>
-<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span>        m_hi = max(m_hi, mpat[ri, 3]);</div>
-<div class="line"><a id="l00335" name="l00335"></a><span class="lineno">  335</span>        p_lo = min(p_lo, mpat[ri, 1]);</div>
-<div class="line"><a id="l00336" name="l00336"></a><span class="lineno">  336</span>        p_hi = max(p_hi, mpat[ri, 1]);</div>
-<div class="line"><a id="l00337" name="l00337"></a><span class="lineno">  337</span>      }</div>
-<div class="line"><a id="l00338" name="l00338"></a><span class="lineno">  338</span>    }</div>
-<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span>    vector[m_hi - m_lo] mstore;</div>
-<div class="line"><a id="l00340" name="l00340"></a><span class="lineno">  340</span>    array[p_hi - p_lo + 1] <span class="keywordtype">int</span> mbuilt = rep_array(0, p_hi - p_lo + 1);</div>
-<div class="line"><a id="l00341" name="l00341"></a><span class="lineno">  341</span>    profile(<span class="stringliteral">&quot;cd_rows&quot;</span>) {</div>
-<div class="line"><a id="l00342" name="l00342"></a><span class="lineno">  342</span>      <span class="keywordflow">for</span> (i in r:r_hi) {</div>
-<div class="line"><a id="l00343" name="l00343"></a><span class="lineno">  343</span>        <span class="comment">// Rows that hold no individuals, such as the days of the root</span></div>
-<div class="line"><a id="l00344" name="l00344"></a><span class="lineno">  344</span>        <span class="comment">// window a smooth curve is built on, add nothing.</span></div>
-<div class="line"><a id="l00345" name="l00345"></a><span class="lineno">  345</span>        <span class="keywordflow">if</span> (w[i] == 0) {</div>
-<div class="line"><a id="l00346" name="l00346"></a><span class="lineno">  346</span>          <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00347" name="l00347"></a><span class="lineno">  347</span>        }</div>
-<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span>        <span class="comment">// Filled element by element: whole-array assignments allocate and</span></div>
-<div class="line"><a id="l00349" name="l00349"></a><span class="lineno">  349</span>        <span class="comment">// check sizes once per row.</span></div>
-<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span>        <span class="keywordflow">for</span> (e in 1:E) {</div>
-<div class="line"><a id="l00351" name="l00351"></a><span class="lineno">  351</span>          di[e] = dates[e, i];</div>
-<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span>        }</div>
-<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span>        real lp;</div>
-<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span>        <span class="keywordtype">int</span> ri = start + i - 1;</div>
-<div class="line"><a id="l00355" name="l00355"></a><span class="lineno">  355</span>        <span class="keywordflow">if</span> (closed[g[i]]) {</div>
-<div class="line"><a id="l00356" name="l00356"></a><span class="lineno">  356</span>          <span class="comment">// A far row sums its early roots with no observation time. A near</span></div>
-<div class="line"><a id="l00357" name="l00357"></a><span class="lineno">  357</span>          <span class="comment">// row sums its roots up to its latest record. Both look up the</span></div>
-<div class="line"><a id="l00358" name="l00358"></a><span class="lineno">  358</span>          <span class="comment">// later roots, which make every record wrong.</span></div>
-<div class="line"><a id="l00359" name="l00359"></a><span class="lineno">  359</span>          <span class="keywordtype">int</span> fk = far[ri];</div>
-<div class="line"><a id="l00360" name="l00360"></a><span class="lineno">  360</span>          <span class="keywordtype">int</span> lk = late[ri];</div>
-<div class="line"><a id="l00361" name="l00361"></a><span class="lineno">  361</span>          <span class="keywordtype">int</span> t_ev = fk &gt; 0 ? chronodist_inf_time() : tobs[i];</div>
-<div class="line"><a id="l00362" name="l00362"></a><span class="lineno">  362</span>          <span class="keywordtype">int</span> tcut = tobs[i];</div>
-<div class="line"><a id="l00363" name="l00363"></a><span class="lineno">  363</span>          <span class="keywordflow">if</span> (fk &gt; 0) {</div>
-<div class="line"><a id="l00364" name="l00364"></a><span class="lineno">  364</span>            tcut -= reach[g[i]];</div>
-<div class="line"><a id="l00365" name="l00365"></a><span class="lineno">  365</span>          } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (lk &gt; 0) {</div>
-<div class="line"><a id="l00366" name="l00366"></a><span class="lineno">  366</span>            tcut = min(root[ri, 2] + kws, tobs[i]);</div>
-<div class="line"><a id="l00367" name="l00367"></a><span class="lineno">  367</span>          }</div>
-<div class="line"><a id="l00368" name="l00368"></a><span class="lineno">  368</span>          <span class="keywordtype">int</span> nk = 0;</div>
-<div class="line"><a id="l00369" name="l00369"></a><span class="lineno">  369</span>          <span class="keywordflow">while</span> (nk &lt; E &amp;&amp; kids[g[i], nk + 1] &gt; 0) {</div>
-<div class="line"><a id="l00370" name="l00370"></a><span class="lineno">  370</span>            nk += 1;</div>
-<div class="line"><a id="l00371" name="l00371"></a><span class="lineno">  371</span>          }</div>
-<div class="line"><a id="l00372" name="l00372"></a><span class="lineno">  372</span>          <span class="keywordflow">if</span> (lk &gt; 0 &amp;&amp; kfstep[lk] != step) {</div>
-<div class="line"><a id="l00373" name="l00373"></a><span class="lineno">  373</span>            <span class="keywordflow">for</span> (j in 1:nk) {</div>
-<div class="line"><a id="l00374" name="l00374"></a><span class="lineno">  374</span>              <span class="keywordtype">int</span> e = kids[g[i], j];</div>
-<div class="line"><a id="l00375" name="l00375"></a><span class="lineno">  375</span>              kfree[lk, j] = <a class="code hl_function" href="group__chronodist.html#ga084efb0f915d1c2b82822c9016460864">chronodist_kid_free</a>(</div>
-<div class="line"><a id="l00376" name="l00376"></a><span class="lineno">  376</span>                e, below[g[i], e], g[i], pair, pdelay, cfcol, ri, cf, cdf,</div>
-<div class="line"><a id="l00377" name="l00377"></a><span class="lineno">  377</span>                cconv, D</div>
-<div class="line"><a id="l00378" name="l00378"></a><span class="lineno">  378</span>              );</div>
-<div class="line"><a id="l00379" name="l00379"></a><span class="lineno">  379</span>            }</div>
-<div class="line"><a id="l00380" name="l00380"></a><span class="lineno">  380</span>            kfstep[lk] = step;</div>
-<div class="line"><a id="l00381" name="l00381"></a><span class="lineno">  381</span>          }</div>
-<div class="line"><a id="l00382" name="l00382"></a><span class="lineno">  382</span>          real tail = 0;</div>
-<div class="line"><a id="l00383" name="l00383"></a><span class="lineno">  383</span>          <span class="keywordflow">if</span> (lk &gt; 0 &amp;&amp; tobs[i] &gt; tcut) {</div>
-<div class="line"><a id="l00384" name="l00384"></a><span class="lineno">  384</span>            <span class="keywordflow">if</span> (fstep[lk] != step) {</div>
-<div class="line"><a id="l00385" name="l00385"></a><span class="lineno">  385</span>              ftail[lk][1:reach[g[i]]] = <a class="code hl_function" href="group__chronodist.html#gacd063064285f82fb51fe8df4994c1429">chronodist_late_tail_closed</a>(</div>
-<div class="line"><a id="l00386" name="l00386"></a><span class="lineno">  386</span>                kfree[lk, 1:nk], cf[2, cfcol[ri, order[g[i], 1]]],</div>
-<div class="line"><a id="l00387" name="l00387"></a><span class="lineno">  387</span>                reach[g[i]], win[i], rho, root_prior, lq, D</div>
-<div class="line"><a id="l00388" name="l00388"></a><span class="lineno">  388</span>              );</div>
-<div class="line"><a id="l00389" name="l00389"></a><span class="lineno">  389</span>              fstep[lk] = step;</div>
-<div class="line"><a id="l00390" name="l00390"></a><span class="lineno">  390</span>            }</div>
-<div class="line"><a id="l00391" name="l00391"></a><span class="lineno">  391</span>            tail = ftail[lk][tobs[i] - tcut];</div>
-<div class="line"><a id="l00392" name="l00392"></a><span class="lineno">  392</span>          }</div>
-<div class="line"><a id="l00393" name="l00393"></a><span class="lineno">  393</span>          <span class="keywordtype">int</span> cached = fk == 0 &amp;&amp; lk &gt; 0;</div>
-<div class="line"><a id="l00394" name="l00394"></a><span class="lineno">  394</span>          <span class="keywordtype">int</span> mp = mpat[ri, 1];</div>
-<div class="line"><a id="l00395" name="l00395"></a><span class="lineno">  395</span>          <span class="keywordtype">int</span> moff = mpat[ri, 2] - m_lo;</div>
-<div class="line"><a id="l00396" name="l00396"></a><span class="lineno">  396</span>          <span class="keywordflow">if</span> (mp &gt; 0 &amp;&amp; !mbuilt[mp - p_lo + 1]</div>
-<div class="line"><a id="l00397" name="l00397"></a><span class="lineno">  397</span>              &amp;&amp; chronodist_closed_window(</div>
-<div class="line"><a id="l00398" name="l00398"></a><span class="lineno">  398</span>                tref[i], win[i], tcut, root[ri, 1], root[ri, 2], reach[g[i]],</div>
-<div class="line"><a id="l00399" name="l00399"></a><span class="lineno">  399</span>                depth[g[i]], nk, root_prior, kws</div>
-<div class="line"><a id="l00400" name="l00400"></a><span class="lineno">  400</span>              )) {</div>
-<div class="line"><a id="l00401" name="l00401"></a><span class="lineno">  401</span>            array[2] <span class="keywordtype">int</span> ks = chronodist_kid_span(</div>
-<div class="line"><a id="l00402" name="l00402"></a><span class="lineno">  402</span>              di, cfcol, ri, order[g[i], 1]</div>
-<div class="line"><a id="l00403" name="l00403"></a><span class="lineno">  403</span>            );</div>
-<div class="line"><a id="l00404" name="l00404"></a><span class="lineno">  404</span>            array[2, 2] <span class="keywordtype">int</span> iv = chronodist_msg_runs(</div>
-<div class="line"><a id="l00405" name="l00405"></a><span class="lineno">  405</span>              ks[1], ks[2], t_ev, reach[g[i]], fk == 0, tcut</div>
-<div class="line"><a id="l00406" name="l00406"></a><span class="lineno">  406</span>            );</div>
-<div class="line"><a id="l00407" name="l00407"></a><span class="lineno">  407</span>            <span class="keywordtype">int</span> sz = chronodist_msgs_size(iv, root_prior);</div>
-<div class="line"><a id="l00408" name="l00408"></a><span class="lineno">  408</span>            <span class="keywordflow">if</span> (sz &gt; mpat[ri, 3] - mpat[ri, 2]) {</div>
-<div class="line"><a id="l00409" name="l00409"></a><span class="lineno">  409</span>              reject(<span class="stringliteral">&quot;chronodist: too little room for a row&#39;s messages.&quot;</span>);</div>
-<div class="line"><a id="l00410" name="l00410"></a><span class="lineno">  410</span>            }</div>
-<div class="line"><a id="l00411" name="l00411"></a><span class="lineno">  411</span>            profile(<span class="stringliteral">&quot;cd_msgs&quot;</span>) {</div>
-<div class="line"><a id="l00412" name="l00412"></a><span class="lineno">  412</span>              mstore[(moff + 1):(moff + sz)] = chronodist_closed_msgs(</div>
-<div class="line"><a id="l00413" name="l00413"></a><span class="lineno">  413</span>                iv, g[i], kids, below, pair, pdelay, di, cfcol, ri, cf, pmf,</div>
-<div class="line"><a id="l00414" name="l00414"></a><span class="lineno">  414</span>                cdf, conv, cconv, D, t_ev, cached ? kfree[lk] : none, rho,</div>
-<div class="line"><a id="l00415" name="l00415"></a><span class="lineno">  415</span>                root_prior, noks, noks, 0</div>
-<div class="line"><a id="l00416" name="l00416"></a><span class="lineno">  416</span>              );</div>
-<div class="line"><a id="l00417" name="l00417"></a><span class="lineno">  417</span>            }</div>
-<div class="line"><a id="l00418" name="l00418"></a><span class="lineno">  418</span>            mbuilt[mp - p_lo + 1] = 1;</div>
-<div class="line"><a id="l00419" name="l00419"></a><span class="lineno">  419</span>          }</div>
-<div class="line"><a id="l00420" name="l00420"></a><span class="lineno">  420</span>          lp = <a class="code hl_function" href="group__chronodist.html#gacb181043e23345c5cb2007e04b507179">chronodist_closed_ll</a>(</div>
-<div class="line"><a id="l00421" name="l00421"></a><span class="lineno">  421</span>            di, g[i], t_ev, tcut, tref[i], win[i], cfcol, root, basis,</div>
-<div class="line"><a id="l00422" name="l00422"></a><span class="lineno">  422</span>            term_offset, ri, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,</div>
-<div class="line"><a id="l00423" name="l00423"></a><span class="lineno">  423</span>            lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,</div>
-<div class="line"><a id="l00424" name="l00424"></a><span class="lineno">  424</span>            pair,</div>
-<div class="line"><a id="l00425" name="l00425"></a><span class="lineno">  425</span>            pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, kwt, kth,</div>
-<div class="line"><a id="l00426" name="l00426"></a><span class="lineno">  426</span>            D, mp &gt; 0 ? mstore : nomsgs, moff</div>
-<div class="line"><a id="l00427" name="l00427"></a><span class="lineno">  427</span>          );</div>
-<div class="line"><a id="l00428" name="l00428"></a><span class="lineno">  428</span>        } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00429" name="l00429"></a><span class="lineno">  429</span>          <span class="keywordtype">int</span> mp = mpat[ri, 1];</div>
-<div class="line"><a id="l00430" name="l00430"></a><span class="lineno">  430</span>          <span class="keywordtype">int</span> moff = mpat[ri, 2] - m_lo;</div>
-<div class="line"><a id="l00431" name="l00431"></a><span class="lineno">  431</span>          <span class="keywordflow">if</span> (mp &gt; 0 &amp;&amp; !mbuilt[mp - p_lo + 1]) {</div>
-<div class="line"><a id="l00432" name="l00432"></a><span class="lineno">  432</span>            <span class="keywordtype">int</span> sz = chronodist_grid_size(</div>
-<div class="line"><a id="l00433" name="l00433"></a><span class="lineno">  433</span>              di, g[i], tobs[i], active, order, depth, reach, 0</div>
-<div class="line"><a id="l00434" name="l00434"></a><span class="lineno">  434</span>            );</div>
-<div class="line"><a id="l00435" name="l00435"></a><span class="lineno">  435</span>            <span class="keywordflow">if</span> (sz &gt; mpat[ri, 3] - mpat[ri, 2]) {</div>
-<div class="line"><a id="l00436" name="l00436"></a><span class="lineno">  436</span>              reject(<span class="stringliteral">&quot;chronodist: too little room for a row&#39;s messages.&quot;</span>);</div>
-<div class="line"><a id="l00437" name="l00437"></a><span class="lineno">  437</span>            }</div>
-<div class="line"><a id="l00438" name="l00438"></a><span class="lineno">  438</span>            profile(<span class="stringliteral">&quot;cd_msgs&quot;</span>) {</div>
-<div class="line"><a id="l00439" name="l00439"></a><span class="lineno">  439</span>              mstore[(moff + 1):(moff + sz)] = <a class="code hl_function" href="group__chronodist.html#ga0e84f0743afa567c5c83ddf193185095">chronodist_grid_msgs</a>(</div>
-<div class="line"><a id="l00440" name="l00440"></a><span class="lineno">  440</span>                di, g[i], tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,</div>
-<div class="line"><a id="l00441" name="l00441"></a><span class="lineno">  441</span>                parent, pdelay, order, depth, reach, D, entry, tref[i], win[i]</div>
-<div class="line"><a id="l00442" name="l00442"></a><span class="lineno">  442</span>              );</div>
-<div class="line"><a id="l00443" name="l00443"></a><span class="lineno">  443</span>            }</div>
-<div class="line"><a id="l00444" name="l00444"></a><span class="lineno">  444</span>            mbuilt[mp - p_lo + 1] = 1;</div>
-<div class="line"><a id="l00445" name="l00445"></a><span class="lineno">  445</span>          }</div>
-<div class="line"><a id="l00446" name="l00446"></a><span class="lineno">  446</span>          <span class="comment">// The root message when every record is wrong depends only on</span></div>
-<div class="line"><a id="l00447" name="l00447"></a><span class="lineno">  447</span>          <span class="comment">// the recorded pattern.</span></div>
-<div class="line"><a id="l00448" name="l00448"></a><span class="lineno">  448</span>          <span class="keywordtype">int</span> lk = late[ri];</div>
-<div class="line"><a id="l00449" name="l00449"></a><span class="lineno">  449</span>          <span class="keywordtype">int</span> L = reach[g[i]] + 1;</div>
-<div class="line"><a id="l00450" name="l00450"></a><span class="lineno">  450</span>          <span class="keywordflow">if</span> (lk &gt; 0 &amp;&amp; gstep[lk] != step) {</div>
-<div class="line"><a id="l00451" name="l00451"></a><span class="lineno">  451</span>            gtail[lk][1:L] = chronodist_grid_tail(</div>
-<div class="line"><a id="l00452" name="l00452"></a><span class="lineno">  452</span>              di, g[i], pmf, pe, pu, pm, win[i], active, parent, pdelay,</div>
-<div class="line"><a id="l00453" name="l00453"></a><span class="lineno">  453</span>              order, L, D, entry</div>
-<div class="line"><a id="l00454" name="l00454"></a><span class="lineno">  454</span>            );</div>
-<div class="line"><a id="l00455" name="l00455"></a><span class="lineno">  455</span>            gstep[lk] = step;</div>
-<div class="line"><a id="l00456" name="l00456"></a><span class="lineno">  456</span>          }</div>
-<div class="line"><a id="l00457" name="l00457"></a><span class="lineno">  457</span>          lp = <a class="code hl_function" href="group__chronodist.html#gad27ad61552ccb17da03a6883851a13f3">chronodist_grid_ll</a>(</div>
-<div class="line"><a id="l00458" name="l00458"></a><span class="lineno">  458</span>            di, g[i], tobs[i], tref[i], win[i], pmf, cdf, pe, pu, kwt, kth,</div>
-<div class="line"><a id="l00459" name="l00459"></a><span class="lineno">  459</span>            pm, rho,</div>
-<div class="line"><a id="l00460" name="l00460"></a><span class="lineno">  460</span>            root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,</div>
-<div class="line"><a id="l00461" name="l00461"></a><span class="lineno">  461</span>            entry, mp &gt; 0 ? mstore : nomsgs, moff,</div>
-<div class="line"><a id="l00462" name="l00462"></a><span class="lineno">  462</span>            lk &gt; 0 ? gtail[lk][1:L] : nomsgs</div>
-<div class="line"><a id="l00463" name="l00463"></a><span class="lineno">  463</span>          );</div>
-<div class="line"><a id="l00464" name="l00464"></a><span class="lineno">  464</span>        }</div>
-<div class="line"><a id="l00465" name="l00465"></a><span class="lineno">  465</span>        tgt += w[i] * (lp - lnorm[g[i]]);</div>
-<div class="line"><a id="l00466" name="l00466"></a><span class="lineno">  466</span>      }</div>
-<div class="line"><a id="l00467" name="l00467"></a><span class="lineno">  467</span>    }</div>
-<div class="line"><a id="l00468" name="l00468"></a><span class="lineno">  468</span>  }</div>
-<div class="line"><a id="l00469" name="l00469"></a><span class="lineno">  469</span>  <span class="keywordflow">return</span> tgt;</div>
-<div class="line"><a id="l00470" name="l00470"></a><span class="lineno">  470</span>}</div>
+<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>        tab = <a class="code hl_function" href="group__chronodist.html#gaf1cb34cfa847cd4e1d7539dc63ee288a">chronodist_tables</a>(</div>
+<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span>          tab, todo, pmf, cdf, conv, cconv, lags, tails, rho, D, Dk, used,</div>
+<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>          pairs</div>
+<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>        );</div>
+<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>        <span class="keywordflow">for</span> (l in 1:(NT - 1)) {</div>
+<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>          <span class="keywordflow">if</span> (todo[l]) {</div>
+<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>            tstep[l] = step;</div>
+<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>          }</div>
+<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>        }</div>
+<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>      }</div>
+<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>    }</div>
+<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>    lnorm = rep_array(0, G);</div>
+<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>    profile(<span class="stringliteral">&quot;cd_lnorm&quot;</span>) {</div>
+<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>      <span class="keywordflow">for</span> (h in 1:G) {</div>
+<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>        <span class="keywordflow">if</span> (!gused[h]) {</div>
+<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>          <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>        }</div>
+<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>        <span class="keywordflow">if</span> (tobs[r] &gt;= chronodist_inf_time()) {</div>
+<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span>          lnorm[h] = <a class="code hl_function" href="group__chronodist.html#gad918609e12d31803f8671e89d4bd055b">chronodist_inf_lnorm</a>(pm, active[h]);</div>
+<div class="line"><a id="l00317" name="l00317"></a><span class="lineno">  317</span>        } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00318" name="l00318"></a><span class="lineno">  318</span>          lnorm[h] = <a class="code hl_function" href="group__chronodist.html#ga977ffa6052e5fb4eefd0e377364768af">chronodist_cond_lnorm</a>(</div>
+<div class="line"><a id="l00319" name="l00319"></a><span class="lineno">  319</span>            pmf, parent[h], pdelay[h], order[h], entry, reach[h], win[r],</div>
+<div class="line"><a id="l00320" name="l00320"></a><span class="lineno">  320</span>            rho, root_prior, lq, pm, D</div>
+<div class="line"><a id="l00321" name="l00321"></a><span class="lineno">  321</span>          );</div>
+<div class="line"><a id="l00322" name="l00322"></a><span class="lineno">  322</span>        }</div>
+<div class="line"><a id="l00323" name="l00323"></a><span class="lineno">  323</span>      }</div>
+<div class="line"><a id="l00324" name="l00324"></a><span class="lineno">  324</span>    }</div>
+<div class="line"><a id="l00325" name="l00325"></a><span class="lineno">  325</span>    <span class="comment">// Each pattern&#39;s messages are stored once for the stratum, from the</span></div>
+<div class="line"><a id="l00326" name="l00326"></a><span class="lineno">  326</span>    <span class="comment">// positions built in R.</span></div>
+<div class="line"><a id="l00327" name="l00327"></a><span class="lineno">  327</span>    <span class="keywordtype">int</span> m_lo = mpat[start + r - 1, 2];</div>
+<div class="line"><a id="l00328" name="l00328"></a><span class="lineno">  328</span>    <span class="keywordtype">int</span> m_hi = m_lo;</div>
+<div class="line"><a id="l00329" name="l00329"></a><span class="lineno">  329</span>    <span class="keywordtype">int</span> p_lo = mpat[start + r - 1, 1];</div>
+<div class="line"><a id="l00330" name="l00330"></a><span class="lineno">  330</span>    <span class="keywordtype">int</span> p_hi = p_lo;</div>
+<div class="line"><a id="l00331" name="l00331"></a><span class="lineno">  331</span>    <span class="keywordflow">for</span> (i in r:r_hi) {</div>
+<div class="line"><a id="l00332" name="l00332"></a><span class="lineno">  332</span>      <span class="keywordtype">int</span> ri = start + i - 1;</div>
+<div class="line"><a id="l00333" name="l00333"></a><span class="lineno">  333</span>      <span class="keywordflow">if</span> (mpat[ri, 1] &gt; 0) {</div>
+<div class="line"><a id="l00334" name="l00334"></a><span class="lineno">  334</span>        m_lo = min(m_lo, mpat[ri, 2]);</div>
+<div class="line"><a id="l00335" name="l00335"></a><span class="lineno">  335</span>        m_hi = max(m_hi, mpat[ri, 3]);</div>
+<div class="line"><a id="l00336" name="l00336"></a><span class="lineno">  336</span>        p_lo = min(p_lo, mpat[ri, 1]);</div>
+<div class="line"><a id="l00337" name="l00337"></a><span class="lineno">  337</span>        p_hi = max(p_hi, mpat[ri, 1]);</div>
+<div class="line"><a id="l00338" name="l00338"></a><span class="lineno">  338</span>      }</div>
+<div class="line"><a id="l00339" name="l00339"></a><span class="lineno">  339</span>    }</div>
+<div class="line"><a id="l00340" name="l00340"></a><span class="lineno">  340</span>    vector[m_hi - m_lo] mstore;</div>
+<div class="line"><a id="l00341" name="l00341"></a><span class="lineno">  341</span>    array[p_hi - p_lo + 1] <span class="keywordtype">int</span> mbuilt = rep_array(0, p_hi - p_lo + 1);</div>
+<div class="line"><a id="l00342" name="l00342"></a><span class="lineno">  342</span>    profile(<span class="stringliteral">&quot;cd_rows&quot;</span>) {</div>
+<div class="line"><a id="l00343" name="l00343"></a><span class="lineno">  343</span>      <span class="keywordflow">for</span> (i in r:r_hi) {</div>
+<div class="line"><a id="l00344" name="l00344"></a><span class="lineno">  344</span>        <span class="comment">// Rows that hold no individuals, such as the days of the root</span></div>
+<div class="line"><a id="l00345" name="l00345"></a><span class="lineno">  345</span>        <span class="comment">// window a smooth curve is built on, add nothing.</span></div>
+<div class="line"><a id="l00346" name="l00346"></a><span class="lineno">  346</span>        <span class="keywordflow">if</span> (w[i] == 0) {</div>
+<div class="line"><a id="l00347" name="l00347"></a><span class="lineno">  347</span>          <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00348" name="l00348"></a><span class="lineno">  348</span>        }</div>
+<div class="line"><a id="l00349" name="l00349"></a><span class="lineno">  349</span>        <span class="comment">// Filled element by element: whole-array assignments allocate and</span></div>
+<div class="line"><a id="l00350" name="l00350"></a><span class="lineno">  350</span>        <span class="comment">// check sizes once per row.</span></div>
+<div class="line"><a id="l00351" name="l00351"></a><span class="lineno">  351</span>        <span class="keywordflow">for</span> (e in 1:E) {</div>
+<div class="line"><a id="l00352" name="l00352"></a><span class="lineno">  352</span>          di[e] = dates[e, i];</div>
+<div class="line"><a id="l00353" name="l00353"></a><span class="lineno">  353</span>        }</div>
+<div class="line"><a id="l00354" name="l00354"></a><span class="lineno">  354</span>        real lp;</div>
+<div class="line"><a id="l00355" name="l00355"></a><span class="lineno">  355</span>        <span class="keywordtype">int</span> ri = start + i - 1;</div>
+<div class="line"><a id="l00356" name="l00356"></a><span class="lineno">  356</span>        <span class="keywordflow">if</span> (closed[g[i]]) {</div>
+<div class="line"><a id="l00357" name="l00357"></a><span class="lineno">  357</span>          <span class="comment">// A far row sums its early roots with no observation time. A near</span></div>
+<div class="line"><a id="l00358" name="l00358"></a><span class="lineno">  358</span>          <span class="comment">// row sums its roots up to its latest record. Both look up the</span></div>
+<div class="line"><a id="l00359" name="l00359"></a><span class="lineno">  359</span>          <span class="comment">// later roots, which make every record wrong.</span></div>
+<div class="line"><a id="l00360" name="l00360"></a><span class="lineno">  360</span>          <span class="keywordtype">int</span> fk = far[ri];</div>
+<div class="line"><a id="l00361" name="l00361"></a><span class="lineno">  361</span>          <span class="keywordtype">int</span> lk = late[ri];</div>
+<div class="line"><a id="l00362" name="l00362"></a><span class="lineno">  362</span>          <span class="keywordtype">int</span> t_ev = fk &gt; 0 ? chronodist_inf_time() : tobs[i];</div>
+<div class="line"><a id="l00363" name="l00363"></a><span class="lineno">  363</span>          <span class="keywordtype">int</span> tcut = tobs[i];</div>
+<div class="line"><a id="l00364" name="l00364"></a><span class="lineno">  364</span>          <span class="keywordflow">if</span> (fk &gt; 0) {</div>
+<div class="line"><a id="l00365" name="l00365"></a><span class="lineno">  365</span>            tcut -= reach[g[i]];</div>
+<div class="line"><a id="l00366" name="l00366"></a><span class="lineno">  366</span>          } <span class="keywordflow">else</span> <span class="keywordflow">if</span> (lk &gt; 0) {</div>
+<div class="line"><a id="l00367" name="l00367"></a><span class="lineno">  367</span>            tcut = min(root[ri, 2] + kws, tobs[i]);</div>
+<div class="line"><a id="l00368" name="l00368"></a><span class="lineno">  368</span>          }</div>
+<div class="line"><a id="l00369" name="l00369"></a><span class="lineno">  369</span>          <span class="keywordtype">int</span> nk = 0;</div>
+<div class="line"><a id="l00370" name="l00370"></a><span class="lineno">  370</span>          <span class="keywordflow">while</span> (nk &lt; E &amp;&amp; kids[g[i], nk + 1] &gt; 0) {</div>
+<div class="line"><a id="l00371" name="l00371"></a><span class="lineno">  371</span>            nk += 1;</div>
+<div class="line"><a id="l00372" name="l00372"></a><span class="lineno">  372</span>          }</div>
+<div class="line"><a id="l00373" name="l00373"></a><span class="lineno">  373</span>          <span class="keywordflow">if</span> (lk &gt; 0 &amp;&amp; kfstep[lk] != step) {</div>
+<div class="line"><a id="l00374" name="l00374"></a><span class="lineno">  374</span>            <span class="keywordflow">for</span> (j in 1:nk) {</div>
+<div class="line"><a id="l00375" name="l00375"></a><span class="lineno">  375</span>              <span class="keywordtype">int</span> e = kids[g[i], j];</div>
+<div class="line"><a id="l00376" name="l00376"></a><span class="lineno">  376</span>              kfree[lk, j] = <a class="code hl_function" href="group__chronodist.html#ga084efb0f915d1c2b82822c9016460864">chronodist_kid_free</a>(</div>
+<div class="line"><a id="l00377" name="l00377"></a><span class="lineno">  377</span>                e, below[g[i], e], g[i], pair, pdelay, cfcol, ri, cf, cdf,</div>
+<div class="line"><a id="l00378" name="l00378"></a><span class="lineno">  378</span>                cconv, D</div>
+<div class="line"><a id="l00379" name="l00379"></a><span class="lineno">  379</span>              );</div>
+<div class="line"><a id="l00380" name="l00380"></a><span class="lineno">  380</span>            }</div>
+<div class="line"><a id="l00381" name="l00381"></a><span class="lineno">  381</span>            kfstep[lk] = step;</div>
+<div class="line"><a id="l00382" name="l00382"></a><span class="lineno">  382</span>          }</div>
+<div class="line"><a id="l00383" name="l00383"></a><span class="lineno">  383</span>          real tail = 0;</div>
+<div class="line"><a id="l00384" name="l00384"></a><span class="lineno">  384</span>          <span class="keywordflow">if</span> (lk &gt; 0 &amp;&amp; tobs[i] &gt; tcut) {</div>
+<div class="line"><a id="l00385" name="l00385"></a><span class="lineno">  385</span>            <span class="keywordflow">if</span> (fstep[lk] != step) {</div>
+<div class="line"><a id="l00386" name="l00386"></a><span class="lineno">  386</span>              ftail[lk][1:reach[g[i]]] = <a class="code hl_function" href="group__chronodist.html#gacd063064285f82fb51fe8df4994c1429">chronodist_late_tail_closed</a>(</div>
+<div class="line"><a id="l00387" name="l00387"></a><span class="lineno">  387</span>                kfree[lk, 1:nk], cf[2, cfcol[ri, order[g[i], 1]]],</div>
+<div class="line"><a id="l00388" name="l00388"></a><span class="lineno">  388</span>                reach[g[i]], win[i], rho, root_prior, lq, D</div>
+<div class="line"><a id="l00389" name="l00389"></a><span class="lineno">  389</span>              );</div>
+<div class="line"><a id="l00390" name="l00390"></a><span class="lineno">  390</span>              fstep[lk] = step;</div>
+<div class="line"><a id="l00391" name="l00391"></a><span class="lineno">  391</span>            }</div>
+<div class="line"><a id="l00392" name="l00392"></a><span class="lineno">  392</span>            tail = ftail[lk][tobs[i] - tcut];</div>
+<div class="line"><a id="l00393" name="l00393"></a><span class="lineno">  393</span>          }</div>
+<div class="line"><a id="l00394" name="l00394"></a><span class="lineno">  394</span>          <span class="keywordtype">int</span> cached = fk == 0 &amp;&amp; lk &gt; 0;</div>
+<div class="line"><a id="l00395" name="l00395"></a><span class="lineno">  395</span>          <span class="keywordtype">int</span> mp = mpat[ri, 1];</div>
+<div class="line"><a id="l00396" name="l00396"></a><span class="lineno">  396</span>          <span class="keywordtype">int</span> moff = mpat[ri, 2] - m_lo;</div>
+<div class="line"><a id="l00397" name="l00397"></a><span class="lineno">  397</span>          <span class="keywordflow">if</span> (mp &gt; 0 &amp;&amp; !mbuilt[mp - p_lo + 1]</div>
+<div class="line"><a id="l00398" name="l00398"></a><span class="lineno">  398</span>              &amp;&amp; chronodist_closed_window(</div>
+<div class="line"><a id="l00399" name="l00399"></a><span class="lineno">  399</span>                tref[i], win[i], tcut, root[ri, 1], root[ri, 2], reach[g[i]],</div>
+<div class="line"><a id="l00400" name="l00400"></a><span class="lineno">  400</span>                depth[g[i]], nk, root_prior, kws</div>
+<div class="line"><a id="l00401" name="l00401"></a><span class="lineno">  401</span>              )) {</div>
+<div class="line"><a id="l00402" name="l00402"></a><span class="lineno">  402</span>            array[2] <span class="keywordtype">int</span> ks = chronodist_kid_span(</div>
+<div class="line"><a id="l00403" name="l00403"></a><span class="lineno">  403</span>              di, cfcol, ri, order[g[i], 1]</div>
+<div class="line"><a id="l00404" name="l00404"></a><span class="lineno">  404</span>            );</div>
+<div class="line"><a id="l00405" name="l00405"></a><span class="lineno">  405</span>            array[2, 2] <span class="keywordtype">int</span> iv = chronodist_msg_runs(</div>
+<div class="line"><a id="l00406" name="l00406"></a><span class="lineno">  406</span>              ks[1], ks[2], t_ev, reach[g[i]], fk == 0, tcut</div>
+<div class="line"><a id="l00407" name="l00407"></a><span class="lineno">  407</span>            );</div>
+<div class="line"><a id="l00408" name="l00408"></a><span class="lineno">  408</span>            <span class="keywordtype">int</span> sz = chronodist_msgs_size(iv, root_prior);</div>
+<div class="line"><a id="l00409" name="l00409"></a><span class="lineno">  409</span>            <span class="keywordflow">if</span> (sz &gt; mpat[ri, 3] - mpat[ri, 2]) {</div>
+<div class="line"><a id="l00410" name="l00410"></a><span class="lineno">  410</span>              reject(<span class="stringliteral">&quot;chronodist: too little room for a row&#39;s messages.&quot;</span>);</div>
+<div class="line"><a id="l00411" name="l00411"></a><span class="lineno">  411</span>            }</div>
+<div class="line"><a id="l00412" name="l00412"></a><span class="lineno">  412</span>            profile(<span class="stringliteral">&quot;cd_msgs&quot;</span>) {</div>
+<div class="line"><a id="l00413" name="l00413"></a><span class="lineno">  413</span>              mstore[(moff + 1):(moff + sz)] = chronodist_closed_msgs(</div>
+<div class="line"><a id="l00414" name="l00414"></a><span class="lineno">  414</span>                iv, g[i], kids, below, pair, pdelay, di, cfcol, ri, cf, pmf,</div>
+<div class="line"><a id="l00415" name="l00415"></a><span class="lineno">  415</span>                cdf, conv, cconv, D, t_ev, cached ? kfree[lk] : none, rho,</div>
+<div class="line"><a id="l00416" name="l00416"></a><span class="lineno">  416</span>                root_prior, noks, noks, 0</div>
+<div class="line"><a id="l00417" name="l00417"></a><span class="lineno">  417</span>              );</div>
+<div class="line"><a id="l00418" name="l00418"></a><span class="lineno">  418</span>            }</div>
+<div class="line"><a id="l00419" name="l00419"></a><span class="lineno">  419</span>            mbuilt[mp - p_lo + 1] = 1;</div>
+<div class="line"><a id="l00420" name="l00420"></a><span class="lineno">  420</span>          }</div>
+<div class="line"><a id="l00421" name="l00421"></a><span class="lineno">  421</span>          lp = <a class="code hl_function" href="group__chronodist.html#gacb181043e23345c5cb2007e04b507179">chronodist_closed_ll</a>(</div>
+<div class="line"><a id="l00422" name="l00422"></a><span class="lineno">  422</span>            di, g[i], t_ev, tcut, tref[i], win[i], cfcol, root, basis,</div>
+<div class="line"><a id="l00423" name="l00423"></a><span class="lineno">  423</span>            term_offset, ri, cf, pmf, cdf, conv, cconv, tab, rho, root_prior,</div>
+<div class="line"><a id="l00424" name="l00424"></a><span class="lineno">  424</span>            lwin, lq, wq, cw, fk == 0, order, depth, reach, kids, below,</div>
+<div class="line"><a id="l00425" name="l00425"></a><span class="lineno">  425</span>            pair,</div>
+<div class="line"><a id="l00426" name="l00426"></a><span class="lineno">  426</span>            pdelay, lagid, tailid, tail, cached ? kfree[lk] : none, kwt, kth,</div>
+<div class="line"><a id="l00427" name="l00427"></a><span class="lineno">  427</span>            D, mp &gt; 0 ? mstore : nomsgs, moff</div>
+<div class="line"><a id="l00428" name="l00428"></a><span class="lineno">  428</span>          );</div>
+<div class="line"><a id="l00429" name="l00429"></a><span class="lineno">  429</span>        } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00430" name="l00430"></a><span class="lineno">  430</span>          <span class="keywordtype">int</span> mp = mpat[ri, 1];</div>
+<div class="line"><a id="l00431" name="l00431"></a><span class="lineno">  431</span>          <span class="keywordtype">int</span> moff = mpat[ri, 2] - m_lo;</div>
+<div class="line"><a id="l00432" name="l00432"></a><span class="lineno">  432</span>          <span class="keywordflow">if</span> (mp &gt; 0 &amp;&amp; !mbuilt[mp - p_lo + 1]) {</div>
+<div class="line"><a id="l00433" name="l00433"></a><span class="lineno">  433</span>            <span class="keywordtype">int</span> sz = chronodist_grid_size(</div>
+<div class="line"><a id="l00434" name="l00434"></a><span class="lineno">  434</span>              di, g[i], tobs[i], active, order, depth, reach, 0</div>
+<div class="line"><a id="l00435" name="l00435"></a><span class="lineno">  435</span>            );</div>
+<div class="line"><a id="l00436" name="l00436"></a><span class="lineno">  436</span>            <span class="keywordflow">if</span> (sz &gt; mpat[ri, 3] - mpat[ri, 2]) {</div>
+<div class="line"><a id="l00437" name="l00437"></a><span class="lineno">  437</span>              reject(<span class="stringliteral">&quot;chronodist: too little room for a row&#39;s messages.&quot;</span>);</div>
+<div class="line"><a id="l00438" name="l00438"></a><span class="lineno">  438</span>            }</div>
+<div class="line"><a id="l00439" name="l00439"></a><span class="lineno">  439</span>            profile(<span class="stringliteral">&quot;cd_msgs&quot;</span>) {</div>
+<div class="line"><a id="l00440" name="l00440"></a><span class="lineno">  440</span>              mstore[(moff + 1):(moff + sz)] = <a class="code hl_function" href="group__chronodist.html#ga0e84f0743afa567c5c83ddf193185095">chronodist_grid_msgs</a>(</div>
+<div class="line"><a id="l00441" name="l00441"></a><span class="lineno">  441</span>                di, g[i], tobs[i], pmf, cdf, pe, pu, kwt, kth, pm, active,</div>
+<div class="line"><a id="l00442" name="l00442"></a><span class="lineno">  442</span>                parent, pdelay, order, depth, reach, D, entry, tref[i], win[i]</div>
+<div class="line"><a id="l00443" name="l00443"></a><span class="lineno">  443</span>              );</div>
+<div class="line"><a id="l00444" name="l00444"></a><span class="lineno">  444</span>            }</div>
+<div class="line"><a id="l00445" name="l00445"></a><span class="lineno">  445</span>            mbuilt[mp - p_lo + 1] = 1;</div>
+<div class="line"><a id="l00446" name="l00446"></a><span class="lineno">  446</span>          }</div>
+<div class="line"><a id="l00447" name="l00447"></a><span class="lineno">  447</span>          <span class="comment">// The root message when every record is wrong depends only on</span></div>
+<div class="line"><a id="l00448" name="l00448"></a><span class="lineno">  448</span>          <span class="comment">// the recorded pattern.</span></div>
+<div class="line"><a id="l00449" name="l00449"></a><span class="lineno">  449</span>          <span class="keywordtype">int</span> lk = late[ri];</div>
+<div class="line"><a id="l00450" name="l00450"></a><span class="lineno">  450</span>          <span class="keywordtype">int</span> L = reach[g[i]] + 1;</div>
+<div class="line"><a id="l00451" name="l00451"></a><span class="lineno">  451</span>          <span class="keywordflow">if</span> (lk &gt; 0 &amp;&amp; gstep[lk] != step) {</div>
+<div class="line"><a id="l00452" name="l00452"></a><span class="lineno">  452</span>            gtail[lk][1:L] = chronodist_grid_tail(</div>
+<div class="line"><a id="l00453" name="l00453"></a><span class="lineno">  453</span>              di, g[i], pmf, pe, pu, pm, win[i], active, parent, pdelay,</div>
+<div class="line"><a id="l00454" name="l00454"></a><span class="lineno">  454</span>              order, L, D, entry</div>
+<div class="line"><a id="l00455" name="l00455"></a><span class="lineno">  455</span>            );</div>
+<div class="line"><a id="l00456" name="l00456"></a><span class="lineno">  456</span>            gstep[lk] = step;</div>
+<div class="line"><a id="l00457" name="l00457"></a><span class="lineno">  457</span>          }</div>
+<div class="line"><a id="l00458" name="l00458"></a><span class="lineno">  458</span>          lp = <a class="code hl_function" href="group__chronodist.html#gad27ad61552ccb17da03a6883851a13f3">chronodist_grid_ll</a>(</div>
+<div class="line"><a id="l00459" name="l00459"></a><span class="lineno">  459</span>            di, g[i], tobs[i], tref[i], win[i], pmf, cdf, pe, pu, kwt, kth,</div>
+<div class="line"><a id="l00460" name="l00460"></a><span class="lineno">  460</span>            pm, rho,</div>
+<div class="line"><a id="l00461" name="l00461"></a><span class="lineno">  461</span>            root_prior, lq, cw, active, parent, pdelay, order, depth, reach, D,</div>
+<div class="line"><a id="l00462" name="l00462"></a><span class="lineno">  462</span>            entry, mp &gt; 0 ? mstore : nomsgs, moff,</div>
+<div class="line"><a id="l00463" name="l00463"></a><span class="lineno">  463</span>            lk &gt; 0 ? gtail[lk][1:L] : nomsgs</div>
+<div class="line"><a id="l00464" name="l00464"></a><span class="lineno">  464</span>          );</div>
+<div class="line"><a id="l00465" name="l00465"></a><span class="lineno">  465</span>        }</div>
+<div class="line"><a id="l00466" name="l00466"></a><span class="lineno">  466</span>        tgt += w[i] * (lp - lnorm[g[i]]);</div>
+<div class="line"><a id="l00467" name="l00467"></a><span class="lineno">  467</span>      }</div>
+<div class="line"><a id="l00468" name="l00468"></a><span class="lineno">  468</span>    }</div>
+<div class="line"><a id="l00469" name="l00469"></a><span class="lineno">  469</span>  }</div>
+<div class="line"><a id="l00470" name="l00470"></a><span class="lineno">  470</span>  <span class="keywordflow">return</span> tgt;</div>
+<div class="line"><a id="l00471" name="l00471"></a><span class="lineno">  471</span>}</div>
 </div>
-<div class="line"><a id="l00471" name="l00471"></a><span class="lineno">  471</span> </div>
-<div class="foldopen" id="foldopen00482" data-start="{" data-end="}">
-<div class="line"><a id="l00482" name="l00482"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga381eaeb2e8c4a8b36838b96f83b07579">  482</a></span>real <a class="code hl_function" href="group__chronodist.html#ga381eaeb2e8c4a8b36838b96f83b07579">chronodist_lpmf</a>(array[] <span class="keywordtype">int</span> y, cd_dpars_decl,</div>
-<div class="line"><a id="l00483" name="l00483"></a><span class="lineno">  483</span>                     array[] <span class="keywordtype">int</span> g, array[] <span class="keywordtype">int</span> tobs, array[] <span class="keywordtype">int</span> tref,</div>
-<div class="line"><a id="l00484" name="l00484"></a><span class="lineno">  484</span>                     array[] <span class="keywordtype">int</span> win, cd_dates_decl,</div>
-<div class="line"><a id="l00485" name="l00485"></a><span class="lineno">  485</span>                     array[] <span class="keywordtype">int</span> stratum, data array[] real w,</div>
-<div class="line"><a id="l00486" name="l00486"></a><span class="lineno">  486</span>                     array[,] <span class="keywordtype">int</span> active, array[,] <span class="keywordtype">int</span> parent,</div>
-<div class="line"><a id="l00487" name="l00487"></a><span class="lineno">  487</span>                     array[,] <span class="keywordtype">int</span> pdelay, array[,] <span class="keywordtype">int</span> order,</div>
-<div class="line"><a id="l00488" name="l00488"></a><span class="lineno">  488</span>                     array[] <span class="keywordtype">int</span> depth, array[] <span class="keywordtype">int</span> reach,</div>
-<div class="line"><a id="l00489" name="l00489"></a><span class="lineno">  489</span>                     data array[,] <span class="keywordtype">int</span> srange,</div>
-<div class="line"><a id="l00490" name="l00490"></a><span class="lineno">  490</span>                     data array[,] <span class="keywordtype">int</span> spaths, data array[,] <span class="keywordtype">int</span> spmf,</div>
-<div class="line"><a id="l00491" name="l00491"></a><span class="lineno">  491</span>                     data <span class="keywordtype">int</span> D, data array[] <span class="keywordtype">int</span> Dk, data <span class="keywordtype">int</span> NF,</div>
-<div class="line"><a id="l00492" name="l00492"></a><span class="lineno">  492</span>                     data <span class="keywordtype">int</span> entry,</div>
-<div class="line"><a id="l00493" name="l00493"></a><span class="lineno">  493</span>                     data array[,] <span class="keywordtype">int</span> pairs, data array[,] <span class="keywordtype">int</span> pair,</div>
-<div class="line"><a id="l00494" name="l00494"></a><span class="lineno">  494</span>                     data array[] <span class="keywordtype">int</span> closed, data array[,] <span class="keywordtype">int</span> lags,</div>
-<div class="line"><a id="l00495" name="l00495"></a><span class="lineno">  495</span>                     data array[,] <span class="keywordtype">int</span> tails, data array[,] <span class="keywordtype">int</span> lagid,</div>
-<div class="line"><a id="l00496" name="l00496"></a><span class="lineno">  496</span>                     data array[,] <span class="keywordtype">int</span> tailid, data array[,] <span class="keywordtype">int</span> cfcol,</div>
-<div class="line"><a id="l00497" name="l00497"></a><span class="lineno">  497</span>                     data array[,] <span class="keywordtype">int</span> root, data array[,,] <span class="keywordtype">int</span> basis,</div>
-<div class="line"><a id="l00498" name="l00498"></a><span class="lineno">  498</span>                     data array[,,] <span class="keywordtype">int</span> term_offset, data array[] <span class="keywordtype">int</span> far,</div>
-<div class="line"><a id="l00499" name="l00499"></a><span class="lineno">  499</span>                     data array[] <span class="keywordtype">int</span> late, data array[,] <span class="keywordtype">int</span> mpat,</div>
-<div class="line"><a id="l00500" name="l00500"></a><span class="lineno">  500</span>                     data array[,] <span class="keywordtype">int</span> kids,</div>
-<div class="line"><a id="l00501" name="l00501"></a><span class="lineno">  501</span>                     data array[,] <span class="keywordtype">int</span> below, <span class="keywordtype">int</span> start,</div>
-<div class="line"><a id="l00502" name="l00502"></a><span class="lineno">  502</span>                     array[] real primary_paramscd_lq_decl) {</div>
-<div class="line"><a id="l00503" name="l00503"></a><span class="lineno">  503</span>  <span class="keywordflow">return</span> <a class="code hl_function" href="group__chronodist.html#ga0ab409dc37de2228dd3ff6bfb3497dc9">chronodist_lpmf_impl</a>(</div>
-<div class="line"><a id="l00504" name="l00504"></a><span class="lineno">  504</span>    cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, stratum, w,</div>
-<div class="line"><a id="l00505" name="l00505"></a><span class="lineno">  505</span>    active, parent, pdelay, order, depth, reach, srange, spaths, spmf, D,</div>
-<div class="line"><a id="l00506" name="l00506"></a><span class="lineno">  506</span>    Dk, NF,</div>
-<div class="line"><a id="l00507" name="l00507"></a><span class="lineno">  507</span>    entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,</div>
-<div class="line"><a id="l00508" name="l00508"></a><span class="lineno">  508</span>    basis, term_offset, far, late, mpat, kids, below, start, primary_params,</div>
-<div class="line"><a id="l00509" name="l00509"></a><span class="lineno">  509</span>    cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,</div>
-<div class="line"><a id="l00510" name="l00510"></a><span class="lineno">  510</span>    {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp, {cd_error_kind},</div>
-<div class="line"><a id="l00511" name="l00511"></a><span class="lineno">  511</span>    {cd_error_size_dp}, {cd_error_theta_dp}, cd_error_reach</div>
-<div class="line"><a id="l00512" name="l00512"></a><span class="lineno">  512</span>  );</div>
-<div class="line"><a id="l00513" name="l00513"></a><span class="lineno">  513</span>}</div>
+<div class="line"><a id="l00472" name="l00472"></a><span class="lineno">  472</span> </div>
+<div class="foldopen" id="foldopen00483" data-start="{" data-end="}">
+<div class="line"><a id="l00483" name="l00483"></a><span class="lineno"><a class="line" href="group__chronodist.html#ga381eaeb2e8c4a8b36838b96f83b07579">  483</a></span>real <a class="code hl_function" href="group__chronodist.html#ga381eaeb2e8c4a8b36838b96f83b07579">chronodist_lpmf</a>(array[] <span class="keywordtype">int</span> y, cd_dpars_decl,</div>
+<div class="line"><a id="l00484" name="l00484"></a><span class="lineno">  484</span>                     array[] <span class="keywordtype">int</span> g, array[] <span class="keywordtype">int</span> tobs, array[] <span class="keywordtype">int</span> tref,</div>
+<div class="line"><a id="l00485" name="l00485"></a><span class="lineno">  485</span>                     array[] <span class="keywordtype">int</span> win, cd_dates_decl,</div>
+<div class="line"><a id="l00486" name="l00486"></a><span class="lineno">  486</span>                     array[] <span class="keywordtype">int</span> stratum, data array[] real w,</div>
+<div class="line"><a id="l00487" name="l00487"></a><span class="lineno">  487</span>                     array[,] <span class="keywordtype">int</span> active, array[,] <span class="keywordtype">int</span> parent,</div>
+<div class="line"><a id="l00488" name="l00488"></a><span class="lineno">  488</span>                     array[,] <span class="keywordtype">int</span> pdelay, array[,] <span class="keywordtype">int</span> order,</div>
+<div class="line"><a id="l00489" name="l00489"></a><span class="lineno">  489</span>                     array[] <span class="keywordtype">int</span> depth, array[] <span class="keywordtype">int</span> reach,</div>
+<div class="line"><a id="l00490" name="l00490"></a><span class="lineno">  490</span>                     data array[,] <span class="keywordtype">int</span> srange,</div>
+<div class="line"><a id="l00491" name="l00491"></a><span class="lineno">  491</span>                     data array[,] <span class="keywordtype">int</span> spaths, data array[,] <span class="keywordtype">int</span> spmf,</div>
+<div class="line"><a id="l00492" name="l00492"></a><span class="lineno">  492</span>                     data <span class="keywordtype">int</span> D, data array[] <span class="keywordtype">int</span> Dk, data <span class="keywordtype">int</span> NF,</div>
+<div class="line"><a id="l00493" name="l00493"></a><span class="lineno">  493</span>                     data <span class="keywordtype">int</span> entry,</div>
+<div class="line"><a id="l00494" name="l00494"></a><span class="lineno">  494</span>                     data array[,] <span class="keywordtype">int</span> pairs, data array[,] <span class="keywordtype">int</span> pair,</div>
+<div class="line"><a id="l00495" name="l00495"></a><span class="lineno">  495</span>                     data array[] <span class="keywordtype">int</span> closed, data array[,] <span class="keywordtype">int</span> lags,</div>
+<div class="line"><a id="l00496" name="l00496"></a><span class="lineno">  496</span>                     data array[,] <span class="keywordtype">int</span> tails, data array[,] <span class="keywordtype">int</span> lagid,</div>
+<div class="line"><a id="l00497" name="l00497"></a><span class="lineno">  497</span>                     data array[,] <span class="keywordtype">int</span> tailid, data array[,] <span class="keywordtype">int</span> cfcol,</div>
+<div class="line"><a id="l00498" name="l00498"></a><span class="lineno">  498</span>                     data array[,] <span class="keywordtype">int</span> root, data array[,,] <span class="keywordtype">int</span> basis,</div>
+<div class="line"><a id="l00499" name="l00499"></a><span class="lineno">  499</span>                     data array[,,] <span class="keywordtype">int</span> term_offset, data array[] <span class="keywordtype">int</span> far,</div>
+<div class="line"><a id="l00500" name="l00500"></a><span class="lineno">  500</span>                     data array[] <span class="keywordtype">int</span> late, data array[,] <span class="keywordtype">int</span> mpat,</div>
+<div class="line"><a id="l00501" name="l00501"></a><span class="lineno">  501</span>                     data array[,] <span class="keywordtype">int</span> kids,</div>
+<div class="line"><a id="l00502" name="l00502"></a><span class="lineno">  502</span>                     data array[,] <span class="keywordtype">int</span> below, <span class="keywordtype">int</span> start,</div>
+<div class="line"><a id="l00503" name="l00503"></a><span class="lineno">  503</span>                     array[] real primary_paramscd_lq_decl) {</div>
+<div class="line"><a id="l00504" name="l00504"></a><span class="lineno">  504</span>  <span class="keywordflow">return</span> <a class="code hl_function" href="group__chronodist.html#ga0ab409dc37de2228dd3ff6bfb3497dc9">chronodist_lpmf_impl</a>(</div>
+<div class="line"><a id="l00505" name="l00505"></a><span class="lineno">  505</span>    cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, stratum, w,</div>
+<div class="line"><a id="l00506" name="l00506"></a><span class="lineno">  506</span>    active, parent, pdelay, order, depth, reach, srange, spaths, spmf, D,</div>
+<div class="line"><a id="l00507" name="l00507"></a><span class="lineno">  507</span>    Dk, NF,</div>
+<div class="line"><a id="l00508" name="l00508"></a><span class="lineno">  508</span>    entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,</div>
+<div class="line"><a id="l00509" name="l00509"></a><span class="lineno">  509</span>    basis, term_offset, far, late, mpat, kids, below, start, primary_params,</div>
+<div class="line"><a id="l00510" name="l00510"></a><span class="lineno">  510</span>    cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,</div>
+<div class="line"><a id="l00511" name="l00511"></a><span class="lineno">  511</span>    {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp, {cd_error_kind},</div>
+<div class="line"><a id="l00512" name="l00512"></a><span class="lineno">  512</span>    {cd_error_size_dp}, {cd_error_theta_dp}, cd_error_reach</div>
+<div class="line"><a id="l00513" name="l00513"></a><span class="lineno">  513</span>  );</div>
+<div class="line"><a id="l00514" name="l00514"></a><span class="lineno">  514</span>}</div>
 </div>
 <div class="ttc" id="agroup__chronodist_html_ga084efb0f915d1c2b82822c9016460864"><div class="ttname"><a href="group__chronodist.html#ga084efb0f915d1c2b82822c9016460864">chronodist_kid_free</a></div><div class="ttdeci">vector chronodist_kid_free(int e, int x, int g, array[,] int pair, array[,] int pdelay, array[,] int cfcol, int ri, matrix cf, array[] vector cdf, array[] vector cconv, int D)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l01538">chronodist_functions.stan:1538</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga0ab409dc37de2228dd3ff6bfb3497dc9"><div class="ttname"><a href="group__chronodist.html#ga0ab409dc37de2228dd3ff6bfb3497dc9">chronodist_lpmf_impl</a></div><div class="ttdeci">real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates, array[] int g, array[] int tobs, array[] int tref, array[] int win, array[] int stratum, data array[] real w, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, array[] int reach, data array[,] int srange, data array[,] int spaths, data array[,] int spmf, data int D, data array[] int Dk, data int NF, data int entry, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cfcol, data array[,] int root, data array[,,] int basis, data array[,,] int term_offset, data array[] int far, data array[] int late, data array[,] int mpat, data array[,] int kids, data array[,] int below, int start, array[] real primary_params, vector lq, data int root_prior, data int perror_dp, data int pmiss_dp, data array[] int perror_off, data array[] int pmiss_off, data int pgrowth_dp, data array[] int error_kind, data array[] int error_size_dp, data array[] int error_theta_dp, data int error_reach)</div><div class="ttdef"><b>Definition</b> <a href="#l00122">chronodist_lpmf.stan:122</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga0e74fec7210e70144741a44dc371e08a"><div class="ttname"><a href="group__chronodist.html#ga0e74fec7210e70144741a44dc371e08a">chronodist_delay_pmf_k</a></div><div class="ttdeci">vector chronodist_delay_pmf_k(int k, int i, cd_dpars_decl, data int D, array[] real primary_params)</div><div class="ttdef"><b>Definition</b> <a href="#l00019">chronodist_lpmf.stan:19</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga0e84f0743afa567c5c83ddf193185095"><div class="ttname"><a href="group__chronodist.html#ga0e84f0743afa567c5c83ddf193185095">chronodist_grid_msgs</a></div><div class="ttdeci">vector chronodist_grid_msgs(array[] int dates, int g, int tobs, array[] vector pmf, array[] vector cdf, vector perror, real pu, matrix kwt, vector kth, vector pmiss, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, array[] int reach, int D, int entry, int tref, int win)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l00931">chronodist_functions.stan:931</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga381eaeb2e8c4a8b36838b96f83b07579"><div class="ttname"><a href="group__chronodist.html#ga381eaeb2e8c4a8b36838b96f83b07579">chronodist_lpmf</a></div><div class="ttdeci">real chronodist_lpmf(array[] int y, cd_dpars_decl, array[] int g, array[] int tobs, array[] int tref, array[] int win, cd_dates_decl, array[] int stratum, data array[] real w, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, array[] int reach, data array[,] int srange, data array[,] int spaths, data array[,] int spmf, data int D, data array[] int Dk, data int NF, data int entry, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cfcol, data array[,] int root, data array[,,] int basis, data array[,,] int term_offset, data array[] int far, data array[] int late, data array[,] int mpat, data array[,] int kids, data array[,] int below, int start, array[] real primary_paramscd_lq_decl)</div><div class="ttdef"><b>Definition</b> <a href="#l00482">chronodist_lpmf.stan:482</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga381eaeb2e8c4a8b36838b96f83b07579"><div class="ttname"><a href="group__chronodist.html#ga381eaeb2e8c4a8b36838b96f83b07579">chronodist_lpmf</a></div><div class="ttdeci">real chronodist_lpmf(array[] int y, cd_dpars_decl, array[] int g, array[] int tobs, array[] int tref, array[] int win, cd_dates_decl, array[] int stratum, data array[] real w, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, array[] int reach, data array[,] int srange, data array[,] int spaths, data array[,] int spmf, data int D, data array[] int Dk, data int NF, data int entry, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cfcol, data array[,] int root, data array[,,] int basis, data array[,,] int term_offset, data array[] int far, data array[] int late, data array[,] int mpat, data array[,] int kids, data array[,] int below, int start, array[] real primary_paramscd_lq_decl)</div><div class="ttdef"><b>Definition</b> <a href="#l00483">chronodist_lpmf.stan:483</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga410f7fa4f3b0f24e467b43ce23d05fa7"><div class="ttname"><a href="group__chronodist.html#ga410f7fa4f3b0f24e467b43ce23d05fa7">chronodist_error_w</a></div><div class="ttdeci">vector chronodist_error_w(int kind, real size, int kw)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l00315">chronodist_functions.stan:315</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga65d9e8011382382d9b45bc1857dccf4a"><div class="ttname"><a href="group__chronodist.html#ga65d9e8011382382d9b45bc1857dccf4a">chronodist_tables</a></div><div class="ttdeci">array[] vector chronodist_tables(array[] vector tab, array[] int todo, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[,] int lags, array[,] int tails, real rho, int D, array[] int used, array[,] int pairs)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02545">chronodist_functions.stan:2545</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga795847b4aca9437dce2e0fba8763f6bd"><div class="ttname"><a href="group__chronodist.html#ga795847b4aca9437dce2e0fba8763f6bd">chronodist_dpar</a></div><div class="ttdeci">real chronodist_dpar(int j, int i, cd_dpars_decl)</div><div class="ttdef"><b>Definition</b> <a href="#l00035">chronodist_lpmf.stan:35</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_ga7b80d068495863fc136283773fdbd6a7"><div class="ttname"><a href="group__chronodist.html#ga7b80d068495863fc136283773fdbd6a7">chronodist_pair_pmf</a></div><div class="ttdeci">array[] vector chronodist_pair_pmf(vector p1, vector p2, int L)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02608">chronodist_functions.stan:2608</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_ga7b80d068495863fc136283773fdbd6a7"><div class="ttname"><a href="group__chronodist.html#ga7b80d068495863fc136283773fdbd6a7">chronodist_pair_pmf</a></div><div class="ttdeci">array[] vector chronodist_pair_pmf(vector p1, vector p2, int L)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02644">chronodist_functions.stan:2644</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga977ffa6052e5fb4eefd0e377364768af"><div class="ttname"><a href="group__chronodist.html#ga977ffa6052e5fb4eefd0e377364768af">chronodist_cond_lnorm</a></div><div class="ttdeci">real chronodist_cond_lnorm(array[] vector pmf, array[] int parent, array[] int pdelay, array[] int order, int entry, int reach, int win, real pgrowth, int root_prior, vector lq, vector pmiss, int D)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l00820">chronodist_functions.stan:820</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_ga979c522eefa7f9f59277457df507b637"><div class="ttname"><a href="group__chronodist.html#ga979c522eefa7f9f59277457df507b637">chronodist_cf_kinds</a></div><div class="ttdeci">matrix chronodist_cf_kinds(vector perror, real pu, vector pmiss, int win, int entry)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l01238">chronodist_functions.stan:1238</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_gacb181043e23345c5cb2007e04b507179"><div class="ttname"><a href="group__chronodist.html#gacb181043e23345c5cb2007e04b507179">chronodist_closed_ll</a></div><div class="ttdeci">real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut, int tref, int win, array[,] int cfcol, array[,] int root, array[,,] int basis, array[,,] int term_offset, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[] vector tab, real rho, int root_prior, real lnorm, vector lq, vector wq, vector cw, int near, array[,] int order, array[] int depth, array[] int reach, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[,] int lagid, array[,] int tailid, real tail, array[] vector kfree, matrix kwt, vector kth, int D, vector msgs, int moff)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02261">chronodist_functions.stan:2261</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gacb181043e23345c5cb2007e04b507179"><div class="ttname"><a href="group__chronodist.html#gacb181043e23345c5cb2007e04b507179">chronodist_closed_ll</a></div><div class="ttdeci">real chronodist_closed_ll(array[] int dates, int g, int tobs, int tcut, int tref, int win, array[,] int cfcol, array[,] int root, array[,,] int basis, array[,,] int term_offset, int ri, matrix cf, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[] vector tab, real rho, int root_prior, real lnorm, vector lq, vector wq, vector cw, int near, array[,] int order, array[] int depth, array[] int reach, array[,] int kids, array[,] int below, array[,] int pair, array[,] int pdelay, array[,] int lagid, array[,] int tailid, real tail, array[] vector kfree, matrix kwt, vector kth, int D, vector msgs, int moff)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02294">chronodist_functions.stan:2294</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gacd063064285f82fb51fe8df4994c1429"><div class="ttname"><a href="group__chronodist.html#gacd063064285f82fb51fe8df4994c1429">chronodist_late_tail_closed</a></div><div class="ttdeci">vector chronodist_late_tail_closed(array[] vector kfree, real b_root, int reach, int win, real pgrowth, int root_prior, vector lq, int D)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l01764">chronodist_functions.stan:1764</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_gad1cd93fc3a742d7428c88337197d4dc6"><div class="ttname"><a href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6">chronodist_tables_todo</a></div><div class="ttdeci">array[] int chronodist_tables_todo(array[,] int lags, array[,] int tails, array[] int used, array[,] int pairs, array[] int kstep, array[] int tstep)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02507">chronodist_functions.stan:2507</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gad1cd93fc3a742d7428c88337197d4dc6"><div class="ttname"><a href="group__chronodist.html#gad1cd93fc3a742d7428c88337197d4dc6">chronodist_tables_todo</a></div><div class="ttdeci">array[] int chronodist_tables_todo(array[,] int lags, array[,] int tails, array[] int used, array[,] int pairs, array[] int kstep, array[] int tstep)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02540">chronodist_functions.stan:2540</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gad27ad61552ccb17da03a6883851a13f3"><div class="ttname"><a href="group__chronodist.html#gad27ad61552ccb17da03a6883851a13f3">chronodist_grid_ll</a></div><div class="ttdeci">real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref, int win, array[] vector pmf, array[] vector cdf, vector perror, real pu, matrix kwt, vector kth, vector pmiss, real pgrowth, int root_prior, vector lq, vector cw, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, array[] int reach, int D, int entry, vector msgs, int moff, vector hr)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l01033">chronodist_functions.stan:1033</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gad6c6a9aa6d39721297f4c5c80206c902"><div class="ttname"><a href="group__chronodist.html#gad6c6a9aa6d39721297f4c5c80206c902">chronodist_root_lnorm</a></div><div class="ttdeci">real chronodist_root_lnorm(real r, int win)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l00127">chronodist_functions.stan:127</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gad918609e12d31803f8671e89d4bd055b"><div class="ttname"><a href="group__chronodist.html#gad918609e12d31803f8671e89d4bd055b">chronodist_inf_lnorm</a></div><div class="ttdeci">real chronodist_inf_lnorm(vector pmiss, array[] int active)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l00844">chronodist_functions.stan:844</a></div></div>
-<div class="ttc" id="agroup__chronodist_html_gae80fdf54055e70d3f2f1dc37c57c9509"><div class="ttname"><a href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509">chronodist_paths_delays</a></div><div class="ttdeci">array[] int chronodist_paths_delays(array[] int gused, array[,] int active, array[,] int pdelay, int K)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02454">chronodist_functions.stan:2454</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gae80fdf54055e70d3f2f1dc37c57c9509"><div class="ttname"><a href="group__chronodist.html#gae80fdf54055e70d3f2f1dc37c57c9509">chronodist_paths_delays</a></div><div class="ttdeci">array[] int chronodist_paths_delays(array[] int gused, array[,] int active, array[,] int pdelay, int K)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02487">chronodist_functions.stan:2487</a></div></div>
+<div class="ttc" id="agroup__chronodist_html_gaf1cb34cfa847cd4e1d7539dc63ee288a"><div class="ttname"><a href="group__chronodist.html#gaf1cb34cfa847cd4e1d7539dc63ee288a">chronodist_tables</a></div><div class="ttdeci">array[] vector chronodist_tables(array[] vector tab, array[] int todo, array[] vector pmf, array[] vector cdf, array[] vector conv, array[] vector cconv, array[,] int lags, array[,] int tails, real rho, int D, array[] int Dk, array[] int used, array[,] int pairs)</div><div class="ttdef"><b>Definition</b> <a href="chronodist__functions_8stan_source.html#l02579">chronodist_functions.stan:2579</a></div></div>
 <div class="ttc" id="agroup__chronodist_html_gaf4efc35fc18ac9bc2af94ce0dd77eeb9"><div class="ttname"><a href="group__chronodist.html#gaf4efc35fc18ac9bc2af94ce0dd77eeb9">chronodist_event_prob</a></div><div class="ttdeci">vector chronodist_event_prob(int j, data array[] int off, int i, cd_dpars_decl)</div><div class="ttdef"><b>Definition</b> <a href="#l00053">chronodist_lpmf.stan:53</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 <!-- start footer part -->
