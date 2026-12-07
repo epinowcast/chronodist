@@ -5,12 +5,12 @@ Observation time of each row of a line list
 ## Usage
 
 ``` r
-.cd_obs_time(obs_time, data, date_mat)
+.cd_obs_time(obs_date, data, date_mat)
 ```
 
 ## Arguments
 
-- obs_time:
+- obs_date:
 
   `NULL`, a date, `Inf`, or the name of a column of `data`.
 
@@ -25,5 +25,5 @@ Observation time of each row of a line list
 ## Value
 
 A numeric vector with one observation time per row, as days since the
-epoch, `Inf` for no truncation. With `obs_time = NULL` every row gets
+epoch, `Inf` for no truncation. With `obs_date = NULL` every row gets
 the latest recorded date.

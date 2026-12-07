@@ -64,14 +64,14 @@ data <- as_epidist_chronodist_model(ll, delays)
 #>   others.
 epidist::epidist_newdata(data)
 #> # A tibble: 1 × 14
-#>   .anchor    .obs_time  cd_pathway cd_tobs cd_tref cd_win cd_ewin cd_d1 cd_d2
+#>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin cd_d1 cd_d2
 #>   <date>     <date>          <int>   <int>   <int>  <int>   <int> <int> <int>
 #> 1 2025-01-01 2025-01-06          1       5      -7     13      13     0     3
 #> # ℹ 5 more variables: cd_d3 <int>, cd_stratum <int>, root_day <int>, y <int>,
 #> #   n <dbl>
 epidist::epidist_newdata(data, site)
 #> # A tibble: 2 × 15
-#>   site  .anchor    .obs_time  cd_pathway cd_tobs cd_tref cd_win cd_ewin cd_d1
+#>   site  .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin cd_d1
 #>   <chr> <date>     <date>          <int>   <int>   <int>  <int>   <int> <int>
 #> 1 a     2025-01-01 2025-01-06          1       5      -7     13      13     0
 #> 2 b     2025-01-01 2025-01-06          1       5      -7     13      13     0

@@ -18,4 +18,4 @@ missingness section shows why.
 
 ## Value
 
-`TRUE` when every row has `obs_time = Inf`.
+`TRUE` when every row has `obs_date = Inf`.

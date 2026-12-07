@@ -50,7 +50,7 @@ Figure [2.1](#fig:side-by-side) shows one person in each model. Table
 | Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
 | Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
 | Wrong dates | Uniform over the days in the date range other than the true day. By default the range runs from 30 days before the earliest recorded date to 30 days after the latest. True dates must also fall in the range. | Set by an error family. The default is uniform over every day from `date_min` to the observation time. Kernels near the true date and mixtures are also available. By default the range runs from the longest sum of maximum delays along a path before the earliest recorded date to the latest. A wrong date can fall on the true day when that day is in the range. True dates are not bounded by the range. |
-| Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_time = Inf` assumes every event has happened. |
+| Right truncation | Every event in the group is assumed to have happened. | An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. `obs_date = Inf` assumes every event has happened. |
 | Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is truncated. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
 | Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://samabbott.co.uk/chronodist/reference/as_chronodist_delays.md) converts a `chronofix` delay map to a format `chronodist` can use. |
@@ -185,7 +185,7 @@ the tree, such as hospital admission to death.
 `chronodist` gives every row an observation time, the latest recorded
 date by default. An unrecorded event is either missing or has not
 happened by then. This corrects right truncation in every delay.
-`obs_time = Inf` assumes every event has happened, as `chronofix` does.
+`obs_date = Inf` assumes every event has happened, as `chronofix` does.
 
 The cost falls on rows near the observation time. There an unrecorded
 event may be missing or not yet happened, and `chronodist` uses the
@@ -193,7 +193,7 @@ probability that a date is missing to tell the two apart. It assumes
 this probability does not depend on how long ago the event happened.
 Rows whose dates are all long before the observation time have no events
 that could fall after it, so the missingness model does not affect their
-delays. For a line list analysed after the outbreak, `obs_time = Inf`
+delays. For a line list analysed after the outbreak, `obs_date = Inf`
 gives the same assumption as `chronofix` and needs no missingness model
 to separate the two. The [real-time
 article](https://samabbott.co.uk/chronodist/articles/real-time.html)
@@ -248,7 +248,7 @@ explaining an outlying date with a longer delay rather than an error.
 The `chronodist` range ends at the observation time, so no date falls
 after extraction. It starts far enough back that any root that could
 lead to a recorded date is in it. The start can be set with `date_min`,
-and the end row by row with `obs_time`. The default start moves back as
+and the end row by row with `obs_date`. The default start moves back as
 `max_delay` grows, so a longer maximum delay makes each uniform wrong
 date a little less likely. A kernel does not depend on the range, so a
 mixture with a kernel weakens its pull on dates close to their true
@@ -276,7 +276,7 @@ fits a delay that changes over time and by country.
 
 `chronodist` can be set up to be close to `chronofix`.
 
-- `obs_time = Inf`, so every event is assumed to have happened.
+- `obs_date = Inf`, so every event is assumed to have happened.
 - `primary = "uniform"`, for a flat root prior.
 - `0 + pathway` in the formula of each delay parameter, for one copy of
   each delay per pathway.
@@ -285,7 +285,7 @@ fits a delay that changes over time and by country.
 The [Ebola
 article](https://samabbott.co.uk/chronodist/articles/ebola.html) fits
 this setup alongside `chronofix` and the `chronodist` defaults, all with
-`obs_time = Inf` and pathway formulas.
+`obs_date = Inf` and pathway formulas.
 
 ## References
 

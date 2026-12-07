@@ -35,7 +35,7 @@ chronodist_predicted_draws(object, newdata = NULL, ndraws = NULL)
 
 ## Value
 
-A data frame in the long format of `tidybayes`, with one row per
+A `tibble` in the long format of `tidybayes`, with one row per
 individual, event in their pathway and draw. Columns are the strata
 columns of `newdata` (the variables in the model's formulas), `.row`
 (the row of `newdata`), `.individual` (an individual, numbered across

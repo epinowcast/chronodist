@@ -184,7 +184,7 @@ The three fits are:
 - *chronofix*: `chronofix` itself, with the settings of
   chronofix-analysis.
 
-Both `chronodist` fits use `obs_time = Inf`, which turns off right
+Both `chronodist` fits use `obs_date = Inf`, which turns off right
 truncation, so an unrecorded date is missing. `chronofix` does not model
 right truncation either. None of the models in this article are set up
 for a real-time outbreak. For `chronodist` set up for real-time use, see
@@ -282,7 +282,7 @@ Code
 fit_chronodist <- function(cases, ...) {
   model_data <- as_epidist_chronodist_model(
     cases, delays,
-    pathway = "pathway", obs_time = Inf, id = "row_id",
+    pathway = "pathway", obs_date = Inf, id = "row_id",
     ...
   )
   fit <- epidist(

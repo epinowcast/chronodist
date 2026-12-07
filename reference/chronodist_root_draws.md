@@ -28,7 +28,7 @@ chronodist_root_draws(object, ndraws = NULL)
 
 ## Value
 
-A data frame with columns `.chain`, `.iteration`, `.draw`, `date` and
+A `tibble` with columns `.chain`, `.iteration`, `.draw`, `date` and
 `prior`, the probability of the root falling on that date. Each draw's
 `prior` sums to one over the root window.
 

@@ -11,7 +11,7 @@ observation time when one is given.
 ## Usage
 
 ``` r
-plot_chronodist_events(data, obs_time = NULL, by = NULL, n = 200)
+plot_chronodist_events(data, obs_date = NULL, by = NULL, n = 200)
 ```
 
 ## Arguments
@@ -21,7 +21,7 @@ plot_chronodist_events(data, obs_time = NULL, by = NULL, n = 200)
   An `epidist_chronodist_model` from
   [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md).
 
-- obs_time:
+- obs_date:
 
   The observation time to mark with a dashed vertical line, as a date.
   If `NULL`, the default, no line is drawn.

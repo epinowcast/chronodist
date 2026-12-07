@@ -5,15 +5,15 @@
 A line list extracted during an outbreak holds only the events that have
 happened by the extraction date. Recent cases have had less time for
 long delays, so their later events are more often absent. This is right
-truncation. `chronodist` adjusts for it with `obs_time`, the last day a
+truncation. `chronodist` adjusts for it with `obs_date`, the last day a
 date can be recorded, as in the [observation time
 schematic](https://samabbott.co.uk/chronodist/articles/model.html#missing)
-of the model vignette. `obs_time` can be one date for the whole line
+of the model vignette. `obs_date` can be one date for the whole line
 list or a column of extraction dates, one per row (see the
 [`as_epidist_chronodist_model()`
 reference](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)).
 
-With `obs_time` set, an unrecorded event near it is either missing or
+With `obs_date` set, an unrecorded event near it is either missing or
 has not happened yet. The probability that a date is missing, `pmiss`,
 weighs the two. So in real time `pmiss` can shift the delays, while in a
 line list where every event has happened it only reports how often dates
@@ -26,11 +26,11 @@ On each extraction date, or cut, we compare three fits to the same
 people.
 
 - **Real-time, adjusted**: the line list as it stood on the cut, with
-  `obs_time` set to the cut.
-- **Real-time, unadjusted**: the same line list with `obs_time = Inf`,
+  `obs_date` set to the cut.
+- **Real-time, unadjusted**: the same line list with `obs_date = Inf`,
   so every unrecorded date is treated as missing.
 - **Retrospective**: the final data of the people in that line list,
-  with `obs_time = Inf`.
+  with `obs_date = Inf`.
 
 The retrospective fit is the target. It sees every event of the same
 people, so a real-time fit that recovers it has corrected the
@@ -46,8 +46,8 @@ truncation.
 
 ### 1.2 What you will learn
 
-- How to fit the data available on a date with `obs_time`, and how
-  `obs_time = Inf` turns the adjustment off.
+- How to fit the data available on a date with `obs_date`, and how
+  `obs_date = Inf` turns the adjustment off.
 - How far the unadjusted fit falls from the retrospective fit before and
   after the peak, and how much the adjustment recovers.
 - Why the adjustment matters little once most events of the people in a
@@ -103,10 +103,10 @@ cut_linelist <- function(data, cut, events) {
 # adjustment, and the final data of the same people.
 cut_data <- function(data, cut_cases, cut) {
   out <- list(
-    "real-time, adjusted" = list(cases = cut_cases, obs_time = cut),
-    "real-time, unadjusted" = list(cases = cut_cases, obs_time = Inf),
+    "real-time, adjusted" = list(cases = cut_cases, obs_date = cut),
+    "real-time, unadjusted" = list(cases = cut_cases, obs_date = Inf),
     retrospective = list(
-      cases = filter(data, id %in% cut_cases$id), obs_time = Inf
+      cases = filter(data, id %in% cut_cases$id), obs_date = Inf
     )
   )
   return(out)
@@ -300,7 +300,7 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
     x <- sim_cuts[[as.character(day)]][[fit]]
     model_data <- as_epidist_chronodist_model(
       x$cases, sim_delays,
-      pathway = "pathway", obs_time = x$obs_time,
+      pathway = "pathway", obs_date = x$obs_date,
       date_min = sim_start, id = "id"
     )
     return(fit_sim(model_data))
@@ -501,14 +501,14 @@ ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
     x <- ebola_cuts[[cut]][[fit]]
     model_data <- as_epidist_chronodist_model(
       x$cases, ebola_delays,
-      pathway = "pathway", obs_time = x$obs_time, id = "id"
+      pathway = "pathway", obs_date = x$obs_date, id = "id"
     )
     return(fit_ebola(model_data))
   }))
 ```
 
 The six fits share one formula and prior. They differ only in their line
-list and `obs_time`, so gaps between them come from what each line list
+list and `obs_date`, so gaps between them come from what each line list
 holds.
 
 ### 3.3 Estimates
@@ -585,7 +585,7 @@ nov <- ebola_cuts$November
 nov_model <- function(fit, max_delay = NULL) {
   out <- as_epidist_chronodist_model(
     nov[[fit]]$cases, ebola_delays,
-    pathway = "pathway", obs_time = nov[[fit]]$obs_time,
+    pathway = "pathway", obs_date = nov[[fit]]$obs_date,
     max_delay = max_delay, id = "id"
   )
   return(out)

@@ -41,10 +41,10 @@ chronodist_dates(object, data, ndraws = 100, thresholds = c(0.05, 0.5, 0.95))
 
 ## Value
 
-A data frame with one row per individual and event in their group,
-giving the recorded date, the posterior probability it is wrong
-(`p_error`), the probability the event has happened by the observation
-time (`p_happened`, one with `obs_time = Inf`), the posterior median
+A `tibble` with one row per individual and event in their group, giving
+the recorded date, the posterior probability it is wrong (`p_error`),
+the probability the event has happened by the observation time
+(`p_happened`, one with `obs_date = Inf`), the posterior median
 (`estimate`) and 95% interval of the true date, and a `status`. The true
 date of an unrecorded event is summarised over the draws in which it has
 happened by the observation time, so an imputed date is never after it.

@@ -180,7 +180,7 @@ Table <a href="#tab:compare">2.1</a> compares the two models feature by feature.
 <tr class="even">
 <td>Right truncation</td>
 <td>Every event in the group is assumed to have happened.</td>
-<td>An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. <code>obs_time = Inf</code> assumes every event has happened.</td>
+<td>An unrecorded event is either missing or has not happened yet. This corrects right truncation in every delay. <code>obs_date = Inf</code> assumes every event has happened.</td>
 </tr>
 <tr class="odd">
 <td>Missingness</td>
@@ -314,12 +314,12 @@ The bias is largest for the delays furthest down the tree, such as hospital admi
 <p><code>chronodist</code> gives every row an observation time, the latest recorded date by default.
 An unrecorded event is either missing or has not happened by then.
 This corrects right truncation in every delay.
-<code>obs_time = Inf</code> assumes every event has happened, as <code>chronofix</code> does.</p>
+<code>obs_date = Inf</code> assumes every event has happened, as <code>chronofix</code> does.</p>
 <p>The cost falls on rows near the observation time.
 There an unrecorded event may be missing or not yet happened, and <code>chronodist</code> uses the probability that a date is missing to tell the two apart.
 It assumes this probability does not depend on how long ago the event happened.
 Rows whose dates are all long before the observation time have no events that could fall after it, so the missingness model does not affect their delays.
-For a line list analysed after the outbreak, <code>obs_time = Inf</code> gives the same assumption as <code>chronofix</code> and needs no missingness model to separate the two.
+For a line list analysed after the outbreak, <code>obs_date = Inf</code> gives the same assumption as <code>chronofix</code> and needs no missingness model to separate the two.
 The <a href="https://samabbott.co.uk/chronodist/articles/real-time.html">real-time article</a> shows how well real-time fits recover the true delays of a simulated outbreak.</p>
 </div>
 <div class="section level3" number="5.4">
@@ -357,7 +357,7 @@ A <code>chronofix</code> wrong date cannot fall on the true day, and its range c
 A wider range makes each such date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
 The <code>chronodist</code> range ends at the observation time, so no date falls after extraction.
 It starts far enough back that any root that could lead to a recorded date is in it.
-The start can be set with <code>date_min</code>, and the end row by row with <code>obs_time</code>.
+The start can be set with <code>date_min</code>, and the end row by row with <code>obs_date</code>.
 The default start moves back as <code>max_delay</code> grows, so a longer maximum delay makes each uniform wrong date a little less likely.
 A kernel does not depend on the range, so a mixture with a kernel weakens its pull on dates close to their true date.</p>
 </div>
@@ -381,14 +381,14 @@ The <a href="https://samabbott.co.uk/chronodist/articles/ebola-covariates.html">
 <p><code>chronodist</code> can be set up to be close to <code>chronofix</code>.</p>
 <ul>
 <li>
-<code>obs_time = Inf</code>, so every event is assumed to have happened.</li>
+<code>obs_date = Inf</code>, so every event is assumed to have happened.</li>
 <li>
 <code>primary = "uniform"</code>, for a flat root prior.</li>
 <li>
 <code>0 + pathway</code> in the formula of each delay parameter, for one copy of each delay per pathway.</li>
 <li>A gamma or lognormal family, the two <code>chronofix</code> supports.</li>
 </ul>
-<p>The <a href="https://samabbott.co.uk/chronodist/articles/ebola.html">Ebola article</a> fits this setup alongside <code>chronofix</code> and the <code>chronodist</code> defaults, all with <code>obs_time = Inf</code> and pathway formulas.</p>
+<p>The <a href="https://samabbott.co.uk/chronodist/articles/ebola.html">Ebola article</a> fits this setup alongside <code>chronofix</code> and the <code>chronodist</code> defaults, all with <code>obs_date = Inf</code> and pathway formulas.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

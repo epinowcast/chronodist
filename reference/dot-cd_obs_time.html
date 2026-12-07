@@ -61,7 +61,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Observation time of each row of a line list</h1>
-      <small class="dont-index">Source: <a href="https://github.com/seabbs/chronodist/blob/main/R/data.R" class="external-link"><code>R/data.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/seabbs/chronodist/blob/main/R/chronodist_model.R" class="external-link"><code>R/chronodist_model.R</code></a></small>
       <div class="d-none name"><code>dot-cd_obs_time.Rd</code></div>
     </div>
 
@@ -71,14 +71,14 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_obs_time</span><span class="op">(</span><span class="va">obs_time</span>, <span class="va">data</span>, <span class="va">date_mat</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_obs_time</span><span class="op">(</span><span class="va">obs_date</span>, <span class="va">data</span>, <span class="va">date_mat</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-obs-time">obs_time<a class="anchor" aria-label="anchor" href="#arg-obs-time"></a></dt>
+<dl><dt id="arg-obs-date">obs_date<a class="anchor" aria-label="anchor" href="#arg-obs-date"></a></dt>
 <dd><p><code>NULL</code>, a date, <code>Inf</code>, or the name of a column of
 <code>data</code>.</p></dd>
 
@@ -94,7 +94,7 @@
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A numeric vector with one observation time per row, as days
-since the epoch, <code>Inf</code> for no truncation. With <code>obs_time = NULL</code> every
+since the epoch, <code>Inf</code> for no truncation. With <code>obs_date = NULL</code> every
 row gets the latest recorded date.</p>
     </div>
 

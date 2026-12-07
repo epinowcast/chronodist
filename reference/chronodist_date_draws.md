@@ -36,7 +36,7 @@ chronodist_date_draws(object, data, ndraws = 100)
 
 ## Value
 
-A data frame with one row per individual, event in their group and draw.
+A `tibble` with one row per individual, event in their group and draw.
 Columns are `.row`, `id`, `pathway`, `event`, `.chain`, `.iteration`,
 `.draw`, the `recorded` date, the sampled true `date` and `error`,
 whether the recorded date is wrong in that draw (`NA` if it is

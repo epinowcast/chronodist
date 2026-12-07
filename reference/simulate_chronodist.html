@@ -10,28 +10,28 @@ them as chronofix does. Each daily delay is drawn with
 primarycensored::rpcens() as the likelihood assumes: the earlier event
 is uniform within its day, or follows primarycensored::rexpgrowth() at
 rate pgrowth, and the delay is truncated at max_delay. Each date that
-has happened by obs_time is missing with probability pmiss and
+has happened by obs_date is missing with probability pmiss and
 otherwise wrong with probability perror. A wrong date is drawn from the
 error family error, as in chronodist_family(), between date_min
-and obs_time. As in the model, a uniform wrong date may be the true
+and obs_date. As in the model, a uniform wrong date may be the true
 date, and a kernel moves a date by up to its reach.
-Events after obs_time have not happened yet and are not recorded.
-Individuals whose root event is after obs_time, or who have no recorded
+Events after obs_date have not happened yet and are not recorded.
+Individuals whose root event is after obs_date, or who have no recorded
 date, are not in the line list. With an entry event, only individuals
-whose entry event is on or before obs_time are in the line list."><meta property="og:description" content="Simulates true event dates on the delay trees of delays, then records
+whose entry event is on or before obs_date are in the line list."><meta property="og:description" content="Simulates true event dates on the delay trees of delays, then records
 them as chronofix does. Each daily delay is drawn with
 primarycensored::rpcens() as the likelihood assumes: the earlier event
 is uniform within its day, or follows primarycensored::rexpgrowth() at
 rate pgrowth, and the delay is truncated at max_delay. Each date that
-has happened by obs_time is missing with probability pmiss and
+has happened by obs_date is missing with probability pmiss and
 otherwise wrong with probability perror. A wrong date is drawn from the
 error family error, as in chronodist_family(), between date_min
-and obs_time. As in the model, a uniform wrong date may be the true
+and obs_date. As in the model, a uniform wrong date may be the true
 date, and a kernel moves a date by up to its reach.
-Events after obs_time have not happened yet and are not recorded.
-Individuals whose root event is after obs_time, or who have no recorded
+Events after obs_date have not happened yet and are not recorded.
+Individuals whose root event is after obs_date, or who have no recorded
 date, are not in the line list. With an entry event, only individuals
-whose entry event is on or before obs_time are in the line list."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
+whose entry event is on or before obs_date are in the line list."><meta property="og:image" content="https://samabbott.co.uk/chronodist/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -97,15 +97,15 @@ them as <code>chronofix</code> does. Each daily delay is drawn with
 <code><a href="https://primarycensored.epinowcast.org/reference/rprimarycensored.html" class="external-link">primarycensored::rpcens()</a></code> as the likelihood assumes: the earlier event
 is uniform within its day, or follows <code><a href="https://primarycensored.epinowcast.org/reference/expgrowth.html" class="external-link">primarycensored::rexpgrowth()</a></code> at
 rate <code>pgrowth</code>, and the delay is truncated at <code>max_delay</code>. Each date that
-has happened by <code>obs_time</code> is missing with probability <code>pmiss</code> and
+has happened by <code>obs_date</code> is missing with probability <code>pmiss</code> and
 otherwise wrong with probability <code>perror</code>. A wrong date is drawn from the
 error family <code>error</code>, as in <code><a href="chronodist_family.html">chronodist_family()</a></code>, between <code>date_min</code>
-and <code>obs_time</code>. As in the model, a uniform wrong date may be the true
+and <code>obs_date</code>. As in the model, a uniform wrong date may be the true
 date, and a kernel moves a date by up to its reach.
-Events after <code>obs_time</code> have not happened yet and are not recorded.
-Individuals whose root event is after <code>obs_time</code>, or who have no recorded
+Events after <code>obs_date</code> have not happened yet and are not recorded.
+Individuals whose root event is after <code>obs_date</code>, or who have no recorded
 date, are not in the line list. With an <code>entry</code> event, only individuals
-whose entry event is on or before <code>obs_time</code> are in the line list.</p>
+whose entry event is on or before <code>obs_date</code> are in the line list.</p>
     </div>
 
     <div class="section level2">
@@ -126,7 +126,7 @@ whose entry event is on or before <code>obs_time</code> are in the line list.</p
 <span>  errorscale <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>  errorsd <span class="op">=</span> <span class="fl">3</span>,</span>
 <span>  errortheta <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  obs_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  obs_date <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_min <span class="op">=</span> <span class="va">start</span>,</span>
 <span>  entry <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_delay <span class="op">=</span> <span class="fl">30</span></span>
@@ -191,7 +191,7 @@ deviation of the normal kernel, in days.</p></dd>
 <code>error</code> and summing to one. Defaults to equal weights.</p></dd>
 
 
-<dt id="arg-obs-time">obs_time<a class="anchor" aria-label="anchor" href="#arg-obs-time"></a></dt>
+<dt id="arg-obs-date">obs_date<a class="anchor" aria-label="anchor" href="#arg-obs-date"></a></dt>
 <dd><p>The date the line list is extracted. Defaults to the
 latest true date, so every event has happened.</p></dd>
 
@@ -228,7 +228,7 @@ event.</p>
 <span class="r-in"><span>  <span class="fl">50</span>, <span class="va">delays</span>,</span></span>
 <span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">5</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-02-20"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-02-20"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">observed</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   id pathway      onset     report       hosp</span>

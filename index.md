@@ -1,4 +1,4 @@
-# Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists
+# Estimate Delays and Correct Dates in Error-Prone Line Lists with `epidist`
 
 [![Universe](https://seabbs.r-universe.dev/badges/chronodist)](https://seabbs.r-universe.dev/chronodist)
 [![CRAN

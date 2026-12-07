@@ -69,7 +69,7 @@ chronodist_prob_draws()."><meta property="og:image" content="https://samabbott.c
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Build <code>newdata</code> for the <code>chronodist</code> model</h1>
-      <small class="dont-index">Source: <a href="https://github.com/seabbs/chronodist/blob/main/R/data.R" class="external-link"><code>R/data.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/seabbs/chronodist/blob/main/R/chronodist_model.R" class="external-link"><code>R/chronodist_model.R</code></a></small>
       <div class="d-none name"><code>epidist_newdata.epidist_chronodist_model.Rd</code></div>
     </div>
 
@@ -137,14 +137,14 @@ intercept-only model.</p></dd>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
 <span class="r-in"><span><span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_newdata.html" class="external-link">epidist_newdata</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 14</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_time  cd_pathway cd_tobs cd_tref cd_win cd_ewin cd_d1 cd_d2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin cd_d1 cd_d2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 2025-01-01 2025-01-06          1       5      -<span style="color: #BB0000;">7</span>     13      13     0     3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 5 more variables: cd_d3 &lt;int&gt;, cd_stratum &lt;int&gt;, root_day &lt;int&gt;, y &lt;int&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   n &lt;dbl&gt;</span></span>
 <span class="r-in"><span><span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_newdata.html" class="external-link">epidist_newdata</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">site</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 2 × 15</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   site  .anchor    .obs_time  cd_pathway cd_tobs cd_tref cd_win cd_ewin cd_d1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   site  .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin cd_d1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> a     2025-01-01 2025-01-06          1       5      -<span style="color: #BB0000;">7</span>     13      13     0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> b     2025-01-01 2025-01-06          1       5      -<span style="color: #BB0000;">7</span>     13      13     0</span>

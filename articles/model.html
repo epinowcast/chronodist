@@ -125,7 +125,7 @@
 </h3>
 <ul>
 <li>What the likelihood assumes about each recorded date.</li>
-<li>How one observation time handles right truncation, and how <code>obs_time = Inf</code> switches it off.</li>
+<li>How one observation time handles right truncation, and how <code>obs_date = Inf</code> switches it off.</li>
 <li>What the model cannot do.</li>
 </ul>
 </div>
@@ -185,7 +185,7 @@ A “community” pathway might hold only onset and report.</p>
 The line list holds a recorded date <span class="math inline">\(y_e\)</span> for some events and nothing for the rest.
 The <em>observation time</em> <span class="math inline">\(T\)</span> is the day the line list was extracted.
 By default it is the latest recorded date.
-<code>obs_time</code> sets it for every row, or row by row as a column.</p>
+<code>obs_date</code> sets it for every row, or row by row as a column.</p>
 <p>A delay may apply to several pathways.
 It then has one set of parameters in all of them.
 Differences between pathways go in the <code>brms</code> formula of the delay’s parameters.</p>
@@ -331,15 +331,15 @@ It applies to every delay in the tree, not only the first.
 For a row whose dates are all long before <span class="math inline">\(T\)</span>, as for the early case in Figure <a href="#fig:obs-time">5.2</a>, no event can fall after <span class="math inline">\(T\)</span>, so the second term drops out.
 Let the <em>reach</em> <span class="math inline">\(h\)</span> be the longest sum of <span class="math inline">\(D_k - 1\)</span> along a path of the pathway, the latest an event can fall after the root.
 This holds for any row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span>, unless all its dates are wrong.
-So the earlier part of a real-time line list needs no <code>obs_time = Inf</code> to skip the truncation correction.</p>
+So the earlier part of a real-time line list needs no <code>obs_date = Inf</code> to skip the truncation correction.</p>
 <p>A pathway with one event cannot inform <span class="math inline">\(\mu\)</span>, as its one date is always recorded.
 There the prior on <span class="math inline">\(\mu\)</span> alone sets it.</p>
 <div class="alert alert-primary">
-<p>Use <code>obs_time = Inf</code> to fit without truncation.
+<p>Use <code>obs_date = Inf</code> to fit without truncation.
 Every event is then assumed to have happened, so an unrecorded event is missing.
 Then <span class="math inline">\(\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]\)</span> for a recorded event and <span class="math inline">\(\ell_e(t) = \mu\)</span> otherwise.
 The <span class="math inline">\(\mu\)</span> terms do not depend on the true dates, so <span class="math inline">\(\mu\)</span> cannot move the delays, <span class="math inline">\(\epsilon\)</span> or the imputed dates.
-When every row has <code>obs_time = Inf</code>, <span class="math inline">\(\mu\)</span> is fixed and leaves the model, unless the formula names it or one of its offsets, for example <code>pmiss ~ 1</code> or <code>pmisshosp ~ 1</code>.
+When every row has <code>obs_date = Inf</code>, <span class="math inline">\(\mu\)</span> is fixed and leaves the model, unless the formula names it or one of its offsets, for example <code>pmiss ~ 1</code> or <code>pmisshosp ~ 1</code>.
 <span class="math inline">\(N\)</span> then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows’ first recorded dates plus the largest delay, as a root falls on or before its row’s first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.</p>
@@ -437,7 +437,7 @@ So <span class="math inline">\(L_i\)</span> is divided instead by the probabilit
 That is Equation <a href="#eq:entry">(5.4)</a> less the same sum with every date unrecorded.
 There an unrecorded event contributes <span class="math inline">\(\mu\)</span> if it happened by <span class="math inline">\(T\)</span> and <span class="math inline">\(1\)</span> otherwise.
 This term is the same for every individual in a pathway with the same parameters and root window.
-With <code>obs_time = Inf</code> it is one less the probability that every event is missing.</p>
+With <code>obs_date = Inf</code> it is one less the probability that every event is missing.</p>
 <p><code>chronodist</code> follows the marginal model of <code>epidist</code> and uses the daily pmfs of <code>primarycensored</code>.
 It handles right truncation differently.
 <a href="https://samabbott.co.uk/chronodist/articles/ecosystem.html">chronodist and the epinowcast ecosystem</a> sets out how, and what <code>chronodist</code> uses from each package.</p>
@@ -515,11 +515,11 @@ For an unrecorded leaf,
 <span class="math display">\[
 m_e(s) = \mu F_{k}(T - s) + 1 - F_{k}(T - s).
 \]</span>
-With <code>obs_time = Inf</code>, <span class="math inline">\(F_k(T - s)\)</span> is replaced by one.
+With <code>obs_date = Inf</code>, <span class="math inline">\(F_k(T - s)\)</span> is replaced by one.
 These messages are constant except within <span class="math inline">\(D_k\)</span> days of <span class="math inline">\(y_e\)</span> or of <span class="math inline">\(T\)</span>, so only those days are computed.</p>
 <p>As in <code>epidist</code>, a row whose latest recorded date is at least <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> is treated as not truncated, and a message reports how many rows this applies to.
 Because each delay is capped at <span class="math inline">\(D_k - 1\)</span> days, this gives the same value at lower cost.
-Its roots up to <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> see no truncation, so their messages are those for <code>obs_time = Inf</code> times the <span class="math inline">\(\mu\)</span> terms.
+Its roots up to <span class="math inline">\(h\)</span> days before <span class="math inline">\(T\)</span> see no truncation, so their messages are those for <code>obs_date = Inf</code> times the <span class="math inline">\(\mu\)</span> terms.
 For later roots every recorded date is wrong, so their sum depends only on the pathway and which events are recorded.
 It is computed once per draw for each such pattern.</p>
 </div>

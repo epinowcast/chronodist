@@ -7,18 +7,25 @@ event into an `epidist_chronodist_model` object for
 ## Usage
 
 ``` r
+as_epidist_chronodist_model(data, ...)
+
+# Default S3 method
+as_epidist_chronodist_model(data, ...)
+
+# S3 method for class 'data.frame'
 as_epidist_chronodist_model(
   data,
   delays,
   pathway = NULL,
-  obs_time = NULL,
+  obs_date = NULL,
   date_min = NULL,
   max_delay = NULL,
   obs_time_threshold = 2,
   entry = NULL,
   primary = c("curve", "uniform", "expgrowth"),
   root_curve = NULL,
-  id = NULL
+  id = NULL,
+  ...
 )
 ```
 
@@ -27,6 +34,10 @@ as_epidist_chronodist_model(
 - data:
 
   A data frame with one row per individual.
+
+- ...:
+
+  Arguments passed to the method for `data`.
 
 - delays:
 
@@ -42,12 +53,14 @@ as_epidist_chronodist_model(
   observation time. The column is kept, so it can also be used in
   formulas.
 
-- obs_time:
+- obs_date:
 
   The date the line list was extracted, or the name of a column of
   per-row extraction dates. `NULL` (the default) uses the latest
   recorded date. `Inf`, for all rows or for some rows of a column, is no
-  right truncation. See Details.
+  right truncation. As in
+  [`epidist::as_epidist_linelist_data()`](https://epidist.epinowcast.org/reference/as_epidist_linelist_data.html),
+  `obs_date` is a date. See Details.
 
 - date_min:
 
@@ -132,7 +145,7 @@ By default it is the latest recorded date.
   having happened by the observation time. Use it for a line list
   defined by a later event, such as hospital admission.
 
-- Use `obs_time = Inf` to fit without truncation.
+- Use `obs_date = Inf` to fit without truncation.
 
 Each delay has its own maximum. By default it is `obs_time_threshold`
 times the delay's longest recorded value, plus one day, as
@@ -184,7 +197,7 @@ event as not yet happened, which lengthens the delays into it. Free that
 event's offset when this is likely. A pathway with a single event cannot
 inform `pmiss`, so its prior alone sets it there.
 
-When every row has `obs_time = Inf`, an unrecorded event can only be
+When every row has `obs_date = Inf`, an unrecorded event can only be
 missing. The `pmiss` terms then do not depend on the true dates, so
 `pmiss` cannot move the delays, `perror` or the imputed dates. It is
 then fixed and leaves the model, unless the formula names it or one of
@@ -193,7 +206,7 @@ its offsets, for example `brms::bf(mu ~ 1, pmiss ~ 1)` or
 
 The root event falls in the *root window*, from `date_min` to the latest
 finite observation time, or to the latest recorded date if that is
-later. For a row with `obs_time = Inf` the root window instead ends at
+later. For a row with `obs_date = Inf` the root window instead ends at
 the 99th percentile of the first recorded dates of such rows, plus the
 longest delay, as a root falls on or before its row's first recorded
 date unless that date is wrong. Its wrong dates can still fall up to the
@@ -277,14 +290,14 @@ as_epidist_chronodist_model(ll, delays)
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day
+#>      .anchor  .obs_date cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day
 #> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0
 #> 2 2025-01-05 2025-01-06          1       1     -11     13      13        0
 #>     cd_d1 cd_d2   cd_d3 cd_stratum y n
 #> 1       0     3 -100000          1 2 1
 #> 2 -100000     1       0          1 2 1
 # Observed up to a later date
-as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
+as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
@@ -294,19 +307,19 @@ as_epidist_chronodist_model(ll, delays, obs_time = as.Date("2025-01-10"))
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.
-#>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day
+#>      .anchor  .obs_date cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day
 #> 1 2025-01-01 2025-01-10          1       9      -7     17      17        0
 #> 2 2025-01-05 2025-01-10          1       5     -11     17      17        0
 #>     cd_d1 cd_d2   cd_d3 cd_stratum y n
 #> 1       0     3 -100000          1 2 1
 #> 2 -100000     1       0          1 2 1
 # No right truncation
-as_epidist_chronodist_model(ll, delays, obs_time = Inf)
+as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 #> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day
+#>      .anchor .obs_date cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day
 #> 1 2025-01-01       Inf          1 1000000000      -7     13      13        0
 #> 2 2025-01-05       Inf          1 1000000000     -11     13      13        0
 #>     cd_d1 cd_d2   cd_d3 cd_stratum y n

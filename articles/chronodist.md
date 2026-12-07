@@ -96,7 +96,7 @@ sim <- simulate_chronodist(
   mean = truth$mean, sd = truth$sd,
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
-  obs_time = as.Date("2025-03-01"), max_delay = 25
+  obs_date = as.Date("2025-03-01"), max_delay = 25
 )
 head(sim$observed)
 #>   id   pathway      onset       hosp     report death
@@ -132,9 +132,9 @@ converts the line list into an `epidist` model object. We give the
 pathway column and the date the line list was extracted.
 
 An unrecorded event may be missing or may not have happened yet, which
-corrects right truncation. Give `obs_time` if you know when the line
+corrects right truncation. Give `obs_date` if you know when the line
 list was extracted, otherwise it is the latest recorded date. It can
-also name a column of per-row extraction dates. Use `obs_time = Inf` to
+also name a column of per-row extraction dates. Use `obs_date = Inf` to
 fit without truncation, so that unrecorded dates are missing only.
 
 Code
@@ -144,7 +144,7 @@ Code
 data <- as_epidist_chronodist_model(
   sim$observed, delays,
   pathway = "pathway",
-  obs_time = as.Date("2025-03-01"), id = "id"
+  obs_date = as.Date("2025-03-01"), id = "id"
 )
 ```
 
@@ -404,7 +404,7 @@ Code
 
 ``` r
 
-plot_chronodist_dates(dates, obs_time = as.Date("2025-03-01"))
+plot_chronodist_dates(dates, obs_date = as.Date("2025-03-01"))
 ```
 
 ![Dates of people with a likely error. Grey crosses are likely wrong
@@ -609,7 +609,7 @@ March (Figure [7.2](#fig:missing-check)). Deaths are recorded for 59% of
 people in the hospital pathway, and the replicates give 50% to 61% (90%
 interval), so the recorded share lies inside the replicates.
 
-## 8 Next steps
+## 8 Learning more
 
 - See
   [`vignette("model")`](https://samabbott.co.uk/chronodist/articles/model.md)
@@ -630,7 +630,7 @@ interval), so the recorded share lies inside the replicates.
   for fits to the data available at each date of a simulated outbreak,
   with and without the right truncation adjustment.
 
-## References
+### References
 
 Bürkner, Paul-Christian. 2017. “brms: An R Package for Bayesian
 Multilevel Models Using Stan.” *Journal of Statistical Software* 80 (1):

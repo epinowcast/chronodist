@@ -171,7 +171,7 @@ The line list is extracted on 1 March, so some events have not happened yet.</p>
 <span>  mean <span class="op">=</span> <span class="va">truth</span><span class="op">$</span><span class="va">mean</span>, sd <span class="op">=</span> <span class="va">truth</span><span class="op">$</span><span class="va">sd</span>,</span>
 <span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>,</span>
 <span>  pgrowth <span class="op">=</span> <span class="fl">0.02</span>, pmiss <span class="op">=</span> <span class="fl">0.2</span>, perror <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, max_delay <span class="op">=</span> <span class="fl">25</span></span>
+<span>  obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, max_delay <span class="op">=</span> <span class="fl">25</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">observed</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   id   pathway      onset       hosp     report death</span></span>
@@ -198,15 +198,15 @@ The simulation also returns the true dates and which recorded dates are wrong.</
 We give the pathway column and the date the line list was extracted.</p>
 <div class="alert alert-primary">
 <p>An unrecorded event may be missing or may not have happened yet, which corrects right truncation.
-Give <code>obs_time</code> if you know when the line list was extracted, otherwise it is the latest recorded date.
+Give <code>obs_date</code> if you know when the line list was extracted, otherwise it is the latest recorded date.
 It can also name a column of per-row extraction dates.
-Use <code>obs_time = Inf</code> to fit without truncation, so that unrecorded dates are missing only.</p>
+Use <code>obs_date = Inf</code> to fit without truncation, so that unrecorded dates are missing only.</p>
 </div>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
 <span>  <span class="va">sim</span><span class="op">$</span><span class="va">observed</span>, <span class="va">delays</span>,</span>
 <span>  pathway <span class="op">=</span> <span class="st">"pathway"</span>,</span>
-<span>  obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
+<span>  obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><div class="alert alert-primary">
 <p>By default each delay gets its own <code>max_delay</code>, set from its recorded delays as <code><a href="../reference/as_epidist_chronodist_model.html">?as_epidist_chronodist_model</a></code> describes, and a message reports each value.
@@ -372,7 +372,7 @@ Errors that land close to the true date are hard to detect, as they fit the dela
 <p><code><a href="../reference/plot_chronodist_dates.html">plot_chronodist_dates()</a></code> plots the corrected dates of people with a likely error.
 Figure <a href="#fig:dates-plot">6.1</a> shows each likely error moved to its estimate, alongside the person’s other dates.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_chronodist_dates.html">plot_chronodist_dates</a></span><span class="op">(</span><span class="va">dates</span>, obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_chronodist_dates.html">plot_chronodist_dates</a></span><span class="op">(</span><span class="va">dates</span>, obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:dates-plot"></span>
 <img src="figures/chronodist-dates-plot-1.png" alt="Dates of people with a likely error. Grey crosses are likely wrong recorded dates, with arrows to their estimates. Estimates and imputed dates have thin 95% intervals. Open triangles mark events that have probably not happened by the observation time, the dashed line."><p class="caption">
@@ -514,8 +514,8 @@ Figure 7.2: Share of each event’s dates that are recorded, among people whose 
 Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 50% to 61% (90% interval), so the recorded share lies inside the replicates.</p>
 </div>
 <div class="section level2" number="8">
-<h2 id="next">
-<span class="header-section-number">8</span> Next steps<a class="anchor" aria-label="anchor" href="#next"></a>
+<h2 id="learning-more">
+<span class="header-section-number">8</span> Learning more<a class="anchor" aria-label="anchor" href="#learning-more"></a>
 </h2>
 <ul>
 <li>See <code><a href="../articles/model.html">vignette("model")</a></code> for the likelihood.</li>
@@ -526,10 +526,9 @@ Name an event’s offset in the formula to let it differ, for example <code>brms
 <li>See the <a href="https://samabbott.co.uk/chronodist/articles/ebola.html">Ebola case study</a> for a fit to real data.</li>
 <li>See the <a href="https://samabbott.co.uk/chronodist/articles/real-time.html">real-time article</a> for fits to the data available at each date of a simulated outbreak, with and without the right truncation adjustment.</li>
 </ul>
-</div>
-<div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
-</h2>
+<div class="section level3">
+<h3 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h3>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-brms" class="csl-entry">
 Bürkner, Paul-Christian. 2017. <span>“<span class="nocase">brms</span>: An <span>R</span> Package for <span>Bayesian</span> Multilevel Models Using <span>Stan</span>.”</span> <em>Journal of Statistical Software</em> 80 (1): 1–28. <a href="https://doi.org/10.18637/jss.v080.i01" class="external-link">https://doi.org/10.18637/jss.v080.i01</a>.
@@ -539,6 +538,7 @@ Howes, Adam, Sang Woo Park, and Sam Abbott. 2026. <em>Epidist: Estimate Epidemio
 </div>
 <div id="ref-chronofix" class="csl-entry">
 Knock, Ed, and Rebecca Nash. 2026. <em>Chronofix: Probabilistic Line List Date Correction and Delay Estimation</em>. <a href="https://github.com/epic-ic/chronofix" class="external-link">https://github.com/epic-ic/chronofix</a>.
+</div>
 </div>
 </div>
 </div>

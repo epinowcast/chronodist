@@ -113,11 +113,11 @@ one_delay <- chronodist_delays("onset", "report")
 chronodist_data <- epidist_obs |>
   transmute(
     id = case, onset = pdate_lwr, report = sdate_lwr,
-    obs_time = obs_date - 1
+    obs_date = obs_date - 1
   ) |>
   as_epidist_chronodist_model(
     one_delay,
-    obs_time = "obs_time", entry = "report", id = "id"
+    obs_date = "obs_date", entry = "report", id = "id"
   )
 ```
 
@@ -166,26 +166,26 @@ Code
 ``` r
 
 sim_start <- as.Date("2025-01-01")
-sim_obs_time <- sim_start + 40
+sim_obs_date <- sim_start + 40
 set.seed(202)
 chronodist_obs <- simulate_chronodist(
   300, one_delay,
   mean = truth$mean, sd = truth$sd,
-  start = sim_start, end = sim_obs_time,
+  start = sim_start, end = sim_obs_date,
   pgrowth = 0.1, pmiss = 0, perror = 0,
-  obs_time = sim_obs_time
+  obs_date = sim_obs_date
 )$observed
 # epidist's extraction date is the day after the last recorded date.
 epidist_data_cd <- chronodist_obs |>
   filter(!is.na(report)) |>
-  mutate(obs_date = sim_obs_time + 1) |>
+  mutate(obs_date = sim_obs_date + 1) |>
   as_epidist_linelist_data(
     pdate_lwr = "onset", sdate_lwr = "report", obs_date = "obs_date"
   ) |>
   as_epidist_marginal_model()
 chronodist_data_cd <- as_epidist_chronodist_model(
   chronodist_obs, one_delay,
-  obs_time = sim_obs_time, id = "id"
+  obs_date = sim_obs_date, id = "id"
 )
 ```
 
@@ -301,7 +301,7 @@ Onset to hospitalisation has a mean of 5 days and hospitalisation to
 death a mean of 10 days. Each date, including the onset, is missing with
 probability 0.3 and wrong with probability 0.05. People with no recorded
 date are not in the line list. All events have happened, so there is no
-truncation, and the `chronodist` fit sets `obs_time = Inf`. This fit is
+truncation, and the `chronodist` fit sets `obs_date = Inf`. This fit is
 not set up for a line list extracted during an outbreak; the [real-time
 article](https://samabbott.co.uk/chronodist/articles/real-time.md)
 covers that case. The simulation truncates each delay at 40 days, which
@@ -374,7 +374,7 @@ Code
 chain_epidist <- map(chain_pairs, fit_delay)
 chain_data <- as_epidist_chronodist_model(
   chain_obs, chain_delays,
-  obs_time = Inf, max_delay = 40, id = "id"
+  obs_date = Inf, max_delay = 40, id = "id"
 )
 chain_chronodist <- fit_delay(chain_data)
 ```

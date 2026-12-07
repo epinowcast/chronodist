@@ -169,7 +169,7 @@ date_min <- start - 60
 end <- start + 59
 peak <- start + 29
 # Every event has happened by then, so nothing is truncated.
-obs_time <- end + 90
+obs_date <- end + 90
 # Each line list: its daily growth rate before and after the peak, and its
 # delays.
 scenarios <- tribble(
@@ -212,7 +212,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
-        perror = 0.05, obs_time = obs_time, date_min = date_min,
+        perror = 0.05, obs_date = obs_date, date_min = date_min,
         max_delay = Inf
       ))
     }
@@ -359,7 +359,7 @@ fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
                            dmin = date_min) {
   model_data <- as_epidist_chronodist_model(
     sim$observed, delays,
-    obs_time = obs_time, date_min = dmin, primary = primary, id = "id"
+    obs_date = obs_date, date_min = dmin, primary = primary, id = "id"
   )
   # Events are missing at different rates. Onset takes the shared rate.
   pmiss_events <- brms::lf(pmissreport ~ 1, pmisshosp ~ 1)
@@ -397,7 +397,7 @@ fit_chronofix <- function(sim) {
   control <- chronofix::chronofix_mcmc_control(
     n_steps = steps, burnin = steps / 4, thinning_factor = 10,
     n_chains = 2, parallel = TRUE, n_workers = 2,
-    earliest_possible_date = date_min, latest_possible_date = obs_time
+    earliest_possible_date = date_min, latest_possible_date = obs_date
   )
   # The gamma priors of chronofix-analysis.
   hyper <- chronofix::chronofix_hyperparameters(
@@ -727,11 +727,11 @@ Code
 ``` r
 
 root <- collect("curve")
-days <- seq(date_min, obs_time, by = "day")
+days <- seq(date_min, obs_date, by = "day")
 onsets <- map(sims, "people") |>
   bind_rows(.id = "line_list") |>
   select(line_list, date = onset) |>
-  filter(date >= date_min, date <= obs_time) |>
+  filter(date >= date_min, date <= obs_date) |>
   count(line_list, date) |>
   complete(line_list, date = days, fill = list(n = 0)) |>
   mutate(

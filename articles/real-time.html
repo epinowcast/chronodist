@@ -109,20 +109,20 @@
 <p>A line list extracted during an outbreak holds only the events that have happened by the extraction date.
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right truncation.
-<code>chronodist</code> adjusts for it with <code>obs_time</code>, the last day a date can be recorded, as in the <a href="../articles/model.html#missing">observation time schematic</a> of the model vignette.
-<code>obs_time</code> can be one date for the whole line list or a column of extraction dates, one per row (see the <a href="../reference/as_epidist_chronodist_model.html"><code>as_epidist_chronodist_model()</code> reference</a>).</p>
-<p>With <code>obs_time</code> set, an unrecorded event near it is either missing or has not happened yet.
+<code>chronodist</code> adjusts for it with <code>obs_date</code>, the last day a date can be recorded, as in the <a href="../articles/model.html#missing">observation time schematic</a> of the model vignette.
+<code>obs_date</code> can be one date for the whole line list or a column of extraction dates, one per row (see the <a href="../reference/as_epidist_chronodist_model.html"><code>as_epidist_chronodist_model()</code> reference</a>).</p>
+<p>With <code>obs_date</code> set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, <code>pmiss</code>, weighs the two.
 So in real time <code>pmiss</code> can shift the delays, while in a line list where every event has happened it only reports how often dates are missing.
 The <a href="missing-and-wrong-dates.html#missing-dates">missing and wrong dates article</a> compares the choices for <code>pmiss</code> on line lists cut before every event has happened.</p>
 <p>On each extraction date, or cut, we compare three fits to the same people.</p>
 <ul>
 <li>
-<strong>Real-time, adjusted</strong>: the line list as it stood on the cut, with <code>obs_time</code> set to the cut.</li>
+<strong>Real-time, adjusted</strong>: the line list as it stood on the cut, with <code>obs_date</code> set to the cut.</li>
 <li>
-<strong>Real-time, unadjusted</strong>: the same line list with <code>obs_time = Inf</code>, so every unrecorded date is treated as missing.</li>
+<strong>Real-time, unadjusted</strong>: the same line list with <code>obs_date = Inf</code>, so every unrecorded date is treated as missing.</li>
 <li>
-<strong>Retrospective</strong>: the final data of the people in that line list, with <code>obs_time = Inf</code>.</li>
+<strong>Retrospective</strong>: the final data of the people in that line list, with <code>obs_date = Inf</code>.</li>
 </ul>
 <p>The retrospective fit is the target.
 It sees every event of the same people, so a real-time fit that recovers it has corrected the truncation.</p>
@@ -141,7 +141,7 @@ It sees every event of the same people, so a real-time fit that recovers it has 
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>How to fit the data available on a date with <code>obs_time</code>, and how <code>obs_time = Inf</code> turns the adjustment off.</li>
+<li>How to fit the data available on a date with <code>obs_date</code>, and how <code>obs_date = Inf</code> turns the adjustment off.</li>
 <li>How far the unadjusted fit falls from the retrospective fit before and after the peak, and how much the adjustment recovers.</li>
 <li>Why the adjustment matters little once most events of the people in a line list have happened.</li>
 </ul>
@@ -185,10 +185,10 @@ Click to expand for code to cut a line list and summarise the fits
 <span><span class="co"># adjustment, and the final data of the same people.</span></span>
 <span><span class="va">cut_data</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span>, <span class="va">cut_cases</span>, <span class="va">cut</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="st">"real-time, adjusted"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>cases <span class="op">=</span> <span class="va">cut_cases</span>, obs_time <span class="op">=</span> <span class="va">cut</span><span class="op">)</span>,</span>
-<span>    <span class="st">"real-time, unadjusted"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>cases <span class="op">=</span> <span class="va">cut_cases</span>, obs_time <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span>,</span>
+<span>    <span class="st">"real-time, adjusted"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>cases <span class="op">=</span> <span class="va">cut_cases</span>, obs_date <span class="op">=</span> <span class="va">cut</span><span class="op">)</span>,</span>
+<span>    <span class="st">"real-time, unadjusted"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>cases <span class="op">=</span> <span class="va">cut_cases</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span>,</span>
 <span>    retrospective <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>      cases <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">id</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="va">cut_cases</span><span class="op">$</span><span class="va">id</span><span class="op">)</span>, obs_time <span class="op">=</span> <span class="cn">Inf</span></span>
+<span>      cases <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">id</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="va">cut_cases</span><span class="op">$</span><span class="va">id</span><span class="op">)</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span></span>
 <span>    <span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
@@ -351,7 +351,7 @@ The fits keep the default root curve, so they do not assume this shape.</p>
 <span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">sim_cuts</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">day</span><span class="op">)</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">fit</span><span class="op">]</span><span class="op">]</span></span>
 <span>    <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
 <span>      <span class="va">x</span><span class="op">$</span><span class="va">cases</span>, <span class="va">sim_delays</span>,</span>
-<span>      pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_time <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obs_time</span>,</span>
+<span>      pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_date <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obs_date</span>,</span>
 <span>      date_min <span class="op">=</span> <span class="va">sim_start</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
 <span>    <span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_sim</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span><span class="op">)</span></span>
@@ -515,12 +515,12 @@ Each of the six fits runs two chains of 1000 iterations.</p>
 <span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="va">ebola_cuts</span><span class="op">[[</span><span class="va">cut</span><span class="op">]</span><span class="op">]</span><span class="op">[[</span><span class="va">fit</span><span class="op">]</span><span class="op">]</span></span>
 <span>    <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
 <span>      <span class="va">x</span><span class="op">$</span><span class="va">cases</span>, <span class="va">ebola_delays</span>,</span>
-<span>      pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_time <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obs_time</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
+<span>      pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_date <span class="op">=</span> <span class="va">x</span><span class="op">$</span><span class="va">obs_date</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
 <span>    <span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu">fit_ebola</span><span class="op">(</span><span class="va">model_data</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><p>The six fits share one formula and prior.
-They differ only in their line list and <code>obs_time</code>, so gaps between them come from what each line list holds.</p>
+They differ only in their line list and <code>obs_date</code>, so gaps between them come from what each line list holds.</p>
 </div>
 <div class="section level3" number="3.3">
 <h3 id="ebola-estimates">
@@ -576,7 +576,7 @@ Click to expand for code to refit the November cut with the retrospective max_de
 <span><span class="va">nov_model</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span>, <span class="va">max_delay</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
 <span>    <span class="va">nov</span><span class="op">[[</span><span class="va">fit</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">cases</span>, <span class="va">ebola_delays</span>,</span>
-<span>    pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_time <span class="op">=</span> <span class="va">nov</span><span class="op">[[</span><span class="va">fit</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">obs_time</span>,</span>
+<span>    pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_date <span class="op">=</span> <span class="va">nov</span><span class="op">[[</span><span class="va">fit</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">obs_date</span>,</span>
 <span>    max_delay <span class="op">=</span> <span class="va">max_delay</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>

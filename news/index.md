@@ -68,8 +68,37 @@ See [chronodist and
 chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html)
 for how the two compare, including where `chronofix` does better.
 
-### Interface
+### Breaking changes
 
+- The observation date is `obs_date` in
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
+  [`simulate_chronodist()`](https://samabbott.co.uk/chronodist/reference/simulate_chronodist.md),
+  [`plot_chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_dates.md)
+  and
+  [`plot_chronodist_events()`](https://samabbott.co.uk/chronodist/reference/plot_chronodist_events.md),
+  and the model data’s column is `.obs_date`, as `epidist` names date
+  arguments. `obs_date = Inf` means nothing is truncated
+  ([\#340](https://github.com/seabbs/chronodist/pull/340)).
+- [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),
+  [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md),
+  [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
+  [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
+  [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
+  and
+  [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md)
+  return tibbles, as `epidist`’s post-processing does
+  ([\#340](https://github.com/seabbs/chronodist/pull/340)).
+- A fixed root curve is given with the new `root_curve` argument of
+  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
+  and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"`
+  ([\#325](https://github.com/seabbs/chronodist/pull/325)).
+
+### New features
+
+- [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md)
+  is a generic with a `data.frame` method, as `epidist`’s model
+  constructors are
+  ([\#340](https://github.com/seabbs/chronodist/pull/340)).
 - [`epidist_newdata()`](https://epidist.epinowcast.org/reference/epidist_newdata.html)
   has a method for the `chronodist` model,
   [`new_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/new_epidist_chronodist_model.md)
@@ -78,10 +107,6 @@ for how the two compare, including where `chronofix` does better.
   plots the recorded dates of each individual, as
   [`epidist::plot_events()`](https://epidist.epinowcast.org/reference/plot_events.html)
   does ([\#325](https://github.com/seabbs/chronodist/pull/325)).
-- A fixed root curve is given with the new `root_curve` argument of
-  [`as_epidist_chronodist_model()`](https://samabbott.co.uk/chronodist/reference/as_epidist_chronodist_model.md),
-  and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"`
-  ([\#325](https://github.com/seabbs/chronodist/pull/325)).
 - The default `max_delay` of each delay leaves out as many of its
   longest recorded delays as there are negative ones before taking the
   95th percentile, as wrong dates give both. A line list with no

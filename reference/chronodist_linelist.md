@@ -46,10 +46,10 @@ chronodist_linelist(object, data, m = 10, summary = c("none", "median"), ...)
 
 ## Value
 
-By default a data frame in long format with one row per imputation and
+By default a `tibble` in long format with one row per imputation and
 person. Columns are `.imputation`, `.chain`, `.iteration`, `.draw`,
 `id`, `pathway` and one date column per event. With `summary = "median"`
-a data frame with one row per person and, for each event, the corrected
+a `tibble` with one row per person and, for each event, the corrected
 date and its status.
 
 ## Details

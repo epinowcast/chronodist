@@ -48,7 +48,9 @@ autoplot(
 
   Optional data frame with columns `delay`, `mean` and `sd`, such as the
   values used to simulate the data. They are drawn as dashed lines in
-  the panels of the delays they give.
+  the panels of the delays they give. `epidist`'s plot takes a named
+  vector of parameters for its one delay, while this takes one row per
+  delay.
 
 - by:
 

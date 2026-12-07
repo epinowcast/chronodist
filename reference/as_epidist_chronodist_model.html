@@ -63,7 +63,7 @@ event into an epidist_chronodist_model object for epidist::epidist()."><meta pro
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Prepare a multi-event line list for the <code>chronodist</code> model</h1>
-      <small class="dont-index">Source: <a href="https://github.com/seabbs/chronodist/blob/main/R/data.R" class="external-link"><code>R/data.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/seabbs/chronodist/blob/main/R/chronodist_model.R" class="external-link"><code>R/chronodist_model.R</code></a></small>
       <div class="d-none name"><code>as_epidist_chronodist_model.Rd</code></div>
     </div>
 
@@ -74,18 +74,25 @@ event into an <code>epidist_chronodist_model</code> object for <code><a href="ht
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">data</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Default S3 method</span></span>
+<span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">data</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'data.frame'</span></span>
+<span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
 <span>  <span class="va">delays</span>,</span>
 <span>  pathway <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  obs_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  obs_date <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_min <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_delay <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  obs_time_threshold <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>  entry <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  primary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"curve"</span>, <span class="st">"uniform"</span>, <span class="st">"expgrowth"</span><span class="op">)</span>,</span>
 <span>  root_curve <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  id <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  id <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -95,6 +102,10 @@ event into an <code>epidist_chronodist_model</code> object for <code><a href="ht
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data frame with one row per individual.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Arguments passed to the method for <code>data</code>.</p></dd>
 
 
 <dt id="arg-delays">delays<a class="anchor" aria-label="anchor" href="#arg-delays"></a></dt>
@@ -109,11 +120,12 @@ happened by the observation time. The column is kept, so it can also be
 used in formulas.</p></dd>
 
 
-<dt id="arg-obs-time">obs_time<a class="anchor" aria-label="anchor" href="#arg-obs-time"></a></dt>
+<dt id="arg-obs-date">obs_date<a class="anchor" aria-label="anchor" href="#arg-obs-date"></a></dt>
 <dd><p>The date the line list was extracted, or the name of a
 column of per-row extraction dates. <code>NULL</code> (the default) uses the latest
 recorded date. <code>Inf</code>, for all rows or for some rows of a column, is no
-right truncation. See Details.</p></dd>
+right truncation. As in <code><a href="https://epidist.epinowcast.org/reference/as_epidist_linelist_data.html" class="external-link">epidist::as_epidist_linelist_data()</a></code>,
+<code>obs_date</code> is a date. See Details.</p></dd>
 
 
 <dt id="arg-date-min">date_min<a class="anchor" aria-label="anchor" href="#arg-date-min"></a></dt>
@@ -191,7 +203,7 @@ happened by the observation time.</p></li>
 <li><p>With <code>entry</code>, each likelihood is also conditioned on the entry event
 having happened by the observation time. Use it for a line list defined
 by a later event, such as hospital admission.</p></li>
-<li><p>Use <code>obs_time = Inf</code> to fit without truncation.</p></li>
+<li><p>Use <code>obs_date = Inf</code> to fit without truncation.</p></li>
 </ul><p>Each delay has its own maximum. By default it is <code>obs_time_threshold</code>
 times the delay's longest recorded value, plus one day, as
 <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">epidist::as_epidist_marginal_model()</a></code> treats observation times beyond
@@ -238,7 +250,7 @@ happened, which lengthens the delays into it. Free that event's offset
 when this is likely.
 A pathway with a single event cannot inform <code>pmiss</code>, so its prior alone
 sets it there.</p>
-<p>When every row has <code>obs_time = Inf</code>, an unrecorded event can only be
+<p>When every row has <code>obs_date = Inf</code>, an unrecorded event can only be
 missing. The <code>pmiss</code> terms then do not depend on the true dates, so
 <code>pmiss</code> cannot move the delays, <code>perror</code> or the imputed dates. It is then
 fixed and leaves the model, unless the formula names it or one of its
@@ -246,7 +258,7 @@ offsets, for example <code>brms::bf(mu ~ 1, pmiss ~ 1)</code> or
 <code>brms::bf(mu ~ 1, pmisshosp ~ 1)</code>.</p>
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
 finite observation time, or to the latest recorded date if that is later.
-For a row with <code>obs_time = Inf</code> the root window instead ends at the 99th
+For a row with <code>obs_date = Inf</code> the root window instead ends at the 99th
 percentile of the first recorded dates of such rows, plus the longest
 delay, as a root falls on or before its row's first recorded date unless
 that date is wrong. Its wrong dates can still fall up to the latest
@@ -312,14 +324,14 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_date cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-06          1       1     -11     13      13        0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
 <span class="r-in"><span><span class="co"># Observed up to a later date</span></span></span>
-<span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_time <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-10"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-10"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
@@ -329,19 +341,19 @@ argument of <code><a href="https://epidist.epinowcast.org/reference/epidist.html
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This does not change the likelihood, as no delay is longer than its</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   `max_delay`.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Raise `max_delay` to treat fewer rows this way.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_time cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor  .obs_date cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01 2025-01-10          1       9      -7     17      17        0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05 2025-01-10          1       5     -11     17      17        0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1       0     3 -100000          1 2 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 -100000     1       0          1 2 1</span>
 <span class="r-in"><span><span class="co"># No right truncation</span></span></span>
-<span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_time <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">as_epidist_chronodist_model</span><span class="op">(</span><span class="va">ll</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> delays. Give `max_delay` to change them, and lower them to fit faster.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> No pair of dates is recorded for <span style="color: #0000BB;">"onsethosp"</span>, so it takes the largest of the</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   others.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor .obs_time cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      .anchor .obs_date cd_pathway    cd_tobs cd_tref cd_win cd_ewin root_day</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 2025-01-01       Inf          1 1000000000      -7     13      13        0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 2025-01-05       Inf          1 1000000000     -11     13      13        0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     cd_d1 cd_d2   cd_d3 cd_stratum y n</span>

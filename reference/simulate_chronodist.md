@@ -7,16 +7,16 @@ as the likelihood assumes: the earlier event is uniform within its day,
 or follows
 [`primarycensored::rexpgrowth()`](https://primarycensored.epinowcast.org/reference/expgrowth.html)
 at rate `pgrowth`, and the delay is truncated at `max_delay`. Each date
-that has happened by `obs_time` is missing with probability `pmiss` and
+that has happened by `obs_date` is missing with probability `pmiss` and
 otherwise wrong with probability `perror`. A wrong date is drawn from
 the error family `error`, as in
 [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md),
-between `date_min` and `obs_time`. As in the model, a uniform wrong date
+between `date_min` and `obs_date`. As in the model, a uniform wrong date
 may be the true date, and a kernel moves a date by up to its reach.
-Events after `obs_time` have not happened yet and are not recorded.
-Individuals whose root event is after `obs_time`, or who have no
+Events after `obs_date` have not happened yet and are not recorded.
+Individuals whose root event is after `obs_date`, or who have no
 recorded date, are not in the line list. With an `entry` event, only
-individuals whose entry event is on or before `obs_time` are in the line
+individuals whose entry event is on or before `obs_date` are in the line
 list.
 
 ## Usage
@@ -38,7 +38,7 @@ simulate_chronodist(
   errorscale = 3,
   errorsd = 3,
   errortheta = NULL,
-  obs_time = NULL,
+  obs_date = NULL,
   date_min = start,
   entry = NULL,
   max_delay = 30
@@ -105,7 +105,7 @@ simulate_chronodist(
   Mixing weights of the error families, in the order of `error` and
   summing to one. Defaults to equal weights.
 
-- obs_time:
+- obs_date:
 
   The date the line list is extracted. Defaults to the latest true date,
   so every event has happened.
@@ -142,7 +142,7 @@ sim <- simulate_chronodist(
   50, delays,
   mean = c(3, 5), sd = c(2, 3),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
-  obs_time = as.Date("2025-02-20")
+  obs_date = as.Date("2025-02-20")
 )
 head(sim$observed)
 #>   id pathway      onset     report       hosp

@@ -35,7 +35,7 @@ chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 
 ## Value
 
-A tibble with the strata columns of `newdata`, then `.row`, `.chain`,
+A `tibble` with the strata columns of `newdata`, then `.row`, `.chain`,
 `.iteration` and `.draw`, then `event` when the formula frees an offset,
 then `perror` and `pmiss`. With an error kernel (see
 [`chronodist_family()`](https://samabbott.co.uk/chronodist/reference/chronodist_family.md))

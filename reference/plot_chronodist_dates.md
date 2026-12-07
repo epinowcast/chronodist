@@ -11,7 +11,7 @@ given.
 ## Usage
 
 ``` r
-plot_chronodist_dates(dates, ids = NULL, n = 30, obs_time = NULL)
+plot_chronodist_dates(dates, ids = NULL, n = 30, obs_date = NULL)
 ```
 
 ## Arguments
@@ -29,7 +29,7 @@ plot_chronodist_dates(dates, ids = NULL, n = 30, obs_time = NULL)
 
   Maximum number of individuals to show.
 
-- obs_time:
+- obs_date:
 
   Optional observation time, drawn as a dashed line.
 

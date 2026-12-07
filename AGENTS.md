@@ -31,7 +31,7 @@ this file wins for chronodist.
     post-processing and plots from epidist, tidybayes and ggdist.
 3.  The data set the observation model, as in epidist: every row has an
     observation time, the latest recorded date by default, and
-    `obs_time = Inf` switches truncation off.
+    `obs_date = Inf` switches truncation off.
 4.  Follow epidist for the structure of the docs, its callouts and its
     API style, and link to its docs rather than restating them.
 5.  Show results with plots rather than tables, and let numbers make the

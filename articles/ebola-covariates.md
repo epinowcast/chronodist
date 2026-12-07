@@ -178,7 +178,7 @@ prior <- c(
 ## 4 Fit
 
 This section fits the model and checks that the chains agree. As in the
-Ebola article, `obs_time = Inf` turns off right truncation, so an
+Ebola article, `obs_date = Inf` turns off right truncation, so an
 unrecorded date is missing. This fit is not set up for a real-time
 outbreak. For `chronodist` set up for real-time use, see the [real-time
 article](https://samabbott.co.uk/chronodist/articles/real-time.html).
@@ -191,7 +191,7 @@ Code
 
 model_data <- as_epidist_chronodist_model(
   cases, delays,
-  pathway = "pathway", obs_time = Inf, id = "row_id"
+  pathway = "pathway", obs_date = Inf, id = "row_id"
 )
 fit <- epidist(
   model_data,
