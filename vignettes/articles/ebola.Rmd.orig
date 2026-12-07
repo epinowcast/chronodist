@@ -46,15 +46,17 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 2. Fit `chronodist` with its defaults.
 3. Fit `chronodist` with the settings of `chronofix`.
 4. Fit `chronofix` with the settings of chronofix-analysis.
-5. Compare delays, flagged dates, imputed onsets and speed.
+5. Compare delays, flagged dates and imputed onsets.
+6. Fit all three to line lists of 250 to 5000 cases to compare speed.
 
 ## What you will learn
 
 Table \@ref(tab:summary-table) compares the three fits.
 
 - The fits agree on most delays. The mean onset to outcome report in community deaths is `r community[["chronodist, defaults"]]` days with `chronodist` defaults, `r community[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r community[["chronofix"]]` with `chronofix`.
-- The root prior has limited impact on the imputed onsets on this line list. On average they fall `r gap_range[1]` to `r gap_range[2]` days before the first recorded date in all three fits.
-- When `chronodist` is set up with the assumptions of `chronofix` it is `r round(at_ratio("chronodist, chronofix settings"))` times faster than `chronofix`. In its default setup it is `r round(at_ratio("chronodist, defaults"))` times faster.
+- The main difference we expect between `chronodist` defaults and `chronofix` is how missing onset dates are imputed. `chronodist` puts a curve over calendar time on the onset date, and `chronofix` a flat prior.
+- On this line list the root prior has limited impact on the imputed onsets. On average they fall `r gap[["chronodist, defaults"]]` days before the first recorded date with `chronodist` defaults, `r gap[["chronodist, chronofix settings"]]` with `chronodist` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
+- When `chronodist` is set up with the assumptions of `chronofix` it is `r round(at_ratio("chronodist, chronofix settings"))` times faster than `chronofix`. In its default setup it is `r round(at_ratio("chronodist, defaults"))` times faster. Both stay faster at every size from 250 to 5000 cases.
 
 ```{r summary-table-prep, eval = FALSE, include = FALSE}
 summary_table <- tibble(
@@ -555,12 +557,14 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 This section compares how fast each fit samples, and how that changes with the size of the line list.
 We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-We fit all three to `r knitr::combine_words(c(250, 500, 1000))` cases (Figure \@ref(fig:scaling-plot)).
+We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(ebola)` cases (Figure \@ref(fig:scaling-plot)).
 
 <details><summary>Click to expand for code to fit each size</summary>
 
 ```{r scaling, eval = FALSE}
-scaling <- map(c(250, 1000), \(n) {
+# The main fits use 500 cases, so the other sizes are fitted here.
+sizes <- c(250, 500, 1000, 2000, 5000)
+scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
   sampled <- sample_cases(n)
   fits <- list(
     "chronodist, defaults" = fit_chronodist(sampled),
@@ -647,18 +651,23 @@ ratio <- function(m) {
 at_ratio <- function(m) {
   return(at(m) / at("chronofix"))
 }
-# How many times longer a fit took with 1000 cases than with 250.
+# How many times longer a fit took with the most cases than with the fewest.
 growth <- function(m) {
-  return(round(at(m, 1000, "seconds") / at(m, 250, "seconds"), 1))
+  return(round(at(m, max(speed$n), "seconds") / at(m, min(speed$n), "seconds"), 1))
 }
+# The overview says both chronodist fits are faster at every size.
+stopifnot(
+  ratio("chronodist, defaults") > 1,
+  ratio("chronodist, chronofix settings") > 1
+)
 # Convergence of the chronodist fits.
 conv <- map(fits[1:2], epidist_diagnostics) |>
   bind_rows(.id = "model")
 ```
 
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
-Across the three sizes, `chronodist` with the settings of `chronofix` gave `r round(min(ratio("chronodist, chronofix settings")))` to `r round(max(ratio("chronodist, chronofix settings")))` times the ESS per second of `chronofix`, and `chronodist` defaults `r round(min(ratio("chronodist, defaults")))` to `r round(max(ratio("chronodist, defaults")))` times.
-From 250 to 1000 cases the run time changed by a factor of `r growth("chronodist, defaults")` for `chronodist` defaults, `r growth("chronodist, chronofix settings")` for `chronodist` with the settings of `chronofix` and `r growth("chronofix")` for `chronofix`.
+Across the `r length(sizes)` sizes, `chronodist` with the settings of `chronofix` gave `r round(min(ratio("chronodist, chronofix settings")))` to `r round(max(ratio("chronodist, chronofix settings")))` times the ESS per second of `chronofix`, and `chronodist` defaults `r round(min(ratio("chronodist, defaults")))` to `r round(max(ratio("chronodist, defaults")))` times.
+From `r min(speed$n)` to `r max(speed$n)` cases the run time changed by a factor of `r growth("chronodist, defaults")` for `chronodist` defaults, `r growth("chronodist, chronofix settings")` for `chronodist` with the settings of `chronofix` and `r growth("chronofix")` for `chronofix`.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
 Summing out the dates and the compiled No-U-Turn sampler of Stan both contribute to the gain.
