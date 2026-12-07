@@ -42,7 +42,17 @@ with `chronofix` it:
   checks, model comparison with `loo` and the other inference algorithms
   of `cmdstanr` are all available;
 - returns draws and plots in the style of `epidist` and `tidybayes`,
-  including posterior predictive draws of the recorded dates.
+  including posterior predictive draws of the recorded dates;
+- returns delay draws as
+  [`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+  and
+  [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md),
+  which follow
+  [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
+  and
+  [`epidist::delay_summary_draws()`](https://epidist.epinowcast.org/reference/delay_summary_draws.html)
+  and keep their class through `dplyr` verbs
+  ([\#323](https://github.com/seabbs/chronodist/pull/323)).
 
 See [chronodist and
 chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html)

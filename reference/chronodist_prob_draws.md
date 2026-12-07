@@ -22,8 +22,8 @@ chronodist_prob_draws(object, newdata = NULL, ndraws = NULL)
 
 - newdata:
 
-  Rows to evaluate the parameters at. Defaults to one row per stratum of
-  the variables in the model's formulas, from
+  Rows to evaluate the delays at. Defaults to one row per stratum of the
+  variables in the model's formulas, from
   [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
   The day of the root curve, `root_day`, is left out, as the curve is
   shared by every row.
@@ -44,7 +44,9 @@ an offset, then `perror` and `pmiss`.
 Other postprocess:
 [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
-[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
+[`chronodist_delay_draws`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
+[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md),
+[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md),
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
 [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md),
 [`chronodist_root_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_root_draws.md),

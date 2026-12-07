@@ -207,7 +207,7 @@ The fit had a largest R-hat of 1.014 and 11 divergent transitions.
 
 This section plots the mean onset to hospitalisation by country and
 period.
-[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
 gives draws of each delay at the rows of `newdata`. We ask for
 hospitalised survivors in each country and period.
 
@@ -225,7 +225,7 @@ newdata <- model_data |>
   filter(pathway == "hospitalised-alive") |>
   slice(rep(1, nrow(strata))) |>
   mutate(period = strata$period, country = strata$country)
-draws <- chronodist_delay_draws(fit, newdata = newdata, ndraws = 200) |>
+draws <- chronodist_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
   mutate(date = min(cases$recorded) + 56 * period)
 p_covariates <- ggplot(

@@ -246,7 +246,8 @@ Its likelihood is written in Stan and given to <code>brms</code> as a custom fam
 <code><a href="https://epidist.epinowcast.org/reference/epidist_primary.html" class="external-link">epidist_primary()</a></code> and <code><a href="https://epidist.epinowcast.org/reference/epidist_primary_stancode.html" class="external-link">epidist_primary_stancode()</a></code> give the distribution of the primary event within its day, uniform or exponential growth.</li>
 <li>The default <code>max_delay</code> follows the <code>obs_time_threshold</code> of <code><a href="https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html" class="external-link">as_epidist_marginal_model()</a></code>.</li>
 <li>
-<code><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws()</a></code> takes its default rows from <code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist_strata()</a></code>, numbers draws with <code><a href="https://epidist.epinowcast.org/reference/epidist_draw_index.html" class="external-link">epidist_draw_index()</a></code>, and adds each delay’s mean, standard deviation and quantiles with <code><a href="https://epidist.epinowcast.org/reference/add_summaries.html" class="external-link">add_summaries()</a></code>.</li>
+<code><a href="../reference/chronodist_delay_parameter_draws.html">chronodist_delay_parameter_draws()</a></code> and <code><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws()</a></code> follow <code><a href="https://epidist.epinowcast.org/reference/delay_parameter_draws.html" class="external-link">delay_parameter_draws()</a></code> and <code><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws()</a></code>, with one set of draws per delay.
+They take their default rows from <code><a href="https://epidist.epinowcast.org/reference/epidist_strata.html" class="external-link">epidist_strata()</a></code>, number draws with <code><a href="https://epidist.epinowcast.org/reference/epidist_draw_index.html" class="external-link">epidist_draw_index()</a></code>, and add each delay’s mean, standard deviation and quantiles with <code><a href="https://epidist.epinowcast.org/reference/add_summaries.html" class="external-link">add_summaries()</a></code>.</li>
 <li>Plots of delay draws use the <code>epidist</code> plot of delay draws, palette and theme.</li>
 </ul>
 </div>
@@ -277,7 +278,7 @@ It must be positive on every day of the root window, from <code>date_min</code> 
 Only its shape enters the model.
 It is treated as known, with no uncertainty.</p>
 <p>The delays can also go the other way.
-<code><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws()</a></code> gives posterior draws of each delay’s parameters.
+<code><a href="../reference/chronodist_delay_parameter_draws.html">chronodist_delay_parameter_draws()</a></code> gives posterior draws of each delay’s parameters.
 These can be summarised into the delay distributions that <code>EpiNow2</code> takes.
 <code>chronodist</code> has no function for this conversion.
 <code>chronodist</code> delays are truncated at <code>max_delay</code>.

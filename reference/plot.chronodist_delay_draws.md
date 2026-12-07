@@ -2,7 +2,9 @@
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
 `autoplot()` methods for the draws from
-[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md).
+[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+or
+[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md).
 Each delay and pathway gets its own panel, drawn by `epidist`'s
 [plot()](https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html)
 method for delay draws in the delay's family, so the plots have the same
@@ -29,7 +31,9 @@ autoplot(
 - x, object:
 
   Output of
-  [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md).
+  [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+  or
+  [`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md).
 
 - ...:
 
@@ -85,7 +89,7 @@ fit <- epidist::epidist(
   formula = mu ~ 1, family = brms::lognormal(),
   chains = 2, cores = 2, refresh = 0
 )
-draws <- chronodist_delay_draws(fit)
+draws <- chronodist_delay_summary_draws(fit)
 plot(draws)
 plot(draws, type = "delay")
 } # }

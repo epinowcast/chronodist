@@ -6,7 +6,7 @@ One row per stratum, from
 ## Usage
 
 ``` r
-.cd_default_newdata(object)
+.cd_default_newdata(object, vars = NULL)
 ```
 
 ## Arguments
@@ -14,6 +14,10 @@ One row per stratum, from
 - object:
 
   A fit, or a list with its `data` and `formula`.
+
+- vars:
+
+  Variables to stratify by, or `NULL` for those of the model's formulas.
 
 ## Value
 

@@ -6,7 +6,7 @@ Uses
 ## Usage
 
 ``` r
-.cd_add_summaries(draws, family, probs = NULL)
+.cd_add_summaries(draws, family, probs = NULL, ...)
 ```
 
 ## Arguments
@@ -23,6 +23,12 @@ Uses
 
   Optional quantiles.
 
+- ...:
+
+  Other arguments for
+  [`epidist::add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html).
+
 ## Value
 
-`draws` with `mean`, `sd` and any quantile columns, as a data frame.
+`draws` with `mean`, `sd` and any quantile columns, as a data frame
+without the `epidist` attributes, which describe one family.

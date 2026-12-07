@@ -23,8 +23,8 @@ chronodist_root_draws(object, ndraws = NULL)
 
 - ndraws:
 
-  Number of posterior draws. `NULL` uses all of them. With a subset,
-  `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+  Number of posterior draws to use. With a subset, `.chain` and
+  `.iteration` are `NA`, as in `tidybayes`.
 
 ## Value
 
@@ -37,7 +37,9 @@ A data frame with columns `.chain`, `.iteration`, `.draw`, `date` and
 Other postprocess:
 [`chronodist_date_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_date_draws.md),
 [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md),
-[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
+[`chronodist_delay_draws`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md),
+[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md),
+[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md),
 [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md),
 [`chronodist_predicted_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_predicted_draws.md),
 [`chronodist_prob_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_prob_draws.md),

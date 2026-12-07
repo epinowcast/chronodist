@@ -161,12 +161,18 @@ likelihood is written in Stan and given to `brms` as a custom family.
   exponential growth.
 - The default `max_delay` follows the `obs_time_threshold` of
   [`as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
-- [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  takes its default rows from
+- [`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+  and
+  [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+  follow
+  [`delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
+  and
+  [`delay_summary_draws()`](https://epidist.epinowcast.org/reference/delay_summary_draws.html),
+  with one set of draws per delay. They take their default rows from
   [`epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html),
-  numbers draws with
+  number draws with
   [`epidist_draw_index()`](https://epidist.epinowcast.org/reference/epidist_draw_index.html),
-  and adds each delay’s mean, standard deviation and quantiles with
+  and add each delay’s mean, standard deviation and quantiles with
   [`add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html).
 - Plots of delay draws use the `epidist` plot of delay draws, palette
   and theme.
@@ -212,7 +218,7 @@ by onset date. It must be positive on every day of the root window, from
 known, with no uncertainty.
 
 The delays can also go the other way.
-[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+[`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
 gives posterior draws of each delay’s parameters. These can be
 summarised into the delay distributions that `EpiNow2` takes.
 `chronodist` has no function for this conversion. `chronodist` delays

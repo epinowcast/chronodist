@@ -79,7 +79,7 @@ days of its window are added after those of <code>newdata</code>.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_prepare</span><span class="op">(</span><span class="va">object</span>, <span class="va">newdata</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_prepare</span><span class="op">(</span><span class="va">object</span>, <span class="va">newdata</span>, ndraws <span class="op">=</span> <span class="cn">NULL</span>, draw_ids <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -96,6 +96,14 @@ days of its window are added after those of <code>newdata</code>.</p>
 
 <dt id="arg-ndraws">ndraws<a class="anchor" aria-label="anchor" href="#arg-ndraws"></a></dt>
 <dd><p>Number of draws, or <code>NULL</code> for all of them.</p></dd>
+
+
+<dt id="arg-draw-ids">draw_ids<a class="anchor" aria-label="anchor" href="#arg-draw-ids"></a></dt>
+<dd><p>Ids of the draws to use, or <code>NULL</code>.</p></dd>
+
+
+<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
+<dd><p>Other arguments for <code><a href="https://paulbuerkner.com/brms/reference/prepare_predictions.html" class="external-link">brms::prepare_predictions()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

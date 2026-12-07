@@ -11,7 +11,7 @@ added after those of `newdata`.
 ## Usage
 
 ``` r
-.cd_prepare(object, newdata, ndraws = NULL)
+.cd_prepare(object, newdata, ndraws = NULL, draw_ids = NULL, ...)
 ```
 
 ## Arguments
@@ -27,6 +27,15 @@ added after those of `newdata`.
 - ndraws:
 
   Number of draws, or `NULL` for all of them.
+
+- draw_ids:
+
+  Ids of the draws to use, or `NULL`.
+
+- ...:
+
+  Other arguments for
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html).
 
 ## Value
 

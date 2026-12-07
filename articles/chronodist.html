@@ -274,10 +274,10 @@ The largest R-hat is close to one, so the chains agree.</p>
 <span class="header-section-number">5</span> Delays<a class="anchor" aria-label="anchor" href="#delay-estimates"></a>
 </h2>
 <p>This section compares the estimated delays and the error and missingness probabilities with the values used to simulate the data.
-<code><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws()</a></code> gives draws of each delay’s parameters, mean and standard deviation.
+<code><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws()</a></code> gives draws of each delay’s parameters, mean and standard deviation.
 The means and standard deviations come from <code><a href="https://epidist.epinowcast.org/reference/add_summaries.html" class="external-link">epidist::add_summaries()</a></code>, as for other <code>epidist</code> models.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 </details><p>The draws have <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> methods, which draw each delay with <code>epidist</code>’s <a href="https://epidist.epinowcast.org/reference/plot.epidist_delay_draws.html" class="external-link">plot of delay draws</a> in a panel of its own.
 <code>type = "delay"</code> plots each delay’s continuous density, before daily censoring.
 Figure <a href="#fig:delay-plot">5.1</a> compares them with the delays used to simulate the data.</p>

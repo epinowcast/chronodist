@@ -303,7 +303,7 @@ report, 35 days for onset to hosp and 67 days for hosp to death.
 
 ### 2.3 Estimates
 
-[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
 gives draws of the mean of each delay.
 
 Click to expand for code to plot the estimates
@@ -314,7 +314,7 @@ Code
 
 sim_draws <- sim_fits |>
   mutate(draws = map(fit_obj, \(f) {
-    out <- chronodist_delay_draws(f, ndraws = 500) |>
+    out <- chronodist_delay_summary_draws(f, ndraws = 500) |>
       select(.draw, delay, mean)
     return(out)
   })) |>
@@ -514,7 +514,7 @@ ebola_means <- function(fit) {
   rows <- epidist_strata(fit) |>
     filter(pathway %in% c("hospitalised-alive", "community-dead")) |>
     distinct(pathway, .keep_all = TRUE)
-  out <- chronodist_delay_draws(fit, newdata = rows, ndraws = 500) |>
+  out <- chronodist_delay_summary_draws(fit, newdata = rows, ndraws = 500) |>
     filter(
       pathway == if_else(
         delay == "onset to outcome_report", "community-dead",

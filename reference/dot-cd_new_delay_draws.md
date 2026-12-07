@@ -16,6 +16,7 @@ Mark draws as `chronodist` delay draws
 
 ## Value
 
-`x` with the `chronodist_delay_draws` class, which gives it
+`x` as a `tibble` with the `chronodist_delay_draws` class, which gives
+it
 [plot()](https://samabbott.co.uk/chronodist/reference/plot.chronodist_delay_draws.md)
 and `autoplot()` methods.

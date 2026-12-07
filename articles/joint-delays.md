@@ -204,7 +204,7 @@ chronodist_sim_fits <- list(
 
 [`delay_summary_draws()`](https://epidist.epinowcast.org/reference/delay_summary_draws.html)
 gives draws of the `epidist` delay, and
-[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
 those of the `chronodist` delay. Both add the mean and standard
 deviation with
 [`add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html).
@@ -220,7 +220,7 @@ delay_means <- function(fit, model) {
     draws <- delay_summary_draws(fit, ndraws = 500) |>
       mutate(delay = "onset to report")
   } else {
-    draws <- chronodist_delay_draws(fit, ndraws = 500)
+    draws <- chronodist_delay_summary_draws(fit, ndraws = 500)
   }
   out <- draws |>
     ungroup() |>
@@ -390,7 +390,7 @@ chain_epidist_draws <- chain_epidist |>
   bind_rows(.id = "delay")
 chain_draws <- bind_rows(
   epidist = chain_epidist_draws,
-  chronodist = chronodist_delay_draws(chain_chronodist, ndraws = 500),
+  chronodist = chronodist_delay_summary_draws(chain_chronodist, ndraws = 500),
   .id = "model"
 ) |>
   ungroup() |>

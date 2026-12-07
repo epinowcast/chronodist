@@ -234,7 +234,7 @@ so the chains agree.
 
 This section compares the estimated delays and the error and missingness
 probabilities with the values used to simulate the data.
-[`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+[`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
 gives draws of each delay’s parameters, mean and standard deviation. The
 means and standard deviations come from
 [`epidist::add_summaries()`](https://epidist.epinowcast.org/reference/add_summaries.html),
@@ -244,7 +244,7 @@ Code
 
 ``` r
 
-draws <- chronodist_delay_draws(fit)
+draws <- chronodist_delay_summary_draws(fit)
 ```
 
 The draws have [`plot()`](https://rdrr.io/r/graphics/plot.default.html)

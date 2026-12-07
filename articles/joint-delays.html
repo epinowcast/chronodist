@@ -269,7 +269,7 @@ Click to expand for code to simulate and prepare the line list
 <h3 id="one-delay-estimates">
 <span class="header-section-number">2.3</span> The estimates<a class="anchor" aria-label="anchor" href="#one-delay-estimates"></a>
 </h3>
-<p><code><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws()</a></code> gives draws of the <code>epidist</code> delay, and <code><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws()</a></code> those of the <code>chronodist</code> delay.
+<p><code><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws()</a></code> gives draws of the <code>epidist</code> delay, and <code><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws()</a></code> those of the <code>chronodist</code> delay.
 Both add the mean and standard deviation with <code><a href="https://epidist.epinowcast.org/reference/add_summaries.html" class="external-link">add_summaries()</a></code>.</p>
 <details><summary>
 Click to expand for code to collect and plot the estimates
@@ -279,7 +279,7 @@ Click to expand for code to collect and plot the estimates
 <span>    <span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">500</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>delay <span class="op">=</span> <span class="st">"onset to report"</span><span class="op">)</span></span>
 <span>  <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>    <span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
+<span>    <span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">draws</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -407,7 +407,7 @@ Click to expand for code to collect and plot the estimates
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span>.id <span class="op">=</span> <span class="st">"delay"</span><span class="op">)</span></span>
 <span><span class="va">chain_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
 <span>  epidist <span class="op">=</span> <span class="va">chain_epidist_draws</span>,</span>
-<span>  chronodist <span class="op">=</span> <span class="fu"><a href="../reference/chronodist_delay_draws.html">chronodist_delay_draws</a></span><span class="op">(</span><span class="va">chain_chronodist</span>, ndraws <span class="op">=</span> <span class="fl">500</span><span class="op">)</span>,</span>
+<span>  chronodist <span class="op">=</span> <span class="fu"><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws</a></span><span class="op">(</span><span class="va">chain_chronodist</span>, ndraws <span class="op">=</span> <span class="fl">500</span><span class="op">)</span>,</span>
 <span>  .id <span class="op">=</span> <span class="st">"model"</span></span>
 <span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>

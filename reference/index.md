@@ -46,8 +46,22 @@ line list
 - [`chronodist_dates()`](https://samabbott.co.uk/chronodist/reference/chronodist_dates.md)
   : Summarise the true dates of each individual
 
-- [`chronodist_delay_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
-  : Posterior draws of each delay
+- [`` `[`( ``*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+  [`` `names<-`( ``*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+  [`dplyr_reconstruct(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+  [`dplyr_row_slice(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+  [`dplyr_col_modify(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+  [`group_by(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+  [`ungroup(`*`<chronodist_delay_draws>`*`)`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_draws.md)
+  :
+
+  Keep the `chronodist_delay_draws` class through `dplyr` verbs
+
+- [`chronodist_delay_parameter_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_parameter_draws.md)
+  : Posterior draws of each delay's parameters
+
+- [`chronodist_delay_summary_draws()`](https://samabbott.co.uk/chronodist/reference/chronodist_delay_summary_draws.md)
+  : Posterior draws of each delay, summarised
 
 - [`chronodist_linelist()`](https://samabbott.co.uk/chronodist/reference/chronodist_linelist.md)
   : Imputed line lists
