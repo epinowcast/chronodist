@@ -105,8 +105,8 @@ knitr::kable(
   caption = paste(
     "The fits.",
     "All are `chronodist` fits.",
-    "All fits but the last start wrong dates 60 days before the first",
-    "reporting day; the last uses the `chronodist` default."
+    "All fits but the last start the root window and wrong dates on the",
+    "first day of the onset period; the last uses the `chronodist` default."
   )
 )
 ```
@@ -118,7 +118,7 @@ knitr::kable(
 - Long delays make it larger at 3% growth, `r bi(ll("growing 3%", "long"), "uniform", "first two weeks", flip = TRUE)` days, and at the end of a decline, `r bi(ll("declining 5%", "long"), "uniform", "last two weeks")` days too late.
 - Over everyone a flat prior is close to the truth, because errors at the two ends of a line list cancel. The exception is a decline with long delays, at `r bi(ll("declining 5%", "long"), "uniform")` days.
 - The default curve is `r bi(ll("growing 5%"), "curve", "first two weeks")` days out for people first recorded early in 5% growth with short delays, and `r bi(ll("growing 5%", "long"), "curve", "first two weeks")` with long delays.
-- Exponential growth puts onsets `r bi(ll("declining 5%", "long"), "expgrowth", flip = TRUE)` days too early in a decline with long delays. Selecting people by report date makes the onsets in the line list fall more slowly than incidence, and it estimates a rate of `r rate(ll("declining 5%", "long"))` against the simulated -0.05.
+- Exponential growth recovers a decline, with a rate of `r rate(ll("declining 5%", "long"))` against the simulated -0.05 with long delays. In growth it estimates `r rate(ll("growing 5%", "long"))` against 0.05, because one rate has to cover a root window that runs `r days_after` days past the last onset.
 - The root prior moves the delays little, except in a decline with long delays (Figure \@ref(fig:estimates-plot)).
 - A flat prior is the cheapest fit (Table \@ref(tab:cost)). The default curve takes `r round(cost("curve") / cost("uniform"), 1)` times as long and exponential growth `r round(cost("expgrowth") / cost("uniform"), 1)` times.
 - The default curve smooths a sharp peak, and a larger `k` follows it more closely at a cost in speed.
@@ -147,8 +147,9 @@ These packages simulate, fit and plot every line list below.
 # Simulated line lists
 
 This section sets up the delays and simulates the eight line lists in Table \@ref(tab:scenarios).
-Each line list holds 400 people reported over 60 days, with onsets from 60 days earlier.
-Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the reporting period and then declines by 5% a day.
+Each line list holds 400 people with onsets over 90 days, and all of their later events.
+The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
+Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
 A growth rate of 3% a day doubles incidence in about 23 days, and 5% in about 14.
 Short delays have a mean of 5 days from onset to report and 8 from onset to hospitalisation, with standard deviations of 3 and 4 days.
 Long delays have means of 15 and 20 days, with standard deviations of 10 and 12 days.
@@ -273,14 +274,12 @@ sims <- pmap(
 
 </details>
 
-Each line list keeps people reported in the 60 days, as a line list of reported cases does.
-This cuts off long delays at the end of a growing epidemic and at the start of a declining one.
-None of the fits model this selection, so all of them share its bias in the delays.
+Each line list keeps everyone with an onset in the period, whenever their later events fall.
+Every event has happened, and the fits use `obs_time = Inf`, so nothing is right truncated and the root prior is the only thing that differs between fits.
+A line list collected during an outbreak would usually be right truncated.
+The [real-time article](real-time.html) covers that case.
 Each person is labelled by when their first date was recorded, to look at the start, the peak and the end.
-Every event has happened by the observation time, so nothing is right truncated.
 Each line list is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
-These are retrospective line lists, and the fits are not set up for real-time use.
-For real-time use, see the [real-time article](real-time.html).
 
 # Fits
 
@@ -519,6 +518,13 @@ rate <- function(l) {
   qs <- quantile(x, c(0.05, 0.95))
   return(sprintf("%.3f (%.3f to %.3f)", median(x), qs[1], qs[2]))
 }
+# Days from the last onset to the latest recorded date of any line list.
+days_after <- sims |>
+  map_dbl(\(s) {
+    dates <- unlist(select(s$observed, onset, report, hosp))
+    return(max(dates, na.rm = TRUE))
+  }) |>
+  max() - as.numeric(end)
 # The line list of one growth rate and delay length.
 ll <- function(g, d = "short") paste0(g, ", ", d, " delays")
 ```
@@ -535,12 +541,11 @@ The largest errors over everyone are in a decline at 5% with long delays.
 There a flat prior is `r bi(ll("declining 5%", "long"), "uniform")` days out.
 The default curve is `r bi(ll("declining 5%", "long"), "curve")` days out and exponential growth `r bi(ll("declining 5%", "long"), "expgrowth")`.
 
-Exponential growth misses there because of how the line list is built.
-It estimates a daily growth rate of `r rate(ll("declining 5%", "long"))` with long delays and `r rate(ll("declining 5%"))` with short delays, against the simulated -0.05.
-The line list keeps only people reported in the 60 days.
-With long delays many people with onsets early in the decline were reported before the window, so they are not in it.
-The onsets in the line list then fall more slowly than incidence, and exponential growth follows that slower fall.
-The default curve follows the onsets of the line list rather than one rate, so it is less affected.
+Exponential growth assumes one growth rate over the whole root window.
+With `obs_time = Inf` that window ends at the latest recorded date, which here is up to `r days_after` days after the last onset, as late reports and wrong dates fall after it.
+In a decline those days carry little weight, and exponential growth estimates a daily rate of `r rate(ll("declining 5%", "long"))` with long delays and `r rate(ll("declining 5%"))` with short delays, against the simulated -0.05.
+In growth it has to fit onsets that rise and then stop, and estimates `r rate(ll("growing 5%", "long"))` with long delays and `r rate(ll("growing 5%"))` with short delays, against 0.05.
+The default curve is not tied to one rate, so it follows the onsets up to the end of the period.
 
 ```{r onset-when-plot, fig.height = 6, fig.cap = "Average error of the imputed onsets in each posterior draw, in days, by when people were first recorded, line list and fit. A negative error means the imputed onset is too early. Rows split the line lists by delay length."}
 p_onset_when
@@ -555,7 +560,6 @@ For people first recorded in the last two weeks of a decline at 5%, a flat prior
 Only `r sum(sims[[ll("declining 5%", "long")]]$people$when == "last two weeks")` people are in that window with long delays, so its interval is wide.
 So the bias grows with the growth rate, and with the delay length at 3% growth and at the end of a decline.
 When incidence is flat a flat prior is `r bi(ll("flat"), "uniform", "first two weeks")` days out in the first two weeks, and the interval includes 0.
-Its lean to early onsets there comes from selecting people by report date, which leaves fewer onsets at the start of the line list than later.
 
 The default curve is `r bi(ll("growing 5%"), "curve", "first two weeks")` days out in the first two weeks of growth at 5% with short delays and `r bi(ll("growing 5%", "long"), "curve", "first two weeks")` with long delays.
 In the last two weeks of a decline at 5% with long delays it is `r bi(ll("declining 5%", "long"), "curve", "last two weeks")` days out.
@@ -614,7 +618,6 @@ pick <- function(q, l, m) {
 Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
 With long delays at 5% growth, the mean onset to report delay is `r pick("onset to report", ll("growing 5%", "long"), "curve")` days with the default curve and `r pick("onset to report", ll("growing 5%", "long"), "uniform")` with a flat prior, against a truth of `r delay_sets$long$mean[1]`.
 The mean delay is short in growth and long in decline for every fit, for example `r pick("onset to report", ll("growing 5%", "long"), "curve")` and `r pick("onset to report", ll("declining 5%", "long"), "curve")` days with the default curve.
-This comes from selecting people by report date, not from the root prior.
 In a decline at 5% with long delays the mean onset to report delay is `r pick("onset to report", ll("declining 5%", "long"), "curve")` days with the default curve, `r pick("onset to report", ll("declining 5%", "long"), "uniform")` with a flat prior and `r pick("onset to report", ll("declining 5%", "long"), "expgrowth")` with exponential growth.
 
 # The fitted root curve
@@ -676,7 +679,6 @@ pk_true <- onsets |>
 ```
 
 Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of the true onsets in each line list.
-These rise and then fall even in growth, because each line list keeps only people reported in the 60 days.
 The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.
 In the week around the peak it holds `r pk_fit[["curve"]]` of onsets, against `r round(100 * pk_true)`% of the true onsets.
 With `k = 5` it holds `r pk_fit[["curve, k = 5"]]` and with `k = 15` `r pk_fit[["curve, k = 15"]]`.
@@ -696,7 +698,7 @@ dmin_default <- sims[[dmin_list]]$observed |>
 
 `date_min` is the first day a wrong date can fall on and the first day of the root window.
 The [model vignette](model.html#errors) describes it.
-The fits above start it 60 days before the first reporting day, on `r format(date_min)`.
+The fits above start it on the first day of the onset period, `r format(date_min)`.
 The default is set from the `max_delay` of each delay, here `r format(dmin_default)`.
 [`as_epidist_chronodist_model()`](../reference/as_epidist_chronodist_model.html) describes how.
 We refit the line list growing by 5% a day with short delays, with the default curve and the default `date_min`.
@@ -718,7 +720,7 @@ dmin_parts <- function(f) {
 }
 dmin_levels <- c(quantities, "imputed onset error (days)")
 dmin_cmp <- bind_rows(
-  "60 days before" = dmin_parts(fit_curve[[dmin_list]]),
+  "onset period start" = dmin_parts(fit_curve[[dmin_list]]),
   default = dmin_parts(fit_dmin),
   .id = "date_min"
 ) |>
@@ -763,7 +765,7 @@ bi_dmin <- function(w = "all") {
 ```
 
 Figure \@ref(fig:date-min-plot) shows that the two ranges give the same estimates.
-With the default `date_min` the error probability is `r pick_dmin("error")`, against `r pick("error", dmin_list, "curve")` with `date_min` 60 days before the first reporting day.
+With the default `date_min` the error probability is `r pick_dmin("error")`, against `r pick("error", dmin_list, "curve")` with `date_min` on the first day of the onset period.
 Imputed onsets are `r bi_dmin()` days from the truth over everyone, against `r bi(dmin_list, "curve")`.
 
 # Computation
