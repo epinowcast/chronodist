@@ -9,6 +9,10 @@
 \arguments{
 \item{data}{An object with class corresponding to an implemented model.}
 
+\item{family}{The model's family, from \code{\link[epidist:epidist_family]{epidist::epidist_family()}}.}
+
+\item{formula}{The model's formula, from \code{\link[epidist:epidist_formula]{epidist::epidist_formula()}}.}
+
 \item{...}{Not used.}
 }
 \value{

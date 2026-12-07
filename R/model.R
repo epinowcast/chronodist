@@ -681,6 +681,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' [epidist::epidist()].
 #'
 #' @inheritParams epidist::epidist_model_prior
+#' @param formula The model's formula, from [epidist::epidist_formula()].
 #' @param ... Not used.
 #' @returns A `brmsprior` object.
 #' @family chronodist_model
@@ -723,6 +724,8 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
 #' stan variables.
 #'
 #' @inheritParams epidist::epidist_stancode
+#' @param family The model's family, from [epidist::epidist_family()].
+#' @param formula The model's formula, from [epidist::epidist_formula()].
 #' @param ... Not used.
 #' @returns A `stanvars` object.
 #' @family chronodist_model
