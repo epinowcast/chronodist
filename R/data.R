@@ -185,7 +185,6 @@ as_epidist_chronodist_model <- function(data, delays,
       so it needs that {.arg primary}."
     )
   }
-  fixed_curve <- root_curve
   st <- .cd_delay_structure(delays)
   .cd_offset_dpars(st$events)
   entry <- .cd_check_entry(entry, st)
@@ -211,7 +210,7 @@ as_epidist_chronodist_model <- function(data, delays,
     data, date_mat, obs_time, date_min, max(.cd_path_limit(st, max_delay))
   )
   # A smooth needs at least three days in the window.
-  if (primary == "curve" && is.null(fixed_curve) &&
+  if (primary == "curve" && is.null(root_curve) &&
     win$end - win$start + 1L < 3L) {
     cli::cli_inform(
       "The root window is too short for a curve, so the root prior is flat."
@@ -220,7 +219,7 @@ as_epidist_chronodist_model <- function(data, delays,
   }
   out <- .cd_model_columns(
     data, date_mat, g, win,
-    smooth = primary == "curve" && is.null(fixed_curve)
+    smooth = primary == "curve" && is.null(root_curve)
   )
   dmat <- as.matrix(out[paste0("cd_d", seq_along(st$events))])
   untrunc <- .cd_row_far(dmat, g, out$cd_tobs, st, max_delay) > 0L &
@@ -248,8 +247,8 @@ as_epidist_chronodist_model <- function(data, delays,
   if (primary == "curve") {
     attr(out, "cd_W") <- as.integer(win$end - win$start + 1L)
   }
-  if (!is.null(fixed_curve)) {
-    attr(out, "root_lq") <- .cd_fixed_curve(fixed_curve, win$start, win$end)
+  if (!is.null(root_curve)) {
+    attr(out, "root_lq") <- .cd_fixed_curve(root_curve, win$start, win$end)
   }
   out <- new_epidist_chronodist_model(out)
   epidist::assert_epidist(out)
@@ -259,13 +258,10 @@ as_epidist_chronodist_model <- function(data, delays,
 #' Build `newdata` for the `chronodist` model
 #'
 #' The `chronodist` method of [epidist::epidist_newdata()]. It expands the
-#' variables given in `...` into a grid, as [tidyr::expand()] does, and adds
-#' the columns the model itself uses, copied from the first row of `data`,
-#' with a weight `n` of one. The model's columns set the observation
-#' process, so they do not change the delays or the error and missingness
-#' probabilities. Use the rows with
-#' `chronodist_prob_draws()` or `brms::prepare_predictions()`, and the
-#' fitted data to predict recorded dates.
+#' variables given in `...` into a grid, as [tidyr::expand()] does, and
+#' copies the model's own columns from the first row of `data`, with a
+#' weight `n` of one. Pass the result as `newdata` to
+#' [chronodist_prob_draws()].
 #'
 #' @param data An `epidist_chronodist_model` from
 #'   [as_epidist_chronodist_model()].
@@ -312,7 +308,14 @@ epidist_newdata.epidist_chronodist_model <- function(data, ...) {
 #' @family chronodist_model
 #' @export
 #' @examples
-#' new_epidist_chronodist_model(data.frame(x = 1))
+#' delays <- chronodist_delays("onset", "report")
+#' ll <- data.frame(
+#'   onset = as.Date(c("2025-01-01", "2025-01-03")),
+#'   report = as.Date(c("2025-01-04", "2025-01-06"))
+#' )
+#' data <- as_epidist_chronodist_model(ll, delays)
+#' # Restore the class after an operation that drops it
+#' new_epidist_chronodist_model(as.data.frame(data))
 new_epidist_chronodist_model <- function(data) {
   checkmate::assert_data_frame(data)
   class(data) <- c("epidist_chronodist_model", "data.frame")

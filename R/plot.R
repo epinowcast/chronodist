@@ -255,8 +255,15 @@ plot_chronodist_events <- function(data, obs_time = NULL, by = NULL,
   if (!is.null(by)) checkmate::assert_names(names(data), must.include = by)
   events <- attr(data, "structure")$events
   dates <- .cd_recorded_dates(data, events)
-  first <- apply(dates, 1, min, na.rm = TRUE)
-  ord <- order(first)
+  recorded <- which(rowSums(!is.na(dates)) > 0)
+  if (length(recorded) < nrow(dates)) {
+    cli::cli_inform(
+      "Leaving out {nrow(dates) - length(recorded)} row{?s} with no recorded
+      dates."
+    )
+  }
+  first <- apply(dates[recorded, , drop = FALSE], 1, min, na.rm = TRUE)
+  ord <- recorded[order(first)]
   keep <- ord
   if (length(ord) > n) keep <- ord[round(seq(1, length(ord), length.out = n))]
   case <- match(keep, ord)

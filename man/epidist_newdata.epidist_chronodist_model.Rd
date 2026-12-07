@@ -19,13 +19,10 @@ A \code{tibble} of \code{newdata} ready to predict from.
 }
 \description{
 The \code{chronodist} method of \code{\link[epidist:epidist_newdata]{epidist::epidist_newdata()}}. It expands the
-variables given in \code{...} into a grid, as \code{\link[tidyr:expand]{tidyr::expand()}} does, and adds
-the columns the model itself uses, copied from the first row of \code{data},
-with a weight \code{n} of one. The model's columns set the observation
-process, so they do not change the delays or the error and missingness
-probabilities. Use the rows with
-\code{chronodist_prob_draws()} or \code{brms::prepare_predictions()}, and the
-fitted data to predict recorded dates.
+variables given in \code{...} into a grid, as \code{\link[tidyr:expand]{tidyr::expand()}} does, and
+copies the model's own columns from the first row of \code{data}, with a
+weight \code{n} of one. Pass the result as \code{newdata} to
+\code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}}.
 }
 \examples{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))

@@ -64,9 +64,11 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   expect_equal(ds$mean, first$mean, tolerance = 1e-10)
   # Rows from epidist_newdata() predict like the fitted rows.
   nd <- epidist::epidist_newdata(data)
-  expect_identical(
-    nrow(chronodist_prob_draws(fit, newdata = nd, ndraws = 5)), 5L
-  )
+  from_nd <- chronodist_prob_draws(fit, newdata = nd)
+  from_fit <- chronodist_prob_draws(fit, newdata = fit$data[1, ])
+  expect_identical(nrow(from_nd), 100L)
+  expect_equal(from_nd$perror, from_fit$perror, tolerance = 1e-12)
+  expect_equal(from_nd$pmiss, from_fit$pmiss, tolerance = 1e-12)
   all_draws <- chronodist_prob_draws(fit)
   expect_identical(all_draws$.iteration, 1:100)
   expect_identical(nrow(chronodist_prob_draws(fit, ndraws = 10)), 10L)

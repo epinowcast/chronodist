@@ -684,6 +684,14 @@ test_that("plot_chronodist_events() draws each recorded date", {
   line <- plot_chronodist_events(data, obs_time = as.Date("2025-01-10"))
   expect_length(line$layers, length(p$layers) + 1L)
   expect_length(unique(plot_chronodist_events(data, n = 2)$data$case), 2L)
+  # A row with no recorded dates is left out, with a message.
+  empty <- data
+  empty$cd_d1[2] <- .cd_missing_date
+  empty$cd_d2[2] <- .cd_missing_date
+  empty$cd_d3[2] <- .cd_missing_date
+  expect_message(plot_chronodist_events(empty), "no recorded")
+  p_empty <- suppressMessages(plot_chronodist_events(empty))
+  expect_length(unique(p_empty$data$case), 2L)
   by_site <- plot_chronodist_events(data, by = "site")
   expect_true("site" %in% names(by_site$data))
   expect_error(plot_chronodist_events(data.frame(x = 1)), "chronodist")
