@@ -140,22 +140,20 @@ test_that(".cd_delay_draws() gives parameters alone without summaries", {
 test_that(".cd_delay_draws() passes the summary method to epidist", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 2))
-  seen <- new.env()
-  seen$calls <- list()
-  local_mocked_bindings(
-    add_summaries = function(data, family, probs, method, nsim) {
-      seen$calls <- c(seen$calls, list(list(method = method, nsim = nsim)))
-      data$mean <- 1
-      data$sd <- 1
-      return(data)
-    },
-    .package = "epidist"
+  first <- function(out) {
+    return(out$mean[out$delay == "onset to report"])
+  }
+  analytic <- .cd_delay_draws(
+    prep, data, toy_index(2), rows = 1, method = "analytic"
   )
-  .cd_delay_draws(
+  withr::local_seed(1)
+  sampled <- .cd_delay_draws(
     prep, data, toy_index(2), rows = 1, method = "sample", nsim = 50
   )
-  expect_length(seen$calls, 3L)
-  expect_identical(seen$calls[[1]], list(method = "sample", nsim = 50))
+  expect_equal(first(analytic), rep(exp(0.8 + 0.5^2 / 2), 2), tolerance = 1e-12)
+  # Fifty simulated delays give a mean near the analytic one, but not equal.
+  expect_false(isTRUE(all.equal(first(sampled), first(analytic))))
+  expect_equal(first(sampled), first(analytic), tolerance = 0.5)
 })
 
 test_that("delay draws keep their class through dplyr verbs", {

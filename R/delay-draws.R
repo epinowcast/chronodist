@@ -1,21 +1,12 @@
 #' Keep the `chronodist_delay_draws` class through `dplyr` verbs
 #'
-#' The `chronodist_delay_draws` class gives delay draws their
-#' [plot()][plot.chronodist_delay_draws] and `autoplot()` methods. As for
-#' `epidist`'s delay draws, most `dplyr` verbs and base subsetting build a new
-#' object and would drop the class, so these methods put it back. A result
-#' that is no longer a data frame, or that is grouped, keeps the classes
-#' `dplyr` gives it, with `chronodist_delay_draws` first.
+#' Base subsetting, renaming and the `dplyr` verbs keep the
+#' `chronodist_delay_draws` class, and with it the
+#' [plot()][plot.chronodist_delay_draws] method.
 #'
-#' The class does not inherit from `epidist_delay_draws`, which records one
-#' delay family for the whole object, as each delay can have its own family.
-#'
-#' @param x,.data,data An object with the `chronodist_delay_draws` class.
-#' @param template The object `data` was built from.
-#' @param value New names.
-#' @param i Rows to keep.
-#' @param cols Columns to change.
-#' @param ...,.add,.drop Passed to the `dplyr` or base method.
+#' @param x,.data,data A `chronodist_delay_draws` object.
+#' @param template,i,cols,value,...,.add,.drop Passed to the underlying
+#'   method.
 #' @return The modified object with the `chronodist_delay_draws` class.
 #' @name chronodist_delay_draws
 #' @family postprocess
@@ -44,9 +35,8 @@ dplyr_reconstruct.chronodist_delay_draws <- function(data, template) {
   return(.cd_restore_delay_draws(out))
 }
 
-# The `dplyr` methods for `data.frame` and `grouped_df` already reconstruct
-# the object, so these call the generic without the class and put it back
-# once, as `epidist` does for its delay draws.
+# The `data.frame` and `grouped_df` methods already reconstruct the object,
+# so calling the generic without the class avoids restoring it twice.
 
 #' @rdname chronodist_delay_draws
 #' @exportS3Method dplyr::dplyr_row_slice
@@ -76,6 +66,9 @@ ungroup.chronodist_delay_draws <- function(x, ...) {
   out <- NextMethod()
   return(.cd_restore_delay_draws(out))
 }
+
+# The class does not inherit from `epidist_delay_draws`, which records one
+# delay family for the whole object, as each delay can have its own family.
 
 #' Mark draws as `chronodist` delay draws
 #' @param x A data frame of delay draws.

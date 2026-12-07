@@ -12,8 +12,7 @@
   probs = NULL,
   strata = NULL,
   summarise = TRUE,
-  method = "auto",
-  nsim = 1000
+  ...
 )
 }
 \arguments{
@@ -25,13 +24,15 @@
 
 \item{rows}{Rows of \code{prep} to use.}
 
-\item{probs, method, nsim}{Passed to \code{\link[epidist:add_summaries]{epidist::add_summaries()}}, as in
-\code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}}.}
+\item{probs}{Optional quantiles, as in \code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}}.}
 
 \item{strata}{\code{NULL} or a data frame with the strata columns of each row
 of \code{prep}, put first.}
 
 \item{summarise}{Whether to add each delay's summaries.}
+
+\item{...}{Other arguments for \code{\link[epidist:add_summaries]{epidist::add_summaries()}}, such as
+\code{method} and \code{nsim}, which keep its defaults when not given.}
 }
 \value{
 A \code{chronodist_delay_draws} object, as returned by

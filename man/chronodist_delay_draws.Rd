@@ -26,32 +26,18 @@
 \method{ungroup}{chronodist_delay_draws}(x, ...)
 }
 \arguments{
-\item{x, .data, data}{An object with the \code{chronodist_delay_draws} class.}
+\item{x, .data, data}{A \code{chronodist_delay_draws} object.}
 
-\item{..., .add, .drop}{Passed to the \code{dplyr} or base method.}
-
-\item{value}{New names.}
-
-\item{template}{The object \code{data} was built from.}
-
-\item{i}{Rows to keep.}
-
-\item{cols}{Columns to change.}
+\item{template, i, cols, value, ..., .add, .drop}{Passed to the underlying
+method.}
 }
 \value{
 The modified object with the \code{chronodist_delay_draws} class.
 }
 \description{
-The \code{chronodist_delay_draws} class gives delay draws their
-\link[=plot.chronodist_delay_draws]{plot()} and \code{autoplot()} methods. As for
-\code{epidist}'s delay draws, most \code{dplyr} verbs and base subsetting build a new
-object and would drop the class, so these methods put it back. A result
-that is no longer a data frame, or that is grouped, keeps the classes
-\code{dplyr} gives it, with \code{chronodist_delay_draws} first.
-}
-\details{
-The class does not inherit from \code{epidist_delay_draws}, which records one
-delay family for the whole object, as each delay can have its own family.
+Base subsetting, renaming and the \code{dplyr} verbs keep the
+\code{chronodist_delay_draws} class, and with it the
+\link[=plot.chronodist_delay_draws]{plot()} method.
 }
 \seealso{
 Other postprocess:

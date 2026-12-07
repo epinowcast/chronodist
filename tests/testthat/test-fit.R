@@ -41,17 +41,23 @@ test_that("a fit gives log_lik, posterior predictions and loo", {
   # A subset of draws has no chain or iteration, as in tidybayes.
   expect_true(all(is.na(dd$.chain) & is.na(dd$.iteration)))
   expect_setequal(dd$.draw, 1:10)
-  # Draws picked by id may be in any order, so they have no chain either.
   # By default the parameters are drawn for the rows the model was fitted to.
   picked <- chronodist_delay_parameter_draws(fit, draw_ids = c(5, 2))
   expect_identical(nrow(picked), 2L * 2L * nrow(fit$data))
+  # Draws picked by id have no chain either. As in epidist, `.draw` numbers
+  # them within the subset, which brms keeps in stored order.
   expect_true(all(is.na(picked$.chain)))
+  expect_setequal(picked$.draw, 1:2)
+  mu <- brms::as_draws_matrix(fit, variable = "b_Intercept")[c(2, 5), 1]
+  expect_equal(
+    unique(picked$mu[picked$delay == "onset to report"]),
+    as.numeric(mu), tolerance = 1e-10
+  )
   expect_false("mean" %in% names(picked))
   # epidist's own summaries describe the first delay, with no family given.
   ds <- epidist::delay_summary_draws(fit)
-  first <- dplyr::filter(
-    chronodist_delay_summary_draws(fit), delay == "onset to report"
-  )
+  first <- chronodist_delay_summary_draws(fit)
+  first <- first[first$delay == "onset to report", ]
   expect_s3_class(first, "chronodist_delay_draws")
   expect_identical(ds$.draw, first$.draw)
   expect_equal(ds$mean, first$mean, tolerance = 1e-10)
