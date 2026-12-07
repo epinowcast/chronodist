@@ -25,6 +25,8 @@ Each case dies with probability `prob`, after an onset to death delay, and other
 A case with no outcome by the extraction date is *right censored*: it may still die or recover.
 `cfrnow` sums over both outcomes for such a case.
 `chronodist` fits the same two delays as two pathways, died and recovered, and adds missing and wrong dates.
+A case whose outcome is not known is *open*: it may follow either pathway.
+`chronodist` sums over both pathways for an open case, weighted by the pathway probabilities, so the CFR is the probability of the died pathway.
 
 We build up from a retrospective line list with every date right, to real time, and then to missing and wrong dates.
 
@@ -49,13 +51,13 @@ Table: (\#tab:scenarios)The scenarios. All of them use the same simulated people
 
 
 
-Table: (\#tab:fits)The fits. Every delay is lognormal. The chronodist fits know each case's final outcome, which holds only retrospectively.
+Table: (\#tab:fits)The fits. Every delay is lognormal. cfrnow and chronodist both read a case's outcome from its dates.
 
-|Fit        |Model                                                 |CFR |Delays |Scenarios     |
-|:----------|:-----------------------------------------------------|:---|:------|:-------------|
-|naive      |Deaths over cases                                     |yes |no     |all           |
-|cfrnow     |Mixture cure model with timed deaths and recoveries   |yes |yes    |all           |
-|chronodist |Two pathways, died and recovered, with known outcomes |no  |yes    |retrospective |
+|Fit        |Model                                               |CFR                 |Delays |Scenarios |
+|:----------|:---------------------------------------------------|:-------------------|:------|:---------|
+|naive      |Deaths over cases                                   |yes                 |no     |all       |
+|cfrnow     |Mixture cure model with timed deaths and recoveries |yes                 |yes    |all       |
+|chronodist |Two pathways, died and recovered, with open cases   |when a case is open |yes    |all       |
 
 
 
@@ -68,22 +70,26 @@ Table: (\#tab:estimates)Posterior median and 90% interval of the CFR and of the 
 |Scenario                |Day    |Fit        |Naive CFR |CFR                 |onset to death      |onset to recovery   |
 |:-----------------------|:------|:----------|:---------|:-------------------|:-------------------|:-------------------|
 |Retrospective           |final  |cfrnow     |0.30      |0.30 (0.28 to 0.32) |10.3 (9.9 to 10.8)  |14.6 (14.2 to 14.9) |
-|Retrospective           |final  |chronodist |0.30      |NA                  |10.3 (9.9 to 10.8)  |14.6 (14.2 to 14.9) |
+|Retrospective           |final  |chronodist |0.30      |no open cases       |10.4 (9.9 to 10.8)  |14.6 (14.2 to 14.9) |
 |Real time               |day 40 |cfrnow     |0.17      |0.32 (0.26 to 0.38) |11.1 (9.6 to 13.0)  |14.5 (13.6 to 15.7) |
+|Real time               |day 40 |chronodist |0.17      |0.32 (0.26 to 0.39) |11.1 (9.6 to 13.3)  |14.5 (13.5 to 15.7) |
 |Real time               |day 60 |cfrnow     |0.18      |0.30 (0.27 to 0.33) |10.3 (9.6 to 11.1)  |14.5 (14.1 to 15.1) |
+|Real time               |day 60 |chronodist |0.18      |0.30 (0.27 to 0.33) |10.3 (9.6 to 11.1)  |14.5 (14.1 to 15.0) |
 |Missing and wrong dates |day 40 |cfrnow     |0.16      |0.50 (0.37 to 0.59) |41.9 (26.2 to 69.6) |14.4 (12.7 to 18.2) |
+|Missing and wrong dates |day 40 |chronodist |0.16      |0.34 (0.28 to 0.42) |12.5 (9.7 to 18.1)  |14.7 (12.9 to 17.6) |
 |Missing and wrong dates |day 60 |cfrnow     |0.17      |0.46 (0.41 to 0.50) |42.5 (33.3 to 56.4) |15.8 (14.8 to 17.1) |
+|Missing and wrong dates |day 60 |chronodist |0.17      |0.30 (0.27 to 0.34) |11.1 (10.1 to 12.4) |14.8 (14.0 to 15.8) |
 |Missing and wrong dates |final  |cfrnow     |0.25      |0.25 (0.22 to 0.28) |10.7 (10.0 to 11.5) |15.6 (15.0 to 16.2) |
-|Missing and wrong dates |final  |chronodist |0.25      |NA                  |10.5 (9.8 to 11.3)  |15.0 (14.5 to 15.5) |
+|Missing and wrong dates |final  |chronodist |0.25      |0.30 (0.27 to 0.33) |10.5 (9.8 to 11.2)  |15.0 (14.5 to 15.5) |
 
 
 
 ## What you will learn
 
-- Retrospectively, with true dates, `cfrnow` gives a CFR of 0.30 (90% interval 0.28 to 0.32) against a true 0.3, and `cfrnow` and `chronodist` give onset to death means of 10.3 (90% interval 9.9 to 10.8) and 10.3 (90% interval 9.9 to 10.8) days.
-- On day 40 the naive CFR is 0.17, and `cfrnow` gives 0.32 (90% interval 0.26 to 0.38).
-- With missing and wrong dates, `cfrnow` gives a retrospective CFR of 0.25 (90% interval 0.22 to 0.28), because deaths with a missing date count as recoveries.
-- With missing and wrong dates on day 40, `cfrnow` gives a CFR of 0.50 (90% interval 0.37 to 0.59) and an onset to death mean of 41.9 (90% interval 26.2 to 69.6) days, against a true 0.3 and 10.
+- Retrospectively, with true dates, `cfrnow` gives a CFR of 0.30 (90% interval 0.28 to 0.32), against a true 0.3, and both models give onset to death means of 10.3 (90% interval 9.9 to 10.8) and 10.4 (90% interval 9.9 to 10.8) days.
+- On day 40 the naive CFR is 0.17. `cfrnow` gives 0.32 (90% interval 0.26 to 0.38) and `chronodist` 0.32 (90% interval 0.26 to 0.39).
+- With missing and wrong dates on day 40, `cfrnow` gives a CFR of 0.50 (90% interval 0.37 to 0.59) and an onset to death mean of 41.9 (90% interval 26.2 to 69.6) days. `chronodist` gives 0.34 (90% interval 0.28 to 0.42) and 12.5 (90% interval 9.7 to 18.1) days, against a true 0.3 and 10.
+- With missing and wrong dates retrospectively, `cfrnow` gives a CFR of 0.25 (90% interval 0.22 to 0.28), because deaths with a missing date count as recoveries. `chronodist` gives 0.30 (90% interval 0.27 to 0.33).
 
 ## What might I need to know before starting
 
@@ -151,9 +157,8 @@ simulate_outbreak <- function(cut, pmiss, perror) {
 
 </details>
 
-A case's outcome is known on an extraction date only once it has happened.
-`cfrnow` reads it from the death and recovery dates.
-The `chronodist` fits use the final outcome of every case, which is known only retrospectively.
+A case's outcome is known on an extraction date only once it has happened and its date is recorded.
+Both `cfrnow` and `chronodist` read it from the death and recovery dates.
 
 <details><summary>Click to expand for code to build each line list</summary>
 
@@ -224,19 +229,27 @@ fit_cfrnow <- function(sim, day) {
 
 
 
-`chronodist` takes each case's pathway and fits both delays with the default formula and `max_delay`.
+`chronodist` takes `pathway = NA` for every case, so each case may follow either pathway.
+A recorded death or recovery date then fixes the pathway, and a case with neither stays open.
+"died" is the first pathway, so `ppathrecovered` is the log-odds of recovery against death.
+It is in the model when some case is open.
+`chronodist_pathway_draws()` gives the probability of each pathway, and the CFR is that of "died".
+Both delays take the default `max_delay`.
 
 
 ``` r
-fit_chronodist <- function(sim) {
-  cd_data <- as_epidist_chronodist_model(
-    sim$observed, outcome_delays,
-    pathway = "pathway", obs_date = Inf, id = "id"
-  )
+fit_chronodist <- function(sim, day) {
+  obs_date <- if (day == "final") Inf else sim_start + cut_days[[day]]
+  cd_data <- sim$observed |>
+    mutate(pathway = NA_character_) |>
+    as_epidist_chronodist_model(
+      outcome_delays,
+      pathway = "pathway", obs_date = obs_date, id = "id"
+    )
   fast <- nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))
   fit <- epidist(
     cd_data,
-    family = lognormal(), backend = "cmdstanr",
+    formula = mu ~ 1, family = lognormal(), backend = "cmdstanr",
     chains = if (fast) 1 else 2, cores = if (fast) 1 else 2,
     iter = if (fast) 500 else 2000, seed = 101, refresh = 0, silent = 2
   )
@@ -249,16 +262,11 @@ fit_chronodist <- function(sim) {
 fits <- scenarios |>
   mutate(
     cfrnow = map2(sim, day, fit_cfrnow),
-    chronodist = map2(sim, day, \(sim, day) {
-      if (day != "final") {
-        return(NULL)
-      }
-      return(fit_chronodist(sim))
-    })
+    chronodist = map2(sim, day, fit_chronodist)
   )
 ```
 
-Every fit is on the line list of its day, so the real-time `cfrnow` fits see only what was known then.
+Every fit is on the line list of its day, so the real-time fits see only what was known then.
 
 # Estimates {#estimates}
 
@@ -283,11 +291,18 @@ cfrnow_draws <- function(fit) {
   return(out)
 }
 chronodist_draws <- function(fit) {
-  out <- chronodist_delay_summary_draws(fit, ndraws = 500) |>
+  delays <- chronodist_delay_summary_draws(fit, ndraws = 500) |>
     ungroup() |>
     distinct(.draw, delay, .keep_all = TRUE) |>
     transmute(.draw, quantity = delay, value = mean)
-  return(out)
+  if (!"b_ppathrecovered_Intercept" %in% variables(fit)) {
+    return(delays)
+  }
+  cfr <- chronodist_pathway_draws(fit, ndraws = 500) |>
+    filter(pathway == "died") |>
+    distinct(.draw, .keep_all = TRUE) |>
+    transmute(.draw, quantity = "CFR", value = prob)
+  return(bind_rows(cfr, delays))
 }
 draws <- fits |>
   select(scenario, day, cfrnow, chronodist) |>
@@ -343,33 +358,38 @@ p_estimates <- ggplot(
 ## Retrospective {#retrospective}
 
 Retrospectively, with true dates, `cfrnow` gives a CFR of 0.30 (90% interval 0.28 to 0.32), against a naive 0.30 and a true 0.3 (Figure \@ref(fig:estimates-plot)).
-Onset to death has a mean of 10.3 (90% interval 9.9 to 10.8) days with `cfrnow` and 10.3 (90% interval 9.9 to 10.8) with `chronodist`, against a true 10.
+Every case has a recorded outcome, so no case is open and the `chronodist` fit has no pathway probabilities.
+Onset to death has a mean of 10.3 (90% interval 9.9 to 10.8) days with `cfrnow` and 10.4 (90% interval 9.9 to 10.8) with `chronodist`, against a true 10.
 Onset to recovery has a mean of 14.6 (90% interval 14.2 to 14.9) and 14.6 (90% interval 14.2 to 14.9) days, against a true 15.
 
 ## Real time {#real-time}
 
 On day 40 the naive CFR is 0.17, because many cases have no outcome yet.
-`cfrnow` gives 0.32 (90% interval 0.26 to 0.38).
-On day 60 the naive CFR is 0.18 and `cfrnow` gives 0.30 (90% interval 0.27 to 0.33).
-Onset to death has a mean of 11.1 (90% interval 9.6 to 13.0) days on day 40 and 10.3 (90% interval 9.6 to 11.1) on day 60.
+`cfrnow` gives 0.32 (90% interval 0.26 to 0.38) and `chronodist` 0.32 (90% interval 0.26 to 0.39).
+On day 60 the naive CFR is 0.18, `cfrnow` gives 0.30 (90% interval 0.27 to 0.33) and `chronodist` 0.30 (90% interval 0.27 to 0.33).
+Onset to death has a mean of 11.1 (90% interval 9.6 to 13.0) days with `cfrnow` and 11.1 (90% interval 9.6 to 13.3) with `chronodist` on day 40.
+Both models sum over the two outcomes for a case with no outcome yet, so with true dates they agree.
 
 ## Missing and wrong dates {#missing-and-wrong}
 
 With missing and wrong dates, a death whose date is missing looks to `cfrnow` like a case with no outcome.
 Retrospectively it counts as a recovery.
 `cfrnow` gives a retrospective CFR of 0.25 (90% interval 0.22 to 0.28), against a true 0.3.
-Onset to death has a mean of 10.7 (90% interval 10.0 to 11.5) days with `cfrnow` and 10.5 (90% interval 9.8 to 11.3) with `chronodist`.
+`chronodist` keeps such a case open, and the missing onset dates tell it how often a date is missing, so it gives 0.30 (90% interval 0.27 to 0.33).
+Onset to death has a mean of 10.7 (90% interval 10.0 to 11.5) days with `cfrnow` and 10.5 (90% interval 9.8 to 11.2) with `chronodist`.
 Onset to recovery has a mean of 15.6 (90% interval 15.0 to 16.2) and 15.0 (90% interval 14.5 to 15.5) days.
 In real time a recovery whose date is missing stays without an outcome.
 `cfrnow` reads a case that stays without an outcome for long as more likely to die, as its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing) notes.
 On day 40 it gives a CFR of 0.50 (90% interval 0.37 to 0.59) and on day 60 0.46 (90% interval 0.41 to 0.50).
 Wrong death dates far after onset lengthen onset to death to 41.9 (90% interval 26.2 to 69.6) days on day 40.
+`chronodist` reads an open case as possibly missing its outcome date, and gives each recorded date a probability of being wrong.
+It gives a CFR of 0.34 (90% interval 0.28 to 0.42) on day 40 and 0.30 (90% interval 0.27 to 0.34) on day 60, with onset to death means of 12.5 (90% interval 9.7 to 18.1) and 11.1 (90% interval 10.1 to 12.4) days.
 
 # Limits
 
 - Each scenario uses one simulated line list and one seed.
 - The CFR is constant over time.
-- The `chronodist` fits know each case's final outcome, so they are retrospective only.
+- The probability that a date is missing is shared by every event, so missing onsets tell `chronodist` how often an outcome date is missing. If outcome dates go missing more often than onsets, that needs a `pmiss` offset with a prior.
 - Every delay is lognormal, in the simulation and in the fits.
 
 # References {-}
