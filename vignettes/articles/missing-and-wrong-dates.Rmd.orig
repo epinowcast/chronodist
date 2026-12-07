@@ -89,10 +89,10 @@ knitr::kable(
 ## What you will learn
 
 - When every event has happened, `pmiss` does not affect the delays, so the shared default is enough for them.
-- In a line list cut before every event has happened, events missing at different rates make the shared default read the extra unrecorded dates of recent cases as events still to come, which lengthens the delays into them. Per-event offsets remove this.
-- A covariate on the shared `pmiss` recovers rates that differ by site.
+- In a line list cut before every event has happened, the shared default reads the extra unrecorded dates of an often missing event as events still to come. Here that lengthened the delay into death by about a third of a day, and per-event offsets removed it.
+- A covariate on the shared `pmiss` recovers rates that differ by site. Here the delays were the same with and without it.
 - A shared `perror` averages over events, and the delays change little when one event is wrong more often.
-- Uniform errors read wrong dates near the true date as longer, more variable delays. An error mixture recovers the delays, and a kernel alone misreads the dates that are far off.
+- Uniform errors read wrong dates near the true date as more variable delays and miss most of the errors. An error mixture recovers the delays and the error probability. A kernel alone stretches its scale to cover the dates that are far off, which widens the longest delay.
 
 ## What might I need to know before starting
 
