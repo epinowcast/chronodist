@@ -1,8 +1,8 @@
 # chronofix fits do not depend on chronodist, so they are fitted by the
 # fit-chronofix workflow and stored as assets of the `chronofix-fits`
 # release. Each article that compares with chronofix declares its fits in
-# `vignettes/fits/<article>.R`. Knits download the summaries into `dir` and
-# read them, so a knit never fits chronofix.
+# the chunks it marks `chronofix = TRUE` (see `_plan.R`). Knits download the
+# summaries into `dir` and read them, so a knit never fits chronofix.
 
 # The key of a fit: an md5 of its arguments, the code of `fn`, `extra` and
 # the chronofix version. `extra` must hold every global that `fn` uses, or a
@@ -35,9 +35,8 @@ stored_fits <- function(fn, dir, extra = NULL) {
     if (nzchar(Sys.getenv("CHRONOFIX_NO_FIT"))) {
       stop(
         "The chronofix summary ", basename(dir), "--", key, ".rds is not ",
-        "on the chronofix-fits release. Declare the fit in ",
-        file.path("vignettes", "fits", paste0(basename(dir), ".R")),
-        " and run the fit-chronofix workflow.",
+        "on the chronofix-fits release. Declare the fit in the ",
+        "`chronofix_fits` of the article and run the fit-chronofix workflow.",
         call. = FALSE
       )
     }

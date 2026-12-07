@@ -2,8 +2,9 @@
 #
 # chronofix fits do not depend on chronodist, so they are fitted here rather
 # than in the article knits. Each article that needs them declares its fits
-# in `vignettes/fits/<article>.R`. This workflow works out the key of every
-# declared fit, as `vignettes/fits/_stored-fits.R` does, and fits only those
+# in the chunks it marks `chronofix = TRUE`. This workflow runs those chunks,
+# works out the key of every declared fit, as `vignettes/fits/_stored-fits.R`
+# does, and fits only those
 # whose summary is not yet an asset of the `chronofix-fits` release. Each
 # missing fit runs in its own job and uploads its summary as
 # `<article>--<key>.rds`.
@@ -64,7 +65,7 @@ jobs:
             assets <- readLines(file.path(Sys.getenv("RUNNER_TEMP"), "assets.txt"))
             jobs$stored <- jobs$asset %in% assets
             print(jobs, row.names = FALSE)
-            missing <- jobs[!jobs$stored, c("article", "index", "key")]
+            missing <- jobs[!jobs$stored, c("file", "index", "key")]
             cat(
               "missing=", jsonlite::toJSON(missing, dataframe = "rows"), "\n",
               sep = "", file = Sys.getenv("GITHUB_OUTPUT"), append = TRUE
@@ -77,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     # The largest Ebola fit takes about 80 minutes.
     timeout-minutes: 350
-    name: fit ${{ matrix.fit.article }} ${{ matrix.fit.index }}
+    name: fit ${{ matrix.fit.file }} ${{ matrix.fit.index }}
     strategy:
       fail-fast: false
       matrix:
@@ -104,13 +105,13 @@ jobs:
 
       - name: Fit
         env:
-          ARTICLE: ${{ matrix.fit.article }}
+          FILE: ${{ matrix.fit.file }}
           INDEX: ${{ matrix.fit.index }}
           KEY: ${{ matrix.fit.key }}
         run: |
           source(file.path("vignettes", "fits", "_plan.R"))
           path <- chronofix_fit(
-            Sys.getenv("ARTICLE"), as.integer(Sys.getenv("INDEX")),
+            Sys.getenv("FILE"), as.integer(Sys.getenv("INDEX")),
             Sys.getenv("KEY"), Sys.getenv("RUNNER_TEMP")
           )
           writeLines(path, file.path(Sys.getenv("RUNNER_TEMP"), "fit-path"))
