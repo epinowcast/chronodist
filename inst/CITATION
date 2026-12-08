@@ -14,5 +14,5 @@ bibentry(
   title   = paste0(meta$Package, ": ", gsub("[[:space:]]+", " ", meta$Title)),
   author  = author,
   year    = year,
-  url     = "https://github.com/epinowcast/chronodist"
+  url     = "https://github.com/epinowcast/epidisttree"
 )

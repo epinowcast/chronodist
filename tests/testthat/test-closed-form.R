@@ -12,11 +12,11 @@ test_that("the closed form matches the grid likelihood on random cases", {
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     tref <- x$tobs - sample(0:3, 1)
     tobs <- if (rt) x$tobs else Inf
-    up <- .cd_upward(
+    up <- .edt_upward(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
-    cf <- .cd_closed(
+    cf <- .edt_closed(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -44,7 +44,7 @@ test_that("the closed form matches brute-force enumeration", {
         for (tobs in times) {
           tref <- if (is.finite(tobs)) tobs else x$tobs
           if (growth) tref <- tref - win + 1L
-          cf <- .cd_closed(
+          cf <- .edt_closed(
             dates, 1L, tobs, tref, win, pars, toy$st, D
           )
           for (s in 1:2) {
@@ -72,7 +72,7 @@ test_that("the closed form handles entry events like brute force", {
     for (case in names(toy_cases())) {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
-      cf <- .cd_closed(
+      cf <- .edt_closed(
         dates, 1L, x$tobs, x$tobs, 9L, pars, toy$st, D,
         entry = entry
       )
@@ -91,38 +91,38 @@ test_that("the closed form handles entry events like brute force", {
 })
 
 test_that("the closed form covers depth one trees", {
-  delays <- chronodist_delays(
+  delays <- epidisttree_delays(
     from = c("onset", "onset"), to = c("report", "death")
   )
-  st <- .cd_delay_structure(delays)
+  st <- .edt_delay_structure(delays)
   D <- 5L
   withr::local_seed(2)
   pars <- list(
     pmf = list(
-      .cd_pmf("lognormal", list(c(0.8, 1), c(0.5, 0.6)), D),
-      .cd_pmf("lognormal", list(c(1.2, 1), c(0.4, 0.6)), D)
+      .edt_pmf("lognormal", list(c(0.8, 1), c(0.5, 0.6)), D),
+      .edt_pmf("lognormal", list(c(1.2, 1), c(0.4, 0.6)), D)
     ),
     perror = c(0.05, 0.1), pmiss = c(0.2, 0.3), pgrowth = c(0.05, -0.1)
   )
   for (dates in list(c(0L, 2L, 3L), c(NA, 2L, 3L), c(0L, NA, 9L))) {
     for (tobs in c(10L, 30L)) {
-      cf <- .cd_closed(dates, 1L, tobs, tobs, 9L, pars, st, D)
-      up <- .cd_upward(dates, 1L, tobs, tobs, 9L, pars, st, D)
+      cf <- .edt_closed(dates, 1L, tobs, tobs, 9L, pars, st, D)
+      up <- .edt_upward(dates, 1L, tobs, tobs, 9L, pars, st, D)
       expect_equal(cf, up$loglik, tolerance = 1e-10)
     }
   }
 })
 
 test_that("the closed form applies to depth two trees with path nodes", {
-  expect_true(.cd_closed_ok(1L, toy_structure()$st))
-  branching <- chronodist_delays(
+  expect_true(.edt_closed_ok(1L, toy_structure()$st))
+  branching <- epidisttree_delays(
     from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "report")
   )
-  expect_false(.cd_closed_ok(1L, .cd_delay_structure(branching)))
-  deep <- chronodist_delays(
+  expect_false(.edt_closed_ok(1L, .edt_delay_structure(branching)))
+  deep <- epidisttree_delays(
     from = c("onset", "hosp", "icu"), to = c("hosp", "icu", "death")
   )
-  expect_false(.cd_closed_ok(1L, .cd_delay_structure(deep)))
+  expect_false(.edt_closed_ok(1L, .edt_delay_structure(deep)))
 })
 
 test_that("a distant obs_date gives the uncensored likelihood times pmiss", {
@@ -138,21 +138,21 @@ test_that("a distant obs_date gives the uncensored likelihood times pmiss", {
     hosp = as.Date(c("2025-01-03", NA, "2025-01-04", "2025-01-03")),
     death = as.Date(c(NA, NA, "2025-01-08", "2025-01-05"))
   )
-  far <- as_epidist_chronodist_model(
+  far <- as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-12-01"), max_delay = D, primary = "uniform"
   )
   rt <- toy_pars(D)
   retro <- toy_pars(D)
   retro$pmiss <- NULL
-  dcols <- paste0("cd_d", seq_along(st$events))
+  dcols <- paste0("edt_d", seq_along(st$events))
   for (i in seq_len(nrow(far))) {
     dates <- unlist(as.data.frame(far)[i, dcols], use.names = FALSE)
-    dates[dates == .cd_missing_date] <- NA
-    tobs <- far$cd_tobs[i]
+    dates[dates == .edt_missing_date] <- NA
+    tobs <- far$edt_tobs[i]
     obs <- !is.na(dates)
     pfac <- sum(obs) * log(1 - rt$pmiss) + sum(!obs) * log(rt$pmiss)
-    up_rt <- .cd_upward(dates, 1L, tobs, 0L, 10L, rt, st, D)
+    up_rt <- .edt_upward(dates, 1L, tobs, 0L, 10L, rt, st, D)
     for (s in 1:2) {
       expect_equal(
         up_rt$loglik[s] + up_rt$lnorm[s] - pfac[s],
@@ -161,19 +161,19 @@ test_that("a distant obs_date gives the uncensored likelihood times pmiss", {
       )
     }
     expect_equal(
-      .cd_closed(dates, 1L, tobs, 0L, 10L, rt, st, D), up_rt$loglik,
+      .edt_closed(dates, 1L, tobs, 0L, 10L, rt, st, D), up_rt$loglik,
       tolerance = 1e-10
     )
     # Only days near the recorded dates are summed one by one. The rest are
     # constant runs, as without obs_date.
     lo <- min(dates[obs]) - st$depth[1] * D
     hi <- max(dates[obs]) + st$depth[1] * D
-    span_rt <- .cd_closed_days(
+    span_rt <- .edt_closed_days(
       lo, min(tobs, hi), min(dates[obs]), max(dates[obs]), tobs,
       st$depth[1] * (D - 1L), TRUE
     )
-    span_retro <- .cd_closed_days(
-      lo, hi, min(dates[obs]), max(dates[obs]), .cd_inf_time,
+    span_retro <- .edt_closed_days(
+      lo, hi, min(dates[obs]), max(dates[obs]), .edt_inf_time,
       st$depth[1] * (D - 1L), FALSE
     )
     expect_identical(span_rt, span_retro, label = paste("row", i))
@@ -182,7 +182,7 @@ test_that("a distant obs_date gives the uncensored likelihood times pmiss", {
 
 test_that("the children of each root are indexed once per pathway", {
   st <- toy_structure()$st
-  kids <- .cd_kids(st)
+  kids <- .edt_kids(st)
   # Events are onset, hosp, report and death. Report and hosp are children
   # of onset, and death is below hosp.
   expect_identical(kids$kids, matrix(c(3L, 2L, 0L, 0L), 1))
@@ -191,9 +191,9 @@ test_that("the children of each root are indexed once per pathway", {
 
 test_that("each row's closed-form indices are built once in R", {
   st <- toy_structure()$st
-  m <- .cd_missing_date
+  m <- .edt_missing_date
   dates <- rbind(c(0L, m, 2L, 5L), c(0L, 1L, m, m))
-  rt <- .cd_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, 3L)
+  rt <- .edt_row_index(dates, c(1L, 1L), c(8L, 30L), st, 4L, 3L)
   # The second row is far from its observation time.
   expect_identical(rt$far == 0L, c(TRUE, FALSE))
   # Each event's column of evidence coefficients, by whether it is recorded.
@@ -214,13 +214,13 @@ test_that("each row's closed-form indices are built once in R", {
   expect_identical(retro$offset[2, 2, ], c(1L, 0L, 0L, 0L, 0L))
 })
 
-test_that(".cd_pack_kids() puts kids then below for each pathway", {
-  delays <- chronodist_delays(
+test_that(".edt_pack_kids() puts kids then below for each pathway", {
+  delays <- epidisttree_delays(
     from = c("onset", "onset", "hosp"), to = c("report", "hosp", "death"),
     name = c("a", "b", "c")
   )
-  kids <- .cd_kids(.cd_delay_structure(delays))
-  out <- .cd_pack_kids(kids)
+  kids <- .edt_kids(.edt_delay_structure(delays))
+  out <- .edt_pack_kids(kids)
   expect_identical(dim(out), c(nrow(kids$kids), 2L, ncol(kids$kids)))
   for (g in seq_len(nrow(kids$kids))) {
     expect_identical(out[g, 1, ], kids$kids[g, ])

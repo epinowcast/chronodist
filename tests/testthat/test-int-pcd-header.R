@@ -13,7 +13,7 @@ fit_args <- function(data, backend, vars) {
   )))
 }
 
-test_that("epidist() compiles chronodist with the primarycensored header", {
+test_that("epidist() compiles epidisttree with the primarycensored header", {
   data <- two_delay_data()
   header <- primarycensored::pcd_stan_header()
   code <- suppressMessages(epidist::epidist(
@@ -22,7 +22,7 @@ test_that("epidist() compiles chronodist with the primarycensored header", {
   ))
   for (backend in c("cmdstanr", "rstan")) {
     want <- primarycensored::pcd_stan_compile_args(code, backend)
-    # chronodist's Stan code uses functions the header provides, so each
+    # epidisttree's Stan code uses functions the header provides, so each
     # backend has something to pass, and rstan passes it in the environment.
     expect_gt(length(want$stan_model_args), 0)
     if (backend == "rstan") {
@@ -36,7 +36,7 @@ test_that("epidist() compiles chronodist with the primarycensored header", {
     } else {
       expect_true(grepl(header, out$env[["PKG_CXXFLAGS"]], fixed = TRUE))
     }
-    # And everything else primarycensored asks for chronodist's code.
+    # And everything else primarycensored asks for epidisttree's code.
     for (arg in names(want$stan_model_args)) {
       expect_identical(
         out$args$stan_model_args[[arg]], want$stan_model_args[[arg]],
@@ -107,7 +107,7 @@ test_that("the primarycensored code defines every function it calls", {
     return(unique(vapply(Filter(length, hits), `[`, character(1), 3)))
   }
   full <- primarycensored::pcd_load_stan_functions(cpp = FALSE)
-  code <- .cd_pcd_stan_functions()
+  code <- .edt_pcd_stan_functions()
   called <- unique(unlist(regmatches(
     code, gregexpr("\\b\\w+(?=\\()", code, perl = TRUE)
   )))

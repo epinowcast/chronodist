@@ -1,6 +1,6 @@
 toy_data <- function(censored = TRUE, D = 6L) {
   toy <- toy_structure()
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     toy_linelist(), toy$delays,
     max_delay = D, obs_date = if (censored) as.Date("2025-01-10") else Inf,
     primary = "uniform"
@@ -22,21 +22,21 @@ test_that("log_lik is the R likelihood of each row times its count", {
       dp <- toy_dpars()
       pars <- list(
         pmf = list(
-          .cd_pmf("lognormal", list(dp$mu, dp$sigma), D),
-          .cd_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
-          .cd_pmf("weibull", list(dp$muhd, dp$shapehd), D)
+          .edt_pmf("lognormal", list(dp$mu, dp$sigma), D),
+          .edt_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
+          .edt_pmf("weibull", list(dp$muhd, dp$shapehd), D)
         ),
         perror = dp$perror, pmiss = dp$pmiss
       )
       dates <- unlist(
-        as.data.frame(data)[i, paste0("cd_d", 1:4)],
+        as.data.frame(data)[i, paste0("edt_d", 1:4)],
         use.names = FALSE
       )
-      dates[dates == .cd_missing_date] <- NA
-      up <- .cd_upward(
-        dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
-        data$cd_win[i], pars, st, D,
-        ewin = data$cd_ewin[i]
+      dates[dates == .edt_missing_date] <- NA
+      up <- .edt_upward(
+        dates, data$edt_pathway[i], data$edt_tobs[i], data$edt_tref[i],
+        data$edt_win[i], pars, st, D,
+        ewin = data$edt_ewin[i]
       )
       expect_equal(ll, data$n[i] * up$loglik, tolerance = 1e-10)
     }
@@ -70,8 +70,8 @@ test_that("posterior_epred is the mean number of recorded dates", {
 
 test_that("posterior_epred matches the mean of many replicates", {
   mc_epred <- function(prep, i, copies) {
-    rw <- .cd_prep_row(i, prep)
-    reps <- .cd_replicate(
+    rw <- .edt_prep_row(i, prep)
+    reps <- .edt_replicate(
       rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
       rw$info$structure, rw$info$max_delay,
       entry = rw$entry, copies = copies, ewin = rw$ewin
@@ -94,7 +94,7 @@ test_that("posterior_epred matches the mean of many replicates", {
 
 test_that("posterior_epred with an entry event averages replicates", {
   toy <- toy_structure()
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     toy_linelist(), toy$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"),
     entry = "hosp", primary = "uniform"
@@ -128,7 +128,7 @@ test_that("posterior_predict reflects missingness and censoring", {
   expect_equal(mean(yrep), 4 * 0.7, tolerance = 0.05)
   # with the observation time on the first date, later events have not
   # happened, so fewer dates are recorded
-  data$cd_tobs[1] <- 0L
+  data$edt_tobs[1] <- 0L
   prep <- mock_prep(data, dp)
   yrep_censored <- prep$family$posterior_predict(1, prep)
   expect_lt(mean(yrep_censored), mean(yrep) - 1)
@@ -150,7 +150,7 @@ test_that("without censoring every event is replicated as happened", {
 test_that("log_lik and posterior_predict use per-event missingness", {
   toy <- toy_structure()
   D <- 5L
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     toy_linelist(), toy$delays,
     max_delay = D,
     obs_date = as.Date("2025-01-10"), primary = "uniform"
@@ -162,25 +162,25 @@ test_that("log_lik and posterior_predict use per-event missingness", {
   dp$perror <- rep(1e-6, ndraws)
   # Each event's missingness is the shared one moved by its offset.
   pm <- c(0.1, 0.5, 0.2, 0.7)
-  names(pm) <- .cd_offset_dpars(st$events)$pmiss
+  names(pm) <- .edt_offset_dpars(st$events)$pmiss
   for (nm in names(pm)) {
     dp[[nm]] <- rep(stats::qlogis(pm[[nm]]) - stats::qlogis(0.3), ndraws)
   }
   prep <- mock_prep(data, dp)
-  pars <- .cd_row_pars(prep, 1)
+  pars <- .edt_row_pars(prep, 1)
   expect_identical(dim(pars$pmiss), c(as.integer(ndraws), length(st$events)))
   expect_equal(unname(pars$pmiss[1, ]), unname(pm), tolerance = 1e-12)
   # Error offsets that are not given are zero, so perror is shared.
   expect_null(dim(pars$perror))
   dates <- unlist(
-    as.data.frame(data)[1, paste0("cd_d", 1:4)],
+    as.data.frame(data)[1, paste0("edt_d", 1:4)],
     use.names = FALSE
   )
-  dates[dates == .cd_missing_date] <- NA
-  up <- .cd_upward(
-    dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
-    data$cd_win[1], pars, st, D,
-    ewin = data$cd_ewin[1]
+  dates[dates == .edt_missing_date] <- NA
+  up <- .edt_upward(
+    dates, data$edt_pathway[1], data$edt_tobs[1], data$edt_tref[1],
+    data$edt_win[1], pars, st, D,
+    ewin = data$edt_ewin[1]
   )
   expect_equal(
     prep$family$log_lik(1, prep), data$n[1] * up$loglik,
@@ -205,8 +205,8 @@ test_that("replicates have entered the line list by the observation time", {
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   hosp <- match("hosp", st$events)
   withr::local_seed(6)
-  free <- .cd_replicate(dates, 1L, 1L, 0L, 1L, pars, st, D)
-  entered <- .cd_replicate(
+  free <- .edt_replicate(dates, 1L, 1L, 0L, 1L, pars, st, D)
+  entered <- .edt_replicate(
     dates, 1L, 1L, 0L, 1L, pars, st, D,
     entry = hosp
   )
@@ -230,7 +230,7 @@ test_that("replicates have at least one recorded date", {
   withr::local_seed(7)
   # far from the observation time every event has happened, so the number
   # recorded is binomial given that it is at least one
-  rep_dates <- .cd_replicate(dates, 1L, 100L, 0L, 1L, pars, st, D)
+  rep_dates <- .edt_replicate(dates, 1L, 100L, 0L, 1L, pars, st, D)
   n_rec <- rowSums(!is.na(rep_dates))
   expect_true(all(n_rec >= 1))
   expect_equal(mean(n_rec), 4 * 0.2 / (1 - 0.8^4), tolerance = 0.05)
@@ -248,42 +248,42 @@ test_that("depth-two replicates are censored at the observation time", {
   dates <- c(0L, NA, NA, NA)[match(st$events, ev)]
   tobs <- 3L * D + 1L
   withr::local_seed(8)
-  rep_dates <- .cd_replicate(dates, 1L, tobs, 0L, 1L, pars, st, D)
+  rep_dates <- .edt_replicate(dates, 1L, tobs, 0L, 1L, pars, st, D)
   expect_lte(max(rep_dates, na.rm = TRUE), tobs)
 })
 
-test_that(".cd_info() reads the settings from data and from the family", {
+test_that(".edt_info() reads the settings from data and from the family", {
   data <- toy_data()
   prep <- mock_prep(data, toy_dpars())
-  info <- .cd_info(data)
-  expect_named(info, intersect(.cd_attrs(), names(attributes(data))))
+  info <- .edt_info(data)
+  expect_named(info, intersect(.edt_attrs(), names(attributes(data))))
   same <- setdiff(names(info), "delays")
-  expect_identical(.cd_info(prep)[same], info[same])
+  expect_identical(.edt_info(prep)[same], info[same])
   # The delays of the family carry the fitted families, so they win.
   attr(data, "delays")$family <- NULL
-  expect_identical(.cd_info(data, prep)$delays, .cd_info(prep)$delays)
-  expect_identical(prep$family$chronodist$spec, .cd_dpar_spec(
-    .cd_set_attrs(data, .cd_info(data, prep))
+  expect_identical(.edt_info(data, prep)$delays, .edt_info(prep)$delays)
+  expect_identical(prep$family$epidisttree$spec, .edt_dpar_spec(
+    .edt_set_attrs(data, .edt_info(data, prep))
   ))
-  expect_error(.cd_info(list(family = list())), "no settings")
+  expect_error(.edt_info(list(family = list())), "no settings")
 })
 
-test_that(".cd_set_attrs() keeps existing attributes only when asked", {
+test_that(".edt_set_attrs() keeps existing attributes only when asked", {
   x <- structure(list(), a = 1)
-  expect_identical(attr(.cd_set_attrs(x, list(a = 2, b = 3)), "a"), 2)
-  kept <- .cd_set_attrs(x, list(a = 2, b = 3), overwrite = FALSE)
+  expect_identical(attr(.edt_set_attrs(x, list(a = 2, b = 3)), "a"), 2)
+  kept <- .edt_set_attrs(x, list(a = 2, b = 3), overwrite = FALSE)
   expect_identical(attributes(kept)[c("a", "b")], list(a = 1, b = 3))
 })
 
 test_that("the brms row methods keep no state in the namespace", {
-  expect_false(exists(".cd_cache_env", asNamespace("chronodist")))
-  expect_false(exists(".cd_brms_cache", asNamespace("chronodist")))
+  expect_false(exists(".edt_cache_env", asNamespace("epidisttree")))
+  expect_false(exists(".edt_brms_cache", asNamespace("epidisttree")))
 })
 
 # The row methods with the family's cache removed, so each row builds its
 # own pmfs.
 uncached <- function(prep) {
-  prep$family$cd_cache <- NULL
+  prep$family$edt_cache <- NULL
   return(prep)
 }
 
@@ -320,9 +320,9 @@ test_that("seeded draws do not depend on the pmfs already built", {
   data <- toy_data()
   data$n <- c(1, 3, 2)
   prep <- mock_prep(data, toy_dpars(n = 5))
-  .cd_row_pars(prep, 1)
+  .edt_row_pars(prep, 1)
   warm <- run_rows(prep, "posterior_predict", seed = 3)
-  .cd_cache_clear(.cd_cache_of(prep))
+  .edt_cache_clear(.edt_cache_of(prep))
   cold <- run_rows(prep, "posterior_predict", seed = 3)
   expect_identical(warm, cold)
 })
@@ -330,10 +330,10 @@ test_that("seeded draws do not depend on the pmfs already built", {
 test_that("rows with the same parameters share a pmf", {
   data <- toy_data()
   prep <- row_varying_prep(data)
-  cache <- .cd_cache_of(prep)
-  p1 <- .cd_row_pars(prep, 1)$pmf[[1]]
-  p2 <- .cd_row_pars(prep, 2)$pmf[[1]]
-  p3 <- .cd_row_pars(prep, 3)$pmf[[1]]
+  cache <- .edt_cache_of(prep)
+  p1 <- .edt_row_pars(prep, 1)$pmf[[1]]
+  p2 <- .edt_row_pars(prep, 2)$pmf[[1]]
+  p3 <- .edt_row_pars(prep, 3)$pmf[[1]]
   expect_length(cache$strata[[1]]$pmf, 2L)
   expect_identical(p2, p3)
   expect_false(identical(p1, p2))
@@ -346,7 +346,7 @@ test_that("the cache is emptied after the last row and by a new prep", {
   dp_b <- toy_dpars(n = 3)
   dp_b$mu <- dp_b$mu + 0.3
   prep_b <- mock_prep(data, dp_b)
-  cache <- .cd_cache_of(prep_a)
+  cache <- .edt_cache_of(prep_a)
   first <- run_rows(prep_a, "log_lik")
   expect_length(ls(cache, all.names = TRUE), 0L)
   # Rows of another prep never meet the pmfs of this one.

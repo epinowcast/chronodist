@@ -1,6 +1,8 @@
 skip_on_cran()
 # Opt in: rstan compiles can break with header updates (stan-dev/rstan#1204).
-skip_if_not(nzchar(Sys.getenv("CHRONODIST_TEST_RSTAN")), "rstan test is opt-in")
+skip_if_not(
+  nzchar(Sys.getenv("EPIDISTTREE_TEST_RSTAN")), "rstan test is opt-in"
+)
 skip_if_not_installed("rstan")
 # rstan compiles against these headers but does not install them.
 skip_if_not_installed("BH")

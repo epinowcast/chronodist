@@ -26,7 +26,7 @@ toy_shift_base <- function() {
 
 # A tree of depth three, which the closed form does not cover.
 deep_delays <- function() {
-  return(with_families(chronodist_delays(
+  return(with_families(epidisttree_delays(
     from = c("onset", "onset", "hosp", "icu"),
     to = c("report", "hosp", "icu", "death"),
     name = c("a", "oh", "hi", "id")
@@ -46,7 +46,7 @@ deep_shift_base <- function() {
 }
 
 deep_dpars <- function(data) {
-  dps <- unlist(.cd_delay_dpars(attr(data, "delays")))
+  dps <- unlist(.edt_delay_dpars(attr(data, "delays")))
   out <- as.list(ifelse(startsWith(dps, "mu"), 1, 0.6))
   names(out) <- dps
   return(c(out, list(perror = 0.1, pmiss = 0.2)))
@@ -64,7 +64,7 @@ sliced_lpmf <- function(fns, args, dpars, slices) {
     sl <- args
     sl[by_rows] <- lapply(args[by_rows], `[`, i)
     sl$start <- min(i)
-    return(do.call(fns$chronodist_lpmf, sl))
+    return(do.call(fns$tree_lpmf, sl))
   }, numeric(1))))
 }
 
@@ -73,7 +73,7 @@ sliced_lpmf <- function(fns, args, dpars, slices) {
 shared_lpmfs <- function(data, dp, fns, lq = NULL) {
   # Parameters the data fixes, such as pmiss without censoring, take their
   # fixed value.
-  dp <- dp[setdiff(names(dp), names(.cd_fixed(data)))]
+  dp <- dp[setdiff(names(dp), names(.edt_fixed(data)))]
   prep_data <- data
   dpars <- dp
   if (!is.null(lq)) {
@@ -82,10 +82,10 @@ shared_lpmfs <- function(data, dp, fns, lq = NULL) {
   }
   prep <- mock_prep(prep_data, dp)
   expected <- sum(vapply(
-    seq_len(nrow(data)), .cd_log_lik, numeric(1),
+    seq_len(nrow(data)), .edt_log_lik, numeric(1),
     prep = prep
   ))
-  lpmf_args <- cd_lpmf_args(data, dpars)
+  lpmf_args <- edt_lpmf_args(data, dpars)
   if (!is.null(lq)) lpmf_args$lq <- matrix(lq, ncol = 1L)
   alone <- lpmf_args
   # No row shares its messages: every pattern is 0.
@@ -95,8 +95,8 @@ shared_lpmfs <- function(data, dp, fns, lq = NULL) {
   })
   n <- nrow(data)
   return(c(
-    shared = do.call(fns$chronodist_lpmf, lpmf_args),
-    alone = do.call(fns$chronodist_lpmf, alone),
+    shared = do.call(fns$tree_lpmf, lpmf_args),
+    alone = do.call(fns$tree_lpmf, alone),
     sliced = sliced_lpmf(
       fns, lpmf_args, names(dpars), list(seq_len(n %/% 3), (n %/% 3 + 1):n)
     ),
@@ -116,12 +116,12 @@ test_that("rows share a pattern only when their messages are the same", {
     c(0L, 2L, 4L, 6L)
   )
   tobs <- c(40L, 60L, 8L, 40L)
-  far <- .cd_row_far(dates, rep(1L, 4), tobs, st, D)
-  m <- .cd_row_patterns(dates, rep(1L, 4), tobs, far, st, D)
+  far <- .edt_row_far(dates, rep(1L, 4), tobs, st, D)
+  m <- .edt_row_patterns(dates, rep(1L, 4), tobs, far, st, D)
   expect_identical(m[1, ], m[2, ])
   expect_length(unique(m[, 1]), 3L)
   # Another stratum is another pattern.
-  m2 <- .cd_row_patterns(dates, rep(1L, 4), tobs, far, st, D,
+  m2 <- .edt_row_patterns(dates, rep(1L, 4), tobs, far, st, D,
     stratum = c(1L, 2L, 1L, 1L)
   )
   expect_false(m2[1, 1] == m2[2, 1])
@@ -138,19 +138,19 @@ test_that("rows share a pattern only when their messages are the same", {
     onset = day(c(0, NA, 1, 0)), report = day(c(2, 5, 4, 2)),
     hosp = day(c(3, 6, 5, 4)), death = day(c(6, 9, 8, 6))
   )
-  ix <- .cd_data_index(suppressMessages(as_epidist_chronodist_model(
+  ix <- .edt_data_index(suppressMessages(as_epidist_tree_model(
     ll, toy$delays,
     obs_date = Inf, max_delay = D
   )))
   expect_identical(ix$mpat[1:3, 1], rep(ix$mpat[1, 1], 3))
   expect_false(ix$mpat[4, 1] == ix$mpat[1, 1])
   # Grid rows ignore an observation time past their grid and every delay.
-  deep <- .cd_delay_structure(deep_delays())
+  deep <- .edt_delay_structure(deep_delays())
   dd <- rbind(c(0L, 2L, 3L, 5L, 9L), c(0L, 2L, 3L, 5L, 9L))
-  far_deep <- .cd_row_far(dd, c(1L, 1L), c(200L, 300L), deep, D)
-  md <- .cd_row_patterns(dd, c(1L, 1L), c(200L, 300L), far_deep, deep, D)
+  far_deep <- .edt_row_far(dd, c(1L, 1L), c(200L, 300L), deep, D)
+  md <- .edt_row_patterns(dd, c(1L, 1L), c(200L, 300L), far_deep, deep, D)
   expect_identical(md[1, ], md[2, ])
-  md <- .cd_row_patterns(dd, c(1L, 1L), c(12L, 13L), far_deep, deep, D)
+  md <- .edt_row_patterns(dd, c(1L, 1L), c(12L, 13L), far_deep, deep, D)
   expect_false(md[1, 1] == md[2, 1])
   # Grid rows also leave the root's own date out, as the root adds its
   # evidence row by row.
@@ -158,17 +158,17 @@ test_that("rows share a pattern only when their messages are the same", {
     c(0L, 2L, 3L, 5L, 9L), c(1L, 2L, 3L, 5L, 9L), c(NA, 2L, 3L, 5L, 9L),
     c(0L, 2L, 4L, 5L, 9L)
   )
-  far_r <- .cd_row_far(dr, rep(1L, 4), rep(300L, 4), deep, D)
-  mr <- .cd_row_patterns(dr, rep(1L, 4), rep(300L, 4), far_r, deep, D)
+  far_r <- .edt_row_far(dr, rep(1L, 4), rep(300L, 4), deep, D)
+  mr <- .edt_row_patterns(dr, rep(1L, 4), rep(300L, 4), far_r, deep, D)
   expect_identical(mr[1:3, 1], rep(mr[1, 1], 3))
   expect_false(mr[4, 1] == mr[1, 1])
   # Their observation time counts, relative to the earliest date below the
   # root, until it passes the grid and every delay from it.
-  cap <- 9L + (.cd_reach(deep, D) + deep$depth)[1] + D - 1L
+  cap <- 9L + (.edt_reach(deep, D) + deep$depth)[1] + D - 1L
   dc <- dr[c(1L, 2L, 1L, 2L), ]
   check_cap <- function(tobs) {
-    far_c <- .cd_row_far(dc, rep(1L, 4), tobs, deep, D)
-    return(.cd_row_patterns(dc, rep(1L, 4), tobs, far_c, deep, D)[, 1])
+    far_c <- .edt_row_far(dc, rep(1L, 4), tobs, deep, D)
+    return(.edt_row_patterns(dc, rep(1L, 4), tobs, far_c, deep, D)[, 1])
   }
   mc <- check_cap(c(cap - 1L, cap - 1L, cap - 2L, cap - 2L))
   expect_identical(mc[1], mc[2])
@@ -186,7 +186,7 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
   dp <- c(toy_dpars(n = 1), pgrowth = 0.05)
   for (primary in c("uniform", "expgrowth", "curve")) {
     for (obs in list(as.Date("2025-01-25"), Inf)) {
-      data <- suppressMessages(as_epidist_chronodist_model(
+      data <- suppressMessages(as_epidist_tree_model(
         ll, toy$delays,
         obs_date = obs, max_delay = D, primary = primary
       ))
@@ -197,9 +197,9 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
       lq <- NULL
       if (primary == "curve") {
         withr::local_seed(11)
-        lq <- as.vector(toy_lroot(attr(data, "cd_W"), n = 1))
+        lq <- as.vector(toy_lroot(attr(data, "edt_W"), n = 1))
       }
-      ix <- .cd_data_index(data)
+      ix <- .edt_data_index(data)
       expect_lt(max(ix$mpat[, 1]), nrow(data))
       out <- shared_lpmfs(data, pars, fns, lq)
       label <- paste(primary, format(obs))
@@ -226,20 +226,20 @@ test_that("shared grid messages leave the lpmf unchanged", {
   ll <- shifted_linelist(ev, deep_shift_base(), shifts = c(0, 0, 4, 30, 45))
   for (primary in c("expgrowth", "curve")) {
     for (obs in list(as.Date("2025-03-01"), Inf)) {
-      data <- suppressMessages(as_epidist_chronodist_model(
+      data <- suppressMessages(as_epidist_tree_model(
         ll, delays,
         obs_date = obs, max_delay = D, primary = primary
       ))
-      expect_false(any(.cd_pairs(attr(data, "structure"))$closed == 1L))
+      expect_false(any(.edt_pairs(attr(data, "structure"))$closed == 1L))
       fns <- compile_cd_functions(data)
       dp <- deep_dpars(data)
       if (primary == "expgrowth") dp$pgrowth <- -0.03
       lq <- NULL
       if (primary == "curve") {
         withr::local_seed(12)
-        lq <- as.vector(toy_lroot(attr(data, "cd_W"), n = 1))
+        lq <- as.vector(toy_lroot(attr(data, "edt_W"), n = 1))
       }
-      ix <- .cd_data_index(data)
+      ix <- .edt_data_index(data)
       expect_lt(max(ix$mpat[, 1]), nrow(data))
       out <- shared_lpmfs(data, dp, fns, lq)
       label <- paste(primary, format(obs))
@@ -281,7 +281,7 @@ test_that("rows with different offsets never share messages", {
     # half of them have a different covariate.
     n_base <- length(cs$base)
     ll$x <- rep(c(0, 1, 0, 1, 0), each = n_base)
-    raw <- suppressMessages(as_epidist_chronodist_model(
+    raw <- suppressMessages(as_epidist_tree_model(
       ll, cs$delays,
       obs_date = cs$obs, max_delay = cs$D, primary = "uniform"
     ))
@@ -292,7 +292,7 @@ test_that("rows with different offsets never share messages", {
     agg <- suppressMessages(epidist::epidist_transform_data_model(
       raw, fam, epidist::epidist_formula(raw, fam, f)
     ))
-    ix <- .cd_data_index(agg)
+    ix <- .edt_data_index(agg)
     # Messages are still shared, but never between rows whose offsets
     # differ.
     shared <- ix$mpat[, 1] > 0
@@ -306,7 +306,7 @@ test_that("rows with different offsets never share messages", {
     by_row <- list(-1 + 1.5 * agg$x, 0.8 * agg$x)
     names(by_row) <- c("pmissdeath", perror_off)
     fns <- compile_cd_functions(agg)
-    args <- cd_lpmf_args(agg, c(dp, by_row))
+    args <- edt_lpmf_args(agg, c(dp, by_row))
     alone <- args
     # No row shares its messages: every pattern is 0.
     alone$cix <- lapply(alone$cix, function(x) {
@@ -318,12 +318,12 @@ test_that("rows with different offsets never share messages", {
       prep$dpars[[dpar]] <- matrix(by_row[[dpar]], nrow = 1)
     }
     expected <- sum(vapply(
-      seq_len(nrow(agg)), .cd_log_lik, numeric(1),
+      seq_len(nrow(agg)), .edt_log_lik, numeric(1),
       prep = prep
     ))
-    lp <- do.call(fns$chronodist_lpmf, args)
+    lp <- do.call(fns$tree_lpmf, args)
     expect_equal(lp, expected, tolerance = 1e-8, label = case)
-    expect_equal(lp, do.call(fns$chronodist_lpmf, alone),
+    expect_equal(lp, do.call(fns$tree_lpmf, alone),
       tolerance = 1e-12, label = case
     )
   }

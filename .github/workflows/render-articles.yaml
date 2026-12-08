@@ -7,7 +7,7 @@
 # without fitting anything.
 #
 # Each file is knitted in its own job, so the slowest file sets the run time.
-# `chronofix` fits do not depend on chronodist, so the fit-chronofix
+# `chronofix` fits do not depend on epidisttree, so the fit-chronofix
 # workflow fits them first and stores their summaries as assets of the
 # `chronofix-fits` release, named `<name>--<key>.rds`. Knits only download
 # them, and a knit fails if a summary it needs is missing.
@@ -18,7 +18,7 @@
 #   committed back to that branch, so a pull request can carry it. The
 #   `files` input knits only the files whose names match a regular
 #   expression.
-# - on the first day of each month, to catch changes in chronodist or its
+# - on the first day of each month, to catch changes in epidisttree or its
 #   dependencies
 # To knit a file locally run the R code in the "Knit" step from the package
 # root, with `file` set to its path.

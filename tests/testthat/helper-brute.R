@@ -237,14 +237,14 @@ brute_entry_lnorm <- function(g, entry, pars, st, D, win, s = 1) {
 
 toy_structure <- function() {
   delays <- with_families(
-    chronodist_delays(
+    epidisttree_delays(
       from = c("onset", "onset", "hosp"),
       to = c("report", "hosp", "death"),
       name = c("a", "oh", "hd")
     ),
-    chronodist_family("lognormal", oh = "gamma", hd = "weibull")
+    epidisttree_family("lognormal", oh = "gamma", hd = "weibull")
   )
-  return(list(delays = delays, st = .cd_delay_structure(delays)))
+  return(list(delays = delays, st = .edt_delay_structure(delays)))
 }
 
 # `D` is one maximum delay or one per delay.
@@ -252,9 +252,9 @@ toy_pars <- function(D, growth = FALSE, n = 2) {
   D <- rep_len(D, 3)
   pars <- list(
     pmf = list(
-      .cd_pmf("lognormal", list(rep(0.8, n), rep(0.5, n)), D[1], max(D)),
-      .cd_pmf("gamma", list(rep(2, n), rep(2, n)), D[2], max(D)),
-      .cd_pmf("weibull", list(rep(2.5, n), rep(1.5, n)), D[3], max(D))
+      .edt_pmf("lognormal", list(rep(0.8, n), rep(0.5, n)), D[1], max(D)),
+      .edt_pmf("gamma", list(rep(2, n), rep(2, n)), D[2], max(D)),
+      .edt_pmf("weibull", list(rep(2.5, n), rep(1.5, n)), D[3], max(D))
     ),
     perror = seq(0.05, 0.2, length.out = n),
     pmiss = seq(0.1, 0.3, length.out = n),
