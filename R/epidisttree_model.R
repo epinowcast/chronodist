@@ -43,15 +43,24 @@
 #' maximum of the others.
 #'
 #' With a finite `obs_date`, delays still to be recorded are cut short. So
-#' the 95th percentile is a Kaplan-Meier estimate, in which each row still
-#' waiting for the later date of a delay is censored at the days it has
-#' been followed. A row waiting longer than the delay's maximum is taken to
-#' have a missing date, and the maximum depends on the percentile, so the
-#' two are iterated until they settle. If fewer than 20 delays are
+#' the 95th percentile is a Kaplan-Meier estimate from the same recorded
+#' delays, less the longest as above, in which each row still waiting for
+#' the later date of a delay is censored at the days it has been followed.
+#' A row is waiting only if every pathway it may take reaches the event and
+#' no event after it is recorded. A row waiting longer than the delay's
+#' maximum is taken to have a missing date, and the maximum depends on the
+#' percentile, so the two are iterated until they settle. A date missing
+#' for good on a row followed less than the maximum is also read as still
+#' to come, so the estimate errs high. If fewer than 20 delays are
 #' recorded, or the estimate does not reach the 95th percentile, the
 #' percentile comes from the recorded delays alone, with a warning naming
-#' the delay. This default is a heuristic. Delays longer than their maximum
-#' less one day are read as wrong dates. So set `max_delay` for any delay you
+#' the delay. With an `entry` event after the root, the line list holds only
+#' those whose entry event has happened, so the delays up to it are cut
+#' short with no row waiting for them. The estimate cannot allow for that,
+#' and a warning says so.
+#'
+#' This default is a heuristic. Delays longer than their maximum less one
+#' day are read as wrong dates. So set `max_delay` for any delay you
 #' expect to be longer than the line list shows. A value for each delay lets
 #' you raise one delay without slowing the others. Lower a value to fit
 #' faster.
@@ -301,9 +310,11 @@ as_epidist_tree_model.data.frame <- function(
   g <- g[keep]
   paths <- paths[keep]
   max_delay <- if (is.null(max_delay)) {
+    row_obs <- .edt_obs_time(obs_date, data, date_mat)
+    .edt_check_entry_default(entry, st, row_obs)
     .edt_default_max_delay(
       date_mat, g, st, obs_time_threshold, delays$name,
-      row_obs = .edt_obs_time(obs_date, data, date_mat)
+      row_obs = row_obs, paths = paths
     )
   } else {
     .edt_check_max_delay(max_delay, delays$name)
@@ -683,12 +694,16 @@ new_epidist_tree_model <- function(data) {
 #' @param names The delay names.
 #' @param row_obs Observation time of each row, `Inf` where rows are not
 #'   censored. `NULL` takes every row as not censored.
+#' @param paths Bit mask of each row's possible pathways. `NULL` takes the
+#'   pathway `g` only.
 #' @param min_rows Fewest recorded delays to allow for censoring.
 #' @return A named integer vector with one maximum delay per delay.
 #' @keywords internal
 .edt_default_max_delay <- function(date_mat, g, st, obs_time_threshold,
-                                   names, row_obs = NULL, min_rows = 20L) {
+                                   names, row_obs = NULL, paths = NULL,
+                                   min_rows = 20L) {
   if (is.null(row_obs)) row_obs <- rep(Inf, nrow(date_mat))
+  if (is.null(paths)) paths <- 2L^(g - 1L)
   limit_of <- function(q95) {
     return(as.integer(ceiling(obs_time_threshold * q95) + 1))
   }
@@ -710,8 +725,14 @@ new_epidist_tree_model <- function(data) {
       discounted <- discounted + attr(x, "discounted")
       q95 <- stats::quantile(x, 0.95, names = FALSE)
       # Rows still waiting for the later date are cut short by the
-      # observation date, so they count as followed up to it.
-      pending <- of_k & is.na(delay) & is.finite(followed)
+      # observation date, so they count as followed up to it. A row whose
+      # event has happened, as a later event is recorded, or that may not
+      # reach the event, is not waiting.
+      pending <- of_k & is.na(delay) & is.finite(followed) &
+        .edt_may_wait(
+          date_mat[rows, , drop = FALSE], g[rows], paths[rows],
+          st, e
+        )
       if (any(pending)) {
         seen <- q95
         repeat {
@@ -767,6 +788,72 @@ new_epidist_tree_model <- function(data) {
     ))
   }
   return(max_delay)
+}
+
+#' Warn that a later entry event can cut the default maximum delays short
+#'
+#' A line list defined by an entry event after the root holds only those
+#' whose entry event has happened by the observation time. The delays up to
+#' the entry event are then cut short without any row waiting for them, so
+#' the default `max_delay` cannot allow for it.
+#' @param entry The entry event, or `NULL`.
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param row_obs Observation time of each row.
+#' @return `NULL`, invisibly, with a warning when the entry event ends a
+#'   delay and an observation time is finite.
+#' @keywords internal
+.edt_check_entry_default <- function(entry, st, row_obs) {
+  e <- match(entry, st$events)
+  if (length(e) == 1L && !is.na(e) && any(st$parent[, e] > 0L) &&
+    any(is.finite(row_obs))) {
+    cli_warn(c(
+      "The default {.arg max_delay} may be too short for the delays up to
+      the entry event {.val {entry}}.",
+      i = "The line list holds only those whose entry event has happened by
+      {.arg obs_date}, so the longest of these delays are not yet in it.
+      Give {.arg max_delay} for them."
+    ))
+  }
+  return(invisible(NULL))
+}
+
+#' Whether each row may still be waiting for an event
+#'
+#' A row may be waiting for an unrecorded event only if every pathway it may
+#' take reaches the event and no event after it is recorded.
+#' @param date_mat Recorded dates of the rows, one column per event.
+#' @param g,paths First possible pathway and bit mask of the possible
+#'   pathways of each row.
+#' @param st The tree structure from [.edt_delay_structure()].
+#' @param e The event.
+#' @return A logical vector, one per row.
+#' @keywords internal
+.edt_may_wait <- function(date_mat, g, paths, st, e) {
+  n_g <- nrow(st$active)
+  out <- rep(TRUE, length(g))
+  for (h in seq_len(n_g)) {
+    may_take <- bitwAnd(paths, 2L^(h - 1L)) > 0L
+    if (st$active[h, e] == 0L) {
+      out[may_take] <- FALSE
+      next
+    }
+    # Events below `e` in pathway `h`.
+    below <- vapply(seq_along(st$events), function(f) {
+      a <- st$parent[h, f]
+      while (a > 0L) {
+        if (a == e) {
+          return(TRUE)
+        }
+        a <- st$parent[h, a]
+      }
+      return(FALSE)
+    }, logical(1))
+    if (any(below)) {
+      later <- rowSums(!is.na(date_mat[, below, drop = FALSE])) > 0L
+      out[g == h & later] <- FALSE
+    }
+  }
+  return(out)
 }
 
 #' Quantile of a delay from recorded and pending rows

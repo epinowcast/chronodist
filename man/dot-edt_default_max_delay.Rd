@@ -11,6 +11,7 @@
   obs_time_threshold,
   names,
   row_obs = NULL,
+  paths = NULL,
   min_rows = 20L
 )
 }
@@ -29,6 +30,9 @@ percentile of the recorded values of each delay.}
 
 \item{row_obs}{Observation time of each row, \code{Inf} where rows are not
 censored. \code{NULL} takes every row as not censored.}
+
+\item{paths}{Bit mask of each row's possible pathways. \code{NULL} takes the
+pathway \code{g} only.}
 
 \item{min_rows}{Fewest recorded delays to allow for censoring.}
 }
