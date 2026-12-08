@@ -71,6 +71,7 @@ head(chronodist_dates(fit, data))
 }
 \seealso{
 Other postprocess:
+\code{\link[=chronodist_check_fit]{chronodist_check_fit()}},
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link{chronodist_delay_draws}},
 \code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}},
