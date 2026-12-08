@@ -48,7 +48,7 @@ var searchData=
   ['chronodist_5fll_45',['chronodist_ll',['../group__chronodist.html#ga4d35bd26a4f2f82c37496d022b42fa41',1,'chronodist_functions.stan']]],
   ['chronodist_5flpmf_46',['chronodist_lpmf',['../group__chronodist.html#ga20c23c21ca050eb5d3d9a1a5f74f82e9',1,'chronodist_lpmf.stan']]],
   ['chronodist_5flpmf_2estan_47',['chronodist_lpmf.stan',['../chronodist__lpmf_8stan.html',1,'']]],
-  ['chronodist_5flpmf_5fimpl_48',['chronodist_lpmf_impl',['../group__chronodist.html#gabf59c6f68d3d1ede1a5f76c2bc8f7f27',1,'chronodist_lpmf.stan']]],
+  ['chronodist_5flpmf_5fimpl_48',['chronodist_lpmf_impl',['../group__chronodist.html#gad0147d2a02da8cd7b53a6c134b71be13',1,'chronodist_lpmf.stan']]],
   ['chronodist_5fm_5fpin_49',['chronodist_m_pin',['../group__chronodist.html#gae3666c0a443669846f65307b2d77913d',1,'chronodist_functions.stan']]],
   ['chronodist_5fnone_5frecorded_50',['chronodist_none_recorded',['../group__chronodist.html#gac7f6a3417d79357d735de00fbf02c513',1,'chronodist_functions.stan']]],
   ['chronodist_5fpair_5fpmf_51',['chronodist_pair_pmf',['../group__chronodist.html#ga7b80d068495863fc136283773fdbd6a7',1,'chronodist_functions.stan']]],
