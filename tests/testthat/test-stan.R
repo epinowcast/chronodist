@@ -157,7 +157,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   )
   lpmf_args$win <- c(10L, 10L)
   lpmf_args$ewin <- c(10L, 10L)
-  lpmf_args$entry <- entry
+  lpmf_args$entry_reach[1] <- entry
   lp <- do.call(fns$tree_lpmf, lpmf_args)
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })
@@ -209,6 +209,35 @@ test_that("log_lik sums to the Stan lpmf with error kernels", {
     lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(error))
   }
+})
+
+test_that("a wider prior on the kernel's scale changes the lpmf", {
+  toy <- toy_structure()
+  data <- as_epidist_tree_model(
+    toy_linelist(), toy$delays,
+    max_delay = 6L, obs_date = as.Date("2025-02-20"), primary = "uniform"
+  )
+  attr(data, "error") <- "laplace"
+  data$n <- c(1, 3, 2)
+  dp <- c(toy_dpars(n = 1), list(errorscale = 4))
+  dp$perror <- 0.3
+  # The reach is a literal in the Stan code, so each is compiled.
+  lpmf <- function(prior) {
+    attr(data, "error_reach") <- .edt_error_reach("laplace", prior, data)
+    fns <- compile_cd_functions(data)
+    return(list(
+      reach = attr(data, "error_reach"),
+      lp = do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
+    ))
+  }
+  default <- lpmf(NULL)
+  wide <- lpmf(brms::prior(
+    normal(log(3), 1),
+    class = "Intercept", dpar = "errorscale"
+  ))
+  # The same data and parameters, with a longer kernel.
+  expect_gt(wide$reach, default$reach)
+  expect_false(isTRUE(all.equal(wide$lp, default$lp)))
 })
 
 test_that("strata keep per-row observation times apart", {

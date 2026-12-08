@@ -311,7 +311,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   fd <- as.data.frame(object$data)
   out <- character(0)
   attr(out, "values") <- list()
-  unit <- fd$edt_unit
+  unit <- fd[["edt_unit"]]
   if (is.null(unit) || !anyDuplicated(unit[unit > 0])) {
     return(out)
   }
@@ -410,8 +410,8 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
   info <- object$family$epidisttree
   newdata <- .edt_pathway_data(object, newdata, copies = FALSE)
   in_window <- newdata$n == 0
-  if (!is.null(newdata$edt_unit)) {
-    in_window <- in_window & newdata$edt_unit == 0
+  if (!is.null(newdata[["edt_unit"]])) {
+    in_window <- in_window & newdata[["edt_unit"]] == 0
   }
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
     !any(in_window)) {
@@ -427,6 +427,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
     object,
     newdata = newdata, ndraws = ndraws, draw_ids = draw_ids, ...
   )
+  .edt_check_reach(prep)
   index <- as.data.frame(
     epidist::epidist_draw_index(object, ndraws = prep$ndraws)
   )
@@ -702,7 +703,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   date_mat <- .edt_model_dates(data)
   date_mat[date_mat == .edt_missing_date] <- NA
   entry <- .edt_entry_index(attr(data, "entry"), attr(data, "structure"))
-  unit <- data$edt_unit
+  unit <- data[["edt_unit"]]
   # Rows of an individual under another pathway are read with its own row.
   own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
   out <- vector("list", length(own))
@@ -1212,6 +1213,42 @@ epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
   out <- data[keep, , drop = FALSE]
   rownames(out) <- NULL
   return(.edt_set_attrs(out, .edt_extra_attrs(data)))
+}
+
+#' Warn when a fit's error kernel may be cut by its reach
+#'
+#' The reach is set before fitting from the prior on each kernel's scale
+#' (see [.edt_error_reach()]). If the posterior puts the scale higher, the
+#' kernel the fit used was cut short of where it would fall below 1% of
+#' its peak.
+#' @param prep A `brmsprep` of a `epidisttree` fit.
+#' @return `NULL`, invisibly. It warns when the 99th percentile of a kernel's
+#'   posterior scale needs a longer reach than the fit used.
+#' @keywords internal
+.edt_check_reach <- function(prep) {
+  info <- .edt_family_info(prep)
+  reach <- .edt_error_or_default_reach(prep$data$edt_error_reach, info)
+  kinds <- .edt_error_or_uniform(info$error)
+  drop_to <- c(laplace = log(100), normal = sqrt(2 * log(100)))
+  size <- c(laplace = "errorscale", normal = "errorsd")
+  for (kind in intersect(names(size), kinds)) {
+    if (!size[[kind]] %in% info$spec$dpars) next
+    s <- stats::quantile(
+      as.numeric(brms::get_dpar(prep, size[[kind]])), 0.99,
+      names = FALSE
+    )
+    needed <- as.integer(ceiling(s * drop_to[[kind]]))
+    if (needed > reach) {
+      cli::cli_warn(c(
+        "The posterior of {.code {size[[kind]]}} needs an error kernel
+        reaching {needed} days, but the fit used {reach}.",
+        i = "Wrong dates further from their true date than {reach} days
+        were read as uniform. Refit with a wider prior on
+        {.code {size[[kind]]}}."
+      ))
+    }
+  }
+  return(invisible(NULL))
 }
 
 #' Rows with no individuals left out of `log_lik`, `posterior_predict` and

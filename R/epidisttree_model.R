@@ -965,7 +965,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
       "vreal1[start:end]",
       "edt_tree", "edt_depth",
       "edt_reach", "edt_strata", "edt_D", "edt_Dk",
-      "edt_NF", "edt_entry",
+      "edt_NF", "edt_entry_reach",
       "edt_pairs", "edt_pair",
       "edt_closed", "edt_lags", "edt_tails", "edt_lagid", "edt_tailid",
       "edt_cix", "edt_basis", "edt_crow", "edt_kb", "edt_cmp", "start",
@@ -1206,25 +1206,146 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 
 #' Largest shift of an error kernel
 #'
-#' Where each kernel falls below 1% of its peak at the median of the default
-#' intercept prior of its parameter: `s log(100)` for a Laplace kernel of
-#' scale `s` and `sd sqrt(2 log(100))` for a normal kernel, rounded up. A
-#' mixture takes the largest. The reach is data in Stan, so it is set when
-#' the family is built, from the default prior.
+#' Where each kernel falls below 1% of its peak: `s log(100)` for a Laplace
+#' kernel of scale `s` and `sd sqrt(2 log(100))` for a normal kernel,
+#' rounded up, with the scale at a high quantile of its prior (see
+#' [.edt_scale_bound()]). A mixture takes the largest. The reach is Stan
+#' data, set from the prior the fit uses, so the Stan code does not depend
+#' on it. Without one it uses the default priors. A reach that reaches past
+#' the longest range of wrong dates is cut to it, with a warning.
 #' @param error The error family, as in [epidisttree_family()].
+#' @param prior A `brmsprior` of the fit, or `NULL` for the default priors.
+#' @param data,formula The transformed data and the formula, used to bound a
+#'   scale that has predictors. `NULL` without a prior.
 #' @return The reach in days, `0` without a kernel.
 #' @keywords internal
-.edt_error_reach <- function(error) {
+.edt_error_reach <- function(error, prior = NULL, data = NULL,
+                             formula = NULL) {
+  drop_to <- c(laplace = log(100), normal = sqrt(2 * log(100)))
+  size <- c(laplace = "errorscale", normal = "errorsd")
   reach <- 0L
-  if ("laplace" %in% error) {
-    s <- exp(.edt_prior_median("errorscale"))
-    reach <- max(reach, as.integer(ceiling(s * log(100))))
+  for (kind in intersect(names(size), error)) {
+    s <- exp(.edt_scale_bound(size[[kind]], prior, data, formula))
+    reach <- max(reach, as.integer(ceiling(s * drop_to[[kind]])))
   }
-  if ("normal" %in% error) {
-    s <- exp(.edt_prior_median("errorsd"))
-    reach <- max(reach, as.integer(ceiling(s * sqrt(2 * log(100)))))
+  limit <- if (!is.null(data) && "edt_ewin" %in% names(data)) {
+    max(data$edt_ewin) - 1L
+  }
+  if (!is.null(limit) && reach > limit) {
+    cli::cli_warn(c(
+      "The error kernel's prior reaches {reach} days, longer than the
+      window of wrong dates, so it is cut to {limit} days.",
+      i = "Narrow the prior on the kernel's scale if wrong dates cannot
+      fall that far from the true date."
+    ))
+    reach <- as.integer(limit)
   }
   return(reach)
+}
+
+#' High quantile of a kernel scale's prior, on the log scale
+#'
+#' The `.edt_reach_quantile()` quantile of the intercept prior of `dpar`.
+#' With predictors, each fixed effect adds the same quantile of the size of
+#' its coefficient times its largest centred value in `data`, as `brms`
+#' centres the predictors of the intercept. A coefficient with a flat prior,
+#' or a term that is not a fixed effect, cannot be bounded this way, so it
+#' is left out with a warning. A scale the formula fixes, such as
+#' `errorscale = 10`, is that value.
+#' @param dpar `errorscale` or `errorsd`.
+#' @inheritParams .edt_error_reach
+#' @return The bound on the log scale.
+#' @keywords internal
+.edt_scale_bound <- function(dpar, prior = NULL, data = NULL, formula = NULL) {
+  # A scale the formula fixes is known.
+  fixed_at <- if (!is.null(formula)) formula$pfix[[dpar]]
+  if (!is.null(fixed_at)) {
+    return(log(fixed_at))
+  }
+  p_hi <- .edt_reach_quantile()
+  default <- .edt_prior_quantile(.edt_priors()[[dpar]], p_hi)
+  if (is.null(prior)) {
+    return(default)
+  }
+  rows <- prior[prior$dpar == dpar, , drop = FALSE]
+  int <- rows$prior[rows$class == "Intercept" & !nzchar(rows$coef)]
+  bound <- if (length(int) == 1L && nzchar(int)) {
+    .edt_prior_quantile(int, p_hi)
+  } else {
+    default
+  }
+  rhs <- if (!is.null(formula)) formula$pforms[[dpar]]
+  if (is.null(rhs)) {
+    return(bound)
+  }
+  terms_rhs <- attr(stats::terms(rhs), "term.labels")
+  fixed <- terms_rhs[!grepl("|", terms_rhs, fixed = TRUE) &
+    !grepl("^(s|t2|te|gp|mo|me|mi|cs)\\(", terms_rhs)]
+  if (length(fixed) < length(terms_rhs)) {
+    cli::cli_warn(c(
+      "Only the fixed effects of {.code {dpar}} bound the error kernel's
+      reach.",
+      i = "Its other terms can lengthen the kernel past the reach."
+    ))
+  }
+  if (length(fixed) == 0L) {
+    return(bound)
+  }
+  x <- stats::model.matrix(
+    stats::reformulate(fixed), as.data.frame(data[data$n > 0, , drop = FALSE])
+  )[, -1L, drop = FALSE]
+  spread <- apply(abs(sweep(x, 2, colMeans(x))), 2, max)
+  for (coef in colnames(x)) {
+    pr <- rows$prior[rows$class == "b" & rows$coef == coef]
+    if (length(pr) == 0L || !nzchar(pr)) {
+      pr <- rows$prior[rows$class == "b" & !nzchar(rows$coef)]
+    }
+    if (length(pr) == 0L || !nzchar(pr)) {
+      cli::cli_warn(c(
+        "The coefficient {.val {coef}} of {.code {dpar}} has a flat prior,
+        so it cannot bound the error kernel's reach.",
+        i = "Give it a proper prior, such as
+        {.code prior(normal(0, 1), class = \"b\", dpar = \"{dpar}\")}."
+      ))
+      next
+    }
+    size <- max(abs(.edt_prior_quantile(pr, c(1 - p_hi, p_hi))))
+    bound <- bound + size * spread[[coef]]
+  }
+  return(bound)
+}
+
+#' Quantile of the scale prior that sets the error kernel's reach
+#' @return The quantile.
+#' @keywords internal
+.edt_reach_quantile <- function() {
+  return(0.9)
+}
+
+#' Quantiles of a normal or Student t prior
+#' @param prior A prior string, such as `"normal(log(3), 0.5)"`.
+#' @param p Probabilities.
+#' @return The quantiles. Other priors give an error.
+#' @keywords internal
+.edt_prior_quantile <- function(prior, p) {
+  expr <- str2lang(prior)
+  pars <- lapply(as.list(expr)[-1], eval, envir = baseenv())
+  shape <- as.character(expr[[1]])
+  if (shape == "constant") {
+    return(rep(pars[[1]], length(p)))
+  }
+  if (shape == "normal") {
+    return(stats::qnorm(p, pars[[1]], pars[[2]]))
+  }
+  if (shape == "student_t") {
+    return(pars[[2]] + pars[[3]] * stats::qt(p, pars[[1]]))
+  }
+  return(cli::cli_abort(c(
+    "The error kernel's reach is set from a normal, Student t or constant
+    prior on its scale, not {.code {prior}}.",
+    i = "Use {.code normal()}, {.code student_t()} or {.code constant()} for
+    the scale's intercept and coefficients."
+  )))
 }
 
 #' Reach of a model's error kernels
@@ -1244,15 +1365,6 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 .edt_or_zero <- function(x) {
   x[is.na(x)] <- 0L
   return(x)
-}
-
-#' Median of a parameter's default normal prior, on the link scale
-#' @param dpar A parameter with a default prior in [.edt_priors()].
-#' @return The prior mean.
-#' @keywords internal
-.edt_prior_median <- function(dpar) {
-  prior <- str2lang(.edt_priors()[[dpar]])
-  return(eval(prior[[2]], baseenv()))
 }
 
 #' Whether a `epidisttree` model has a smooth root curve
@@ -1846,11 +1958,13 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 .edt_init_means <- function(data, family, formula) {
   # From the family, as `update()` passes the fit's data without attributes.
   offsets <- .edt_offset_dpars(.edt_family_info(family)$structure$events)
+  median_of <- function(dpar) {
+    return(.edt_prior_quantile(.edt_priors()[[dpar]], 0.5))
+  }
   mean_of <- c(
-    perror = .edt_prior_median("perror"), pmiss = .edt_prior_median("pmiss"),
+    perror = median_of("perror"), pmiss = median_of("pmiss"),
     stats::setNames(
-      rep(.edt_prior_median("offset"), length(unlist(offsets))),
-      unlist(offsets)
+      rep(median_of("offset"), length(unlist(offsets))), unlist(offsets)
     )
   )
   prior <- brms::default_prior(
@@ -1870,7 +1984,7 @@ epidist_fit_args.epidist_tree_model <- function(data, args, family,
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
 .edt_has_pathway_rows <- function(data) {
-  unit <- data$edt_unit
+  unit <- data[["edt_unit"]]
   return(!is.null(unit) && anyDuplicated(unit[unit > 0]) > 0)
 }
 
@@ -1978,6 +2092,14 @@ epidist_stancode.epidist_tree_model <- function(
   formula = epidist::epidist_formula(data, family, mu ~ 1),
   ...
 ) {
+  # `epidist()` passes the prior the fit will use, so the kernel's reach,
+  # which sizes Stan arrays, follows it.
+  prior <- list(...)$prior
+  if (!is.null(prior)) {
+    attr(data, "error_reach") <- .edt_error_reach(
+      .edt_error(data), prior, data, formula
+    )
+  }
   st <- attr(data, "structure")
   seq_pairs <- .edt_pairs(st)
   comp <- .edt_components(data)
@@ -1995,6 +2117,7 @@ epidist_stancode.epidist_tree_model <- function(
     edt_S = length(.edt_srow(data)), edt_K = ncol(strata$pmf),
     edt_D = max(attr(data, "max_delay")),
     edt_entry = .edt_entry_index(attr(data, "entry"), st),
+    edt_error_reach = .edt_error_reach_of(data),
     edt_P = nrow(seq_pairs$pairs), edt_NL = nrow(tabs$lags),
     edt_NR = nrow(tabs$tails), edt_NB = nrow(tabs$lagid),
     edt_NF = as.integer(nrow(st$active) * 2L^ncol(st$active)),
@@ -2010,6 +2133,10 @@ epidist_stancode.epidist_tree_model <- function(
       as.array(.edt_reach(st, attr(data, "max_delay"))), "edt_G"
     ),
     edt_Dk = list(as.array(unname(attr(data, "max_delay"))), "edt_K"),
+    # Data rather than a literal, so the Stan code does not depend on it.
+    edt_entry_reach = list(
+      c(scalars$edt_entry, scalars$edt_error_reach), "2"
+    ),
     # Packed with edt_crow and edt_kb to keep the lpmf under R's 65-argument
     # limit.
     edt_strata = list(
@@ -2146,7 +2273,7 @@ epidist_stancode.epidist_tree_model <- function(
   if (is.null(paths)) {
     paths <- 2L^(data$edt_pathway - 1L)
   }
-  unit <- data$edt_unit
+  unit <- data[["edt_unit"]]
   if (is.null(unit)) unit <- seq_len(n)
   home <- which(data$n > 0)
   mix <- .edt_mixing(data)
@@ -2222,7 +2349,9 @@ epidist_stancode.epidist_tree_model <- function(
   }
   # The window rows hold no individuals and belong to none.
   in_window <- data$n == 0
-  if (!is.null(data$edt_unit)) in_window <- in_window & data$edt_unit == 0
+  if (!is.null(data[["edt_unit"]])) {
+    in_window <- in_window & data[["edt_unit"]] == 0
+  }
   rows <- which(in_window)
   rows <- rows[order(data$edt_curve[rows], data$root_day[rows])]
   n_c <- length(unique(data$edt_curve[rows]))
@@ -2573,10 +2702,9 @@ epidist_stancode.epidist_tree_model <- function(
 #'   each row mixes over its possible pathways, and 0 otherwise;
 #' - `edt_ppath_dp`, the index of each `ppath` parameter, an empty array
 #'   with one pathway;
-#' - `edt_error_kind`, `edt_error_size_dp`, `edt_error_theta_dp` and
-#'   `edt_error_reach`: each error family (1 uniform, 2 Laplace, 3 normal),
-#'   the index of its kernel parameter and mixing weight (0 for none), and
-#'   the reach of the kernels.
+#' - `edt_error_kind`, `edt_error_size_dp` and `edt_error_theta_dp`: each
+#'   error family (1 uniform, 2 Laplace, 3 normal), and the index of its
+#'   kernel parameter and mixing weight (0 for none).
 #'
 #' A parameter the formula fixes is passed by `brms` as one value, so it is
 #' declared `real` and read without a row index.
@@ -2622,7 +2750,6 @@ epidist_stancode.epidist_tree_model <- function(
     edt_error_kind = toString(match(.edt_error(data), .edt_error_kinds())),
     edt_error_size_dp = toString(.edt_or_zero(dp_index(spec$error$size))),
     edt_error_theta_dp = toString(.edt_or_zero(dp_index(spec$error$theta))),
-    edt_error_reach = as.character(.edt_error_reach_of(data)),
     edt_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),
@@ -2733,7 +2860,7 @@ epidist_stancode.epidist_tree_model <- function(
   out <- data[rep(first, each = W), , drop = FALSE]
   out$root_day <- rep(seq_len(W) - 1L, length(curves))
   out$n <- 0
-  if (!is.null(out$edt_unit)) out$edt_unit <- 0L
+  if (!is.null(out[["edt_unit"]])) out$edt_unit <- 0L
   rownames(out) <- NULL
   return(out)
 }

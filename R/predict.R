@@ -404,6 +404,18 @@ NULL
   return(wrong)
 }
 
+#' The reach of a fit's error kernel
+#' @param reach The `edt_error_reach` of the fit's Stan data, or `NULL`.
+#' @param info The model settings, as from [.edt_family_info()].
+#' @return `reach`, or the reach in `info` without it.
+#' @keywords internal
+.edt_error_or_default_reach <- function(reach, info) {
+  if (is.null(reach)) {
+    return(info$error_reach)
+  }
+  return(reach)
+}
+
 #' The inputs of one row of a `brmsprep` for the `epidisttree` likelihood
 #'
 #' @inheritParams epidisttree-predict
@@ -603,7 +615,8 @@ NULL
     },
     errorscale = size("errorscale"),
     errorsd = size("errorsd"),
-    error_reach = info$error_reach,
+    # The fit's Stan data hold the reach set from its prior.
+    error_reach = .edt_error_or_default_reach(prep$data$edt_error_reach, info),
     pmf = lapply(pmf, function(m) {
       return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
     }),

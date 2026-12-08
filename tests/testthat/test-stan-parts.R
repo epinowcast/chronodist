@@ -171,3 +171,156 @@ test_that("epidisttree_path_mix() matches the R pathway mixture", {
   )
   expect_equal(stan, as.numeric(want), tolerance = 1e-8)
 })
+
+test_that("epidisttree_leaf_msg() matches its terms worked out in R", {
+  fns <- compile_edt_functions(parts_data())
+  D <- 6L
+  pmf <- as.numeric(.edt_pmf("lognormal", list(0.8, 0.5), D))
+  dpmf <- function(x) {
+    return(ifelse(x >= 0 & x < D, pmf[pmin(pmax(x, 0), D - 1) + 1], 0))
+  }
+  dcdf <- function(x) {
+    out <- cumsum(pmf)[pmin(pmax(x, 0), D - 1) + 1]
+    out[x < 0] <- 0
+    out[x >= D] <- 1
+    return(out)
+  }
+  # Parent days up to the leaf's date, which is before the observation
+  # time.
+  lo <- -10L
+  date <- 1L
+  tlim <- 3L
+  n <- date - lo + 1L
+  t <- lo + seq_len(n) - 1L
+  perror <- 0.1
+  pmiss <- 0.2
+  log_kept <- log(0.8)
+  log_err <- log(0.05)
+  msg <- function(date, obs, late) {
+    return(as.numeric(fns$epidisttree_leaf_msg(
+      n, lo, date, obs, late, pmf, cumsum(pmf), D, tlim, perror, pmiss,
+      log_kept, log_err, numeric(0), 0L
+    )))
+  }
+  # A recorded leaf: its delay, or a wrong date with it not yet past the
+  # observation time.
+  expect_equal(
+    msg(date, 1L, 0L),
+    log_kept + log(
+      (1 - perror) * dpmf(date - t) + exp(log_err) * dcdf(tlim - t)
+    ),
+    tolerance = 1e-10
+  )
+  # An unrecorded leaf: missing, or not yet happened where it may be late.
+  for (late in 0:1) {
+    expect_equal(
+      msg(0L, 0L, late),
+      log(pmiss * dcdf(tlim - t) + late * (1 - dcdf(tlim - t))),
+      tolerance = 1e-10, label = paste("late", late)
+    )
+  }
+})
+
+# The grid likelihood of one row of `st` and its parts, as epidisttree_ll()
+# takes them.
+grid_args <- function(dates, g, tobs, pars, st, D) {
+  stan_dates <- dates
+  stan_dates[is.na(stan_dates)] <- .edt_missing_date
+  n_e <- length(st$events)
+  return(list(
+    dates = stan_dates, g = g, tobs = tobs, tref = 0L, win = 1L, ewin = 1L,
+    pmf = lapply(pars$pmf, function(m) m[1, ]),
+    cdf = lapply(pars$pmf, function(m) cumsum(m[1, ])),
+    perror = rep(pars$perror, n_e), pu = 1, kwt = matrix(0, 0, 0),
+    kth = numeric(0), pmiss = rep(pars$pmiss, n_e), pgrowth = 0,
+    root_prior = 0L, lq = numeric(1), active = rows(st$active),
+    parent = rows(st$parent), pdelay = rows(st$pdelay),
+    order = rows(st$order), depth = st$depth,
+    reach = st$depth * (D - 1L), D = D, entry = 0L
+  ))
+}
+
+test_that("the grid likelihood is the same from its stored parts and R", {
+  fns <- compile_edt_functions(parts_data())
+  st <- toy_structure()$st
+  D <- 6L
+  pars <- toy_pars(D, n = 1)
+  ev <- c("onset", "report", "hosp", "death")
+  for (case in names(toy_cases())) {
+    x <- toy_cases()[[case]]
+    dates <- x$dates[match(st$events, ev)]
+    a <- grid_args(dates, 1L, x$tobs, pars, st, D)
+    size <- fns$epidisttree_grid_size(
+      a$dates, 1L, x$tobs, a$active, a$order, a$depth, a$reach, 0L
+    )
+    msg_args <- a[c(
+      "dates", "g", "tobs", "pmf", "cdf", "perror", "pu", "kwt", "kth",
+      "pmiss", "active", "parent", "pdelay", "order", "depth", "reach", "D",
+      "entry", "tref"
+    )]
+    msg_args$win <- a$ewin
+    msgs <- do.call(fns$epidisttree_grid_msgs, msg_args)
+    expect_length(msgs, size)
+    L <- a$reach[1] + 1L
+    hr <- fns$epidisttree_grid_tail(
+      a$dates, 1L, a$pmf, a$perror, a$pu, a$pmiss, a$ewin, a$active,
+      a$parent, a$pdelay, a$order, L, D, 0L
+    )
+    grid <- function(msgs, hr) {
+      return(do.call(fns$epidisttree_grid_ll, c(
+        a[setdiff(names(a), c("active", "D", "entry"))][c(
+          "dates", "g", "tobs", "tref", "win", "ewin", "pmf", "cdf",
+          "perror", "pu", "kwt", "kth", "pmiss", "pgrowth", "root_prior", "lq"
+        )],
+        list(cw = c(0, cumsum(exp(a$lq)))),
+        a[c("active", "parent", "pdelay", "order", "depth", "reach", "D")],
+        list(entry = 0L, msgs = msgs, moff = 0L, hr = hr)
+      )))
+    }
+    up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, st, D)
+    built <- grid(numeric(0), numeric(0))
+    expect_equal(built, up$loglik + up$lnorm, tolerance = 1e-10, label = case)
+    expect_equal(grid(msgs, hr), built, tolerance = 1e-12, label = case)
+  }
+})
+
+test_that("the parts give the R likelihood of a chain of eight events", {
+  # The full lpmf of this model takes more than the 65 arguments R allows,
+  # so its rows are built from the parts.
+  fns <- compile_edt_functions(parts_data())
+  ev <- letters[1:8]
+  delays <- with_families(epidisttree_delays(
+    from = ev[-8], to = ev[-1], name = paste0(ev[-8], ev[-1])
+  ))
+  st <- .edt_delay_structure(delays)
+  D <- 4L
+  pars <- list(
+    pmf = lapply(1:7, function(k) {
+      return(.edt_pmf("lognormal", list(0.2 + 0.05 * k, 0.5), D))
+    }),
+    perror = 0.05, pmiss = 0.2
+  )
+  cases <- list(
+    all = 0:7,
+    gaps = c(0L, NA, 2L, 4L, NA, NA, 8L, 9L),
+    censored = c(0L, 1L, 3L, NA, NA, NA, NA, NA)
+  )
+  for (case in names(cases)) {
+    dates <- cases[[case]]
+    tobs <- if (case == "censored") 4L else 20L
+    a <- grid_args(dates, 1L, tobs, pars, st, D)
+    ll <- do.call(fns$epidisttree_ll, a)
+    lnorm <- fns$epidisttree_cond_lnorm(
+      a$pmf, st$parent[1, ], st$pdelay[1, ], st$order[1, ], 0L, a$reach[1],
+      1L, 0, 0L, numeric(1), a$pmiss, D
+    )
+    up <- .edt_upward(dates, 1L, tobs, 0L, 1L, pars, st, D)
+    want <- up$loglik + up$lnorm -
+      .edt_cond_lnorm(pars, 1L, 0L, st, D, 1L, tobs)
+    expect_equal(ll - lnorm, as.numeric(want), tolerance = 1e-10, label = case)
+    expect_equal(
+      lnorm, as.numeric(.edt_cond_lnorm(pars, 1L, 0L, st, D, 1L, tobs)),
+      tolerance = 1e-10, label = case
+    )
+  }
+})
