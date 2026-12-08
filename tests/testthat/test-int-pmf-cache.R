@@ -34,15 +34,16 @@ test_that("brms methods match the uncached methods on a real fit", {
   expect_null(bare$formula$family$cd_cache)
   nd <- fit$data[1:10, ]
   # The baseline must build each row's pmfs alone.
-  built <- 0L
+  built <- new.env()
+  built$n <- 0L
   local({
     local_mocked_bindings(.cd_delay_strata = function(prep, k) {
-      built <<- built + 1L
+      built$n <- built$n + 1L
       return(NULL)
     })
     expect_true(all(is.finite(brms::log_lik(bare))))
   })
-  expect_identical(built, 0L)
+  expect_identical(built$n, 0L)
   for (args in list(
     list(), list(draw_ids = c(9, 2, 30)), list(newdata = nd),
     list(newdata = nd, draw_ids = 1:15)
