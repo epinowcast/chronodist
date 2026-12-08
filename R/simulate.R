@@ -85,14 +85,14 @@
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
 simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
-                                dpars = NULL, family = brms::lognormal(),
-                                start, end,
-                                pgrowth = 0, pathway_probs = NULL,
-                                pmiss = 0.2, perror = 0.05,
-                                error = "uniform", errorscale = 3,
-                                errorsd = 3, errortheta = NULL,
-                                obs_date = NULL, date_min = start,
-                                entry = NULL, max_delay = 30) {
+                                 dpars = NULL, family = brms::lognormal(),
+                                 start, end,
+                                 pgrowth = 0, pathway_probs = NULL,
+                                 pmiss = 0.2, perror = 0.05,
+                                 error = "uniform", errorscale = 3,
+                                 errorsd = 3, errortheta = NULL,
+                                 obs_date = NULL, date_min = start,
+                                 entry = NULL, max_delay = 30) {
   assert_count(n, positive = TRUE)
   assert_numeric(max_delay, lower = 1, any.missing = FALSE)
   assert_class(delays, "epidisttree_delays")
@@ -248,7 +248,7 @@ simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
 #' @return An integer-valued numeric vector of delays in days.
 #' @keywords internal
 .edt_rdelay <- function(n, family, mean = NA, sd = NA, max_delay = Inf,
-                       pgrowth = 0, dpars = NULL) {
+                        pgrowth = 0, dpars = NULL) {
   sim_dist <- .edt_sim_dist(family, mean, sd, dpars)
   primary <- .edt_primary(if (pgrowth != 0) pgrowth)
   return(do.call(primarycensored::rpcens, c(
