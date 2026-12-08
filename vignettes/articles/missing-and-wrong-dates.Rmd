@@ -11,7 +11,6 @@ pkgdown:
 ---
 
 
-
 # Introduction
 
 This article is for people choosing how `epidisttree` models dates that are missing or wrong.
@@ -22,39 +21,18 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 
 ## What are we going to do in this article
 
-1. Simulate five line lists in Table \@ref(tab:scenarios).
-2. Fit each with the models in Table \@ref(tab:fits).
+1. Simulate five line lists.
+   In the *shared* line list each date is missing with probability 0.2, and wrong with probability 0.05 anywhere in the range of dates.
+   In *per-event missing* dates are missing with probability 0.4 for onset, 0.05 for report, 0.15 for hospitalisation and 0.3 for death.
+   In *two sites* they are missing with probability 0.1 at site a and 0.4 at site b.
+   In *per-event errors* onsets are wrong with probability 0.2 and other dates with probability 0.02.
+   In *near and far errors* dates are wrong with probability 0.15, 70% of them near the true date on a Laplace kernel with a scale of 2 days and 30% anywhere.
+2. Fit each with the *default* model, which has one `pmiss` and one `perror` with uniform errors.
+   Fit *per-event missing* also with `pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1` (*pmiss by event*), *two sites* with `pmiss ~ site` (*pmiss by site*) and *per-event errors* with `perroronset ~ 1` (*perror by event*).
+   Fit *near and far errors* also with a Laplace kernel alone, `epidisttree_family(error = "laplace")` with a wider prior on its scale (*laplace*), and with a uniform and Laplace mixture, `epidisttree_family(error = c("uniform", "laplace"))` (*uniform + laplace*).
 3. Show that `pmiss` does not move the delays once every event has happened.
 4. Compare the estimated probabilities and delays with the truth in line lists cut before every event has happened.
 5. Compare the cost of each fit.
-
-
-
-Table: (\#tab:scenarios)The simulated line lists.
-
-|Line list           |Missingness                                  |Errors                                           |
-|:-------------------|:--------------------------------------------|:------------------------------------------------|
-|shared              |0.2 for every event                          |0.05, uniform                                    |
-|per-event missing   |onset 0.4, report 0.05, hosp 0.15, death 0.3 |0.05, uniform                                    |
-|two sites           |0.1 at site a, 0.4 at site b                 |0.05, uniform                                    |
-|per-event errors    |0.2 for every event                          |onset 0.2, others 0.02, uniform                  |
-|near and far errors |0.2 for every event                          |0.15: 70% Laplace with scale 2 days, 30% uniform |
-
-
-
-
-
-Table: (\#tab:fits)The fits. Every fit uses `epidisttree`.
-
-|Fit               |Model                                                   |Line lists          |
-|:-----------------|:-------------------------------------------------------|:-------------------|
-|default           |one `pmiss` and one `perror`, uniform errors            |all                 |
-|pmiss by event    |`pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1` |per-event missing   |
-|pmiss by site     |`pmiss ~ site`                                          |two sites           |
-|perror by event   |`perroronset ~ 1`                                       |per-event errors    |
-|laplace           |`epidisttree_family(error = "laplace")`                 |near and far errors |
-|uniform + laplace |`epidisttree_family(error = c("uniform", "laplace"))`   |near and far errors |
-
 
 
 ## What you will learn
@@ -91,7 +69,7 @@ These packages simulate, fit and plot every line list below.
 
 # Simulated line lists
 
-This section sets up the delays and simulates the line lists in Table \@ref(tab:scenarios).
+This section sets up the delays and simulates the five line lists.
 Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report, from onset to hospitalisation and from hospitalisation to death.
 Each line list is extracted on the last onset day, so recent cases have dates still to come.
@@ -188,13 +166,12 @@ truth_probs <- bind_rows(
 </details>
 
 
-
 The line lists hold 574 to 587 people, as people with no recorded date, or with an onset after the extraction date, are left out.
 Each is one simulated dataset, so the intervals below are posterior intervals for that dataset, not spread across repeated simulations.
 
 # Fits
 
-This section defines a function to fit and summarise a model, then fits every model in Table \@ref(tab:fits).
+This section defines a function to fit and summarise a model, then fits every model.
 Each fit runs two chains in parallel and uses the default `max_delay` of each delay.
 
 <details><summary>Click to expand for code to fit and summarise a model</summary>
@@ -288,7 +265,6 @@ Both fits use `obs_date = Inf`, which turns off right censoring and right trunca
 Onset takes the shared `pmiss` in the per-event fit, and the other events each have an offset.
 
 
-
 The default `max_delay` in the shared line list is 17 days for onset to report, 23 for onset to hospitalisation and 45 for hospitalisation to death.
 
 <details><summary>Click to expand for code to combine the fits</summary>
@@ -364,7 +340,6 @@ pr <- function(l, f, e, p = "pmiss", s = NULL) {
 
 This section shows when the shared `pmiss` is enough. It is enough once every event has happened, because `pmiss` then cannot move the delays. When recent events may still be to come, per-event offsets and a covariate on `pmiss` estimate the rates, but here they changed the delays little.
 It looks first at a line list where every event has happened, then at the estimated probabilities and the delays when recent events may still be to come.
-
 
 
 When every event has happened, an unrecorded date can only be missing.
@@ -518,7 +493,6 @@ In the line list with dates near and far from the truth, the uniform default est
 The mixture estimates 0.13 (0.09 to 0.18), and the Laplace kernel alone 0.1 (0.08 to 0.13).
 
 
-
 The mixture puts 0.78 (0.68 to 0.85) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.43 (1.72 to 3.62) days against 2.
 The Laplace kernel alone has a scale of 11.63 (7.75 to 19.52) days, as it must also explain the dates that are far off.
 
@@ -543,7 +517,6 @@ For hospitalisation to death the uniform default estimates 5.3 (4.7 to 6) days, 
 This section shows that the error kernels are the costly choice.
 
 
-
 Table: (\#tab:cost)Sampling time with two chains in parallel, and convergence, by line list and fit.
 
 |Line list           |Fit               | Seconds| Max Rhat| Min bulk ESS|
@@ -558,9 +531,6 @@ Table: (\#tab:cost)Sampling time with two chains in parallel, and convergence, b
 |near and far errors |default           |     172|    1.001|         3343|
 |near and far errors |laplace           |     911|    1.007|         2147|
 |near and far errors |uniform + laplace |     980|    1.004|         1378|
-
-
-
 
 
 Table \@ref(tab:cost) shows the time each fit took.

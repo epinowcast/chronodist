@@ -11,13 +11,7 @@ pkgdown:
 ---
 
 
-
 <!-- Run the analysis before the overview, so its findings can cite the results inline. The code is shown later where it belongs. -->
-
-
-
-
-
 
 
 # Introduction
@@ -42,41 +36,18 @@ So how much the root prior matters depends on the growth rate and on the length 
 
 ## What are we going to do in this article
 
-1. Simulate line lists that grow or decline by 3% or 5% a day, stay flat, or rise to a peak and fall, with short or long delays (Table \@ref(tab:scenarios)).
-2. Fit them with the models in Table \@ref(tab:fits).
+1. Simulate eight line lists that grow by 3% or 5% a day, decline by 5% a day, stay flat, or rise to a peak at 5% a day and then fall at 5% a day.
+   Cases double or halve every 14 days at 5% a day, and double every 23 days at 3%.
+   The growing and declining line lists have short or long delays, and the flat and peaked ones short delays only.
+   Short delays have means of 5 days from onset to report and 8 to hospitalisation, and long delays means of 15 and 20 days with a wider spread.
+2. Fit each with `epidisttree` and three root priors, the default curve with `k = 3` (*curve*), a flat prior (*uniform*) and exponential growth (*expgrowth*).
+   Fit the peaked line list also with curves of `k = 5` and `k = 15` (*curve, k = 5* and *curve, k = 15*), and the line list growing 5% a day with short delays also with the default `date_min` (*curve, default date_min*).
+   Every other fit starts the root window and wrong dates on the first day of the onset period.
 3. Compare imputed onsets with the truth, by growth rate and delay length, and by when people were first recorded.
 4. Compare delays with the truth.
 5. Compare the fitted root curves with the true onsets.
 6. Check how the range of wrong dates changes the estimates.
 7. Compare the cost of each fit.
-
-
-
-Table: (\#tab:scenarios)The simulated line lists. Short delays have means of 5 days from onset to report and 8 to hospitalisation. Long delays have means of 15 and 20 days with a wider spread. The flat and peaked line lists have short delays only.
-
-|Line list    |Daily growth rate            |Doubling or halving time (days) |Delays         |
-|:------------|:----------------------------|:-------------------------------|:--------------|
-|flat         |0                            |                                |short and long |
-|growing 3%   |0.03                         |23                              |short and long |
-|growing 5%   |0.05                         |14                              |short and long |
-|declining 5% |-0.05                        |14                              |short and long |
-|peaked       |0.05 to the peak, then -0.05 |14                              |short          |
-
-
-
-
-
-Table: (\#tab:fits)The fits. All are `epidisttree` fits. All fits but the last start the root window and wrong dates on the first day of the onset period; the last uses the `epidisttree` default.
-
-|Fit                     |Root prior                   |Line lists               |
-|:-----------------------|:----------------------------|:------------------------|
-|curve                   |curve, `k = 3` (the default) |all                      |
-|uniform                 |flat                         |all                      |
-|expgrowth               |exponential growth           |all                      |
-|curve, k = 5            |curve, `k = 5`               |peaked                   |
-|curve, k = 15           |curve, `k = 15`              |peaked                   |
-|curve, default date_min |curve, `k = 3`               |growing 5%, short delays |
-
 
 
 ## What you will learn
@@ -115,7 +86,7 @@ These packages simulate, fit and plot every line list below.
 
 # Simulated line lists
 
-This section sets up the delays and simulates the eight line lists in Table \@ref(tab:scenarios).
+This section sets up the delays and simulates the eight line lists.
 Each line list holds 400 people with onsets over 90 days, and all of their later events.
 The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
@@ -255,7 +226,7 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 
 # Fits
 
-This section defines functions to fit and summarise each model in Table \@ref(tab:fits), then fits them.
+This section defines functions to fit and summarise each model, then fits them.
 We fit `epidisttree` with each root prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
 Each fit runs two chains in parallel.
 
@@ -358,7 +329,6 @@ fit_epidisttree <- function(sim, primary, formula = bf(mu ~ 1),
 ```
 
 </details>
-
 
 
 The `epidisttree` fits use the default `max_delay` of each delay, set from the recorded delays, wrong dates included.
@@ -467,8 +437,6 @@ p_onset_when <- onset |>
 </details>
 
 
-
-
 ``` r
 p_onset
 ```
@@ -560,7 +528,6 @@ p_estimates
 </div>
 
 
-
 Figure \@ref(fig:estimates-plot) shows that the root prior moves the delays little, except in a decline with long delays.
 With long delays at 5% growth, the mean onset to report delay is 15 (90% interval 14 to 16) days with the default curve and 15 (90% interval 14 to 16) with a flat prior, against a truth of 15.
 In a decline at 5% with long delays it is 14 (90% interval 13 to 16) days with the default curve, 11 (90% interval 10 to 12) with a flat prior and 14 (90% interval 13 to 16) with exponential growth.
@@ -613,7 +580,6 @@ p_curve
 </div>
 
 
-
 Figure \@ref(fig:curve-plot) shows that the default curve follows the shape of the true onsets in each line list.
 The curve smooths the sharpest changes, such as the end of growth at 5% a day and the peak.
 In the week around the peak it holds 14% (90% interval 13% to 15%) of onsets, against 17% of the true onsets.
@@ -624,7 +590,6 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 # The range of wrong dates
 
 This section refits one line list with the default range of wrong dates.
-
 
 
 `date_min` is the first day a wrong date can fall on and the first day of the root window.
@@ -689,7 +654,6 @@ p_dmin
 </div>
 
 
-
 Figure \@ref(fig:date-min-plot) shows that the two ranges give the same estimates.
 With the default `date_min` the error probability is 0.056 (90% interval 0.043 to 0.071), against 0.058 (90% interval 0.045 to 0.073) with `date_min` on the first day of the onset period.
 Imputed onsets are 1.2 (0.6 to 1.7) days from the truth over everyone, against 1.2 (0.6 to 1.8).
@@ -697,9 +661,6 @@ Imputed onsets are 1.2 (0.6 to 1.7) days from the truth over everyone, against 1
 # Computation
 
 This section compares the time each fit took and how well it sampled, in Table \@ref(tab:cost).
-
-
-
 
 
 Table: (\#tab:cost)Cost and sampling of each fit, averaged over its line lists. Seconds are the wall time of sampling with two chains in parallel. ESS per second is the smallest bulk effective sample size of the `b_` coefficients per second. Leapfrog steps are per iteration after warm-up.
@@ -711,7 +672,6 @@ Table: (\#tab:cost)Cost and sampling of each fit, averaged over its line lists. 
 |expgrowth     |          8|                    58|                  116|             29|            7.2|         1.006|                     0|
 |curve, k = 5  |          1|                    87|                   NA|             22|           28.2|         1.002|                     0|
 |curve, k = 15 |          1|                   181|                   NA|             11|           51.0|         1.002|                     0|
-
 
 
 Table \@ref(tab:cost) shows that a flat prior is the cheapest root prior and exponential growth the dearest.
