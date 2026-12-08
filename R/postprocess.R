@@ -391,6 +391,17 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @keywords internal
 .cd_prepare <- function(object, newdata, ndraws = NULL, draw_ids = NULL,
                         ...) {
+  pp <- .cd_prepare_draws(object, newdata, ndraws, draw_ids, ...)
+  .cd_warn_wrong_mode(.cd_wrong_mode(pp$prep, pp$index))
+  return(pp)
+}
+
+#' Prepare draws for `newdata` without checking them
+#' @inheritParams .cd_prepare
+#' @return As [.cd_prepare()].
+#' @keywords internal
+.cd_prepare_draws <- function(object, newdata, ndraws = NULL,
+                              draw_ids = NULL, ...) {
   if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
