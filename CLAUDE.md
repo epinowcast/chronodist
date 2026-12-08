@@ -1,3 +1,3 @@
 # NA
 
-See [AGENTS.md](https://chronodist.epinowcast.org/AGENTS.md).
+See [AGENTS.md](https://epidisttree.epinowcast.org/AGENTS.md).

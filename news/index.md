@@ -1,15 +1,20 @@
 # Changelog
 
-## chronodist 0.1.0
+## epidisttree 0.1.0
 
-This is the first version of `chronodist`. It estimates the delays
+This is the first version of `epidisttree`. It estimates the delays
 between events in an outbreak line list while allowing for dates that
 are wrong, missing or not yet recorded.
 
-`chronodist` follows the model of
+`epidisttree` links the true event dates of each row by delays on a
+tree, and lets each recorded date be wrong or missing. It draws on
 [`chronofix`](https://epic-ic.github.io/chronofix/) by Knock and Nash,
-and keeps its model of true dates, errors and missing dates. Compared
-with `chronofix` it:
+on [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes
+virus line list
+analysis](https://github.com/epiforecasts/andv-linelist-analysis), and
+on
+[`ComposedDistributions.jl`](https://github.com/EpiAware/ComposedDistributions.jl).
+Compared with `chronofix`, it:
 
 - gives the date of each person’s first event a smooth curve over time
   rather than a flat prior, which reduces bias in the imputed dates when
@@ -19,7 +24,7 @@ with `chronofix` it:
   [`t2()`](https://paulbuerkner.com/brms/reference/s.html),
   [`poly()`](https://rdrr.io/r/stats/poly.html) or random effects.
   Covariates such as `s(root_day, by = site)` give one curve per value
-  ([\#391](https://github.com/epinowcast/chronodist/pull/391)).
+  ([\#391](https://github.com/epinowcast/epidisttree/pull/391)).
 - leaves rows with no individuals, the root curve’s window rows and each
   individual’s other pathway rows, out of
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
@@ -27,7 +32,7 @@ with `chronofix` it:
   [`loo()`](https://mc-stan.org/loo/reference/loo.html) and
   [`pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html),
   so they see only the data
-  ([\#438](https://github.com/epinowcast/chronodist/pull/438)).
+  ([\#438](https://github.com/epinowcast/epidisttree/pull/438)).
 - sums out the true dates rather than sampling them, so fits are faster
   and the gap grows with the size of the line list.
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted
@@ -36,25 +41,25 @@ with `chronofix` it:
 - lets each event have its own error and missingness probability through
   an offset such as `pmissdeath ~ 1`, which is fixed at 0 unless the
   formula names it
-  ([\#272](https://github.com/epinowcast/chronodist/pull/272)).
+  ([\#272](https://github.com/epinowcast/epidisttree/pull/272)).
 - corrects for events that have not happened by the observation date, so
   it can be used during an outbreak.
 - leaves the missingness probability out of the model when no row is
   censored, unless the formula names it or one of its offsets
-  ([\#336](https://github.com/epinowcast/chronodist/pull/336)).
+  ([\#336](https://github.com/epinowcast/epidisttree/pull/336)).
 - chooses where a wrong date falls with an error family, which is
   uniform over the window by default, a Laplace or normal kernel near
   the true date, or a mixture of these as in
   [`brms::mixture()`](https://paulbuerkner.com/brms/reference/mixture.html)
-  ([\#288](https://github.com/epinowcast/chronodist/pull/288)).
+  ([\#288](https://github.com/epinowcast/epidisttree/pull/288)).
 - returns the error and missingness probabilities, kernel scales and
   mixing weights from
-  [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md)
+  [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md)
   as a tibble with one row per draw and event, and plots them with
-  [`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
-  ([\#335](https://github.com/epinowcast/chronodist/pull/335),
-  [\#362](https://github.com/epinowcast/chronodist/pull/362)).
-- `chronodist_family("gengamma")` returns the gengamma family. Before,
+  [`plot_epidisttree_probs()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_probs.md)
+  ([\#335](https://github.com/epinowcast/epidisttree/pull/335),
+  [\#362](https://github.com/epinowcast/epidisttree/pull/362)).
+- `epidisttree_family("gengamma")` returns the gengamma family. Before,
   it gave a plain list that `epidist` rejected.
 - supports any delay family that `epidist` and
   [`primarycensored`](https://primarycensored.epinowcast.org/) support,
@@ -66,26 +71,26 @@ with `chronofix` it:
 - returns draws and plots in the style of `epidist` and `tidybayes`,
   including posterior predictive draws of the recorded dates.
 - returns delay draws from
-  [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
+  [`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md)
   and
-  [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md),
+  [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md),
   which follow
   [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
   and
   [`epidist::delay_summary_draws()`](https://epidist.epinowcast.org/reference/delay_summary_draws.html)
-  ([\#323](https://github.com/epinowcast/chronodist/pull/323)).
+  ([\#323](https://github.com/epinowcast/epidisttree/pull/323)).
 - takes the observation date as `obs_date` in
-  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
-  [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md),
-  [`plot_chronodist_dates()`](https://chronodist.epinowcast.org/reference/plot_chronodist_dates.md)
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+  [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md),
+  [`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md)
   and
-  [`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md),
+  [`plot_epidisttree_events()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_events.md),
   as `epidist` names date arguments, and `obs_date = Inf` means nothing
   is censored or truncated
-  ([\#340](https://github.com/epinowcast/chronodist/pull/340),
-  [\#367](https://github.com/epinowcast/chronodist/pull/367)).
+  ([\#340](https://github.com/epinowcast/epidisttree/pull/340),
+  [\#367](https://github.com/epinowcast/epidisttree/pull/367)).
 - returns tibbles from its post-processing functions, as `epidist` does
-  ([\#340](https://github.com/epinowcast/chronodist/pull/340)).
+  ([\#340](https://github.com/epinowcast/epidisttree/pull/340)).
 - builds the delay pmfs of
   [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
   [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
@@ -94,95 +99,95 @@ with `chronofix` it:
   once for each set of rows with the same parameters, so they are faster
   when parameters vary by row, and seeded draws no longer depend on
   earlier calls
-  ([\#432](https://github.com/epinowcast/chronodist/pull/432)).
+  ([\#432](https://github.com/epinowcast/epidisttree/pull/432)).
 - takes `object`, `newdata`, `ndraws` and `...` in
-  [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md),
-  [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md),
-  [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
-  [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md)
+  [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
+  [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md),
+  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
+  [`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md)
   and
-  [`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md),
+  [`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md),
   as `epidist`’s post-processing does, using the fitted data with one
   row per individual by default
-  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+  ([\#388](https://github.com/epinowcast/epidisttree/pull/388)).
 - puts `.row`, `.chain`, `.iteration` and `.draw` together in its draws,
   and names the individual `id` in
-  [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md)
+  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md)
   and
-  [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
-  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+  [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
+  ([\#388](https://github.com/epinowcast/epidisttree/pull/388)).
 - always gives
-  [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md)
+  [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md)
   a `pmiss` column, which holds the fixed value when the model fixes it
-  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+  ([\#388](https://github.com/epinowcast/epidisttree/pull/388)).
 - returns a tibble with the `epidist_data` class from
-  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
   and
-  [`new_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/new_epidist_chronodist_model.md)
+  [`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md)
   keeps the classes it is given, as `epidist`’s constructors do
-  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+  ([\#388](https://github.com/epinowcast/epidisttree/pull/388)).
 - supports
   [`brms::posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html)
   and [`fitted()`](https://rdrr.io/r/stats/fitted.values.html), which
   give the expected number of recorded dates of each row
-  ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+  ([\#388](https://github.com/epinowcast/epidisttree/pull/388)).
 - takes `newdata` first in
-  [`add_chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md),
+  [`add_epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md),
   as
   [`epidist::add_delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
-  does ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+  does ([\#388](https://github.com/epinowcast/epidisttree/pull/388)).
 - takes the parameters of a delay in `dpars` in
-  [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md),
+  [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md),
   so any delay family that `epidist` supports can be simulated, such as
   [`epidist::gengamma()`](https://epidist.epinowcast.org/reference/gengamma.html),
   whose parameters the mean and standard deviation do not fix
-  ([\#431](https://github.com/epinowcast/chronodist/pull/431)).
+  ([\#431](https://github.com/epinowcast/epidisttree/pull/431)).
 - takes a fixed root curve through the `root_curve` argument of
-  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
   and `primary` takes `"curve"`, `"uniform"` or `"expgrowth"`
-  ([\#325](https://github.com/epinowcast/chronodist/pull/325)).
+  ([\#325](https://github.com/epinowcast/epidisttree/pull/325)).
 - has
   [`epidist_newdata()`](https://epidist.epinowcast.org/reference/epidist_newdata.html)
   and
-  [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
   methods and an exported
-  [`new_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/new_epidist_chronodist_model.md),
+  [`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md),
   and
-  [`plot_chronodist_events()`](https://chronodist.epinowcast.org/reference/plot_chronodist_events.md)
+  [`plot_epidisttree_events()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_events.md)
   plots the recorded dates of each individual, as
   [`epidist::plot_events()`](https://epidist.epinowcast.org/reference/plot_events.html)
-  does ([\#325](https://github.com/epinowcast/chronodist/pull/325),
-  [\#340](https://github.com/epinowcast/chronodist/pull/340)).
+  does ([\#325](https://github.com/epinowcast/epidisttree/pull/325),
+  [\#340](https://github.com/epinowcast/epidisttree/pull/340)).
 - sets the default `max_delay` of each delay from its recorded delays,
   leaving out as many of its longest delays as there are negative ones
   before taking the 95th percentile, as wrong dates give both
-  ([\#332](https://github.com/epinowcast/chronodist/pull/332)).
+  ([\#332](https://github.com/epinowcast/epidisttree/pull/332)).
 - matches named `pathway_probs` in
-  [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md)
+  [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
   to the pathways by name
-  ([\#366](https://github.com/epinowcast/chronodist/pull/366)).
+  ([\#366](https://github.com/epinowcast/epidisttree/pull/366)).
 - starts the intercepts of `perror`, `pmiss` and their per-event offsets
   near their prior means, each chain at a different value, so a chain
   does not get stuck where every recorded date is wrong. An `init` given
   to
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
-  is kept ([\#387](https://github.com/epinowcast/chronodist/pull/387)).
+  is kept ([\#387](https://github.com/epinowcast/epidisttree/pull/387)).
 - warns when any chain has a mean error probability above 0.9, the mode
   where every recorded date is wrong, from
-  [`chronodist_check_fit()`](https://chronodist.epinowcast.org/reference/chronodist_check_fit.md)
+  [`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md)
   and every function that returns draws. The warning has class
-  `chronodist_wrong_mode`
-  ([\#434](https://github.com/epinowcast/chronodist/pull/434)).
+  `epidisttree_wrong_mode`
+  ([\#434](https://github.com/epinowcast/epidisttree/pull/434)).
 - lets a row have several possible pathways, given as a list-column or
   `NA` in `pathway` and narrowed by its recorded events. Such a row
   mixes over its possible pathways, weighted by pathway probabilities
   `ppath<pathway>` that take `brms` formulas, and
-  [`chronodist_pathway_draws()`](https://chronodist.epinowcast.org/reference/chronodist_pathway_draws.md)
+  [`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
   returns them. A covariate derived from the pathway, such as the
   outcome, can enter any term of any parameter. Each individual then has
   a row for each pathway, and the model fits without threading
-  ([\#375](https://github.com/epinowcast/chronodist/pull/375)).
+  ([\#375](https://github.com/epinowcast/epidisttree/pull/375)).
 
-See [chronodist and
-chronofix](https://chronodist.epinowcast.org/articles/chronofix.html)
+See [epidisttree and
+chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)
 for how the two compare, including where `chronofix` does better.

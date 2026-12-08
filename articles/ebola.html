@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Ebola: comparing chronodist with chronofix • chronodist</title>
+<title>Ebola: comparing epidisttree with chronofix • epidisttree</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -20,10 +20,10 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Ebola: comparing chronodist with chronofix">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Ebola: comparing epidisttree with chronofix">
 <meta name="description" content="Delay estimates, flagged date errors and speed on the West African Ebola line list">
 <meta property="og:description" content="Delay estimates, flagged date errors and speed on the West African Ebola line list">
-<meta property="og:image" content="https://chronodist.epinowcast.org/logo.png">
+<meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -31,7 +31,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">chronodist</a>
+    <a class="navbar-brand me-2" href="../index.html">epidisttree</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.1.0</small>
 
@@ -42,24 +42,24 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/chronodist.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/epidisttree.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-reference" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Reference</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-reference">
 <li><a class="dropdown-item" href="../reference/index.html">R reference</a></li>
-    <li><a class="dropdown-item" href="https://chronodist.epinowcast.org/stan/">Stan reference</a></li>
+    <li><a class="dropdown-item" href="https://epidisttree.epinowcast.org/stan/">Stan reference</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/chronodist.html">Getting started</a></li>
+<li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The chronodist model</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">chronodist and the epinowcast ecosystem</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
@@ -74,7 +74,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/epidisttree/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
@@ -93,10 +93,10 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Ebola: comparing chronodist with chronofix</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Ebola: comparing epidisttree with chronofix</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/epinowcast/chronodist/blob/main/vignettes/articles/ebola.Rmd" class="external-link"><code>vignettes/articles/ebola.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/epinowcast/epidisttree/blob/main/vignettes/articles/ebola.Rmd" class="external-link"><code>vignettes/articles/ebola.Rmd</code></a></small>
       <div class="d-none name"><code>ebola.Rmd</code></div>
     </div>
 
@@ -107,20 +107,20 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This article fits <code>chronodist</code> and <a href="https://epic-ic.github.io/chronofix/" class="external-link">chronofix</a> to the West African Ebola line list analysed in <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>.
+<p>This article fits <code>epidisttree</code> and <a href="https://epic-ic.github.io/chronofix/" class="external-link">chronofix</a> to the West African Ebola line list analysed in <a href="https://github.com/epic-ic/chronofix-analysis" class="external-link">chronofix-analysis</a>.
 It is for users who want to compare the two packages on real data.
-For a first fit, see the <a href="chronodist.html">getting started article</a> instead.</p>
+For a first fit, see the <a href="epidisttree.html">getting started article</a> instead.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do-in-this-article">
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
 <ol style="list-style-type: decimal">
 <li>Load 500 cases from the line list.</li>
-<li>Fit <code>chronodist</code> with its defaults.</li>
-<li>Fit <code>chronodist</code> with the settings of <code>chronofix</code>.</li>
+<li>Fit <code>epidisttree</code> with its defaults.</li>
+<li>Fit <code>epidisttree</code> with the settings of <code>chronofix</code>.</li>
 <li>Fit <code>chronofix</code> with the settings of chronofix-analysis.</li>
 <li>Compare delays, flagged dates and imputed onsets.</li>
-<li>Fit all three to line lists of 250 to 5000 cases, and both <code>chronodist</code> fits to the full line list, to compare speed.</li>
+<li>Fit all three to line lists of 250 to 5000 cases, and both <code>epidisttree</code> fits to the full line list, to compare speed.</li>
 </ol>
 </div>
 <div class="section level3" number="1.2">
@@ -129,12 +129,12 @@ For a first fit, see the <a href="chronodist.html">getting started article</a> i
 </h3>
 <p>Table <a href="#tab:summary-table">1.1</a> compares the three fits.</p>
 <ul>
-<li>The fits agree on most delays. The mean onset to outcome report in community deaths is 23 (90% interval 12 to 38) days with <code>chronodist</code> defaults, 21 (90% interval 10 to 35) with <code>chronodist</code> with the settings of <code>chronofix</code> and 16 (90% interval 9.6 to 27) with <code>chronofix</code>.</li>
+<li>The fits agree on most delays. The mean onset to outcome report in community deaths is 23 (90% interval 12 to 38) days with <code>epidisttree</code> defaults, 21 (90% interval 10 to 35) with <code>epidisttree</code> with the settings of <code>chronofix</code> and 16 (90% interval 9.6 to 27) with <code>chronofix</code>.</li>
 <li>
-<code>chronodist</code> defaults and <code>chronodist</code> with the settings of <code>chronofix</code> differ in the prior on the onset date, a curve over calendar time against the flat prior of <code>chronofix</code>, and in the range of wrong dates.
+<code>epidisttree</code> defaults and <code>epidisttree</code> with the settings of <code>chronofix</code> differ in the prior on the onset date, a curve over calendar time against the flat prior of <code>chronofix</code>, and in the range of wrong dates.
 Comparing them shows the effect of these settings, which is on where missing onsets are imputed rather than on the delays.</li>
-<li>The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure <a href="#fig:onset-plot">5.2</a>). On average they fall 3.9 (90% interval 2.3 to 7.5) days before the first recorded date with <code>chronodist</code> defaults, 3.5 (90% interval 2.3 to 7) with <code>chronodist</code> with the settings of <code>chronofix</code> and 3.2 (90% interval 1.7 to 6.4) with <code>chronofix</code>. The <a href="growth-rates.html">growth-rate article</a> shows that the root prior matters when incidence grows or falls quickly.</li>
-<li>At 500 cases <code>chronodist</code> gives 56 times the ESS per second of <code>chronofix</code> with the settings of <code>chronofix</code>, and 13 times with its own defaults. Both stay faster at every size from 250 to 5000 cases. On the full line list of 7439 cases, which we do not fit with <code>chronofix</code>, <code>chronodist</code> defaults took 1867 seconds and <code>chronodist</code> with the settings of <code>chronofix</code> 287 seconds.</li>
+<li>The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure <a href="#fig:onset-plot">5.2</a>). On average they fall 3.9 (90% interval 2.3 to 7.5) days before the first recorded date with <code>epidisttree</code> defaults, 3.5 (90% interval 2.3 to 7) with <code>epidisttree</code> with the settings of <code>chronofix</code> and 3.2 (90% interval 1.7 to 6.4) with <code>chronofix</code>. The <a href="growth-rates.html">growth-rate article</a> shows that the root prior matters when incidence grows or falls quickly.</li>
+<li>At 500 cases <code>epidisttree</code> gives 56 times the ESS per second of <code>chronofix</code> with the settings of <code>chronofix</code>, and 13 times with its own defaults. Both stay faster at every size from 250 to 5000 cases. On the full line list of 7439 cases, which we do not fit with <code>chronofix</code>, <code>epidisttree</code> defaults took 1867 seconds and <code>epidisttree</code> with the settings of <code>chronofix</code> 287 seconds.</li>
 </ul>
 <table class="table">
 <caption>
@@ -147,8 +147,8 @@ Comparing them shows the effect of these settings, which is on where missing ons
 </colgroup>
 <thead><tr class="header">
 <th align="left">Measure</th>
-<th align="left">chronodist, defaults</th>
-<th align="left">chronodist, chronofix settings</th>
+<th align="left">epidisttree, defaults</th>
+<th align="left">epidisttree, chronofix settings</th>
 <th align="left">chronofix</th>
 </tr></thead>
 <tbody>
@@ -183,15 +183,15 @@ Comparing them shows the effect of these settings, which is on where missing ons
 <h3 id="what-might-i-need-to-know-before-starting">
 <span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
-<p>Read the <a href="chronodist.html">getting started article</a> and <a href="chronofix.html">chronodist and chronofix</a>.</p>
+<p>Read the <a href="epidisttree.html">getting started article</a> and <a href="chronofix.html">epidisttree and chronofix</a>.</p>
 </div>
 <div class="section level3" number="1.4">
 <h3 id="packages-used-in-this-article">
 <span class="header-section-number">1.4</span> Packages used in this article<a class="anchor" aria-label="anchor" href="#packages-used-in-this-article"></a>
 </h3>
-<p>We use <code>chronodist</code>, <code>epidist</code>, <code>chronofix</code> (<code>remotes::install_github("epic-ic/chronofix")</code>), CmdStan, <code>brms</code>, <code>dplyr</code>, <code>tidyr</code>, <code>purrr</code>, <code>ggplot2</code>, <code>tidybayes</code> and <code>posterior</code>.</p>
+<p>We use <code>epidisttree</code>, <code>epidist</code>, <code>chronofix</code> (<code>remotes::install_github("epic-ic/chronofix")</code>), CmdStan, <code>brms</code>, <code>dplyr</code>, <code>tidyr</code>, <code>purrr</code>, <code>ggplot2</code>, <code>tidybayes</code> and <code>posterior</code>.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chronodist.epinowcast.org/">chronodist</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidisttree.epinowcast.org/">epidisttree</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidist.epinowcast.org/" class="external-link">epidist</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mc-stan.org/posterior/" class="external-link">posterior</a></span><span class="op">)</span></span>
@@ -269,10 +269,10 @@ Click to expand for code to download and prepare the line list
 <span class="header-section-number">3</span> Model<a class="anchor" aria-label="anchor" href="#model"></a>
 </h2>
 <p>chronofix-analysis gives each pathway its own copy of every delay.
-<code>chronodist</code> defines each delay once and puts pathway differences in the formula.</p>
+<code>epidisttree</code> defines each delay once and puts pathway differences in the formula.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hosp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hospitalised-alive"</span>, <span class="st">"hospitalised-dead"</span><span class="op">)</span></span>
-<span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
+<span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span></span>
 <span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hospitalisation"</span>, <span class="st">"onset"</span><span class="op">)</span>,</span>
 <span>  to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"case_report"</span>, <span class="st">"hospitalisation"</span>, <span class="st">"outcome_report"</span>, <span class="st">"outcome_report"</span><span class="op">)</span>,</span>
 <span>  pathway <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -299,18 +299,18 @@ Click to expand for code to download and prepare the line list
 </details><p>The three fits are:</p>
 <ul>
 <li>
-<em>chronodist, defaults</em>: a smooth curve over calendar time as the prior on each onset date, and wrong dates over the default range;</li>
+<em>epidisttree, defaults</em>: a smooth curve over calendar time as the prior on each onset date, and wrong dates over the default range;</li>
 <li>
-<em>chronodist, chronofix settings</em>: <code>chronodist</code> with the settings of <code>chronofix</code>: a flat prior on onset dates and wrong dates from 15 days before the earliest date;</li>
+<em>epidisttree, chronofix settings</em>: <code>epidisttree</code> with the settings of <code>chronofix</code>: a flat prior on onset dates and wrong dates from 15 days before the earliest date;</li>
 <li>
 <em>chronofix</em>: <code>chronofix</code> itself, with the settings of chronofix-analysis.</li>
 </ul>
-<p>Both <code>chronodist</code> fits use <code>obs_date = Inf</code>, which turns off right censoring and right truncation, so an unrecorded date is missing.
-The probability that a date is missing then does not inform the delays, so <code>chronodist</code> leaves it out of the model.
+<p>Both <code>epidisttree</code> fits use <code>obs_date = Inf</code>, which turns off right censoring and right truncation, so an unrecorded date is missing.
+The probability that a date is missing then does not inform the delays, so <code>epidisttree</code> leaves it out of the model.
 <code>chronofix</code> does not model right censoring either.
 None of the models in this article are set up for a real-time outbreak.
-For <code>chronodist</code> set up for real-time use, see the <a href="https://chronodist.epinowcast.org/articles/real-time.html">real-time article</a>.
-Both <code>chronodist</code> fits use the default <code>max_delay</code> of each delay, which comes from its recorded delays: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.
+For <code>epidisttree</code> set up for real-time use, see the <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a>.
+Both <code>epidisttree</code> fits use the default <code>max_delay</code> of each delay, which comes from its recorded delays: onset to case report 21, onset to hospitalisation 23, hospitalisation to outcome report 83, and onset to outcome report 221 days.
 The limit for onset to outcome report covers every recorded community-death delay, the longest of which is 168 days.
 Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
 Each runs two chains in parallel.</p>
@@ -385,10 +385,10 @@ Click to expand for code to fit chronofix
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><details><summary>
-Click to expand for code to fit chronodist
+Click to expand for code to fit epidisttree
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_chronodist</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cases</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>    <span class="va">cases</span>, <span class="va">delays</span>,</span>
 <span>    pathway <span class="op">=</span> <span class="st">"pathway"</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>, id <span class="op">=</span> <span class="st">"row_id"</span>,</span>
 <span>    <span class="va">...</span></span>
@@ -406,8 +406,8 @@ Click to expand for code to fit chronodist
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>  <span class="st">"chronodist, defaults"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>,</span>
-<span>  <span class="st">"chronodist, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span>  <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>,</span>
+<span>  <span class="st">"epidisttree, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>    <span class="va">cases</span>,</span>
 <span>    primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>    date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">cases</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
@@ -446,7 +446,7 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the mean and 
 </p>
 </div>
 <p>The fits differ most for onset to outcome report in community deaths (Figure <a href="#fig:delay-plot">4.1</a>).
-Its mean is 23 (90% interval 12 to 38) days with <code>chronodist</code> defaults, 21 (90% interval 10 to 35) with <code>chronodist</code> with the settings of <code>chronofix</code> and 16 (90% interval 9.6 to 27) with <code>chronofix</code> (Table <a href="#tab:summary-table">1.1</a>).
+Its mean is 23 (90% interval 12 to 38) days with <code>epidisttree</code> defaults, 21 (90% interval 10 to 35) with <code>epidisttree</code> with the settings of <code>chronofix</code> and 16 (90% interval 9.6 to 27) with <code>chronofix</code> (Table <a href="#tab:summary-table">1.1</a>).
 The 90% intervals of all three overlap, so the line list does not separate these estimates.
 The posterior median probability that a recorded date is wrong is 0.019 (90% interval 0.014 to 0.026), 0.02 (90% interval 0.015 to 0.028) and 0.014 (90% interval 0.0086 to 0.02) in the same order.</p>
 </div>
@@ -460,7 +460,7 @@ Click to expand for code to plot the flagged dates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cf_error</span> <span class="op">&lt;-</span> <span class="va">fits</span><span class="op">$</span><span class="va">chronofix</span><span class="op">$</span><span class="va">p_error</span></span>
 <span><span class="va">flags</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_dates.html">chronodist_dates</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_dates.html">epidisttree_dates</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">cf_error</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"event"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -473,20 +473,20 @@ Click to expand for code to plot the flagged dates
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="fu">label</span><span class="op">(</span><span class="va">event</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"P(error), chronofix"</span>, y <span class="op">=</span> <span class="st">"P(error), chronodist"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"P(error), chronofix"</span>, y <span class="op">=</span> <span class="st">"P(error), epidisttree"</span>, colour <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">scale_colour_epidist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist_plot_style.html" class="external-link">theme_epidist</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_flags</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:flags-plot"></span>
-<img src="figures/ebola-flags-plot-1.png" alt="Probability that each recorded date is wrong in each chronodist fit against chronofix, by event. The dashed line marks equal probabilities."><p class="caption">
-Figure 5.1: Probability that each recorded date is wrong in each chronodist fit against chronofix, by event. The dashed line marks equal probabilities.
+<img src="figures/ebola-flags-plot-1.png" alt="Probability that each recorded date is wrong in each epidisttree fit against chronofix, by event. The dashed line marks equal probabilities."><p class="caption">
+Figure 5.1: Probability that each recorded date is wrong in each epidisttree fit against chronofix, by event. The dashed line marks equal probabilities.
 </p>
 </div>
-<p>Figure <a href="#fig:flags-plot">5.1</a> plots each recorded date’s probability of being wrong in each <code>chronodist</code> fit against <code>chronofix</code>.
-At a probability of at least 0.5, <code>chronodist</code> defaults flags 26, <code>chronodist</code> with the settings of <code>chronofix</code> 31 and <code>chronofix</code> 17 of 1643 recorded dates.
-At that threshold both <code>chronodist</code> fits agree with <code>chronofix</code> on at least 99% of recorded dates.</p>
+<p>Figure <a href="#fig:flags-plot">5.1</a> plots each recorded date’s probability of being wrong in each <code>epidisttree</code> fit against <code>chronofix</code>.
+At a probability of at least 0.5, <code>epidisttree</code> defaults flags 26, <code>epidisttree</code> with the settings of <code>chronofix</code> 31 and <code>chronofix</code> 17 of 1643 recorded dates.
+At that threshold both <code>epidisttree</code> fits agree with <code>chronofix</code> on at least 99% of recorded dates.</p>
 <details><summary>
 Click to expand for code to plot the imputed onsets
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
@@ -499,7 +499,7 @@ Click to expand for code to plot the imputed onsets
 <span><span class="va">onset_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>chronofix <span class="op">=</span> <span class="va">cf_draws</span><span class="op">)</span>,</span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span>, \<span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_date_draws.html">chronodist_date_draws</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_date_draws.html">epidisttree_date_draws</a></span><span class="op">(</span><span class="va">f</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">f</span>, <span class="st">"data"</span><span class="op">)</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="st">"onset"</span>, <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/transmute.html" class="external-link">transmute</a></span><span class="op">(</span>row_id <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span>, <span class="va">.draw</span>, onset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">date</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
@@ -539,7 +539,7 @@ For the limits of the root curve, see the <a href="model.html#root-limitations">
 </h2>
 <p>This section compares how fast each fit samples, and how that changes with the size of the line list.
 We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases, and both <code>chronodist</code> fits to all 7439 cases (Figure <a href="#fig:scaling-plot">6.1</a>).
+We fit all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases, and both <code>epidisttree</code> fits to all 7439 cases (Figure <a href="#fig:scaling-plot">6.1</a>).
 We do not fit <code>chronofix</code> to the full line list, as it would take hours.</p>
 <details><summary>
 Click to expand for code to fit each size
@@ -548,8 +548,8 @@ Click to expand for code to fit each size
 <span><span class="va">scaling</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">sizes</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">cases</span><span class="op">)</span><span class="op">)</span>, \<span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sampled</span> <span class="op">&lt;-</span> <span class="fu">sample_cases</span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
 <span>  <span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="st">"chronodist, defaults"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>,</span>
-<span>    <span class="st">"chronodist, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span>    <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>,</span>
+<span>    <span class="st">"epidisttree, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>      <span class="va">sampled</span>,</span>
 <span>      primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>      date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
@@ -558,12 +558,12 @@ Click to expand for code to fit each size
 <span>  <span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span>, fits <span class="op">=</span> <span class="va">fits</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="co"># The full line list, with chronodist only.</span></span>
+<span><span class="co"># The full line list, with epidisttree only.</span></span>
 <span><span class="va">full</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>,</span>
 <span>  fits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    <span class="st">"chronodist, defaults"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>,</span>
-<span>    <span class="st">"chronodist, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span>    <span class="st">"epidisttree, defaults"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>,</span>
+<span>    <span class="st">"epidisttree, chronofix settings"</span> <span class="op">=</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>      <span class="va">ebola</span>,</span>
 <span>      primary <span class="op">=</span> <span class="st">"uniform"</span>,</span>
 <span>      date_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">first_recorded</span><span class="op">(</span><span class="va">ebola</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">-</span> <span class="fl">15</span></span>
@@ -620,16 +620,16 @@ Click to expand for code to measure speed and plot it
 <code class="sourceCode R"><span><span class="va">p_speed</span></span></code></pre></div>
 </details><div class="figure">
 <span style="display:block;" id="fig:scaling-plot"></span>
-<img src="figures/ebola-scaling-plot-1.png" alt="Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The dashed line marks the full line list, which only the chronodist fits use, so chronofix has no point there. Both axes are on the log scale."><p class="caption">
-Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The dashed line marks the full line list, which only the chronodist fits use, so chronofix has no point there. Both axes are on the log scale.
+<img src="figures/ebola-scaling-plot-1.png" alt="Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The dashed line marks the full line list, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale."><p class="caption">
+Figure 6.1: Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The dashed line marks the full line list, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale.
 </p>
 </div>
 <p>Figure <a href="#fig:scaling-plot">6.1</a> shows run time and ESS per second at each size.
-Across the 5 sizes, <code>chronodist</code> with the settings of <code>chronofix</code> gave 16 to 99 times the ESS per second of <code>chronofix</code>, and <code>chronodist</code> defaults 6 to 13 times.
-On the full line list of 7439 cases <code>chronodist</code> defaults took 1867 seconds at 0.41 ESS per second, and <code>chronodist</code> with the settings of <code>chronofix</code> took 287 seconds at 4.4 ESS per second.
-From 250 to 7439 cases the run time changed by a factor of 16 for <code>chronodist</code> defaults and 7.6 for <code>chronodist</code> with the settings of <code>chronofix</code>, and from 250 to 5000 cases by 14.6 for <code>chronofix</code>.
+Across the 5 sizes, <code>epidisttree</code> with the settings of <code>chronofix</code> gave 16 to 99 times the ESS per second of <code>chronofix</code>, and <code>epidisttree</code> defaults 6 to 13 times.
+On the full line list of 7439 cases <code>epidisttree</code> defaults took 1867 seconds at 0.41 ESS per second, and <code>epidisttree</code> with the settings of <code>chronofix</code> took 287 seconds at 4.4 ESS per second.
+From 250 to 7439 cases the run time changed by a factor of 16 for <code>epidisttree</code> defaults and 7.6 for <code>epidisttree</code> with the settings of <code>chronofix</code>, and from 250 to 5000 cases by 14.6 for <code>chronofix</code>.
 <code>chronofix</code> updates every case’s dates at each step, so its cost grows with the number of cases.
-<code>chronodist</code> sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
+<code>epidisttree</code> sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
 Almost every case is its own row: 250, 498, 993, 1970, 4818, and 7043 rows for 250, 500, 1000, 2000, 5000, and 7439 cases.
 In the full line list these rows share 929 patterns of recorded dates, but a pattern and its first recorded date together are nearly unique.
 The flat prior used with the settings of <code>chronofix</code> factorises across calendar position, as does the exponential-growth prior, so each row’s root sum is one lookup in a sum shared by its pattern.
@@ -646,7 +646,7 @@ A root curve with a larger <code>k</code> follows faster changes but is slower t
 <li>The <a href="ebola-covariates.html">Ebola covariates article</a> for onset to hospitalisation over time and by country on this line list.</li>
 <li>The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/ebola.html" class="external-link">Ebola vignette</a> for more on covariates such as sex and location, and delays that change over time.</li>
 <li>
-<a href="chronofix.html">chronodist and chronofix</a> for how the two models differ.</li>
+<a href="chronofix.html">epidisttree and chronofix</a> for how the two models differ.</li>
 <li>The <a href="real-time.html">real-time article</a> for fits to the data available at each date, with right censoring and truncation.</li>
 <li>The <a href="growth-rates.html">growth-rate article</a> for a flat prior on onset dates against the default curve.</li>
 <li>The <a href="model.html">model vignette</a> for the likelihood.</li>

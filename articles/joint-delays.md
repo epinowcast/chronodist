@@ -4,13 +4,13 @@
 
 This article is for users with several delays per person who want to
 choose between `epidist` ([Howes et al. 2026](#ref-epidist)) and
-`chronodist`. For a first fit, see the [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.md)
+`epidisttree`. For a first fit, see the [getting started
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
 instead.
 
 A *joint model* fits several delays in one model. `epidist` fits a delay
 from pairs of dates. Stacking the pairs of several delays with a column
-naming the delay fits them jointly. `chronodist` fits every delay of a
+naming the delay fits them jointly. `epidisttree` fits every delay of a
 person’s chain of events from all of their dates at once. So a missing
 date in the middle of a chain still links the dates on either side
 ([Ward et al. 2022](#ref-ward2022transmission)). It also gives each
@@ -28,7 +28,7 @@ and wrong dates.
     true dates, and the chain from the recorded dates with missing and
     wrong dates.
 3.  Fit each with `epidist` per delay, `epidist` jointly over the delays
-    and `chronodist` (Table [1.2](#tab:fits)).
+    and `epidisttree` (Table [1.2](#tab:fits)).
 4.  Compare the estimates with each other and with the truth (Table
     [1.3](#tab:estimates)).
 5.  Show how each package lets the parameters of several delays share or
@@ -47,20 +47,20 @@ Table 1.1: The scenarios. All three use the same simulated people.
 |:---|:---|:---|:---|
 | epidist, per delay | The pairs of dates of one delay | `mu ~ 1` for each delay | all |
 | epidist, joint | The pairs of dates of every delay, stacked with a delay column | `mu ~ 0 + delay, sigma ~ 0 + delay` | the two chains |
-| chronodist | Every date of each person | `mu ~ 1`, each delay with its own parameters | all |
+| epidisttree | Every date of each person | `mu ~ 1`, each delay with its own parameters | all |
 
 Table 1.2: The fits. Every delay is lognormal. {.table}
 
 | Scenario | Fit | onset to hosp, mean | onset to hosp, sd | hosp to death, mean | hosp to death, sd |
 |:---|:---|:---|:---|:---|:---|
 | One delay | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | NA | NA |
-| One delay | chronodist | 5.1 (4.9 to 5.3) | 3.2 (2.9 to 3.4) | NA | NA |
+| One delay | epidisttree | 5.1 (4.9 to 5.3) | 3.2 (2.9 to 3.4) | NA | NA |
 | Chain | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.8 to 3.4) | 10.2 (9.9 to 10.6) | 4.9 (4.6 to 5.3) |
 | Chain | epidist, joint | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | 10.3 (10.0 to 10.6) | 4.9 (4.6 to 5.3) |
-| Chain | chronodist | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | 10.3 (9.9 to 10.6) | 5.0 (4.7 to 5.4) |
+| Chain | epidisttree | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | 10.3 (9.9 to 10.6) | 5.0 (4.7 to 5.4) |
 | Chain, missing and wrong dates | epidist, per delay | 6.3 (5.8 to 6.9) | 5.2 (4.4 to 6.1) | 11.1 (10.6 to 11.6) | 6.3 (5.7 to 7.2) |
 | Chain, missing and wrong dates | epidist, joint | 6.4 (5.9 to 6.9) | 5.3 (4.6 to 6.0) | 11.2 (10.6 to 11.8) | 6.3 (5.7 to 7.1) |
-| Chain, missing and wrong dates | chronodist | 5.1 (4.8 to 5.4) | 3.0 (2.7 to 3.4) | 10.0 (9.6 to 10.5) | 4.8 (4.4 to 5.4) |
+| Chain, missing and wrong dates | epidisttree | 5.1 (4.8 to 5.4) | 3.0 (2.7 to 3.4) | 10.0 (9.6 to 10.5) | 4.8 (4.4 to 5.4) |
 
 Table 1.3: Posterior median and 90% interval of the mean and standard
 deviation of each delay, in days, by scenario and fit. {.table}
@@ -69,31 +69,31 @@ deviation of each delay, in days, by scenario and fit. {.table}
 
 - With one delay and true dates, the mean of onset to hospitalisation is
   5.1 (90% interval 4.9 to 5.3) days with `epidist` and 5.1 (90%
-  interval 4.9 to 5.3) with `chronodist`.
+  interval 4.9 to 5.3) with `epidisttree`.
 - With the chain and true dates, the medians of the three fits differ by
   at most 0.1 days for any mean or standard deviation.
 - With missing and wrong dates, `epidist` per delay puts the mean of
   onset to hospitalisation at 6.3 (90% interval 5.8 to 6.9) days and its
   standard deviation at 5.2 (90% interval 4.4 to 6.1), against a true 5
-  and 3. `chronodist` gives 5.1 (90% interval 4.8 to 5.4) and 3.0 (90%
+  and 3. `epidisttree` gives 5.1 (90% interval 4.8 to 5.4) and 3.0 (90%
   interval 2.7 to 3.4).
 - Fitting the `epidist` delays jointly gives 6.4 (90% interval 5.9 to
   6.9) and 5.3 (90% interval 4.6 to 6.0), so it does not remove this
   bias.
 - Both packages fit several delays in one model. In `epidist` one
-  formula covers every delay, and in `chronodist` each delay’s
+  formula covers every delay, and in `epidisttree` each delay’s
   parameters take their own formula.
 
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.md) and
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md) and
 the [model
-vignette](https://chronodist.epinowcast.org/articles/model.md). The
+vignette](https://epidisttree.epinowcast.org/articles/model.md). The
 `epidist` [getting started
 vignette](https://epidist.epinowcast.org/articles/epidist.html) fits one
 delay. The fits use the `cmdstanr` backend, so they need CmdStan, as the
-[README](https://chronodist.epinowcast.org/#installation) describes.
+[README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ### 1.4 Packages used in this article
 
@@ -101,7 +101,7 @@ Code
 
 ``` r
 
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(brms)
 library(dplyr)
@@ -124,7 +124,7 @@ wrong with probability 0.05. People with no recorded date are not in the
 line list. Every event has happened, so nothing is right censored or
 truncated. These fits are not set up for a line list extracted during an
 outbreak, which the [real-time
-article](https://chronodist.epinowcast.org/articles/real-time.md)
+article](https://epidisttree.epinowcast.org/articles/real-time.md)
 covers.
 
 Click to expand for code to simulate the line list
@@ -133,11 +133,11 @@ Code
 
 ``` r
 
-chain_delays <- chronodist_delays(
+chain_delays <- epidisttree_delays(
   from = c("onset", "hosp"),
   to = c("hosp", "death")
 )
-one_delay <- chronodist_delays("onset", "hosp")
+one_delay <- epidisttree_delays("onset", "hosp")
 truth <- tibble(
   delay = c("onset to hosp", "hosp to death"),
   mean = c(5, 10),
@@ -145,7 +145,7 @@ truth <- tibble(
 )
 sim_start <- as.Date("2025-01-01")
 set.seed(303)
-sim <- simulate_chronodist(
+sim <- simulate_epidisttree(
   600, chain_delays,
   mean = pull(truth, mean), sd = pull(truth, sd),
   start = sim_start, end = sim_start + 60,
@@ -169,7 +169,7 @@ This section prepares each scenario for each fit and runs the fits.
 A wrong date can give a negative delay, which `epidist` cannot fit, so
 we drop those pairs. The joint `epidist` fit stacks the pairs of both
 delays, and `mu ~ 0 + delay` and `sigma ~ 0 + delay` give each delay its
-own parameters. `chronodist` takes the line list as it is.
+own parameters. `epidisttree` takes the line list as it is.
 
 Click to expand for code to prepare the data
 
@@ -197,9 +197,9 @@ date_pairs <- function(line_list) {
     mutate(obs_date = max(sdate) + 365)
   return(out)
 }
-chronodist_data <- map(line_lists, \(x) {
+epidisttree_data <- map(line_lists, \(x) {
   delays <- if ("death" %in% names(x)) chain_delays else one_delay
-  out <- as_epidist_chronodist_model(x, delays, obs_date = Inf, id = "id")
+  out <- as_epidist_tree_model(x, delays, obs_date = Inf, id = "id")
   return(out)
 })
 as_marginal <- function(stacked) {
@@ -250,18 +250,18 @@ fit_model <- function(scenario, model) {
       as_marginal(stacked), bf(mu ~ 0 + delay, sigma ~ 0 + delay)
     )
   } else {
-    out <- fit_delay(chronodist_data[[scenario]])
+    out <- fit_delay(epidisttree_data[[scenario]])
   }
   return(out)
 }
 scenario_levels <- names(line_lists)
-model_levels <- c("epidist, per delay", "epidist, joint", "chronodist")
+model_levels <- c("epidist, per delay", "epidist, joint", "epidisttree")
 fits <- expand_grid(scenario = scenario_levels, model = model_levels) |>
   filter(!(scenario == "One delay" & model == "epidist, joint")) |>
   mutate(fit = map2(scenario, model, fit_model))
 ```
 
-Every fit takes its default `max_delay`. For `chronodist` with missing
+Every fit takes its default `max_delay`. For `epidisttree` with missing
 and wrong dates these are 23 days for onset to hosp and 37 days for hosp
 to death.
 
@@ -272,8 +272,8 @@ scenario at a time.
 
 [`delay_summary_draws()`](https://epidist.epinowcast.org/reference/delay_summary_draws.html)
 gives draws of the `epidist` delays, and
-[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
-those of the `chronodist` delays.
+[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
+those of the `epidisttree` delays.
 
 Click to expand for code to collect and plot the estimates
 
@@ -291,7 +291,7 @@ delay_draws <- function(fit, model) {
       distinct(delay, .keep_all = TRUE)
     out <- delay_summary_draws(fit, newdata = rows, ndraws = 200)
   } else {
-    out <- chronodist_delay_summary_draws(fit, ndraws = 200)
+    out <- epidisttree_delay_summary_draws(fit, ndraws = 200)
   }
   out <- out |>
     ungroup() |>
@@ -348,32 +348,32 @@ mean and standard deviation of each delay, by scenario and fit. The
 dashed lines are the true values.
 
 With one delay and true dates, `epidist` gives a mean of 5.1 (90%
-interval 4.9 to 5.3) days and `chronodist` 5.1 (90% interval 4.9 to 5.3)
-(Figure [4.1](#fig:estimates-plot)). Their standard deviations are 3.1
-(90% interval 2.9 to 3.4) and 3.2 (90% interval 2.9 to 3.4) days. With
-one delay and both dates recorded, each person’s term in `chronodist` is
-that of the `epidist` marginal model, as the [ecosystem
-article](https://chronodist.epinowcast.org/articles/ecosystem.html#epidist-models)
+interval 4.9 to 5.3) days and `epidisttree` 5.1 (90% interval 4.9 to
+5.3) (Figure [4.1](#fig:estimates-plot)). Their standard deviations are
+3.1 (90% interval 2.9 to 3.4) and 3.2 (90% interval 2.9 to 3.4) days.
+With one delay and both dates recorded, each person’s term in
+`epidisttree` is that of the `epidist` marginal model, as the [ecosystem
+article](https://epidisttree.epinowcast.org/articles/ecosystem.html#epidist-models)
 sets out.
 
 With the chain and true dates, the three fits agree too. Hospitalisation
 to death has a mean of 10.2 (90% interval 9.9 to 10.6) days with
 `epidist` per delay, 10.3 (90% interval 10.0 to 10.6) with `epidist`
-jointly and 10.3 (90% interval 9.9 to 10.6) with `chronodist`. Across
+jointly and 10.3 (90% interval 9.9 to 10.6) with `epidisttree`. Across
 both delays the medians differ by at most 0.1 days.
 
 With missing and wrong dates, `epidist` uses 279 pairs for onset to
 hospitalisation and 280 for hospitalisation to death, out of 585 people.
-`chronodist` uses every recorded date. Onset to hospitalisation has a
+`epidisttree` uses every recorded date. Onset to hospitalisation has a
 mean of 6.3 (90% interval 5.8 to 6.9) days with `epidist` per delay, 6.4
 (90% interval 5.9 to 6.9) with `epidist` jointly and 5.1 (90% interval
-4.8 to 5.4) with `chronodist`, against a true 5. Its standard deviation
+4.8 to 5.4) with `epidisttree`, against a true 5. Its standard deviation
 is 5.2 (90% interval 4.4 to 6.1), 5.3 (90% interval 4.6 to 6.0) and 3.0
 (90% interval 2.7 to 3.4) days, against a true 3. Hospitalisation to
 death has a mean of 11.1 (90% interval 10.6 to 11.6), 11.2 (90% interval
 10.6 to 11.8) and 10.0 (90% interval 9.6 to 10.5) days, against a true
 10. Of these pairs, 18 and 17 hold a wrong date. `epidist` fits them as
-delays. `chronodist` gives each recorded date a probability of being
+delays. `epidisttree` gives each recorded date a probability of being
 wrong.
 
 ## 5 Shared and per-delay parameters
@@ -396,7 +396,7 @@ bf(mu ~ 0 + delay + age, sigma ~ 0 + delay)
 This gives each delay its own intercept and one age effect for both.
 `mu ~ 0 + delay + delay:age` gives each delay its own age effect.
 
-In `chronodist` each delay has its own parameters, and each takes its
+In `epidisttree` each delay has its own parameters, and each takes its
 own formula. `mu` and `sigma` belong to the first delay, and the
 parameters of the other delays are suffixed with the delay name. For
 example, to let only hospitalisation to death depend on age:
@@ -414,14 +414,14 @@ hospitalisation to death varies with age.
 ## 6 When to model delays jointly
 
 - When every date is recorded and right, `epidist` per delay, `epidist`
-  jointly and `chronodist` give the same delays (Table
+  jointly and `epidisttree` give the same delays (Table
   [1.3](#tab:estimates)), so `epidist` is the simpler choice.
 - When dates in a chain are missing or wrong, in this simulation
-  `chronodist` recovers the delays and `epidist` overstates them,
+  `epidisttree` recovers the delays and `epidist` overstates them,
   whether fitted per delay or jointly (Figure
   [4.1](#fig:estimates-plot)).
 - Fit `epidist` jointly to share effects between delays. Fit
-  `chronodist` to use every date of a chain and model wrong dates.
+  `epidisttree` to use every date of a chain and model wrong dates.
 - Neither estimates incidence. When delays and case counts have to be
   estimated together, for example to nowcast cases that are not yet
   reported, see `epinowcast` ([Abbott et al. 2024](#ref-epinowcast)) and
@@ -434,11 +434,11 @@ hospitalisation to death varies with age.
 
 - Each scenario uses one simulated line list and one seed.
 - There is no right censoring or truncation. The [real-time
-  article](https://chronodist.epinowcast.org/articles/real-time.md)
+  article](https://epidisttree.epinowcast.org/articles/real-time.md)
   covers both.
 - Incidence is flat, so the prior on onset dates plays no part. The
   [growth-rates
-  article](https://chronodist.epinowcast.org/articles/growth-rates.md)
+  article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
   covers growth and decline.
 - For `epidist` we drop pairs with a negative delay rather than model
   them.

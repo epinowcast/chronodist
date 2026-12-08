@@ -1,0 +1,367 @@
+# Prepare a multi-event line list for the `epidisttree` model
+
+Converts a line list with one row per individual and one date column per
+event into an `epidist_tree_model` object for
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
+
+## Usage
+
+``` r
+as_epidist_tree_model(data, ...)
+
+# Default S3 method
+as_epidist_tree_model(data, ...)
+
+# S3 method for class 'data.frame'
+as_epidist_tree_model(
+  data,
+  delays,
+  pathway = NULL,
+  obs_date = NULL,
+  date_min = NULL,
+  max_delay = NULL,
+  obs_time_threshold = 2,
+  entry = NULL,
+  primary = c("curve", "uniform", "expgrowth"),
+  root_curve = NULL,
+  id = NULL,
+  ...
+)
+```
+
+## Arguments
+
+- data:
+
+  A data frame with one row per individual.
+
+- ...:
+
+  Arguments passed to the method for `data`.
+
+- delays:
+
+  A
+  [`epidisttree_delays()`](https://epidisttree.epinowcast.org/reference/epidisttree_delays.md)
+  object.
+
+- pathway:
+
+  Optional name of a column giving each individual's pathway. Its values
+  must match the pathways in `delays`. A list-column gives each
+  individual's possible pathways, and `NA` means any pathway. Recorded
+  events narrow them. See Details. The column is kept, so it can also be
+  used in formulas.
+
+- obs_date:
+
+  The date the line list was extracted, or the name of a column of
+  per-row extraction dates. `NULL` (the default) uses the latest
+  recorded date. `Inf`, for all rows or for some rows of a column, is no
+  right censoring or truncation. As in
+  [`epidist::as_epidist_linelist_data()`](https://epidist.epinowcast.org/reference/as_epidist_linelist_data.html),
+  `obs_date` is a date. See Details.
+
+- date_min:
+
+  The earliest date an erroneous date can take, and the first day of the
+  root window (see Details). Defaults to the earliest recorded date less
+  the longest sum of maximum delays along a path, the furthest a root
+  can fall before a recorded date. This widens the range of wrong dates
+  beyond the recorded dates. Erroneous dates are uniform over `date_min`
+  to the row's observation time, or to the latest recorded date when
+  that is `Inf`.
+
+- max_delay:
+
+  Maximum length of each delay in days. A delay is truncated to `0` to
+  `max_delay - 1` days. One number for every delay, or a vector named by
+  the delay names of `delays` with one for each. `NULL` (the default)
+  sets each from its recorded delays. It also sets when a row is treated
+  as not censored (see Details).
+
+- obs_time_threshold:
+
+  Ratio of the default `max_delay` of each delay to the 95th percentile
+  of its recorded delays, where the argument of the same name in
+  [`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html)
+  scales the longest delay. Must be finite and at least 1. Default is 2.
+  Through the default `max_delay` it also sets when a row is treated as
+  not censored (see Details). Not used when `max_delay` is given.
+
+- entry:
+
+  Optional name of the event that puts an individual in the line list.
+  It must be in every pathway. `NULL` (the default) means an individual
+  enters the line list at their first recorded date, which suits a line
+  list that adds events as they are reported. The root event is the
+  same, as any recorded date means the root has happened. Give a later
+  event, such as `"hosp"`, for a line list defined by that event.
+
+- primary:
+
+  The distribution of each primary event within its day, and the prior
+  on the date of the root event. `"curve"` (the default) is uniform
+  within the day, with a smooth root curve over calendar time as the
+  prior on the root's date. `"uniform"` is uniform within the day with a
+  flat prior on the root's date, the prior of `chronofix`. `"expgrowth"`
+  adds the growth rate `pgrowth` as a distributional parameter for both.
+  See Details.
+
+- root_curve:
+
+  Optional fixed root curve, a data frame with columns `date` and
+  `incidence` covering every day of the root window, for example from
+  `epinowcast` or `EpiNow2`. It replaces the smooth curve of
+  `primary = "curve"`, so `primary` must be `"curve"`. See Details.
+
+- id:
+
+  Optional name of an identifier column, carried through.
+
+## Value
+
+A data frame of class `epidist_tree_model`.
+
+## Details
+
+Individuals with no recorded date are dropped, as they cannot appear in
+a line list.
+
+Every row has an observation time, as in
+[`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
+By default it is the latest recorded date.
+
+- An unrecorded event is missing, with probability `pmiss`, or has not
+  happened by the observation time.
+
+- Recorded dates must be on or before the observation time.
+
+- This corrects the right censoring of every delay.
+
+- Each likelihood is conditioned on at least one recorded date.
+
+- With `entry`, each likelihood is also conditioned on the entry event
+  having happened by the observation time, which corrects right
+  truncation. Use it for a line list defined by a later event, such as
+  hospital admission.
+
+- Use `obs_date = Inf` to fit without right censoring or truncation.
+
+Each delay has its own maximum. By default it is `obs_time_threshold`
+times the 95th percentile of the delay between recorded dates, plus one
+day.
+[`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html)
+treats observation times beyond `obs_time_threshold` times the longest
+delay as having no truncation. The 95th percentile is used in place of
+the longest delay so that a few wrong dates do not set it. Wrong dates
+can still be common enough to reach that percentile. A wrong date falls
+anywhere in the window, so it makes a delay negative about as often as
+it makes it long, while a true delay is never negative. So each negative
+recorded delay is taken to stand for one long delay from a wrong date.
+The percentile is then taken without as many of the longest recorded
+delays as there are negative ones, unless negative delays are at least
+as many as the others. A line list with no negative delays keeps all of
+its long delays, as these are then more likely to be true. A delay with
+no recorded pair of dates takes the largest maximum of the others. This
+default is a heuristic from the recorded delays. In real time the
+recorded delays are right censored, so the default is shorter than the
+true delays need. Delays longer than their maximum less one day are read
+as wrong dates. So set `max_delay` for any delay you expect to be longer
+than the line list shows. A value for each delay lets you raise one
+delay without slowing the others. Lower a value to fit faster.
+
+A row is treated as not censored, as
+[`epidist::as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html)
+treats a row as not truncated, when its observation time is at least its
+pathway's reach after its latest recorded date. The reach is the longest
+sum along a path of each delay's `max_delay` less one day. A message
+reports how many rows this applies to. Unlike `epidist`,
+`obs_time_threshold` scales each delay's 95th percentile rather than the
+longest delay, and each delay is also capped at its `max_delay` because
+the likelihood sums over a daily grid. So treating these rows as not
+censored does not change the likelihood.
+
+Every event shares one error probability, `perror`, and one missingness
+probability, `pmiss`. Each event adds an offset to each on the logit
+scale, named `perror` or `pmiss` followed by the lower case letters of
+the event name (for example `pmissonset` and `perrordeath`). The
+probability for an event is `inv_logit(pmiss + pmiss<event>)`. The
+`perror` and `pmiss` formulas apply to every event. An offset's formula
+adds terms for its event alone. For example,
+`brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)` gives the missingness
+of every event a site effect and adds an age effect for hospitalisation
+alone. Every offset is fixed at `0` unless the `formula` of
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+names it. Events are often missing at different rates, and a shared
+`pmiss` then reads the extra unrecorded dates of the most often missing
+event as not yet happened, which lengthens the delays into it. Free that
+event's offset when this is likely. A pathway with a single event cannot
+inform `pmiss`, so its prior alone sets it there.
+
+A row whose pathway is not known, such as a case whose outcome is not
+yet recorded, has several possible pathways. Its likelihood mixes over
+them, each weighted by its probability. The pathway probabilities are a
+softmax with the first pathway as reference: each later pathway has a
+parameter, `ppath` followed by the lower case letters of its name, with
+a `brms` formula, intercept-only by default. They are in the model when
+some row has several possible pathways, or when the formula names one,
+and
+[`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md)
+returns them. A covariate derived from the pathway, such as the outcome,
+is constant within each pathway among the rows whose pathway is known,
+and may enter any term of any parameter. Each individual then has a row
+for each pathway in the fit, which then runs without threading.
+
+With open pathways, the missingness of an event that only some pathways
+have is confounded with the pathway probabilities. A row with neither
+outcome recorded could be a death with its date missing, or a recovery
+with its date missing. So the pathway probabilities and an offset for
+each outcome cannot all be estimated: free at most one outcome's offset,
+such as `pmissdeath ~ 1`, and let the other share `pmiss` with the
+events every pathway has. Where both outcomes may be missing at their
+own rates, give one offset an informative prior, or add a column that
+flags how the outcome was followed up and use it in the `pmiss` formula.
+
+When every row has `obs_date = Inf`, an unrecorded event can only be
+missing. The `pmiss` terms then do not depend on the true dates, so
+`pmiss` cannot move the delays, `perror` or the imputed dates. It is
+then fixed and leaves the model, unless the formula names it or one of
+its offsets, for example `brms::bf(mu ~ 1, pmiss ~ 1)` or
+`brms::bf(mu ~ 1, pmisshosp ~ 1)`. When pathways differ in length, the
+pathway probabilities still need it, as each pathway leaves its own
+number of events unrecorded, so it is estimated whenever they are in the
+model.
+
+The root event falls in the *root window*, from `date_min` to the latest
+finite observation time, or to the latest recorded date if that is
+later. For a row with `obs_date = Inf` the root window instead ends at
+the 99th percentile of the first recorded dates of such rows, as a root
+falls on or before its row's first recorded date unless that date is
+wrong. Its wrong dates can still fall up to the latest recorded date.
+
+By default (`primary = "curve"`) the root's date follows a curve over
+the root window. The log of the curve is the distributional parameter
+`lroot`, a smooth in `root_day`, the day of the window counted from
+zero. Its default formula is `lroot ~ s(root_day, k = 3)`, with a
+`normal(0, 1)` prior on the smooth's standard deviation (`sds`). This
+lets the growth rate change over the window, but slowly, and keeps the
+fit fast. For an outbreak that changes faster, raise `k` through the
+`formula` of
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html),
+for example `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen
+the prior with
+`brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
+formula takes any term `brms` allows for a distributional parameter,
+such as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear
+trend. It can also read covariates, for example `s(root_day, by = site)`
+or `(1 | site)`, which give one curve per value of `site`. A window of
+one or two days is too short for a curve, so the prior is then flat, as
+with `primary = "uniform"`. Each curve is normalised over the window, so
+only its shape is estimated. A fixed curve, for example from
+`epinowcast` or `EpiNow2`, can be given instead with `root_curve`. A
+curve adds one row per day of the window for each of its values, with no
+individuals, to the data `brms` sees. They add nothing to the likelihood
+but are counted by `loo()` and shown by `pp_check()`.
+
+The default priors are on the link scale of each parameter.
+
+- Delay parameters take `epidist`'s family priors. Any it leaves out
+  take `normal(1.5, 1)` for the location and `normal(0, 1)` otherwise.
+
+- `perror`: `normal(-3, 1.5)`.
+
+- `errorscale` and `errorsd`, with an error kernel:
+  `normal(log(3), 0.5)`.
+
+- Each mixing weight of an error mixture: `logistic(0, 1)`, as in
+  `brms`.
+
+- `pmiss`, when some row is censored or the formula names it:
+  `normal(-2, 1.5)`.
+
+- Each `perror<event>` and `pmiss<event>` offset named by the formula:
+  `normal(0, 1)`, which shrinks the event towards the shared value.
+
+- Each `ppath<pathway>` intercept, when the pathway probabilities are in
+  the model: `logistic(0, 1)`, which with two pathways is uniform on the
+  probability of the second.
+
+- `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
+
+- The standard deviation of the root curve smooth: `normal(0, 1)`.
+
+See them with
+[`epidist::epidist_prior()`](https://epidist.epinowcast.org/reference/epidist_prior.html)
+and change them with the `prior` argument of
+[`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html).
+
+## See also
+
+Other epidisttree_model:
+[`assert_epidist.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md),
+[`epidist_family_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md),
+[`epidist_fit_args.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md),
+[`epidist_formula_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_formula_model.epidist_tree_model.md),
+[`epidist_model_prior.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_model_prior.epidist_tree_model.md),
+[`epidist_newdata.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.md),
+[`epidist_stancode.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md),
+[`epidist_transform_data_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md),
+[`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
+[`is_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/is_epidist_tree_model.md),
+[`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md)
+
+## Examples
+
+``` r
+delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+ll <- data.frame(
+  onset = as.Date(c("2025-01-01", NA)),
+  report = as.Date(c("2025-01-04", "2025-01-06")),
+  hosp = as.Date(c(NA, "2025-01-05"))
+)
+# Observed up to the latest recorded date
+as_epidist_tree_model(ll, delays)
+#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
+#> delays. Give `max_delay` to change them, and lower them to fit faster.
+#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
+#>   others.
+#> # A tibble: 2 × 16
+#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tref edt_win edt_ewin root_day
+#>   <date>     <date>           <int>    <int>    <int>   <int>    <int>    <int>
+#> 1 2025-01-01 2025-01-06           1        5       -7      13       13        0
+#> 2 2025-01-05 2025-01-06           1        1      -11      13       13        0
+#> # ℹ 8 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
+#> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+# Observed up to a later date
+as_epidist_tree_model(ll, delays, obs_date = as.Date("2025-01-10"))
+#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
+#> delays. Give `max_delay` to change them, and lower them to fit faster.
+#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
+#>   others.
+#> ℹ Treating 1 row as not censored, as their observation time is at least their
+#>   pathway's reach after their latest recorded date.
+#> ℹ This does not change the likelihood, as no delay is longer than its
+#>   `max_delay`.
+#> ℹ Raise `max_delay` to treat fewer rows this way.
+#> # A tibble: 2 × 16
+#>   .anchor    .obs_date  edt_pathway edt_tobs edt_tref edt_win edt_ewin root_day
+#>   <date>     <date>           <int>    <int>    <int>   <int>    <int>    <int>
+#> 1 2025-01-01 2025-01-10           1        9       -7      17       17        0
+#> 2 2025-01-05 2025-01-10           1        5      -11      17       17        0
+#> # ℹ 8 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
+#> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+# No right censoring or truncation
+as_epidist_tree_model(ll, delays, obs_date = Inf)
+#> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
+#> delays. Give `max_delay` to change them, and lower them to fit faster.
+#> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
+#>   others.
+#> # A tibble: 2 × 16
+#>   .anchor    .obs_date edt_pathway   edt_tobs edt_tref edt_win edt_ewin root_day
+#>   <date>     <date>          <int>      <int>    <int>   <int>    <int>    <int>
+#> 1 2025-01-01 Inf                 1 1000000000       -7      12       13        0
+#> 2 2025-01-05 Inf                 1 1000000000      -11      12       13        0
+#> # ℹ 8 more variables: edt_d1 <int>, edt_d2 <int>, edt_d3 <int>,
+#> #   edt_stratum <int>, edt_curve <int>, y <int>, n <dbl>, edt_paths <int>
+```

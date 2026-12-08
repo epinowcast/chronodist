@@ -1,0 +1,92 @@
+# Posterior draws of the true dates of each individual
+
+For each posterior draw, samples each individual's true event dates and
+whether each recorded date is wrong, given the delays, error and
+missingness probabilities of that draw. The draws are in the long format
+of `tidybayes`.
+[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md)
+summarises the same samples.
+
+## Usage
+
+``` r
+epidisttree_date_draws(object, newdata = NULL, ndraws = NULL, ...)
+```
+
+## Arguments
+
+- object:
+
+  A fit from
+  [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+  with an `epidist_tree_model`.
+
+- newdata:
+
+  The individuals, an `epidist_tree_model` from
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
+  with one row per individual. `NULL`, the default, uses the data the
+  model was fitted to. These are aggregated to unique patterns of
+  recorded dates, so each row is expanded to one individual per count,
+  numbered in order.
+
+- ndraws:
+
+  Number of posterior draws. `NULL`, the default, uses all of them, as
+  in `epidist`. The time taken and the size of the output grow with the
+  number of draws times the number of individuals, so give a smaller
+  number for a large line list. With a subset, `.chain` and `.iteration`
+  are `NA`, as in `tidybayes`.
+
+- ...:
+
+  Arguments passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  such as `draw_ids` or `re_formula`, as in
+  [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
+
+## Value
+
+A `tibble` with one row per individual, event in their group and draw.
+Columns are `.row` (the individual's row), `.chain`, `.iteration`,
+`.draw`, `id` (the `id` column given to
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+or the row), `pathway`, `event`, the `recorded` date, the sampled true
+`date` and `error`, whether the recorded date is wrong in that draw
+(`NA` if it is unrecorded). A true date after the observation time means
+the event has not happened yet.
+
+## See also
+
+Other postprocess:
+[`epidist_delay_family.epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidist_delay_family.epidisttree_family.md),
+[`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md),
+[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md),
+[`epidisttree_delay_draws`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_draws.md),
+[`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md),
+[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md),
+[`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md),
+[`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md),
+[`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md),
+[`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md),
+[`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_epidisttree(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_tree_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+head(epidisttree_date_draws(fit, data, ndraws = 20))
+} # }
+```

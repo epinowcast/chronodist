@@ -5,25 +5,26 @@
 This article is for users who want to know when the prior on onset dates
 matters, and which prior to use. For a first fit, see the [getting
 started
-article](https://chronodist.epinowcast.org/articles/chronodist.md)
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
 instead.
 
-When a person’s onset date is missing, `chronodist` imputes it from
+When a person’s onset date is missing, `epidisttree` imputes it from
 their later dates. Where it lands depends on the prior on the *root
 date*, the date of the first event, here the onset. The default prior is
 the *root curve*, a smooth curve over calendar time set by
 `lroot ~ s(root_day, k = 3)`. The root curve figure in the [model
-vignette](https://chronodist.epinowcast.org/articles/model.html#root)
+vignette](https://epidisttree.epinowcast.org/articles/model.html#root)
 shows it. `k` is the number of basis functions, so a larger `k` lets the
 curve bend more. A flat prior makes onsets equally likely on every day.
 It is also the prior of
-[`chronofix`](https://chronodist.epinowcast.org/articles/chronofix.html#root),
+[`chronofix`](https://epidisttree.epinowcast.org/articles/chronofix.html#root),
 so the flat-prior fits here show how `chronofix` behaves. The
 [`chronofix`
-comparison](https://chronodist.epinowcast.org/articles/chronofix.md) and
-the [Ebola article](https://chronodist.epinowcast.org/articles/ebola.md)
-compare the two packages directly. An exponential growth prior makes
-onsets grow or decline at one rate, estimated with the delays.
+comparison](https://epidisttree.epinowcast.org/articles/chronofix.md)
+and the [Ebola
+article](https://epidisttree.epinowcast.org/articles/ebola.md) compare
+the two packages directly. An exponential growth prior makes onsets grow
+or decline at one rate, estimated with the delays.
 
 A person’s onset can fall anywhere in the spread of the delays before
 their recorded dates. When incidence grows, later days in that spread
@@ -66,9 +67,9 @@ short delays only. {.table}
 | curve, k = 15 | curve, `k = 15` | peaked |
 | curve, default date_min | curve, `k = 3` | growing 5%, short delays |
 
-Table 1.2: The fits. All are `chronodist` fits. All fits but the last
+Table 1.2: The fits. All are `epidisttree` fits. All fits but the last
 start the root window and wrong dates on the first day of the onset
-period; the last uses the `chronodist` default. {.table}
+period; the last uses the `epidisttree` default. {.table}
 
 ### 1.2 What you will learn
 
@@ -96,22 +97,22 @@ period; the last uses the `chronodist` default. {.table}
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.md) and
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md) and
 the [root date section of the model
-vignette](https://chronodist.epinowcast.org/articles/model.html#root).
+vignette](https://epidisttree.epinowcast.org/articles/model.html#root).
 For a fit to real data, see the [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.md).
+article](https://epidisttree.epinowcast.org/articles/ebola.md).
 
 ### 1.4 Packages used in this article
 
-We use `chronodist`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`,
+We use `epidisttree`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`,
 `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
 Code
 
 ``` r
 
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(brms)
 library(posterior)
@@ -143,7 +144,7 @@ Code
 
 ``` r
 
-delays <- chronodist_delays(
+delays <- epidisttree_delays(
   c("onset", "onset"), c("report", "hosp"),
   name = c("report", "hosp")
 )
@@ -221,7 +222,7 @@ simulate_line_list <- function(before, after, delays_set, seed) {
   sides <- pmap(
     list(n, c(start, peak + 1), c(peak, end), r),
     \(n, from, to, rate) {
-      return(simulate_chronodist(
+      return(simulate_epidisttree(
         n, delays,
         mean = pluck(d, "mean"), sd = pluck(d, "sd"),
         family = Gamma(link = "log"),
@@ -270,8 +271,8 @@ their later events fall. Every event has happened, and the fits use
 `obs_date = Inf`, so nothing is right censored or truncated and the root
 prior is the only thing that differs between fits. A line list collected
 during an outbreak would usually be right censored. The [real-time
-article](https://chronodist.epinowcast.org/articles/real-time.md) covers
-that case. Each person is labelled by when their first date was
+article](https://epidisttree.epinowcast.org/articles/real-time.md)
+covers that case. Each person is labelled by when their first date was
 recorded, to look at the start, the peak and the end. Each line list is
 one simulated dataset, so the intervals below are posterior intervals
 for that dataset, not spread across repeated simulations.
@@ -279,7 +280,7 @@ for that dataset, not spread across repeated simulations.
 ## 3 Fits
 
 This section defines functions to fit and summarise each model in Table
-[1.2](#tab:fits), then fits them. We fit `chronodist` with each root
+[1.2](#tab:fits), then fits them. We fit `epidisttree` with each root
 prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential
 growth (`"expgrowth"`). Each fit runs two chains in parallel.
 
@@ -300,10 +301,10 @@ onset_error <- function(err) {
 }
 
 summarise_fit <- function(fit, model_data, sim, primary) {
-  delay_means <- chronodist_delay_summary_draws(fit) |>
+  delay_means <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% quantities) |>
     transmute(quantity = delay, value = mean)
-  probs <- chronodist_prob_draws(fit) |>
+  probs <- epidisttree_prob_draws(fit) |>
     filter(event == "onset") |>
     transmute(error = perror) |>
     pivot_longer(
@@ -312,7 +313,7 @@ summarise_fit <- function(fit, model_data, sim, primary) {
     )
   estimates <- bind_rows(delay_means, probs)
   # Error of each imputed onset in each draw.
-  err <- chronodist_date_draws(fit, model_data, ndraws = 400) |>
+  err <- epidisttree_date_draws(fit, model_data, ndraws = 400) |>
     filter(event == "onset", is.na(recorded)) |>
     left_join(pluck(sim, "people"), by = "id") |>
     mutate(error = as.numeric(date - onset)) |>
@@ -320,7 +321,7 @@ summarise_fit <- function(fit, model_data, sim, primary) {
   root <- NULL
   peak_share <- NULL
   if (primary == "curve") {
-    root_draws <- chronodist_root_draws(fit, ndraws = 400)
+    root_draws <- epidisttree_root_draws(fit, ndraws = 400)
     # Share of root dates in the week around the peak, in each draw.
     peak_share <- root_draws |>
       filter(abs(date - peak) <= 3) |>
@@ -361,15 +362,15 @@ summarise_fit <- function(fit, model_data, sim, primary) {
 }
 ```
 
-Click to expand for code to fit chronodist
+Click to expand for code to fit epidisttree
 
 Code
 
 ``` r
 
-fit_chronodist <- function(sim, primary, formula = bf(mu ~ 1),
+fit_epidisttree <- function(sim, primary, formula = bf(mu ~ 1),
                            dmin = date_min) {
-  model_data <- as_epidist_chronodist_model(
+  model_data <- as_epidist_tree_model(
     pluck(sim, "observed"), delays,
     obs_date = obs_date, date_min = dmin, primary = primary, id = "id"
   )
@@ -383,7 +384,7 @@ fit_chronodist <- function(sim, primary, formula = bf(mu ~ 1),
 }
 ```
 
-The `chronodist` fits use the default `max_delay` of each delay, set
+The `epidisttree` fits use the default `max_delay` of each delay, set
 from the recorded delays, wrong dates included. With short delays it is
 20 to 95 days for onset to report and 28 to 44 days for onset to
 hospitalisation. With long delays it is 63 to 112 and 73 to 102 days.
@@ -392,21 +393,21 @@ Code
 
 ``` r
 
-fit_uniform <- map(sims, fit_chronodist, primary = "uniform")
+fit_uniform <- map(sims, fit_epidisttree, primary = "uniform")
 ```
 
 Code
 
 ``` r
 
-fit_expgrowth <- map(sims, fit_chronodist, primary = "expgrowth")
+fit_expgrowth <- map(sims, fit_epidisttree, primary = "expgrowth")
 ```
 
 Code
 
 ``` r
 
-fit_curve <- map(sims, fit_chronodist, primary = "curve")
+fit_curve <- map(sims, fit_epidisttree, primary = "curve")
 ```
 
 These three sets of fits differ only in the root prior, so any
@@ -423,9 +424,9 @@ Code
 peaked <- "peaked, short delays"
 bendy <- bf(mu ~ 1, lroot ~ s(root_day, k = 5))
 wiggly <- bf(mu ~ 1, lroot ~ s(root_day, k = 15))
-fit_curve_k5 <- list(fit_chronodist(pluck(sims, peaked), "curve", bendy)) |>
+fit_curve_k5 <- list(fit_epidisttree(pluck(sims, peaked), "curve", bendy)) |>
   set_names(peaked)
-fit_curve_k <- list(fit_chronodist(pluck(sims, peaked), "curve", wiggly)) |>
+fit_curve_k <- list(fit_epidisttree(pluck(sims, peaked), "curve", wiggly)) |>
   set_names(peaked)
 ```
 
@@ -696,7 +697,7 @@ interval 14% to 17%) and with `k = 15` 16% (90% interval 14% to 18%).
 Near the peak the imputed onsets were -0.3 (-0.9 to 0.5) days out with
 `k = 3` and -0.3 (-1 to 0.4) with `k = 15`, so the more flexible curve
 did not move them. For the limits of the root curve, see the [model
-vignette](https://chronodist.epinowcast.org/articles/model.html#root-limitations).
+vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations).
 
 ## 7 The range of wrong dates
 
@@ -704,11 +705,11 @@ This section refits one line list with the default range of wrong dates.
 
 `date_min` is the first day a wrong date can fall on and the first day
 of the root window. The [model
-vignette](https://chronodist.epinowcast.org/articles/model.html#errors)
+vignette](https://epidisttree.epinowcast.org/articles/model.html#errors)
 describes it. The fits above start it on the first day of the onset
 period, 2025-01-01. The default is set from the `max_delay` of each
 delay, here 2024-11-21.
-[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
 describes how. We refit the line list growing by 5% a day with short
 delays, with the default curve and the default `date_min`.
 
@@ -716,7 +717,7 @@ Code
 
 ``` r
 
-fit_dmin <- fit_chronodist(pluck(sims, dmin_list), "curve", dmin = NULL)
+fit_dmin <- fit_epidisttree(pluck(sims, dmin_list), "curve", dmin = NULL)
 ```
 
 This refit differs from the default curve fit above only in `date_min`.

@@ -1,45 +1,45 @@
-# chronodist and the epinowcast ecosystem
+# epidisttree and the epinowcast ecosystem
 
 ## 1 Introduction
 
 This page is for users who know the epinowcast packages and want to see
-where `chronodist` fits among them. For a first fit, see the [getting
+where `epidisttree` fits among them. For a first fit, see the [getting
 started
-article](https://chronodist.epinowcast.org/articles/chronodist.html)
+article](https://epidisttree.epinowcast.org/articles/epidisttree.html)
 instead.
 
 ### 1.1 What are we going to do
 
-`chronodist` is built on packages from the
+`epidisttree` is built on packages from the
 [epinowcast](https://www.epinowcast.org/) community. We set out how the
-`chronodist` model relates to the `epidist` models, and what it uses
+`epidisttree` model relates to the `epidist` models, and what it uses
 from each package.
 
 ### 1.2 What you will learn
 
-- How the `chronodist` model relates to the latent and marginal models
+- How the `epidisttree` model relates to the latent and marginal models
   of `epidist`.
-- Why `chronodist` needs right censoring as well as the right truncation
-  of `epidist`.
-- Which parts of `primarycensored`, `epidist` and `brms` `chronodist`
+- Why `epidisttree` needs right censoring as well as the right
+  truncation of `epidist`.
+- Which parts of `primarycensored`, `epidist` and `brms` `epidisttree`
   uses (Table [2.1](#tab:packages)).
-- How `chronodist` can work with `epinowcast` and `EpiNow2`, and what is
-  not supported.
+- How `epidisttree` can work with `epinowcast` and `EpiNow2`, and what
+  is not supported.
 
 ### 1.3 What might I need to know
 
-The page assumes you have read [the chronodist
-model](https://chronodist.epinowcast.org/articles/model.html). The
+The page assumes you have read [the epidisttree
+model](https://epidisttree.epinowcast.org/articles/model.html). The
 `epidist` [model
 vignette](https://epidist.epinowcast.org/articles/model.html) sets out
-its latent and marginal models for a single delay. For how `chronodist`
+its latent and marginal models for a single delay. For how `epidisttree`
 differs from `chronofix` ([Knock and Nash 2026](#ref-chronofix)), read
-[chronodist and
-chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
+[epidisttree and
+chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
 
 ## 2 Overview
 
-`chronodist` builds on three packages and can take input from two more
+`epidisttree` builds on three packages and can take input from two more
 (Table [2.1](#tab:packages)). `primarycensored` ([Abbott, Brand, et al.
 2026](#ref-primarycensored)) gives the daily delay distributions.
 `epidist` ([Howes et al. 2026](#ref-epidist)) fits the model and gives
@@ -50,14 +50,14 @@ every parameter a formula. `epinowcast` ([Abbott et al.
 date of each person’s first event. The sections below take the `epidist`
 models first, then each package in turn.
 
-| Package | What `chronodist` uses |
+| Package | What `epidisttree` uses |
 |----|----|
 | `primarycensored` | The double censored daily pmf of each delay in Stan and R, and its family lookups. |
 | `epidist` | The model type and fitting through [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html), family parameters, default priors, primary event distributions, strata, summaries and plots. |
 | `brms` | A formula on every model parameter, priors, `loo` and posterior predictive checks. |
 | `epinowcast` and `EpiNow2` | An optional fixed root curve, given as a data frame of `date` and `incidence`. |
 
-Table 2.1: What `chronodist` uses from each package. {.table}
+Table 2.1: What `epidisttree` uses from each package. {.table}
 
 ## 3 How this relates to the epidist models
 
@@ -74,14 +74,14 @@ censoring and truncation.
   integrates the exact times out using the censored delay distributions
   of `primarycensored`, and aggregates identical observations.
 
-`chronodist` takes the marginal route. This is a modelling choice,
+`epidisttree` takes the marginal route. This is a modelling choice,
 separate from using Stan or building on `epidist`. Stan could fit a
 latent version of this model, and `epidist` has both. For a single delay
 the latent model does better than the marginal model in very few
 settings, and the marginal model is faster in most ([Howes et al.
 2026](#ref-epidist)). Within each day it uses the daily
 `primarycensored` pmf from [the delays
-section](https://chronodist.epinowcast.org/articles/model.html#delays)
+section](https://epidisttree.epinowcast.org/articles/model.html#delays)
 of the model article, as the marginal model does. It also sums over
 which day each event fell on, because a recorded date may be wrong or
 missing. For one delay with both dates recorded and no errors, each
@@ -93,11 +93,11 @@ means something different. Let \\T\\ be the observation time, the day
 the line list was extracted. An `epidist` row is a delay that has ended,
 so it is only in the data if its secondary event happened by \\T\\. The
 `epidist` models therefore divide each delay by the probability that it
-ended by \\T\\, given its primary event. A `chronodist` row is a person,
-who is in the line list whether or not their later events have happened.
-Those events are kept as unrecorded events, and the evidence of an
-unrecorded event in [the observation
-model](https://chronodist.epinowcast.org/articles/model.html#missing)
+ended by \\T\\, given its primary event. A `epidisttree` row is a
+person, who is in the line list whether or not their later events have
+happened. Those events are kept as unrecorded events, and the evidence
+of an unrecorded event in [the observation
+model](https://epidisttree.epinowcast.org/articles/model.html#missing)
 lets them fall after \\T\\, which corrects the delays leading to them.
 This is right censoring, and it uses the information that an event had
 not happened by \\T\\. Division by a probability, as in `epidist`,
@@ -113,7 +113,7 @@ Park et al. ([2024](#ref-park2024estimating)) from a single delay to a
 set of delays linked through shared events. It samples the true times,
 and it also samples the error indicators.
 
-If you use `chronodist`, please also cite `primarycensored` and
+If you use `epidisttree`, please also cite `primarycensored` and
 `epidist`, as `epidist` [asks](https://epidist.epinowcast.org/#citation)
 for its marginal model.
 
@@ -123,17 +123,17 @@ for its marginal model.
 gives the distribution of a delay when its primary and secondary event
 times are each known only to a window, with optional truncation ([Park
 et al. 2024](#ref-park2024estimating); [Charniga et al.
-2024](#ref-charniga2024best)). `chronodist` uses it in three ways.
+2024](#ref-charniga2024best)). `epidisttree` uses it in three ways.
 
 - In Stan, each delay’s daily pmf is
   `primarycensored_sone_pmf_vectorized()`, with one day windows and
-  truncation at `max_delay`. `chronodist` loads these Stan functions as
+  truncation at `max_delay`. `epidisttree` loads these Stan functions as
   Stan code with `pcd_load_stan_functions()`, so the model compiles with
   either `brms` backend.
 - In R, `dpcens()` gives the same pmf for reconstructing the true dates
   and for posterior predictions. `rpcens()` draws the delays of line
   lists simulated with
-  [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md).
+  [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md).
 - `pcd_stan_dist_id()` and `pcd_dist_name()` look up each family’s Stan
   identifier and R distribution function.
 
@@ -145,16 +145,16 @@ generalised gamma.
 
 `epidist` fits a delay model through a set of generic functions, one
 method per model type (Table [2.1](#tab:packages), `epidist` row).
-`chronodist` adds a model type.
-[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md)
-returns a data frame of class `epidist_chronodist_model`. `chronodist`
-gives this class methods for the `epidist` generics that set the family,
+`epidisttree` adds a model type.
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md)
+returns a data frame of class `epidist_tree_model`. `epidisttree` gives
+this class methods for the `epidist` generics that set the family,
 formula, priors, Stan code and data.
 [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
 then fits it as it fits its own latent and marginal models. Its
 likelihood is written in Stan and given to `brms` as a custom family.
 
-`chronodist` also uses these parts of `epidist`.
+`epidisttree` also uses these parts of `epidist`.
 
 - [`epidist_family()`](https://epidist.epinowcast.org/reference/epidist_family.html)
   gives each delay family its parameters, links and Stan
@@ -168,9 +168,9 @@ likelihood is written in Stan and given to `brms` as a custom family.
   exponential growth.
 - The default `max_delay` follows the `obs_time_threshold` of
   [`as_epidist_marginal_model()`](https://epidist.epinowcast.org/reference/as_epidist_marginal_model.html).
-- [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
+- [`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md)
   and
-  [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
+  [`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
   follow
   [`delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
   and
@@ -188,7 +188,7 @@ likelihood is written in Stan and given to `brms` as a custom family.
 
 In `brms` a distributional parameter is any parameter of the likelihood
 that can be given its own formula (Table [2.1](#tab:packages), `brms`
-row). In `chronodist` these are the parameters of each delay, the error
+row). In `epidisttree` these are the parameters of each delay, the error
 probability `perror`, each missingness probability, the growth rate
 `pgrowth` and the log root curve `lroot`. The first delay’s parameters
 keep the family’s names, such as `mu` and `sigma`. The parameters of
@@ -208,32 +208,32 @@ and
 [`brms::pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html)
 work on a fit. These methods use an R version of the likelihood rather
 than the Stan function, so they work for any number of events. The
-exposed `chronodist_lpmf()` cannot be called from R for seven or more
-events (see the [model
-article](https://chronodist.epinowcast.org/articles/model.html#limitations)).
+exposed `tree_lpmf()` cannot be called from R for seven or more events
+(see the [model
+article](https://epidisttree.epinowcast.org/articles/model.html#limitations)).
 Either the `rstan` or the `cmdstanr` backend can fit the model, with
 threading within chains.
 
 ## 7 epinowcast and EpiNow2
 
 `epinowcast` and `EpiNow2` estimate incidence from case counts (Table
-[2.1](#tab:packages), last row). `chronodist` estimates delays from a
+[2.1](#tab:packages), last row). `epidisttree` estimates delays from a
 line list.
 
 An incidence curve from either package can be the prior on the root
 date. Pass a data frame with columns `date` and `incidence` as the
 `root_curve` argument of
-[`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md).
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
 It must be the incidence of the root event, such as a nowcast of cases
 by onset date. It must be positive on every day of the root window, from
 `date_min` to \\T\\. Only its shape enters the model. It is treated as
 known, with no uncertainty.
 
 The delays can also go the other way.
-[`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md)
+[`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md)
 gives posterior draws of each delay’s parameters. These can be
 summarised into the delay distributions that `EpiNow2` takes.
-`chronodist` has no function for this conversion. `chronodist` delays
+`epidisttree` has no function for this conversion. `epidisttree` delays
 are truncated at `max_delay`. Check that the summary matches the maximum
 delay set in `EpiNow2`.
 

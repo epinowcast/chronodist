@@ -1,0 +1,65 @@
+# Plot the error and missingness probabilities
+
+Shows the posterior median and credible intervals of the probability
+that a recorded date is wrong and that a date is missing, with
+[`ggdist::stat_pointinterval()`](https://mjskay.github.io/ggdist/reference/stat_pointinterval.html).
+With an error kernel or mixture it also shows the weight of each error
+family, as a probability, and the kernel's scale in days in a panel of
+its own. When the model fixes `pmiss`, as it does when no row is
+censored, the missingness probability is left out.
+
+## Usage
+
+``` r
+plot_epidisttree_probs(draws, true_values = NULL, .width = c(0.5, 0.9))
+```
+
+## Arguments
+
+- draws:
+
+  Output of
+  [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md).
+
+- true_values:
+
+  Optional named numeric vector of true values, such as
+  `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
+  example, `"pmiss:onset"`. Error-family parameters take their column
+  names, such as `errorscale`. They are drawn as hollow points.
+
+- .width:
+
+  Widths of the credible intervals, as in `ggdist`.
+
+## Value
+
+A `ggplot` object.
+
+## See also
+
+Other plot:
+[`plot.epidisttree_delay_draws()`](https://epidisttree.epinowcast.org/reference/plot.epidisttree_delay_draws.md),
+[`plot_epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_dates.md),
+[`plot_epidisttree_events()`](https://epidisttree.epinowcast.org/reference/plot_epidisttree_events.md)
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+# Fitting compiles a Stan model, so this is not run on CRAN.
+delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_epidisttree(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_tree_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+plot_epidisttree_probs(epidisttree_prob_draws(fit))
+} # }
+```

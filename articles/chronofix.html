@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>chronodist and chronofix • chronodist</title>
+<title>epidisttree and chronofix • epidisttree</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -20,10 +20,10 @@
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="chronodist and chronofix">
-<meta name="description" content="What chronodist keeps from chronofix, where it differs, and what each choice costs">
-<meta property="og:description" content="What chronodist keeps from chronofix, where it differs, and what each choice costs">
-<meta property="og:image" content="https://chronodist.epinowcast.org/logo.png">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="epidisttree and chronofix">
+<meta name="description" content="How epidisttree compares with chronofix: what the two share, where they differ, and what each choice costs">
+<meta property="og:description" content="How epidisttree compares with chronofix: what the two share, where they differ, and what each choice costs">
+<meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -31,7 +31,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">chronodist</a>
+    <a class="navbar-brand me-2" href="../index.html">epidisttree</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.1.0</small>
 
@@ -42,24 +42,24 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/chronodist.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/epidisttree.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-reference" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Reference</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-reference">
 <li><a class="dropdown-item" href="../reference/index.html">R reference</a></li>
-    <li><a class="dropdown-item" href="https://chronodist.epinowcast.org/stan/">Stan reference</a></li>
+    <li><a class="dropdown-item" href="https://epidisttree.epinowcast.org/stan/">Stan reference</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/chronodist.html">Getting started</a></li>
+<li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The chronodist model</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">chronodist and the epinowcast ecosystem</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
@@ -74,7 +74,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/epidisttree/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
@@ -93,10 +93,10 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>chronodist and chronofix</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>epidisttree and chronofix</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/epinowcast/chronodist/blob/main/vignettes/chronofix.Rmd" class="external-link"><code>vignettes/chronofix.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/epinowcast/epidisttree/blob/main/vignettes/chronofix.Rmd" class="external-link"><code>vignettes/chronofix.Rmd</code></a></small>
       <div class="d-none name"><code>chronofix.Rmd</code></div>
     </div>
 
@@ -106,17 +106,17 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This page is for users who know <code>chronofix</code> and want to see how <code>chronodist</code> differs from it.
-For a first <code>chronodist</code> fit, see the <a href="https://chronodist.epinowcast.org/articles/chronodist.html">getting started article</a> instead.</p>
+<p>This page is for users who know <code>chronofix</code> and want to see how <code>epidisttree</code> differs from it.
+For a first <code>epidisttree</code> fit, see the <a href="https://epidisttree.epinowcast.org/articles/epidisttree.html">getting started article</a> instead.</p>
 <div class="section level3" number="1.1">
 <h3 id="what-are-we-going-to-do">
 <span class="header-section-number">1.1</span> What are we going to do<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do"></a>
 </h3>
-<p><code>chronodist</code> follows <code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, by Ed Knock and Rebecca Nash.
-<code>chronofix</code> treats the true dates and error indicators of a line list as latent variables and samples them with the delay parameters.
+<p><code>chronofix</code> <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>, by Ed Knock and Rebecca Nash, treats the true dates and error indicators of a line list as latent variables and samples them with the delay parameters.
 It extends the latent variable models of <span class="citation">Ward et al. (<a href="#ref-ward2022transmission">2022</a>)</span> and <span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> from a single delay to a set of delays linked through shared events.
 It also allows for wrong and missing dates.
-We set out what <code>chronodist</code> keeps from <code>chronofix</code> and where it differs.
+The idea of modelling line list dates this way, as true dates on a tree of delays with wrong and missing records, comes from <code>chronofix</code>.
+We set out what the two packages share and where they differ.
 For each difference we say what it costs, if anything, and where <code>chronofix</code> does better.</p>
 </div>
 <div class="section level3" number="1.2">
@@ -126,16 +126,16 @@ For each difference we say what it costs, if anything, and where <code>chronofix
 <ul>
 <li>What the two packages share.</li>
 <li>Six places where they differ, and what each costs.</li>
-<li>How to set up a <code>chronofix</code>-like model in <code>chronodist</code>.</li>
+<li>How to set up a <code>chronofix</code>-like model in <code>epidisttree</code>.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">
 <h3 id="what-might-i-need-to-know">
 <span class="header-section-number">1.3</span> What might I need to know<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know"></a>
 </h3>
-<p>The page assumes you have read <a href="https://chronodist.epinowcast.org/articles/model.html">the chronodist model</a>.
+<p>The page assumes you have read <a href="https://epidisttree.epinowcast.org/articles/model.html">the epidisttree model</a>.
 For <code>chronofix</code> itself, see its <a href="https://epic-ic.github.io/chronofix/" class="external-link">documentation</a>.
-The <a href="https://chronodist.epinowcast.org/articles/ebola.html">Ebola article</a> fits both packages to the same line list.</p>
+The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> fits both packages to the same line list.</p>
 </div>
 </div>
 <div class="section level2" number="2">
@@ -144,8 +144,8 @@ The <a href="https://chronodist.epinowcast.org/articles/ebola.html">Ebola articl
 </h2>
 <div class="figure">
 <span style="display:block;" id="fig:side-by-side"></span>
-<img src="figures/chronofix-chronodist.svg" alt="One person's onset and hospital admission in each model. A: chronofix samples a continuous true time and an error indicator for each date. B: chronodist sums over every whole day each event could fall on, and draws dates after the fit." width="100%"><p class="caption">
-Figure 2.1: One person’s onset and hospital admission in each model. A: chronofix samples a continuous true time and an error indicator for each date. B: chronodist sums over every whole day each event could fall on, and draws dates after the fit.
+<img src="figures/chronofix-epidisttree.svg" alt="One person's onset and hospital admission in each model. A: chronofix samples a continuous true time and an error indicator for each date. B: epidisttree sums over every whole day each event could fall on, and draws dates after the fit." width="100%"><p class="caption">
+Figure 2.1: One person’s onset and hospital admission in each model. A: chronofix samples a continuous true time and an error indicator for each date. B: epidisttree sums over every whole day each event could fall on, and draws dates after the fit.
 </p>
 </div>
 <p>Figure <a href="#fig:side-by-side">2.1</a> shows one person in each model.
@@ -161,7 +161,7 @@ Table <a href="#tab:compare">2.1</a> compares the two models feature by feature.
 <thead><tr class="header">
 <th></th>
 <th><code>chronofix</code></th>
-<th><code>chronodist</code></th>
+<th><code>epidisttree</code></th>
 </tr></thead>
 <tbody>
 <tr class="odd">
@@ -197,7 +197,7 @@ Table <a href="#tab:compare">2.1</a> compares the two models feature by feature.
 <tr class="odd">
 <td>Groups</td>
 <td>Each group has its own copy of each delay.</td>
-<td>A delay is shared across the pathways it applies to. Pathway differences go in its formula. <code><a href="../reference/as_chronodist_delays.html">as_chronodist_delays()</a></code> converts a <code>chronofix</code> delay map to a format <code>chronodist</code> can use.</td>
+<td>A delay is shared across the pathways it applies to. Pathway differences go in its formula. <code><a href="../reference/as_epidisttree_delays.html">as_epidisttree_delays()</a></code> converts a <code>chronofix</code> delay map to a format <code>epidisttree</code> can use.</td>
 </tr>
 <tr class="even">
 <td>Covariates</td>
@@ -243,17 +243,17 @@ Each group of people, such as those who died and those who recovered, has its ow
 </div>
 <div class="section level2" number="4">
 <h2 id="keeps">
-<span class="header-section-number">4</span> What chronodist keeps<a class="anchor" aria-label="anchor" href="#keeps"></a>
+<span class="header-section-number">4</span> What the two packages share<a class="anchor" aria-label="anchor" href="#keeps"></a>
 </h2>
-<p><code>chronodist</code> keeps the tree of delays, the uniform error model and the outputs of <code>chronofix</code>.
+<p>Both packages link true dates by a tree of delays, can place a wrong date uniformly over a range, and give the same outputs.
 The outputs are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and imputed line lists.
-We can use <code><a href="../reference/as_chronodist_delays.html">as_chronodist_delays()</a></code> to convert a <code>chronofix</code> delay map to a format that <code>chronodist</code> can use.</p>
+We can use <code><a href="../reference/as_epidisttree_delays.html">as_epidisttree_delays()</a></code> to convert a <code>chronofix</code> delay map to a format that <code>epidisttree</code> can use.</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="differs">
-<span class="header-section-number">5</span> Where chronodist differs<a class="anchor" aria-label="anchor" href="#differs"></a>
+<span class="header-section-number">5</span> Where epidisttree differs<a class="anchor" aria-label="anchor" href="#differs"></a>
 </h2>
-<p><code>chronodist</code> differs from <code>chronofix</code> in six ways.
+<p><code>epidisttree</code> differs from <code>chronofix</code> in six ways.
 Table <a href="#tab:compare">2.1</a> lists them, and the sections below set out each one and any cost it brings.</p>
 <ul>
 <li>It sums the latent dates out rather than sampling them (Section <a href="#inference">5.1</a>).</li>
@@ -271,7 +271,7 @@ Table <a href="#tab:compare">2.1</a> lists them, and the sections below set out 
 One is whether the latent dates are sampled or summed out.
 The other is which sampler fits the model.</p>
 <p><code>chronofix</code> samples every latent date and indicator with a Metropolis-Hastings sampler.
-<code>chronodist</code> sums them out of the likelihood (Figure <a href="#fig:side-by-side">2.1</a>B) and samples only the parameters, with Hamiltonian Monte Carlo in Stan through <code>brms</code>.
+<code>epidisttree</code> sums them out of the likelihood (Figure <a href="#fig:side-by-side">2.1</a>B) and samples only the parameters, with Hamiltonian Monte Carlo in Stan through <code>brms</code>.
 Either approach could be fitted with either sampler.
 A sampler like that of <code>chronofix</code> could sum the dates out.
 Stan could sample the true dates as continuous latent times, as the <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/model.html#the-latent-model" class="external-link">latent model</a> does.
@@ -282,9 +282,9 @@ The marginal model is also faster in most settings.
 People with the same pattern of dates then share one likelihood term.
 True dates are drawn after the fit.</p>
 <p>In <code>chronofix</code> every date and indicator has to be updated at each step, so the cost grows with the size of the line list.
-In the <a href="https://chronodist.epinowcast.org/articles/ebola.html">Ebola article</a> <code>chronodist</code> gives more effective samples per second at every size we tried.
+In the <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> <code>epidisttree</code> gives more effective samples per second at every size we tried.
 But <code>chronofix</code> is easier to write down and to extend, as each new piece is one more conditional update.
-A change to the <code>chronodist</code> likelihood also needs a change to the Stan code and its R reference.</p>
+A change to the <code>epidisttree</code> likelihood also needs a change to the Stan code and its R reference.</p>
 </div>
 <div class="section level3" number="5.2">
 <h3 id="days">
@@ -292,17 +292,17 @@ A change to the <code>chronodist</code> likelihood also needs a change to the St
 </h3>
 <p><code>chronofix</code> uses continuous true times (Table <a href="#tab:compare">2.1</a>, Time row).
 A correct recorded date is the day its true time falls on, and the sampler moves each time within its day.
-<code>chronodist</code> uses whole days, with the double censored daily pmfs of <code>primarycensored</code>.</p>
+<code>epidisttree</code> uses whole days, with the double censored daily pmfs of <code>primarycensored</code>.</p>
 <p>Daily pmfs match how dates are recorded and allow the sum over true dates.
 For a single delay they lose nothing.
 In a chain of delays they are a small approximation.
 An event in the middle of a chain has one time within its day, which ends the delay into it and starts the delay out of it.
 Each pmf integrates over that time on its own, so the two delays do not share it.
-This slightly widens the total delay through that event, more so for delays of about a day (see the <a href="https://chronodist.epinowcast.org/articles/model.html#several-delays">model article</a>).
+This slightly widens the total delay through that event, more so for delays of about a day (see the <a href="https://epidisttree.epinowcast.org/articles/model.html#several-delays">model article</a>).
 <code>chronofix</code> tracks the time within the day, so it has no such approximation.</p>
 <p>Each pmf is also truncated at <code>max_delay</code>, while <code>chronofix</code> has no maximum delay.
 A recorded delay longer than <code>max_delay</code> is then read as a wrong date rather than a long delay.
-The <a href="https://chronodist.epinowcast.org/articles/ebola.html">Ebola article</a> shows this for community deaths.
+The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> shows this for community deaths.
 Raising <code>max_delay</code> avoids it, at the cost of a slower fit.</p>
 </div>
 <div class="section level3" number="5.3">
@@ -313,16 +313,16 @@ Raising <code>max_delay</code> avoids it, at the cost of a slower fit.</p>
 During an outbreak, people with long delays have often not reached their later events yet.
 Treating those events as missing at random leaves the long delays out, so every delay looks too short.
 The bias is largest for the delays furthest down the tree, such as hospital admission to death.</p>
-<p><code>chronodist</code> gives every row an observation time, the latest recorded date by default.
+<p><code>epidisttree</code> gives every row an observation time, the latest recorded date by default.
 An unrecorded event is either missing or has not happened by then.
 This corrects right censoring in every delay.
 <code>obs_date = Inf</code> assumes every event has happened, as <code>chronofix</code> does.</p>
 <p>The cost falls on rows near the observation time.
-There an unrecorded event may be missing or not yet happened, and <code>chronodist</code> uses the probability that a date is missing to tell the two apart.
+There an unrecorded event may be missing or not yet happened, and <code>epidisttree</code> uses the probability that a date is missing to tell the two apart.
 It assumes this probability does not depend on how long ago the event happened.
 Rows whose dates are all long before the observation time have no events that could fall after it, so the missingness model does not affect their delays.
 For a line list analysed after the outbreak, <code>obs_date = Inf</code> gives the same assumption as <code>chronofix</code> and needs no missingness model to separate the two.
-The <a href="https://chronodist.epinowcast.org/articles/real-time.html">real-time article</a> shows how well real-time fits recover the true delays of a simulated outbreak.</p>
+The <a href="https://epidisttree.epinowcast.org/articles/real-time.html">real-time article</a> shows how well real-time fits recover the true delays of a simulated outbreak.</p>
 </div>
 <div class="section level3" number="5.4">
 <h3 id="root">
@@ -332,25 +332,25 @@ The <a href="https://chronodist.epinowcast.org/articles/real-time.html">real-tim
 During growth, recent onsets are more common than early ones.
 A flat prior then pushes imputed onsets too early.
 In decline the bias runs the other way.
-The <a href="https://chronodist.epinowcast.org/articles/growth-rates.html">growth-rates article</a> finds that the root prior moves the delays little, except where incidence falls and delays are long.
+The <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rates article</a> finds that the root prior moves the delays little, except where incidence falls and delays are long.
 There a flat prior shortens the delays from onset.</p>
-<p><code>chronodist</code> puts a smooth curve over calendar time on the root date by default, estimated with the delays.
+<p><code>epidisttree</code> puts a smooth curve over calendar time on the root date by default, estimated with the delays.
 Flat and exponential growth priors are options.</p>
 <p>The curve removes most of the bias in imputed onsets when cases rise and fall.
 It is slower to fit, it smooths sharp peaks, and it is uncertain near the observation time.
 A flat prior is simpler, and matters less when few root dates are missing.
-The <a href="https://chronodist.epinowcast.org/articles/growth-rates.html">growth-rate article</a> compares the priors on simulated outbreaks.</p>
+The <a href="https://epidisttree.epinowcast.org/articles/growth-rates.html">growth-rate article</a> compares the priors on simulated outbreaks.</p>
 </div>
 <div class="section level3" number="5.5">
 <h3 id="errors">
 <span class="header-section-number">5.5</span> The error model<a class="anchor" aria-label="anchor" href="#errors"></a>
 </h3>
-<p>This section sets the <code>chronofix</code> error model beside the error families of <code>chronodist</code>.</p>
-<p>In <code>chronodist</code> an error family sets where a wrong date falls (Table <a href="#tab:compare">2.1</a>, Wrong dates row).
+<p>This section sets the <code>chronofix</code> error model beside the error families of <code>epidisttree</code>.</p>
+<p>In <code>epidisttree</code> an error family sets where a wrong date falls (Table <a href="#tab:compare">2.1</a>, Wrong dates row).
 The default, <code>"uniform"</code>, spreads it over every day from <code>date_min</code> to the observation time.
 The <code>"laplace"</code> and <code>"normal"</code> families put it near the true date, and a mixture such as <code>c("uniform", "laplace")</code> does both.
 The <a href="model.html#errors">model article</a> gives the details.
-Apart from the true day, the <code>chronodist</code> error model is strictly more general than the <code>chronofix</code> one.</p>
+Apart from the true day, the <code>epidisttree</code> error model is strictly more general than the <code>chronofix</code> one.</p>
 <p>The <code>chronofix</code> error model is the uniform family over another range.
 There a wrong date is uniform over the date range, other than the true day.
 By default that range runs from 30 days before the earliest recorded date to 30 days after the latest.
@@ -359,7 +359,7 @@ Two differences remain.
 A <code>chronofix</code> wrong date cannot fall on the true day, and its range can end after the line list was extracted, which cannot happen.</p>
 <p>The width of the range sets how likely any one uniform wrong date is.
 A wider range makes each such date less likely, so the model leans towards explaining an outlying date with a longer delay rather than an error.
-The <code>chronodist</code> range ends at the observation time, so no date falls after extraction.
+The <code>epidisttree</code> range ends at the observation time, so no date falls after extraction.
 It starts far enough back that any root that could lead to a recorded date is in it.
 The start can be set with <code>date_min</code>, and the end row by row with <code>obs_date</code>.
 The default start moves back as <code>max_delay</code> grows, so a longer maximum delay makes each uniform wrong date a little less likely.
@@ -371,18 +371,18 @@ A kernel does not depend on the range, so a mixture with a kernel weakens its pu
 </h3>
 <p>In <code>chronofix</code> each group has its own copy of each delay, with no covariates (Table <a href="#tab:compare">2.1</a>, Groups and Covariates rows).
 Differences by place, time or age need separate groups, and groups share no information.</p>
-<p>In <code>chronodist</code> a delay is shared across the pathways it applies to.
+<p>In <code>epidisttree</code> a delay is shared across the pathways it applies to.
 Every delay parameter and the error, missingness and growth parameters take a <code>brms</code> formula, including random effects.</p>
 <p>Shared delays and formulas let groups borrow strength and let delays vary with covariates.
 The <code>chronofix</code> set-up, with a separate copy of each delay per group, is one setting of these formulas (Section <a href="#chronofix-settings">6</a>).
-The <a href="https://chronodist.epinowcast.org/articles/ebola-covariates.html">Ebola covariates article</a> fits a delay that changes over time and by country.</p>
+The <a href="https://epidisttree.epinowcast.org/articles/ebola-covariates.html">Ebola covariates article</a> fits a delay that changes over time and by country.</p>
 </div>
 </div>
 <div class="section level2" number="6">
 <h2 id="chronofix-settings">
-<span class="header-section-number">6</span> chronodist, chronofix settings<a class="anchor" aria-label="anchor" href="#chronofix-settings"></a>
+<span class="header-section-number">6</span> epidisttree, chronofix settings<a class="anchor" aria-label="anchor" href="#chronofix-settings"></a>
 </h2>
-<p>“chronodist, chronofix settings” is <code>chronodist</code> fitted with the assumptions of <code>chronofix</code>.</p>
+<p>“epidisttree, chronofix settings” is <code>epidisttree</code> fitted with the assumptions of <code>chronofix</code>.</p>
 <ul>
 <li>
 <code>obs_date = Inf</code>, so every event is assumed to have happened.</li>
@@ -392,7 +392,7 @@ The <a href="https://chronodist.epinowcast.org/articles/ebola-covariates.html">E
 <code>0 + pathway</code> in the formula of each delay parameter, for one copy of each delay per pathway.</li>
 <li>A gamma or lognormal family, the two <code>chronofix</code> supports.</li>
 </ul>
-<p>The <a href="https://chronodist.epinowcast.org/articles/ebola.html">Ebola article</a> fits this setup alongside <code>chronofix</code> and the <code>chronodist</code> defaults, all with <code>obs_date = Inf</code> and pathway formulas.</p>
+<p>The <a href="https://epidisttree.epinowcast.org/articles/ebola.html">Ebola article</a> fits this setup alongside <code>chronofix</code> and the <code>epidisttree</code> defaults, all with <code>obs_date = Inf</code> and pathway formulas.</p>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

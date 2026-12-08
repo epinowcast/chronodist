@@ -4,13 +4,13 @@
 
 This article is for users who want delays that change over time or with
 covariates. For a first fit, see the [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.md)
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
 instead.
 
 ### 1.1 What are we going to do in this article
 
 1.  Load 500 cases from the West African Ebola line list of the [Ebola
-    article](https://chronodist.epinowcast.org/articles/ebola.md).
+    article](https://epidisttree.epinowcast.org/articles/ebola.md).
 2.  Give the log mean of onset to hospitalisation a smooth over time and
     an effect for each country.
 3.  Plot the mean delay by country and period.
@@ -19,17 +19,17 @@ instead.
 
 - How to give any delay parameter a `brms` formula with smooths and
   covariates.
-- Why coarse covariates keep a `chronodist` fit fast.
+- Why coarse covariates keep a `epidisttree` fit fast.
 
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.md) and
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md) and
 the [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.md), which
+article](https://epidisttree.epinowcast.org/articles/ebola.md), which
 uses the same data and delays. The fit uses the `cmdstanr` backend, so
 it needs CmdStan, as the
-[README](https://chronodist.epinowcast.org/#installation) describes.
+[README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ### 1.4 Packages used in this article
 
@@ -37,7 +37,7 @@ Code
 
 ``` r
 
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(brms)
 library(dplyr)
@@ -53,7 +53,7 @@ The line list is the supplementary data of Garske et al. (2017),
 compiled by the WHO Ebola Response Team. We download it from
 chronofix-analysis, filter it as chronofix-analysis does and sample 500
 cases within pathway, as in the [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.md). Time is
+article](https://epidisttree.epinowcast.org/articles/ebola.md). Time is
 the two-month period of each case’s earliest recorded date, usually the
 onset.
 
@@ -118,14 +118,14 @@ cases <- ebola |>
 
 This section sets out the delays, the formulas and the priors. The
 delays are those of the [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.html#model).
+article](https://epidisttree.epinowcast.org/articles/ebola.html#model).
 
 Code
 
 ``` r
 
 hosp <- c("hospitalised-alive", "hospitalised-dead")
-delays <- chronodist_delays(
+delays <- epidisttree_delays(
   from = c("onset", "onset", "hospitalisation", "onset"),
   to = c("case_report", "hospitalisation", "outcome_report", "outcome_report"),
   pathway = list(
@@ -186,14 +186,14 @@ prior <- c(
 This section fits the model. As in the Ebola article, `obs_date = Inf`
 turns off right censoring and right truncation, so an unrecorded date is
 missing. This fit is not set up for a real-time outbreak. For
-`chronodist` set up for real-time use, see the [real-time
-article](https://chronodist.epinowcast.org/articles/real-time.md).
+`epidisttree` set up for real-time use, see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.md).
 
 Code
 
 ``` r
 
-model_data <- as_epidist_chronodist_model(
+model_data <- as_epidist_tree_model(
   cases, delays,
   pathway = "pathway", obs_date = Inf, id = "row_id"
 )
@@ -214,7 +214,7 @@ days.
 
 This section plots the mean onset to hospitalisation by country and
 period.
-[`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md)
+[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md)
 gives draws of each delay at the rows of `newdata`. We ask for
 hospitalised survivors in each country and period.
 
@@ -232,7 +232,7 @@ newdata <- model_data |>
   select(-c(period, country)) |>
   cross_join(strata) |>
   relocate(all_of(names(model_data)))
-draws <- chronodist_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
+draws <- epidisttree_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
   mutate(date = first_date + 56 * period)
 p_covariates <- ggplot(
@@ -267,7 +267,7 @@ cases who survived. In the period with the most cases, from August 2014,
 it is 5.2 (90% interval 4.5 to 6.0) days in Guinea, 5.3 (90% interval
 4.5 to 6.3) in Liberia and 3.9 (90% interval 3.3 to 4.8) in Sierra
 Leone. The first and last periods hold few cases. The same `brms`
-formulas work in `chronodist` as in `epidist`.
+formulas work in `epidisttree` as in `epidist`.
 
 ## 6 Going further
 
@@ -276,15 +276,15 @@ formulas work in `chronodist` as in `epidist`.
   on covariates such as sex and location, and delays that change over
   time.
 - The [Ebola
-  article](https://chronodist.epinowcast.org/articles/ebola.md) for the
-  same line list fitted with `chronodist` and `chronofix`.
+  article](https://epidisttree.epinowcast.org/articles/ebola.md) for the
+  same line list fitted with `epidisttree` and `chronofix`.
 - The [real-time
-  article](https://chronodist.epinowcast.org/articles/real-time.md) for
+  article](https://epidisttree.epinowcast.org/articles/real-time.md) for
   fits to the data available at each date, with right censoring and
   truncation.
 - The [model
-  vignette](https://chronodist.epinowcast.org/articles/model.md) for the
-  likelihood.
+  vignette](https://epidisttree.epinowcast.org/articles/model.md) for
+  the likelihood.
 
 ## 7 Acknowledgements
 

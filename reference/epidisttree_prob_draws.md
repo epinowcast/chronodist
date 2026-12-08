@@ -1,0 +1,89 @@
+# Posterior draws of the error and missingness probabilities
+
+Also returns the parameters of an error kernel or mixture. The draws are
+in the long format of `tidybayes`, with one row per draw and row of
+`newdata` and event, and one column per probability. Each event's
+probability is the shared one moved by the event's offset on the logit
+scale. Without an offset every event has the shared value.
+
+## Usage
+
+``` r
+epidisttree_prob_draws(object, newdata = NULL, ndraws = NULL, ...)
+```
+
+## Arguments
+
+- object:
+
+  A fit from
+  [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+  with an `epidist_tree_model`.
+
+- newdata:
+
+  Rows to evaluate the delays at. Defaults to one row per stratum of the
+  variables in the model's formulas, from
+  [`epidist::epidist_strata()`](https://epidist.epinowcast.org/reference/epidist_strata.html).
+  The day of the root curve, `root_day`, is left out, as the curve is
+  shared by every row.
+
+- ndraws:
+
+  Number of posterior draws. `NULL`, the default, uses all of them. With
+  a subset, `.chain` and `.iteration` are `NA`, as in `tidybayes`.
+
+- ...:
+
+  Arguments passed to
+  [`brms::prepare_predictions()`](https://paulbuerkner.com/brms/reference/prepare_predictions.html),
+  such as `draw_ids` or `re_formula`, as in
+  [`epidist::delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html).
+
+## Value
+
+A `tibble` with the strata columns of `newdata`, then `.row`, `.chain`,
+`.iteration` and `.draw`, then `event`, then `perror` and `pmiss`. With
+an error kernel (see
+[`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md))
+it also has the kernel's scale, `errorscale` for a Laplace kernel and
+`errorsd` for a normal kernel, in days. With a mixture it has the weight
+of each error family, such as `errorthetauniform` and
+`errorthetalaplace`, which sum to one. These are shared by every event.
+When no row is censored and the model fixes `pmiss`, the column holds
+the fixed value, which the likelihood does not use.
+
+## See also
+
+Other postprocess:
+[`epidist_delay_family.epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidist_delay_family.epidisttree_family.md),
+[`epidisttree_check_fit()`](https://epidisttree.epinowcast.org/reference/epidisttree_check_fit.md),
+[`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
+[`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md),
+[`epidisttree_delay_draws`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_draws.md),
+[`epidisttree_delay_parameter_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_parameter_draws.md),
+[`epidisttree_delay_summary_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_delay_summary_draws.md),
+[`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md),
+[`epidisttree_pathway_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_pathway_draws.md),
+[`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md),
+[`epidisttree_root_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_root_draws.md)
+
+## Examples
+
+``` r
+if (FALSE) { # \dontrun{
+delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+sim <- simulate_epidisttree(
+  100, delays,
+  mean = c(3, 5), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
+data <- as_epidist_tree_model(sim$observed, delays)
+fit <- epidist::epidist(
+  data,
+  formula = mu ~ 1, family = brms::lognormal(),
+  chains = 2, cores = 2, refresh = 0
+)
+head(epidisttree_prob_draws(fit))
+} # }
+```

@@ -1,14 +1,14 @@
 # Real-time delay estimation and date imputation from error-prone line lists
 
-[![Universe](https://seabbs.r-universe.dev/badges/chronodist)](https://seabbs.r-universe.dev/chronodist)
+[![Universe](https://epinowcast.r-universe.dev/badges/epidisttree)](https://epinowcast.r-universe.dev/epidisttree)
 [![CRAN
-status](https://www.r-pkg.org/badges/version/chronodist)](https://cran.r-project.org/package=chronodist)
+status](https://www.r-pkg.org/badges/version/epidisttree)](https://cran.r-project.org/package=epidisttree)
 [![CRAN
-downloads](https://cranlogs.r-pkg.org/badges/grand-total/chronodist)](https://cran.r-project.org/package=chronodist)
+downloads](https://cranlogs.r-pkg.org/badges/grand-total/epidisttree)](https://cran.r-project.org/package=epidisttree)
 [![MIT
-license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/epinowcast/chronodist/blob/main/LICENSE)
+license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/epinowcast/epidisttree/blob/main/LICENSE)
 [![GitHub
-contributors](https://img.shields.io/github/contributors/epinowcast/chronodist)](https://github.com/epinowcast/chronodist/graphs/contributors)
+contributors](https://img.shields.io/github/contributors/epinowcast/epidisttree)](https://github.com/epinowcast/epidisttree/graphs/contributors)
 [![DOI](https://zenodo.org/badge/1483778830.svg)](https://zenodo.org/badge/latestdoi/1483778830)
 
 ## Summary
@@ -16,30 +16,36 @@ contributors](https://img.shields.io/github/contributors/epinowcast/chronodist)]
 Estimates the delays between events in an epidemiological line list,
 such as onset to hospital admission and admission to death, while
 allowing for recorded dates that are wrong, dates that are missing and
-events that have not happened yet. Builds on the model of ‘chronofix’ by
-Knock and Nash (2026) <https://github.com/epic-ic/chronofix>, which
-corrects line list dates by sampling the true dates, following the
-latent variable approach of Ward et al. (2022)
+events that have not happened yet. True event dates are linked by delays
+on a tree, and each recorded date may be wrong or missing. It draws on
+earlier work. ‘chronofix’ by Knock and Nash (2026)
+<https://github.com/epic-ic/chronofix> models line list dates in this
+way, building on the latent variable approach of Ward et al. (2022)
 [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153).
-Here the true dates and error indicators are marginalised out, which is
-faster than sampling them in most settings. The model has also been
-implemented as a custom family for ‘epidist’, so it is fitted with
-‘brms’ and every delay, the error probability and the missingness
-probability can take a ‘brms’ formula. We also add a model for the date
-of the first event in each row, with the default being a smooth latent
-incidence curve rather than the flat prior of ‘chronofix’. This reduces
-bias in the imputed dates when incidence changes. We also account for
-right censoring of events that have not happened yet and right
-truncation of the line list on its entry event, so the approach can be
-used in real-time outbreak settings. The censored delay distributions
-come from ‘primarycensored’ (Abbott et al. 2026)
+‘cfrnow’ <https://github.com/epiforecasts/cfrnow> estimates a real-time
+case fatality ratio and the onset to death delay as an ‘epidist’ model
+type, and an analysis of the 2018 to 2019 Andes virus outbreak
+<https://github.com/epiforecasts/andv-linelist-analysis> estimates
+linked delays jointly from an interval censored line list.
+‘ComposedDistributions.jl’
+<https://github.com/EpiAware/ComposedDistributions.jl> composes delay
+distributions along chains and branches of events. The true dates and
+error indicators are summed out rather than sampled. The model is an
+‘epidist’ model type, so it is fitted with ‘brms’ and every delay, the
+error probability and the missingness probability can take a ‘brms’
+formula. The date of the first event in each row has a smooth latent
+incidence curve by default, which reduces bias in the imputed dates when
+incidence changes. Right censoring of events that have not happened yet
+and right truncation of the line list on its entry event are accounted
+for, so it can be used in real-time outbreak settings. The censored
+delay distributions come from ‘primarycensored’ (Abbott et al. 2026)
 [doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
 building on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
 and Charniga et al. (2024)
 [doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520).
 
-## Why chronodist?
+## Why epidisttree?
 
 - Line lists miss dates, and dropping incomplete records throws away
   what the other dates say.
@@ -58,15 +64,15 @@ We simulate a line list with an onset, a report and a hospital admission
 for each person, with missing and wrong dates.
 
 ``` r
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(dplyr)
 library(knitr)
 set.seed(1)
-delays <- chronodist_delays(
+delays <- epidisttree_delays(
   from = c("onset", "onset"), to = c("report", "hosp")
 )
-sim <- simulate_chronodist(
+sim <- simulate_epidisttree(
   200, delays,
   mean = c(3, 6), sd = c(2, 3),
   start = as.Date("2025-01-01"), end = as.Date("2025-02-28"),
@@ -82,11 +88,11 @@ head(sim$observed)
 6  6     all       <NA>       <NA> 2025-03-01
 ```
 
-`chronodist` fits both delays at once and then corrects every date.
+`epidisttree` fits both delays at once and then corrects every date.
 
 ``` r
 
-data <- as_epidist_chronodist_model(
+data <- as_epidist_tree_model(
   sim$observed, delays,
   obs_date = as.Date("2025-03-15"), id = "id"
 )
@@ -95,7 +101,7 @@ fit <- epidist(
   formula = mu ~ 1, family = lognormal(), backend = "cmdstanr",
   chains = 2, cores = 2, refresh = 0, silent = 2
 )
-dates <- chronodist_dates(fit, ndraws = 100)
+dates <- epidisttree_dates(fit, ndraws = 100)
 ```
 
 Each missing date gets an estimate, and each recorded date a probability
@@ -124,20 +130,20 @@ dates |>
 
 ## Quickstart
 
-To learn more about `chronodist` we recommend reading the vignettes in
+To learn more about `epidisttree` we recommend reading the vignettes in
 this order:
 
 - To get started, [fitting a model to a line list with wrong and missing
-  dates](https://chronodist.epinowcast.org/articles/chronodist.html).
+  dates](https://epidisttree.epinowcast.org/articles/epidisttree.html).
 - For the likelihood, the [model
-  guide](https://chronodist.epinowcast.org/articles/model.html).
-- For how the model differs from `chronofix`, [chronodist and
-  chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
+  guide](https://epidisttree.epinowcast.org/articles/model.html).
+- For how the model differs from `chronofix`, [epidisttree and
+  chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
 - For a worked example on real data, [the Ebola line list compared with
-  `chronofix`](https://chronodist.epinowcast.org/articles/ebola.html).
+  `chronofix`](https://epidisttree.epinowcast.org/articles/ebola.html).
 - For estimates part way through an outbreak, [real-time delays adjusted
   for right censoring and
-  truncation](https://chronodist.epinowcast.org/articles/real-time.html).
+  truncation](https://epidisttree.epinowcast.org/articles/real-time.html).
 
 ## Installation
 
@@ -148,7 +154,7 @@ package](https://pak.r-lib.org/).
 
 ``` r
 
-pak::pak("epinowcast/chronodist") # nolint: nonportable_path_linter.
+pak::pak("epinowcast/epidisttree") # nolint: nonportable_path_linter.
 ```
 
 This also installs `epidist`, `brms` and `primarycensored`.
@@ -158,14 +164,14 @@ try an unreleased feature.
 
 ``` r
 
-pak::pak("epinowcast/chronodist@main") # nolint: nonportable_path_linter.
+pak::pak("epinowcast/epidisttree@main") # nolint: nonportable_path_linter.
 ```
 
 Replace `main` with the commit or tag you need.
 
 Installing CmdStan (optional)
 
-`chronodist` fits its models with `brms` through `epidist`. The default
+`epidisttree` fits its models with `brms` through `epidist`. The default
 `rstan` backend needs no further setup. The `cmdstanr` backend needs
 [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a working
 C++ toolchain. See the [*Getting started with
@@ -200,13 +206,15 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 
 ## Related packages
 
-- [`chronofix`](https://epic-ic.github.io/chronofix/) is the model
-  `chronodist` follows, fitted by data augmentation.
+- [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list
+  dates and estimates delays by data augmentation. The [comparison
+  article](https://epidisttree.epinowcast.org/articles/chronofix.html)
+  sets out how the two packages differ.
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from
-  line lists without date errors, and `chronodist` is an `epidist`
+  line lists without date errors, and `epidisttree` is an `epidist`
   model.
 - [`primarycensored`](https://primarycensored.epinowcast.org/) provides
-  the censored delay distributions `chronodist` uses.
+  the censored delay distributions `epidisttree` uses.
 - [`cfrnow`](https://epiforecasts.io/cfrnow/) estimates the case
   fatality ratio in real time with `epidist`.
 - [`epinowcast`](https://package.epinowcast.org/) and
@@ -217,55 +225,58 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 ## Contributing
 
 We welcome contributions and new contributors. Please check and add to
-the [issues](https://github.com/epinowcast/chronodist/issues), or open a
-[pull request](https://github.com/epinowcast/chronodist/pulls). See the
-epinowcast [contributing
+the [issues](https://github.com/epinowcast/epidisttree/issues), or open
+a [pull request](https://github.com/epinowcast/epidisttree/pulls). See
+the epinowcast [contributing
 guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md)
 for more information.
 
 ### How to make a bug report or feature request
 
 Please briefly describe your problem and the output you expect in an
-[issue](https://github.com/epinowcast/chronodist/issues). If you have a
+[issue](https://github.com/epinowcast/epidisttree/issues). If you have a
 question, please ask on the [forum](https://community.epinowcast.org/)
 instead.
 
 ### Code of Conduct
 
-`chronodist` is released with a [Contributor Code of
+`epidisttree` is released with a [Contributor Code of
 Conduct](https://github.com/epinowcast/.github/blob/main/CODE_OF_CONDUCT.md).
 By contributing to this project, you agree to abide by its terms.
 
 ## Citation
 
-If you use `chronodist` in your work, please consider citing it using
-`citation("chronodist")`.
+If you use `epidisttree` in your work, please consider citing it using
+`citation("epidisttree")`.
 
 Package citation information
 
 ``` r
-citation("chronodist")
-To cite package 'chronodist' in publications use:
+citation("epidisttree")
+To cite package 'epidisttree' in publications use:
 
-  Abbott S (2026). _chronodist: Real-Time Delay Estimation and Date
+  Abbott S (2026). _epidisttree: Real-Time Delay Estimation and Date
   Imputation from Error-Prone Line Lists_.
-  <https://github.com/epinowcast/chronodist>.
+  <https://github.com/epinowcast/epidisttree>.
 
 A BibTeX entry for LaTeX users is
 
   @Manual{,
-    title = {chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists},
+    title = {epidisttree: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists},
     author = {Sam Abbott},
     year = {2026},
-    url = {https://github.com/epinowcast/chronodist},
+    url = {https://github.com/epinowcast/epidisttree},
   }
 ```
 
 If using our methodology, or the methodology on which ours is based,
 please cite the relevant work. This may include:
 
-- [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash,
-  whose model `chronodist` follows.
+- [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
+- [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes
+  virus line list
+  analysis](https://github.com/epiforecasts/andv-linelist-analysis).
+- [`ComposedDistributions.jl`](https://github.com/EpiAware/ComposedDistributions.jl).
 - [Estimating epidemiological delay distributions for infectious
   diseases](https://doi.org/10.1101/2024.01.12.24301247) by Park *et
   al.* (2024).
@@ -284,4 +295,4 @@ All contributions to this project are gratefully acknowledged using the
 following the [allcontributors](https://allcontributors.org)
 specification. Contributions of any kind are welcome!
 
-[seabbs](https://github.com/epinowcast/chronodist/commits?author=seabbs)
+[seabbs](https://github.com/epinowcast/epidisttree/commits?author=seabbs)

@@ -1,57 +1,59 @@
-# chronodist and chronofix
+# epidisttree and chronofix
 
 ## 1 Introduction
 
 This page is for users who know `chronofix` and want to see how
-`chronodist` differs from it. For a first `chronodist` fit, see the
+`epidisttree` differs from it. For a first `epidisttree` fit, see the
 [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.html)
+article](https://epidisttree.epinowcast.org/articles/epidisttree.html)
 instead.
 
 ### 1.1 What are we going to do
 
-`chronodist` follows `chronofix` ([Knock and Nash
-2026](#ref-chronofix)), by Ed Knock and Rebecca Nash. `chronofix` treats
-the true dates and error indicators of a line list as latent variables
-and samples them with the delay parameters. It extends the latent
-variable models of Ward et al. ([2022](#ref-ward2022transmission)) and
-Park et al. ([2024](#ref-park2024estimating)) from a single delay to a
-set of delays linked through shared events. It also allows for wrong and
-missing dates. We set out what `chronodist` keeps from `chronofix` and
-where it differs. For each difference we say what it costs, if anything,
-and where `chronofix` does better.
+`chronofix` ([Knock and Nash 2026](#ref-chronofix)), by Ed Knock and
+Rebecca Nash, treats the true dates and error indicators of a line list
+as latent variables and samples them with the delay parameters. It
+extends the latent variable models of Ward et al.
+([2022](#ref-ward2022transmission)) and Park et al.
+([2024](#ref-park2024estimating)) from a single delay to a set of delays
+linked through shared events. It also allows for wrong and missing
+dates. The idea of modelling line list dates this way, as true dates on
+a tree of delays with wrong and missing records, comes from `chronofix`.
+We set out what the two packages share and where they differ. For each
+difference we say what it costs, if anything, and where `chronofix` does
+better.
 
 ### 1.2 What you will learn
 
 - What the two packages share.
 - Six places where they differ, and what each costs.
-- How to set up a `chronofix`-like model in `chronodist`.
+- How to set up a `chronofix`-like model in `epidisttree`.
 
 ### 1.3 What might I need to know
 
-The page assumes you have read [the chronodist
-model](https://chronodist.epinowcast.org/articles/model.html). For
+The page assumes you have read [the epidisttree
+model](https://epidisttree.epinowcast.org/articles/model.html). For
 `chronofix` itself, see its
 [documentation](https://epic-ic.github.io/chronofix/). The [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.html) fits
+article](https://epidisttree.epinowcast.org/articles/ebola.html) fits
 both packages to the same line list.
 
 ## 2 Two models side by side
 
 ![One person's onset and hospital admission in each model. A: chronofix
 samples a continuous true time and an error indicator for each date. B:
-chronodist sums over every whole day each event could fall on, and draws
-dates after the fit.](figures/chronofix-chronodist.svg)
+epidisttree sums over every whole day each event could fall on, and
+draws dates after the fit.](figures/chronofix-epidisttree.svg)
 
 Figure 2.1: One person’s onset and hospital admission in each model. A:
 chronofix samples a continuous true time and an error indicator for each
-date. B: chronodist sums over every whole day each event could fall on,
+date. B: epidisttree sums over every whole day each event could fall on,
 and draws dates after the fit.
 
 Figure [2.1](#fig:side-by-side) shows one person in each model. Table
 [2.1](#tab:compare) compares the two models feature by feature.
 
-|  | `chronofix` | `chronodist` |
+|  | `chronofix` | `epidisttree` |
 |----|----|----|
 | Inference | Metropolis-Hastings with data augmentation. True dates and error indicators are sampled alongside the parameters. | True dates and error indicators are summed out. Parameters are sampled with Hamiltonian Monte Carlo in Stan through `brms`. True dates are recovered afterwards. |
 | Time | True times are continuous. Delays use continuous densities. | True dates are whole days. Delays use double censored daily pmfs from `primarycensored`, truncated at a maximum delay. |
@@ -59,7 +61,7 @@ Figure [2.1](#fig:side-by-side) shows one person in each model. Table
 | Right censoring and truncation | Every event in the group is assumed to have happened, and the line list is assumed complete. | An unrecorded event is either missing or has not happened yet, which corrects right censoring in every delay. With `entry`, each person is divided by the probability that their entry event happened by the observation date, which corrects right truncation. `obs_date = Inf` assumes every event has happened. |
 | Missingness | Not modelled. Missing dates are imputed. | The probability a date is missing is a parameter, shared by default, with a per-event offset set by formula. It is needed to tell missing events from those that have not happened, near the observation time, and is left out when no row is censored. |
 | Entry | Not modelled. | A line list can be defined by an event after the root, such as hospital admission. |
-| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_chronodist_delays()`](https://chronodist.epinowcast.org/reference/as_chronodist_delays.md) converts a `chronofix` delay map to a format `chronodist` can use. |
+| Groups | Each group has its own copy of each delay. | A delay is shared across the pathways it applies to. Pathway differences go in its formula. [`as_epidisttree_delays()`](https://epidisttree.epinowcast.org/reference/as_epidisttree_delays.md) converts a `chronofix` delay map to a format `epidisttree` can use. |
 | Covariates | None. | Every delay parameter and the error, missingness and growth parameters take a `brms` formula, including random effects. |
 | Root event | Flat over the date range. | A curve over calendar time by default. Flat or exponential growth as options. The growth rate also sets the time within the day of each parent event. |
 | Families | Gamma and lognormal. | Also Weibull, exponential and generalised gamma. |
@@ -94,19 +96,20 @@ copy of each delay.
 - It gives each recorded date a probability of being wrong, and a
   corrected line list, in a form field teams can use.
 
-## 4 What chronodist keeps
+## 4 What the two packages share
 
-`chronodist` keeps the tree of delays, the uniform error model and the
-outputs of `chronofix`. The outputs are the probability that each
-recorded date is wrong, a posterior for every true date, error flags at
-the same thresholds and imputed line lists. We can use
-[`as_chronodist_delays()`](https://chronodist.epinowcast.org/reference/as_chronodist_delays.md)
-to convert a `chronofix` delay map to a format that `chronodist` can
+Both packages link true dates by a tree of delays, can place a wrong
+date uniformly over a range, and give the same outputs. The outputs are
+the probability that each recorded date is wrong, a posterior for every
+true date, error flags at the same thresholds and imputed line lists. We
+can use
+[`as_epidisttree_delays()`](https://epidisttree.epinowcast.org/reference/as_epidisttree_delays.md)
+to convert a `chronofix` delay map to a format that `epidisttree` can
 use.
 
-## 5 Where chronodist differs
+## 5 Where epidisttree differs
 
-`chronodist` differs from `chronofix` in six ways. Table
+`epidisttree` differs from `chronofix` in six ways. Table
 [2.1](#tab:compare) lists them, and the sections below set out each one
 and any cost it brings.
 
@@ -129,7 +132,7 @@ row). One is whether the latent dates are sampled or summed out. The
 other is which sampler fits the model.
 
 `chronofix` samples every latent date and indicator with a
-Metropolis-Hastings sampler. `chronodist` sums them out of the
+Metropolis-Hastings sampler. `epidisttree` sums them out of the
 likelihood (Figure [2.1](#fig:side-by-side)B) and samples only the
 parameters, with Hamiltonian Monte Carlo in Stan through `brms`. Either
 approach could be fitted with either sampler. A sampler like that of
@@ -148,17 +151,17 @@ likelihood term. True dates are drawn after the fit.
 
 In `chronofix` every date and indicator has to be updated at each step,
 so the cost grows with the size of the line list. In the [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.html)
-`chronodist` gives more effective samples per second at every size we
+article](https://epidisttree.epinowcast.org/articles/ebola.html)
+`epidisttree` gives more effective samples per second at every size we
 tried. But `chronofix` is easier to write down and to extend, as each
-new piece is one more conditional update. A change to the `chronodist`
+new piece is one more conditional update. A change to the `epidisttree`
 likelihood also needs a change to the Stan code and its R reference.
 
 ### 5.2 Whole days
 
 `chronofix` uses continuous true times (Table [2.1](#tab:compare), Time
 row). A correct recorded date is the day its true time falls on, and the
-sampler moves each time within its day. `chronodist` uses whole days,
+sampler moves each time within its day. `epidisttree` uses whole days,
 with the double censored daily pmfs of `primarycensored`.
 
 Daily pmfs match how dates are recorded and allow the sum over true
@@ -168,14 +171,14 @@ time within its day, which ends the delay into it and starts the delay
 out of it. Each pmf integrates over that time on its own, so the two
 delays do not share it. This slightly widens the total delay through
 that event, more so for delays of about a day (see the [model
-article](https://chronodist.epinowcast.org/articles/model.html#several-delays)).
+article](https://epidisttree.epinowcast.org/articles/model.html#several-delays)).
 `chronofix` tracks the time within the day, so it has no such
 approximation.
 
 Each pmf is also truncated at `max_delay`, while `chronofix` has no
 maximum delay. A recorded delay longer than `max_delay` is then read as
 a wrong date rather than a long delay. The [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.html) shows
+article](https://epidisttree.epinowcast.org/articles/ebola.html) shows
 this for community deaths. Raising `max_delay` avoids it, at the cost of
 a slower fit.
 
@@ -188,13 +191,13 @@ events yet. Treating those events as missing at random leaves the long
 delays out, so every delay looks too short. The bias is largest for the
 delays furthest down the tree, such as hospital admission to death.
 
-`chronodist` gives every row an observation time, the latest recorded
+`epidisttree` gives every row an observation time, the latest recorded
 date by default. An unrecorded event is either missing or has not
 happened by then. This corrects right censoring in every delay.
 `obs_date = Inf` assumes every event has happened, as `chronofix` does.
 
 The cost falls on rows near the observation time. There an unrecorded
-event may be missing or not yet happened, and `chronodist` uses the
+event may be missing or not yet happened, and `epidisttree` uses the
 probability that a date is missing to tell the two apart. It assumes
 this probability does not depend on how long ago the event happened.
 Rows whose dates are all long before the observation time have no events
@@ -202,7 +205,7 @@ that could fall after it, so the missingness model does not affect their
 delays. For a line list analysed after the outbreak, `obs_date = Inf`
 gives the same assumption as `chronofix` and needs no missingness model
 to separate the two. The [real-time
-article](https://chronodist.epinowcast.org/articles/real-time.html)
+article](https://epidisttree.epinowcast.org/articles/real-time.html)
 shows how well real-time fits recover the true delays of a simulated
 outbreak.
 
@@ -213,12 +216,12 @@ onset is equally likely on any day of the date range (Table
 [2.1](#tab:compare), Root event row). During growth, recent onsets are
 more common than early ones. A flat prior then pushes imputed onsets too
 early. In decline the bias runs the other way. The [growth-rates
-article](https://chronodist.epinowcast.org/articles/growth-rates.html)
+article](https://epidisttree.epinowcast.org/articles/growth-rates.html)
 finds that the root prior moves the delays little, except where
 incidence falls and delays are long. There a flat prior shortens the
 delays from onset.
 
-`chronodist` puts a smooth curve over calendar time on the root date by
+`epidisttree` puts a smooth curve over calendar time on the root date by
 default, estimated with the delays. Flat and exponential growth priors
 are options.
 
@@ -226,22 +229,22 @@ The curve removes most of the bias in imputed onsets when cases rise and
 fall. It is slower to fit, it smooths sharp peaks, and it is uncertain
 near the observation time. A flat prior is simpler, and matters less
 when few root dates are missing. The [growth-rate
-article](https://chronodist.epinowcast.org/articles/growth-rates.html)
+article](https://epidisttree.epinowcast.org/articles/growth-rates.html)
 compares the priors on simulated outbreaks.
 
 ### 5.5 The error model
 
 This section sets the `chronofix` error model beside the error families
-of `chronodist`.
+of `epidisttree`.
 
-In `chronodist` an error family sets where a wrong date falls (Table
+In `epidisttree` an error family sets where a wrong date falls (Table
 [2.1](#tab:compare), Wrong dates row). The default, `"uniform"`, spreads
 it over every day from `date_min` to the observation time. The
 `"laplace"` and `"normal"` families put it near the true date, and a
 mixture such as `c("uniform", "laplace")` does both. The [model
-article](https://chronodist.epinowcast.org/articles/model.html#errors)
-gives the details. Apart from the true day, the `chronodist` error model
-is strictly more general than the `chronofix` one.
+article](https://epidisttree.epinowcast.org/articles/model.html#errors)
+gives the details. Apart from the true day, the `epidisttree` error
+model is strictly more general than the `chronofix` one.
 
 The `chronofix` error model is the uniform family over another range.
 There a wrong date is uniform over the date range, other than the true
@@ -254,7 +257,7 @@ end after the line list was extracted, which cannot happen.
 The width of the range sets how likely any one uniform wrong date is. A
 wider range makes each such date less likely, so the model leans towards
 explaining an outlying date with a longer delay rather than an error.
-The `chronodist` range ends at the observation time, so no date falls
+The `epidisttree` range ends at the observation time, so no date falls
 after extraction. It starts far enough back that any root that could
 lead to a recorded date is in it. The start can be set with `date_min`,
 and the end row by row with `obs_date`. The default start moves back as
@@ -270,7 +273,7 @@ covariates (Table [2.1](#tab:compare), Groups and Covariates rows).
 Differences by place, time or age need separate groups, and groups share
 no information.
 
-In `chronodist` a delay is shared across the pathways it applies to.
+In `epidisttree` a delay is shared across the pathways it applies to.
 Every delay parameter and the error, missingness and growth parameters
 take a `brms` formula, including random effects.
 
@@ -278,12 +281,12 @@ Shared delays and formulas let groups borrow strength and let delays
 vary with covariates. The `chronofix` set-up, with a separate copy of
 each delay per group, is one setting of these formulas (Section
 [6](#chronofix-settings)). The [Ebola covariates
-article](https://chronodist.epinowcast.org/articles/ebola-covariates.html)
+article](https://epidisttree.epinowcast.org/articles/ebola-covariates.html)
 fits a delay that changes over time and by country.
 
-## 6 chronodist, chronofix settings
+## 6 epidisttree, chronofix settings
 
-“chronodist, chronofix settings” is `chronodist` fitted with the
+“epidisttree, chronofix settings” is `epidisttree` fitted with the
 assumptions of `chronofix`.
 
 - `obs_date = Inf`, so every event is assumed to have happened.
@@ -293,9 +296,9 @@ assumptions of `chronofix`.
 - A gamma or lognormal family, the two `chronofix` supports.
 
 The [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.html) fits
-this setup alongside `chronofix` and the `chronodist` defaults, all with
-`obs_date = Inf` and pathway formulas.
+article](https://epidisttree.epinowcast.org/articles/ebola.html) fits
+this setup alongside `chronofix` and the `epidisttree` defaults, all
+with `obs_date = Inf` and pathway formulas.
 
 ## References
 

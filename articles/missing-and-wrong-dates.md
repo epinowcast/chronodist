@@ -2,14 +2,14 @@
 
 ## 1 Introduction
 
-This article is for people choosing how `chronodist` models dates that
+This article is for people choosing how `epidisttree` models dates that
 are missing or wrong. By default one probability that a date is missing
 (`pmiss`) and one that it is wrong (`perror`) are shared by every event,
 and a wrong date is uniform over the window. Each can be made richer: an
 *offset* gives an event its own probability, a formula lets a
 probability vary with a covariate, and an *error family* puts wrong
 dates near the true date. The [model
-article](https://chronodist.epinowcast.org/articles/model.html#missing)
+article](https://epidisttree.epinowcast.org/articles/model.html#missing)
 defines these. Here we simulate line lists where the default is wrong in
 one way at a time, and fit each with the default and a richer model.
 
@@ -39,16 +39,16 @@ Table 1.1: The simulated line lists. {.table}
 | pmiss by event | `pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1` | per-event missing |
 | pmiss by site | `pmiss ~ site` | two sites |
 | perror by event | `perroronset ~ 1` | per-event errors |
-| laplace | `chronodist_family(error = "laplace")` | near and far errors |
-| uniform + laplace | `chronodist_family(error = c("uniform", "laplace"))` | near and far errors |
+| laplace | `epidisttree_family(error = "laplace")` | near and far errors |
+| uniform + laplace | `epidisttree_family(error = c("uniform", "laplace"))` | near and far errors |
 
-Table 1.2: The fits. Every fit uses `chronodist`. {.table
+Table 1.2: The fits. Every fit uses `epidisttree`. {.table
 style="width:100%;"}
 
 ### 1.2 What you will learn
 
 - When every event has happened, `pmiss` does not affect the delays, so
-  `chronodist` leaves it out unless the formula names it or one of its
+  `epidisttree` leaves it out unless the formula names it or one of its
   offsets.
 - In a line list cut before every event has happened, the shared default
   can read the extra unrecorded dates of an often missing event as
@@ -67,27 +67,27 @@ style="width:100%;"}
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.md) and
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md) and
 the
-[error](https://chronodist.epinowcast.org/articles/model.html#errors)
+[error](https://epidisttree.epinowcast.org/articles/model.html#errors)
 and
-[missingness](https://chronodist.epinowcast.org/articles/model.html#missing)
+[missingness](https://epidisttree.epinowcast.org/articles/model.html#missing)
 sections of the model article. For missingness in a real line list, see
 the [Ebola
-article](https://chronodist.epinowcast.org/articles/ebola.md), and for
+article](https://epidisttree.epinowcast.org/articles/ebola.md), and for
 line lists cut before every event has happened, the [real-time
-article](https://chronodist.epinowcast.org/articles/real-time.md).
+article](https://epidisttree.epinowcast.org/articles/real-time.md).
 
 ### 1.4 Packages used in this article
 
-We use `chronodist`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`,
+We use `epidisttree`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`,
 `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
 Code
 
 ``` r
 
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(brms)
 library(posterior)
@@ -114,7 +114,7 @@ Code
 
 ``` r
 
-delays <- chronodist_delays(
+delays <- epidisttree_delays(
   c("onset", "onset", "hosp"), c("report", "hosp", "death"),
   name = c("report", "hosp", "death")
 )
@@ -138,7 +138,7 @@ end <- start + 89
 simulate_line_list <- function(seed, n = 600, pmiss = 0.2, perror = 0.05,
                                obs = end, ...) {
   set.seed(seed)
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     n, delays,
     mean = pull(true_delays, mean), sd = pull(true_delays, sd),
     start = start, end = end, pgrowth = 0.02,
@@ -219,22 +219,22 @@ Code
 
 ``` r
 
-fit_chronodist <- function(sim, formula = bf(mu ~ 1),
+fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
                            error = "uniform", obs = end) {
-  model_data <- as_epidist_chronodist_model(
+  model_data <- as_epidist_tree_model(
     sim, delays,
     obs_date = obs, id = "id"
   )
   fit <- epidist(
     model_data,
-    formula = formula, family = chronodist_family(error = error),
+    formula = formula, family = epidisttree_family(error = error),
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )
-  delay_draws <- chronodist_delay_summary_draws(fit) |>
+  delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
-  probs <- chronodist_prob_draws(fit)
+  probs <- epidisttree_prob_draws(fit)
   draws <- as_draws_df(fit)
   # The kernel's scale and its mixing weight, the uniform family being the
   # reference of the softmax.
@@ -269,7 +269,7 @@ Code
 
 ``` r
 
-fit_default <- map(sims, fit_chronodist)
+fit_default <- map(sims, fit_epidisttree)
 ```
 
 The default model, with one shared `pmiss` and `perror` and uniform
@@ -280,18 +280,18 @@ Code
 ``` r
 
 by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
-fit_pmiss_event <- fit_chronodist(pluck(sims, "per-event missing"), by_event)
-fit_pmiss_site <- fit_chronodist(
+fit_pmiss_event <- fit_epidisttree(pluck(sims, "per-event missing"), by_event)
+fit_pmiss_site <- fit_epidisttree(
   pluck(sims, "two sites"), bf(mu ~ 1, pmiss ~ site)
 )
-fit_perror_event <- fit_chronodist(
+fit_perror_event <- fit_epidisttree(
   pluck(sims, "per-event errors"), bf(mu ~ 1, perroronset ~ 1)
 )
-fit_laplace <- fit_chronodist(
+fit_laplace <- fit_epidisttree(
   pluck(sims, "near and far errors"),
   error = "laplace"
 )
-fit_mixture <- fit_chronodist(
+fit_mixture <- fit_epidisttree(
   pluck(sims, "near and far errors"),
   error = c("uniform", "laplace")
 )
@@ -301,8 +301,8 @@ Code
 
 ``` r
 
-fit_retro_default <- fit_chronodist(retro, obs = Inf)
-fit_retro_event <- fit_chronodist(retro, by_event, obs = Inf)
+fit_retro_default <- fit_epidisttree(retro, obs = Inf)
+fit_retro_event <- fit_epidisttree(retro, by_event, obs = Inf)
 ```
 
 Each richer model is fitted to the line list it is built for. The line
@@ -399,7 +399,7 @@ Each row’s likelihood is then its delays and errors times `pmiss` for
 each unrecorded event and `1 - pmiss` for each recorded one, divided by
 the probability that at least one date is recorded. The missingness
 terms do not depend on the true dates, so `pmiss` cannot move the
-delays, `perror` or the imputed dates. So `chronodist` fixes `pmiss`
+delays, `perror` or the imputed dates. So `epidisttree` fixes `pmiss`
 when no row is censored, unless the formula names it or one of its
 offsets. In the per-event missing line list extracted after every event,
 the default estimates a mean delay from hospitalisation to death of 10.1
@@ -412,8 +412,8 @@ happened. An unrecorded event near the extraction date is then either
 missing or not yet happened, and `pmiss` sets the balance between the
 two. The rest of this section uses line lists extracted on the last
 onset day. The [real-time
-article](https://chronodist.epinowcast.org/articles/real-time.md) covers
-right censoring and truncation in more depth.
+article](https://epidisttree.epinowcast.org/articles/real-time.md)
+covers right censoring and truncation in more depth.
 
 Click to expand for code to plot the missingness estimates
 
@@ -657,5 +657,5 @@ against 174.
 - A shared `perror` is enough when wrong dates are uniform, even if one
   event is wrong more often.
 - When wrong dates fall near the true date, use
-  `chronodist_family(error = c("uniform", "laplace"))`. A kernel alone
+  `epidisttree_family(error = c("uniform", "laplace"))`. A kernel alone
   has no room for dates that are far off.

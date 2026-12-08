@@ -1,36 +1,36 @@
-# Ebola: comparing chronodist with chronofix
+# Ebola: comparing epidisttree with chronofix
 
 ## 1 Introduction
 
-This article fits `chronodist` and
+This article fits `epidisttree` and
 [chronofix](https://epic-ic.github.io/chronofix/) to the West African
 Ebola line list analysed in
 [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis). It
 is for users who want to compare the two packages on real data. For a
 first fit, see the [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.md)
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md)
 instead.
 
 ### 1.1 What are we going to do in this article
 
 1.  Load 500 cases from the line list.
-2.  Fit `chronodist` with its defaults.
-3.  Fit `chronodist` with the settings of `chronofix`.
+2.  Fit `epidisttree` with its defaults.
+3.  Fit `epidisttree` with the settings of `chronofix`.
 4.  Fit `chronofix` with the settings of chronofix-analysis.
 5.  Compare delays, flagged dates and imputed onsets.
 6.  Fit all three to line lists of 250 to 5000 cases, and both
-    `chronodist` fits to the full line list, to compare speed.
+    `epidisttree` fits to the full line list, to compare speed.
 
 ### 1.2 What you will learn
 
 Table [1.1](#tab:summary-table) compares the three fits.
 
 - The fits agree on most delays. The mean onset to outcome report in
-  community deaths is 23 (90% interval 12 to 38) days with `chronodist`
-  defaults, 21 (90% interval 10 to 35) with `chronodist` with the
+  community deaths is 23 (90% interval 12 to 38) days with `epidisttree`
+  defaults, 21 (90% interval 10 to 35) with `epidisttree` with the
   settings of `chronofix` and 16 (90% interval 9.6 to 27) with
   `chronofix`.
-- `chronodist` defaults and `chronodist` with the settings of
+- `epidisttree` defaults and `epidisttree` with the settings of
   `chronofix` differ in the prior on the onset date, a curve over
   calendar time against the flat prior of `chronofix`, and in the range
   of wrong dates. Comparing them shows the effect of these settings,
@@ -39,21 +39,21 @@ Table [1.1](#tab:summary-table) compares the three fits.
 - The root prior changes where onsets are imputed over the epidemic,
   most for cases recorded when incidence changes fast (Figure
   [5.2](#fig:onset-plot)). On average they fall 3.9 (90% interval 2.3 to
-  7.5) days before the first recorded date with `chronodist` defaults,
-  3.5 (90% interval 2.3 to 7) with `chronodist` with the settings of
+  7.5) days before the first recorded date with `epidisttree` defaults,
+  3.5 (90% interval 2.3 to 7) with `epidisttree` with the settings of
   `chronofix` and 3.2 (90% interval 1.7 to 6.4) with `chronofix`. The
   [growth-rate
-  article](https://chronodist.epinowcast.org/articles/growth-rates.md)
+  article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
   shows that the root prior matters when incidence grows or falls
   quickly.
-- At 500 cases `chronodist` gives 56 times the ESS per second of
+- At 500 cases `epidisttree` gives 56 times the ESS per second of
   `chronofix` with the settings of `chronofix`, and 13 times with its
   own defaults. Both stay faster at every size from 250 to 5000 cases.
   On the full line list of 7439 cases, which we do not fit with
-  `chronofix`, `chronodist` defaults took 1867 seconds and `chronodist`
-  with the settings of `chronofix` 287 seconds.
+  `chronofix`, `epidisttree` defaults took 1867 seconds and
+  `epidisttree` with the settings of `chronofix` 287 seconds.
 
-| Measure | chronodist, defaults | chronodist, chronofix settings | chronofix |
+| Measure | epidisttree, defaults | epidisttree, chronofix settings | chronofix |
 |:---|:---|:---|:---|
 | Community-death mean onset to outcome report (days) | 23 (90% interval 12 to 38) | 21 (90% interval 10 to 35) | 16 (90% interval 9.6 to 27) |
 | P(recorded date is wrong) | 0.019 (90% interval 0.014 to 0.026) | 0.02 (90% interval 0.015 to 0.028) | 0.014 (90% interval 0.0086 to 0.02) |
@@ -66,13 +66,13 @@ ESS per second relative to chronofix. {.table}
 ### 1.3 What might I need to know before starting
 
 Read the [getting started
-article](https://chronodist.epinowcast.org/articles/chronodist.md) and
-[chronodist and
-chronofix](https://chronodist.epinowcast.org/articles/chronofix.md).
+article](https://epidisttree.epinowcast.org/articles/epidisttree.md) and
+[epidisttree and
+chronofix](https://epidisttree.epinowcast.org/articles/chronofix.md).
 
 ### 1.4 Packages used in this article
 
-We use `chronodist`, `epidist`, `chronofix`
+We use `epidisttree`, `epidist`, `chronofix`
 (`remotes::install_github("epic-ic/chronofix")`), CmdStan, `brms`,
 `dplyr`, `tidyr`, `purrr`, `ggplot2`, `tidybayes` and `posterior`.
 
@@ -80,7 +80,7 @@ Code
 
 ``` r
 
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(brms)
 library(posterior)
@@ -162,15 +162,15 @@ takes hours.
 ## 3 Model
 
 chronofix-analysis gives each pathway its own copy of every delay.
-`chronodist` defines each delay once and puts pathway differences in the
-formula.
+`epidisttree` defines each delay once and puts pathway differences in
+the formula.
 
 Code
 
 ``` r
 
 hosp <- c("hospitalised-alive", "hospitalised-dead")
-delays <- chronodist_delays(
+delays <- epidisttree_delays(
   from = c("onset", "onset", "hospitalisation", "onset"),
   to = c("case_report", "hospitalisation", "outcome_report", "outcome_report"),
   pathway = list(
@@ -198,23 +198,23 @@ prior <- c(
 
 The three fits are:
 
-- *chronodist, defaults*: a smooth curve over calendar time as the prior
-  on each onset date, and wrong dates over the default range;
-- *chronodist, chronofix settings*: `chronodist` with the settings of
+- *epidisttree, defaults*: a smooth curve over calendar time as the
+  prior on each onset date, and wrong dates over the default range;
+- *epidisttree, chronofix settings*: `epidisttree` with the settings of
   `chronofix`: a flat prior on onset dates and wrong dates from 15 days
   before the earliest date;
 - *chronofix*: `chronofix` itself, with the settings of
   chronofix-analysis.
 
-Both `chronodist` fits use `obs_date = Inf`, which turns off right
+Both `epidisttree` fits use `obs_date = Inf`, which turns off right
 censoring and right truncation, so an unrecorded date is missing. The
 probability that a date is missing then does not inform the delays, so
-`chronodist` leaves it out of the model. `chronofix` does not model
+`epidisttree` leaves it out of the model. `chronofix` does not model
 right censoring either. None of the models in this article are set up
-for a real-time outbreak. For `chronodist` set up for real-time use, see
-the [real-time
-article](https://chronodist.epinowcast.org/articles/real-time.html).
-Both `chronodist` fits use the default `max_delay` of each delay, which
+for a real-time outbreak. For `epidisttree` set up for real-time use,
+see the [real-time
+article](https://epidisttree.epinowcast.org/articles/real-time.html).
+Both `epidisttree` fits use the default `max_delay` of each delay, which
 comes from its recorded delays: onset to case report 21, onset to
 hospitalisation 23, hospitalisation to outcome report 83, and onset to
 outcome report 221 days. The limit for onset to outcome report covers
@@ -297,14 +297,14 @@ fit_chronofix <- function(cases) {
 }
 ```
 
-Click to expand for code to fit chronodist
+Click to expand for code to fit epidisttree
 
 Code
 
 ``` r
 
-fit_chronodist <- function(cases, ...) {
-  model_data <- as_epidist_chronodist_model(
+fit_epidisttree <- function(cases, ...) {
+  model_data <- as_epidist_tree_model(
     cases, delays,
     pathway = "pathway", obs_date = Inf, id = "row_id",
     ...
@@ -327,8 +327,8 @@ Code
 ``` r
 
 fits <- list(
-  "chronodist, defaults" = fit_chronodist(cases),
-  "chronodist, chronofix settings" = fit_chronodist(
+  "epidisttree, defaults" = fit_epidisttree(cases),
+  "epidisttree, chronofix settings" = fit_epidisttree(
     cases,
     primary = "uniform",
     date_min = min(first_recorded(cases), na.rm = TRUE) - 15
@@ -380,8 +380,8 @@ panel has its own axis.
 
 The fits differ most for onset to outcome report in community deaths
 (Figure [4.1](#fig:delay-plot)). Its mean is 23 (90% interval 12 to 38)
-days with `chronodist` defaults, 21 (90% interval 10 to 35) with
-`chronodist` with the settings of `chronofix` and 16 (90% interval 9.6
+days with `epidisttree` defaults, 21 (90% interval 10 to 35) with
+`epidisttree` with the settings of `chronofix` and 16 (90% interval 9.6
 to 27) with `chronofix` (Table [1.1](#tab:summary-table)). The 90%
 intervals of all three overlap, so the line list does not separate these
 estimates. The posterior median probability that a recorded date is
@@ -401,7 +401,7 @@ Code
 
 cf_error <- fits$chronofix$p_error
 flags <- map(fits[1:2], \(f) {
-  out <- chronodist_dates(f, attr(f, "data"), ndraws = 200) |>
+  out <- epidisttree_dates(f, attr(f, "data"), ndraws = 200) |>
     filter(!is.na(recorded)) |>
     mutate(id = as.character(id)) |>
     left_join(cf_error, by = c("id", "event")) |>
@@ -414,7 +414,7 @@ p_flags <- ggplot(flags, aes(x = p_error_cf, y = p_error, colour = model)) +
   geom_point(alpha = 0.4) +
   facet_wrap(~ label(event), nrow = 1) +
   coord_equal() +
-  labs(x = "P(error), chronofix", y = "P(error), chronodist", colour = NULL) +
+  labs(x = "P(error), chronofix", y = "P(error), epidisttree", colour = NULL) +
   scale_colour_epidist() +
   theme_epidist()
 ```
@@ -426,20 +426,20 @@ Code
 p_flags
 ```
 
-![Probability that each recorded date is wrong in each chronodist fit
+![Probability that each recorded date is wrong in each epidisttree fit
 against chronofix, by event. The dashed line marks equal
 probabilities.](figures/ebola-flags-plot-1.png)
 
 Figure 5.1: Probability that each recorded date is wrong in each
-chronodist fit against chronofix, by event. The dashed line marks equal
+epidisttree fit against chronofix, by event. The dashed line marks equal
 probabilities.
 
 Figure [5.1](#fig:flags-plot) plots each recorded date’s probability of
-being wrong in each `chronodist` fit against `chronofix`. At a
-probability of at least 0.5, `chronodist` defaults flags 26,
-`chronodist` with the settings of `chronofix` 31 and `chronofix` 17 of
-1643 recorded dates. At that threshold both `chronodist` fits agree with
-`chronofix` on at least 99% of recorded dates.
+being wrong in each `epidisttree` fit against `chronofix`. At a
+probability of at least 0.5, `epidisttree` defaults flags 26,
+`epidisttree` with the settings of `chronofix` 31 and `chronofix` 17 of
+1643 recorded dates. At that threshold both `epidisttree` fits agree
+with `chronofix` on at least 99% of recorded dates.
 
 Click to expand for code to plot the imputed onsets
 
@@ -456,7 +456,7 @@ cf_draws <- semi_join(fits$chronofix$onset_draws, no_onset, by = "row_id")
 onset_draws <- c(
   list(chronofix = cf_draws),
   map(fits[1:2], \(f) {
-    out <- chronodist_date_draws(f, attr(f, "data"), ndraws = 200) |>
+    out <- epidisttree_date_draws(f, attr(f, "data"), ndraws = 200) |>
       filter(event == "onset", is.na(recorded)) |>
       transmute(row_id = as.integer(id), .draw, onset = as.numeric(date))
     return(out)
@@ -502,11 +502,11 @@ On average the imputed onsets fall 3.2 to 3.9 days before the first
 recorded date. The flat prior assumes onsets are as likely on every day,
 while the root curve follows the rise and fall of the epidemic. The
 [growth-rate
-article](https://chronodist.epinowcast.org/articles/growth-rates.md)
+article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
 shows on simulated data how a flat prior, as in `chronofix`, biases
 imputed onsets while incidence grows or falls. For the limits of the
 root curve, see the [model
-vignette](https://chronodist.epinowcast.org/articles/model.html#root-limitations).
+vignette](https://epidisttree.epinowcast.org/articles/model.html#root-limitations).
 
 ## 6 Speed
 
@@ -515,7 +515,7 @@ with the size of the line list. We measure speed as the smallest bulk
 effective sample size (ESS) of the delay parameters, divided by the wall
 time of sampling with two chains in parallel, warm-up included. We fit
 all three to 250, 500, 1000, 2000, and 5000 of the 7439 cases, and both
-`chronodist` fits to all 7439 cases (Figure [6.1](#fig:scaling-plot)).
+`epidisttree` fits to all 7439 cases (Figure [6.1](#fig:scaling-plot)).
 We do not fit `chronofix` to the full line list, as it would take hours.
 
 Click to expand for code to fit each size
@@ -528,8 +528,8 @@ Code
 scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
   sampled <- sample_cases(n)
   fits <- list(
-    "chronodist, defaults" = fit_chronodist(sampled),
-    "chronodist, chronofix settings" = fit_chronodist(
+    "epidisttree, defaults" = fit_epidisttree(sampled),
+    "epidisttree, chronofix settings" = fit_epidisttree(
       sampled,
       primary = "uniform",
       date_min = min(first_recorded(sampled), na.rm = TRUE) - 15
@@ -538,12 +538,12 @@ scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
   )
   return(list(n = nrow(sampled), fits = fits))
 })
-# The full line list, with chronodist only.
+# The full line list, with epidisttree only.
 full <- list(
   n = nrow(ebola),
   fits = list(
-    "chronodist, defaults" = fit_chronodist(ebola),
-    "chronodist, chronofix settings" = fit_chronodist(
+    "epidisttree, defaults" = fit_epidisttree(ebola),
+    "epidisttree, chronofix settings" = fit_epidisttree(
       ebola,
       primary = "uniform",
       date_min = min(first_recorded(ebola), na.rm = TRUE) - 15
@@ -612,27 +612,27 @@ p_speed
 
 ![Run time and smallest bulk ESS per second of the delay parameters of
 each fit, by the number of cases. The dashed line marks the full line
-list, which only the chronodist fits use, so chronofix has no point
+list, which only the epidisttree fits use, so chronofix has no point
 there. Both axes are on the log
 scale.](figures/ebola-scaling-plot-1.png)
 
 Figure 6.1: Run time and smallest bulk ESS per second of the delay
 parameters of each fit, by the number of cases. The dashed line marks
-the full line list, which only the chronodist fits use, so chronofix has
-no point there. Both axes are on the log scale.
+the full line list, which only the epidisttree fits use, so chronofix
+has no point there. Both axes are on the log scale.
 
 Figure [6.1](#fig:scaling-plot) shows run time and ESS per second at
-each size. Across the 5 sizes, `chronodist` with the settings of
+each size. Across the 5 sizes, `epidisttree` with the settings of
 `chronofix` gave 16 to 99 times the ESS per second of `chronofix`, and
-`chronodist` defaults 6 to 13 times. On the full line list of 7439 cases
-`chronodist` defaults took 1867 seconds at 0.41 ESS per second, and
-`chronodist` with the settings of `chronofix` took 287 seconds at 4.4
-ESS per second. From 250 to 7439 cases the run time changed by a factor
-of 16 for `chronodist` defaults and 7.6 for `chronodist` with the
-settings of `chronofix`, and from 250 to 5000 cases by 14.6 for
+`epidisttree` defaults 6 to 13 times. On the full line list of 7439
+cases `epidisttree` defaults took 1867 seconds at 0.41 ESS per second,
+and `epidisttree` with the settings of `chronofix` took 287 seconds at
+4.4 ESS per second. From 250 to 7439 cases the run time changed by a
+factor of 16 for `epidisttree` defaults and 7.6 for `epidisttree` with
+the settings of `chronofix`, and from 250 to 5000 cases by 14.6 for
 `chronofix`. `chronofix` updates every case’s dates at each step, so its
-cost grows with the number of cases. `chronodist` sums over the dates of
-each unique pattern of recorded dates and calendar position, and the
+cost grows with the number of cases. `epidisttree` sums over the dates
+of each unique pattern of recorded dates and calendar position, and the
 number of these also grows with the number of cases. Almost every case
 is its own row: 250, 498, 993, 1970, 4818, and 7043 rows for 250, 500,
 1000, 2000, 5000, and 7439 cases. In the full line list these rows share
@@ -646,31 +646,31 @@ each extra row adds a sum over its window, and with the flat prior only
 a lookup. Summing out the dates and the compiled No-U-Turn sampler of
 Stan both contribute to the gain. A root curve with a larger `k` follows
 faster changes but is slower to fit (see the [growth-rate
-article](https://chronodist.epinowcast.org/articles/growth-rates.md)).
+article](https://epidisttree.epinowcast.org/articles/growth-rates.md)).
 
 ## 7 Going further
 
 - The [Ebola covariates
-  article](https://chronodist.epinowcast.org/articles/ebola-covariates.md)
+  article](https://epidisttree.epinowcast.org/articles/ebola-covariates.md)
   for onset to hospitalisation over time and by country on this line
   list.
 - The `epidist` [Ebola
   vignette](https://epidist.epinowcast.org/articles/ebola.html) for more
   on covariates such as sex and location, and delays that change over
   time.
-- [chronodist and
-  chronofix](https://chronodist.epinowcast.org/articles/chronofix.md)
+- [epidisttree and
+  chronofix](https://epidisttree.epinowcast.org/articles/chronofix.md)
   for how the two models differ.
 - The [real-time
-  article](https://chronodist.epinowcast.org/articles/real-time.md) for
+  article](https://epidisttree.epinowcast.org/articles/real-time.md) for
   fits to the data available at each date, with right censoring and
   truncation.
 - The [growth-rate
-  article](https://chronodist.epinowcast.org/articles/growth-rates.md)
+  article](https://epidisttree.epinowcast.org/articles/growth-rates.md)
   for a flat prior on onset dates against the default curve.
 - The [model
-  vignette](https://chronodist.epinowcast.org/articles/model.md) for the
-  likelihood.
+  vignette](https://epidisttree.epinowcast.org/articles/model.md) for
+  the likelihood.
 - The `epidist` [FAQ](https://epidist.epinowcast.org/articles/faq.html)
   and [approximate inference
   vignette](https://epidist.epinowcast.org/articles/approx-inference.html)

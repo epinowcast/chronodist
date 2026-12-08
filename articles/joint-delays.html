@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>When to model delays jointly • chronodist</title>
+<title>When to model delays jointly • epidisttree</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -21,9 +21,9 @@
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="When to model delays jointly">
-<meta name="description" content="epidist and chronodist give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong">
-<meta property="og:description" content="epidist and chronodist give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong">
-<meta property="og:image" content="https://chronodist.epinowcast.org/logo.png">
+<meta name="description" content="epidist and epidisttree give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong">
+<meta property="og:description" content="epidist and epidisttree give the same delays when every date is recorded and right, and differ once dates in a chain are missing or wrong">
+<meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -31,7 +31,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">chronodist</a>
+    <a class="navbar-brand me-2" href="../index.html">epidisttree</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.1.0</small>
 
@@ -42,24 +42,24 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/chronodist.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/epidisttree.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-reference" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Reference</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-reference">
 <li><a class="dropdown-item" href="../reference/index.html">R reference</a></li>
-    <li><a class="dropdown-item" href="https://chronodist.epinowcast.org/stan/">Stan reference</a></li>
+    <li><a class="dropdown-item" href="https://epidisttree.epinowcast.org/stan/">Stan reference</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/chronodist.html">Getting started</a></li>
+<li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The chronodist model</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">chronodist and the epinowcast ecosystem</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
@@ -74,7 +74,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/epidisttree/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
@@ -96,7 +96,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>When to model delays jointly</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/epinowcast/chronodist/blob/main/vignettes/articles/joint-delays.Rmd" class="external-link"><code>vignettes/articles/joint-delays.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/epinowcast/epidisttree/blob/main/vignettes/articles/joint-delays.Rmd" class="external-link"><code>vignettes/articles/joint-delays.Rmd</code></a></small>
       <div class="d-none name"><code>joint-delays.Rmd</code></div>
     </div>
 
@@ -106,12 +106,12 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This article is for users with several delays per person who want to choose between <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>chronodist</code>.
-For a first fit, see the <a href="chronodist.html">getting started article</a> instead.</p>
+<p>This article is for users with several delays per person who want to choose between <code>epidist</code> <span class="citation">(<a href="#ref-epidist">Howes et al. 2026</a>)</span> and <code>epidisttree</code>.
+For a first fit, see the <a href="epidisttree.html">getting started article</a> instead.</p>
 <p>A <em>joint model</em> fits several delays in one model.
 <code>epidist</code> fits a delay from pairs of dates.
 Stacking the pairs of several delays with a column naming the delay fits them jointly.
-<code>chronodist</code> fits every delay of a person’s chain of events from all of their dates at once.
+<code>epidisttree</code> fits every delay of a person’s chain of events from all of their dates at once.
 So a missing date in the middle of a chain still links the dates on either side <span class="citation">(<a href="#ref-ward2022transmission">Ward et al. 2022</a>)</span>.
 It also gives each recorded date a probability of being wrong <span class="citation">(<a href="#ref-chronofix">Knock and Nash 2026</a>)</span>.</p>
 <p>We build up from one delay to a chain of delays, and then add missing and wrong dates.</p>
@@ -122,7 +122,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 <ol style="list-style-type: decimal">
 <li>Simulate onset, hospital admission and death dates for 600 people (Table <a href="#tab:scenarios">1.1</a>).</li>
 <li>Fit one delay from the true dates, the chain of two delays from the true dates, and the chain from the recorded dates with missing and wrong dates.</li>
-<li>Fit each with <code>epidist</code> per delay, <code>epidist</code> jointly over the delays and <code>chronodist</code> (Table <a href="#tab:fits">1.2</a>).</li>
+<li>Fit each with <code>epidist</code> per delay, <code>epidist</code> jointly over the delays and <code>epidisttree</code> (Table <a href="#tab:fits">1.2</a>).</li>
 <li>Compare the estimates with each other and with the truth (Table <a href="#tab:estimates">1.3</a>).</li>
 <li>Show how each package lets the parameters of several delays share or differ.</li>
 </ol>
@@ -187,7 +187,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 <td align="left">the two chains</td>
 </tr>
 <tr class="odd">
-<td align="left">chronodist</td>
+<td align="left">epidisttree</td>
 <td align="left">Every date of each person</td>
 <td align="left">
 <code>mu ~ 1</code>, each delay with its own parameters</td>
@@ -225,7 +225,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 </tr>
 <tr class="even">
 <td align="left">One delay</td>
-<td align="left">chronodist</td>
+<td align="left">epidisttree</td>
 <td align="left">5.1 (4.9 to 5.3)</td>
 <td align="left">3.2 (2.9 to 3.4)</td>
 <td align="left">NA</td>
@@ -249,7 +249,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 </tr>
 <tr class="odd">
 <td align="left">Chain</td>
-<td align="left">chronodist</td>
+<td align="left">epidisttree</td>
 <td align="left">5.1 (4.9 to 5.3)</td>
 <td align="left">3.1 (2.9 to 3.4)</td>
 <td align="left">10.3 (9.9 to 10.6)</td>
@@ -273,7 +273,7 @@ It also gives each recorded date a probability of being wrong <span class="citat
 </tr>
 <tr class="even">
 <td align="left">Chain, missing and wrong dates</td>
-<td align="left">chronodist</td>
+<td align="left">epidisttree</td>
 <td align="left">5.1 (4.8 to 5.4)</td>
 <td align="left">3.0 (2.7 to 3.4)</td>
 <td align="left">10.0 (9.6 to 10.5)</td>
@@ -287,27 +287,27 @@ It also gives each recorded date a probability of being wrong <span class="citat
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>With one delay and true dates, the mean of onset to hospitalisation is 5.1 (90% interval 4.9 to 5.3) days with <code>epidist</code> and 5.1 (90% interval 4.9 to 5.3) with <code>chronodist</code>.</li>
+<li>With one delay and true dates, the mean of onset to hospitalisation is 5.1 (90% interval 4.9 to 5.3) days with <code>epidist</code> and 5.1 (90% interval 4.9 to 5.3) with <code>epidisttree</code>.</li>
 <li>With the chain and true dates, the medians of the three fits differ by at most 0.1 days for any mean or standard deviation.</li>
-<li>With missing and wrong dates, <code>epidist</code> per delay puts the mean of onset to hospitalisation at 6.3 (90% interval 5.8 to 6.9) days and its standard deviation at 5.2 (90% interval 4.4 to 6.1), against a true 5 and 3. <code>chronodist</code> gives 5.1 (90% interval 4.8 to 5.4) and 3.0 (90% interval 2.7 to 3.4).</li>
+<li>With missing and wrong dates, <code>epidist</code> per delay puts the mean of onset to hospitalisation at 6.3 (90% interval 5.8 to 6.9) days and its standard deviation at 5.2 (90% interval 4.4 to 6.1), against a true 5 and 3. <code>epidisttree</code> gives 5.1 (90% interval 4.8 to 5.4) and 3.0 (90% interval 2.7 to 3.4).</li>
 <li>Fitting the <code>epidist</code> delays jointly gives 6.4 (90% interval 5.9 to 6.9) and 5.3 (90% interval 4.6 to 6.0), so it does not remove this bias.</li>
-<li>Both packages fit several delays in one model. In <code>epidist</code> one formula covers every delay, and in <code>chronodist</code> each delay’s parameters take their own formula.</li>
+<li>Both packages fit several delays in one model. In <code>epidist</code> one formula covers every delay, and in <code>epidisttree</code> each delay’s parameters take their own formula.</li>
 </ul>
 </div>
 <div class="section level3" number="1.3">
 <h3 id="what-might-i-need-to-know-before-starting">
 <span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
-<p>Read the <a href="chronodist.html">getting started article</a> and the <a href="model.html">model vignette</a>.
+<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html">model vignette</a>.
 The <code>epidist</code> <a href="https://epidist.epinowcast.org/articles/epidist.html" class="external-link">getting started vignette</a> fits one delay.
-The fits use the <code>cmdstanr</code> backend, so they need CmdStan, as the <a href="https://chronodist.epinowcast.org/#installation">README</a> describes.</p>
+The fits use the <code>cmdstanr</code> backend, so they need CmdStan, as the <a href="https://epidisttree.epinowcast.org/#installation">README</a> describes.</p>
 </div>
 <div class="section level3" number="1.4">
 <h3 id="packages-used-in-this-article">
 <span class="header-section-number">1.4</span> Packages used in this article<a class="anchor" aria-label="anchor" href="#packages-used-in-this-article"></a>
 </h3>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chronodist.epinowcast.org/">chronodist</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidisttree.epinowcast.org/">epidisttree</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidist.epinowcast.org/" class="external-link">epidist</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
@@ -334,11 +334,11 @@ These fits are not set up for a line list extracted during an outbreak, which th
 <details><summary>
 Click to expand for code to simulate the line list
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">chain_delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">chain_delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span></span>
 <span>  from <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span>,</span>
 <span>  to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">one_delay</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span></span>
+<span><span class="va">one_delay</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span></span>
 <span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
 <span>  delay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset to hosp"</span>, <span class="st">"hosp to death"</span><span class="op">)</span>,</span>
 <span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>,</span>
@@ -346,7 +346,7 @@ Click to expand for code to simulate the line list
 <span><span class="op">)</span></span>
 <span><span class="va">sim_start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">303</span><span class="op">)</span></span>
-<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_chronodist.html">simulate_chronodist</a></span><span class="op">(</span></span>
+<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_epidisttree.html">simulate_epidisttree</a></span><span class="op">(</span></span>
 <span>  <span class="fl">600</span>, <span class="va">chain_delays</span>,</span>
 <span>  mean <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">mean</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">sd</span><span class="op">)</span>,</span>
 <span>  start <span class="op">=</span> <span class="va">sim_start</span>, end <span class="op">=</span> <span class="va">sim_start</span> <span class="op">+</span> <span class="fl">60</span>,</span>
@@ -369,7 +369,7 @@ Of their 1755 dates, 1260 are recorded and 69 of those are wrong.</p>
 A pair needs both dates.
 A wrong date can give a negative delay, which <code>epidist</code> cannot fit, so we drop those pairs.
 The joint <code>epidist</code> fit stacks the pairs of both delays, and <code>mu ~ 0 + delay</code> and <code>sigma ~ 0 + delay</code> give each delay its own parameters.
-<code>chronodist</code> takes the line list as it is.</p>
+<code>epidisttree</code> takes the line list as it is.</p>
 <details><summary>
 Click to expand for code to prepare the data
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -393,9 +393,9 @@ Click to expand for code to prepare the data
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>obs_date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">sdate</span><span class="op">)</span> <span class="op">+</span> <span class="fl">365</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="va">chronodist_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">line_lists</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="va">epidisttree_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">line_lists</span>, \<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">delays</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="st">"death"</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span> <span class="va">chain_delays</span> <span class="kw">else</span> <span class="va">one_delay</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>, id <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span></span>
+<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">delays</span>, obs_date <span class="op">=</span> <span class="cn">Inf</span>, id <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="va">as_marginal</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">stacked</span><span class="op">)</span> <span class="op">{</span></span>
@@ -432,24 +432,24 @@ Click to expand for code to prepare the data
 <span>      <span class="fu">as_marginal</span><span class="op">(</span><span class="va">stacked</span><span class="op">)</span>, <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">delay</span>, <span class="va">sigma</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">delay</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span>  <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">fit_delay</span><span class="op">(</span><span class="va">chronodist_data</span><span class="op">[[</span><span class="va">scenario</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
+<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">fit_delay</span><span class="op">(</span><span class="va">epidisttree_data</span><span class="op">[[</span><span class="va">scenario</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">scenario_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">line_lists</span><span class="op">)</span></span>
-<span><span class="va">model_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"epidist, per delay"</span>, <span class="st">"epidist, joint"</span>, <span class="st">"chronodist"</span><span class="op">)</span></span>
+<span><span class="va">model_levels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"epidist, per delay"</span>, <span class="st">"epidist, joint"</span>, <span class="st">"epidisttree"</span><span class="op">)</span></span>
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/expand_grid.html" class="external-link">expand_grid</a></span><span class="op">(</span>scenario <span class="op">=</span> <span class="va">scenario_levels</span>, model <span class="op">=</span> <span class="va">model_levels</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="op">(</span><span class="va">scenario</span> <span class="op">==</span> <span class="st">"One delay"</span> <span class="op">&amp;</span> <span class="va">model</span> <span class="op">==</span> <span class="st">"epidist, joint"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map2.html" class="external-link">map2</a></span><span class="op">(</span><span class="va">scenario</span>, <span class="va">model</span>, <span class="va">fit_model</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </details><p>Every fit takes its default <code>max_delay</code>.
-For <code>chronodist</code> with missing and wrong dates these are 23 days for onset to hosp and 37 days for hosp to death.</p>
+For <code>epidisttree</code> with missing and wrong dates these are 23 days for onset to hosp and 37 days for hosp to death.</p>
 </div>
 <div class="section level2" number="4">
 <h2 id="estimates">
 <span class="header-section-number">4</span> Estimates<a class="anchor" aria-label="anchor" href="#estimates"></a>
 </h2>
 <p>This section compares the estimates of every fit with the truth, one scenario at a time.</p>
-<p><code><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws()</a></code> gives draws of the <code>epidist</code> delays, and <code><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws()</a></code> those of the <code>chronodist</code> delays.</p>
+<p><code><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws()</a></code> gives draws of the <code>epidist</code> delays, and <code><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws()</a></code> those of the <code>epidisttree</code> delays.</p>
 <details><summary>
 Click to expand for code to collect and plot the estimates
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -463,7 +463,7 @@ Click to expand for code to collect and plot the estimates
 <span>      <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">delay</span>, .keep_all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/delay_summary_draws.html" class="external-link">delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">rows</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
 <span>  <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<span>    <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="va">out</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -510,20 +510,20 @@ Click to expand for code to collect and plot the estimates
 Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and standard deviation of each delay, by scenario and fit. The dashed lines are the true values.
 </p>
 </div>
-<p>With one delay and true dates, <code>epidist</code> gives a mean of 5.1 (90% interval 4.9 to 5.3) days and <code>chronodist</code> 5.1 (90% interval 4.9 to 5.3) (Figure <a href="#fig:estimates-plot">4.1</a>).
+<p>With one delay and true dates, <code>epidist</code> gives a mean of 5.1 (90% interval 4.9 to 5.3) days and <code>epidisttree</code> 5.1 (90% interval 4.9 to 5.3) (Figure <a href="#fig:estimates-plot">4.1</a>).
 Their standard deviations are 3.1 (90% interval 2.9 to 3.4) and 3.2 (90% interval 2.9 to 3.4) days.
-With one delay and both dates recorded, each person’s term in <code>chronodist</code> is that of the <code>epidist</code> marginal model, as the <a href="ecosystem.html#epidist-models">ecosystem article</a> sets out.</p>
+With one delay and both dates recorded, each person’s term in <code>epidisttree</code> is that of the <code>epidist</code> marginal model, as the <a href="ecosystem.html#epidist-models">ecosystem article</a> sets out.</p>
 <p>With the chain and true dates, the three fits agree too.
-Hospitalisation to death has a mean of 10.2 (90% interval 9.9 to 10.6) days with <code>epidist</code> per delay, 10.3 (90% interval 10.0 to 10.6) with <code>epidist</code> jointly and 10.3 (90% interval 9.9 to 10.6) with <code>chronodist</code>.
+Hospitalisation to death has a mean of 10.2 (90% interval 9.9 to 10.6) days with <code>epidist</code> per delay, 10.3 (90% interval 10.0 to 10.6) with <code>epidist</code> jointly and 10.3 (90% interval 9.9 to 10.6) with <code>epidisttree</code>.
 Across both delays the medians differ by at most 0.1 days.</p>
 <p>With missing and wrong dates, <code>epidist</code> uses 279 pairs for onset to hospitalisation and 280 for hospitalisation to death, out of 585 people.
-<code>chronodist</code> uses every recorded date.
-Onset to hospitalisation has a mean of 6.3 (90% interval 5.8 to 6.9) days with <code>epidist</code> per delay, 6.4 (90% interval 5.9 to 6.9) with <code>epidist</code> jointly and 5.1 (90% interval 4.8 to 5.4) with <code>chronodist</code>, against a true 5.
+<code>epidisttree</code> uses every recorded date.
+Onset to hospitalisation has a mean of 6.3 (90% interval 5.8 to 6.9) days with <code>epidist</code> per delay, 6.4 (90% interval 5.9 to 6.9) with <code>epidist</code> jointly and 5.1 (90% interval 4.8 to 5.4) with <code>epidisttree</code>, against a true 5.
 Its standard deviation is 5.2 (90% interval 4.4 to 6.1), 5.3 (90% interval 4.6 to 6.0) and 3.0 (90% interval 2.7 to 3.4) days, against a true 3.
 Hospitalisation to death has a mean of 11.1 (90% interval 10.6 to 11.6), 11.2 (90% interval 10.6 to 11.8) and 10.0 (90% interval 9.6 to 10.5) days, against a true 10.
 Of these pairs, 18 and 17 hold a wrong date.
 <code>epidist</code> fits them as delays.
-<code>chronodist</code> gives each recorded date a probability of being wrong.</p>
+<code>epidisttree</code> gives each recorded date a probability of being wrong.</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="formulas">
@@ -538,7 +538,7 @@ For example, with an <code>age</code> column in the stacked pairs:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">delay</span> <span class="op">+</span> <span class="va">age</span>, <span class="va">sigma</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="va">delay</span><span class="op">)</span></span></code></pre></div>
 </details><p>This gives each delay its own intercept and one age effect for both.
 <code>mu ~ 0 + delay + delay:age</code> gives each delay its own age effect.</p>
-<p>In <code>chronodist</code> each delay has its own parameters, and each takes its own formula.
+<p>In <code>epidisttree</code> each delay has its own parameters, and each takes its own formula.
 <code>mu</code> and <code>sigma</code> belong to the first delay, and the parameters of the other delays are suffixed with the delay name.
 For example, to let only hospitalisation to death depend on age:</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -550,9 +550,9 @@ For example, to let only hospitalisation to death depend on age:</p>
 <span class="header-section-number">6</span> When to model delays jointly<a class="anchor" aria-label="anchor" href="#when"></a>
 </h2>
 <ul>
-<li>When every date is recorded and right, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>chronodist</code> give the same delays (Table <a href="#tab:estimates">1.3</a>), so <code>epidist</code> is the simpler choice.</li>
-<li>When dates in a chain are missing or wrong, in this simulation <code>chronodist</code> recovers the delays and <code>epidist</code> overstates them, whether fitted per delay or jointly (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
-<li>Fit <code>epidist</code> jointly to share effects between delays. Fit <code>chronodist</code> to use every date of a chain and model wrong dates.</li>
+<li>When every date is recorded and right, <code>epidist</code> per delay, <code>epidist</code> jointly and <code>epidisttree</code> give the same delays (Table <a href="#tab:estimates">1.3</a>), so <code>epidist</code> is the simpler choice.</li>
+<li>When dates in a chain are missing or wrong, in this simulation <code>epidisttree</code> recovers the delays and <code>epidist</code> overstates them, whether fitted per delay or jointly (Figure <a href="#fig:estimates-plot">4.1</a>).</li>
+<li>Fit <code>epidist</code> jointly to share effects between delays. Fit <code>epidisttree</code> to use every date of a chain and model wrong dates.</li>
 <li>Neither estimates incidence. When delays and case counts have to be estimated together, for example to nowcast cases that are not yet reported, see <code>epinowcast</code> <span class="citation">(<a href="#ref-epinowcast">Abbott et al. 2024</a>)</span> and <code>EpiNow2</code> <span class="citation">(<a href="#ref-epinow2">Abbott et al. 2026</a>)</span>.</li>
 <li>
 <span class="citation"><span class="nocase">Park et al.</span> (<a href="#ref-park2024estimating">2024</a>)</span> review delay estimation and <span class="citation"><span class="nocase">Charniga et al.</span> (<a href="#ref-charniga2024best">2024</a>)</span> give a checklist for applied work.</li>

@@ -1,0 +1,45 @@
+# Observation times and root window of a line list
+
+The window runs from `date_min` to the latest finite observation time,
+or to the latest recorded date if that is later. Wrong dates can fall on
+any day of it. A row's root window ends at its observation time. Without
+censoring it ends at the 99th percentile of the rows' first recorded
+dates, as a root falls on or before its row's first recorded date unless
+that date is wrong. The percentile keeps a row whose every date is wrong
+and late from moving it. Any margin past it holds no roots, and a
+growing root prior puts its most mass there.
+
+## Usage
+
+``` r
+.edt_root_window(data, date_mat, obs_date, date_min, reach)
+```
+
+## Arguments
+
+- data:
+
+  The line list, rows with no recorded date dropped.
+
+- date_mat:
+
+  Matrix of recorded dates from
+  [`.edt_date_matrix()`](https://epidisttree.epinowcast.org/reference/dot-edt_date_matrix.md).
+
+- obs_date, date_min:
+
+  As in
+  [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md).
+
+- reach:
+
+  The furthest a root can fall before a recorded date, in days.
+
+## Value
+
+A list with `row_obs`, each row's observation time (`Inf` for no
+censoring), `inf`, whether it is `Inf`, `row_end`, the last day a row's
+wrong dates can fall on, `row_root_end`, the end of each row's root
+window, `start` and `end`, the first and last days of the whole window,
+and `root_end`, the last day of any root window. Days are integers since
+the epoch.

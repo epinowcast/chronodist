@@ -1,0 +1,50 @@
+# Check if an object is an `epidist_tree_model`
+
+Check if an object is an `epidist_tree_model`
+
+## Usage
+
+``` r
+is_epidist_tree_model(data)
+```
+
+## Arguments
+
+- data:
+
+  An object.
+
+## Value
+
+A logical.
+
+## See also
+
+Other epidisttree_model:
+[`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
+[`assert_epidist.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/assert_epidist.epidist_tree_model.md),
+[`epidist_family_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_family_model.epidist_tree_model.md),
+[`epidist_fit_args.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_fit_args.epidist_tree_model.md),
+[`epidist_formula_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_formula_model.epidist_tree_model.md),
+[`epidist_model_prior.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_model_prior.epidist_tree_model.md),
+[`epidist_newdata.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_newdata.epidist_tree_model.md),
+[`epidist_stancode.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_stancode.epidist_tree_model.md),
+[`epidist_transform_data_model.epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/epidist_transform_data_model.epidist_tree_model.md),
+[`epidisttree-model`](https://epidisttree.epinowcast.org/reference/epidisttree-model.md),
+[`new_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/new_epidist_tree_model.md)
+
+## Examples
+
+``` r
+delays <- epidisttree_delays("onset", "report")
+ll <- data.frame(
+  onset = as.Date(c("2025-01-01", "2025-01-03")),
+  report = as.Date(c("2025-01-04", "2025-01-06"))
+)
+is_epidist_tree_model(as_epidist_tree_model(ll, delays))
+#> Using `max_delay` of onsetreport = 7 days, set from the recorded delays. Give
+#> `max_delay` to change them, and lower them to fit faster.
+#> [1] TRUE
+is_epidist_tree_model(ll)
+#> [1] FALSE
+```

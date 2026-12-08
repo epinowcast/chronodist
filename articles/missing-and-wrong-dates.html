@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Missing and wrong dates • chronodist</title>
+<title>Missing and wrong dates • epidisttree</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -23,7 +23,7 @@
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Missing and wrong dates">
 <meta name="description" content="How to model missing dates and wrong dates, and when a simpler model biases the delays">
 <meta property="og:description" content="How to model missing dates and wrong dates, and when a simpler model biases the delays">
-<meta property="og:image" content="https://chronodist.epinowcast.org/logo.png">
+<meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -31,7 +31,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">chronodist</a>
+    <a class="navbar-brand me-2" href="../index.html">epidisttree</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.1.0</small>
 
@@ -42,24 +42,24 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/chronodist.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/epidisttree.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-reference" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Reference</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-reference">
 <li><a class="dropdown-item" href="../reference/index.html">R reference</a></li>
-    <li><a class="dropdown-item" href="https://chronodist.epinowcast.org/stan/">Stan reference</a></li>
+    <li><a class="dropdown-item" href="https://epidisttree.epinowcast.org/stan/">Stan reference</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/chronodist.html">Getting started</a></li>
+<li><a class="dropdown-item" href="../articles/epidisttree.html">Getting started</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Background ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/model.html">The chronodist model</a></li>
-    <li><a class="dropdown-item" href="../articles/chronofix.html">chronodist and chronofix</a></li>
-    <li><a class="dropdown-item" href="../articles/ecosystem.html">chronodist and the epinowcast ecosystem</a></li>
+    <li><a class="dropdown-item" href="../articles/model.html">The epidisttree model</a></li>
+    <li><a class="dropdown-item" href="../articles/chronofix.html">epidisttree and chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ecosystem.html">epidisttree and the epinowcast ecosystem</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Case studies ────</h6></li>
-    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing chronodist with chronofix</a></li>
+    <li><a class="dropdown-item" href="../articles/ebola.html">Ebola: comparing epidisttree with chronofix</a></li>
     <li><a class="dropdown-item" href="../articles/ebola-covariates.html">Ebola: delays over time and by country</a></li>
     <li><a class="dropdown-item" href="../articles/real-time.html">Real-time delays: adjusting for right censoring and truncation</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>──── Simulation studies ────</h6></li>
@@ -74,7 +74,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/chronodist/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/epinowcast/epidisttree/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
@@ -96,7 +96,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Missing and wrong dates</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/epinowcast/chronodist/blob/main/vignettes/articles/missing-and-wrong-dates.Rmd" class="external-link"><code>vignettes/articles/missing-and-wrong-dates.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/epinowcast/epidisttree/blob/main/vignettes/articles/missing-and-wrong-dates.Rmd" class="external-link"><code>vignettes/articles/missing-and-wrong-dates.Rmd</code></a></small>
       <div class="d-none name"><code>missing-and-wrong-dates.Rmd</code></div>
     </div>
 
@@ -106,7 +106,7 @@
 <h2 id="introduction">
 <span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This article is for people choosing how <code>chronodist</code> models dates that are missing or wrong.
+<p>This article is for people choosing how <code>epidisttree</code> models dates that are missing or wrong.
 By default one probability that a date is missing (<code>pmiss</code>) and one that it is wrong (<code>perror</code>) are shared by every event, and a wrong date is uniform over the window.
 Each can be made richer: an <em>offset</em> gives an event its own probability, a formula lets a probability vary with a covariate, and an <em>error family</em> puts wrong dates near the true date.
 The <a href="model.html#missing">model article</a> defines these.
@@ -165,7 +165,7 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 </table>
 <table style="width:100%;" class="table">
 <caption>
-<span id="tab:fits">Table 1.2: </span>The fits. Every fit uses <code>chronodist</code>.</caption>
+<span id="tab:fits">Table 1.2: </span>The fits. Every fit uses <code>epidisttree</code>.</caption>
 <colgroup>
 <col width="19%">
 <col width="59%">
@@ -201,12 +201,12 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 </tr>
 <tr class="odd">
 <td align="left">laplace</td>
-<td align="left"><code>chronodist_family(error = "laplace")</code></td>
+<td align="left"><code>epidisttree_family(error = "laplace")</code></td>
 <td align="left">near and far errors</td>
 </tr>
 <tr class="even">
 <td align="left">uniform + laplace</td>
-<td align="left"><code>chronodist_family(error = c("uniform", "laplace"))</code></td>
+<td align="left"><code>epidisttree_family(error = c("uniform", "laplace"))</code></td>
 <td align="left">near and far errors</td>
 </tr>
 </tbody>
@@ -217,7 +217,7 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 <span class="header-section-number">1.2</span> What you will learn<a class="anchor" aria-label="anchor" href="#what-you-will-learn"></a>
 </h3>
 <ul>
-<li>When every event has happened, <code>pmiss</code> does not affect the delays, so <code>chronodist</code> leaves it out unless the formula names it or one of its offsets.</li>
+<li>When every event has happened, <code>pmiss</code> does not affect the delays, so <code>epidisttree</code> leaves it out unless the formula names it or one of its offsets.</li>
 <li>In a line list cut before every event has happened, the shared default can read the extra unrecorded dates of an often missing event as events still to come. In this line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event’s missing rate.</li>
 <li>A covariate on the shared <code>pmiss</code> recovers rates that differ by site. Here the delays were the same with and without it.</li>
 <li>A shared <code>perror</code> averages over events, and the delays change little when one event is wrong more often.</li>
@@ -228,16 +228,16 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 <h3 id="what-might-i-need-to-know-before-starting">
 <span class="header-section-number">1.3</span> What might I need to know before starting<a class="anchor" aria-label="anchor" href="#what-might-i-need-to-know-before-starting"></a>
 </h3>
-<p>Read the <a href="chronodist.html">getting started article</a> and the <a href="model.html#errors">error</a> and <a href="model.html#missing">missingness</a> sections of the model article.
+<p>Read the <a href="epidisttree.html">getting started article</a> and the <a href="model.html#errors">error</a> and <a href="model.html#missing">missingness</a> sections of the model article.
 For missingness in a real line list, see the <a href="ebola.html">Ebola article</a>, and for line lists cut before every event has happened, the <a href="real-time.html">real-time article</a>.</p>
 </div>
 <div class="section level3" number="1.4">
 <h3 id="packages-used-in-this-article">
 <span class="header-section-number">1.4</span> Packages used in this article<a class="anchor" aria-label="anchor" href="#packages-used-in-this-article"></a>
 </h3>
-<p>We use <code>chronodist</code>, <code>epidist</code>, CmdStan, <code>brms</code>, <code>posterior</code>, <code>dplyr</code>, <code>tidyr</code>, <code>purrr</code>, <code>ggplot2</code> and <code>tidybayes</code>.</p>
+<p>We use <code>epidisttree</code>, <code>epidist</code>, CmdStan, <code>brms</code>, <code>posterior</code>, <code>dplyr</code>, <code>tidyr</code>, <code>purrr</code>, <code>ggplot2</code> and <code>tidybayes</code>.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://chronodist.epinowcast.org/">chronodist</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidisttree.epinowcast.org/">epidisttree</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://epidist.epinowcast.org/" class="external-link">epidist</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/paul-buerkner/brms" class="external-link">brms</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mc-stan.org/posterior/" class="external-link">posterior</a></span><span class="op">)</span></span>
@@ -259,7 +259,7 @@ The delays run from onset to report, from onset to hospitalisation and from hosp
 Each line list is extracted on the last onset day, so recent cases have dates still to come.
 One more copy of the per-event missing line list is extracted 120 days later, once every event has happened.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delays.html">chronodist_delays</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">delays</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delays.html">epidisttree_delays</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"onset"</span>, <span class="st">"onset"</span>, <span class="st">"hosp"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"report"</span>, <span class="st">"hosp"</span>, <span class="st">"death"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -277,7 +277,7 @@ Click to expand for code to simulate the line lists
 <span><span class="va">simulate_line_list</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">seed</span>, <span class="va">n</span> <span class="op">=</span> <span class="fl">600</span>, <span class="va">pmiss</span> <span class="op">=</span> <span class="fl">0.2</span>, <span class="va">perror</span> <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>                               <span class="va">obs</span> <span class="op">=</span> <span class="va">end</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="va">seed</span><span class="op">)</span></span>
-<span>  <span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_chronodist.html">simulate_chronodist</a></span><span class="op">(</span></span>
+<span>  <span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/simulate_epidisttree.html">simulate_epidisttree</a></span><span class="op">(</span></span>
 <span>    <span class="va">n</span>, <span class="va">delays</span>,</span>
 <span>    mean <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">true_delays</span>, <span class="va">mean</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">true_delays</span>, <span class="va">sd</span><span class="op">)</span>,</span>
 <span>    start <span class="op">=</span> <span class="va">start</span>, end <span class="op">=</span> <span class="va">end</span>, pgrowth <span class="op">=</span> <span class="fl">0.02</span>,</span>
@@ -351,22 +351,22 @@ Each fit runs two chains in parallel and uses the default <code>max_delay</code>
 <details><summary>
 Click to expand for code to fit and summarise a model
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_chronodist</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">formula</span> <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<code class="sourceCode R"><span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">formula</span> <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>                           <span class="va">error</span> <span class="op">=</span> <span class="st">"uniform"</span>, <span class="va">obs</span> <span class="op">=</span> <span class="va">end</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
+<span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>    <span class="va">sim</span>, <span class="va">delays</span>,</span>
 <span>    obs_date <span class="op">=</span> <span class="va">obs</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>    <span class="va">model_data</span>,</span>
-<span>    formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/chronodist_family.html">chronodist_family</a></span><span class="op">(</span>error <span class="op">=</span> <span class="va">error</span><span class="op">)</span>,</span>
+<span>    formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/epidisttree_family.html">epidisttree_family</a></span><span class="op">(</span>error <span class="op">=</span> <span class="va">error</span><span class="op">)</span>,</span>
 <span>    backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>    silent <span class="op">=</span> <span class="fl">2</span></span>
 <span>  <span class="op">)</span></span>
-<span>  <span class="va">delay_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_delay_summary_draws.html">chronodist_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="va">delay_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">delay</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="va">delay_names</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">delay</span>, <span class="va">.draw</span>, <span class="va">mean</span>, <span class="va">sd</span><span class="op">)</span></span>
-<span>  <span class="va">probs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/chronodist_prob_draws.html">chronodist_prob_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span>  <span class="va">probs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_prob_draws.html">epidisttree_prob_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span>  <span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://mc-stan.org/posterior/reference/draws_df.html" class="external-link">as_draws_df</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span>  <span class="co"># The kernel's scale and its mixing weight, the uniform family being the</span></span>
 <span>  <span class="co"># reference of the softmax.</span></span>
@@ -396,28 +396,28 @@ Click to expand for code to fit and summarise a model
 <span>  <span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 </details></details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_chronodist</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">fit_default</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">sims</span>, <span class="va">fit_epidisttree</span><span class="op">)</span></span></code></pre></div>
 </details><p>The default model, with one shared <code>pmiss</code> and <code>perror</code> and uniform errors, is fitted to every line list.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">by_event</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmissreport</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmisshosp</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmissdeath</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">fit_pmiss_event</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"per-event missing"</span><span class="op">)</span>, <span class="va">by_event</span><span class="op">)</span></span>
-<span><span class="va">fit_pmiss_site</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span><span class="va">fit_pmiss_event</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"per-event missing"</span><span class="op">)</span>, <span class="va">by_event</span><span class="op">)</span></span>
+<span><span class="va">fit_pmiss_site</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"two sites"</span><span class="op">)</span>, <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">pmiss</span> <span class="op">~</span> <span class="va">site</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">fit_perror_event</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span><span class="va">fit_perror_event</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"per-event errors"</span><span class="op">)</span>, <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">perroronset</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">fit_laplace</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span><span class="va">fit_laplace</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"near and far errors"</span><span class="op">)</span>,</span>
 <span>  error <span class="op">=</span> <span class="st">"laplace"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">fit_mixture</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span></span>
+<span><span class="va">fit_mixture</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"near and far errors"</span><span class="op">)</span>,</span>
 <span>  error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uniform"</span>, <span class="st">"laplace"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_retro_default</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">retro</span>, obs <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span>
-<span><span class="va">fit_retro_event</span> <span class="op">&lt;-</span> <span class="fu">fit_chronodist</span><span class="op">(</span><span class="va">retro</span>, <span class="va">by_event</span>, obs <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">fit_retro_default</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">retro</span>, obs <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span>
+<span><span class="va">fit_retro_event</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">retro</span>, <span class="va">by_event</span>, obs <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></code></pre></div>
 </details><p>Each richer model is fitted to the line list it is built for.
 The line list extracted after every event has happened is fitted with the default and with the per-event offsets.
 Both fits use <code>obs_date = Inf</code>, which turns off right censoring and right truncation.
@@ -498,7 +498,7 @@ It looks first at a line list where every event has happened, then at the estima
 <p>When every event has happened, an unrecorded date can only be missing.
 Each row’s likelihood is then its delays and errors times <code>pmiss</code> for each unrecorded event and <code>1 - pmiss</code> for each recorded one, divided by the probability that at least one date is recorded.
 The missingness terms do not depend on the true dates, so <code>pmiss</code> cannot move the delays, <code>perror</code> or the imputed dates.
-So <code>chronodist</code> fixes <code>pmiss</code> when no row is censored, unless the formula names it or one of its offsets.
+So <code>epidisttree</code> fixes <code>pmiss</code> when no row is censored, unless the formula names it or one of its offsets.
 In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of 10.1 (9.7 to 10.6) days and the per-event fit 10.1 (9.7 to 10.6), against a truth of 10.
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.</p>
 <p>Missingness matters when the line list is cut before every event has happened.
@@ -746,7 +746,7 @@ On the same line list the error kernels took 4.7 and 5.0 times as long as the un
 <li>When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as <code>pmisshosp ~ 1</code>, to estimate each event’s rate. In this line list it moved the delays little.</li>
 <li>When missingness differs by a known group, give <code>pmiss</code> a formula, such as <code>pmiss ~ site</code>.</li>
 <li>A shared <code>perror</code> is enough when wrong dates are uniform, even if one event is wrong more often.</li>
-<li>When wrong dates fall near the true date, use <code>chronodist_family(error = c("uniform", "laplace"))</code>. A kernel alone has no room for dates that are far off.</li>
+<li>When wrong dates fall near the true date, use <code>epidisttree_family(error = c("uniform", "laplace"))</code>. A kernel alone has no room for dates that are far off.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

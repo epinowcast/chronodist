@@ -2,17 +2,17 @@ pandoc: 3.8.3
 pkgdown: 2.2.1.9000
 pkgdown_sha: f69b62a7e74b58b42170284b6f3f56c674e7a3f8
 articles:
-  chronodist: chronodist.html
   chronofix: chronofix.html
   articles/ebola-covariates: ebola-covariates.html
   articles/ebola: ebola.html
   ecosystem: ecosystem.html
+  epidisttree: epidisttree.html
   articles/growth-rates: growth-rates.html
   articles/joint-delays: joint-delays.html
   articles/missing-and-wrong-dates: missing-and-wrong-dates.html
   model: model.html
   articles/real-time: real-time.html
-last_built: 2026-12-08T11:23Z
+last_built: 2026-12-08T11:29Z
 urls:
-  reference: https://chronodist.epinowcast.org/reference
-  article: https://chronodist.epinowcast.org/articles
+  reference: https://epidisttree.epinowcast.org/reference
+  article: https://epidisttree.epinowcast.org/articles
