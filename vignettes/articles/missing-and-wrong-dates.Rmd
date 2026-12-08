@@ -558,24 +558,24 @@ Table: (\#tab:cost)Sampling time with two chains in parallel, and convergence, b
 
 |Line list           |Fit               | Seconds| Max Rhat| Min bulk ESS|
 |:-------------------|:-----------------|-------:|--------:|------------:|
-|shared              |default           |     137|    1.005|         3284|
-|per-event missing   |default           |     122|    1.002|         2777|
-|per-event missing   |pmiss by event    |     124|    1.004|         2159|
-|two sites           |default           |     115|    1.012|         3101|
-|two sites           |pmiss by site     |     126|    1.003|         2404|
-|per-event errors    |default           |     138|    1.009|         3167|
-|per-event errors    |perror by event   |     147|    1.002|         1871|
-|near and far errors |default           |     123|    1.005|         2830|
-|near and far errors |laplace           |     657|    1.005|         2291|
-|near and far errors |uniform + laplace |     736|    1.010|         1549|
+|shared              |default           |     185|    1.005|         3284|
+|per-event missing   |default           |     151|    1.002|         2777|
+|per-event missing   |pmiss by event    |     166|    1.004|         2159|
+|two sites           |default           |     143|    1.012|         3101|
+|two sites           |pmiss by site     |     159|    1.003|         2404|
+|per-event errors    |default           |     202|    1.009|         3167|
+|per-event errors    |perror by event   |     206|    1.002|         1871|
+|near and far errors |default           |     171|    1.005|         2830|
+|near and far errors |laplace           |     780|    1.005|         2291|
+|near and far errors |uniform + laplace |     835|    1.010|         1549|
 
 
 
 
 
 Table \@ref(tab:cost) shows the time each fit took.
-Each is a single run, and the default alone took from 115 to 138 seconds on different line lists, so only large differences say something.
-On the same line list the error kernels took about five times as long as the uniform default: 657 seconds for the Laplace kernel and 736 for the mixture, against 123.
+Each is a single run, and the default alone took from 143 to 202 seconds on different line lists, so only large differences say something.
+On the same line list the error kernels took about five times as long as the uniform default: 780 seconds for the Laplace kernel and 835 for the mixture, against 171.
 
 # Summary
 
