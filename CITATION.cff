@@ -4,10 +4,10 @@
 # ------------------------------------------------
 
 cff-version: 1.2.0
-message: 'To cite package "chronodist" in publications use:'
+message: 'To cite package "epidisttree" in publications use:'
 type: software
 license: MIT
-title: 'chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone
+title: 'epidisttree: Real-Time Delay Estimation and Date Imputation from Error-Prone
   Line Lists'
 version: 0.1.0
 abstract: Estimates the delays between events in an epidemiological line list, such as
@@ -42,7 +42,7 @@ authors:
   orcid: https://orcid.org/0000-0001-8057-8037
 preferred-citation:
   type: manual
-  title: 'chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone
+  title: 'epidisttree: Real-Time Delay Estimation and Date Imputation from Error-Prone
     Line Lists'
   authors:
   - family-names: Abbott
@@ -50,10 +50,10 @@ preferred-citation:
     email: contact@samabbott.co.uk
     orcid: https://orcid.org/0000-0001-8057-8037
   year: '2026'
-  url: https://github.com/epinowcast/chronodist
-repository: https://epinowcast.r-universe.dev/src/contrib/chronodist_0.1.0.tar.gz?sha256=d8d0f6653526456e92851f7a74748ea92256fceaae1cfc09ac6e65bf7b5f605c&file=
-repository-code: https://github.com/epinowcast/chronodist
-url: https://chronodist.epinowcast.org/
+  url: https://github.com/epinowcast/epidisttree
+repository: https://epinowcast.r-universe.dev/src/contrib/epidisttree_0.1.0.tar.gz?sha256=d8d0f6653526456e92851f7a74748ea92256fceaae1cfc09ac6e65bf7b5f605c&file=
+repository-code: https://github.com/epinowcast/epidisttree
+url: https://epidisttree.epinowcast.org/
 contact:
 - family-names: Abbott
   given-names: Sam

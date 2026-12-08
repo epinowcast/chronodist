@@ -1,4 +1,4 @@
-# chronodist hex logo, in the style of the epidist logo.
+# epidisttree hex logo, in the style of the epidist logo.
 # A line list (top) with a wrong date, a missing date and an event not yet
 # seen by the observation time, and the delay distributions it gives (bottom).
 library(ggplot2)
@@ -99,7 +99,7 @@ p <- ggplot() +
   ) +
   annotate(
     "text",
-    x = 1, y = 1.56, label = "chronodist",
+    x = 1, y = 1.56, label = "epidisttree",
     colour = dark, size = 12, family = "sans"
   ) +
   geom_polygon(

@@ -1,13 +1,13 @@
-# chronodist
+# epidisttree
 
-Guidance for agents and contributors working on chronodist.
-chronodist is an R package that extends epidist with a model for line lists with wrong and missing dates.
+Guidance for agents and contributors working on epidisttree.
+epidisttree is an R package that extends epidist with a model for line lists with wrong and missing dates.
 The documentation rules below follow the [EpiAware package standards](https://epiawarepackagetools.epiaware.org/stable/reference/standards), adapted from Julia to R.
-Where this file and those standards disagree, this file wins for chronodist.
+Where this file and those standards disagree, this file wins for epidisttree.
 
 ## Related packages
 
-- [epidist](https://epidist.epinowcast.org): the model types, families and `brms` machinery chronodist extends.
+- [epidist](https://epidist.epinowcast.org): the model types, families and `brms` machinery epidisttree extends.
 - [primarycensored](https://primarycensored.epinowcast.org): the double censored delay distributions in the likelihood.
 - [EpiNow2](https://epiforecasts.io/EpiNow2/): delay convolution code worth reusing.
 - [cfrnow](https://github.com/epiforecasts/cfrnow): marginalising an unknown outcome with a branch probability.
@@ -28,7 +28,7 @@ The articles fall into four groups, in this order in `_pkgdown.yml` and in the A
 
 | Group | Holds | Where |
 |---|---|---|
-| Getting started | One worked fit to a simulated line list | `vignettes/chronodist.Rmd.orig` |
+| Getting started | One worked fit to a simulated line list | `vignettes/epidisttree.Rmd.orig` |
 | Background | How the model works and how it relates to other packages, with little code | `vignettes/` |
 | Case studies | Worked fits to line lists, with real data or a simulated outbreak | `vignettes/articles/` |
 | Simulation studies | Simulated line lists that show when a modelling choice matters | `vignettes/articles/` |
@@ -71,8 +71,8 @@ Every exported function appears in the reference index.
 16. Every figure is cited in the text with one or two sentences that say what it shows, with numbers inline.
 17. Every model is named wherever its numbers are given.
     Report the default fit and the simpler setup side by side.
-    `chronodist` fitted with the assumptions of `chronofix` is "chronodist, chronofix settings", never an approximation.
-18. Where `chronodist` is strictly more general than an alternative, say so.
+    `epidisttree` fitted with the assumptions of `chronofix` is "epidisttree, chronofix settings", never an approximation.
+18. Where `epidisttree` is strictly more general than an alternative, say so.
     Do not balance a comparison that the numbers do not balance.
 19. No filler or hedging sentences, and keep paragraphs short.
 20. Use the default `max_delay` and print its values inline.
@@ -85,8 +85,8 @@ Every exported function appears in the reference index.
     Wrap examples that need CmdStan or a model fit in `@examplesIf` rather than `\dontrun{}`.
 23. Code passes `lintr::lint_package()` with the repository's `.lintr`.
     Keep lines under 80 characters.
-24. Internal helpers start with `.cd_` and carry `@keywords internal`.
-25. The Stan likelihood and its R reference (`.cd_upward()`) change together.
+24. Internal helpers start with `.edt_` and carry `@keywords internal`.
+25. The Stan likelihood and its R reference (`.edt_upward()`) change together.
     Every change to one is covered by a test that they agree.
 
 ## Compute

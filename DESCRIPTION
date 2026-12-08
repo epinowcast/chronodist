@@ -1,4 +1,4 @@
-Package: chronodist
+Package: epidisttree
 Title: Real-Time Delay Estimation and Date Imputation from Error-Prone Line Lists
 Version: 0.1.0
 Authors@R:
@@ -35,8 +35,8 @@ Description: Estimates the delays between events in an epidemiological line
     <doi:10.1101/2024.01.12.24301247> and Charniga et al. (2024)
     <doi:10.1371/journal.pcbi.1012520>.
 License: MIT + file LICENSE
-URL: https://chronodist.epinowcast.org/, https://github.com/epinowcast/chronodist
-BugReports: https://github.com/epinowcast/chronodist/issues
+URL: https://epidisttree.epinowcast.org/, https://github.com/epinowcast/epidisttree
+BugReports: https://github.com/epinowcast/epidisttree/issues
 Encoding: UTF-8
 Language: en-GB
 Roxygen: list(markdown = TRUE)

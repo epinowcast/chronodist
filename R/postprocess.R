@@ -1,6 +1,6 @@
 #' Posterior draws of each delay's parameters
 #'
-#' The `chronodist` version of [epidist::delay_parameter_draws()]. Evaluates
+#' The `epidisttree` version of [epidist::delay_parameter_draws()]. Evaluates
 #' every delay's distributional parameters for the rows of `newdata`.
 #'
 #' The draws are in the long format of `tidybayes`, with one row per draw,
@@ -9,10 +9,10 @@
 #' row of `newdata` has one row per delay.
 #'
 #' @param object A fit from [epidist::epidist()] with an
-#'   `epidist_chronodist_model`.
+#'   `epidist_tree_model`.
 #' @param newdata Rows to evaluate the parameters at. Defaults to the rows
 #'   the model was fitted to, as in [epidist::delay_parameter_draws()].
-#'   [chronodist_delay_summary_draws()] defaults to one row per stratum.
+#'   [epidisttree_delay_summary_draws()] defaults to one row per stratum.
 #' @param ... Arguments passed to [brms::prepare_predictions()], such as
 #'   `ndraws`, `draw_ids` or `re_formula`. With a subset of draws, `.chain`
 #'   and `.iteration` are `NA`, as in `tidybayes`.
@@ -24,59 +24,59 @@
 #'   example `mu` and `sigma`). Parameters a delay's family does not have
 #'   are `NA`. With the default `newdata` the number of rows grows with the
 #'   fitted data, as there is one row per draw, fitted row and delay. It has
-#'   the `chronodist_delay_draws` class, which `dplyr`
-#'   verbs keep and which gives it [plot()][plot.chronodist_delay_draws] and
+#'   the `epidisttree_delay_draws` class, which `dplyr`
+#'   verbs keep and which gives it [plot()][plot.epidisttree_delay_draws] and
 #'   `autoplot()` methods.
-#' @seealso [chronodist_delay_summary_draws()] for each delay's mean,
+#' @seealso [epidisttree_delay_summary_draws()] for each delay's mean,
 #'   standard deviation and quantiles.
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' chronodist_delay_parameter_draws(fit, ndraws = 100)
+#' epidisttree_delay_parameter_draws(fit, ndraws = 100)
 #' }
 #' @export
 # The name mirrors epidist::delay_parameter_draws().
 # nolint next: object_length_linter.
-chronodist_delay_parameter_draws <- function(object, newdata = NULL, ...) {
-  fit_data <- .cd_fit_data(object)
+epidisttree_delay_parameter_draws <- function(object, newdata = NULL, ...) {
+  fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- object$data
-  newdata <- .cd_drop_window_rows(newdata)
-  pp <- .cd_prepare(object, newdata, ...)
-  return(.cd_delay_draws(
+  newdata <- .edt_drop_window_rows(newdata)
+  pp <- .edt_prepare(object, newdata, ...)
+  return(.edt_delay_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
-    strata = .cd_strata_cols(object, newdata), summarise = FALSE
+    strata = .edt_strata_cols(object, newdata), summarise = FALSE
   ))
 }
 
-#' @rdname chronodist_delay_parameter_draws
+#' @rdname epidisttree_delay_parameter_draws
 #' @export
 # The name mirrors epidist::add_delay_parameter_draws().
 # nolint next: object_length_linter.
-add_chronodist_delay_parameter_draws <- function(newdata, object, ...) {
-  return(chronodist_delay_parameter_draws(object, newdata = newdata, ...))
+add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
+  return(epidisttree_delay_parameter_draws(object, newdata = newdata, ...))
 }
 
 #' Posterior draws of each delay, summarised
 #'
-#' The `chronodist` version of [epidist::delay_summary_draws()]. Builds one
+#' The `epidisttree` version of [epidist::delay_summary_draws()]. Builds one
 #' row per stratum with [epidist::epidist_strata()], draws each delay's
-#' parameters for it as [chronodist_delay_parameter_draws()] does, and adds
+#' parameters for it as [epidisttree_delay_parameter_draws()] does, and adds
 #' the mean and standard deviation of each (untruncated) delay distribution,
 #' and any quantiles asked for, with [epidist::add_summaries()].
 #'
-#' @inheritParams chronodist_delay_parameter_draws
+#' @inheritParams epidisttree_delay_parameter_draws
 #' @param newdata Rows to evaluate the delays at. Defaults to one row per
 #'   stratum of the variables in the model's formulas, from
 #'   [epidist::epidist_strata()]. The day of the root curve, `root_day`, is
@@ -92,56 +92,56 @@ add_chronodist_delay_parameter_draws <- function(newdata, object, ...) {
 #'   otherwise. `"analytic"` or `"sample"` force one or the other.
 #' @param nsim Number of delays to simulate per row. Passed to
 #'   [epidist::add_summaries()] and only used when simulating.
-#' @return The output of [chronodist_delay_parameter_draws()] with `mean`,
+#' @return The output of [epidisttree_delay_parameter_draws()] with `mean`,
 #'   `sd` and one column per element of `probs` added.
-#' @seealso [chronodist_delay_parameter_draws()] for the parameters alone.
+#' @seealso [epidisttree_delay_parameter_draws()] for the parameters alone.
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' chronodist_delay_summary_draws(fit, probs = c(0.05, 0.95), ndraws = 100)
+#' epidisttree_delay_summary_draws(fit, probs = c(0.05, 0.95), ndraws = 100)
 #' }
 #' @export
-chronodist_delay_summary_draws <- function(object, newdata = NULL,
+epidisttree_delay_summary_draws <- function(object, newdata = NULL, # nolint
                                            vars = NULL, probs = NULL,
                                            method = c(
                                              "auto", "analytic", "sample"
                                            ),
                                            nsim = 1000, ...) {
   method <- match.arg(method)
-  fit_data <- .cd_fit_data(object)
-  if (is.null(newdata)) newdata <- .cd_default_newdata(object, vars)
-  pp <- .cd_prepare(object, newdata, ...)
-  return(.cd_delay_draws(
+  fit_data <- .edt_fit_data(object)
+  if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
+  pp <- .edt_prepare(object, newdata, ...)
+  return(.edt_delay_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)), probs,
-    strata = .cd_strata_cols(object, newdata), method = method, nsim = nsim
+    strata = .edt_strata_cols(object, newdata), method = method, nsim = nsim
   ))
 }
 
-#' The delay family of the first delay of a `chronodist` fit
+#' The delay family of the first delay of a `epidisttree` fit
 #'
-#' `epidist` uses it to summarise a `chronodist` fit, with
+#' `epidist` uses it to summarise a `epidisttree` fit, with
 #' [epidist::delay_summary_draws()] for example.
-#' [chronodist_delay_summary_draws()] summarises every delay.
+#' [epidisttree_delay_summary_draws()] summarises every delay.
 #'
-#' @param family The family of a `chronodist` fit.
+#' @param family The family of a `epidisttree` fit.
 #' @param ... Not used.
 #' @return The value of [epidist::epidist_delay_family()].
 #' @family postprocess
 #' @exportS3Method epidist::epidist_delay_family
-epidist_delay_family.chronodist_family <- function(family, ...) {
-  first <- family$chronodist$delays$family[[1]]
+epidist_delay_family.epidisttree_family <- function(family, ...) {
+  first <- family$epidisttree$delays$family[[1]]
   return(epidist::epidist_delay_family(first))
 }
 
@@ -152,7 +152,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @param object A fit, or a list with its `data` and `formula`.
 #' @return A character vector.
 #' @keywords internal
-.cd_strata_vars <- function(object) {
+.edt_strata_vars <- function(object) {
   dpars <- brms::brmsterms(object$formula)$dpars
   vars <- unique(unlist(lapply(dpars, function(x) {
     return(all.vars(x$allvars))
@@ -163,24 +163,24 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' Default rows to evaluate a fit at
 #'
 #' One row per stratum, from [epidist::epidist_strata()].
-#' @inheritParams .cd_strata_vars
+#' @inheritParams .edt_strata_vars
 #' @param vars Variables to stratify by, or `NULL` for those of the model's
 #'   formulas.
 #' @return A data frame with the strata variables first.
 #' @keywords internal
-.cd_default_newdata <- function(object, vars = NULL) {
-  if (is.null(vars)) vars <- .cd_strata_vars(object)
+.edt_default_newdata <- function(object, vars = NULL) {
+  if (is.null(vars)) vars <- .edt_strata_vars(object)
   return(as.data.frame(epidist::epidist_strata(object, vars = vars)))
 }
 
 #' Strata columns of the rows a fit is evaluated at
-#' @inheritParams .cd_strata_vars
+#' @inheritParams .edt_strata_vars
 #' @param newdata The rows.
 #' @return A data frame of the strata variables in `newdata`, or `NULL`
 #'   when there are none.
 #' @keywords internal
-.cd_strata_cols <- function(object, newdata) {
-  vars <- intersect(.cd_strata_vars(object), names(newdata))
+.edt_strata_cols <- function(object, newdata) {
+  vars <- intersect(.edt_strata_vars(object), names(newdata))
   if (length(vars) == 0) {
     return(NULL)
   }
@@ -192,13 +192,13 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' The draw and row columns of long draws for several rows
 #'
 #' Draws vary fastest, then rows, as in `tidybayes`.
-#' @param index The `index` of [.cd_prepare()].
+#' @param index The `index` of [.edt_prepare()].
 #' @param rows Rows of `newdata`.
 #' @param strata `NULL` or the strata columns of `newdata`, put first.
 #' @return A data frame with the strata columns, `.row` and the columns of
 #'   `index`, one row per draw and row.
 #' @keywords internal
-.cd_long_rows <- function(index, rows, strata = NULL) {
+.edt_long_rows <- function(index, rows, strata = NULL) {
   n_s <- nrow(index)
   out <- data.frame(
     .row = rep(rows, each = n_s),
@@ -217,31 +217,31 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @param rows Rows of `prep`.
 #' @return A numeric vector with draws varying fastest, then rows.
 #' @keywords internal
-.cd_dpar_long <- function(prep, dpar, rows) {
+.edt_dpar_long <- function(prep, dpar, rows) {
   x <- brms::get_dpar(prep, dpar, i = rows)
   return(as.numeric(matrix(x, nrow = prep$ndraws, ncol = length(rows))))
 }
 
 #' Long draws of each delay from a `brmsprep`
 #' @param prep A `brmsprep` object.
-#' @param data The `epidist_chronodist_model` behind it.
-#' @param index The `index` of [.cd_prepare()] for the draws in `prep`.
+#' @param data The `epidist_tree_model` behind it.
+#' @param index The `index` of [.edt_prepare()] for the draws in `prep`.
 #' @param rows Rows of `prep` to use.
-#' @param probs Optional quantiles, as in [chronodist_delay_summary_draws()].
+#' @param probs Optional quantiles, as in [epidisttree_delay_summary_draws()].
 #' @param strata `NULL` or a data frame with the strata columns of each row
 #'   of `prep`, put first.
 #' @param summarise Whether to add each delay's summaries.
 #' @param ... Other arguments for [epidist::add_summaries()], such as
 #'   `method` and `nsim`, which keep its defaults when not given.
-#' @return A `chronodist_delay_draws` object, as returned by
-#'   [chronodist_delay_summary_draws()], or by
-#'   [chronodist_delay_parameter_draws()] when `summarise` is `FALSE`.
+#' @return A `epidisttree_delay_draws` object, as returned by
+#'   [epidisttree_delay_summary_draws()], or by
+#'   [epidisttree_delay_parameter_draws()] when `summarise` is `FALSE`.
 #' @keywords internal
-.cd_delay_draws <- function(prep, data, index, rows, probs = NULL,
+.edt_delay_draws <- function(prep, data, index, rows, probs = NULL,
                             strata = NULL, summarise = TRUE, ...) {
   delays <- attr(data, "delays")
-  spec <- .cd_dpar_spec(data)
-  long <- .cd_long_rows(index, rows, strata)
+  spec <- .edt_dpar_spec(data)
+  long <- .edt_long_rows(index, rows, strata)
   out <- lapply(seq_len(nrow(delays)), function(k) {
     fam <- delays$family[[k]]
     d <- data.frame(
@@ -253,14 +253,14 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
       stringsAsFactors = FALSE
     )
     for (j in seq_along(fam$dpars)) {
-      d[[fam$dpars[j]]] <- .cd_dpar_long(prep, spec$delay[[k]][j], rows)
+      d[[fam$dpars[j]]] <- .edt_dpar_long(prep, spec$delay[[k]][j], rows)
     }
     if (!summarise) {
       return(d)
     }
-    return(.cd_add_summaries(d, fam, probs, ...))
+    return(.edt_add_summaries(d, fam, probs, ...))
   })
-  return(.cd_new_delay_draws(.cd_rbind_fill(out)))
+  return(.edt_new_delay_draws(.edt_rbind_fill(out)))
 }
 
 #' Add delay summaries with `epidist`
@@ -273,7 +273,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @return `draws` with `mean`, `sd` and any quantile columns, as a data
 #'   frame without the `epidist` attributes, which describe one family.
 #' @keywords internal
-.cd_add_summaries <- function(draws, family, probs = NULL, ...) {
+.edt_add_summaries <- function(draws, family, probs = NULL, ...) {
   out <- as.data.frame(epidist::add_summaries(
     draws,
     family = family, probs = probs, ...
@@ -287,7 +287,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @param x A list of data frames.
 #' @return A data frame.
 #' @keywords internal
-.cd_rbind_fill <- function(x) {
+.edt_rbind_fill <- function(x) {
   cols <- unique(unlist(lapply(x, names)))
   x <- lapply(x, function(d) {
     d[setdiff(cols, names(d))] <- NA_real_
@@ -301,32 +301,32 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' Covariates of a fit derived from the pathway
 #'
 #' A fit whose parameters use covariates derived from the pathway has a row
-#' for each pathway of each individual (see [.cd_pathway_rows()]). These
+#' for each pathway of each individual (see [.edt_pathway_rows()]). These
 #' covariates are the columns that differ between the rows of an
 #' individual, other than the model's own.
-#' @param object A fit of an `epidist_chronodist_model`.
-#' @return As [.cd_pathway_covariates()].
+#' @param object A fit of an `epidist_tree_model`.
+#' @return As [.edt_pathway_covariates()].
 #' @keywords internal
-.cd_fit_pathway_covariates <- function(object) {
+.edt_fit_pathway_covariates <- function(object) {
   fd <- as.data.frame(object$data)
   out <- character(0)
   attr(out, "values") <- list()
-  unit <- fd$cd_unit
+  unit <- fd$edt_unit
   if (is.null(unit) || !anyDuplicated(unit[unit > 0])) {
     return(out)
   }
   rows <- which(unit == unit[unit > 0][1])
   own <- c(
-    "n", "y", "cd_paths", "cd_unit",
-    .cd_vint_cols(.cd_info(object)$structure)
+    "n", "y", "edt_paths", "edt_unit",
+    .edt_vint_cols(.edt_info(object)$structure)
   )
   vars <- setdiff(names(fd), own)
   vars <- vars[vapply(vars, function(v) {
     return(length(unique(fd[[v]][rows])) > 1L)
   }, logical(1))]
-  pathways <- .cd_info(object)$structure$pathways
+  pathways <- .edt_info(object)$structure$pathways
   values <- lapply(stats::setNames(vars, vars), function(v) {
-    x <- fd[[v]][rows][match(seq_along(pathways), fd$cd_pathway[rows])]
+    x <- fd[[v]][rows][match(seq_along(pathways), fd$edt_pathway[rows])]
     return(stats::setNames(as.character(x), pathways))
   })
   out <- vars
@@ -339,21 +339,21 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' Rows with several possible pathways take their first possible
 #' pathway's value of each covariate derived from the pathway. With
 #' `copies`, each individual then has a row for each pathway, as in the
-#' fit (see [.cd_pathway_rows()]).
-#' @param object A fit of an `epidist_chronodist_model`.
-#' @param data An `epidist_chronodist_model`.
+#' fit (see [.edt_pathway_rows()]).
+#' @param object A fit of an `epidist_tree_model`.
+#' @param data An `epidist_tree_model`.
 #' @param copies Whether to add a row for each pathway.
 #' @return `data` with these covariates.
 #' @keywords internal
-.cd_pathway_data <- function(object, data, copies = TRUE) {
-  derived <- .cd_fit_pathway_covariates(object)
-  if (length(derived) == 0 || is.null(data$cd_paths)) {
+.edt_pathway_data <- function(object, data, copies = TRUE) {
+  derived <- .edt_fit_pathway_covariates(object)
+  if (length(derived) == 0 || is.null(data$edt_paths)) {
     return(data)
   }
   values <- attr(derived, "values")
-  several <- bitwAnd(data$cd_paths, data$cd_paths - 1L) > 0L
+  several <- bitwAnd(data$edt_paths, data$edt_paths - 1L) > 0L
   for (v in intersect(derived, names(data))) {
-    fill <- unname(values[[v]][data$cd_pathway])
+    fill <- unname(values[[v]][data$edt_pathway])
     set <- several | is.na(data[[v]])
     if (is.factor(data[[v]])) {
       data[[v]][set] <- factor(fill[set], levels = levels(data[[v]]))
@@ -366,11 +366,11 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   if (!copies) {
     return(data)
   }
-  n_g <- length(.cd_info(object)$structure$pathways)
-  attrs <- .cd_extra_attrs(data)
-  out <- .cd_pathway_rows(as.data.frame(data), derived, n_g)
+  n_g <- length(.edt_info(object)$structure$pathways)
+  attrs <- .edt_extra_attrs(data)
+  out <- .edt_pathway_rows(as.data.frame(data), derived, n_g)
   rownames(out) <- NULL
-  out <- .cd_set_attrs(out, attrs)
+  out <- .edt_set_attrs(out, attrs)
   class(out) <- class(data)
   return(out)
 }
@@ -389,39 +389,39 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @return A list with `prep`, a `brmsprep`, and `index`, a data frame with
 #'   columns `.chain`, `.iteration` and `.draw`.
 #' @keywords internal
-.cd_prepare <- function(object, newdata, ndraws = NULL, draw_ids = NULL,
+.edt_prepare <- function(object, newdata, ndraws = NULL, draw_ids = NULL,
                         ...) {
-  pp <- .cd_prepare_draws(object, newdata, ndraws, draw_ids, ...)
-  .cd_warn_wrong_mode(.cd_wrong_mode(pp$prep, pp$index))
+  pp <- .edt_prepare_draws(object, newdata, ndraws, draw_ids, ...)
+  .edt_warn_wrong_mode(.edt_wrong_mode(pp$prep, pp$index))
   return(pp)
 }
 
 #' Prepare draws for `newdata` without checking them
-#' @inheritParams .cd_prepare
-#' @return As [.cd_prepare()].
+#' @inheritParams .edt_prepare
+#' @return As [.edt_prepare()].
 #' @keywords internal
-.cd_prepare_draws <- function(object, newdata, ndraws = NULL,
+.edt_prepare_draws <- function(object, newdata, ndraws = NULL,
                               draw_ids = NULL, ...) {
   if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
   # Nothing from an earlier call, such as an interrupted one, is kept.
-  .cd_cache_clear(object$family$cd_cache)
-  info <- object$family$chronodist
-  newdata <- .cd_pathway_data(object, newdata, copies = FALSE)
+  .edt_cache_clear(object$family$edt_cache)
+  info <- object$family$epidisttree
+  newdata <- .edt_pathway_data(object, newdata, copies = FALSE)
   in_window <- newdata$n == 0
-  if (!is.null(newdata$cd_unit)) {
-    in_window <- in_window & newdata$cd_unit == 0
+  if (!is.null(newdata$edt_unit)) {
+    in_window <- in_window & newdata$edt_unit == 0
   }
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
     !any(in_window)) {
     # Each root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
     newdata <- as.data.frame(newdata)
-    newdata$cd_curve <- .cd_curve_groups(
-      newdata, .cd_curve_vars(object$formula, newdata)
+    newdata$edt_curve <- .edt_curve_groups(
+      newdata, .edt_curve_vars(object$formula, newdata)
     )
-    newdata <- rbind(newdata, .cd_window_rows(newdata, info$cd_W))
+    newdata <- rbind(newdata, .edt_window_rows(newdata, info$edt_W))
   }
   prep <- brms::prepare_predictions(
     object,
@@ -437,7 +437,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
     index$.iteration <- NA_integer_
   }
   # Rows of one call share their delay pmfs through this cache.
-  prep$cd_cache <- new.env(parent = emptyenv())
+  prep$edt_cache <- new.env(parent = emptyenv())
   return(list(prep = prep, index = index))
 }
 
@@ -448,20 +448,20 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' pathway. Each `ppath` parameter is the log-odds of its pathway against
 #' the first, so the probabilities are a softmax and sum to one. They are in
 #' the model when some row has more than one possible pathway, or the
-#' formula names a `ppath` parameter (see [as_epidist_chronodist_model()]).
+#' formula names a `ppath` parameter (see [as_epidist_tree_model()]).
 #' Covariates of the `ppath` formulas are taken from `newdata`.
 #'
-#' @inheritParams chronodist_prob_draws
+#' @inheritParams epidisttree_prob_draws
 #' @return A `tibble` with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `pathway` and `prob`.
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(
+#' delays <- epidisttree_delays(
 #'   c("onset", "onset"), c("death", "recovery"),
 #'   pathway = list("died", "recovered")
 #' )
-#' sim <- simulate_chronodist(
+#' sim <- simulate_epidisttree(
 #'   200, delays,
 #'   mean = c(10, 15), sd = c(4, 5),
 #'   pathway_probs = c(died = 0.2, recovered = 0.8),
@@ -473,7 +473,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' obs$pathway <- ifelse(
 #'   !is.na(obs$death), "died", ifelse(!is.na(obs$recovery), "recovered", NA)
 #' )
-#' data <- as_epidist_chronodist_model(
+#' data <- as_epidist_tree_model(
 #'   obs, delays,
 #'   pathway = "pathway", obs_date = as.Date("2025-03-01")
 #' )
@@ -482,18 +482,18 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' head(chronodist_pathway_draws(fit))
+#' head(epidisttree_pathway_draws(fit))
 #' }
 #' @export
-chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
+epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
                                      ...) {
-  fit_data <- .cd_fit_data(object)
-  if (is.null(newdata)) newdata <- .cd_default_newdata(object)
-  pp <- .cd_prepare(object, newdata, ndraws, ...)
+  fit_data <- .edt_fit_data(object)
+  if (is.null(newdata)) newdata <- .edt_default_newdata(object)
+  pp <- .edt_prepare(object, newdata, ndraws, ...)
   rows <- seq_len(nrow(newdata))
   pathways <- attr(fit_data, "structure")$pathways
   lpp <- lapply(rows, function(i) {
-    return(.cd_row_lpp(pp$prep, i))
+    return(.edt_row_lpp(pp$prep, i))
   })
   if (is.null(lpp[[1]])) {
     cli_abort(c(
@@ -502,8 +502,8 @@ chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
       when the formula names a {.code ppath} parameter."
     ))
   }
-  out <- .cd_long_rows(
-    pp$index, rows, .cd_strata_cols(object, newdata)
+  out <- .edt_long_rows(
+    pp$index, rows, .edt_strata_cols(object, newdata)
   )
   probs <- exp(do.call(rbind, lpp))
   n <- nrow(out)
@@ -522,7 +522,7 @@ chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' probability is the shared one moved by the event's offset on the logit
 #' scale. Without an offset every event has the shared value.
 #'
-#' @inheritParams chronodist_delay_summary_draws
+#' @inheritParams epidisttree_delay_summary_draws
 #' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
 #'   them. With a subset, `.chain` and `.iteration` are `NA`, as in
 #'   `tidybayes`.
@@ -531,7 +531,7 @@ chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @return A `tibble` with the strata columns of `newdata`, then `.row`,
 #'   `.chain`, `.iteration` and `.draw`, then `event`, then `perror` and
 #'   `pmiss`. With an error kernel (see
-#'   [chronodist_family()]) it also has the kernel's scale, `errorscale`
+#'   [epidisttree_family()]) it also has the kernel's scale, `errorscale`
 #'   for a Laplace kernel and `errorsd` for a normal kernel, in days. With
 #'   a mixture it has the weight of each error family, such as
 #'   `errorthetauniform` and `errorthetalaplace`, which sum to one. These
@@ -541,46 +541,46 @@ chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' head(chronodist_prob_draws(fit))
+#' head(epidisttree_prob_draws(fit))
 #' }
 #' @export
-chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
+epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
                                   ...) {
-  fit_data <- .cd_fit_data(object)
-  if (is.null(newdata)) newdata <- .cd_default_newdata(object)
-  pp <- .cd_prepare(object, newdata, ndraws, ...)
-  return(tibble::as_tibble(.cd_prob_draws(
+  fit_data <- .edt_fit_data(object)
+  if (is.null(newdata)) newdata <- .edt_default_newdata(object)
+  pp <- .edt_prepare(object, newdata, ndraws, ...)
+  return(tibble::as_tibble(.edt_prob_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
-    strata = .cd_strata_cols(object, newdata)
+    strata = .edt_strata_cols(object, newdata)
   )))
 }
 
 #' Long draws of the error and missingness probabilities from a `brmsprep`
-#' @inheritParams .cd_delay_draws
-#' @return A data frame as returned by [chronodist_prob_draws()].
+#' @inheritParams .edt_delay_draws
+#' @return A data frame as returned by [epidisttree_prob_draws()].
 #' @keywords internal
-.cd_prob_draws <- function(prep, data, index, rows, strata = NULL) {
-  out <- .cd_long_rows(index, rows, strata)
+.edt_prob_draws <- function(prep, data, index, rows, strata = NULL) {
+  out <- .edt_long_rows(index, rows, strata)
   # The error family's parameters are shared by every event, so they are
   # added before the rows are split by event.
-  err <- .cd_error_draws(prep, data, rows)
+  err <- .edt_error_draws(prep, data, rows)
   events <- attr(data, "structure")$events
-  offsets <- .cd_dpar_spec(data)$offsets
+  offsets <- .edt_dpar_spec(data)$offsets
   probs <- lapply(c(perror = "perror", pmiss = "pmiss"), function(dp) {
     p <- lapply(rows, function(i) {
-      x <- .cd_event_prob(prep, dp, offsets[[dp]], i)
+      x <- .edt_event_prob(prep, dp, offsets[[dp]], i)
       return(matrix(x, nrow = prep$ndraws))
     })
     return(do.call(rbind, p))
@@ -589,7 +589,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
   out <- out[rep(seq_len(n), length(events)), , drop = FALSE]
   out$event <- rep(events, each = n)
   for (dp in names(probs)) {
-    x <- .cd_event_matrix(probs[[dp]], n, length(events))
+    x <- .edt_event_matrix(probs[[dp]], n, length(events))
     # A probability shared by every event repeats on each event's row.
     if (ncol(x) == 1L) x <- x[, rep(1L, length(events)), drop = FALSE]
     out[[dp]] <- as.vector(x)
@@ -604,19 +604,19 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' The kernel scales `errorscale` and `errorsd`, and for a mixture the
 #' weight of each family, `errortheta<family>`, as probabilities from a
 #' softmax with the first family as reference.
-#' @inheritParams .cd_delay_draws
-#' @return A named list of vectors in the row order of [.cd_long_rows()],
+#' @inheritParams .edt_delay_draws
+#' @return A named list of vectors in the row order of [.edt_long_rows()],
 #'   empty with uniform errors alone.
 #' @keywords internal
-.cd_error_draws <- function(prep, data, rows) {
-  spec <- .cd_dpar_spec(data)$error
+.edt_error_draws <- function(prep, data, rows) {
+  spec <- .edt_dpar_spec(data)$error
   out <- lapply(stats::setNames(nm = spec$sizes), function(dp) {
-    return(.cd_dpar_long(prep, dp, rows))
+    return(.edt_dpar_long(prep, dp, rows))
   })
-  kinds <- .cd_error(data)
+  kinds <- .edt_error(data)
   if (length(kinds) > 1L) {
-    theta <- .cd_softmax_theta(vapply(spec$theta[-1], function(dp) {
-      return(.cd_dpar_long(prep, dp, rows))
+    theta <- .edt_softmax_theta(vapply(spec$theta[-1], function(dp) {
+      return(.edt_dpar_long(prep, dp, rows))
     }, numeric(prep$ndraws * length(rows))))
     for (k in seq_along(kinds)) {
       out[[paste0("errortheta", kinds[k])]] <- theta[, k]
@@ -630,23 +630,23 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' For each posterior draw, samples each individual's true event dates and
 #' whether each recorded date is wrong, given the delays, error and
 #' missingness probabilities of that draw. The draws are in the long format
-#' of `tidybayes`. [chronodist_dates()] summarises the same samples.
+#' of `tidybayes`. [epidisttree_dates()] summarises the same samples.
 #'
-#' @inheritParams chronodist_prob_draws
+#' @inheritParams epidisttree_prob_draws
 #' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
 #'   them, as in `epidist`. The time taken and the size of the output grow
 #'   with the number of draws times the number of individuals, so give a
 #'   smaller number for a large line list. With a subset, `.chain` and
 #'   `.iteration` are `NA`, as in `tidybayes`.
-#' @param newdata The individuals, an `epidist_chronodist_model` from
-#'   [as_epidist_chronodist_model()] with one row per individual. `NULL`,
+#' @param newdata The individuals, an `epidist_tree_model` from
+#'   [as_epidist_tree_model()] with one row per individual. `NULL`,
 #'   the default, uses the data the model was fitted to. These are
 #'   aggregated to unique patterns of recorded dates, so each row is
 #'   expanded to one individual per count, numbered in order.
 #' @return A `tibble` with one row per individual, event in their group
 #'   and draw. Columns are `.row` (the individual's row), `.chain`,
 #'   `.iteration`, `.draw`, `id` (the `id` column given to
-#'   [as_epidist_chronodist_model()], or the row), `pathway`, `event`,
+#'   [as_epidist_tree_model()], or the row), `pathway`, `event`,
 #'   the `recorded` date, the sampled true `date`
 #'   and `error`, whether the recorded date is wrong in that draw (`NA` if
 #'   it is unrecorded). A true date after the observation time means the
@@ -654,37 +654,37 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' head(chronodist_date_draws(fit, data, ndraws = 20))
+#' head(epidisttree_date_draws(fit, data, ndraws = 20))
 #' }
 #' @export
-chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
+epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
                                   ...) {
-  rows <- .cd_pathway_data(object, .cd_individual_rows(object, newdata))
-  pp <- .cd_prepare(object, rows, ndraws, ...)
-  return(tibble::as_tibble(.cd_date_rows(pp$prep, rows, function(s) {
-    return(.cd_row_draws(s, pp$index))
+  rows <- .edt_pathway_data(object, .edt_individual_rows(object, newdata))
+  pp <- .edt_prepare(object, rows, ndraws, ...)
+  return(tibble::as_tibble(.edt_date_rows(pp$prep, rows, function(s) {
+    return(.edt_row_draws(s, pp$index))
   })))
 }
 
 #' Sample the true dates of every row and apply a function to each
 #'
-#' [chronodist_dates()] summarises each row as it goes rather than building
-#' the long draws of [chronodist_date_draws()], which keeps it fast and small
+#' [epidisttree_dates()] summarises each row as it goes rather than building
+#' the long draws of [epidisttree_date_draws()], which keeps it fast and small
 #' for large line lists.
 #' @param prep A `brmsprep` object for the rows of `data`.
-#' @param data An `epidist_chronodist_model`.
+#' @param data An `epidist_tree_model`.
 #' @param fun A function of one row's samples, a list with `row`, `id`,
 #'   `pathway` (the pathway of each draw), `events`, `recorded` (dates),
 #'   `tobs` (the row's observation time as days since 1970-01-01), `true` (a
@@ -696,42 +696,42 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #'   possible pathway.
 #' @return The row-bound output of `fun`.
 #' @keywords internal
-.cd_date_rows <- function(prep, data, fun) {
+.edt_date_rows <- function(prep, data, fun) {
   st <- attr(data, "structure")
   max_delay <- attr(data, "max_delay")
-  date_mat <- .cd_model_dates(data)
-  date_mat[date_mat == .cd_missing_date] <- NA
-  entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
-  unit <- data$cd_unit
+  date_mat <- .edt_model_dates(data)
+  date_mat[date_mat == .edt_missing_date] <- NA
+  entry <- .edt_entry_index(attr(data, "entry"), attr(data, "structure"))
+  unit <- data$edt_unit
   # Rows of an individual under another pathway are read with its own row.
   own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
   out <- vector("list", length(own))
   for (j in seq_along(own)) {
     i <- own[j]
     dates <- unname(date_mat[i, ])
-    set <- .cd_paths_set(data, i)
-    lpp <- .cd_row_lpp(prep, i)
-    if (is.null(lpp)) set <- data$cd_pathway[i]
+    set <- .edt_paths_set(data, i)
+    lpp <- .edt_row_lpp(prep, i)
+    if (is.null(lpp)) set <- data$edt_pathway[i]
     pars <- lapply(seq_along(st$pathways), function(k) {
       at <- i
       if (!is.null(unit)) {
-        at <- which(unit == unit[i] & data$cd_pathway == k)[1]
+        at <- which(unit == unit[i] & data$edt_pathway == k)[1]
       }
-      return(.cd_row_pars(prep, if (is.na(at)) i else at))
+      return(.edt_row_pars(prep, if (is.na(at)) i else at))
     })
     ups <- lapply(set, function(k) {
-      return(.cd_upward(
-        dates, k, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i],
+      return(.edt_upward(
+        dates, k, data$edt_tobs[i], data$edt_tref[i], data$edt_win[i],
         pars[[k]], st, max_delay,
-        entry = entry, ewin = data$cd_ewin[i]
+        entry = entry, ewin = data$edt_ewin[i]
       ))
     })
     smps <- Map(function(k, up) {
-      return(.cd_sample(
-        dates, k, pars[[k]], st, max_delay, data$cd_ewin[i], up
+      return(.edt_sample(
+        dates, k, pars[[k]], st, max_delay, data$edt_ewin[i], up
       ))
     }, set, ups)
-    pick <- .cd_pick_pathway(set, ups, lpp)
+    pick <- .edt_pick_pathway(set, ups, lpp)
     smp <- smps[[1]]
     for (h in seq_along(set)[-1]) {
       at <- pick == h
@@ -758,14 +758,14 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 }
 
 #' Possible pathways of a row of model data
-#' @param data An `epidist_chronodist_model`.
+#' @param data An `epidist_tree_model`.
 #' @param i Row.
 #' @return Indices of the row's possible pathways.
 #' @keywords internal
-.cd_paths_set <- function(data, i) {
-  m <- data$cd_paths[i]
+.edt_paths_set <- function(data, i) {
+  m <- data$edt_paths[i]
   if (is.null(m)) {
-    return(data$cd_pathway[i])
+    return(data$edt_pathway[i])
   }
   n_g <- length(attr(data, "structure")$pathways)
   return(which(bitwAnd(m, 2L^(seq_len(n_g) - 1L)) > 0L))
@@ -777,12 +777,12 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' with weights proportional to the pathway's probability times its
 #' unnormalised likelihood.
 #' @param set The row's possible pathways.
-#' @param ups The output of [.cd_upward()] for each pathway in `set`.
+#' @param ups The output of [.edt_upward()] for each pathway in `set`.
 #' @param lpp A draw by pathway matrix of log pathway probabilities, or
 #'   `NULL` with one pathway.
 #' @return The position in `set` of each draw's pathway.
 #' @keywords internal
-.cd_pick_pathway <- function(set, ups, lpp) {
+.edt_pick_pathway <- function(set, ups, lpp) {
   n_s <- length(ups[[1]]$loglik)
   if (length(set) == 1L) {
     return(rep(1L, n_s))
@@ -798,11 +798,11 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 }
 
 #' Long draws of one row's true dates
-#' @param s One row's samples, as passed to `fun` by [.cd_date_rows()].
-#' @param index The `index` of [.cd_prepare()] for the draws.
-#' @return A data frame as returned by [chronodist_date_draws()].
+#' @param s One row's samples, as passed to `fun` by [.edt_date_rows()].
+#' @param index The `index` of [.edt_prepare()] for the draws.
+#' @return A data frame as returned by [epidisttree_date_draws()].
 #' @keywords internal
-.cd_row_draws <- function(s, index) {
+.edt_row_draws <- function(s, index) {
   n_s <- nrow(s$true)
   n_ev <- length(s$events)
   out <- data.frame(
@@ -824,12 +824,12 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 
 #' Summarise the true dates of each individual
 #'
-#' Summarises the same samples as [chronodist_date_draws()]. This gives the
+#' Summarises the same samples as [epidisttree_date_draws()]. This gives the
 #' posterior probability that each recorded date is wrong and a posterior for
 #' every true date, including those that are missing or wrong. It also gives
 #' the probability that an unrecorded event has already happened.
 #'
-#' @inheritParams chronodist_date_draws
+#' @inheritParams epidisttree_date_draws
 #' @param thresholds Posterior error probabilities above which a recorded
 #'   date is a possible, likely and highly likely error, as in `chronofix`.
 #' @return A `tibble` with one row per individual and event in their
@@ -844,37 +844,37 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' head(chronodist_dates(fit, data))
+#' head(epidisttree_dates(fit, data))
 #' }
 #' @export
-chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
+epidisttree_dates <- function(object, newdata = NULL, ndraws = NULL,
                              thresholds = c(0.05, 0.5, 0.95), ...) {
-  rows <- .cd_pathway_data(object, .cd_individual_rows(object, newdata))
-  pp <- .cd_prepare(object, rows, ndraws, ...)
-  out <- .cd_date_rows(pp$prep, rows, .cd_row_summary)
-  out$status <- .cd_status(out, thresholds)
+  rows <- .edt_pathway_data(object, .edt_individual_rows(object, newdata))
+  pp <- .edt_prepare(object, rows, ndraws, ...)
+  out <- .edt_date_rows(pp$prep, rows, .edt_row_summary)
+  out$status <- .edt_status(out, thresholds)
   return(tibble::as_tibble(out))
 }
 
 #' Summarise one row's true dates
-#' @inheritParams .cd_row_draws
-#' @return A data frame as returned by [chronodist_dates()], without
+#' @inheritParams .edt_row_draws
+#' @return A data frame as returned by [epidisttree_dates()], without
 #'   `status`.
 #' @keywords internal
-.cd_row_summary <- function(s) {
-  summ <- .cd_true_summary(s$true, is.na(s$recorded), s$tobs)
+.edt_row_summary <- function(s) {
+  summ <- .edt_true_summary(s$true, is.na(s$recorded), s$tobs)
   return(data.frame(
     .row = s$row, id = s$id,
     # One pathway per row, or NA when the draws' pathways differ.
@@ -894,11 +894,11 @@ chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
 }
 
 #' Status of each date, following `chronofix_linelist()`
-#' @param x Output rows of [chronodist_dates()].
+#' @param x Output rows of [epidisttree_dates()].
 #' @param thresholds Error probability thresholds.
 #' @return A character vector.
 #' @keywords internal
-.cd_status <- function(x, thresholds) {
+.edt_status <- function(x, thresholds) {
   status <- rep("Correct", nrow(x))
   unrecorded <- is.na(x$recorded)
   status[unrecorded] <- "Imputed missing"
@@ -928,13 +928,13 @@ chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
 #' them. Missing dates are imputed with the posterior median when the event
 #' has probably happened. This understates the uncertainty, so it warns.
 #'
-#' @inheritParams chronodist_date_draws
+#' @inheritParams epidisttree_date_draws
 #' @param m Number of imputations, each from a different posterior draw.
 #'   If the fit has fewer draws, it warns and uses all of them.
 #' @param summary `"none"`, the default, for `m` imputed line lists, or
 #'   `"median"` for a single best guess.
 #' @param ... Passed to [brms::prepare_predictions()], such as `draw_ids`,
-#'   or with `summary = "median"` to [chronodist_dates()], such as
+#'   or with `summary = "median"` to [epidisttree_dates()], such as
 #'   `ndraws`.
 #' @return By default a `tibble` in long format with one row per
 #'   imputation and person. Columns are `.imputation`, `.chain`,
@@ -944,25 +944,25 @@ chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' head(chronodist_linelist(fit, data, m = 5))
-#' chronodist_linelist(fit, data, summary = "median")
+#' head(epidisttree_linelist(fit, data, m = 5))
+#' epidisttree_linelist(fit, data, summary = "median")
 #' }
 #' @export
-chronodist_linelist <- function(object, newdata = NULL, m = 10,
+epidisttree_linelist <- function(object, newdata = NULL, m = 10,
                                 summary = c("none", "median"), ...) {
-  rows <- .cd_individual_rows(object, newdata)
+  rows <- .edt_individual_rows(object, newdata)
   summary <- match.arg(summary)
   if (summary == "median") {
     cli_warn(c(
@@ -971,27 +971,27 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
       i = "Use the default imputations and pool results over them."
     ))
     return(tibble::as_tibble(
-      .cd_median_linelist(chronodist_dates(object, rows, ...))
+      .edt_median_linelist(epidisttree_dates(object, rows, ...))
     ))
   }
   assert_count(m, positive = TRUE)
-  rows <- .cd_pathway_data(object, rows)
-  pp <- .cd_prepare(object, rows, m, ...)
+  rows <- .edt_pathway_data(object, rows)
+  pp <- .edt_prepare(object, rows, m, ...)
   if (nrow(pp$index) < m) {
     cli_warn(c(
       "{.arg m} is {m} but the fit has only {nrow(pp$index)} posterior draws.",
       i = "Returning {nrow(pp$index)} imputations."
     ))
   }
-  return(tibble::as_tibble(.cd_imputations(pp$prep, rows, pp$index)))
+  return(tibble::as_tibble(.edt_imputations(pp$prep, rows, pp$index)))
 }
 
 #' Imputed line lists from a `brmsprep`
-#' @inheritParams .cd_delay_draws
-#' @return A data frame as returned by [chronodist_linelist()].
+#' @inheritParams .edt_delay_draws
+#' @return A data frame as returned by [epidisttree_linelist()].
 #' @keywords internal
-.cd_imputations <- function(prep, data, index) {
-  long <- .cd_date_rows(prep, data, function(s) {
+.edt_imputations <- function(prep, data, index) {
+  long <- .edt_date_rows(prep, data, function(s) {
     true <- s$true
     later <- sweep(true > s$tobs, 2, is.na(s$recorded), "&")
     true[later] <- NA
@@ -1016,11 +1016,11 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
 }
 
 #' A single best-guess line list
-#' @param dates Output of [chronodist_dates()].
-#' @return A data frame as returned by `chronodist_linelist(summary =
+#' @param dates Output of [epidisttree_dates()].
+#' @return A data frame as returned by `epidisttree_linelist(summary =
 #'   "median")`.
 #' @keywords internal
-.cd_median_linelist <- function(dates) {
+.edt_median_linelist <- function(dates) {
   to_fix <- dates$status %in% c("Highly likely error", "Imputed missing")
   dates$corrected <- dates$recorded
   dates$corrected[to_fix] <- dates$estimate[to_fix]
@@ -1045,7 +1045,7 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
 #' @param tobs Observation time on the same scale as `true_ev`.
 #' @return A list of numeric vectors `estimate`, `lower` and `upper`.
 #' @keywords internal
-.cd_true_summary <- function(true_ev, unrecorded, tobs) {
+.edt_true_summary <- function(true_ev, unrecorded, tobs) {
   n_ev <- ncol(true_ev)
   out <- list(
     estimate = rep(NA_real_, n_ev), lower = rep(NA_real_, n_ev),
@@ -1074,10 +1074,10 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
 #' @param i Row.
 #' @return A numeric vector of draws.
 #' @keywords internal
-.cd_get_dpar <- function(prep, dpar, i) {
+.edt_get_dpar <- function(prep, dpar, i) {
   p <- prep$dpars[[dpar]]
   x <- if (is.list(p) && length(p[["gp"]]) > 0) {
-    .cd_whole_dpar(prep, dpar)[, i]
+    .edt_whole_dpar(prep, dpar)[, i]
   } else {
     brms::get_dpar(prep, dpar, i = i)
   }
@@ -1089,13 +1089,13 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
 #'
 #' `brms` evaluates a parameter with a Gaussian process on all rows at
 #' once, so it is evaluated once and kept in the cache of the call (see
-#' [.cd_cache_of()]) for the rows that follow.
+#' [.edt_cache_of()]) for the rows that follow.
 #' @param prep A `brmsprep` object.
 #' @param dpar Parameter name.
 #' @return A draws by rows matrix.
 #' @keywords internal
-.cd_whole_dpar <- function(prep, dpar) {
-  cache <- .cd_cache_sync(.cd_cache_of(prep), prep)
+.edt_whole_dpar <- function(prep, dpar) {
+  cache <- .edt_cache_sync(.edt_cache_of(prep), prep)
   if (is.null(cache)) {
     return(brms::get_dpar(prep, dpar))
   }
@@ -1105,54 +1105,54 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
   return(cache$whole[[dpar]])
 }
 
-#' The `epidist_chronodist_model` behind a fit
+#' The `epidist_tree_model` behind a fit
 #' @param object A fit.
 #' @return The fitted data with its attributes.
 #' @keywords internal
-.cd_fit_data <- function(object) {
-  return(.cd_set_attrs(object$data, .cd_info(object)))
+.edt_fit_data <- function(object) {
+  return(.edt_set_attrs(object$data, .edt_info(object)))
 }
 
 #' Posterior draws of the root curve
 #'
 #' The prior on the date of the root event fitted with
-#' `primary = "curve"` in [as_epidist_chronodist_model()]. It is the share
+#' `primary = "curve"` in [as_epidist_tree_model()]. It is the share
 #' of root events, usually onsets, on each day of the root window, among
 #' individuals who would be in the line list without truncation. The draws
 #' are in the long format of `tidybayes`.
 #'
-#' @inheritParams chronodist_prob_draws
+#' @inheritParams epidisttree_prob_draws
 #' @return A `tibble` with columns `.chain`, `.iteration`, `.draw`,
 #'   `date` and `prior`, the probability of the root falling on that date.
 #'   Each draw's `prior` sums to one over the root window.
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' head(chronodist_root_draws(fit, ndraws = 20))
+#' head(epidisttree_root_draws(fit, ndraws = 20))
 #' }
 #' @export
-chronodist_root_draws <- function(object, ndraws = NULL, ...) {
-  info <- .cd_fit_data(object)
+epidisttree_root_draws <- function(object, ndraws = NULL, ...) {
+  info <- .edt_fit_data(object)
   if (!identical(attr(info, "primary"), "curve")) {
     cli_abort(
       "{.arg object} has no root curve.
        Fit it with {.code primary = \"curve\"}."
     )
   }
-  pp <- .cd_prepare(object, object$data[1, , drop = FALSE], ndraws, ...)
-  lq <- .cd_row_pars(pp$prep, 1L)$lroot
+  pp <- .edt_prepare(object, object$data[1, , drop = FALSE], ndraws, ...)
+  lq <- .edt_row_pars(pp$prep, 1L)$lroot
   W <- ncol(lq)
   n_s <- nrow(lq)
   return(tibble::as_tibble(data.frame(
@@ -1172,55 +1172,55 @@ chronodist_root_draws <- function(object, ndraws = NULL, ...) {
 #' window.
 #' @param object A fit.
 #' @param newdata `NULL` for the fitted data, or an
-#'   `epidist_chronodist_model` with one row per individual.
-#' @return An `epidist_chronodist_model` with one row per individual and no
+#'   `epidist_tree_model` with one row per individual.
+#' @return An `epidist_tree_model` with one row per individual and no
 #'   root-window rows.
 #' @keywords internal
-.cd_individual_rows <- function(object, newdata = NULL) {
+.edt_individual_rows <- function(object, newdata = NULL) {
   if (!is.null(newdata)) {
-    assert_class(newdata, "epidist_chronodist_model")
-    return(.cd_drop_window_rows(newdata))
+    assert_class(newdata, "epidist_tree_model")
+    return(.edt_drop_window_rows(newdata))
   }
-  rows <- .cd_drop_window_rows(.cd_fit_data(object))
-  attrs <- .cd_extra_attrs(rows)
+  rows <- .edt_drop_window_rows(.edt_fit_data(object))
+  attrs <- .edt_extra_attrs(rows)
   out <- as.data.frame(rows)
-  if (!".anchor" %in% names(out)) out$.anchor <- .cd_row_anchor(rows)
+  if (!".anchor" %in% names(out)) out$.anchor <- .edt_row_anchor(rows)
   if (!".obs_date" %in% names(out)) {
     out$.obs_date <- as.Date(ifelse(
-      .cd_is_inf(out$cd_tobs), Inf, as.numeric(out$.anchor) + out$cd_tobs
+      .edt_is_inf(out$edt_tobs), Inf, as.numeric(out$.anchor) + out$edt_tobs
     ))
   }
-  out <- out[rep(seq_len(nrow(out)), .cd_row_counts(out)), , drop = FALSE]
+  out <- out[rep(seq_len(nrow(out)), .edt_row_counts(out)), , drop = FALSE]
   out$n <- 1
   rownames(out) <- NULL
-  return(new_epidist_chronodist_model(.cd_set_attrs(out, attrs)))
+  return(new_epidist_tree_model(.edt_set_attrs(out, attrs)))
 }
 
 #' Drop the rows that hold the days of the root window
 #'
 #' A fit with a smooth root curve has one row per day of the root window,
-#' with no individuals (see [.cd_window_rows()]). They are dropped when such
+#' with no individuals (see [.edt_window_rows()]). They are dropped when such
 #' data, for example `fit$data`, are passed to the date functions.
-#' @param data An `epidist_chronodist_model`.
+#' @param data An `epidist_tree_model`.
 #' @return `data` without rows whose weight `n` is zero.
 #' @keywords internal
-.cd_drop_window_rows <- function(data) {
+.edt_drop_window_rows <- function(data) {
   keep <- data$n != 0
   if (all(keep)) {
     return(data)
   }
   out <- data[keep, , drop = FALSE]
   rownames(out) <- NULL
-  return(.cd_set_attrs(out, .cd_extra_attrs(data)))
+  return(.edt_set_attrs(out, .edt_extra_attrs(data)))
 }
 
 #' Rows with no individuals left out of `log_lik`, `posterior_predict` and
 #' `pp_check`
 #'
 #' Rows whose weight `n` is zero hold no individuals. They are the rows of
-#' the root window (see [.cd_window_rows()]) and, when a parameter uses a
+#' the root window (see [.edt_window_rows()]) and, when a parameter uses a
 #' covariate derived from the pathway, each individual's rows for its other
-#' pathways (see [.cd_pathway_rows()]). Each individual's likelihood sits on
+#' pathways (see [.edt_pathway_rows()]). Each individual's likelihood sits on
 #' its row with `n > 0`. `epidist` leaves the rows this method returns out
 #' of [brms::log_lik()], [brms::posterior_predict()] and [brms::pp_check()]
 #' on a fit, so [loo::loo()] counts one row per pattern of recorded dates
@@ -1232,7 +1232,7 @@ chronodist_root_draws <- function(object, ndraws = NULL, ...) {
 #'   and each individual's other pathway rows. None when `data` has no `n`.
 #' @keywords internal
 #' @exportS3Method epidist::epidist_excluded_rows
-epidist_excluded_rows.chronodist_family <- function(family, data, ...) {
+epidist_excluded_rows.epidisttree_family <- function(family, data, ...) {
   if (is.null(data$n)) {
     return(integer(0))
   }
