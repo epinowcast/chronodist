@@ -32,7 +32,7 @@ test_that("epidisttree_event_prob() moves each event by its own offset", {
   offsets <- .edt_offset_dpars(attr(parts_data(), "structure")$events)$perror
   data <- parts_data(free = offsets[2])
   spec <- .edt_dpar_spec(data)
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   dp <- toy_dpars(n = 1)
   dp[[offsets[2]]] <- -1.5
   prep <- mock_prep(data, dp)
@@ -51,7 +51,7 @@ test_that("epidisttree_event_prob() moves each event by its own offset", {
 test_that("epidisttree_delay_pmf_k() builds each delay pmf as R does", {
   data <- parts_data()
   spec <- .edt_dpar_spec(data)
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   dp <- toy_dpars(n = 1)
   delays <- attr(data, "delays")
   D <- max(attr(data, "max_delay"))
@@ -75,7 +75,7 @@ test_that("epidisttree_delay_pmf_k() passes gengamma parameters as R does", {
     delays,
     obs_date = as.Date("2025-01-03"), max_delay = D, primary = "uniform"
   )
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   dp <- list(1, 0.5, 0.7, 0.1, 0.2)
   names(dp) <- .edt_dpar_spec(data)$dpars[seq_along(dp)]
   stan <- do.call(fns$epidisttree_delay_pmf_k, c(
@@ -89,7 +89,7 @@ test_that("epidisttree_delay_pmf_k() passes gengamma parameters as R does", {
 test_that("epidisttree_paths_delays() marks the delays of used pathways", {
   data <- parts_data()
   st <- attr(data, "structure")
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   K <- nrow(attr(data, "delays"))
   for (h in seq_len(nrow(st$active))) {
     gused <- as.integer(seq_len(nrow(st$active)) == h)
@@ -102,7 +102,7 @@ test_that("epidisttree_paths_delays() marks the delays of used pathways", {
 })
 
 test_that("epidisttree_pair_pmf() convolves two delays", {
-  fns <- compile_cd_functions(parts_data())
+  fns <- compile_edt_functions(parts_data())
   p1 <- c(0.2, 0.5, 0.3)
   p2 <- c(0.6, 0.1, 0.2, 0.1)
   out <- fns$epidisttree_pair_pmf(p1, p2, 8L)
@@ -116,7 +116,7 @@ test_that("epidisttree_pair_pmf() convolves two delays", {
 
 test_that("the error family weights match R", {
   data <- parts_data(c("uniform", "laplace", "normal"))
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   kind <- match(.edt_error(data), .edt_error_kinds())
   eta <- c(0, 0.4, -0.7)
   theta <- as.numeric(.edt_softmax_theta(matrix(eta[-1], 1)))
@@ -136,7 +136,7 @@ test_that("the error family weights match R", {
 })
 
 test_that("epidisttree_path_mix() matches the R pathway mixture", {
-  fns <- compile_cd_functions(parts_data())
+  fns <- compile_edt_functions(parts_data())
   # Three pathways from onset: reported only, reported and dead, and
   # reported and hospitalised.
   delays <- with_families(epidisttree_delays(

@@ -190,7 +190,7 @@ test_that("shared closed-form messages leave the lpmf unchanged", {
         ll, toy$delays,
         obs_date = obs, max_delay = D, primary = primary
       ))
-      fns <- compile_cd_functions(data)
+      fns <- compile_edt_functions(data)
       pars <- dp[c(names(toy_dpars(n = 1)), if (primary == "expgrowth") {
         "pgrowth"
       })]
@@ -231,7 +231,7 @@ test_that("shared grid messages leave the lpmf unchanged", {
         obs_date = obs, max_delay = D, primary = primary
       ))
       expect_false(any(.edt_pairs(attr(data, "structure"))$closed == 1L))
-      fns <- compile_cd_functions(data)
+      fns <- compile_edt_functions(data)
       dp <- deep_dpars(data)
       if (primary == "expgrowth") dp$pgrowth <- -0.03
       lq <- NULL
@@ -305,7 +305,7 @@ test_that("rows with different offsets never share messages", {
     dp <- deep_dpars(agg)
     by_row <- list(-1 + 1.5 * agg$x, 0.8 * agg$x)
     names(by_row) <- c("pmissdeath", perror_off)
-    fns <- compile_cd_functions(agg)
+    fns <- compile_edt_functions(agg)
     args <- edt_lpmf_args(agg, c(dp, by_row))
     alone <- args
     # No row shares its messages: every pattern is 0.

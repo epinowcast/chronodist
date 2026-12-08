@@ -45,7 +45,7 @@ stan_session <- function() {
 # is an R function that calls the exposed function there. Each distinct
 # functions block is compiled once per session. The file name holds a hash
 # of the code, so it is the cache key.
-compile_cd_functions <- function(data) {
+compile_edt_functions <- function(data) {
   skip_if_not_installed("callr")
   path <- cmdstanr::write_stan_file(edt_functions_code(data))
   key <- basename(path)
