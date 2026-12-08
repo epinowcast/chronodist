@@ -4,7 +4,7 @@ This is the first version of `epidisttree`.
 It estimates the delays between events in an outbreak line list while allowing for dates that are wrong, missing or not yet recorded.
 
 `epidisttree` links the true event dates of each row by delays on a tree, and lets each recorded date be wrong or missing.
-It draws on [`chronofix`](https://epic-ic.github.io/chronofix/) by Knock and Nash, on [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes virus line list analysis](https://github.com/epiforecasts/andv-linelist-analysis), and on [`ComposedDistributions.jl`](https://github.com/EpiAware/ComposedDistributions.jl).
+It draws on [Knock and Nash (2026)](https://github.com/epic-ic/chronofix), [Ward et al. (2022)](https://doi.org/10.1136/bmj-2022-073153), [Funk (2026)](https://github.com/epiforecasts/cfrnow), [Funk and Abbott (2026)](https://github.com/epiforecasts/andv-linelist-analysis) and [Abbott (2026)](https://github.com/EpiAware/ComposedDistributions.jl).
 Compared with `chronofix`, it:
 
 - gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling.
