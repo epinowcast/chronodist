@@ -44,6 +44,9 @@ Compared with `chronofix`, it:
   ([\#272](https://github.com/epinowcast/epidisttree/pull/272)).
 - corrects for events that have not happened by the observation date, so
   it can be used during an outbreak.
+- gives a row that no parameter value can explain a log-likelihood of
+  `-Inf` in Stan as in R, rather than about -690
+  ([\#424](https://github.com/epinowcast/epidisttree/issues/424)).
 - leaves the missingness probability out of the model when no row is
   censored, unless the formula names it or one of its offsets
   ([\#336](https://github.com/epinowcast/epidisttree/pull/336)).
