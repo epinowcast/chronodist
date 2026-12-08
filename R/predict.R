@@ -15,9 +15,13 @@
 #'
 #' The response of the model is the number of dates recorded for an
 #' individual, so `posterior_predict` replicates it for one individual of
-#' each pattern. For each draw the true date of the root event is drawn from
-#' its posterior given the recorded dates. The later true dates are then
-#' simulated forward from the delays, as in [simulate_chronodist()]. An
+#' each pattern. A row with more than one possible pathway takes a pathway
+#' for each draw from its posterior, as in [chronodist_date_draws()], and
+#' its log-likelihood is the mixture over its possible pathways (see
+#' [.cd_mix_loglik()]). For each draw the true date of the root event is
+#' drawn from its posterior given the recorded dates. The later true dates
+#' are then simulated forward from the delays, as in
+#' [simulate_chronodist()]. An
 #' event is recorded if it has happened by the observation time and is not
 #' missing, which has probability `1 - pmiss`, or as in
 #' [chronodist_predicted_draws()] when `pmiss` is fixed without censoring.
@@ -34,17 +38,92 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_log_lik <- function(i, prep, ...) {
-  # Rows of the root window carry no individuals.
+  # Rows of the root window, and rows of an individual under another
+  # pathway, carry no individuals.
   if (prep$data$vreal1[i] == 0) {
     return(rep(0, prep$ndraws))
   }
   rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+  lpp <- .cd_row_lpp(prep, i)
+  if (!is.null(lpp)) {
+    st <- rw$info$structure
+    comps <- .cd_unit_comps(prep, i, rw$g)
+    return(rw$n * .cd_mix_loglik(
+      rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
+      rw$win, .cd_pathway_pars(prep, comps, rw, .cd_brms_cache()), st,
+      rw$info$max_delay,
+      entry = rw$entry, ewin = rw$ewin
+    ))
+  }
   up <- .cd_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
     rw$info$structure, rw$info$max_delay,
     entry = rw$entry, ewin = rw$ewin
   )
   return(rw$n * up$loglik)
+}
+
+#' The components of an individual in a fit
+#'
+#' Read from the Stan data, `cd_cmp`, `cd_crow` and `cd_unit` (see
+#' [.cd_components()]).
+#' @param prep A `brmsprep` object.
+#' @param i The row of the fitted data the individual is counted on.
+#' @param g The row's pathway, used when the data have no components.
+#' @return A data frame with each component's `pathway`, whether it is
+#'   `possible`, and the `row` whose parameters it takes.
+#' @keywords internal
+.cd_unit_comps <- function(prep, i, g) {
+  cmp <- prep$data$cd_cmp
+  if (is.null(cmp)) {
+    return(data.frame(pathway = g, possible = TRUE, row = i))
+  }
+  crow <- prep$data$cd_crow
+  u <- crow[seq(cmp[i, 3], length.out = cmp[i, 4]), 6]
+  return(data.frame(
+    pathway = as.integer(crow[u, 1]), possible = crow[u, 2] == 1L,
+    row = rep(seq_len(nrow(cmp)), cmp[, 2])[u]
+  ))
+}
+
+#' The parameters of an individual under each pathway
+#' @param prep A `brmsprep` object.
+#' @param comps Output of [.cd_unit_comps()].
+#' @param rw Output of [.cd_prep_row()] for the individual's row.
+#' @param cache An environment of delay pmfs, as for [.cd_row_pars()].
+#' @return A list with the parameters under each pathway, those of the
+#'   individual's own row for pathways without a component.
+#' @keywords internal
+.cd_pathway_pars <- function(prep, comps, rw, cache = new.env()) {
+  pars <- rep(list(rw$pars), length(rw$info$structure$pathways))
+  for (j in seq_len(nrow(comps))) {
+    pars[[comps$pathway[j]]] <- .cd_row_pars(prep, comps$row[j], cache)
+  }
+  return(pars)
+}
+
+#' Log probability of each pathway for a row of a fit
+#'
+#' The softmax of `0` and the `ppath` parameters, by draw.
+#' @param prep A `brmsprep` object.
+#' @param i Row of the fitted data.
+#' @return A draw by pathway matrix, or `NULL` when the pathway
+#'   probabilities are not in the model.
+#' @keywords internal
+.cd_row_lpp <- function(prep, i) {
+  ppath <- .cd_family_info(prep)$spec$ppath
+  fixed <- vapply(ppath, function(dp) {
+    x <- prep$dpars[[dp]]
+    return(is.numeric(x) && length(x) == 1L)
+  }, logical(1))
+  if (length(ppath) == 0 || all(fixed)) {
+    return(NULL)
+  }
+  eta <- cbind(0, vapply(ppath, function(dp) {
+    return(.cd_get_dpar(prep, dp, i))
+  }, numeric(prep$ndraws)))
+  m <- apply(eta, 1, max)
+  return(eta - (m + log(rowSums(exp(eta - m)))))
 }
 
 #' @rdname chronodist-predict
@@ -54,12 +133,36 @@ NULL
   }
   rw <- .cd_prep_row(i, prep, .cd_brms_cache())
   info <- rw$info
-  rep_dates <- .cd_replicate(
-    rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-    info$structure, info$max_delay,
-    entry = rw$entry, ewin = rw$ewin
-  )
-  return(as.integer(rowSums(!is.na(rep_dates))))
+  lpp <- .cd_row_lpp(prep, i)
+  pars <- rep(list(rw$pars), length(info$structure$pathways))
+  set <- rw$g
+  if (!is.null(lpp)) {
+    comps <- .cd_unit_comps(prep, i, rw$g)
+    set <- comps$pathway[comps$possible]
+    pars <- .cd_pathway_pars(prep, comps, rw, .cd_brms_cache())
+  }
+  # Each draw replicates the pathway it takes from its posterior.
+  counts <- vapply(set, function(k) {
+    rep_dates <- .cd_replicate(
+      rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]],
+      info$structure, info$max_delay,
+      entry = rw$entry, ewin = rw$ewin
+    )
+    return(as.integer(rowSums(!is.na(rep_dates))))
+  }, integer(prep$ndraws))
+  counts <- matrix(counts, nrow = prep$ndraws)
+  if (length(set) == 1L) {
+    return(counts[, 1])
+  }
+  ups <- lapply(set, function(k) {
+    return(.cd_upward(
+      rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]], info$structure,
+      info$max_delay,
+      entry = rw$entry, ewin = rw$ewin
+    ))
+  })
+  pick <- .cd_pick_pathway(set, ups, lpp)
+  return(counts[cbind(seq_len(prep$ndraws), pick)])
 }
 
 #' Expected number of recorded dates for `brms`
@@ -441,7 +544,12 @@ NULL
   if (!is.null(cache$lroot[[key]])) {
     return(cache$lroot[[key]])
   }
-  days <- which(prep$data$vreal1 == 0 & curves == curves[i])
+  # Each curve's window rows come last among its rows that hold no
+  # individuals, after any rows of an individual under another pathway.
+  days <- utils::tail(
+    which(prep$data$vreal1 == 0 & curves == curves[i]),
+    .cd_family_info(prep)$cd_W
+  )
   if (length(days) == 0) {
     cli_abort("The data have no rows for the days of the root window.")
   }

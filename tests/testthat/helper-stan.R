@@ -94,11 +94,14 @@ nf <- function(st) {
 }
 
 # Output of .cd_row_index() as the lpmf's named arguments.
-stan_index <- function(ix) {
+stan_index <- function(ix, g = 0L) {
   return(list(
     cfcol = rows(ix$cfcol), root = rows(ix$root),
     basis = slabs(ix$basis), term_offset = slabs(ix$offset),
-    crow = rows(cbind(ix$far, ix$late)),
+    crow = rows(cbind(
+      rep_len(g, length(ix$far)), 1L, seq_along(ix$far), ix$far, ix$late,
+      seq_along(ix$far)
+    )),
     mpat = rows(ix$mpat)
   ))
 }
@@ -117,16 +120,23 @@ stan_kids <- function(st) {
 # its observation time, and sums every root itself.
 data_idx_args <- function(data, near_only = FALSE) {
   st <- attr(data, "structure")
-  ix <- .cd_data_index(data)
+  comp <- .cd_components(data)
+  cdata <- comp$data
+  ix <- .cd_data_index(cdata)
   if (near_only) {
     ix <- .cd_row_index(
-      data_dates(data), data$cd_pathway, data$cd_tobs, st,
+      data_dates(cdata), cdata$cd_pathway, cdata$cd_tobs, st,
       attr(data, "max_delay"), nrow(attr(data, "delays")),
-      far = ifelse(.cd_is_inf(data$cd_tobs), ix$far, 0L),
+      far = ifelse(.cd_is_inf(cdata$cd_tobs), ix$far, 0L),
       split = FALSE
     )
   }
-  return(c(stan_index(ix), stan_kids(st)))
+  out <- c(stan_index(ix, cdata$cd_pathway), stan_kids(st))
+  out$crow <- rows(cbind(comp$crow, .cd_scatter(
+    cbind(ix$far, ix$late), comp$crow[, 3]
+  ), comp$unit))
+  out$cmp <- rows(comp$cmp)
+  return(out)
 }
 
 # Each stratum's rows, pathways and delay pmfs, as the lpmf's named
@@ -193,6 +203,33 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   )
   over <- list(...)
   out[names(over)] <- over
+  # Without components each row with individuals is one, under its own
+  # pathway.
+  if (is.null(out$cmp)) {
+    n <- length(out$g)
+    has <- as.integer(out$w > 0)
+    out$cmp <- rows(cbind(seq_len(n), has, seq_len(n), has))
+    out$crow <- lapply(seq_len(n), function(i) {
+      x <- out$crow[[i]]
+      x[1] <- out$g[i]
+      x[6] <- i
+      return(x)
+    })
+  }
+  # The lpmf takes the per-component indices packed, as the Stan data hold
+  # them.
+  if (!is.null(out$term_offset)) {
+    out$basis <- Map(c, out$basis, out$term_offset)
+    out$term_offset <- NULL
+  }
+  if (!is.null(out$active)) {
+    out$tree <- Map(list, out$active, out$parent, out$pdelay, out$order)
+    out[c("active", "parent", "pdelay", "order")] <- NULL
+  }
+  if (!is.null(out$cfcol)) {
+    out$cix <- Map(c, out$mpat, out$root, out$cfcol)
+    out[c("mpat", "root", "cfcol")] <- NULL
+  }
   out <- c(out, lapply(dpars, rep_len, length.out = nrow(dates)))
   # Parameters the model fixes, such as offsets no formula names, are one
   # value each.

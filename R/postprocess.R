@@ -298,6 +298,83 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   return(out)
 }
 
+#' Covariates of a fit derived from the pathway
+#'
+#' A fit whose parameters use covariates derived from the pathway has a row
+#' for each pathway of each individual (see [.cd_pathway_rows()]). These
+#' covariates are the columns that differ between the rows of an
+#' individual, other than the model's own.
+#' @param object A fit of an `epidist_chronodist_model`.
+#' @return As [.cd_pathway_covariates()].
+#' @keywords internal
+.cd_fit_pathway_covariates <- function(object) {
+  fd <- as.data.frame(object$data)
+  out <- character(0)
+  attr(out, "values") <- list()
+  unit <- fd$cd_unit
+  if (is.null(unit) || !anyDuplicated(unit[unit > 0])) {
+    return(out)
+  }
+  rows <- which(unit == unit[unit > 0][1])
+  own <- c(
+    "n", "y", "cd_paths", "cd_unit",
+    .cd_vint_cols(.cd_info(object)$structure)
+  )
+  vars <- setdiff(names(fd), own)
+  vars <- vars[vapply(vars, function(v) {
+    return(length(unique(fd[[v]][rows])) > 1L)
+  }, logical(1))]
+  pathways <- .cd_info(object)$structure$pathways
+  values <- lapply(stats::setNames(vars, vars), function(v) {
+    x <- fd[[v]][rows][match(seq_along(pathways), fd$cd_pathway[rows])]
+    return(stats::setNames(as.character(x), pathways))
+  })
+  out <- vars
+  attr(out, "values") <- values
+  return(out)
+}
+
+#' Data with the pathway covariates of a fit
+#'
+#' Rows with several possible pathways take their first possible
+#' pathway's value of each covariate derived from the pathway. With
+#' `copies`, each individual then has a row for each pathway, as in the
+#' fit (see [.cd_pathway_rows()]).
+#' @param object A fit of an `epidist_chronodist_model`.
+#' @param data An `epidist_chronodist_model`.
+#' @param copies Whether to add a row for each pathway.
+#' @return `data` with these covariates.
+#' @keywords internal
+.cd_pathway_data <- function(object, data, copies = TRUE) {
+  derived <- .cd_fit_pathway_covariates(object)
+  if (length(derived) == 0 || is.null(data$cd_paths)) {
+    return(data)
+  }
+  values <- attr(derived, "values")
+  several <- bitwAnd(data$cd_paths, data$cd_paths - 1L) > 0L
+  for (v in intersect(derived, names(data))) {
+    fill <- unname(values[[v]][data$cd_pathway])
+    set <- several | is.na(data[[v]])
+    if (is.factor(data[[v]])) {
+      data[[v]][set] <- factor(fill[set], levels = levels(data[[v]]))
+    } else if (is.numeric(data[[v]])) {
+      data[[v]][set] <- as.numeric(fill[set])
+    } else {
+      data[[v]][set] <- fill[set]
+    }
+  }
+  if (!copies) {
+    return(data)
+  }
+  n_g <- length(.cd_info(object)$structure$pathways)
+  attrs <- .cd_extra_attrs(data)
+  out <- .cd_pathway_rows(as.data.frame(data), derived, n_g)
+  rownames(out) <- NULL
+  out <- .cd_set_attrs(out, attrs)
+  class(out) <- class(data)
+  return(out)
+}
+
 #' Prepare predictions for a set of posterior draws
 #'
 #' Passes the draws to [brms::prepare_predictions()] and numbers them with
@@ -318,8 +395,13 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
     ndraws <- NULL
   }
   info <- object$family$chronodist
+  newdata <- .cd_pathway_data(object, newdata, copies = FALSE)
+  in_window <- newdata$n == 0
+  if (!is.null(newdata$cd_unit)) {
+    in_window <- in_window & newdata$cd_unit == 0
+  }
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
-    !any(newdata$n == 0)) {
+    !any(in_window)) {
     # Each root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
     newdata <- as.data.frame(newdata)
@@ -342,6 +424,79 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
     index$.iteration <- NA_integer_
   }
   return(list(prep = prep, index = index))
+}
+
+#' Posterior draws of the pathway probabilities
+#'
+#' The probability of each pathway, from the `ppath` parameters, in the long
+#' format of `tidybayes`, with one row per draw, row of `newdata` and
+#' pathway. Each `ppath` parameter is the log-odds of its pathway against
+#' the first, so the probabilities are a softmax and sum to one. They are in
+#' the model when some row has more than one possible pathway, or the
+#' formula names a `ppath` parameter (see [as_epidist_chronodist_model()]).
+#' Covariates of the `ppath` formulas are taken from `newdata`.
+#'
+#' @inheritParams chronodist_prob_draws
+#' @return A `tibble` with the strata columns of `newdata`, then `.row`,
+#'   `.chain`, `.iteration` and `.draw`, then `pathway` and `prob`.
+#' @family postprocess
+#' @examples
+#' \dontrun{
+#' delays <- chronodist_delays(
+#'   c("onset", "onset"), c("death", "recovery"),
+#'   pathway = list("died", "recovered")
+#' )
+#' sim <- simulate_chronodist(
+#'   200, delays,
+#'   mean = c(10, 15), sd = c(4, 5),
+#'   pathway_probs = c(died = 0.2, recovered = 0.8),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+#'   obs_date = as.Date("2025-03-01")
+#' )
+#' # Only a recorded outcome tells the pathway.
+#' obs <- sim$observed
+#' obs$pathway <- ifelse(
+#'   !is.na(obs$death), "died", ifelse(!is.na(obs$recovery), "recovered", NA)
+#' )
+#' data <- as_epidist_chronodist_model(
+#'   obs, delays,
+#'   pathway = "pathway", obs_date = as.Date("2025-03-01")
+#' )
+#' fit <- epidist::epidist(
+#'   data,
+#'   formula = mu ~ 1, family = brms::lognormal(),
+#'   chains = 2, cores = 2, refresh = 0
+#' )
+#' head(chronodist_pathway_draws(fit))
+#' }
+#' @export
+chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
+                                     ...) {
+  fit_data <- .cd_fit_data(object)
+  if (is.null(newdata)) newdata <- .cd_default_newdata(object)
+  pp <- .cd_prepare(object, newdata, ndraws, ...)
+  rows <- seq_len(nrow(newdata))
+  pathways <- attr(fit_data, "structure")$pathways
+  lpp <- lapply(rows, function(i) {
+    return(.cd_row_lpp(pp$prep, i))
+  })
+  if (is.null(lpp[[1]])) {
+    cli_abort(c(
+      "The pathway probabilities are not in the model.",
+      i = "They are when some row has more than one possible pathway, or
+      when the formula names a {.code ppath} parameter."
+    ))
+  }
+  out <- .cd_long_rows(
+    pp$index, rows, .cd_strata_cols(object, newdata)
+  )
+  probs <- exp(do.call(rbind, lpp))
+  n <- nrow(out)
+  out <- out[rep(seq_len(n), length(pathways)), , drop = FALSE]
+  out$pathway <- rep(pathways, each = n)
+  out$prob <- as.vector(probs)
+  rownames(out) <- NULL
+  return(tibble::as_tibble(out))
 }
 
 #' Posterior draws of the error and missingness probabilities
@@ -501,7 +656,7 @@ chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @export
 chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
                                   ...) {
-  rows <- .cd_individual_rows(object, newdata)
+  rows <- .cd_pathway_data(object, .cd_individual_rows(object, newdata))
   pp <- .cd_prepare(object, rows, ndraws, ...)
   return(tibble::as_tibble(.cd_date_rows(pp$prep, rows, function(s) {
     return(.cd_row_draws(s, pp$index))
@@ -516,11 +671,14 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @param prep A `brmsprep` object for the rows of `data`.
 #' @param data An `epidist_chronodist_model`.
 #' @param fun A function of one row's samples, a list with `row`, `id`,
-#'   `pathway`, `events`, `recorded` (dates), `tobs` (the row's observation
-#'   time as days since 1970-01-01), `true` (a draws by events
-#'   matrix of true dates as days since 1970-01-01) and `error` (a draws by
+#'   `pathway` (the pathway of each draw), `events`, `recorded` (dates),
+#'   `tobs` (the row's observation time as days since 1970-01-01), `true` (a
+#'   draws by events matrix of true dates as days since 1970-01-01, `NA` for
+#'   an event the draw's pathway does not have) and `error` (a draws by
 #'   events logical matrix, `NA` for unrecorded events). It returns a data
-#'   frame.
+#'   frame. A row with more than one possible pathway samples a pathway for
+#'   each draw from its posterior, and its events are those of every
+#'   possible pathway.
 #' @return The row-bound output of `fun`.
 #' @keywords internal
 .cd_date_rows <- function(prep, data, fun) {
@@ -530,23 +688,49 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   date_mat[date_mat == .cd_missing_date] <- NA
   entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
   cache <- new.env()
-  out <- vector("list", nrow(data))
-  for (i in seq_len(nrow(data))) {
-    pars <- .cd_row_pars(prep, i, cache)
+  unit <- data$cd_unit
+  # Rows of an individual under another pathway are read with its own row.
+  own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
+  out <- vector("list", length(own))
+  for (j in seq_along(own)) {
+    i <- own[j]
     dates <- unname(date_mat[i, ])
-    g <- data$cd_pathway[i]
-    up <- .cd_upward(
-      dates, g, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars,
-      st, max_delay,
-      entry = entry, ewin = data$cd_ewin[i]
-    )
-    smp <- .cd_sample(dates, g, pars, st, max_delay, data$cd_ewin[i], up)
+    set <- .cd_paths_set(data, i)
+    lpp <- .cd_row_lpp(prep, i)
+    if (is.null(lpp)) set <- data$cd_pathway[i]
+    pars <- lapply(seq_along(st$pathways), function(k) {
+      at <- i
+      if (!is.null(unit)) {
+        at <- which(unit == unit[i] & data$cd_pathway == k)[1]
+      }
+      return(.cd_row_pars(prep, if (is.na(at)) i else at, cache))
+    })
+    ups <- lapply(set, function(k) {
+      return(.cd_upward(
+        dates, k, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i],
+        pars[[k]], st, max_delay,
+        entry = entry, ewin = data$cd_ewin[i]
+      ))
+    })
+    smps <- Map(function(k, up) {
+      return(.cd_sample(
+        dates, k, pars[[k]], st, max_delay, data$cd_ewin[i], up
+      ))
+    }, set, ups)
+    pick <- .cd_pick_pathway(set, ups, lpp)
+    smp <- smps[[1]]
+    for (h in seq_along(set)[-1]) {
+      at <- pick == h
+      smp$true[at, ] <- smps[[h]]$true[at, ]
+      smp$error[at, ] <- smps[[h]]$error[at, ]
+    }
     anchor <- as.integer(data$.anchor[i])
-    ev <- which(st$active[g, ] == 1L)
-    out[[i]] <- fun(list(
-      row = i,
-      id = if (".id" %in% names(data)) data$.id[i] else i,
-      pathway = st$pathways[g],
+    ev <- which(colSums(st$active[set, , drop = FALSE]) > 0)
+    id_row <- if (is.null(unit)) i else unit[i]
+    out[[j]] <- fun(list(
+      row = id_row,
+      id = if (".id" %in% names(data)) data$.id[i] else id_row,
+      pathway = st$pathways[set[pick]],
       events = st$events[ev],
       recorded = as.Date(anchor + dates[ev]),
       tobs = as.numeric(data$.obs_date[i]),
@@ -559,6 +743,46 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   return(out)
 }
 
+#' Possible pathways of a row of model data
+#' @param data An `epidist_chronodist_model`.
+#' @param i Row.
+#' @return Indices of the row's possible pathways.
+#' @keywords internal
+.cd_paths_set <- function(data, i) {
+  m <- data$cd_paths[i]
+  if (is.null(m)) {
+    return(data$cd_pathway[i])
+  }
+  n_g <- length(attr(data, "structure")$pathways)
+  return(which(bitwAnd(m, 2L^(seq_len(n_g) - 1L)) > 0L))
+}
+
+#' Pathway of each draw of a row
+#'
+#' Samples each draw's pathway from its posterior given the row's dates,
+#' with weights proportional to the pathway's probability times its
+#' unnormalised likelihood.
+#' @param set The row's possible pathways.
+#' @param ups The output of [.cd_upward()] for each pathway in `set`.
+#' @param lpp A draw by pathway matrix of log pathway probabilities, or
+#'   `NULL` with one pathway.
+#' @return The position in `set` of each draw's pathway.
+#' @keywords internal
+.cd_pick_pathway <- function(set, ups, lpp) {
+  n_s <- length(ups[[1]]$loglik)
+  if (length(set) == 1L) {
+    return(rep(1L, n_s))
+  }
+  lw <- vapply(seq_along(set), function(j) {
+    return(lpp[, set[j]] + ups[[j]]$loglik + ups[[j]]$lnorm)
+  }, numeric(n_s))
+  lw <- matrix(lw, nrow = n_s)
+  return(vapply(seq_len(n_s), function(s) {
+    w <- exp(lw[s, ] - max(lw[s, ]))
+    return(sample.int(length(w), 1, prob = w))
+  }, integer(1)))
+}
+
 #' Long draws of one row's true dates
 #' @param s One row's samples, as passed to `fun` by [.cd_date_rows()].
 #' @param index The `index` of [.cd_prepare()] for the draws.
@@ -567,16 +791,21 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 .cd_row_draws <- function(s, index) {
   n_s <- nrow(s$true)
   n_ev <- length(s$events)
-  return(data.frame(
+  out <- data.frame(
     .row = s$row,
     index[rep(seq_len(n_s), n_ev), , drop = FALSE],
-    id = s$id, pathway = s$pathway,
+    id = s$id, pathway = rep(s$pathway, n_ev),
     event = rep(s$events, each = n_s),
     recorded = rep(s$recorded, each = n_s),
     date = as.Date(as.vector(s$true)),
     error = as.vector(s$error),
     stringsAsFactors = FALSE
-  ))
+  )
+  # A draw has only the events of its pathway.
+  if (length(unique(s$pathway)) > 1L) {
+    out <- out[!is.na(out$date), , drop = FALSE]
+  }
+  return(out)
 }
 
 #' Summarise the true dates of each individual
@@ -619,7 +848,7 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @export
 chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
                              thresholds = c(0.05, 0.5, 0.95), ...) {
-  rows <- .cd_individual_rows(object, newdata)
+  rows <- .cd_pathway_data(object, .cd_individual_rows(object, newdata))
   pp <- .cd_prepare(object, rows, ndraws, ...)
   out <- .cd_date_rows(pp$prep, rows, .cd_row_summary)
   out$status <- .cd_status(out, thresholds)
@@ -634,9 +863,18 @@ chronodist_dates <- function(object, newdata = NULL, ndraws = NULL,
 .cd_row_summary <- function(s) {
   summ <- .cd_true_summary(s$true, is.na(s$recorded), s$tobs)
   return(data.frame(
-    .row = s$row, id = s$id, pathway = s$pathway, event = s$events,
-    recorded = s$recorded, p_error = colMeans(s$error),
-    p_happened = colMeans(s$true <= s$tobs),
+    .row = s$row, id = s$id,
+    # One pathway per row, or NA when the draws' pathways differ.
+    pathway = if (length(unique(s$pathway)) == 1L) s$pathway[1] else NA,
+    event = s$events,
+    recorded = s$recorded,
+    p_error = if (length(unique(s$pathway)) == 1L) {
+      colMeans(s$error)
+    } else {
+      colMeans(s$error, na.rm = TRUE)
+    },
+    # An event the draw's pathway does not have has not happened.
+    p_happened = colMeans(!is.na(s$true) & s$true <= s$tobs),
     estimate = as.Date(summ$estimate), lower = as.Date(summ$lower),
     upper = as.Date(summ$upper), stringsAsFactors = FALSE
   ))
@@ -724,6 +962,7 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
     ))
   }
   assert_count(m, positive = TRUE)
+  rows <- .cd_pathway_data(object, rows)
   pp <- .cd_prepare(object, rows, m, ...)
   if (nrow(pp$index) < m) {
     cli_warn(c(
@@ -746,7 +985,7 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
     n_s <- nrow(true)
     return(data.frame(
       .imputation = rep(seq_len(n_s), length(s$events)),
-      .row = s$row, id = s$id, pathway = s$pathway,
+      .row = s$row, id = s$id, pathway = rep(s$pathway, length(s$events)),
       event = rep(s$events, each = n_s),
       date = as.Date(as.vector(true)), stringsAsFactors = FALSE
     ))
@@ -801,6 +1040,7 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
   )
   for (e in seq_len(n_ev)) {
     x <- true_ev[, e]
+    x <- x[!is.na(x)]
     if (unrecorded[e]) {
       x <- x[x <= tobs]
     }
@@ -822,9 +1062,38 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
 #' @return A numeric vector of draws.
 #' @keywords internal
 .cd_get_dpar <- function(prep, dpar, i) {
-  x <- brms::get_dpar(prep, dpar, i = i)
+  p <- prep$dpars[[dpar]]
+  x <- if (is.list(p) && length(p[["gp"]]) > 0) {
+    .cd_whole_dpar(prep, dpar)[, i]
+  } else {
+    brms::get_dpar(prep, dpar, i = i)
+  }
   if (length(x) == 1) x <- rep(x, prep$ndraws)
   return(as.numeric(x))
+}
+
+#' A distributional parameter on every row
+#'
+#' `brms` evaluates a parameter with a Gaussian process on all rows at
+#' once, so it is evaluated once and kept in the cache of the `brms` row
+#' methods (see [.cd_brms_cache()]) for the rows that follow.
+#' @param prep A `brmsprep` object.
+#' @param dpar Parameter name.
+#' @return A draws by rows matrix.
+#' @keywords internal
+.cd_whole_dpar <- function(prep, dpar) {
+  cache <- .cd_brms_cache()
+  p <- prep$dpars[[dpar]]
+  for (entry in cache$whole) {
+    if (identical(entry$p, p)) {
+      return(entry$value)
+    }
+  }
+  value <- brms::get_dpar(prep, dpar)
+  cache$whole <- c(list(list(p = p, value = value)), cache$whole)[
+    seq_len(min(length(cache$whole) + 1L, 10L))
+  ]
+  return(value)
 }
 
 #' The `epidist_chronodist_model` behind a fit

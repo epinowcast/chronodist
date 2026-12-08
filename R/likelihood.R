@@ -476,3 +476,44 @@
   }
   return(list(true = true, error = error))
 }
+
+#' Mixture likelihood of an individual with several possible pathways
+#'
+#' The likelihood of one row given that its pathway is one of `set`, with
+#' pathway probabilities `exp(lpp)`. Each possible pathway has its own
+#' parameters, as with a covariate derived from the pathway. The numerator
+#' sums the unnormalised likelihood of each possible pathway, weighted by
+#' its probability. The denominator is the probability of being in the
+#' line list, averaged over every pathway, so the pathway is a categorical
+#' outcome of the model.
+#'
+#' @inheritParams .cd_upward
+#' @param set Indices in `st$pathways` of the row's possible pathways.
+#' @param lpp Log probability of each pathway, one per pathway in
+#'   `st$pathways`, or a draw by pathway matrix.
+#' @param pars A list with one parameter list per pathway, each as in
+#'   [.cd_upward()].
+#' @return The log-likelihood per draw.
+#' @keywords internal
+.cd_mix_loglik <- function(dates, set, lpp, tobs, tref, win, pars, st, D,
+                           entry = 0L, ewin = win) {
+  n_g <- length(st$pathways)
+  lpp <- matrix(lpp, ncol = n_g)
+  lse <- function(x) {
+    m <- apply(x, 1, max)
+    return(m + log(rowSums(exp(x - m))))
+  }
+  lnum <- vapply(set, function(k) {
+    up <- .cd_upward(
+      dates, k, tobs, tref, win, pars[[k]], st, D,
+      entry = entry, ewin = ewin
+    )
+    return(lpp[, k] + up$loglik + up$lnorm)
+  }, numeric(nrow(lpp)))
+  lden <- vapply(seq_len(n_g), function(k) {
+    return(lpp[, k] + .cd_cond_lnorm(pars[[k]], k, entry, st, D, win, tobs))
+  }, numeric(nrow(lpp)))
+  lnum <- matrix(lnum, nrow = nrow(lpp))
+  lden <- matrix(lden, nrow = nrow(lpp))
+  return(lse(lnum) - lse(lden))
+}

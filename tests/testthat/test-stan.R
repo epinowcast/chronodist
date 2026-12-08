@@ -2402,11 +2402,53 @@ test_that("the lpmf of a six-event chain takes at most 65 arguments", {
   ll <- as.data.frame(stats::setNames(
     lapply(0:5, function(i) as.Date("2025-01-01") + i), ev
   ))
-  data <- suppressMessages(
-    as_epidist_chronodist_model(ll, delays, primary = "uniform")
+  # A root curve adds its parameter and the curves themselves.
+  for (primary in c("uniform", "curve")) {
+    data <- suppressMessages(
+      as_epidist_chronodist_model(ll, delays, primary = primary)
+    )
+    code <- .cd_stan_lpmf(data)
+    sig <- regmatches(
+      code, regexpr("real chronodist_lpmf\\([^{]*\\{", code)
+    )
+    sig <- gsub("\\[[^]]*\\]", "", sig)
+    expect_lte(
+      length(strsplit(sig, ",", fixed = TRUE)[[1]]), 65L,
+      label = primary
+    )
+  }
+})
+
+test_that("the lpmf of six events with open pathways takes at most 65 arguments", { # nolint: line_length_linter.
+  delays <- with_families(
+    chronodist_delays(
+      from = c("a", "b", "c", "d", "d"), to = c("b", "c", "d", "e", "f"),
+      pathway = list(c("x", "y"), c("x", "y"), c("x", "y"), "x", "y"),
+      name = c("ab", "bc", "cd", "de", "df")
+    ),
+    chronodist_family()
   )
-  code <- .cd_stan_lpmf(data)
-  sig <- regmatches(code, regexpr("real chronodist_lpmf\\([^{]*\\{", code))
-  sig <- gsub("\\[[^]]*\\]", "", sig)
-  expect_lte(length(strsplit(sig, ",", fixed = TRUE)[[1]]), 65L)
+  ll <- data.frame(
+    a = as.Date("2025-01-01"), b = as.Date("2025-01-02"),
+    c = as.Date("2025-01-03"), d = as.Date("2025-01-04"),
+    e = as.Date(c("2025-01-05", NA)), f = as.Date(NA)
+  )
+  # The second row could take either pathway.
+  ll$pathway <- list("x", c("x", "y"))
+  for (primary in c("uniform", "curve")) {
+    data <- suppressMessages(as_epidist_chronodist_model(
+      ll, delays,
+      pathway = "pathway", primary = primary
+    ))
+    expect_true(attr(data, "cd_open"))
+    code <- .cd_stan_lpmf(data)
+    sig <- regmatches(
+      code, regexpr("real chronodist_lpmf\\([^{]*\\{", code)
+    )
+    sig <- gsub("\\[[^]]*\\]", "", sig)
+    expect_lte(
+      length(strsplit(sig, ",", fixed = TRUE)[[1]]), 65L,
+      label = primary
+    )
+  }
 })

@@ -68,7 +68,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   # The fit's attributes describe the model, so they fill in any that
   # `newdata` lacks.
   newdata <- .cd_set_attrs(newdata, .cd_info(object), overwrite = FALSE)
-  newdata <- .cd_drop_window_rows(newdata)
+  newdata <- .cd_pathway_data(object, .cd_drop_window_rows(newdata))
   pp <- .cd_prepare(object, newdata, ndraws, ...)
   return(tibble::as_tibble(.cd_predicted_draws(
     pp$prep, newdata, pp$index,
@@ -87,15 +87,50 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   first_id <- cumsum(c(0L, counts))
   n_s <- nrow(index)
   cache <- new.env()
+  unit <- data$cd_unit
   out <- lapply(which(counts > 0), function(i) {
     rw <- .cd_prep_row(i, prep, cache)
     st <- rw$info$structure
-    rep_dates <- .cd_replicate(
-      rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
-      st, rw$info$max_delay,
-      entry = rw$entry, copies = counts[i], ewin = rw$ewin
-    )
-    ev <- which(st$active[rw$g, ] == 1L)
+    lpp <- .cd_row_lpp(prep, i)
+    set <- if (is.null(lpp)) rw$g else .cd_paths_set(data, i)
+    # Each pathway's parameters, from the individual's row for it.
+    pars <- lapply(set, function(k) {
+      at <- i
+      if (!is.null(unit)) {
+        at <- which(unit == unit[i] & data$cd_pathway == k)[1]
+      }
+      if (is.na(at) || at == i) {
+        return(rw$pars)
+      }
+      return(.cd_row_pars(prep, at, cache))
+    })
+    reps <- Map(function(k, p) {
+      return(.cd_replicate(
+        rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
+        entry = rw$entry, copies = counts[i], ewin = rw$ewin
+      ))
+    }, set, pars)
+    rep_dates <- reps[[1]]
+    err <- attr(rep_dates, "error")
+    # Each replicate takes the pathway it samples from its posterior.
+    pick <- rep(1L, nrow(rep_dates))
+    if (length(set) > 1L) {
+      ups <- Map(function(k, p) {
+        return(.cd_upward(
+          rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
+          entry = rw$entry, ewin = rw$ewin
+        ))
+      }, set, pars)
+      pick <- unlist(lapply(seq_len(counts[i]), function(cp) {
+        return(.cd_pick_pathway(set, ups, lpp))
+      }))
+      for (j in seq_along(set)[-1]) {
+        at <- pick == j
+        rep_dates[at, ] <- reps[[j]][at, ]
+        err[at, ] <- attr(reps[[j]], "error")[at, ]
+      }
+    }
+    ev <- which(colSums(st$active[set, , drop = FALSE]) > 0)
     n_rep <- nrow(rep_dates)
     ids <- if (".id" %in% names(data)) {
       rep(data$.id[i], counts[i])
@@ -103,22 +138,24 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
       first_id[i] + seq_len(counts[i])
     }
     d <- data.frame(
-      .row = i,
+      .row = if (is.null(unit)) i else unit[i],
       index[rep(seq_len(n_s), counts[i] * length(ev)), , drop = FALSE],
       id = rep(rep(ids, each = n_s), length(ev)),
-      pathway = st$pathways[rw$g],
+      pathway = rep(st$pathways[set[pick]], length(ev)),
       event = rep(st$events[ev], each = n_rep),
       recorded = rep(as.Date(anchor[i] + rw$dates[ev]), each = n_rep),
       .prediction = as.Date(anchor[i] + as.vector(rep_dates[, ev])),
-      error = as.vector(attr(rep_dates, "error")[, ev]),
+      error = as.vector(err[, ev]),
       stringsAsFactors = FALSE
     )
+    d$.data_row <- i
     return(d)
   })
   out <- do.call(rbind, out)
   if (!is.null(strata)) {
-    out <- cbind(strata[out$.row, , drop = FALSE], out)
+    out <- cbind(strata[out$.data_row, , drop = FALSE], out)
   }
+  out$.data_row <- NULL
   rownames(out) <- NULL
   return(out)
 }

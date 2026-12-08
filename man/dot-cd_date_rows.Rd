@@ -12,11 +12,14 @@
 \item{data}{An \code{epidist_chronodist_model}.}
 
 \item{fun}{A function of one row's samples, a list with \code{row}, \code{id},
-\code{pathway}, \code{events}, \code{recorded} (dates), \code{tobs} (the row's observation
-time as days since 1970-01-01), \code{true} (a draws by events
-matrix of true dates as days since 1970-01-01) and \code{error} (a draws by
+\code{pathway} (the pathway of each draw), \code{events}, \code{recorded} (dates),
+\code{tobs} (the row's observation time as days since 1970-01-01), \code{true} (a
+draws by events matrix of true dates as days since 1970-01-01, \code{NA} for
+an event the draw's pathway does not have) and \code{error} (a draws by
 events logical matrix, \code{NA} for unrecorded events). It returns a data
-frame.}
+frame. A row with more than one possible pathway samples a pathway for
+each draw from its posterior, and its events are those of every
+possible pathway.}
 }
 \value{
 The row-bound output of \code{fun}.

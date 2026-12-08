@@ -88,7 +88,11 @@ shared_lpmfs <- function(data, dp, fns, lq = NULL) {
   lpmf_args <- cd_lpmf_args(data, dpars)
   if (!is.null(lq)) lpmf_args$lq <- matrix(lq, ncol = 1L)
   alone <- lpmf_args
-  alone$mpat <- rows(matrix(0L, nrow(data), 3))
+  # No row shares its messages: every pattern is 0.
+  alone$cix <- lapply(alone$cix, function(x) {
+    x[1:3] <- 0L
+    return(x)
+  })
   n <- nrow(data)
   return(c(
     shared = do.call(fns$chronodist_lpmf, lpmf_args),
@@ -304,7 +308,11 @@ test_that("rows with different offsets never share messages", {
     fns <- compile_cd_functions(agg)
     args <- cd_lpmf_args(agg, c(dp, by_row))
     alone <- args
-    alone$mpat <- rows(matrix(0L, nrow(agg), 3))
+    # No row shares its messages: every pattern is 0.
+    alone$cix <- lapply(alone$cix, function(x) {
+      x[1:3] <- 0L
+      return(x)
+    })
     prep <- mock_prep(agg, c(dp, lapply(by_row, function(v) v[1])))
     for (dpar in names(by_row)) {
       prep$dpars[[dpar]] <- matrix(by_row[[dpar]], nrow = 1)

@@ -76,6 +76,29 @@
 #' A pathway with a single event cannot inform `pmiss`, so its prior alone
 #' sets it there.
 #'
+#' A row whose pathway is not known, such as a case whose outcome is not yet
+#' recorded, has several possible pathways. Its likelihood mixes over them,
+#' each weighted by its probability. The pathway probabilities are a softmax
+#' with the first pathway as reference: each later pathway has a parameter,
+#' `ppath` followed by the lower case letters of its name, with a
+#' `brms` formula, intercept-only by default. They are in the model when some
+#' row has several possible pathways, or when the formula names one, and
+#' [chronodist_pathway_draws()] returns them. A covariate derived from the
+#' pathway, such as the outcome, is constant within each pathway among the
+#' rows whose pathway is known, and may enter any term of any parameter. Each
+#' individual then has a row for each pathway in the fit, which then runs
+#' without threading.
+#'
+#' With open pathways, the missingness of an event that only some pathways
+#' have is confounded with the pathway probabilities. A row with neither
+#' outcome recorded could be a death with its date missing, or a recovery
+#' with its date missing. So the pathway probabilities and an offset for
+#' each outcome cannot all be estimated: free at most one outcome's offset,
+#' such as `pmissdeath ~ 1`, and let the other share `pmiss` with the events
+#' every pathway has. Where both outcomes may be missing at their own
+#' rates, give one offset an informative prior, or add a column that flags
+#' how the outcome was followed up and use it in the `pmiss` formula.
+#'
 #' When every row has `obs_date = Inf`, an unrecorded event can only be
 #' missing. The `pmiss` terms then do not depend on the true dates, so
 #' `pmiss` cannot move the delays, `perror` or the imputed dates. It is then
@@ -122,6 +145,9 @@
 #'   `normal(-2, 1.5)`.
 #' - Each `perror<event>` and `pmiss<event>` offset named by the formula:
 #'   `normal(0, 1)`, which shrinks the event towards the shared value.
+#' - Each `ppath<pathway>` intercept, when the pathway probabilities are in
+#'   the model: `logistic(0, 1)`, which with two pathways is uniform on the
+#'   probability of the second.
 #' - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
 #' - The standard deviation of the root curve smooth: `normal(0, 1)`.
 #'
@@ -131,10 +157,10 @@
 #' @param data A data frame with one row per individual.
 #' @param delays A [chronodist_delays()] object.
 #' @param pathway Optional name of a column giving each individual's
-#'   pathway. Its values must match the pathways in `delays`. The pathway is
-#'   assumed known, so it must not encode an outcome that may not have
-#'   happened by the observation time. The column is kept, so it can also be
-#'   used in formulas.
+#'   pathway. Its values must match the pathways in `delays`. A list-column
+#'   gives each individual's possible pathways, and `NA` means any pathway.
+#'   Recorded events narrow them. See Details. The column is kept, so it can
+#'   also be used in formulas.
 #' @param obs_date The date the line list was extracted, or the name of a
 #'   column of per-row extraction dates. `NULL` (the default) uses the latest
 #'   recorded date. `Inf`, for all rows or for some rows of a column, is no
@@ -243,7 +269,13 @@ as_epidist_chronodist_model.data.frame <- function(
   entry <- .cd_check_entry(entry, st)
   assert_names(names(data), must.include = st$events)
   date_mat <- .cd_date_matrix(data, st$events)
-  g <- .cd_resolve_pathway(data, pathway, st, date_mat)
+  resolved <- .cd_resolve_pathway(data, pathway, st, date_mat)
+  g <- resolved$g
+  paths <- resolved$paths
+  if (!is.null(pathway)) {
+    # Formulas see each row's first possible pathway.
+    data[[pathway]] <- st$pathways[g]
+  }
   n_obs <- rowSums(!is.na(date_mat))
   if (any(n_obs == 0)) {
     cli_inform(
@@ -254,6 +286,7 @@ as_epidist_chronodist_model.data.frame <- function(
   data <- data[keep, , drop = FALSE]
   date_mat <- date_mat[keep, , drop = FALSE]
   g <- g[keep]
+  paths <- paths[keep]
   max_delay <- if (is.null(max_delay)) {
     .cd_default_max_delay(date_mat, g, st, obs_time_threshold, delays$name)
   } else {
@@ -288,7 +321,9 @@ as_epidist_chronodist_model.data.frame <- function(
     )
     cli_inform(stats::setNames(msg, rep("i", 3)))
   }
+  out$cd_paths <- paths
   if (!is.null(id)) out$.id <- data[[id]]
+  attr(out, "cd_pathway_col") <- pathway
 
   attr(out, "delays") <- delays
   attr(out, "structure") <- st
@@ -297,6 +332,8 @@ as_epidist_chronodist_model.data.frame <- function(
   attr(out, "max_delay") <- max_delay
   attr(out, "entry") <- entry
   attr(out, "primary") <- primary
+  # Whether some row has more than one possible pathway.
+  attr(out, "cd_open") <- any(bitwAnd(paths, paths - 1L) > 0L)
   if (primary == "curve") {
     attr(out, "cd_W") <- as.integer(win$root_end - win$start + 1L)
   }
@@ -345,7 +382,7 @@ epidist_newdata.epidist_chronodist_model <- function(data, ...) {
   out <- tidyr::expand(as.data.frame(data), ...)
   own <- c(
     ".anchor", ".obs_date", .cd_vint_cols(attr(data, "structure")),
-    "root_day", "y"
+    "cd_paths", "root_day", "y"
   )
   own <- setdiff(intersect(own, names(data)), names(out))
   for (col in own) {
@@ -398,44 +435,69 @@ new_epidist_chronodist_model <- function(data) {
   return(matrix(date_mat, nrow = nrow(data), dimnames = list(NULL, events)))
 }
 
-#' Pathway of each individual in a line list
+#' Possible pathways of each individual in a line list
 #'
-#' Checks that every pathway is in `delays` and that nobody has a date for
-#' an event outside their pathway.
+#' Reads each individual's possible pathways from the `pathway` column. A
+#' character value is one pathway and `NA` is any pathway. A list-column
+#' gives a set of pathways, where `NA` or an empty element is any pathway.
+#' A recorded date for an event a pathway does not have removes that
+#' pathway. Checks that every pathway is in `delays` and that everyone has
+#' a possible pathway left.
 #' @param data The line list.
 #' @param pathway `NULL` for a single pathway, or the name of the column of
-#'   `data` giving each individual's pathway.
+#'   `data` giving each individual's pathway or possible pathways.
 #' @param st The tree structure from [.cd_delay_structure()].
 #' @param date_mat Matrix of recorded dates from [.cd_date_matrix()].
-#' @return The index of each individual's pathway in `st$pathways`.
+#' @return A list with `g`, the index in `st$pathways` of each individual's
+#'   first possible pathway, and `paths`, a bitmask of their possible
+#'   pathways, with bit `k - 1` for pathway `k`.
 #' @keywords internal
 .cd_resolve_pathway <- function(data, pathway, st, date_mat) {
+  n_g <- length(st$pathways)
   if (is.null(pathway)) {
-    if (length(st$pathways) != 1) {
+    if (n_g != 1) {
       cli_abort(paste(
         "{.arg delays} has several pathways, so {.arg pathway} must be",
         "supplied."
       ))
     }
-    grp <- rep(st$pathways, nrow(data))
+    sets <- rep(list(st$pathways), nrow(data))
   } else {
     assert_names(names(data), must.include = pathway)
-    grp <- as.character(data[[pathway]])
+    sets <- lapply(data[[pathway]], function(x) {
+      x <- as.character(unlist(x))
+      if (length(x) == 0 || all(is.na(x))) {
+        return(st$pathways)
+      }
+      return(x)
+    })
   }
-  g <- match(grp, st$pathways)
-  if (anyNA(g)) {
-    cli_abort(
-      "Pathways {.val {unique(grp[is.na(g)])}} are not in {.arg delays}."
-    )
+  unknown <- setdiff(unlist(sets), st$pathways)
+  if (length(unknown) > 0) {
+    cli_abort("Pathways {.val {unknown}} are not in {.arg delays}.")
   }
-  inactive <- !is.na(date_mat) & st$active[g, , drop = FALSE] == 0L
-  if (any(inactive)) {
+  # Pathway k is possible for a row if every recorded event is in it.
+  recorded <- !is.na(date_mat)
+  fits <- vapply(seq_len(n_g), function(k) {
+    return(rowSums(recorded[, st$active[k, ] == 0L, drop = FALSE]) == 0)
+  }, logical(nrow(data)))
+  fits <- matrix(fits, nrow = nrow(data))
+  listed <- vapply(seq_len(n_g), function(k) {
+    return(vapply(sets, function(x) st$pathways[k] %in% x, logical(1)))
+  }, logical(nrow(data)))
+  listed <- matrix(listed, nrow = nrow(data))
+  ok <- fits & listed
+  none <- rowSums(ok) == 0
+  if (any(none)) {
     cli_abort(c(
-      "Some individuals have dates for events not in their pathway.",
-      x = "{sum(rowSums(inactive) > 0)} row{?s} affected."
+      "Some individuals have dates for events not in any of their possible
+      pathways.",
+      x = "{sum(none)} row{?s} affected."
     ))
   }
-  return(g)
+  g <- max.col(ok, ties.method = "first")
+  paths <- as.integer(ok %*% (2L^(seq_len(n_g) - 1L)))
+  return(list(g = g, paths = paths))
 }
 
 #' Observation times and root window of a line list
@@ -898,13 +960,13 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       # The root curve of each row is read through the strata.
       paste0("vint", setdiff(seq_len(n_vint), curve_vint), "[start:end]"),
       "vreal1[start:end]",
-      "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
+      "cd_tree", "cd_depth",
       "cd_reach", "cd_strata", "cd_D", "cd_Dk",
       "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
-      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_crow",
-      "cd_mpat", "cd_kb", "start", "primary_params",
+      "cd_cix", "cd_basis", "cd_crow", "cd_kb", "cd_cmp", "start",
+      "primary_params",
       if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
     loop = FALSE,
@@ -1012,10 +1074,14 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   }))
   offsets <- .cd_offset_dpars(attr(data, "structure")$events)
   offset_dpars <- unlist(offsets, use.names = FALSE)
+  ppath <- .cd_ppath_dpars(attr(data, "structure")$pathways)
   err <- .cd_error_dpars(.cd_error(data))
-  dpars <- c(unlist(delay_dpars), "perror", err$dpars, "pmiss", offset_dpars)
+  dpars <- c(
+    unlist(delay_dpars), "perror", err$dpars, "pmiss", offset_dpars, ppath
+  )
   links <- c(
-    links, "logit", err$links, "logit", rep("identity", length(offset_dpars))
+    links, "logit", err$links, "logit",
+    rep("identity", length(offset_dpars) + length(ppath))
   )
   primary <- epidist::epidist_primary(.cd_primary_name(data))
   lb <- c(delay_lb, rep(NA_real_, length(dpars) - length(delay_lb)))
@@ -1043,8 +1109,33 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   lb[dpars %in% err$sizes] <- 0
   return(list(
     dpars = dpars, links = links, lb = lb, ub = ub, delay = delay_dpars,
-    offsets = offsets, error = err
+    offsets = offsets, ppath = ppath, error = err
   ))
+}
+
+#' Pathway probability parameter names
+#'
+#' Each pathway but the first has a parameter, `ppath` followed by the lower
+#' case letters of its name. It is the log-odds of that pathway against the
+#' first, as in the softmax of `brms`'s `categorical` family.
+#' @param pathways Pathway names, in the order of the delay structure.
+#' @return The parameter names, empty with one pathway.
+#' @keywords internal
+.cd_ppath_dpars <- function(pathways) {
+  if (length(pathways) < 2) {
+    return(character(0))
+  }
+  key <- .cd_name_key(pathways)
+  if (!all(nzchar(key)) || anyDuplicated(key)) {
+    cli_abort(c(
+      "Pathway names must give unique pathway probability parameter names.",
+      i = paste(
+        "They use only the lower case letters of each pathway name.",
+        "Rename the pathways."
+      )
+    ))
+  }
+  return(paste0("ppath", key[-1]))
 }
 
 #' The error family of a `chronodist` model
@@ -1215,6 +1306,15 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     return(list(value = 0, freed_by = dp))
   })
   names(out) <- offsets
+  # The pathway probabilities only enter the model when some row has more
+  # than one possible pathway, or a formula names one of them. Naming one
+  # frees them all, so they stay a softmax over every pathway.
+  ppath <- .cd_ppath_dpars(attr(data, "structure")$pathways)
+  if (!isTRUE(attr(data, "cd_open"))) {
+    for (dp in ppath) {
+      out[[dp]] <- list(value = 0, freed_by = ppath)
+    }
+  }
   if (.cd_uncensored(data)) {
     # Naming an offset frees pmiss too, so the offset has a rate to shift.
     pmiss_offsets <- .cd_offset_dpars(attr(data, "structure")$events)$pmiss
@@ -1372,10 +1472,16 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     c("y", "n", vint)
   )
   covs <- intersect(vars, names(data))
-  by_cols <- unique(
-    c("y", setdiff(vint, c("cd_stratum", "cd_curve")), covs)
-  )
+  data <- .cd_fill_pathway_covariates(data, covs)
+  derived <- .cd_used_pathway_covariates(data, formula)
+  # Rows with different possible pathways stay apart.
+  by_cols <- unique(c(
+    "y", setdiff(vint, c("cd_stratum", "cd_curve")), "cd_paths", covs
+  ))
   agg <- .cd_aggregate(data, by_cols)
+  agg <- .cd_pathway_rows(
+    agg, derived, length(attr(data, "structure")$pathways)
+  )
   # The day of the root window does not split rows into strata, as the
   # curve covers every day of it.
   agg <- .cd_order_strata(agg, data, formula, setdiff(covs, "root_day"))
@@ -1409,6 +1515,132 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   st <- attr(data, "structure")
   cols <- paste0("cd_d", seq_along(st$events))
   return(as.matrix(as.data.frame(data)[cols]))
+}
+
+#' Covariates derived from the pathway
+#'
+#' A covariate is derived from the pathway when it is the pathway column,
+#' or when it is constant within each pathway among rows with one possible
+#' pathway and differs between pathways.
+#' @param data An `epidist_chronodist_model`.
+#' @param vars Covariate names to check.
+#' @return The derived covariates, with attribute `values`, a list with
+#'   each derived covariate's value for each pathway, named by pathway.
+#' @keywords internal
+.cd_pathway_covariates <- function(data, vars) {
+  pathways <- attr(data, "structure")$pathways
+  known <- bitwAnd(data$cd_paths, data$cd_paths - 1L) == 0L
+  values <- list()
+  for (v in intersect(vars, names(data))) {
+    if (identical(v, attr(data, "cd_pathway_col"))) {
+      values[[v]] <- stats::setNames(pathways, pathways)
+      next
+    }
+    x <- data[[v]][known]
+    if (is.factor(x)) x <- as.character(x)
+    if (anyNA(x)) next
+    g <- data$cd_pathway[known]
+    each <- lapply(seq_along(pathways), function(k) {
+      return(unique(x[g == k]))
+    })
+    if (!all(lengths(each) == 1L) || length(unique(unlist(each))) < 2L) {
+      next
+    }
+    values[[v]] <- stats::setNames(unlist(each), pathways)
+  }
+  out <- as.character(names(values))
+  attr(out, "values") <- values
+  return(out)
+}
+
+#' Covariates derived from the pathway that the parameters use
+#'
+#' Only parameters other than the pathway probabilities count, as the
+#' pathway probabilities are those of a row before its pathway is known.
+#' @param data An `epidist_chronodist_model`.
+#' @param formula The model formula.
+#' @return As [.cd_pathway_covariates()], or an empty vector when no
+#'   parameter mixes over pathways.
+#' @keywords internal
+.cd_used_pathway_covariates <- function(data, formula) {
+  if (!.cd_mixing(data)) {
+    return(character(0))
+  }
+  bt <- brms::brmsterms(formula)
+  parts <- c(bt$dpars, bt$nlpars)
+  parts <- parts[!startsWith(names(parts), "ppath")]
+  used <- unique(unlist(lapply(parts, function(x) {
+    return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
+  })))
+  return(.cd_pathway_covariates(data, used))
+}
+
+#' Fill in the pathway covariates of rows with several possible pathways
+#'
+#' A covariate derived from the pathway (see [.cd_pathway_covariates()]) is
+#' unknown for a row with more than one possible pathway. The row takes the
+#' value of its first possible pathway, which is the pathway of its own row
+#' in [.cd_pathway_rows()].
+#' @param data An `epidist_chronodist_model`.
+#' @param covs The covariates the model uses.
+#' @return `data` with the derived covariates of these rows filled in.
+#' @keywords internal
+.cd_fill_pathway_covariates <- function(data, covs) {
+  if (!isTRUE(attr(data, "cd_open"))) {
+    return(data)
+  }
+  derived <- .cd_pathway_covariates(data, covs)
+  values <- attr(derived, "values")
+  several <- bitwAnd(data$cd_paths, data$cd_paths - 1L) > 0L
+  for (v in derived) {
+    fill <- unname(values[[v]][data$cd_pathway[several]])
+    if (is.factor(data[[v]])) {
+      data[[v]][several] <- factor(fill, levels = levels(data[[v]]))
+    } else {
+      data[[v]][several] <- fill
+    }
+  }
+  return(data)
+}
+
+#' Give each individual a row for each pathway
+#'
+#' When a parameter uses a covariate derived from the pathway, each
+#' individual's parameters differ by pathway. Each individual then has one
+#' row for each pathway, with that pathway's covariates. The row of the
+#' individual's own pathway (for a row with several possible pathways, its
+#' first) keeps its count, and the others have a count of `0`. Rows of the
+#' same individual share `cd_unit`.
+#' @param agg Aggregated model data.
+#' @param derived Output of [.cd_used_pathway_covariates()].
+#' @param n_g The number of pathways.
+#' @return `agg` with the rows for each pathway, and `cd_unit`.
+#' @keywords internal
+.cd_pathway_rows <- function(agg, derived, n_g) {
+  agg$cd_unit <- seq_len(nrow(agg))
+  if (length(derived) == 0) {
+    return(agg)
+  }
+  values <- attr(derived, "values")
+  out <- lapply(seq_len(n_g), function(k) {
+    x <- agg
+    other <- x$cd_pathway != k
+    x$n[other] <- 0
+    x$cd_pathway <- k
+    for (v in derived) {
+      value <- rep(unname(values[[v]][k]), nrow(x))
+      x[[v]] <- if (is.factor(x[[v]])) {
+        factor(value, levels = levels(x[[v]]))
+      } else if (is.numeric(x[[v]])) {
+        as.numeric(value)
+      } else {
+        value
+      }
+    }
+    return(x)
+  })
+  out <- do.call(rbind, out)
+  return(out[order(out$cd_unit, out$n == 0), , drop = FALSE])
 }
 
 #' Sum the rows of a data set that share every model column
@@ -1520,7 +1752,8 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' @return A named list of prior strings: `delay_mu`, `delay_other`,
 #'   `perror`, `errorscale`, `errorsd`, `errortheta` (each mixing weight),
 #'   `pmiss`, `offset` (each per-event offset of `perror` and `pmiss`),
-#'   `pgrowth` and `lroot_sds`.
+#'   `ppath` (each pathway probability parameter), `pgrowth` and
+#'   `lroot_sds`.
 #' @keywords internal
 .cd_priors <- function() {
   return(list(
@@ -1532,6 +1765,7 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
     errortheta = "logistic(0, 1)",
     pmiss = "normal(-2, 1.5)",
     offset = "normal(0, 1)",
+    ppath = "logistic(0, 1)",
     pgrowth = "normal(0, 0.25)",
     lroot_sds = "normal(0, 1)"
   ))
@@ -1547,18 +1781,33 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
 #' each chain at a different value. Every other parameter starts as `brms`
 #' sets it. An `init` given to [epidist::epidist()] is kept.
 #'
+#' When a parameter uses a covariate derived from the pathway, each
+#' individual has a row for each pathway (see [.cd_pathway_rows()]). The
+#' likelihood of an individual then needs all of its rows, which threading
+#' can split, so these models fit without threading and say so.
+#'
 #' @inheritParams epidist::epidist_fit_args
 #' @param family The model's family, from [epidist::epidist_family()].
 #' @param formula The model's formula, from [epidist::epidist_formula()].
 #' @param ... Not used.
 #' @returns `args`, with `init` set to a list with the initial values of
-#'   each chain when the user gave none.
+#'   each chain when the user gave none, and without `threads` when the
+#'   model has rows per pathway.
 #' @family chronodist_model
 #' @method epidist_fit_args epidist_chronodist_model
 #' @importFrom epidist epidist_fit_args
 #' @export
 epidist_fit_args.epidist_chronodist_model <- function(data, args, family,
                                                       formula, ...) {
+  if (!is.null(args$threads) && .cd_has_pathway_rows(data)) {
+    cli_inform(c(
+      "Fitting without threading.",
+      i = "Some parameters use a covariate derived from the pathway, so each
+      individual has a row for each pathway, and threading would split
+      them."
+    ))
+    args$threads <- NULL
+  }
   if (!is.null(args$init)) {
     return(args)
   }
@@ -1604,6 +1853,15 @@ epidist_fit_args.epidist_chronodist_model <- function(data, args, family,
   return(stats::setNames(mean_of[free], paste0("Intercept_", free)))
 }
 
+#' Whether model data have a row for each pathway of an individual
+#' @param data Model data after [epidist::epidist_transform_data()].
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.cd_has_pathway_rows <- function(data) {
+  unit <- data$cd_unit
+  return(!is.null(unit) && anyDuplicated(unit[unit > 0]) > 0)
+}
+
 #' Default priors for the `chronodist` model
 #'
 #' The priors of every delay's parameters, the error and missingness
@@ -1635,7 +1893,8 @@ epidist_model_prior.epidist_chronodist_model <- function(data, formula, ...) {
     ),
     lapply(spec$error$sizes, intercept),
     lapply(spec$error$theta[-1], intercept, prior = defaults$errortheta),
-    lapply(unlist(spec$offsets), intercept, prior = defaults$offset)
+    lapply(unlist(spec$offsets), intercept, prior = defaults$offset),
+    lapply(spec$ppath, intercept, prior = defaults$ppath)
   )
   if ("pgrowth" %in% spec$dpars) {
     prior <- c(prior, list(intercept("pgrowth")))
@@ -1709,11 +1968,13 @@ epidist_stancode.epidist_chronodist_model <- function(
 ) {
   st <- attr(data, "structure")
   seq_pairs <- .cd_pairs(st)
-  ix <- .cd_data_index(data)
+  comp <- .cd_components(data)
+  ix <- .cd_data_index(comp$data)
   tabs <- .cd_tables(
-    st, nrow(attr(data, "delays")), any(ix$far[data$n > 0] == 0L), seq_pairs
+    st, nrow(attr(data, "delays")), any(ix$far == 0L),
+    seq_pairs
   )
-  strata <- .cd_strata(data)
+  strata <- .cd_strata(data, comp)
   kids <- .cd_kids(st)
   # Integer data: scalars, then arrays with their dimensions. The arrays are
   # passed to the lpmf in this order.
@@ -1724,13 +1985,14 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_entry = .cd_entry_index(attr(data, "entry"), st),
     cd_P = nrow(seq_pairs$pairs), cd_NL = nrow(tabs$lags),
     cd_NR = nrow(tabs$tails), cd_NB = nrow(tabs$lagid),
-    cd_NF = as.integer(nrow(st$active) * 2L^ncol(st$active))
+    cd_NF = as.integer(nrow(st$active) * 2L^ncol(st$active)),
+    cd_NC = nrow(comp$data),
+    cd_NU = nrow(comp$crow)
   )
   arrays <- list(
-    cd_active = list(st$active, "cd_G, cd_E"),
-    cd_parent = list(st$parent, "cd_G, cd_E"),
-    cd_pdelay = list(st$pdelay, "cd_G, cd_E"),
-    cd_order = list(st$order, "cd_G, cd_E"),
+    # Each pathway's active events, parents, parent delays and order,
+    # packed into one array to keep the lpmf under R's 65-argument limit.
+    cd_tree = list(.cd_pack_tree(st), "cd_G, 4, cd_E"),
     cd_depth = list(as.array(st$depth), "cd_G"),
     cd_reach = list(as.array(.cd_reach(st, attr(data, "max_delay"))), "cd_G"),
     cd_Dk = list(as.array(unname(attr(data, "max_delay"))), "cd_K"),
@@ -1746,13 +2008,21 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_tails = list(tabs$tails, "cd_NR, 2"),
     cd_lagid = list(tabs$lagid, "cd_NB, cd_NB"),
     cd_tailid = list(tabs$tailid, "cd_NB, cd_NB + 1"),
-    cd_cfcol = list(ix$cfcol, "N, cd_E"),
-    cd_root = list(ix$root, "N, 2"),
-    cd_basis = list(ix$basis, "N, 2, 5"),
-    cd_offset = list(ix$offset, "N, 2, 5"),
-    cd_crow = list(cbind(ix$far, ix$late), "N, 2"),
-    cd_mpat = list(ix$mpat, "N, 3"),
-    cd_kb = list(.cd_pack_kids(kids), "cd_G, 2, cd_E")
+    # Each component's pattern, root range and closed form columns, packed
+    # into one array to keep the lpmf under R's 65-argument limit.
+    cd_cix = list(cbind(ix$mpat, ix$root, ix$cfcol), "cd_NC, 5 + cd_E"),
+    # The closed form's basis, then its offsets, packed into one array to
+    # keep the lpmf under R's 65-argument limit.
+    cd_basis = list(.cd_pack_basis(ix$basis, ix$offset), "cd_NC, 4, 5"),
+    # Each component's pathway, whether it is possible, its closed form
+    # index or 0, and the keys of its far and late messages, then the
+    # components of each individual in turn.
+    cd_crow = list(cbind(comp$crow, .cd_scatter(
+      cbind(ix$far, ix$late), comp$crow[, 3]
+    ), comp$unit), "cd_NU, 6"),
+    # Each pathway's children of each event, then the events below them.
+    cd_kb = list(.cd_pack_kids(kids), "cd_G, 2, cd_E"),
+    cd_cmp = list(comp$cmp, "N, 4")
   )
   sv <- Reduce(`+`, c(
     list(
@@ -1788,6 +2058,127 @@ epidist_stancode.epidist_chronodist_model <- function(
   return(sv)
 }
 
+#' A pathway structure's per-event matrices as one array
+#' @param st The tree structure from [.cd_delay_structure()].
+#' @return A pathways by 4 by events array holding `active`, `parent`,
+#'   `pdelay` and `order` in turn.
+#' @keywords internal
+.cd_pack_tree <- function(st) {
+  out <- array(0L, c(dim(st$active)[1], 4L, dim(st$active)[2]))
+  out[, 1, ] <- st$active
+  out[, 2, ] <- st$parent
+  out[, 3, ] <- st$pdelay
+  out[, 4, ] <- st$order
+  return(out)
+}
+
+#' The closed form's basis and offsets as one array
+#' @param basis,offset Arrays with a row for each component of a possible
+#'   pathway, from [.cd_data_index()].
+#' @return An array with `basis` in rows 1 and 2 of its second dimension
+#'   and `offset` in rows 3 and 4.
+#' @keywords internal
+.cd_pack_basis <- function(basis, offset) {
+  d <- dim(basis)
+  out <- array(0L, c(d[1], 4L, d[3]))
+  out[, 1:2, ] <- basis
+  out[, 3:4, ] <- offset
+  return(out)
+}
+
+#' Rows of a matrix for each component
+#' @param x A matrix with a row for each component of a possible pathway.
+#' @param at The row of `x` for each component, or `0` for none.
+#' @return A matrix with a row for each component, `0` where `at` is `0`.
+#' @keywords internal
+.cd_scatter <- function(x, at) {
+  out <- matrix(0L, length(at), ncol(x))
+  out[at > 0, ] <- x[at[at > 0], ]
+  return(out)
+}
+
+#' The pathways of each individual as components
+#'
+#' A component is one pathway of an individual, with the row whose
+#' parameters it takes. Without the pathway probabilities in the model an
+#' individual is one component, its own pathway on its own row. With them,
+#' an individual has a component for every pathway, as each pathway's
+#' probability of being in the line list normalises it. The components of
+#' its possible pathways also give its likelihood. They take the row of
+#' their pathway when the individual has one (see [.cd_pathway_rows()]),
+#' and its own row otherwise.
+#'
+#' Components are sorted by their row, so the stratum loop of the
+#' likelihood finds each row's components together, and listed again by
+#' individual. The index arrays of the closed forms are built on the
+#' components of possible pathways, so each holds an individual's dates
+#' under one pathway.
+#' @param data An `epidist_chronodist_model` after
+#'   [epidist::epidist_transform_data()].
+#' @return A list with `data`, the components of possible pathways as rows
+#'   of `data` with `cd_pathway` set to their pathway; `crow`, a matrix
+#'   with each component's pathway, whether it is possible, and its row in
+#'   `data` or `0`; `cmp`, a matrix with each row's first component and
+#'   number of components, and for the row an individual is counted on,
+#'   the first position of its components in `unit` and their number; and
+#'   `unit`, the components of each individual in turn.
+#' @keywords internal
+.cd_components <- function(data) {
+  n <- nrow(data)
+  n_g <- length(attr(data, "structure")$pathways)
+  paths <- data$cd_paths
+  if (is.null(paths)) {
+    paths <- 2L^(data$cd_pathway - 1L)
+  }
+  unit <- data$cd_unit
+  if (is.null(unit)) unit <- seq_len(n)
+  home <- which(data$n > 0)
+  mix <- .cd_mixing(data)
+  comps <- do.call(rbind, lapply(home, function(h) {
+    if (!mix) {
+      return(c(data$cd_pathway[h], h, h, 1L))
+    }
+    own <- which(unit == unit[h])
+    rows <- vapply(seq_len(n_g), function(k) {
+      at <- own[data$cd_pathway[own] == k]
+      return(if (length(at) == 0) h else at[1])
+    }, integer(1))
+    possible <- as.integer(bitwAnd(paths[h], 2L^(seq_len(n_g) - 1L)) > 0L)
+    return(cbind(seq_len(n_g), rows, h, possible))
+  }))
+  if (is.null(comps)) comps <- matrix(0L, 0, 4)
+  comps <- matrix(as.integer(comps), ncol = 4)
+  comps <- comps[order(comps[, 2], comps[, 1]), , drop = FALSE]
+  n_c <- tabulate(comps[, 2], nbins = n)
+  first <- cumsum(c(1L, n_c))[seq_len(n)]
+  by_unit <- order(comps[, 3], comps[, 1])
+  n_u <- tabulate(comps[, 3], nbins = n)
+  ufirst <- cumsum(c(1L, n_u))[seq_len(n)]
+  keep <- comps[, 4] == 1L
+  comp <- data[comps[keep, 2], , drop = FALSE]
+  comp$cd_pathway <- comps[keep, 1]
+  return(list(
+    data = comp,
+    crow = cbind(comps[, 1], comps[, 4], cumsum(keep) * keep),
+    cmp = cbind(as.integer(first), n_c, as.integer(ufirst), n_u),
+    unit = as.integer(by_unit)
+  ))
+}
+
+#' Whether a model mixes over pathways
+#'
+#' The pathway probabilities are in the model when some `ppath` parameter
+#' is not fixed, which is when some row has more than one possible pathway
+#' or the formula names one (see [.cd_fixed_dpars()]).
+#' @param data An `epidist_chronodist_model` after
+#'   [epidist::epidist_transform_data()].
+#' @return `TRUE` or `FALSE`.
+#' @keywords internal
+.cd_mixing <- function(data) {
+  ppath <- .cd_ppath_dpars(attr(data, "structure")$pathways)
+  return(length(ppath) > 0 && !all(ppath %in% names(.cd_fixed(data))))
+}
+
 #' The root curve as Stan code
 #'
 #' The log root curves `cd_lq`, one column per curve, each normalised over
@@ -1813,7 +2204,10 @@ epidist_stancode.epidist_chronodist_model <- function(
       scode = "matrix[cd_W, 1] cd_lq;", pll_args = "data matrix cd_lq"
     ))
   }
-  rows <- which(data$n == 0)
+  # The window rows hold no individuals and belong to none.
+  in_window <- data$n == 0
+  if (!is.null(data$cd_unit)) in_window <- in_window & data$cd_unit == 0
+  rows <- which(in_window)
   rows <- rows[order(data$cd_curve[rows], data$root_day[rows])]
   n_c <- length(unique(data$cd_curve[rows]))
   grid_rows <- matrix(rows, nrow = n_c, byrow = TRUE)
@@ -2068,32 +2462,35 @@ epidist_stancode.epidist_chronodist_model <- function(
 
 #' Rows, pathways and delay pmfs of each stratum
 #'
-#' Rows are sorted by stratum, so the rows of a stratum that hold
-#' individuals are a block. The root window rows, which hold none, are left
-#' out.
+#' Rows are sorted by stratum, so the rows of a stratum with components
+#' (see [.cd_components()]) are a block. The root window rows, which have
+#' none, are left out.
 #' @param data An `epidist_chronodist_model` after
 #'   [epidist::epidist_transform_data_model()].
+#' @param comp Output of [.cd_components()].
 #' @return A list with `range`, a matrix of each stratum's first and last
 #'   row (`1` and `0` for a stratum with no such rows) and its root curve
-#'   (`cd_curve`, `1` without one), `paths`, a strata
-#'   by pathways matrix with `1` for each pathway with a row in the stratum,
+#'   (`cd_curve`, `1` without one), `paths`, a strata by pathways matrix with
+#'   `1` for each pathway of a component in the stratum,
 #'   and `pmf`, a strata by delays matrix numbering the distinct pmfs of
 #'   each delay. Strata with the same number share that delay's pmf.
 #' @keywords internal
-.cd_strata <- function(data) {
+.cd_strata <- function(data, comp = .cd_components(data)) {
   n_s <- length(.cd_srow(data))
   n_g <- nrow(attr(data, "structure")$active)
   # The first and last row of each stratum, and its root curve.
   rng <- matrix(c(1L, 0L, 1L), n_s, 3, byrow = TRUE)
   paths <- matrix(0L, n_s, n_g)
+  # The row of each component.
+  crow <- rep(seq_len(nrow(data)), comp$cmp[, 2])
   for (s in seq_len(n_s)) {
-    i <- which(data$cd_stratum == s & data$n > 0)
+    i <- which(data$cd_stratum == s & comp$cmp[, 2] > 0)
     if (length(i) == 0) next
     if (any(diff(i) != 1L)) {
       cli_abort("The rows of a stratum must be contiguous.")
     }
     rng[s, ] <- c(min(i), max(i), data$cd_curve[min(i)])
-    paths[s, unique(data$cd_pathway[i])] <- 1L
+    paths[s, unique(comp$crow[crow %in% i, 1])] <- 1L
   }
   return(list(range = rng, paths = paths, pmf = attr(data, "cd_spmf")))
 }
@@ -2134,6 +2531,10 @@ epidist_stancode.epidist_chronodist_model <- function(
 #' - `cd_perror_off` and `cd_pmiss_off`, the index of each event's offset to
 #'   `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
 #'   never read, so the default model costs what a shared one does;
+#' - `cd_mix_id`, 1 when the pathway probabilities are in the model, so
+#'   each row mixes over its possible pathways, and 0 otherwise;
+#' - `cd_ppath_dp`, the index of each `ppath` parameter, an empty array
+#'   with one pathway;
 #' - `cd_error_kind`, `cd_error_size_dp`, `cd_error_theta_dp` and
 #'   `cd_error_reach`: each error family (1 uniform, 2 Laplace, 3 normal),
 #'   the index of its kernel parameter and mixing weight (0 for none), and
@@ -2186,7 +2587,13 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_error_reach = as.character(.cd_error_reach_of(data)),
     cd_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
-    )
+    ),
+    cd_mix_id = as.character(as.integer(.cd_mixing(data))),
+    cd_ppath_dp = if (length(spec$ppath) > 0) {
+      sprintf("{%s}", toString(dp_index(spec$ppath)))
+    } else {
+      "rep_array(0, 0)"
+    }
   )
   code <- .cd_stan_chunk("chronodist_lpmf.stan")
   for (placeholder in names(subs)) {
@@ -2288,6 +2695,7 @@ epidist_stancode.epidist_chronodist_model <- function(
   out <- data[rep(first, each = W), , drop = FALSE]
   out$root_day <- rep(seq_len(W) - 1L, length(curves))
   out$n <- 0
+  if (!is.null(out$cd_unit)) out$cd_unit <- 0L
   rownames(out) <- NULL
   return(out)
 }

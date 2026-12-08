@@ -21,7 +21,8 @@ which are passed on to \code{fn}.}
 }
 \value{
 \code{args}, with \code{init} set to a list with the initial values of
-each chain when the user gave none.
+each chain when the user gave none, and without \code{threads} when the
+model has rows per pathway.
 }
 \description{
 A chain that starts with a high probability of wrong dates or of missing
@@ -31,6 +32,12 @@ on the unconstrained scale. So the intercepts of \code{perror} and \code{pmiss}
 and of their per-event offsets start within \code{0.5} of their prior means,
 each chain at a different value. Every other parameter starts as \code{brms}
 sets it. An \code{init} given to \code{\link[epidist:epidist]{epidist::epidist()}} is kept.
+}
+\details{
+When a parameter uses a covariate derived from the pathway, each
+individual has a row for each pathway (see \code{\link[=.cd_pathway_rows]{.cd_pathway_rows()}}). The
+likelihood of an individual then needs all of its rows, which threading
+can split, so these models fit without threading and say so.
 }
 \seealso{
 Other chronodist_model:

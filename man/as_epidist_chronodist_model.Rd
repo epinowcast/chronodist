@@ -33,10 +33,10 @@ as_epidist_chronodist_model(data, ...)
 \item{delays}{A \code{\link[=chronodist_delays]{chronodist_delays()}} object.}
 
 \item{pathway}{Optional name of a column giving each individual's
-pathway. Its values must match the pathways in \code{delays}. The pathway is
-assumed known, so it must not encode an outcome that may not have
-happened by the observation time. The column is kept, so it can also be
-used in formulas.}
+pathway. Its values must match the pathways in \code{delays}. A list-column
+gives each individual's possible pathways, and \code{NA} means any pathway.
+Recorded events narrow them. See Details. The column is kept, so it can
+also be used in formulas.}
 
 \item{obs_date}{The date the line list was extracted, or the name of a
 column of per-row extraction dates. \code{NULL} (the default) uses the latest
@@ -166,6 +166,29 @@ when this is likely.
 A pathway with a single event cannot inform \code{pmiss}, so its prior alone
 sets it there.
 
+A row whose pathway is not known, such as a case whose outcome is not yet
+recorded, has several possible pathways. Its likelihood mixes over them,
+each weighted by its probability. The pathway probabilities are a softmax
+with the first pathway as reference: each later pathway has a parameter,
+\code{ppath} followed by the lower case letters of its name, with a
+\code{brms} formula, intercept-only by default. They are in the model when some
+row has several possible pathways, or when the formula names one, and
+\code{\link[=chronodist_pathway_draws]{chronodist_pathway_draws()}} returns them. A covariate derived from the
+pathway, such as the outcome, is constant within each pathway among the
+rows whose pathway is known, and may enter any term of any parameter. Each
+individual then has a row for each pathway in the fit, which then runs
+without threading.
+
+With open pathways, the missingness of an event that only some pathways
+have is confounded with the pathway probabilities. A row with neither
+outcome recorded could be a death with its date missing, or a recovery
+with its date missing. So the pathway probabilities and an offset for
+each outcome cannot all be estimated: free at most one outcome's offset,
+such as \code{pmissdeath ~ 1}, and let the other share \code{pmiss} with the events
+every pathway has. Where both outcomes may be missing at their own
+rates, give one offset an informative prior, or add a column that flags
+how the outcome was followed up and use it in the \code{pmiss} formula.
+
 When every row has \code{obs_date = Inf}, an unrecorded event can only be
 missing. The \code{pmiss} terms then do not depend on the true dates, so
 \code{pmiss} cannot move the delays, \code{perror} or the imputed dates. It is then
@@ -213,6 +236,9 @@ The default priors are on the link scale of each parameter.
 \code{normal(-2, 1.5)}.
 \item Each \verb{perror<event>} and \verb{pmiss<event>} offset named by the formula:
 \code{normal(0, 1)}, which shrinks the event towards the shared value.
+\item Each \verb{ppath<pathway>} intercept, when the pathway probabilities are in
+the model: \code{logistic(0, 1)}, which with two pathways is uniform on the
+probability of the second.
 \item \code{pgrowth}: \code{normal(0, 0.25)}, as in \code{epidist}.
 \item The standard deviation of the root curve smooth: \code{normal(0, 1)}.
 }

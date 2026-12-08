@@ -54,6 +54,7 @@ Other postprocess:
 \code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}},
 \code{\link[=chronodist_delay_summary_draws]{chronodist_delay_summary_draws()}},
 \code{\link[=chronodist_linelist]{chronodist_linelist()}},
+\code{\link[=chronodist_pathway_draws]{chronodist_pathway_draws()}},
 \code{\link[=chronodist_predicted_draws]{chronodist_predicted_draws()}},
 \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}},
 \code{\link[=epidist_delay_family.chronodist_family]{epidist_delay_family.chronodist_family()}}

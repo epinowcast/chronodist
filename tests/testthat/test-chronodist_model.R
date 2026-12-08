@@ -79,7 +79,7 @@ test_that("as_epidist_chronodist_model() checks its inputs", {
       ll2, grouped,
       pathway = "grp", primary = "uniform"
     ),
-    "not in their pathway"
+    "not in any of their possible pathways"
   )
 })
 
