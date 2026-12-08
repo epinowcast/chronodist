@@ -4,7 +4,16 @@
 \alias{.edt_default_max_delay}
 \title{Default maximum delay of each delay from the recorded delays}
 \usage{
-.edt_default_max_delay(date_mat, g, st, obs_time_threshold, names)
+.edt_default_max_delay(
+  date_mat,
+  g,
+  st,
+  obs_time_threshold,
+  names,
+  row_obs = NULL,
+  paths = NULL,
+  min_rows = 20L
+)
 }
 \arguments{
 \item{date_mat}{Matrix of recorded dates as integers, one column per
@@ -18,6 +27,14 @@ event.}
 percentile of the recorded values of each delay.}
 
 \item{names}{The delay names.}
+
+\item{row_obs}{Observation time of each row, \code{Inf} where rows are not
+censored. \code{NULL} takes every row as not censored.}
+
+\item{paths}{Bit mask of each row's possible pathways. \code{NULL} takes the
+pathway \code{g} only.}
+
+\item{min_rows}{Fewest recorded delays to allow for censoring.}
 }
 \value{
 A named integer vector with one maximum delay per delay.
