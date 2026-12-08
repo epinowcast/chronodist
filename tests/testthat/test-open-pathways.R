@@ -640,10 +640,10 @@ uncensored_data <- function(pathway) {
 # pathway's log probability of being in the line list, at `pmiss = pm`.
 uncensored_pieces <- function(tdata, i, pm) {
   st <- attr(tdata, "structure")
-  D <- attr(tdata, "max_delay")
+  max_d <- attr(tdata, "max_delay")
   pars <- list(
-    pmf = lapply(seq_along(D), function(k) {
-      return(.cd_pmf("lognormal", list(1.2, 0.5), D[k], max(D)))
+    pmf = lapply(seq_along(max_d), function(k) {
+      return(.cd_pmf("lognormal", list(1.2, 0.5), max_d[k], max(max_d)))
     }),
     perror = 0.05, pmiss = pm
   )
@@ -652,7 +652,7 @@ uncensored_pieces <- function(tdata, i, pm) {
   ups <- lapply(seq_along(st$pathways), function(k) {
     return(.cd_upward(
       dates[i, ], k, tdata$cd_tobs[i], tdata$cd_tref[i], tdata$cd_win[i],
-      pars, st, D,
+      pars, st, max_d,
       ewin = tdata$cd_ewin[i]
     ))
   })
