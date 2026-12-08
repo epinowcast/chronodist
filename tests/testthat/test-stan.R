@@ -221,10 +221,10 @@ test_that("a wider prior on the kernel's scale changes the lpmf", {
   data$n <- c(1, 3, 2)
   dp <- c(toy_dpars(n = 1), list(errorscale = 4))
   dp$perror <- 0.3
-  # The reach is a literal in the Stan code, so each is compiled.
+  # The reach is Stan data, so one compiled model takes either.
+  fns <- compile_edt_functions(data)
   lpmf <- function(prior) {
     attr(data, "error_reach") <- .edt_error_reach("laplace", prior, data)
-    fns <- compile_edt_functions(data)
     return(list(
       reach = attr(data, "error_reach"),
       lp = do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
