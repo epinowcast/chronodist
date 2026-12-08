@@ -38,8 +38,8 @@ that at least one date is recorded (see \code{\link[=.edt_cond_lnorm]{.edt_cond_
 the last possible root.}
 }
 \value{
-The log-likelihood for each draw. An impossible row gives \code{-Inf}
-here, but about -690 in Stan, which floors the likelihood at 1e-300.
+The log-likelihood for each draw. An impossible row gives \code{-Inf},
+as in Stan.
 }
 \description{
 The same likelihood as \code{\link[=.edt_upward]{.edt_upward()}}, summed in closed form rather than

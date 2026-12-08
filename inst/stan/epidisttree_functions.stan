@@ -46,17 +46,42 @@
   */
 
 /**
-  * Floor added to a probability before taking its log
+  * Log of a probability that may be 0
   *
-  * A message or likelihood that is 0, or rounds slightly below it, would
-  * give -inf or NaN. Adding 1e-300 gives about -690 instead, so an
-  * impossible row has a finite log-likelihood and gradient.
+  * A probability that is 0, or rounds to below it, is taken as impossible
+  * and gives -inf, as in the R reference. The branch keeps the gradient
+  * finite, where the derivative of log(0) times a zero adjoint would be NaN.
+  * A pmf that underflows to 0, a record about 37 standard deviations into a
+  * delay's tail, is impossible in the same way. Only a row with no error
+  * probability has nothing to fall back on there.
   *
-  * @return 1e-300.
+  * @param x Probability.
+  * @return log(x), -inf if `x` is not above 0, or NaN if `x` is NaN, so a
+  *   broken pmf is not hidden.
   * @ingroup epidisttree
   */
-real epidisttree_floor() {
-  return 1e-300;
+real epidisttree_log(real x) {
+  if (is_nan(x)) {
+    return not_a_number();
+  }
+  return x > 0 ? log(x) : negative_infinity();
+}
+
+/**
+  * Log of a sum of exponentials, where every term may be impossible
+  *
+  * log_sum_exp() of terms that are all -inf is -inf, but its gradient is
+  * NaN. This returns -inf with no dependence on the terms in that case.
+  *
+  * @param x Log terms.
+  * @return log(sum(exp(x))), or -inf if every term is -inf.
+  * @ingroup chronodist
+  */
+real epidisttree_log_sum_exp(vector x) {
+  if (max(x) == negative_infinity()) {
+    return negative_infinity();
+  }
+  return log_sum_exp(x);
 }
 
 /**
@@ -422,7 +447,7 @@ real epidisttree_path_mix(vector lpp, array[] int path,
       num[j] = lpp[path[j]] + lpc[j];
     }
   }
-  return log_sum_exp(num) - log_sum_exp(den);
+  return epidisttree_log_sum_exp(num) - log_sum_exp(den);
 }
 
 /**
@@ -606,7 +631,7 @@ vector epidisttree_leaf_fill(vector msg, int from, int to, int lo, int date,
     real fc = epidisttree_dcdf(cdf, tlim - t, D);
     real fo = epidisttree_dpmf(pmf, date - t, D);
     out[j] = log_kept
-             + log((1 - perror) * fo + p_err * fc + epidisttree_floor());
+             + epidisttree_log((1 - perror) * fo + p_err * fc);
   }
   return out;
 }
@@ -646,7 +671,7 @@ vector epidisttree_leaf_msg(int n, int lo, int date, int obs, int late,
     vector[n] msg = rep_vector(log(pmiss), n);
     for (j in near_t:n) {
       real fc = epidisttree_dcdf(cdf, tlim - lo - j + 1, D);
-      msg[j] = log(pmiss * fc + late * (1 - fc) + epidisttree_floor());
+      msg[j] = epidisttree_log(pmiss * fc + late * (1 - fc));
     }
     return msg;
   }
@@ -787,7 +812,7 @@ real epidisttree_entry_lnorm(array[] vector pmf, array[] int parent,
   if (root_prior != 2) {
     return log1m(p_late);
   }
-  return log_diff_exp(lmass, log(p_late));
+  return log_diff_exp(lmass, epidisttree_log(p_late));
 }
 
 /**
@@ -985,7 +1010,7 @@ real epidisttree_cond_lnorm(array[] vector pmf, array[] int parent,
   real lentry = epidisttree_entry_lnorm(
     pmf, parent, pdelay, entry, reach, win, pgrowth, root_prior, lq, D
   );
-  return log_diff_exp(lentry, log(epidisttree_none_recorded(
+  return log_diff_exp(lentry, epidisttree_log(epidisttree_none_recorded(
     pmf, parent, pdelay, order, entry, reach, win, pgrowth, root_prior, lq,
     pmiss, D
   )));
@@ -1061,13 +1086,21 @@ vector epidisttree_inner_msg(vector bel, vector pmf, vector cdf, int D,
                             int sub_obs) {
   int n = num_elements(bel);
   real m = max(bel);
+  // Nothing is possible, so no day of the parent is either.
+  if (is_inf(m)) {
+    return rep_vector(negative_infinity(), n);
+  }
   vector[n] conv = epidisttree_convolve(exp(bel - m), pmf);
   if (!sub_obs) {
     for (j in 1:n) {
       conv[j] += exp(-m) * (1 - epidisttree_dcdf(cdf, n - j, D));
     }
   }
-  return log(conv + epidisttree_floor()) + m;
+  vector[n] out;
+  for (j in 1:n) {
+    out[j] = epidisttree_log(conv[j]) + m;
+  }
+  return out;
 }
 
 /**
@@ -1253,7 +1286,7 @@ real epidisttree_grid_ll(array[] int dates, int g, int tobs, int tref,
         )
       );
     }
-    grid_ll = log_sum_exp(
+    grid_ll = epidisttree_log_sum_exp(
       m + ev_r
       + epidisttree_root_lw(lo, n, tref, win, pgrowth, root_prior, lnorm, lq)
     );
@@ -1324,7 +1357,7 @@ real epidisttree_grid_ll(array[] int dates, int g, int tobs, int tref,
              t0, 1, tref, win, pgrowth, root_prior, lnorm, lq
            )[1]);
   }
-  return log_sum_exp(grid_ll, log(off));
+  return epidisttree_log_sum_exp([grid_ll, epidisttree_log(off)]');
 }
 
 /**
@@ -2460,8 +2493,7 @@ real epidisttree_free_table(int g, int n_kids, array[,] int kids,
   *   pattern from position `moff + 1`, or an empty vector to build them
   *   here.
   * @return The log-likelihood, before normalising by the probability of
-  *   entry. It is floored at epidisttree_floor(), so an impossible row
-  *   gives about -690 rather than -inf.
+  *   entry. An impossible row gives -inf.
   * @ingroup epidisttree
   */
 real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
@@ -2670,10 +2702,7 @@ real epidisttree_closed_ll(array[] int dates, int g, int tobs, int tcut,
       root_prior, lnorm, wq, cw
     );
   }
-  // Floored as the grid floors its messages.
-  return log(
-    lik + cf[2, cfcol[ri, r]] * free + tail + epidisttree_floor()
-  );
+  return epidisttree_log(lik + cf[2, cfcol[ri, r]] * free + tail);
 }
 
 /**
