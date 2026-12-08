@@ -17,8 +17,7 @@ mock_prep <- function(data, dpars) {
   # Each row's possible pathways, as the Stan data hold them.
   comp <- .cd_components(data)
   pdata$cd_cmp <- comp$cmp
-  pdata$cd_crow <- cbind(comp$crow, 0L, 0L)
-  pdata$cd_unit <- comp$unit
+  pdata$cd_crow <- cbind(comp$crow, 0L, 0L, comp$unit)
   fixed <- .cd_fixed(data)
   fixed <- fixed[setdiff(names(fixed), names(dpars))]
   return(structure(

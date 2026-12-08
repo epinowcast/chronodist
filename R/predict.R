@@ -78,8 +78,8 @@ NULL
   if (is.null(cmp)) {
     return(data.frame(pathway = g, possible = TRUE, row = i))
   }
-  u <- prep$data$cd_unit[seq(cmp[i, 3], length.out = cmp[i, 4])]
   crow <- prep$data$cd_crow
+  u <- crow[seq(cmp[i, 3], length.out = cmp[i, 4]), 6]
   return(data.frame(
     pathway = as.integer(crow[u, 1]), possible = crow[u, 2] == 1L,
     row = rep(seq_len(nrow(cmp)), cmp[, 2])[u]

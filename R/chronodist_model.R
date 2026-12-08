@@ -960,13 +960,13 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       # The root curve of each row is read through the strata.
       paste0("vint", setdiff(seq_len(n_vint), curve_vint), "[start:end]"),
       "vreal1[start:end]",
-      "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
+      "cd_tree", "cd_depth",
       "cd_reach", "cd_strata", "cd_D", "cd_Dk",
       "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
-      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_crow",
-      "cd_mpat", "cd_kb", "cd_cmp", "cd_unit", "start", "primary_params",
+      "cd_cix", "cd_basis", "cd_crow", "cd_kb", "cd_cmp", "start",
+      "primary_params",
       if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
     loop = FALSE,
@@ -1935,10 +1935,9 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_NU = nrow(comp$crow)
   )
   arrays <- list(
-    cd_active = list(st$active, "cd_G, cd_E"),
-    cd_parent = list(st$parent, "cd_G, cd_E"),
-    cd_pdelay = list(st$pdelay, "cd_G, cd_E"),
-    cd_order = list(st$order, "cd_G, cd_E"),
+    # Each pathway's active events, parents, parent delays and order,
+    # packed into one array to keep the lpmf under R's 65-argument limit.
+    cd_tree = list(.cd_pack_tree(st), "cd_G, 4, cd_E"),
     cd_depth = list(as.array(st$depth), "cd_G"),
     cd_reach = list(as.array(.cd_reach(st, attr(data, "max_delay"))), "cd_G"),
     cd_Dk = list(as.array(unname(attr(data, "max_delay"))), "cd_K"),
@@ -1954,20 +1953,21 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_tails = list(tabs$tails, "cd_NR, 2"),
     cd_lagid = list(tabs$lagid, "cd_NB, cd_NB"),
     cd_tailid = list(tabs$tailid, "cd_NB, cd_NB + 1"),
-    cd_cfcol = list(ix$cfcol, "cd_NC, cd_E"),
-    cd_root = list(ix$root, "cd_NC, 2"),
-    cd_basis = list(ix$basis, "cd_NC, 2, 5"),
-    cd_offset = list(ix$offset, "cd_NC, 2, 5"),
+    # Each component's pattern, root range and closed form columns, packed
+    # into one array to keep the lpmf under R's 65-argument limit.
+    cd_cix = list(cbind(ix$mpat, ix$root, ix$cfcol), "cd_NC, 5 + cd_E"),
+    # The closed form's basis, then its offsets, packed into one array to
+    # keep the lpmf under R's 65-argument limit.
+    cd_basis = list(.cd_pack_basis(ix$basis, ix$offset), "cd_NC, 4, 5"),
     # Each component's pathway, whether it is possible, its closed form
-    # index or 0, and the keys of its far and late messages.
+    # index or 0, and the keys of its far and late messages, then the
+    # components of each individual in turn.
     cd_crow = list(cbind(comp$crow, .cd_scatter(
       cbind(ix$far, ix$late), comp$crow[, 3]
-    )), "cd_NU, 5"),
-    cd_mpat = list(ix$mpat, "cd_NC, 3"),
+    ), comp$unit), "cd_NU, 6"),
     # Each pathway's children of each event, then the events below them.
     cd_kb = list(.cd_pack_kids(kids), "cd_G, 2, cd_E"),
-    cd_cmp = list(comp$cmp, "N, 4"),
-    cd_unit = list(as.array(comp$unit), "cd_NU")
+    cd_cmp = list(comp$cmp, "N, 4")
   )
   sv <- Reduce(`+`, c(
     list(
@@ -2001,6 +2001,34 @@ epidist_stancode.epidist_chronodist_model <- function(
     sv <- sv + .cd_stan_lq(data, formula, family)
   }
   return(sv)
+}
+
+#' A pathway structure's per-event matrices as one array
+#' @param st The tree structure from [.cd_delay_structure()].
+#' @return A pathways by 4 by events array holding `active`, `parent`,
+#'   `pdelay` and `order` in turn.
+#' @keywords internal
+.cd_pack_tree <- function(st) {
+  out <- array(0L, c(dim(st$active)[1], 4L, dim(st$active)[2]))
+  out[, 1, ] <- st$active
+  out[, 2, ] <- st$parent
+  out[, 3, ] <- st$pdelay
+  out[, 4, ] <- st$order
+  return(out)
+}
+
+#' The closed form's basis and offsets as one array
+#' @param basis,offset Arrays with a row for each component of a possible
+#'   pathway, from [.cd_data_index()].
+#' @return An array with `basis` in rows 1 and 2 of its second dimension
+#'   and `offset` in rows 3 and 4.
+#' @keywords internal
+.cd_pack_basis <- function(basis, offset) {
+  d <- dim(basis)
+  out <- array(0L, c(d[1], 4L, d[3]))
+  out[, 1:2, ] <- basis
+  out[, 3:4, ] <- offset
+  return(out)
 }
 
 #' Rows of a matrix for each component
