@@ -52,19 +52,25 @@ for (derived in c(TRUE, FALSE)) {
       of$fit,
       newdata = of$data[1:3, ], ndraws = 5
     )
-    expect_true(nrow(paths_new) > 0)
+    expect_gt(nrow(paths_new), 0)
   })
 }
 
 test_that("update() of a fit with rows per pathway drops threads", {
   of <- open_fit(TRUE)
-  expect_message(
-    refit <- suppressWarnings(stats::update(
+  said <- new.env()
+  said$msgs <- character(0)
+  refit <- withCallingHandlers(
+    suppressWarnings(stats::update(
       of$fit,
       threads = brms::threading(2), chains = 1, iter = 40, warmup = 20,
       refresh = 0, seed = 1
     )),
-    "without threading"
+    message = function(m) {
+      said$msgs <- c(said$msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
   )
+  expect_true(any(grepl("without threading", said$msgs, fixed = TRUE)))
   expect_s3_class(refit, "brmsfit")
 })
