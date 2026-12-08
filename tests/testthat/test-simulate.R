@@ -117,7 +117,70 @@ test_that("weibull and exponential delays match primarycensored's pmf", {
     stats::pexp, list(rate = 1 / 3),
     D = 15, growth = 0.1
   )
-  expect_error(.cd_rdelay(10, "gengamma", 3, 2), "does not simulate")
+  expect_error(.cd_rdelay(10, "gengamma", 3, 2), "needs.*dpars")
+})
+
+test_that("generalised gamma delays are simulated from their parameters", {
+  withr::local_seed(8)
+  dpars <- list(mu = 1.2, sigma = 0.6, Q = 1.4)
+  natural <- epidist::epidist_family_dist("gengamma")$args(dpars)
+  expect_delays_match_dpcens(
+    .cd_rdelay(20000, "gengamma", dpars = dpars, max_delay = 15),
+    flexsurv::pgengamma.orig, natural,
+    D = 15, growth = 0
+  )
+})
+
+test_that("the Weibull shape is found for any coefficient of variation", {
+  delay_dist <- epidist::epidist_family_dist("weibull")
+  for (cv in c(0.005, 0.05, 1, 20, 1000)) {
+    args <- delay_dist$args(.cd_from_moments("weibull", 6, 6 * cv))
+    g1 <- gamma(1 + 1 / args$shape)
+    sd <- args$scale * sqrt(gamma(1 + 2 / args$shape) - g1^2)
+    if (is.finite(sd)) {
+      expect_equal(sd / (args$scale * g1), cv, tolerance = 1e-4)
+    }
+  }
+  expect_error(.cd_from_moments("weibull", 6, 0), "positive")
+})
+
+test_that("simulate_chronodist() takes family parameters for any delay", {
+  withr::local_seed(9)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  start <- as.Date("2025-01-01")
+  end <- as.Date("2025-03-01")
+  sim <- simulate_chronodist(
+    3000, delays,
+    mean = c(3, NA), sd = c(2, NA),
+    dpars = list(hosp = list(mu = 1.2, sigma = 0.6, Q = 1.4)),
+    family = chronodist_family(
+      report = brms::lognormal(), hosp = epidist::gengamma()
+    ),
+    start = start, end = end, pmiss = 0, perror = 0, max_delay = 15
+  )
+  tr <- sim$true
+  natural <- epidist::epidist_family_dist("gengamma")$args(
+    list(mu = 1.2, sigma = 0.6, Q = 1.4)
+  )
+  expect_delays_match_dpcens(
+    as.numeric(tr$hosp - tr$onset), flexsurv::pgengamma.orig, natural,
+    D = 15, growth = 0
+  )
+  expect_error(
+    simulate_chronodist(
+      10, delays, mean = c(3, NA), sd = c(2, NA),
+      start = start, end = end
+    ),
+    "mean.*sd.*dpars"
+  )
+  expect_error(
+    simulate_chronodist(
+      10, delays, mean = c(3, 5), sd = c(2, 3),
+      dpars = list(hosp = list(mu = 1)),
+      start = start, end = end
+    ),
+    "dpars"
+  )
 })
 
 test_that("simulate_chronodist() can leave delays untruncated", {
