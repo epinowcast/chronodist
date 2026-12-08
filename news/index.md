@@ -58,6 +58,12 @@ Compared with `chronofix`, it:
   fit uses, which is 27 days for `"laplace"` and 18 for `"normal"` under
   the default priors, and warns when the posterior needs a longer reach
   ([\#383](https://github.com/epinowcast/epidisttree/pull/383)).
+- stops before fitting when an error family has no uniform component and
+  some individuals could only be explained by a wrong date beyond the
+  kernel’s reach. It names how many individuals, the reach, and the
+  remedies: a wider prior on the kernel’s scale or a mixture with
+  uniform errors
+  ([\#470](https://github.com/epinowcast/epidisttree/pull/470)).
 - returns the error and missingness probabilities, kernel scales and
   mixing weights from
   [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md)
