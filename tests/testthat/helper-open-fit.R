@@ -1,0 +1,30 @@
+# Short fits with open rows for the post-processing tests, built once per R
+# session. With `derived = TRUE` a parameter takes a covariate derived from
+# the pathway, so each individual has a row per pathway.
+open_fit <- function(derived = TRUE) {
+  skip_on_cran()
+  skip_if_no_cmdstan()
+  # An option rather than a helper object, which testthat makes again for
+  # each test file.
+  cache <- getOption("epidisttree.test_open_fits")
+  if (is.null(cache)) {
+    cache <- new.env()
+    options(epidisttree.test_open_fits = cache)
+  }
+  key <- if (derived) "derived" else "plain"
+  if (is.null(cache[[key]])) {
+    sim <- open_sim(60, 5)
+    form <- if (derived) {
+      brms::bf(mu ~ 0 + outcome, pmisshosp ~ 0 + pathway)
+    } else {
+      brms::bf(mu ~ 1)
+    }
+    fit <- suppressMessages(suppressWarnings(epidist::epidist(
+      sim,
+      formula = form, family = brms::lognormal(), backend = "cmdstanr",
+      chains = 1, iter = 40, warmup = 20, refresh = 0, seed = 1
+    )))
+    cache[[key]] <- list(data = sim, fit = fit)
+  }
+  return(cache[[key]])
+}
