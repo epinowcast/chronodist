@@ -1,20 +1,23 @@
 <map id="epidisttree_cond_lnorm" name="epidisttree_cond_lnorm">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,57,161,83"/>
-<area shape="rect" id="Node000002" href="$group__epidisttree.html#gaea3bc13947bdf226cd95af1784562edf" title=" " alt="" coords="218,81,373,107"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="162,76,202,81,202,86,161,82"/>
-<area shape="rect" id="Node000007" href="$group__epidisttree.html#ga8f5de154f285346c9e104207ff74cd60" title=" " alt="" coords="209,32,382,58"/>
-<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="161,58,193,54,193,60,162,64"/>
-<area shape="rect" id="Node000003" href="$group__epidisttree.html#gab3450c1a83c6849b48ac95c1956f0f89" title=" " alt="" coords="643,12,812,38"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="373,79,627,38,628,43,374,84"/>
-<area shape="rect" id="Node000004" href="$group__epidisttree.html#ga86df8921b7126594c800952fc92ec205" title=" " alt="" coords="430,107,595,132"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="374,101,415,105,414,111,373,106"/>
-<area shape="rect" id="Node000005" href="$group__epidisttree.html#gadf677445aee49b18e0b3ae4e83cb2d24" title=" " alt="" coords="653,99,802,124"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="595,114,637,112,637,118,596,119"/>
-<area shape="rect" id="Node000006" href="$group__epidisttree.html#ga3aae4c20a1d2c94cd16df8ba8b04b9f0" title=" " alt="" coords="662,148,793,174"/>
-<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="583,130,647,143,646,148,582,136"/>
-<area shape="poly" id="edge5_Node000005_Node000005" title=" " alt="" coords="692,100,685,90,689,80,704,74,728,72,754,75,767,82,765,86,752,80,727,77,705,79,693,84,690,89,696,97"/>
-<area shape="poly" id="edge10_Node000007_Node000004" title=" " alt="" coords="348,56,383,66,467,98,465,103,381,71,347,61"/>
-<area shape="rect" id="Node000008" href="$group__epidisttree.html#ga23598bfb59ad92d753443a55d857778b" title=" " alt="" coords="446,5,579,31"/>
-<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="382,32,431,25,431,31,382,37"/>
-<area shape="poly" id="edge9_Node000008_Node000003" title=" " alt="" coords="579,18,628,19,628,24,579,23"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,105,161,131"/>
+<area shape="rect" id="Node000002" href="$group__epidisttree.html#gaea3bc13947bdf226cd95af1784562edf" title=" " alt="" coords="218,105,373,131"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="161,116,202,116,202,121,161,121"/>
+<area shape="rect" id="Node000004" href="$group__epidisttree.html#gafd2b04688245d57c0e56ecb06b216604" title=" " alt="" coords="460,156,565,182"/>
+<area shape="poly" id="edge8_Node000001_Node000004" title=" " alt="" coords="143,129,209,141,334,155,445,163,444,168,333,160,208,146,142,134"/>
+<area shape="rect" id="Node000008" href="$group__epidisttree.html#ga8f5de154f285346c9e104207ff74cd60" title=" " alt="" coords="209,56,382,82"/>
+<area shape="poly" id="edge9_Node000001_Node000008" title=" " alt="" coords="141,102,222,83,223,88,142,107"/>
+<area shape="rect" id="Node000003" href="$group__epidisttree.html#gab3450c1a83c6849b48ac95c1956f0f89" title=" " alt="" coords="643,13,812,39"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="359,102,648,40,649,45,360,107"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="354,129,445,151,444,156,353,134"/>
+<area shape="rect" id="Node000005" href="$group__epidisttree.html#ga86df8921b7126594c800952fc92ec205" title=" " alt="" coords="430,107,595,132"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="374,116,414,116,414,122,374,121"/>
+<area shape="rect" id="Node000006" href="$group__epidisttree.html#gadf677445aee49b18e0b3ae4e83cb2d24" title=" " alt="" coords="653,100,802,126"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="595,114,637,113,637,118,596,120"/>
+<area shape="rect" id="Node000007" href="$group__epidisttree.html#ga3aae4c20a1d2c94cd16df8ba8b04b9f0" title=" " alt="" coords="662,149,793,175"/>
+<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="582,130,648,144,647,149,581,136"/>
+<area shape="poly" id="edge6_Node000006_Node000006" title=" " alt="" coords="692,101,685,91,689,82,704,75,728,73,754,76,767,83,765,88,752,81,727,79,705,81,693,85,690,91,696,98"/>
+<area shape="poly" id="edge12_Node000008_Node000005" title=" " alt="" coords="354,80,440,100,439,105,353,85"/>
+<area shape="rect" id="Node000009" href="$group__epidisttree.html#ga23598bfb59ad92d753443a55d857778b" title=" " alt="" coords="446,5,579,31"/>
+<area shape="poly" id="edge10_Node000008_Node000009" title=" " alt="" coords="353,53,439,32,440,38,354,58"/>
+<area shape="poly" id="edge11_Node000009_Node000003" title=" " alt="" coords="579,18,628,20,628,25,579,23"/>
 </map>

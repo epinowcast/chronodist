@@ -102,8 +102,10 @@ $(function(){ initResizable(false); });
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions in this File</h2></td></tr>
-<tr class="memitem:ga12b9be3c01a5b6b4a8b065fb11b51c4f" id="r_ga12b9be3c01a5b6b4a8b065fb11b51c4f"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__epidisttree.html#ga12b9be3c01a5b6b4a8b065fb11b51c4f">epidisttree_floor</a> ()</td></tr>
-<tr class="separator:ga12b9be3c01a5b6b4a8b065fb11b51c4f"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gafd2b04688245d57c0e56ecb06b216604" id="r_gafd2b04688245d57c0e56ecb06b216604"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__epidisttree.html#gafd2b04688245d57c0e56ecb06b216604">epidisttree_log</a> (real x)</td></tr>
+<tr class="separator:gafd2b04688245d57c0e56ecb06b216604"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a81f8be8f6619f48a88f59417d7beb530" id="r_a81f8be8f6619f48a88f59417d7beb530"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a81f8be8f6619f48a88f59417d7beb530">epidisttree_log_sum_exp</a> (vector x)</td></tr>
+<tr class="separator:a81f8be8f6619f48a88f59417d7beb530"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gab32c668b0b06dc9edf4c90d44c860628" id="r_gab32c668b0b06dc9edf4c90d44c860628"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__epidisttree.html#gab32c668b0b06dc9edf4c90d44c860628">epidisttree_dcdf</a> (vector cdf, int x, int D)</td></tr>
 <tr class="separator:gab32c668b0b06dc9edf4c90d44c860628"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gaed56792df6f2134beb1e3790c0045778" id="r_gaed56792df6f2134beb1e3790c0045778"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__epidisttree.html#gaed56792df6f2134beb1e3790c0045778">epidisttree_dpmf</a> (vector pmf, int x, int D)</td></tr>
@@ -233,6 +235,52 @@ Functions in this File</h2></td></tr>
 <tr class="memitem:ga5d0cb0253aac66f1a8021850b6fce96b" id="r_ga5d0cb0253aac66f1a8021850b6fce96b"><td class="memItemLeft" align="right" valign="top">array[] vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="group__epidisttree.html#ga5d0cb0253aac66f1a8021850b6fce96b">epidisttree_pair_pmf</a> (vector p1, vector p2, int L)</td></tr>
 <tr class="separator:ga5d0cb0253aac66f1a8021850b6fce96b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
+<h2 class="groupheader">Function Documentation</h2>
+<a id="a81f8be8f6619f48a88f59417d7beb530" name="a81f8be8f6619f48a88f59417d7beb530"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a81f8be8f6619f48a88f59417d7beb530">&#9670;&#160;</a></span>epidisttree_log_sum_exp()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real epidisttree_log_sum_exp </td>
+          <td>(</td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>x</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Log of a sum of exponentials, where every term may be impossible</p>
+<p>log_sum_exp() of terms that are all -inf is -inf, but its gradient is NaN. This returns -inf with no dependence on the terms in that case.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">x</td><td>Log terms. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>log(sum(exp(x))), or -inf if every term is -inf. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00080">80</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="epidisttree__functions_8stan_a81f8be8f6619f48a88f59417d7beb530_icgraph.png" border="0" usemap="#aepidisttree__functions_8stan_a81f8be8f6619f48a88f59417d7beb530_icgraph" alt=""/></div>
+<map name="aepidisttree__functions_8stan_a81f8be8f6619f48a88f59417d7beb530_icgraph" id="aepidisttree__functions_8stan_a81f8be8f6619f48a88f59417d7beb530_icgraph">
+<area shape="rect" title=" " alt="" coords="471,31,636,56"/>
+<area shape="rect" href="group__epidisttree.html#gadc9d760f6e6fbda1d0e8cfa65eda8a29" title=" " alt="" coords="292,5,414,31"/>
+<area shape="poly" title=" " alt="" coords="456,34,414,28,415,23,457,29"/>
+<area shape="rect" href="group__epidisttree.html#ga6fca6fc5f91445285eff3dad172390a6" title=" " alt="" coords="283,55,423,80"/>
+<area shape="poly" title=" " alt="" coords="457,58,424,62,423,56,456,52"/>
+<area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,31,235,56"/>
+<area shape="poly" title=" " alt="" coords="277,32,236,38,235,33,276,27"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,31,81,56"/>
+<area shape="poly" title=" " alt="" coords="113,46,81,46,81,41,113,41"/>
+<area shape="poly" title=" " alt="" coords="267,58,235,54,236,48,268,53"/>
+</map>
+</div>
+
+</div>
+</div>
 </div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
