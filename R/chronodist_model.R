@@ -2039,7 +2039,9 @@ epidist_stancode.epidist_chronodist_model <- function(
       ))
     }),
     unname(Map(function(name, a) {
-      return(.cd_int_array_stanvar(a[[1]], name, a[[2]]))
+      return(.cd_int_array_stanvar(
+        a[[1]], name, a[[2]], c(scalars, list(N = nrow(data)))
+      ))
     }, names(arrays), arrays)),
     list(
       brms::stanvar(
@@ -2229,7 +2231,9 @@ epidist_stancode.epidist_chronodist_model <- function(
   )
   return(sv +
     brms::stanvar(x = n_c, name = "cd_C", scode = "int cd_C;") +
-    .cd_int_array_stanvar(grid_rows, "cd_grid", "cd_C, cd_W") +
+    .cd_int_array_stanvar(
+      grid_rows, "cd_grid", "cd_C, cd_W", list(cd_C = n_c, cd_W = W)
+    ) +
     brms::stanvar(
       block = "tparameters", position = "end", scode = code,
       pll_args = "matrix cd_lq"
@@ -2353,24 +2357,44 @@ epidist_stancode.epidist_chronodist_model <- function(
 
 #' An integer array `stanvar` that `reduce_sum` threading can pass on
 #'
-#' brms guesses the type of a stanvar passed to `partial_log_lik_lpmf` from
-#' its data, so gives multi-dimensional arrays and arrays of length one the
-#' wrong type. The type is given here.
-#' @param x The data.
+#' `brms` infers a stanvar's Stan type from its R storage mode and length, so
+#' it declares a multi-dimensional integer array as a flat one and passes it
+#' to `partial_log_lik_lpmf` as the wrong type. The declaration is written
+#' with the dimensions' names, so Stan checks the data against the scalars and
+#' the code does not depend on the data's size. The `pll_args` type comes from
+#' the number of dimensions.
+#' @param x The data, as integers.
 #' @param name The Stan name.
 #' @param dims The Stan dimensions, for example `"cd_G, cd_E"`.
+#' @param sizes A list of the values the names in `dims` take.
+#'   Each dimension of `x` must equal its size.
 #' @return A `stanvars` object.
 #' @keywords internal
-.cd_int_array_stanvar <- function(x, name, dims) {
-  commas <- strrep(",", nchar(gsub("[^,]", "", dims)))
+.cd_int_array_stanvar <- function(x, name, dims, sizes = list()) {
   # rstan reads a vector of length one as a scalar unless it has a dim.
   if (is.null(dim(x))) {
     x <- as.array(x)
   }
+  if (any(x != round(x))) {
+    cli_abort("{.arg {name}} must hold whole numbers.", call = NULL)
+  }
+  storage.mode(x) <- "integer"
+  parts <- trimws(strsplit(dims, ",", fixed = TRUE)[[1]])
+  expected <- vapply(
+    parts, function(d) eval(parse(text = d), sizes), numeric(1)
+  )
+  if (!identical(unname(as.integer(expected)), as.integer(dim(x)))) {
+    cli_abort(c(
+      "{.arg {name}} has dimensions {dim(x)}, not {.code {dims}}.",
+      i = "{.code {dims}} is {unname(expected)}."
+    ), call = NULL)
+  }
   return(brms::stanvar(
     x = x, name = name,
     scode = sprintf("array[%s] int %s;", dims, name),
-    pll_args = sprintf("data array[%s] int %s", commas, name)
+    pll_args = sprintf(
+      "data array[%s] int %s", strrep(",", length(parts) - 1L), name
+    )
   ))
 }
 
