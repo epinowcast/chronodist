@@ -301,35 +301,59 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' Covariates of a fit derived from the pathway
 #'
 #' A fit whose parameters use covariates derived from the pathway has a row
-#' for each pathway of each individual (see [.edt_pathway_rows()]). These
-#' covariates are the columns that differ between the rows of an
-#' individual, other than the model's own.
+#' for each pathway of each individual (see [.edt_pathway_rows()]), and
+#' each row holds the covariates of its own pathway. So these covariates
+#' are those the parameters other than the pathway probabilities use that
+#' are constant within each pathway and differ between pathways, as
+#' [.edt_pathway_covariates()] finds them in the data. The fitted data
+#' hold only the model's columns, so they are read from these.
 #' @param object A fit of an `epidist_tree_model`.
 #' @return As [.edt_pathway_covariates()].
 #' @keywords internal
 .edt_fit_pathway_covariates <- function(object) {
-  fd <- as.data.frame(object$data)
-  out <- character(0)
-  attr(out, "values") <- list()
-  unit <- fd[["edt_unit"]]
-  if (is.null(unit) || !anyDuplicated(unit[unit > 0])) {
-    return(out)
+  return(.edt_data_pathway_covariates(
+    object$data, object$formula, .edt_info(object)$structure$pathways
+  ))
+}
+
+#' Covariates derived from the pathway in data with a pathway column
+#'
+#' As [.edt_fit_pathway_covariates()], from the data and formula, for data
+#' such as a fit's that hold `edt_pathway` but not the individual of each
+#' row.
+#' @param data Data with an `edt_pathway` column.
+#' @param formula The model formula.
+#' @param pathways The pathway names.
+#' @return As [.edt_pathway_covariates()].
+#' @keywords internal
+.edt_data_pathway_covariates <- function(data, formula, pathways) {
+  fd <- as.data.frame(data)
+  none <- character(0)
+  attr(none, "values") <- list()
+  if (is.null(formula) || is.null(fd[["edt_pathway"]])) {
+    return(none)
   }
-  rows <- which(unit == unit[unit > 0][1])
-  own <- c(
-    "n", "y", "edt_paths", "edt_unit",
-    .edt_vint_cols(.edt_info(object)$structure)
-  )
-  vars <- setdiff(names(fd), own)
-  vars <- vars[vapply(vars, function(v) {
-    return(length(unique(fd[[v]][rows])) > 1L)
-  }, logical(1))]
-  pathways <- .edt_info(object)$structure$pathways
-  values <- lapply(stats::setNames(vars, vars), function(v) {
-    x <- fd[[v]][rows][match(seq_along(pathways), fd$edt_pathway[rows])]
-    return(stats::setNames(as.character(x), pathways))
-  })
-  out <- vars
+  bt <- brms::brmsterms(formula)
+  parts <- c(bt$dpars, bt$nlpars)
+  parts <- parts[!startsWith(names(parts), "ppath")]
+  used <- unique(unlist(lapply(parts, function(x) {
+    return(if (is.null(x$allvars)) character(0) else all.vars(x$allvars))
+  })))
+  g <- fd$edt_pathway
+  values <- list()
+  for (v in intersect(used, names(fd))) {
+    x <- fd[[v]]
+    if (is.factor(x)) x <- as.character(x)
+    if (anyNA(x)) next
+    each <- lapply(seq_along(pathways), function(k) {
+      return(unique(x[g == k]))
+    })
+    if (!all(lengths(each) == 1L) || length(unique(unlist(each))) < 2L) {
+      next
+    }
+    values[[v]] <- stats::setNames(as.character(unlist(each)), pathways)
+  }
+  out <- as.character(names(values))
   attr(out, "values") <- values
   return(out)
 }

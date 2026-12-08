@@ -24,7 +24,8 @@ them. With a subset, \code{.chain} and \code{.iteration} are \code{NA}, as in
 \value{
 A \code{tibble} in the long format of \code{tidybayes}, with one row per
 individual, event in their pathway and draw. Columns are the strata
-columns of \code{newdata} (the variables in the model's formulas), \code{.row}
+columns of \code{newdata} (the variables in the model's formulas, less any
+derived from the pathway, which follow the sampled \code{pathway}), \code{.row}
 (the row of \code{newdata}), \code{.chain}, \code{.iteration}, \code{.draw}, \code{id} (the
 \code{id} column given to \code{\link[=as_epidist_tree_model]{as_epidist_tree_model()}}, or an individual
 numbered across rows after expanding each by \code{n}; a row with an \code{id}
