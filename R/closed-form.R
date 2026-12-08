@@ -5,10 +5,10 @@
 #' to hospitalisation to outcome. Other trees use the grid.
 #'
 #' @param g Pathway index.
-#' @param st The tree structure from [.cd_delay_structure()].
+#' @param st The tree structure from [.edt_delay_structure()].
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
-.cd_closed_ok <- function(g, st) {
+.edt_closed_ok <- function(g, st) {
   if (st$depth[g] > 2L) {
     return(FALSE)
   }
@@ -26,7 +26,7 @@
 #'   A CDF is `0` below it and `1` from its last offset on.
 #' @return A draw by offset matrix.
 #' @keywords internal
-.cd_lookup <- function(tab, x, cdf = FALSE) {
+.edt_lookup <- function(tab, x, cdf = FALSE) {
   L <- ncol(tab)
   out <- matrix(0, nrow(tab), length(x))
   inside <- x >= 0 & x < L - as.integer(cdf)
@@ -38,13 +38,13 @@
 #' Daily pmf of the sum of two delays
 #'
 #' The one convolution of the R reference code, as
-#' `chronodist_convolve_fwd()` is in Stan.
+#' `epidisttree_convolve_fwd()` is in Stan.
 #'
 #' @param p1,p2 Draw by day pmf matrices from `0` days.
 #' @return A draw by day matrix over `0` to
 #'   `ncol(p1) + ncol(p2) - 2` days.
 #' @keywords internal
-.cd_conv_pmf <- function(p1, p2) {
+.edt_conv_pmf <- function(p1, p2) {
   n_2 <- ncol(p2)
   out <- matrix(0, nrow(p2), ncol(p1) + n_2 - 1L)
   for (v in seq_len(ncol(p1))) {
@@ -59,7 +59,7 @@
 #' @param m A matrix.
 #' @return A matrix of the same size.
 #' @keywords internal
-.cd_row_cumsum <- function(m) {
+.edt_row_cumsum <- function(m) {
   out <- t(apply(m, 1, cumsum))
   if (nrow(m) == 1L || ncol(m) == 1L) out <- matrix(out, nrow(m))
   return(out)
@@ -71,17 +71,17 @@
 #' `A * 1(t = date) + B * 1(t <= T) + C * 1(t > T)`, with `T` the
 #' observation time.
 #'
-#' @inheritParams .cd_upward
+#' @inheritParams .edt_upward
 #' @param obs Whether each event is recorded.
 #' @param tlim Observation time.
 #' @return A list of draw by event matrices `A`, `B` and `C`.
 #' @keywords internal
-.cd_evidence_coef <- function(dates, obs, pars, win, tlim, entry) {
+.edt_evidence_coef <- function(dates, obs, pars, win, tlim, entry) {
   n_s <- NROW(pars$perror)
   n_e <- length(dates)
-  pmiss <- .cd_event_matrix(pars$pmiss, n_s, n_e)
+  pmiss <- .edt_event_matrix(pars$pmiss, n_s, n_e)
   kept <- 1 - pmiss
-  pe <- .cd_event_matrix(pars$perror, n_s, n_e)
+  pe <- .edt_event_matrix(pars$perror, n_s, n_e)
   ok <- obs & !is.na(dates) & dates <= tlim
   pinned <- kept * (1 - pe) * rep(ok, each = n_s)
   before <- kept * pe / win
@@ -104,16 +104,16 @@
 #'
 #' @param e The child event.
 #' @param s Root dates.
-#' @param ctx Row context built by [.cd_closed()].
+#' @param ctx Row context built by [.edt_closed()].
 #' @return A draw by root date matrix.
 #' @keywords internal
-.cd_child_msg <- function(e, s, ctx) {
+.edt_child_msg <- function(e, s, ctx) {
   leaf_msg <- function(x, u) {
     k <- ctx$pdelay[x]
-    out <- ctx$cf$B[, x] * .cd_lookup(ctx$cdf[[k]], ctx$tlim - u, TRUE) +
-      ctx$cf$C[, x] * (1 - .cd_lookup(ctx$cdf[[k]], ctx$tlim - u, TRUE))
+    out <- ctx$cf$B[, x] * .edt_lookup(ctx$cdf[[k]], ctx$tlim - u, TRUE) +
+      ctx$cf$C[, x] * (1 - .edt_lookup(ctx$cdf[[k]], ctx$tlim - u, TRUE))
     if (ctx$obs[x]) {
-      out <- out + ctx$cf$A[, x] * .cd_lookup(ctx$pmf[[k]], ctx$dates[x] - u)
+      out <- out + ctx$cf$A[, x] * .edt_lookup(ctx$pmf[[k]], ctx$dates[x] - u)
     }
     return(out)
   }
@@ -123,19 +123,19 @@
   }
   kh <- ctx$pdelay[e]
   kx <- ctx$pdelay[x]
-  f_hx <- .cd_conv_pmf(ctx$pmf[[kh]], ctx$pmf[[kx]])
-  c_hx <- .cd_row_cumsum(f_hx)
-  F_h <- .cd_lookup(ctx$cdf[[kh]], ctx$tlim - s, TRUE)
-  F_hx <- .cd_lookup(c_hx, ctx$tlim - s, TRUE)
+  f_hx <- .edt_conv_pmf(ctx$pmf[[kh]], ctx$pmf[[kx]])
+  c_hx <- .edt_row_cumsum(f_hx)
+  F_h <- .edt_lookup(ctx$cdf[[kh]], ctx$tlim - s, TRUE)
+  F_hx <- .edt_lookup(c_hx, ctx$tlim - s, TRUE)
   cf <- ctx$cf
   free <- cf$B[, x] * F_hx + cf$C[, x] * (F_h - F_hx)
   if (ctx$obs[x]) {
-    free <- free + cf$A[, x] * .cd_lookup(f_hx, ctx$dates[x] - s)
+    free <- free + cf$A[, x] * .edt_lookup(f_hx, ctx$dates[x] - s)
   }
   out <- cf$B[, e] * free + cf$C[, e] * cf$C[, x] * (1 - F_h)
   if (ctx$obs[e]) {
     out <- out + cf$A[, e] * as.vector(leaf_msg(x, ctx$dates[e])) *
-      .cd_lookup(ctx$pmf[[kh]], ctx$dates[e] - s)
+      .edt_lookup(ctx$pmf[[kh]], ctx$dates[e] - s)
   }
   return(out)
 }
@@ -146,7 +146,7 @@
 #' @param win Number of days in the window.
 #' @return `log(sum(exp(-rho * (0:(win - 1)))))` for each rate.
 #' @keywords internal
-.cd_root_lnorm <- function(rho, win) {
+.edt_root_lnorm <- function(rho, win) {
   return(vapply(rho, function(x) {
     # The largest weight is factored out so the sum cannot overflow.
     lw <- -x * seq(0, win - 1)
@@ -156,15 +156,15 @@
 
 #' Total weight of the root prior over a run of days
 #'
-#' @inheritParams .cd_root_weight
+#' @inheritParams .edt_root_weight
 #' @param a,b First and last day.
 #' @return One total for each draw.
 #' @keywords internal
-.cd_root_wsum <- function(a, b, tref, win, pars) {
+.edt_root_wsum <- function(a, b, tref, win, pars) {
   if (b < a) {
     return(rep(0, NROW(pars$perror)))
   }
-  return(rowSums(.cd_root_weight(a:b, tref, win, pars)))
+  return(rowSums(.edt_root_weight(a:b, tref, win, pars)))
 }
 
 #' Root days on which the closed-form messages vary
@@ -177,12 +177,12 @@
 #' @param min_obs,max_obs Earliest and latest recorded dates.
 #' @param tlim Observation time.
 #' @param reach Latest an event can fall after the root, from
-#'   [.cd_reach()].
+#'   [.edt_reach()].
 #' @param near Whether the observation time is close enough to censor.
 #' @return A list with `days`, the days to sum one by one, and `runs`, a
 #'   two-column matrix of first and last days of constant runs.
 #' @keywords internal
-.cd_closed_days <- function(lo, tc, min_obs, max_obs, tlim, reach, near) {
+.edt_closed_days <- function(lo, tc, min_obs, max_obs, tlim, reach, near) {
   iv <- rbind(c(min_obs - reach, max_obs))
   if (near) iv <- rbind(iv, c(tlim - reach + 1L, tlim))
   iv[, 1] <- pmax(iv[, 1], lo)
@@ -202,33 +202,33 @@
 
 #' Closed-form likelihood for one individual
 #'
-#' The same likelihood as [.cd_upward()], summed in closed form rather than
+#' The same likelihood as [.edt_upward()], summed in closed form rather than
 #' on a daily grid. Each event's evidence is a mixture of a point mass at its
 #' recorded date and indicators of falling before or after the observation
-#' time (see [.cd_evidence_coef()]). Expanding that mixture pins each true
+#' time (see [.edt_evidence_coef()]). Expanding that mixture pins each true
 #' date or leaves it free, and the sum over free dates below the root is a
 #' delay pmf, CDF or the pmf or CDF of two delays in sequence. Only the sum
 #' over the root's date remains. It runs over the days on which the messages
 #' vary, and over runs of constant messages in closed form. Applies to the
-#' pathways [.cd_closed_ok()] accepts.
+#' pathways [.edt_closed_ok()] accepts.
 #'
-#' The model uses the Stan version, `chronodist_closed_ll()`. This R version
+#' The model uses the Stan version, `epidisttree_closed_ll()`. This R version
 #' is the reference the tests check it and the brute-force sums against.
 #'
-#' @inheritParams .cd_upward
+#' @inheritParams .edt_upward
 #' @return The log-likelihood for each draw. An impossible row gives `-Inf`,
 #'   as in Stan.
 #' @keywords internal
-.cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
+.edt_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
                        ewin = win) {
   obs <- st$active[g, ] == 1L & !is.na(dates)
-  near <- !.cd_is_inf(tobs)
+  near <- !.edt_is_inf(tobs)
   min_obs <- min(dates[obs])
   max_obs <- max(dates[obs])
   # Under a root curve, or with an error kernel, the reference is the grid,
   # which the Stan closed form is checked against.
-  if (!is.null(pars$lroot) || any(.cd_error_parts(pars) != "uniform")) {
-    return(.cd_upward(
+  if (!is.null(pars$lroot) || any(.edt_error_parts(pars) != "uniform")) {
+    return(.edt_upward(
       dates, g, tobs, tref, win, pars, st, D,
       entry = entry, ewin = ewin
     )$loglik)
@@ -237,7 +237,7 @@
   # A wrong date lets it fall far from every record.
   lo <- tref
   tc <- min(lo + win - 1L, tobs)
-  tlim <- if (near) tobs else .cd_inf_time
+  tlim <- if (near) tobs else .edt_inf_time
   ord <- st$order[g, st$order[g, ] > 0]
   r <- ord[1]
   parent <- st$parent[g, ]
@@ -248,35 +248,35 @@
   ctx <- list(
     dates = dates, obs = obs, tlim = tlim, pdelay = st$pdelay[g, ],
     child = child, pmf = pars$pmf,
-    cdf = lapply(pars$pmf, .cd_row_cumsum),
-    cf = .cd_evidence_coef(dates, obs, pars, ewin, tlim, entry)
+    cdf = lapply(pars$pmf, .edt_row_cumsum),
+    cf = .edt_evidence_coef(dates, obs, pars, ewin, tlim, entry)
   )
   kids <- ord[parent[ord] == r]
   root_msg <- function(s) {
     out <- matrix(1, NROW(pars$perror), length(s))
-    for (e in kids) out <- out * .cd_child_msg(e, s, ctx)
+    for (e in kids) out <- out * .edt_child_msg(e, s, ctx)
     return(out)
   }
   lik <- 0
   if (obs[r] && dates[r] <= tc && dates[r] >= lo) {
     lik <- ctx$cf$A[, r] *
-      as.vector(.cd_root_weight(dates[r], tref, win, pars)) *
+      as.vector(.edt_root_weight(dates[r], tref, win, pars)) *
       as.vector(root_msg(dates[r]))
   }
-  span <- .cd_closed_days(
+  span <- .edt_closed_days(
     lo, tc, min_obs, max_obs, tlim,
-    .cd_reach(st, D)[g], near
+    .edt_reach(st, D)[g], near
   )
   free <- rowSums(
-    .cd_root_weight(span$days, tref, win, pars) * root_msg(span$days)
+    .edt_root_weight(span$days, tref, win, pars) * root_msg(span$days)
   )
   for (i in seq_len(nrow(span$runs))) {
     a <- span$runs[i, 1]
     free <- free + as.vector(root_msg(a)) *
-      .cd_root_wsum(a, span$runs[i, 2], tref, win, pars)
+      .edt_root_wsum(a, span$runs[i, 2], tref, win, pars)
   }
   lik <- lik + ctx$cf$B[, r] * free
-  return(log(lik) - .cd_cond_lnorm(pars, g, entry, st, D, win, tobs))
+  return(log(lik) - .edt_cond_lnorm(pars, g, entry, st, D, win, tobs))
 }
 
 #' Pairs of delays in sequence used by the closed-form likelihood
@@ -285,14 +285,14 @@
 #' delay followed by the leaf's. Each distinct pair is built once per
 #' stratum in Stan.
 #'
-#' @param st The tree structure from [.cd_delay_structure()].
+#' @param st The tree structure from [.edt_delay_structure()].
 #' @return A list with `pairs`, a matrix of delay index pairs with at least
 #'   one row, `index`, a pathway by event matrix of each event's pair (`0`
 #'   for none), and `closed`, whether each pathway uses the closed form.
 #' @keywords internal
-.cd_pairs <- function(st) {
+.edt_pairs <- function(st) {
   n_g <- nrow(st$parent)
-  closed <- vapply(seq_len(n_g), .cd_closed_ok, logical(1), st = st)
+  closed <- vapply(seq_len(n_g), .edt_closed_ok, logical(1), st = st)
   index <- matrix(0L, n_g, ncol(st$parent))
   seq_pairs <- matrix(0L, 0, 2)
   for (g in which(closed)) {
@@ -318,12 +318,12 @@
 
 #' Children of the root of each pathway
 #'
-#' @param st The tree structure from [.cd_delay_structure()].
+#' @param st The tree structure from [.edt_delay_structure()].
 #' @return A list of pathway by event matrices: `kids`, the children of the
 #'   root in topological order padded with `0`, and `below`, the event below
 #'   each child of the root (`0` for none).
 #' @keywords internal
-.cd_kids <- function(st) {
+.edt_kids <- function(st) {
   kids <- below <- matrix(0L, nrow(st$parent), ncol(st$parent))
   for (g in seq_len(nrow(st$parent))) {
     ord <- st$order[g, st$order[g, ] > 0]
@@ -337,11 +337,11 @@
 
 #' Pack each pathway's children of the root with the events below them
 #'
-#' @param kids The output of [.cd_kids()].
+#' @param kids The output of [.edt_kids()].
 #' @return An integer pathway by 2 by event array: `[g, 1, ]` is `kids[g, ]`
 #'   and `[g, 2, ]` is `below[g, ]`.
 #' @keywords internal
-.cd_pack_kids <- function(kids) {
+.edt_pack_kids <- function(kids) {
   out <- array(0L, c(nrow(kids$kids), 2L, ncol(kids$kids)))
   out[, 1L, ] <- kids$kids
   out[, 2L, ] <- kids$below
@@ -355,24 +355,24 @@
 #' in epidist's marginal model, Stan then only looks these up.
 #'
 #' @param dates Integer matrix of recorded dates, one row per row of data and
-#'   one column per event, `.cd_missing_date` or `NA` where unrecorded.
+#'   one column per event, `.edt_missing_date` or `NA` where unrecorded.
 #' @param g Pathway of each row.
 #' @param tobs Observation time of each row.
-#' @param st The tree structure from [.cd_delay_structure()].
+#' @param st The tree structure from [.edt_delay_structure()].
 #' @param D Maximum delay, one for every delay or one per delay.
 #' @param n_k Number of delays.
-#' @param pairs Output of [.cd_pairs()].
-#' @param far Output of [.cd_row_far()]. Rows far from their observation
+#' @param pairs Output of [.edt_pairs()].
+#' @param far Output of [.edt_row_far()]. Rows far from their observation
 #'   time are indexed as if it were infinite.
 #' @param split Whether rows near their observation time sum their roots
 #'   up to their latest recorded date and look the later roots up. `FALSE`
 #'   sums every root of a near row, which the tests use as the reference.
 #'   The lookup assumes each row's root window ends at its observation
-#'   time, as [as_epidist_chronodist_model()] builds it.
-#' @param stratum Stratum of each row, as in [.cd_row_patterns()].
+#'   time, as [as_epidist_tree_model()] builds it.
+#' @param stratum Stratum of each row, as in [.edt_row_patterns()].
 #' @param curve Whether the root prior is a curve, as in
-#'   [.cd_row_patterns()].
-#' @param kw Largest shift of an error kernel (see [.cd_error_reach_of()]). A
+#'   [.edt_row_patterns()].
+#' @param kw Largest shift of an error kernel (see [.edt_error_reach_of()]). A
 #'   row is far only when its latest record is also more than this before
 #'   its observation time. With a kernel no row shares its messages, as they
 #'   depend on where the row's window falls.
@@ -385,29 +385,29 @@
 #'   - `basis` and `offset`, by child of the root (up to two) and term (five):
 #'     the basis function (`-1` for no term, `0` for a constant) and offset
 #'     of each term of the child's message to the root. Basis functions are
-#'     numbered as in [.cd_tables()];
+#'     numbered as in [.edt_tables()];
 #'   - `far`: as `far`;
 #'   - `late`: the pathway and recorded pattern of each row with a finite
 #'     observation time, and `0` for every other row. A root after a row's
-#'     latest recorded date, or after its reach (see [.cd_row_far()]) before
+#'     latest recorded date, or after its reach (see [.edt_row_far()]) before
 #'     its observation time if far, makes every record wrong. So the likelihood
 #'     of those roots depends only on the pathway, the pattern and how far
 #'     the observation time is from the cut. The Stan likelihood builds it
 #'     once per stratum, pathway and pattern and looks each row's value up.
 #'     A row without an observation time sums every root, as none is cut.
-#'   - `mpat`: the output of [.cd_row_patterns()].
+#'   - `mpat`: the output of [.edt_row_patterns()].
 #' @keywords internal
-.cd_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .cd_pairs(st),
-                          far = .cd_row_far(dates, g, tobs, st, D, kw),
+.edt_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .edt_pairs(st),
+                          far = .edt_row_far(dates, g, tobs, st, D, kw),
                           split = TRUE, stratum = rep(1L, nrow(dates)),
                           curve = FALSE, kw = 0L) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .cd_missing_date
+    dates != .edt_missing_date
   near <- far == 0L
-  tlim <- ifelse(near, tobs, .cd_inf_time)
+  tlim <- ifelse(near, tobs, .edt_inf_time)
   kind <- ifelse(obs, 1L + (dates > tlim), 0L)
   cfcol <- kind * n_e + rep(seq_len(n_e), each = n)
   rec <- dates
@@ -422,11 +422,11 @@
     basis = array(-1L, c(n, 2L, 5L)), offset = array(0L, c(n, 2L, 5L)),
     far = as.integer(far),
     late = as.integer(ifelse(
-      !.cd_is_inf(tobs) & (!near | split),
-      .cd_row_pattern(dates, g, st), 0L
+      !.edt_is_inf(tobs) & (!near | split),
+      .edt_row_pattern(dates, g, st), 0L
     ))
   )
-  ix$mpat <- .cd_row_patterns(
+  ix$mpat <- .edt_row_patterns(
     dates, g, tobs, far, st, D, pairs, stratum, curve, ix$late, kw
   )
   for (x in c("cfcol", "root")) storage.mode(ix[[x]]) <- "integer"
@@ -435,7 +435,7 @@
     ix$offset[i, kid, j] <- as.integer(offset)
     return(ix)
   }
-  kids <- .cd_kids(st)
+  kids <- .edt_kids(st)
   for (h in which(pairs$closed == 1L)) {
     n_kids <- sum(kids$kids[h, ] > 0)
     if (n_kids > 2L) next
@@ -465,18 +465,18 @@
 }
 
 #' Closed-form indices of each row of a prepared data set
-#' @param data An `epidist_chronodist_model`.
-#' @return Output of [.cd_row_index()].
+#' @param data An `epidist_tree_model`.
+#' @return Output of [.edt_row_index()].
 #' @keywords internal
-.cd_data_index <- function(data) {
+.edt_data_index <- function(data) {
   st <- attr(data, "structure")
-  dates <- .cd_model_dates(data)
-  return(.cd_row_index(
-    dates, data$cd_pathway, data$cd_tobs, st, attr(data, "max_delay"),
+  dates <- .edt_model_dates(data)
+  return(.edt_row_index(
+    dates, data$edt_pathway, data$edt_tobs, st, attr(data, "max_delay"),
     nrow(attr(data, "delays")),
-    stratum = data$cd_stratum,
+    stratum = data$edt_stratum,
     curve = identical(attr(data, "primary"), "curve"),
-    kw = .cd_error_reach_of(data)
+    kw = .edt_error_reach_of(data)
   ))
 }
 
@@ -488,17 +488,17 @@
 #' censor them. They do not depend on the root's own date or on where the
 #' row's root window falls. Rows of a closed-form pathway that share these
 #' form a *pattern*, and the Stan likelihood builds each pattern's messages
-#' once per stratum (`chronodist_closed_msgs()`). Each row then sums them
+#' once per stratum (`epidisttree_closed_msgs()`). Each row then sums them
 #' over its own root window. A row far from its observation time ignores
 #' it.
 #'
 #' Rows of other pathways share their grid of messages to the root in the
-#' same way (`chronodist_grid_msgs()`). The grid's messages stop changing
+#' same way (`epidisttree_grid_msgs()`). The grid's messages stop changing
 #' once its observation time is past the grid and every delay from it.
 #'
-#' @inheritParams .cd_row_index
-#' @param far Output of [.cd_row_far()].
-#' @param late The `late` index of [.cd_row_index()].
+#' @inheritParams .edt_row_index
+#' @param far Output of [.edt_row_far()].
+#' @param late The `late` index of [.edt_row_index()].
 #' @param stratum Stratum of each row. Rows of different strata are never
 #'   in one pattern.
 #' @param curve Whether the root prior is a curve, which stores less per
@@ -509,7 +509,8 @@
 #'   between patterns, and those of a stratum's patterns are contiguous when
 #'   rows are sorted by stratum.
 #' @keywords internal
-.cd_row_patterns <- function(dates, g, tobs, far, st, D, pairs = .cd_pairs(st),
+.edt_row_patterns <- function(dates, g, tobs, far, st, D,
+                              pairs = .edt_pairs(st),
                              stratum = rep(1L, nrow(dates)), curve = FALSE,
                              late = rep(0L, nrow(dates)), kw = 0L) {
   # A kernel cut at the window's ends depends on where the window falls, so
@@ -518,12 +519,12 @@
     return(matrix(0L, nrow(dates), 3L))
   }
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .cd_missing_date
+    dates != .edt_missing_date
   rec <- dates
   rec[!obs] <- NA_integer_
   min_obs <- suppressWarnings(apply(rec, 1, min, na.rm = TRUE))
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
-  span <- (.cd_reach(st, D) + st$depth)[g]
+  span <- (.edt_reach(st, D) + st$depth)[g]
   closed <- pairs$closed[g] == 1L
   # Closed-form rows: the dates below the root, relative to the earliest.
   below <- rec
@@ -563,7 +564,7 @@
 #' Rows far from their observation time
 #'
 #' A row's reach is the latest an event can fall after its root (see
-#' [.cd_reach()]). A row is far when its latest recorded date is at least
+#' [.edt_reach()]). A row is far when its latest recorded date is at least
 #' its reach before its observation time, or that time is infinite. Every
 #' event below a root up to the reach before the observation time has
 #' happened by then. A later root makes every recorded date wrong. So a far
@@ -572,33 +573,33 @@
 #' likelihood builds that term once per stratum, pathway and recorded
 #' pattern.
 #'
-#' @inheritParams .cd_row_index
+#' @inheritParams .edt_row_index
 #' @param shift Largest shift of an error kernel, `0` without one.
 #' @return An integer vector, `0` for a row near its observation time and
 #'   otherwise the index of its pathway and recorded pattern, from `1` to
 #'   the number of pathways times `2^E`.
 #' @keywords internal
-.cd_row_far <- function(dates, g, tobs, st, D, shift = 0L) {
+.edt_row_far <- function(dates, g, tobs, st, D, shift = 0L) {
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .cd_missing_date
+    dates != .edt_missing_date
   rec <- dates
   rec[!obs] <- NA_integer_
   max_obs <- suppressWarnings(apply(rec, 1, max, na.rm = TRUE))
-  far <- .cd_is_inf(tobs) |
-    max_obs <= tobs - .cd_reach(st, D)[g] - shift
-  return(as.integer(ifelse(far, .cd_row_pattern(dates, g, st), 0L)))
+  far <- .edt_is_inf(tobs) |
+    max_obs <= tobs - .edt_reach(st, D)[g] - shift
+  return(as.integer(ifelse(far, .edt_row_pattern(dates, g, st), 0L)))
 }
 
 #' Pathway and recorded pattern of each row
 #'
-#' @inheritParams .cd_row_index
+#' @inheritParams .edt_row_index
 #' @return An integer vector indexing each row's pathway and which of its
 #'   events are recorded, from `1` to the number of pathways times `2^E`.
 #' @keywords internal
-.cd_row_pattern <- function(dates, g, st) {
+.edt_row_pattern <- function(dates, g, st) {
   n_e <- ncol(dates)
   obs <- st$active[g, , drop = FALSE] == 1L & !is.na(dates) &
-    dates != .cd_missing_date
+    dates != .edt_missing_date
   pattern <- as.vector(obs %*% 2L^(seq_len(n_e) - 1L))
   return(as.integer((g - 1L) * 2L^n_e + pattern + 1L))
 }
@@ -616,17 +617,17 @@
 #' For rows far from their observation time every CDF term is one, so
 #' without near rows no CDF tables are needed.
 #'
-#' @param st The tree structure from [.cd_delay_structure()].
+#' @param st The tree structure from [.edt_delay_structure()].
 #' @param n_k Number of delays.
 #' @param near Whether any row is near its observation time.
-#' @param pairs Output of [.cd_pairs()].
+#' @param pairs Output of [.edt_pairs()].
 #' @return A list with `lags` and `tails`, two-column matrices of basis
 #'   function pairs with at least one row, and `lagid` and `tailid`, basis
 #'   by basis (for `tailid`, basis by basis plus one) matrices of each
 #'   combination's position in the Stan tables, which hold the lag tables
 #'   and then the tail tables.
 #' @keywords internal
-.cd_tables <- function(st, n_k, near, pairs = .cd_pairs(st)) {
+.edt_tables <- function(st, n_k, near, pairs = .edt_pairs(st)) {
   n_p <- nrow(pairs$pairs)
   n_b <- 2L * n_k + 2L * n_p
   is_pmf <- function(b) {

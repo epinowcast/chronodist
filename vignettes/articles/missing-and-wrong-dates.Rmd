@@ -14,7 +14,7 @@ pkgdown:
 
 # Introduction
 
-This article is for people choosing how `chronodist` models dates that are missing or wrong.
+This article is for people choosing how `epidisttree` models dates that are missing or wrong.
 By default one probability that a date is missing (`pmiss`) and one that it is wrong (`perror`) are shared by every event, and a wrong date is uniform over the window.
 Each can be made richer: an *offset* gives an event its own probability, a formula lets a probability vary with a covariate, and an *error family* puts wrong dates near the true date.
 The [model article](model.html#missing) defines these.
@@ -44,7 +44,7 @@ Table: (\#tab:scenarios)The simulated line lists.
 
 
 
-Table: (\#tab:fits)The fits. Every fit uses `chronodist`.
+Table: (\#tab:fits)The fits. Every fit uses `epidisttree`.
 
 |Fit               |Model                                                   |Line lists          |
 |:-----------------|:-------------------------------------------------------|:-------------------|
@@ -52,14 +52,14 @@ Table: (\#tab:fits)The fits. Every fit uses `chronodist`.
 |pmiss by event    |`pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1` |per-event missing   |
 |pmiss by site     |`pmiss ~ site`                                          |two sites           |
 |perror by event   |`perroronset ~ 1`                                       |per-event errors    |
-|laplace           |`chronodist_family(error = "laplace")`                  |near and far errors |
-|uniform + laplace |`chronodist_family(error = c("uniform", "laplace"))`    |near and far errors |
+|laplace           |`epidisttree_family(error = "laplace")`                  |near and far errors |
+|uniform + laplace |`epidisttree_family(error = c("uniform", "laplace"))`    |near and far errors |
 
 
 
 ## What you will learn
 
-- When every event has happened, `pmiss` does not affect the delays, so `chronodist` leaves it out unless the formula names it or one of its offsets.
+- When every event has happened, `pmiss` does not affect the delays, so `epidisttree` leaves it out unless the formula names it or one of its offsets.
 - In a line list cut before every event has happened, the shared default can read the extra unrecorded dates of an often missing event as events still to come. In this line list the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate.
 - A covariate on the shared `pmiss` recovers rates that differ by site. Here the delays were the same with and without it.
 - A shared `perror` averages over events, and the delays change little when one event is wrong more often.
@@ -67,16 +67,16 @@ Table: (\#tab:fits)The fits. Every fit uses `chronodist`.
 
 ## What might I need to know before starting
 
-Read the [getting started article](chronodist.html) and the [error](model.html#errors) and [missingness](model.html#missing) sections of the model article.
+Read the [getting started article](epidisttree.html) and the [error](model.html#errors) and [missingness](model.html#missing) sections of the model article.
 For missingness in a real line list, see the [Ebola article](ebola.html), and for line lists cut before every event has happened, the [real-time article](real-time.html).
 
 ## Packages used in this article
 
-We use `chronodist`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
+We use `epidisttree`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`, `tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
 
 ``` r
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(brms)
 library(posterior)
@@ -99,7 +99,7 @@ One more copy of the per-event missing line list is extracted 120 days later, on
 
 
 ``` r
-delays <- chronodist_delays(
+delays <- epidisttree_delays(
   c("onset", "onset", "hosp"), c("report", "hosp", "death"),
   name = c("report", "hosp", "death")
 )
@@ -121,7 +121,7 @@ end <- start + 89
 simulate_line_list <- function(seed, n = 600, pmiss = 0.2, perror = 0.05,
                                obs = end, ...) {
   set.seed(seed)
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     n, delays,
     mean = pull(true_delays, mean), sd = pull(true_delays, sd),
     start = start, end = end, pgrowth = 0.02,
@@ -201,22 +201,22 @@ Each fit runs two chains in parallel and uses the default `max_delay` of each de
 
 
 ``` r
-fit_chronodist <- function(sim, formula = bf(mu ~ 1),
+fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
                            error = "uniform", obs = end) {
-  model_data <- as_epidist_chronodist_model(
+  model_data <- as_epidist_tree_model(
     sim, delays,
     obs_date = obs, id = "id"
   )
   fit <- epidist(
     model_data,
-    formula = formula, family = chronodist_family(error = error),
+    formula = formula, family = epidisttree_family(error = error),
     backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
     silent = 2
   )
-  delay_draws <- chronodist_delay_summary_draws(fit) |>
+  delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
-  probs <- chronodist_prob_draws(fit)
+  probs <- epidisttree_prob_draws(fit)
   draws <- as_draws_df(fit)
   # The kernel's scale and its mixing weight, the uniform family being the
   # reference of the softmax.
@@ -251,7 +251,7 @@ fit_chronodist <- function(sim, formula = bf(mu ~ 1),
 
 
 ``` r
-fit_default <- map(sims, fit_chronodist)
+fit_default <- map(sims, fit_epidisttree)
 ```
 
 The default model, with one shared `pmiss` and `perror` and uniform errors, is fitted to every line list.
@@ -259,18 +259,18 @@ The default model, with one shared `pmiss` and `perror` and uniform errors, is f
 
 ``` r
 by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
-fit_pmiss_event <- fit_chronodist(pluck(sims, "per-event missing"), by_event)
-fit_pmiss_site <- fit_chronodist(
+fit_pmiss_event <- fit_epidisttree(pluck(sims, "per-event missing"), by_event)
+fit_pmiss_site <- fit_epidisttree(
   pluck(sims, "two sites"), bf(mu ~ 1, pmiss ~ site)
 )
-fit_perror_event <- fit_chronodist(
+fit_perror_event <- fit_epidisttree(
   pluck(sims, "per-event errors"), bf(mu ~ 1, perroronset ~ 1)
 )
-fit_laplace <- fit_chronodist(
+fit_laplace <- fit_epidisttree(
   pluck(sims, "near and far errors"),
   error = "laplace"
 )
-fit_mixture <- fit_chronodist(
+fit_mixture <- fit_epidisttree(
   pluck(sims, "near and far errors"),
   error = c("uniform", "laplace")
 )
@@ -278,8 +278,8 @@ fit_mixture <- fit_chronodist(
 
 
 ``` r
-fit_retro_default <- fit_chronodist(retro, obs = Inf)
-fit_retro_event <- fit_chronodist(retro, by_event, obs = Inf)
+fit_retro_default <- fit_epidisttree(retro, obs = Inf)
+fit_retro_event <- fit_epidisttree(retro, by_event, obs = Inf)
 ```
 
 Each richer model is fitted to the line list it is built for.
@@ -370,8 +370,8 @@ It looks first at a line list where every event has happened, then at the estima
 When every event has happened, an unrecorded date can only be missing.
 Each row's likelihood is then its delays and errors times `pmiss` for each unrecorded event and `1 - pmiss` for each recorded one, divided by the probability that at least one date is recorded.
 The missingness terms do not depend on the true dates, so `pmiss` cannot move the delays, `perror` or the imputed dates.
-So `chronodist` fixes `pmiss` when no row is censored, unless the formula names it or one of its offsets.
-In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of 10.1 (9.7 to 10.7) days and the per-event fit 10.1 (9.7 to 10.6), against a truth of 10.
+So `epidisttree` fixes `pmiss` when no row is censored, unless the formula names it or one of its offsets.
+In the per-event missing line list extracted after every event, the default estimates a mean delay from hospitalisation to death of 10.1 (9.7 to 10.6) days and the per-event fit 10.1 (9.7 to 10.6), against a truth of 10.
 So in a retrospective line list the shared default is enough for the delays, and offsets only add per-event missing rates.
 
 Missingness matters when the line list is cut before every event has happened.
@@ -420,9 +420,9 @@ p_pmiss
 </div>
 
 Figure \@ref(fig:pmiss-plot) shows the probability that each event is missing.
-In the shared line list the default estimates 0.2 (0.19 to 0.22) against a truth of 0.2.
+In the shared line list the default estimates 0.21 (0.19 to 0.22) against a truth of 0.2.
 Where events are missing at different rates, the default puts every event at 0.22 (0.21 to 0.24).
-The per-event fit recovers each rate: 0.39 (0.35 to 0.42) for onset (truth 0.4), 0.05 (0.03 to 0.07) for report (0.05), 0.15 (0.12 to 0.18) for hospitalisation (0.15) and 0.29 (0.25 to 0.33) for death (0.3).
+The per-event fit recovers each rate: 0.39 (0.35 to 0.42) for onset (truth 0.4), 0.05 (0.03 to 0.06) for report (0.05), 0.15 (0.12 to 0.18) for hospitalisation (0.15) and 0.29 (0.25 to 0.33) for death (0.3).
 With two sites the default gives 0.23 (0.22 to 0.25), between the two.
 `pmiss ~ site` recovers 0.1 (0.09 to 0.12) at site a (truth 0.1) and 0.38 (0.36 to 0.41) at site b (0.4).
 
@@ -462,11 +462,11 @@ p_miss_delays
 </div>
 
 Figure \@ref(fig:miss-delays-plot) shows the delays.
-In the shared line list the default estimates a mean delay from hospitalisation to death of 10.5 (9.9 to 11.3) days, against a truth of 10.
-Where events are missing at different rates, the default estimates 10.8 (10.2 to 11.5) days and the per-event fit 10.5 (9.9 to 11.3).
+In the shared line list the default estimates a mean delay from hospitalisation to death of 10.5 (9.9 to 11.2) days, against a truth of 10.
+Where events are missing at different rates, the default estimates 10.8 (10.2 to 11.6) days and the per-event fit 10.5 (9.9 to 11.2).
 The shift is small against the width of either interval, in this one line list.
-For onset to hospitalisation they estimate 5.9 (5.7 to 6.2) and 6 (5.7 to 6.3) days, against a truth of 6.
-With two sites the default estimates 10 (9.4 to 10.7) days from hospitalisation to death and `pmiss ~ site` 10 (9.4 to 10.6).
+For onset to hospitalisation they estimate 5.9 (5.6 to 6.2) and 6 (5.7 to 6.3) days, against a truth of 6.
+With two sites the default estimates 10 (9.4 to 10.6) days from hospitalisation to death and `pmiss ~ site` 10 (9.4 to 10.7).
 
 # Wrong dates
 
@@ -513,14 +513,14 @@ p_perror
 
 Figure \@ref(fig:perror-plot) shows the probability that each event's date is wrong.
 Where onset is wrong more often, the default puts every event at 0.08 (0.07 to 0.09).
-`perroronset ~ 1` gives onset 0.2 (0.18 to 0.24) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02).
+`perroronset ~ 1` gives onset 0.21 (0.18 to 0.24) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02).
 In the line list with dates near and far from the truth, the uniform default estimates 0.04 (0.03 to 0.05) against a truth of 0.15.
-The mixture estimates 0.13 (0.09 to 0.18), and the Laplace kernel alone 0.1 (0.08 to 0.12).
+The mixture estimates 0.13 (0.09 to 0.19), and the Laplace kernel alone 0.1 (0.08 to 0.13).
 
 
 
-The mixture puts 0.78 (0.68 to 0.85) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.42 (1.73 to 3.64) days against 2.
-The Laplace kernel alone has a scale of 11.61 (7.67 to 19.18) days, as it must also explain the dates that are far off.
+The mixture puts 0.78 (0.68 to 0.85) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.45 (1.72 to 3.63) days against 2.
+The Laplace kernel alone has a scale of 11.67 (7.51 to 18.81) days, as it must also explain the dates that are far off.
 
 
 ``` r
@@ -533,10 +533,10 @@ p_err_delays
 </div>
 
 Figure \@ref(fig:err-delays-plot) shows the delays.
-Where onset is wrong more often, the default estimates a mean delay from onset to report of 4 (3.9 to 4.3) days and the per-event fit 4.1 (3.9 to 4.3), against a truth of 4.
+Where onset is wrong more often, the default estimates a mean delay from onset to report of 4 (3.8 to 4.3) days and the per-event fit 4.1 (3.8 to 4.3), against a truth of 4.
 With dates near the truth, the uniform default estimates a standard deviation from onset to report of 2.6 (2.2 to 3) days, against a truth of 2.
 The mixture estimates 1.9 (1.6 to 2.2) days and the Laplace kernel alone 2 (1.8 to 2.4).
-For hospitalisation to death the uniform default estimates 5.3 (4.6 to 6.1) days, the mixture 5 (4.4 to 5.8) and the Laplace kernel 6.2 (5.3 to 7.4), against a truth of 5.
+For hospitalisation to death the uniform default estimates 5.3 (4.7 to 6) days, the mixture 5.1 (4.4 to 5.8) and the Laplace kernel 6.2 (5.3 to 7.3), against a truth of 5.
 
 # Cost
 
@@ -548,24 +548,24 @@ Table: (\#tab:cost)Sampling time with two chains in parallel, and convergence, b
 
 |Line list           |Fit               | Seconds| Max Rhat| Min bulk ESS|
 |:-------------------|:-----------------|-------:|--------:|------------:|
-|shared              |default           |     231|    1.003|         2420|
-|per-event missing   |default           |     188|    1.004|         3227|
-|per-event missing   |pmiss by event    |     195|    1.007|         2284|
-|two sites           |default           |     176|    1.003|         2679|
-|two sites           |pmiss by site     |     199|    1.004|         2873|
-|per-event errors    |default           |     232|    1.008|         2474|
-|per-event errors    |perror by event   |     245|    1.004|         1745|
-|near and far errors |default           |     200|    1.004|         2704|
-|near and far errors |laplace           |     842|    1.007|         2332|
-|near and far errors |uniform + laplace |     923|    1.007|         1618|
+|shared              |default           |     208|    1.005|         3284|
+|per-event missing   |default           |     172|    1.002|         2777|
+|per-event missing   |pmiss by event    |     176|    1.004|         2159|
+|two sites           |default           |     159|    1.012|         3101|
+|two sites           |pmiss by site     |     181|    1.003|         2404|
+|per-event errors    |default           |     209|    1.009|         3167|
+|per-event errors    |perror by event   |     225|    1.002|         1871|
+|near and far errors |default           |     174|    1.005|         2830|
+|near and far errors |laplace           |     811|    1.005|         2291|
+|near and far errors |uniform + laplace |     863|    1.010|         1549|
 
 
 
 
 
 Table \@ref(tab:cost) shows the time each fit took.
-Each is a single run, and the default alone took from 176 to 232 seconds on different line lists, so only large differences say something.
-On the same line list the error kernels took 4.2 and 4.6 times as long as the uniform default: 842 seconds for the Laplace kernel and 923 for the mixture, against 200.
+Each is a single run, and the default alone took from 159 to 209 seconds on different line lists, so only large differences say something.
+On the same line list the error kernels took 4.7 and 5.0 times as long as the uniform default: 811 seconds for the Laplace kernel and 863 for the mixture, against 174.
 
 # Summary
 
@@ -574,4 +574,4 @@ On the same line list the error kernels took 4.2 and 4.6 times as long as the un
 - When events are missing at different rates and the line list is recent, free an offset for each event that differs, such as `pmisshosp ~ 1`, to estimate each event's rate. In this line list it moved the delays little.
 - When missingness differs by a known group, give `pmiss` a formula, such as `pmiss ~ site`.
 - A shared `perror` is enough when wrong dates are uniform, even if one event is wrong more often.
-- When wrong dates fall near the true date, use `chronodist_family(error = c("uniform", "laplace"))`. A kernel alone has no room for dates that are far off.
+- When wrong dates fall near the true date, use `epidisttree_family(error = c("uniform", "laplace"))`. A kernel alone has no room for dates that are far off.

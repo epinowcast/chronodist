@@ -1,6 +1,6 @@
-#' Pointwise log-likelihood and posterior predictions of a `chronodist` fit
+#' Pointwise log-likelihood and posterior predictions of a `epidisttree` fit
 #'
-#' The `log_lik` and `posterior_predict` methods of the `chronodist` custom
+#' The `log_lik` and `posterior_predict` methods of the `epidisttree` custom
 #' family, used by [brms::log_lik()], [loo::loo()],
 #' [brms::posterior_predict()] and [brms::pp_check()].
 #'
@@ -10,21 +10,21 @@
 #' times `n`, so the row log-likelihoods sum to the log-likelihood the model
 #' is fitted to. `loo` then leaves out one pattern at a time, which is the
 #' same as leaving out one individual only when every `n` is one. The
-#' log-likelihood of one individual uses [.cd_upward()], the R version of the
+#' log-likelihood of one individual uses [.edt_upward()], the R version of the
 #' Stan likelihood.
 #'
 #' The response of the model is the number of dates recorded for an
 #' individual, so `posterior_predict` replicates it for one individual of
 #' each pattern. A row with more than one possible pathway takes a pathway
-#' for each draw from its posterior, as in [chronodist_date_draws()], and
+#' for each draw from its posterior, as in [epidisttree_date_draws()], and
 #' its log-likelihood is the mixture over its possible pathways (see
-#' [.cd_mix_loglik()]). For each draw the true date of the root event is
+#' [.edt_mix_loglik()]). For each draw the true date of the root event is
 #' drawn from its posterior given the recorded dates. The later true dates
 #' are then simulated forward from the delays, as in
-#' [simulate_chronodist()]. An
+#' [simulate_epidisttree()]. An
 #' event is recorded if it has happened by the observation time and is not
 #' missing, which has probability `1 - pmiss`, or as in
-#' [chronodist_predicted_draws()] when `pmiss` is fixed without censoring.
+#' [epidisttree_predicted_draws()] when `pmiss` is fixed without censoring.
 #' As the likelihood is conditioned on at least one recorded date, so are
 #' the replicates.
 #'
@@ -32,30 +32,32 @@
 #' @param prep A `brmsprep` object.
 #' @param ... Unused.
 #' @return A vector with one value per draw.
-#' @name chronodist-predict
+#' @name epidisttree-predict
 #' @keywords internal
 NULL
 
-#' @rdname chronodist-predict
-.cd_log_lik <- function(i, prep, ...) {
+#' @rdname epidisttree-predict
+.edt_log_lik <- function(i, prep, ...) {
+  cache <- .edt_cache_of(prep)
+  if (i == prep$nobs) on.exit(.edt_cache_clear(cache))
   # Rows of the root window, and rows of an individual under another
   # pathway, carry no individuals.
   if (prep$data$vreal1[i] == 0) {
     return(rep(0, prep$ndraws))
   }
-  rw <- .cd_prep_row(i, prep, .cd_brms_cache())
-  lpp <- .cd_row_lpp(prep, i)
+  rw <- .edt_prep_row(i, prep, cache)
+  lpp <- .edt_row_lpp(prep, i)
   if (!is.null(lpp)) {
     st <- rw$info$structure
-    comps <- .cd_unit_comps(prep, i, rw$g)
-    return(rw$n * .cd_mix_loglik(
+    comps <- .edt_unit_comps(prep, i, rw$g)
+    return(rw$n * .edt_mix_loglik(
       rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
-      rw$win, .cd_pathway_pars(prep, comps, rw, .cd_brms_cache()), st,
+      rw$win, .edt_pathway_pars(prep, comps, rw, cache), st,
       rw$info$max_delay,
       entry = rw$entry, ewin = rw$ewin
     ))
   }
-  up <- .cd_upward(
+  up <- .edt_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
     rw$info$structure, rw$info$max_delay,
     entry = rw$entry, ewin = rw$ewin
@@ -65,20 +67,20 @@ NULL
 
 #' The components of an individual in a fit
 #'
-#' Read from the Stan data, `cd_cmp`, `cd_crow` and `cd_unit` (see
-#' [.cd_components()]).
+#' Read from the Stan data, `edt_cmp`, `edt_crow` and `edt_unit` (see
+#' [.edt_components()]).
 #' @param prep A `brmsprep` object.
 #' @param i The row of the fitted data the individual is counted on.
 #' @param g The row's pathway, used when the data have no components.
 #' @return A data frame with each component's `pathway`, whether it is
 #'   `possible`, and the `row` whose parameters it takes.
 #' @keywords internal
-.cd_unit_comps <- function(prep, i, g) {
-  cmp <- prep$data$cd_cmp
+.edt_unit_comps <- function(prep, i, g) {
+  cmp <- prep$data$edt_cmp
   if (is.null(cmp)) {
     return(data.frame(pathway = g, possible = TRUE, row = i))
   }
-  crow <- prep$data$cd_crow
+  crow <- prep$data$edt_crow
   u <- crow[seq(cmp[i, 3], length.out = cmp[i, 4]), 6]
   return(data.frame(
     pathway = as.integer(crow[u, 1]), possible = crow[u, 2] == 1L,
@@ -88,16 +90,16 @@ NULL
 
 #' The parameters of an individual under each pathway
 #' @param prep A `brmsprep` object.
-#' @param comps Output of [.cd_unit_comps()].
-#' @param rw Output of [.cd_prep_row()] for the individual's row.
-#' @param cache An environment of delay pmfs, as for [.cd_row_pars()].
+#' @param comps Output of [.edt_unit_comps()].
+#' @param rw Output of [.edt_prep_row()] for the individual's row.
+#' @param cache An environment of delay pmfs, as for [.edt_row_pars()].
 #' @return A list with the parameters under each pathway, those of the
 #'   individual's own row for pathways without a component.
 #' @keywords internal
-.cd_pathway_pars <- function(prep, comps, rw, cache = new.env()) {
+.edt_pathway_pars <- function(prep, comps, rw, cache = .edt_cache_of(prep)) {
   pars <- rep(list(rw$pars), length(rw$info$structure$pathways))
   for (j in seq_len(nrow(comps))) {
-    pars[[comps$pathway[j]]] <- .cd_row_pars(prep, comps$row[j], cache)
+    pars[[comps$pathway[j]]] <- .edt_row_pars(prep, comps$row[j], cache)
   }
   return(pars)
 }
@@ -110,8 +112,8 @@ NULL
 #' @return A draw by pathway matrix, or `NULL` when the pathway
 #'   probabilities are not in the model.
 #' @keywords internal
-.cd_row_lpp <- function(prep, i) {
-  ppath <- .cd_family_info(prep)$spec$ppath
+.edt_row_lpp <- function(prep, i) {
+  ppath <- .edt_family_info(prep)$spec$ppath
   fixed <- vapply(ppath, function(dp) {
     x <- prep$dpars[[dp]]
     return(is.numeric(x) && length(x) == 1L)
@@ -120,30 +122,32 @@ NULL
     return(NULL)
   }
   eta <- cbind(0, vapply(ppath, function(dp) {
-    return(.cd_get_dpar(prep, dp, i))
+    return(.edt_get_dpar(prep, dp, i))
   }, numeric(prep$ndraws)))
   m <- apply(eta, 1, max)
   return(eta - (m + log(rowSums(exp(eta - m)))))
 }
 
-#' @rdname chronodist-predict
-.cd_posterior_predict <- function(i, prep, ...) {
+#' @rdname epidisttree-predict
+.edt_posterior_predict <- function(i, prep, ...) {
+  cache <- .edt_cache_of(prep)
+  if (i == prep$nobs) on.exit(.edt_cache_clear(cache))
   if (prep$data$vreal1[i] == 0) {
     return(rep(prep$data$Y[i], prep$ndraws))
   }
-  rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+  rw <- .edt_prep_row(i, prep, cache)
   info <- rw$info
-  lpp <- .cd_row_lpp(prep, i)
+  lpp <- .edt_row_lpp(prep, i)
   pars <- rep(list(rw$pars), length(info$structure$pathways))
   set <- rw$g
   if (!is.null(lpp)) {
-    comps <- .cd_unit_comps(prep, i, rw$g)
+    comps <- .edt_unit_comps(prep, i, rw$g)
     set <- comps$pathway[comps$possible]
-    pars <- .cd_pathway_pars(prep, comps, rw, .cd_brms_cache())
+    pars <- .edt_pathway_pars(prep, comps, rw, cache)
   }
   # Each draw replicates the pathway it takes from its posterior.
   counts <- vapply(set, function(k) {
-    rep_dates <- .cd_replicate(
+    rep_dates <- .edt_replicate(
       rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]],
       info$structure, info$max_delay,
       entry = rw$entry, ewin = rw$ewin
@@ -155,13 +159,13 @@ NULL
     return(counts[, 1])
   }
   ups <- lapply(set, function(k) {
-    return(.cd_upward(
+    return(.edt_upward(
       rw$dates, k, rw$tobs, rw$tref, rw$win, pars[[k]], info$structure,
       info$max_delay,
       entry = rw$entry, ewin = rw$ewin
     ))
   })
-  pick <- .cd_pick_pathway(set, ups, lpp)
+  pick <- .edt_pick_pathway(set, ups, lpp)
   return(counts[cbind(seq_len(prep$ndraws), pick)])
 }
 
@@ -169,7 +173,7 @@ NULL
 #'
 #' The `posterior_epred` of the custom family: the expectation of the count
 #' `posterior_predict` replicates, exact without an entry event (see
-#' [.cd_epred_row()]). With an entry event it needs the joint probability
+#' [.edt_epred_row()]). With an entry event it needs the joint probability
 #' that each event and the entry event have happened, which the likelihood
 #' code does not compute, so these rows average 100 replicates and carry
 #' Monte Carlo noise.
@@ -178,16 +182,18 @@ NULL
 #'   an entry event.
 #' @return A matrix with one row per draw and one column per row of `prep`.
 #' @keywords internal
-.cd_posterior_epred <- function(prep, copies = 100L) {
+.edt_posterior_epred <- function(prep, copies = 100L) {
+  cache <- .edt_cache_of(prep)
+  on.exit(.edt_cache_clear(cache))
   out <- vapply(seq_len(prep$nobs), function(i) {
     if (prep$data$vreal1[i] == 0) {
       return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
     }
-    rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+    rw <- .edt_prep_row(i, prep, cache)
     if (rw$entry == 0L) {
-      return(.cd_epred_row(rw))
+      return(.edt_epred_row(rw))
     }
-    rep_dates <- .cd_replicate(
+    rep_dates <- .edt_replicate(
       rw$dates, rw$g, rw$tobs, rw$tref, rw$win, rw$pars,
       rw$info$structure, rw$info$max_delay,
       entry = rw$entry, copies = copies, ewin = rw$ewin
@@ -204,27 +210,27 @@ NULL
 #' `sum_e F_e(x) (1 - pmiss_e) / (1 - h(x))`, each part averaged over the
 #' root's posterior, where the root falls `x` days before the observation
 #' time, `F_e` is the cdf of the delays from the root to `e` and `h` is
-#' from [.cd_none_recorded_root()]. With `pmiss` fixed and no censoring the
+#' from [.edt_none_recorded_root()]. With `pmiss` fixed and no censoring the
 #' likelihood takes the recorded events as given, so the count is theirs.
-#' @param rw One row, from [.cd_prep_row()], with no entry event.
+#' @param rw One row, from [.edt_prep_row()], with no entry event.
 #' @return A vector with one value per draw.
 #' @keywords internal
-.cd_epred_row <- function(rw) {
+.edt_epred_row <- function(rw) {
   st <- rw$info$structure
   pars <- rw$pars
   g <- rw$g
   n_s <- NROW(pars$perror)
   on <- which(st$active[g, ] == 1L)
-  pmiss <- .cd_event_matrix(pars$pmiss, n_s, ncol(st$active))
+  pmiss <- .edt_event_matrix(pars$pmiss, n_s, ncol(st$active))
   pmiss <- pmiss[, on, drop = FALSE]
-  if (.cd_is_inf(rw$tobs)) {
+  if (.edt_is_inf(rw$tobs)) {
     if (isTRUE(pars$pmiss_fixed)) {
       return(rep(sum(!is.na(rw$dates[on])), n_s))
     }
     return(rowSums(1 - pmiss) / (1 - apply(pmiss, 1, prod)))
   }
-  limits <- .cd_limits(rw$info$max_delay, st)
-  up <- .cd_upward(
+  limits <- .edt_limits(rw$info$max_delay, st)
+  up <- .edt_upward(
     rw$dates, g, rw$tobs, rw$tref, rw$win, pars, st, limits,
     ewin = rw$ewin
   )
@@ -235,14 +241,14 @@ NULL
   kept <- 0
   for (j in seq_along(on)) {
     path <- matrix(1, n_s, 1L)
-    for (k in .cd_entry_path(g, on[j], st)) {
-      path <- .cd_conv_pmf(path, pars$pmf[[k]])
+    for (k in .edt_entry_path(g, on[j], st)) {
+      path <- .edt_conv_pmf(path, pars$pmf[[k]])
     }
-    happened <- .cd_lookup(.cd_row_cumsum(path), x, cdf = TRUE)
+    happened <- .edt_lookup(.edt_row_cumsum(path), x, cdf = TRUE)
     kept <- kept + (1 - pmiss[, j]) * happened
   }
-  L <- .cd_reach(st, limits)[g] + 1L
-  h <- .cd_none_recorded_root(pars, g, 0L, st, limits, L)
+  L <- .edt_reach(st, limits)[g] + 1L
+  h <- .edt_none_recorded_root(pars, g, 0L, st, limits, L)
   # Before the root nothing has happened, and past the reach `h` is flat.
   none <- h[, pmin(pmax(x, 0L), L - 1L) + 1L, drop = FALSE]
   none[, x < 0L] <- 1
@@ -254,14 +260,14 @@ NULL
 #' Draws the true root date from its posterior, simulates the later true
 #' dates forward from the delays and records each event that has happened
 #' by the observation time with probability `1 - pmiss`, or as in
-#' [chronodist_predicted_draws()] when `pmiss` is fixed without censoring.
+#' [epidisttree_predicted_draws()] when `pmiss` is fixed without censoring.
 #' A recorded date is wrong with probability `perror`, in which case it
 #' is uniform over the `ewin` days ending at `err_end`. Draws with no
 #' recorded date, or whose entry event is after the observation time, are
 #' redrawn, up to `max_tries` times, so that every replicate is in the line
 #' list.
 #'
-#' @inheritParams .cd_upward
+#' @inheritParams .edt_upward
 #' @param max_tries Maximum number of times a draw is redrawn so that it is
 #'   in the line list. Draws still outside it are kept.
 #' @param err_end Last day, relative to the anchor, an erroneous date can
@@ -273,10 +279,10 @@ NULL
 #'   fastest) and one column per event. Its `error` attribute is a logical
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
-.cd_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
+.edt_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
                           err_end = tref + ewin - 1L, entry = 0L,
                           max_tries = 100L, copies = 1L, ewin = win) {
-  up <- .cd_upward(dates, g, tobs, tref, win, pars, st, D, entry, ewin)
+  up <- .edt_upward(dates, g, tobs, tref, win, pars, st, D, entry, ewin)
   draws <- rep(seq_len(NROW(pars$perror)), copies)
   n_s <- length(draws)
   n_e <- length(dates)
@@ -298,11 +304,11 @@ NULL
     }
     return(true)
   }
-  pmiss <- .cd_event_matrix(pars$pmiss, NROW(pars$perror), n_e)
-  perror <- .cd_event_matrix(pars$perror, NROW(pars$perror), n_e)
+  pmiss <- .edt_event_matrix(pars$pmiss, NROW(pars$perror), n_e)
+  perror <- .edt_event_matrix(pars$perror, NROW(pars$perror), n_e)
   # Without censoring the likelihood takes which events are recorded as
   # given, so the replicates do too.
-  keep_pattern <- isTRUE(pars$pmiss_fixed) && .cd_is_inf(tobs)
+  keep_pattern <- isTRUE(pars$pmiss_fixed) && .edt_is_inf(tobs)
   draw_recorded <- function(ss) {
     true <- draw_true(ss)
     happened <- !is.na(true) & true <= tobs
@@ -335,10 +341,10 @@ NULL
   n_err <- sum(error)
   if (n_err > 0) {
     s <- draws[which(error, arr.ind = TRUE)[, 1]]
-    out[error] <- .cd_draw_wrong(
+    out[error] <- .edt_draw_wrong(
       err_end - sample.int(ewin, n_err, replace = TRUE) + 1L, out[error],
-      err_end - ewin + 1L, err_end, .cd_error_parts(pars),
-      .cd_error_theta(pars, NROW(pars$perror))[s, , drop = FALSE],
+      err_end - ewin + 1L, err_end, .edt_error_parts(pars),
+      .edt_error_theta(pars, NROW(pars$perror))[s, , drop = FALSE],
       rep_len(pars$errorscale, NROW(pars$perror))[s],
       rep_len(pars$errorsd, NROW(pars$perror))[s],
       min(pars$error_reach, ewin - 1L)
@@ -354,19 +360,19 @@ NULL
 #' Each wrong date takes an error family with the mixing weights `theta`.
 #' A uniform wrong date keeps its draw from `wrong`. A kernel moves the true
 #' date by `k` days, for `k` from `1` to `W` within `first` to `last`, as
-#' in [.cd_kernel()].
+#' in [.edt_kernel()].
 #'
 #' @param wrong Wrong dates drawn uniformly.
 #' @param true True dates.
 #' @param first,last First and last day a wrong date can take.
-#' @param kinds The error families, as in [chronodist_family()].
+#' @param kinds The error families, as in [epidisttree_family()].
 #' @param theta A date by family matrix of mixing weights.
 #' @param errorscale,errorsd Kernel parameters, one per date. `NULL` when
 #'   the kernel is not in `kinds`.
 #' @param W Largest shift of a kernel.
 #' @return Wrong dates, one per true date.
 #' @keywords internal
-.cd_draw_wrong <- function(wrong, true, first, last, kinds, theta,
+.edt_draw_wrong <- function(wrong, true, first, last, kinds, theta,
                            errorscale, errorsd, W) {
   # No random numbers are drawn with uniform errors alone.
   if (identical(kinds, "uniform")) {
@@ -398,108 +404,201 @@ NULL
   return(wrong)
 }
 
-#' The inputs of one row of a `brmsprep` for the `chronodist` likelihood
+#' The inputs of one row of a `brmsprep` for the `epidisttree` likelihood
 #'
-#' @inheritParams chronodist-predict
-#' @param cache An environment of delay pmfs, as in [.cd_row_pars()].
+#' @inheritParams epidisttree-predict
+#' @param cache An environment of delay pmfs, as in [.edt_row_pars()].
 #' @return A list with the recorded `dates` (relative to the anchor, `NA`
 #'   where unrecorded), `g`, `tobs`, `tref`, `win`, the count `n`, the
 #'   `entry` event index (`0` for the root), the
-#'   parameters `pars` as used by [.cd_upward()] and the model `info`.
+#'   parameters `pars` as used by [.edt_upward()] and the model `info`.
 #' @keywords internal
-.cd_prep_row <- function(i, prep, cache = new.env()) {
-  info <- .cd_family_info(prep)
-  cols <- .cd_vint_cols(info$structure)
+.edt_prep_row <- function(i, prep, cache = .edt_cache_of(prep)) {
+  info <- .edt_family_info(prep)
+  cols <- .edt_vint_cols(info$structure)
   vint <- vapply(
     seq_along(cols), function(j) prep$data[[paste0("vint", j)]][i],
     numeric(1)
   )
   names(vint) <- cols
-  dates <- unname(vint[paste0("cd_d", seq_along(info$structure$events))])
-  dates[dates == .cd_missing_date] <- NA
+  dates <- unname(vint[paste0("edt_d", seq_along(info$structure$events))])
+  dates[dates == .edt_missing_date] <- NA
   return(list(
-    dates = dates, g = vint[["cd_pathway"]], tobs = vint[["cd_tobs"]],
-    tref = vint[["cd_tref"]], win = vint[["cd_win"]],
-    ewin = vint[["cd_ewin"]],
+    dates = dates, g = vint[["edt_pathway"]], tobs = vint[["edt_tobs"]],
+    tref = vint[["edt_tref"]], win = vint[["edt_win"]],
+    ewin = vint[["edt_ewin"]],
     n = prep$data$vreal1[i],
-    entry = .cd_entry_index(info$entry, info$structure),
-    pars = .cd_row_pars(prep, i, cache), info = info
+    entry = .edt_entry_index(info$entry, info$structure),
+    pars = .edt_row_pars(prep, i, cache), info = info
   ))
 }
 
-#' The delay pmf cache of the `brms` row methods
+#' The cache shared by the rows of a call
 #'
-#' `brms` calls the family's `log_lik` and `posterior_predict` methods once
-#' per row, with nothing to carry a cache between rows, so they share this
-#' one. It lives in the namespace rather than the family, so it is not
-#' saved with a fit, and it is emptied once it holds 100 pmfs. The other
-#' callers of [.cd_row_pars()] pass their own cache.
-#' @return An environment.
+#' The row methods are called once per row with the same `prep`, so the
+#' delay pmfs of every row are built on the first row and found again by
+#' the rows that follow. The cache is the environment `edt_cache` of `prep`
+#' where the package prepares it, and otherwise the one held by the family
+#' for `brms` calls, which pass the row methods nothing else. It holds the
+#' pmfs of one `prep` only. It is emptied when its `prep` changes, see
+#' [.edt_cache_sync()], and by the row methods after the last row.
+#' @inheritParams epidisttree-predict
+#' @return An environment, or `NULL` for a family without one, when each
+#'   row builds its own pmfs.
 #' @keywords internal
-.cd_brms_cache <- function() {
-  if (length(.cd_cache_env$keys) > 100) {
-    .cd_cache_env$keys <- NULL
-    .cd_cache_env$pmfs <- NULL
+.edt_cache_of <- function(prep) {
+  if (!is.null(prep$edt_cache)) {
+    return(prep$edt_cache)
   }
-  return(.cd_cache_env)
+  return(prep$family$edt_cache)
 }
 
-.cd_cache_env <- new.env(parent = emptyenv())
-
-#' The `chronodist` parameters of one row
+#' Empty a cache unless it holds the pmfs of this `prep`
 #'
-#' @inheritParams chronodist-predict
-#' @param cache An environment of delay pmfs, keyed by their parameters.
-#'   Pass one per call, so rows with the same parameters share their pmfs.
+#' The parameters of `prep` are compared by value, which is quick for the
+#' same object.
+#' @param cache An environment from [.edt_cache_of()], or `NULL`.
+#' @inheritParams epidisttree-predict
+#' @return `cache`, invisibly.
+#' @keywords internal
+.edt_cache_sync <- function(cache, prep) {
+  if (is.null(cache) || identical(cache$stamp, prep$dpars)) {
+    return(invisible(cache))
+  }
+  .edt_cache_clear(cache)
+  cache$stamp <- prep$dpars
+  return(invisible(cache))
+}
+
+#' Empty a cache
+#' @param cache An environment from [.edt_cache_of()], or `NULL`.
+#' @return `NULL`, invisibly.
+#' @keywords internal
+.edt_cache_clear <- function(cache) {
+  if (!is.null(cache)) {
+    rm(list = ls(cache, all.names = TRUE), envir = cache)
+  }
+  return(invisible(NULL))
+}
+
+#' A distributional parameter on every row
+#' @inheritParams epidisttree-predict
+#' @param dpar Parameter name.
+#' @return A draws by rows matrix.
+#' @keywords internal
+.edt_dpar_rows <- function(prep, dpar) {
+  x <- .edt_whole_dpar(prep, dpar)
+  if (!is.matrix(x) || ncol(x) == 1L) {
+    x <- matrix(x, prep$ndraws, prep$nobs)
+  }
+  return(x)
+}
+
+#' The delay pmf of one row
+#'
+#' The pmfs of every row are built together on the first row, one for each
+#' set of rows with the same parameter draws, and kept in `cache`. Without a
+#' cache the pmf of the row is built alone.
+#' @inheritParams epidisttree-predict
+#' @param k The delay.
+#' @param cache An environment from [.edt_cache_of()], or `NULL`.
+#' @return A draws by days matrix.
+#' @keywords internal
+.edt_delay_pmf <- function(prep, k, i, cache) {
+  info <- .edt_family_info(prep)
+  spec <- info$spec
+  delay_dist <- info$delays$dist[k]
+  max_delay <- info$max_delay
+  with_pg <- "pgrowth" %in% spec$dpars
+  if (is.null(cache)) {
+    dp <- lapply(spec$delay[[k]], function(x) .edt_get_dpar(prep, x, i))
+    pg <- if (with_pg) .edt_get_dpar(prep, "pgrowth", i)
+    return(.edt_pmf(delay_dist, dp, max_delay[k], max(max_delay), pg))
+  }
+  .edt_cache_sync(cache, prep)
+  strata <- cache$strata[k][[1]]
+  if (is.null(strata)) {
+    strata <- .edt_delay_strata(prep, k)
+    cache$strata[[k]] <- strata
+  }
+  return(strata$pmf[[strata$index[i]]])
+}
+
+#' The delay pmfs of every row of a `prep`
+#'
+#' Rows with the same parameter draws share a pmf, as in the Stan code, so
+#' the number of pmfs built is the number of distinct rows of parameters.
+#' @inheritParams epidisttree-predict
+#' @param k The delay.
+#' @return A list with `index`, the pmf of each row, and `pmf`, a list of
+#'   draws by days matrices.
+#' @keywords internal
+.edt_delay_strata <- function(prep, k) {
+  info <- .edt_family_info(prep)
+  spec <- info$spec
+  max_delay <- info$max_delay
+  nd <- prep$ndraws
+  pars <- lapply(spec$delay[[k]], .edt_dpar_rows, prep = prep)
+  if ("pgrowth" %in% spec$dpars) {
+    pars <- c(pars, list(.edt_dpar_rows(prep, "pgrowth")))
+  }
+  hash <- vapply(seq_len(prep$nobs), function(i) {
+    return(rlang::hash(lapply(pars, function(m) m[, i])))
+  }, character(1))
+  first <- which(!duplicated(hash))
+  index <- match(hash, hash[first])
+  # One call builds every pmf, each stratum a block of draws.
+  stacked <- lapply(pars, function(m) as.numeric(m[, first]))
+  n_dpar <- length(spec$delay[[k]])
+  pmf <- .edt_pmf(
+    info$delays$dist[k], stacked[seq_len(n_dpar)], max_delay[k],
+    max(max_delay), if (length(stacked) > n_dpar) stacked[[n_dpar + 1L]]
+  )
+  return(list(
+    index = index,
+    pmf = lapply(seq_along(first), function(s) {
+      return(pmf[(s - 1L) * nd + seq_len(nd), , drop = FALSE])
+    })
+  ))
+}
+
+#' The `epidisttree` parameters of one row
+#'
+#' @inheritParams epidisttree-predict
+#' @param cache An environment of delay pmfs, from [.edt_cache_of()].
 #' @return A list with `pmf`, `perror`, `pmiss` and `pgrowth` as used by
-#'   [.cd_upward()]. `perror` and `pmiss` are draw by event matrices when
-#'   an offset is not fixed at `0` (see [.cd_event_prob()]), and vectors
+#'   [.edt_upward()]. `perror` and `pmiss` are draw by event matrices when
+#'   an offset is not fixed at `0` (see [.edt_event_prob()]), and vectors
 #'   of draws otherwise.
 #' @keywords internal
-.cd_row_pars <- function(prep, i, cache = new.env()) {
-  info <- .cd_family_info(prep)
+.edt_row_pars <- function(prep, i, cache = .edt_cache_of(prep)) {
+  info <- .edt_family_info(prep)
   spec <- info$spec
   delays <- info$delays
   max_delay <- info$max_delay
   pg <- if ("pgrowth" %in% spec$dpars) {
-    .cd_get_dpar(prep, "pgrowth", i)
+    .edt_get_dpar(prep, "pgrowth", i)
   }
-  # Rows with the same delay parameters share their pmfs, so each is
-  # computed once and found again by its parameter draws.
-  pmf <- lapply(seq_len(nrow(delays)), function(k) {
-    dp <- lapply(spec$delay[[k]], function(x) {
-      return(.cd_get_dpar(prep, x, i))
-    })
-    key <- list(delays$dist[k], max_delay[k], dp, pg)
-    at <- Position(function(x) identical(x, key), cache$keys)
-    if (is.na(at)) {
-      cache$keys <- c(cache$keys, list(key))
-      cache$pmfs <- c(
-        cache$pmfs, list(.cd_pmf(
-          delays$dist[k], dp, max_delay[k], max(max_delay), pg
-        ))
-      )
-      at <- length(cache$keys)
-    }
-    return(cache$pmfs[[at]])
-  })
-  perror <- .cd_event_prob(prep, "perror", spec$offsets$perror, i)
+  pmf <- lapply(seq_len(nrow(delays)), .edt_delay_pmf,
+    prep = prep, i = i, cache = cache
+  )
+  perror <- .edt_event_prob(prep, "perror", spec$offsets$perror, i)
   n_s <- NROW(perror)
   err <- spec$error
-  if (is.null(err)) err <- .cd_error_dpars("uniform")
-  kinds <- .cd_error_or_uniform(info$error)
+  if (is.null(err)) err <- .edt_error_dpars("uniform")
+  kinds <- .edt_error_or_uniform(info$error)
   size <- function(dp) {
     if (!dp %in% spec$dpars) {
       return(NULL)
     }
-    return(.cd_get_dpar(prep, dp, i))
+    return(.edt_get_dpar(prep, dp, i))
   }
   return(list(
     error_kinds = kinds,
     # Softmax of the mixing weights, with the first family as reference.
     errortheta = if (length(kinds) > 1L) {
-      .cd_softmax_theta(vapply(err$theta[-1], function(dp) {
-        return(.cd_get_dpar(prep, dp, i))
+      .edt_softmax_theta(vapply(err$theta[-1], function(dp) {
+        return(.edt_get_dpar(prep, dp, i))
       }, numeric(n_s)))
     },
     errorscale = size("errorscale"),
@@ -509,11 +608,11 @@ NULL
       return(m[rep_len(seq_len(nrow(m)), n_s), , drop = FALSE])
     }),
     perror = perror,
-    pmiss = .cd_event_prob(prep, "pmiss", spec$offsets$pmiss, i),
-    pmiss_fixed = .cd_pmiss_fixed(prep, spec$offsets$pmiss),
+    pmiss = .edt_event_prob(prep, "pmiss", spec$offsets$pmiss, i),
+    pmiss_fixed = .edt_pmiss_fixed(prep, spec$offsets$pmiss),
     pgrowth = pg,
     lroot = if ("lroot" %in% spec$dpars) {
-      .cd_root_curve(prep, cache, i)
+      .edt_root_curve(prep, cache, i)
     } else if (!is.null(info$root_lq)) {
       matrix(info$root_lq, n_s, length(info$root_lq), byrow = TRUE)
     }
@@ -524,14 +623,15 @@ NULL
 #'
 #' The curve is the `lroot` distributional parameter on the rows that hold
 #' the days of the row's root curve, which have a weight of zero (see
-#' [.cd_window_rows()]). It is normalised over the window for each draw.
+#' [.edt_window_rows()]). It is normalised over the window for each draw.
 #' @param prep A `brmsprep` object.
 #' @param cache An environment that keeps each curve of the last `prep`, as
 #'   rows of one curve share it.
 #' @param i The row.
 #' @return A draw by day matrix of the log root prior over the root window.
 #' @keywords internal
-.cd_root_curve <- function(prep, cache = new.env(), i = 1L) {
+.edt_root_curve <- function(prep, cache = .edt_cache_of(prep), i = 1L) {
+  if (is.null(cache)) cache <- new.env()
   if (!identical(cache$lroot_prep, prep$dpars$lroot) ||
     !identical(cache$lroot_ndraws, prep$ndraws)) {
     cache$lroot <- list()
@@ -539,7 +639,7 @@ NULL
     cache$lroot_prep <- prep$dpars$lroot
     cache$lroot_ndraws <- prep$ndraws
   }
-  curves <- prep$data[[paste0("vint", .cd_curve_vint(prep))]]
+  curves <- prep$data[[paste0("vint", .edt_curve_vint(prep))]]
   key <- as.character(curves[i])
   if (!is.null(cache$lroot[[key]])) {
     return(cache$lroot[[key]])
@@ -548,7 +648,7 @@ NULL
   # individuals, after any rows of an individual under another pathway.
   days <- utils::tail(
     which(prep$data$vreal1 == 0 & curves == curves[i]),
-    .cd_family_info(prep)$cd_W
+    .edt_family_info(prep)$edt_W
   )
   if (length(days) == 0) {
     cli_abort("The data have no rows for the days of the root window.")
@@ -569,11 +669,11 @@ NULL
 
 #' Position of the root curve among the integer row data
 #' @param prep A `brmsprep` object.
-#' @return The index of `cd_curve` among the `vint` columns.
+#' @return The index of `edt_curve` among the `vint` columns.
 #' @keywords internal
-.cd_curve_vint <- function(prep) {
-  info <- .cd_family_info(prep)
-  return(match("cd_curve", .cd_vint_cols(info$structure)))
+.edt_curve_vint <- function(prep) {
+  info <- .edt_family_info(prep)
+  return(match("edt_curve", .edt_vint_cols(info$structure)))
 }
 
 #' A probability of each event on one row of a `brmsprep`
@@ -588,16 +688,16 @@ NULL
 #' @return A vector of draws when every offset is fixed at `0`, and a draw
 #'   by event matrix otherwise.
 #' @keywords internal
-.cd_event_prob <- function(prep, dpar, offsets, i) {
-  p <- .cd_get_dpar(prep, dpar, i)
-  free <- !vapply(offsets, .cd_zero_dpar, logical(1), prep = prep)
+.edt_event_prob <- function(prep, dpar, offsets, i) {
+  p <- .edt_get_dpar(prep, dpar, i)
+  free <- !vapply(offsets, .edt_zero_dpar, logical(1), prep = prep)
   if (!any(free)) {
     return(p)
   }
   out <- matrix(p, length(p), length(offsets))
   for (e in which(free)) {
     out[, e] <- stats::plogis(
-      stats::qlogis(p) + .cd_get_dpar(prep, offsets[e], i)
+      stats::qlogis(p) + .edt_get_dpar(prep, offsets[e], i)
     )
   }
   colnames(out) <- offsets
@@ -607,17 +707,17 @@ NULL
 #' Whether a parameter of a `brmsprep` is fixed at zero
 #'
 #' `brms` keeps a parameter the formula fixes as its value, and one it
-#' estimates as a list, as tested by [.cd_is_zero()].
+#' estimates as a list, as tested by [.edt_is_zero()].
 #' @param prep A `brmsprep` object.
 #' @param dpar Parameter name.
 #' @return `TRUE` or `FALSE`. Errors if `prep` lacks the parameter.
 #' @keywords internal
-.cd_zero_dpar <- function(dpar, prep) {
+.edt_zero_dpar <- function(dpar, prep) {
   x <- prep$dpars[[dpar]]
   if (is.null(x)) {
     cli_abort("{.val {dpar}} is not in {.arg prep}.")
   }
-  return(.cd_is_zero(x))
+  return(.edt_is_zero(x))
 }
 
 #' Whether a `brmsprep` fixes the missingness probability of every event
@@ -628,10 +728,10 @@ NULL
 #' @param offsets The `pmiss` offset of each event.
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
-.cd_pmiss_fixed <- function(prep, offsets) {
+.edt_pmiss_fixed <- function(prep, offsets) {
   x <- prep$dpars$pmiss
   return(
     is.numeric(x) && length(x) == 1L &&
-      all(vapply(offsets, .cd_zero_dpar, logical(1), prep = prep))
+      all(vapply(offsets, .edt_zero_dpar, logical(1), prep = prep))
   )
 }

@@ -7,7 +7,7 @@ skip_if_not_installed("callr")
 # all -Inf with one that is finite. The model methods are loaded in a new R
 # session, as in test-int-threading.R.
 impossible_density <- function(body, a) {
-  dat <- suppressMessages(as_epidist_chronodist_model(
+  dat <- suppressMessages(as_epidist_tree_model(
     data.frame(
       onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
       hosp = as.Date(NA), death = as.Date(NA)
@@ -16,7 +16,7 @@ impossible_density <- function(body, a) {
     obs_date = as.Date("2025-01-02"), max_delay = 6L, primary = "uniform"
   ))
   code <- paste(
-    cd_functions_code(dat),
+    edt_functions_code(dat),
     "parameters { real<lower=0, upper=1> a; }",
     "model {", body, "}",
     sep = "\n"
@@ -47,8 +47,8 @@ test_that("terms that are all impossible keep the gradient finite", {
   body <- "
     vector[2] x = rep_vector(negative_infinity(), 2);
     x[1] += 0 * a;
-    target += log_sum_exp(chronodist_log_sum_exp(x), log(a));
-    target += log_sum_exp(chronodist_log(0 * a), log(a));
+    target += log_sum_exp(epidisttree_log_sum_exp(x), log(a));
+    target += log_sum_exp(epidisttree_log(0 * a), log(a));
   "
   out <- impossible_density(body, qlogis(0.3))
   expect_true(is.finite(out$lp))

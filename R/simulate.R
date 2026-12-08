@@ -8,7 +8,7 @@
 #' rate `pgrowth`, and the delay is truncated at `max_delay`. Each date that
 #' has happened by `obs_date` is missing with probability `pmiss` and
 #' otherwise wrong with probability `perror`. A wrong date is drawn from the
-#' error family `error`, as in [chronodist_family()], between `date_min`
+#' error family `error`, as in [epidisttree_family()], between `date_min`
 #' and `obs_date`. As in the model, a uniform wrong date may be the true
 #' date, and a kernel moves a date by up to its reach.
 #' Events after `obs_date` have not happened yet and are not recorded.
@@ -17,14 +17,24 @@
 #' whose entry event is on or before `obs_date` are in the line list.
 #'
 #' @param n Number of individuals before truncation.
-#' @param delays A [chronodist_delays()] object.
-#' @param mean,sd Mean and standard deviation of each delay.
+#' @param delays A [epidisttree_delays()] object.
+#' @param mean,sd Mean and standard deviation of each delay, for the
+#'   families they fix: lognormal, gamma, Weibull and exponential. A delay
+#'   given in `dpars` can have `NA`.
+#' @param dpars Optional parameters of the delays, as a list named by delay
+#'   with one named list of parameters per delay. The names are the
+#'   family's distributional parameters in `epidist`, such as `mu`, `sigma`
+#'   and `Q` for [epidist::gengamma()]. The values are before any link,
+#'   each one finite number. A parameter with an identity link can be any
+#'   number and one with another link, such as log, is above zero. A delay
+#'   named here ignores `mean` and `sd`, so this simulates any family
+#'   `epidist` supports.
 #' @param family The family of every delay, as in [epidist::epidist()], or
-#'   the output of [chronodist_family()] to give some delays their own.
+#'   the output of [epidisttree_family()] to give some delays their own.
 #' @param start,end First and last possible dates of the root event.
 #' @param pgrowth Daily exponential growth rate of root events. It is also the
 #'   growth rate of each delay's primary event within its day, as with
-#'   `primary = "expgrowth"` in [as_epidist_chronodist_model()].
+#'   `primary = "expgrowth"` in [as_epidist_tree_model()].
 #' @param pathway_probs Probabilities of each pathway in `delays`. Named
 #'   probabilities are matched to the pathways by name, and every pathway
 #'   needs one. Unnamed probabilities follow the order of the pathways in
@@ -34,7 +44,7 @@
 #'   event, or one per event, named by event or in the event order of
 #'   `delays`.
 #' @param error The error family, or several for a mixture, as in
-#'   [chronodist_family()].
+#'   [epidisttree_family()].
 #' @param errorscale,errorsd Scale of the Laplace kernel and standard
 #'   deviation of the normal kernel, in days.
 #' @param errortheta Mixing weights of the error families, in the order of
@@ -48,7 +58,7 @@
 #'   line list, such as hospital admission. It must be in every pathway.
 #'   `NULL` uses the root event.
 #' @param max_delay Maximum length of each delay in days, one number or one
-#'   per delay named by delay, as in [as_epidist_chronodist_model()]. Delays
+#'   per delay named by delay, as in [as_epidist_tree_model()]. Delays
 #'   are truncated to `0` to `max_delay - 1` days. `Inf` leaves a delay
 #'   untruncated, for every delay or for some.
 #' @return A list of data frames `observed`, `true` and `error`, one row per
@@ -57,16 +67,26 @@
 #' @family simulate
 #' @export
 #' @examples
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   50, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
 #'   obs_date = as.Date("2025-02-20")
 #' )
 #' head(sim$observed)
-simulate_chronodist <- function(n, delays, mean, sd,
-                                family = brms::lognormal(), start, end,
+#'
+#' # A delay given by its parameters, here a generalised gamma
+#' sim <- simulate_epidisttree(
+#'   50, delays,
+#'   mean = c(3, NA), sd = c(2, NA),
+#'   dpars = list(onsethosp = list(mu = 1.5, sigma = 0.5, Q = 1.2)),
+#'   family = epidisttree_family(onsethosp = epidist::gengamma()),
+#'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+#' )
+simulate_epidisttree <- function(n, delays, mean = NULL, sd = NULL,
+                                dpars = NULL, family = brms::lognormal(),
+                                start, end,
                                 pgrowth = 0, pathway_probs = NULL,
                                 pmiss = 0.2, perror = 0.05,
                                 error = "uniform", errorscale = 3,
@@ -75,9 +95,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
                                 entry = NULL, max_delay = 30) {
   assert_count(n, positive = TRUE)
   assert_numeric(max_delay, lower = 1, any.missing = FALSE)
-  assert_class(delays, "chronodist_delays")
-  assert_numeric(mean, lower = 0, len = nrow(delays))
-  assert_numeric(sd, lower = 0, len = nrow(delays))
+  assert_class(delays, "epidisttree_delays")
   assert_numeric(
     pmiss,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
@@ -86,7 +104,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
     perror,
     lower = 0, upper = 1, any.missing = FALSE, min.len = 1
   )
-  kinds <- .cd_check_error(error)
+  kinds <- .edt_check_error(error)
   # A zero scale has no kernel, as under the log link of the model.
   assert_number(errorscale, lower = .Machine$double.eps)
   assert_number(errorsd, lower = .Machine$double.eps)
@@ -100,23 +118,27 @@ simulate_chronodist <- function(n, delays, mean, sd,
   if (abs(sum(errortheta) - 1) > 1e-8) {
     cli_abort("{.arg errortheta} must sum to one.")
   }
-  st <- .cd_delay_structure(delays)
-  delays <- .cd_set_families(delays, .cd_delay_families(family, delays))
+  st <- .edt_delay_structure(delays)
+  delays <- .edt_set_families(delays, .edt_delay_families(family, delays))
+  moments <- .edt_check_delay_moments(delays, mean, sd, dpars)
+  mean <- moments$mean
+  sd <- moments$sd
+  dpars <- moments$dpars
   if (length(max_delay) == 1L && is.null(names(max_delay))) {
     max_delay <- stats::setNames(rep(max_delay, nrow(delays)), delays$name)
   }
   inf <- names(max_delay)[is.infinite(max_delay)]
   max_delay[inf] <- 1
-  max_delay <- as.numeric(.cd_check_max_delay(max_delay, delays$name))
+  max_delay <- as.numeric(.edt_check_max_delay(max_delay, delays$name))
   max_delay[delays$name %in% inf] <- Inf
-  pmiss <- .cd_per_event(pmiss, st$events, "pmiss")
-  perror <- .cd_per_event(perror, st$events, "perror")
+  pmiss <- .edt_per_event(pmiss, st$events, "pmiss")
+  perror <- .edt_per_event(perror, st$events, "perror")
   start <- as.integer(as.Date(start))
   end <- as.integer(as.Date(end))
   days <- start:end
   w <- exp(pgrowth * (days - start))
   root_day <- days[sample.int(length(days), n, replace = TRUE, prob = w)]
-  pathway_probs <- .cd_pathway_probs(pathway_probs, st$pathways)
+  pathway_probs <- .edt_pathway_probs(pathway_probs, st$pathways)
   g <- sample.int(
     length(st$pathways), n,
     replace = TRUE, prob = pathway_probs
@@ -131,9 +153,9 @@ simulate_chronodist <- function(n, delays, mean, sd,
     for (e in ord[-1]) {
       k <- st$pdelay[gi, e]
       true_day[rows, e] <- true_day[rows, st$parent[gi, e]] +
-        .cd_rdelay(
+        .edt_rdelay(
           length(rows), delays$dist[k], mean[k], sd[k], max_delay[[k]],
-          pgrowth
+          pgrowth, dpars[[k]]
         )
     }
   }
@@ -155,16 +177,16 @@ simulate_chronodist <- function(n, delays, mean, sd,
   # A uniform wrong date can fall on the true day, as in the likelihood.
   wrong <- which(error)
   n_wrong <- length(wrong)
-  observed[wrong] <- .cd_draw_wrong(
+  observed[wrong] <- .edt_draw_wrong(
     date_min - 1 +
       sample.int(obs_time - date_min + 1, n_wrong, replace = TRUE),
     true_day[wrong], date_min, obs_time, kinds,
     matrix(errortheta, n_wrong, length(kinds), byrow = TRUE),
     rep(errorscale, n_wrong), rep(errorsd, n_wrong),
-    min(.cd_error_reach(kinds), obs_time - date_min)
+    min(.edt_error_reach(kinds), obs_time - date_min)
   )
   error[!recorded] <- NA
-  entry <- .cd_check_entry(entry, st)
+  entry <- .edt_check_entry(entry, st)
   entry_day <- if (is.null(entry)) root_day else true_day[, entry]
   keep <- entry_day <= obs_time & rowSums(recorded) > 0
   to_df <- function(m, as_date = TRUE) {
@@ -194,7 +216,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
 #' @param arg Argument name, for errors.
 #' @return A vector with one value per event, in event order.
 #' @keywords internal
-.cd_per_event <- function(x, events, arg) {
+.edt_per_event <- function(x, events, arg) {
   if (length(x) == 1) {
     return(rep(x, length(events)))
   }
@@ -206,7 +228,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
   return(x)
 }
 
-#' Draw daily delays from a mean and standard deviation
+#' Draw daily delays from a mean and standard deviation, or parameters
 #'
 #' Draws double censored, truncated delays with [primarycensored::rpcens()],
 #' matching the daily pmf the likelihood builds with
@@ -217,14 +239,18 @@ simulate_chronodist <- function(n, delays, mean, sd,
 #'
 #' @param n Number of draws.
 #' @param family Delay family.
-#' @param mean,sd Mean and standard deviation.
+#' @param mean,sd Mean and standard deviation, used when `dpars` is `NULL`.
 #' @param max_delay Delays are truncated to `0` to `max_delay - 1` days.
 #' @param pgrowth Exponential growth rate of the primary event within its day.
+#' @param dpars `NULL`, or a named list of the family's parameters in the
+#'   names of [epidist::epidist_family_dist()], which replaces `mean` and
+#'   `sd`.
 #' @return An integer-valued numeric vector of delays in days.
 #' @keywords internal
-.cd_rdelay <- function(n, family, mean, sd, max_delay = Inf, pgrowth = 0) {
-  sim_dist <- .cd_sim_dist(family, mean, sd)
-  primary <- .cd_primary(if (pgrowth != 0) pgrowth)
+.edt_rdelay <- function(n, family, mean = NA, sd = NA, max_delay = Inf,
+                       pgrowth = 0, dpars = NULL) {
+  sim_dist <- .edt_sim_dist(family, mean, sd, dpars)
+  primary <- .edt_primary(if (pgrowth != 0) pgrowth)
   return(do.call(primarycensored::rpcens, c(
     list(
       n = n, rdist = sim_dist$rdist, pwindow = 1, swindow = 1, L = 0,
@@ -235,22 +261,105 @@ simulate_chronodist <- function(n, delays, mean, sd,
   )))
 }
 
-#' A delay's random generator and native parameters from its mean and sd
+#' A delay's random generator and native parameters
+#'
+#' The parameters are `dpars` when given, and otherwise follow from `mean`
+#' and `sd`. Only the families whose parameters the mean and standard
+#' deviation fix, see [.edt_from_moments()], can be given by moments.
 #'
 #' @param family Delay family.
 #' @param mean,sd Mean and standard deviation.
+#' @param dpars `NULL`, or a named list of the family's parameters, with
+#'   the names in `epidist::epidist_family_dist(family)$dpars`.
 #' @return A list with `rdist`, a random generator, and `args`, its
 #'   parameters.
 #' @keywords internal
-.cd_sim_dist <- function(family, mean, sd) {
-  dpars <- .cd_from_moments(family, mean, sd)
+.edt_sim_dist <- function(family, mean, sd, dpars = NULL) {
+  delay_dist <- epidist::epidist_family_dist(family)
   if (is.null(dpars)) {
-    cli_abort(
-      "{.fn simulate_chronodist} does not simulate {.val {family}} delays."
+    dpars <- .edt_from_moments(family, mean, sd)
+  }
+  if (is.null(dpars)) {
+    cli_abort(c(
+      "A {.val {family}} delay needs {.arg dpars}.",
+      i = "Its mean and standard deviation do not fix its parameters.",
+      "*" = "{.arg dpars} takes {.val {delay_dist$dpars}}."
+    ))
+  }
+  assert_set_equal(names(dpars), delay_dist$dpars, .var.name = "dpars")
+  return(list(rdist = delay_dist$r, args = delay_dist$args(dpars)))
+}
+
+#' Check the values of one delay's parameters
+#'
+#' Each value is one finite number. A parameter with the identity link can
+#' be any number. A parameter with any other link, such as log or softplus,
+#' is above zero, since the link exists to keep it there.
+#' @param d Named list of parameter values.
+#' @param family The delay's `brms` or `epidist` family.
+#' @param delay Delay name, for errors.
+#' @return `d`, invisibly.
+#' @keywords internal
+.edt_check_dpar_values <- function(d, family, delay) {
+  for (nm in names(d)) {
+    link <- if (nm == "mu") family$link else family[[paste0("link_", nm)]]
+    assert_number(
+      d[[nm]],
+      finite = TRUE,
+      lower = if (identical(link, "identity")) -Inf else .Machine$double.xmin,
+      .var.name = sprintf("dpars$%s$%s", delay, nm)
     )
   }
-  delay_dist <- epidist::epidist_family_dist(family)
-  return(list(rdist = delay_dist$r, args = delay_dist$args(dpars)))
+  return(invisible(d))
+}
+
+#' Check the parameters and moments of each simulated delay
+#'
+#' Each delay takes its parameters from `dpars` when it is named there.
+#' Otherwise it takes its mean and standard deviation.
+#' @param delays A `epidisttree_delays` object with families.
+#' @param mean,sd `NULL` or numeric vectors with one value per delay.
+#'   A delay named in `dpars` may have `NA`.
+#' @param dpars `NULL`, or a list named by delay of named lists of family
+#'   parameters.
+#' @return `dpars` as a list with one element per delay, `NULL` where the
+#'   delay is given by moments, and `mean` and `sd` with one value per
+#'   delay.
+#' @keywords internal
+.edt_check_delay_moments <- function(delays, mean, sd, dpars) {
+  n_d <- nrow(delays)
+  if (!is.null(dpars)) {
+    assert_list(dpars, names = "unique", types = "list")
+    assert_subset(names(dpars), delays$name, .var.name = "dpars")
+  }
+  given <- delays$name %in% names(dpars)
+  if (!is.null(mean)) {
+    assert_numeric(mean, lower = 0, len = n_d)
+  }
+  if (!is.null(sd)) {
+    assert_numeric(sd, lower = 0, len = n_d)
+  }
+  mean <- mean %||% rep(NA_real_, n_d)
+  sd <- sd %||% rep(NA_real_, n_d)
+  lacking <- !given & (is.na(mean) | is.na(sd))
+  if (any(lacking)) {
+    cli_abort(c(
+      "{.arg mean} and {.arg sd} or {.arg dpars} must give every delay.",
+      x = "Missing for {.val {delays$name[lacking]}}."
+    ))
+  }
+  per_delay <- lapply(seq_len(n_d), function(k) {
+    if (!given[k]) {
+      return(NULL)
+    }
+    fam <- epidist::epidist_family_dist(delays$dist[k])
+    d <- dpars[[delays$name[k]]]
+    assert_list(d, names = "unique", .var.name = "dpars")
+    assert_set_equal(names(d), fam$dpars, .var.name = "dpars")
+    .edt_check_dpar_values(d, delays$family[[k]], delays$name[k])
+    return(d)
+  })
+  return(list(dpars = per_delay, mean = mean, sd = sd))
 }
 
 #' Pathway probabilities in the order of the pathways
@@ -260,7 +369,7 @@ simulate_chronodist <- function(n, delays, mean, sd,
 #' @return A numeric vector with one probability per pathway, in the order
 #'   of `pathways`.
 #' @keywords internal
-.cd_pathway_probs <- function(pathway_probs, pathways) {
+.edt_pathway_probs <- function(pathway_probs, pathways) {
   if (is.null(pathway_probs)) {
     return(rep(1, length(pathways)))
   }

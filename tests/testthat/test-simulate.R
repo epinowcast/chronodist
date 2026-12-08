@@ -1,7 +1,7 @@
-test_that("simulate_chronodist() accepts per-event missingness", {
+test_that("simulate_epidisttree() accepts per-event missingness", {
   withr::local_seed(2)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
     2000, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -12,7 +12,7 @@ test_that("simulate_chronodist() accepts per-event missingness", {
   expect_identical(miss[["report"]], 0)
   expect_equal(miss[["hosp"]], 0.1, tolerance = 0.3)
   expect_error(
-    simulate_chronodist(
+    simulate_epidisttree(
       10, delays,
       mean = c(3, 5), sd = c(2, 3),
       start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -21,18 +21,18 @@ test_that("simulate_chronodist() accepts per-event missingness", {
   )
 })
 
-test_that("simulate_chronodist() keeps only those entered by obs_date", {
+test_that("simulate_epidisttree() keeps only those entered by obs_date", {
   withr::local_seed(5)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   obs_date <- as.Date("2025-02-01")
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     500, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
     pmiss = 0.2, perror = 0, obs_date = obs_date, entry = "hosp"
   )
   expect_true(all(sim$true$hosp <= obs_date))
-  all_sim <- simulate_chronodist(
+  all_sim <- simulate_epidisttree(
     500, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -40,7 +40,7 @@ test_that("simulate_chronodist() keeps only those entered by obs_date", {
   )
   expect_true(any(all_sim$true$hosp > obs_date))
   expect_error(
-    simulate_chronodist(
+    simulate_epidisttree(
       10, delays,
       mean = c(3, 5), sd = c(2, 3),
       start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -73,15 +73,15 @@ expect_delays_match_dpcens <- function(delay, pdist, args, D, growth) {
 
 test_that("simulated delays match primarycensored's pmf", {
   withr::local_seed(58)
-  delays <- chronodist_delays(c("onset", "hosp"), c("hosp", "death"))
-  family <- chronodist_family("gamma", hospdeath = "lognormal")
+  delays <- epidisttree_delays(c("onset", "hosp"), c("hosp", "death"))
+  family <- epidisttree_family("gamma", hospdeath = "lognormal")
   start <- as.Date("2025-01-01")
   end <- as.Date("2025-03-01")
   mean <- c(5, 4)
   sd <- c(3, 3)
   sdlog <- sqrt(log(1 + (sd[2] / mean[2])^2))
   for (growth in c(0, 0.2)) {
-    sim <- simulate_chronodist(
+    sim <- simulate_epidisttree(
       20000, delays,
       mean = mean, sd = sd, family = family, start = start, end = end,
       pgrowth = growth,
@@ -108,22 +108,83 @@ test_that("weibull and exponential delays match primarycensored's pmf", {
   scale <- 5 / gamma(1 + 1 / shape)
   sd <- scale * sqrt(gamma(1 + 2 / shape) - gamma(1 + 1 / shape)^2)
   expect_delays_match_dpcens(
-    .cd_rdelay(20000, "weibull", 5, sd, max_delay = 15),
+    .edt_rdelay(20000, "weibull", 5, sd, max_delay = 15),
     stats::pweibull, list(shape = shape, scale = scale),
     D = 15, growth = 0
   )
   expect_delays_match_dpcens(
-    .cd_rdelay(20000, "exponential", 3, 3, max_delay = 15, pgrowth = 0.1),
+    .edt_rdelay(20000, "exponential", 3, 3, max_delay = 15, pgrowth = 0.1),
     stats::pexp, list(rate = 1 / 3),
     D = 15, growth = 0.1
   )
-  expect_error(.cd_rdelay(10, "gengamma", 3, 2), "does not simulate")
+  expect_error(.edt_rdelay(10, "gengamma", 3, 2), "needs.*dpars")
 })
 
-test_that("simulate_chronodist() can leave delays untruncated", {
+test_that("generalised gamma delays are simulated from their parameters", {
+  withr::local_seed(8)
+  dpars <- list(mu = 1.2, sigma = 0.6, Q = 1.4)
+  natural <- epidist::epidist_family_dist("gengamma")$args(dpars)
+  expect_delays_match_dpcens(
+    .edt_rdelay(20000, "gengamma", dpars = dpars, max_delay = 15),
+    flexsurv::pgengamma.orig, natural,
+    D = 15, growth = 0
+  )
+})
+
+test_that("the Weibull shape is found for any coefficient of variation", {
+  delay_dist <- epidist::epidist_family_dist("weibull")
+  for (cv in c(0.005, 0.05, 1, 20, 1000)) {
+    args <- delay_dist$args(.edt_from_moments("weibull", 6, 6 * cv))
+    g1 <- gamma(1 + 1 / args$shape)
+    sd <- args$scale * sqrt(gamma(1 + 2 / args$shape) - g1^2)
+    expect_equal(sd / (args$scale * g1), cv, tolerance = 1e-4)
+  }
+  expect_error(.edt_from_moments("weibull", 6, 0), "positive")
+})
+
+test_that("simulate_epidisttree() takes family parameters for any delay", {
+  withr::local_seed(9)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  start <- as.Date("2025-01-01")
+  end <- as.Date("2025-03-01")
+  sim <- simulate_epidisttree(
+    3000, delays,
+    mean = c(3, NA), sd = c(2, NA),
+    dpars = list(onsethosp = list(mu = 1.2, sigma = 0.6, Q = 1.4)),
+    family = epidisttree_family(onsethosp = epidist::gengamma()),
+    start = start, end = end, pmiss = 0, perror = 0, max_delay = 15
+  )
+  tr <- sim$true
+  natural <- epidist::epidist_family_dist("gengamma")$args(
+    list(mu = 1.2, sigma = 0.6, Q = 1.4)
+  )
+  expect_delays_match_dpcens(
+    as.numeric(tr$hosp - tr$onset), flexsurv::pgengamma.orig, natural,
+    D = 15, growth = 0
+  )
+  expect_error(
+    simulate_epidisttree(
+      10, delays,
+      mean = c(3, NA), sd = c(2, NA),
+      start = start, end = end
+    ),
+    "mean.*sd.*dpars"
+  )
+  expect_error(
+    simulate_epidisttree(
+      10, delays,
+      mean = c(3, 5), sd = c(2, 3),
+      dpars = list(onsethosp = list(mu = 1)),
+      start = start, end = end
+    ),
+    "dpars"
+  )
+})
+
+test_that("simulate_epidisttree() can leave delays untruncated", {
   withr::local_seed(1)
-  delays <- chronodist_delays("onset", "report")
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays("onset", "report")
+  sim <- simulate_epidisttree(
     2000, delays,
     mean = 10, sd = 8,
     start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
@@ -134,10 +195,10 @@ test_that("simulate_chronodist() can leave delays untruncated", {
 
 test_that("simulated wrong dates follow the model's error distribution", {
   withr::local_seed(11)
-  delays <- chronodist_delays("onset", "report")
+  delays <- epidisttree_delays("onset", "report")
   start <- as.Date("2025-01-01")
   obs_date <- as.Date("2025-01-10")
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     4000, delays,
     mean = 3, sd = 2, start = start, end = obs_date,
     pmiss = 0, perror = 1, obs_date = obs_date
@@ -156,10 +217,10 @@ test_that("simulated wrong dates follow the model's error distribution", {
 
 test_that("simulated kernel errors fall near the true date", {
   withr::local_seed(12)
-  delays <- chronodist_delays("onset", "report")
+  delays <- epidisttree_delays("onset", "report")
   start <- as.Date("2025-01-01")
   obs_date <- as.Date("2025-03-01")
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     4000, delays,
     mean = 3, sd = 2, start = start, end = obs_date,
     pmiss = 0, perror = 1, error = "laplace", errorscale = 2,
@@ -180,10 +241,10 @@ test_that("simulated kernel errors fall near the true date", {
 
 test_that("simulated error mixtures take their weights", {
   withr::local_seed(13)
-  delays <- chronodist_delays("onset", "report")
+  delays <- epidisttree_delays("onset", "report")
   start <- as.Date("2025-01-01")
   obs_date <- as.Date("2025-06-01")
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     4000, delays,
     mean = 3, sd = 2, start = start, end = obs_date,
     pmiss = 0, perror = 1, error = c("uniform", "normal"),
@@ -195,7 +256,7 @@ test_that("simulated error mixtures take their weights", {
   far <- mean(shift > 10)
   expect_equal(far, 0.4 * (1 - 21 / 152), tolerance = 0.05)
   expect_error(
-    simulate_chronodist(
+    simulate_epidisttree(
       10, delays,
       mean = 3, sd = 2, start = start, end = obs_date,
       error = c("uniform", "normal"), errortheta = c(0.5, 0.6)
@@ -204,10 +265,10 @@ test_that("simulated error mixtures take their weights", {
   )
 })
 
-test_that("simulate_chronodist() treats obs_date = Inf as the default", {
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+test_that("simulate_epidisttree() treats obs_date = Inf as the default", {
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   sim_with <- function(...) {
-    return(simulate_chronodist(
+    return(simulate_epidisttree(
       300, delays,
       mean = c(3, 5), sd = c(2, 3),
       start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -224,13 +285,13 @@ test_that("simulate_chronodist() treats obs_date = Inf as the default", {
 })
 
 
-test_that("simulate_chronodist() matches named pathway_probs by name", {
-  delays <- chronodist_delays(
+test_that("simulate_epidisttree() matches named pathway_probs by name", {
+  delays <- epidisttree_delays(
     c("onset", "onset"), c("report", "death"),
     pathway = list(c("dead", "alive"), "dead")
   )
   sim_with <- function(probs, n = 2000) {
-    return(simulate_chronodist(
+    return(simulate_epidisttree(
       n, delays,
       mean = c(3, 5), sd = c(2, 3),
       start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -245,7 +306,7 @@ test_that("simulate_chronodist() matches named pathway_probs by name", {
   reordered <- sim_with(c(alive = 0.8, dead = 0.2))
   expect_identical(reordered$observed$pathway, sim$observed$pathway)
   # Unnamed probabilities follow the order of the pathways in `delays`.
-  expect_identical(.cd_delay_structure(delays)$pathways, c("alive", "dead"))
+  expect_identical(.edt_delay_structure(delays)$pathways, c("alive", "dead"))
   withr::local_seed(3)
   unnamed <- sim_with(c(0.8, 0.2))
   expect_identical(unnamed$observed$pathway, sim$observed$pathway)
@@ -254,4 +315,51 @@ test_that("simulate_chronodist() matches named pathway_probs by name", {
   dup <- stats::setNames(c(0.1, 0.2, 0.3), c("dead", "dead", "alive"))
   expect_error(sim_with(dup), "duplicated")
   expect_error(sim_with(c(dead = 0, alive = 0)), "positive")
+})
+
+test_that("simulate_epidisttree() checks the values of dpars", {
+  delays <- epidisttree_delays("onset", "report")
+  bad <- list(
+    list(mu = 1, sigma = 0),
+    list(mu = 1, sigma = c(1, 2)),
+    list(mu = NA_real_, sigma = 1),
+    list(mu = Inf, sigma = 1)
+  )
+  for (d in bad) {
+    expect_error(
+      simulate_epidisttree(
+        10, delays,
+        dpars = list(onsetreport = d),
+        start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+      ),
+      "dpars$onsetreport",
+      fixed = TRUE
+    )
+  }
+  # An identity link allows any location, and a log link does not.
+  start <- as.Date("2025-01-01")
+  end <- as.Date("2025-02-01")
+  expect_no_error(simulate_epidisttree(
+    10, delays,
+    dpars = list(onsetreport = list(mu = -1, sigma = 1)),
+    start = start, end = end
+  ))
+  expect_error(
+    simulate_epidisttree(
+      10, delays,
+      dpars = list(onsetreport = list(mu = -1, shape = 2)),
+      family = stats::Gamma(link = "log"),
+      start = start, end = end
+    ),
+    "dpars$onsetreport$mu",
+    fixed = TRUE
+  )
+  expect_error(
+    simulate_epidisttree(
+      10, delays,
+      mean = -1, sd = 1,
+      start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+    ),
+    "mean"
+  )
 })
