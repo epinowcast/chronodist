@@ -41,9 +41,10 @@ given in \code{dpars} can have \code{NA}.}
 with one named list of parameters per delay. The names are the
 family's distributional parameters in \code{epidist}, such as \code{mu}, \code{sigma}
 and \code{Q} for \code{\link[epidist:gengamma]{epidist::gengamma()}}. The values are before any link,
-each one finite number and above zero except \code{mu} of the lognormal and
-generalised gamma. A delay named here ignores \code{mean} and \code{sd}, so this
-simulates any family \code{epidist} supports.}
+each one finite number. A parameter with an identity link can be any
+number and one with another link, such as log, is above zero. A delay
+named here ignores \code{mean} and \code{sd}, so this simulates any family
+\code{epidist} supports.}
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
 the output of \code{\link[=chronodist_family]{chronodist_family()}} to give some delays their own.}

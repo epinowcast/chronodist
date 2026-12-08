@@ -329,12 +329,31 @@ test_that("simulate_chronodist() checks the values of dpars", {
     expect_error(
       simulate_chronodist(
         10, delays,
-        dpars = list(report = d),
+        dpars = list(onsetreport = d),
         start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
       ),
-      "dpars"
+      "dpars$onsetreport",
+      fixed = TRUE
     )
   }
+  # An identity link allows any location, and a log link does not.
+  start <- as.Date("2025-01-01")
+  end <- as.Date("2025-02-01")
+  expect_no_error(simulate_chronodist(
+    10, delays,
+    dpars = list(onsetreport = list(mu = -1, sigma = 1)),
+    start = start, end = end
+  ))
+  expect_error(
+    simulate_chronodist(
+      10, delays,
+      dpars = list(onsetreport = list(mu = -1, shape = 2)),
+      family = stats::Gamma(link = "log"),
+      start = start, end = end
+    ),
+    "dpars$onsetreport$mu",
+    fixed = TRUE
+  )
   expect_error(
     simulate_chronodist(
       10, delays,

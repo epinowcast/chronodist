@@ -9,7 +9,7 @@
 \arguments{
 \item{d}{Named list of parameter values.}
 
-\item{family}{Family name.}
+\item{family}{The delay's \code{brms} or \code{epidist} family.}
 
 \item{delay}{Delay name, for errors.}
 }
@@ -17,7 +17,8 @@
 \code{d}, invisibly.
 }
 \description{
-Each value is one finite number. Every parameter is above zero, except
-the location of the lognormal and generalised gamma, which is any number.
+Each value is one finite number. A parameter with the identity link can
+be any number. A parameter with any other link, such as log or softplus,
+is above zero, since the link exists to keep it there.
 }
 \keyword{internal}
