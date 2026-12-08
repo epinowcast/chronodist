@@ -725,6 +725,7 @@ In real time the recorded delays are cut short, so the default `max_delay` for o
 Refitting the November cut with the retrospective defaults for every delay gives `r refit_text` days for community deaths, so the limit does not explain the gap.
 By the November cut, `r pull(reports_cut, long)` of the `r pull(reports_cut, n)` community-death outcome reports of people with an onset before it had a delay over 30 days, against `r pull(reports_final, long)` of `r pull(reports_final, n)` in the final data.
 The real-time adjusted fit only sees the first set, so its estimate stays short.
+With `r reports_cut$n` community-death outcome reports by the cut, the intervals of the three fits for this delay overlap widely.
 
 # Findings
 
