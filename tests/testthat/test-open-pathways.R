@@ -159,7 +159,8 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
     }, numeric(1))
     lden <- vapply(1:2, function(k) {
       return(lpp[k] + brute_cond_lnorm(
-        k, 0L, pars[[k]], toy$st, D, win, tobs = tobs
+        k, 0L, pars[[k]], toy$st, D, win,
+        tobs = tobs
       ))
     }, numeric(1))
     lse <- function(x) max(x) + log(sum(exp(x - max(x))))
@@ -493,18 +494,18 @@ loglik_and_lpmf <- function(data, formula) {
   dp <- lapply(stats::setNames(free, free), function(x) {
     return(.cd_get_dpar(prep, x, seq_len(nrow(tdata))))
   })
-  args <- cd_lpmf_args(tdata, dp)
+  lpmf_args <- cd_lpmf_args(tdata, dp)
   if (identical(attr(tdata, "primary"), "curve")) {
     # Each root curve at this draw, from a row that uses it.
     curves <- sort(unique(tdata$cd_curve))
-    args$lq <- vapply(curves, function(cv) {
+    lpmf_args$lq <- vapply(curves, function(cv) {
       i <- which(tdata$cd_curve == cv & tdata$n > 0)[1]
       return(as.vector(.cd_root_curve(prep, new.env(), i)))
     }, numeric(attr(tdata, "cd_W")))
-    args$lq <- matrix(args$lq, ncol = length(curves))
+    lpmf_args$lq <- matrix(lpmf_args$lq, ncol = length(curves))
   }
   fns <- compile_cd_functions(tdata)
-  lp <- do.call(fns$chronodist_lpmf, args)
+  lp <- do.call(fns$chronodist_lpmf, lpmf_args)
   return(list(ll = sum(ll), lp = lp, tdata = tdata))
 }
 
@@ -607,7 +608,7 @@ test_that("open pathways combine with a root curve per group", {
   )
   res <- loglik_and_lpmf(data, formula)
   # Two curves, and each individual has a row for each pathway.
-  expect_identical(length(unique(res$tdata$cd_curve)), 2L)
+  expect_length(unique(res$tdata$cd_curve), 2L)
   expect_identical(
     sum(res$tdata$n == 0 & res$tdata$cd_unit > 0), sum(res$tdata$n > 0)
   )
