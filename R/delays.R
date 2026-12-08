@@ -219,12 +219,15 @@ as_chronodist_delays <- function(delay_map) {
 
 #' A family as a `brms` family
 #'
-#' Calls a family function, and builds a family name or a `stats` family
-#' with [brms::brmsfamily()]. A `brms` or custom family is returned
-#' unchanged.
+#' Used by [chronodist_family()], which must attach `delay_families` and
+#' `error` to the family. A name or a function cannot hold them, so this
+#' calls a family function, and builds a family name or a `stats` family
+#' with [brms::brmsfamily()]. The name `"gengamma"` gives
+#' [epidist::gengamma()]. A `brms` or custom family is returned unchanged.
+#' `epidist` does not export its own conversion, which is proposed in
+#' epinowcast/epidist#854.
 #' @param family A family object, family function or name.
-#' @return A `brmsfamily`, or `family` unchanged when it is a custom family
-#'   or the name `"gengamma"`.
+#' @return A `brmsfamily`, or `family` unchanged when it is a custom family.
 #' @keywords internal
 .cd_brmsfamily <- function(family) {
   if (is.function(family)) {
@@ -232,7 +235,7 @@ as_chronodist_delays <- function(delay_map) {
   }
   if (is.character(family)) {
     if (identical(family, "gengamma")) {
-      return(family)
+      return(epidist::gengamma())
     }
     return(brms::brmsfamily(family))
   }
@@ -250,7 +253,6 @@ as_chronodist_delays <- function(delay_map) {
 #' @return An `epidist` family.
 #' @keywords internal
 .cd_family <- function(family) {
-  family <- .cd_brmsfamily(family)
   if (is.list(family) && !is.null(family$param)) {
     return(family)
   }

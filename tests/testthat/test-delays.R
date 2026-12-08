@@ -127,6 +127,23 @@ test_that("stats families and family functions keep every link", {
   expect_identical(links(d), list(c("log", "log"), c("identity", "log")))
 })
 
+test_that("chronodist_family() holds the extras for every family form", {
+  forms <- list(
+    "gengamma", "gamma", Gamma(link = "log"), brms::lognormal,
+    epidist::gengamma()
+  )
+  for (f in forms) {
+    expect_no_warning(chronodist_family(f, error = "normal"))
+    fam <- chronodist_family(f, error = "normal")
+    expect_type(fam, "list")
+    expect_identical(fam$error, "normal")
+    expect_identical(fam$delay_families, list())
+  }
+  expect_identical(
+    chronodist_family("gengamma")$family, epidist::gengamma()$family
+  )
+})
+
 test_that("as_chronodist_delays() shares delays across chronofix groups", {
   delay_map <- data.frame(
     from = c("onset", "onset", "onset", "hosp"),
