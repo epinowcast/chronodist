@@ -3,8 +3,8 @@ skip_if_no_cmdstan()
 
 test_that("a fitted root curve per site is the curve brms predicts", {
   withr::local_seed(2)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
     60, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -12,7 +12,7 @@ test_that("a fitted root curve per site is the curve brms predicts", {
   )
   observed <- sim$observed
   observed$site <- rep_len(c("a", "b", "c"), nrow(observed))
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     observed, delays,
     obs_date = as.Date("2025-02-20"), max_delay = 20
   ))
@@ -26,13 +26,13 @@ test_that("a fitted root curve per site is the curve brms predicts", {
   )))
   draws <- posterior::as_draws_matrix(fit$fit)
   prep <- brms::prepare_predictions(fit)
-  W <- attr(data, "cd_W")
-  curves <- fit$data$cd_curve
+  W <- attr(data, "edt_W")
+  curves <- fit$data$edt_curve
   expect_identical(sort(unique(curves)), 1:3)
   for (c in 1:3) {
     i <- which(curves == c & fit$data$n > 0)[1]
-    expected <- .cd_root_curve(prep, i = i)
-    stan <- draws[, sprintf("cd_lq[%d,%d]", seq_len(W), c), drop = FALSE]
+    expected <- .edt_root_curve(prep, i = i)
+    stan <- draws[, sprintf("edt_lq[%d,%d]", seq_len(W), c), drop = FALSE]
     stan <- matrix(as.numeric(stan), nrow(stan))
     expect_equal(stan, unname(expected),
       tolerance = 1e-10, label = paste("curve", c)
@@ -42,14 +42,14 @@ test_that("a fitted root curve per site is the curve brms predicts", {
 
 test_that("a fit with the default root curve gives draws for its data rows", {
   withr::local_seed(2)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
     60, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
     obs_date = as.Date("2025-02-20")
   )
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-20"), max_delay = 20
   ))
@@ -61,7 +61,7 @@ test_that("a fit with the default root curve gives draws for its data rows", {
   )))
   n_rows <- sum(fit$data$n > 0)
   # The rows that hold the days of the root window have no delays to draw.
-  draws <- chronodist_delay_parameter_draws(fit)
+  draws <- epidisttree_delay_parameter_draws(fit)
   expect_length(unique(draws$.row), n_rows)
   expected_rows <- as.integer(n_rows * brms::ndraws(fit) * nrow(delays))
   expect_identical(nrow(draws), expected_rows)
@@ -82,18 +82,18 @@ test_that("a fit with the default root curve gives draws for its data rows", {
 
 test_that("fitted root curves of other brms terms match brms's", {
   withr::local_seed(3)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
     40, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
     obs_date = as.Date("2025-02-20")
   )
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-20"), max_delay = 20
   ))
-  W <- attr(data, "cd_W")
+  W <- attr(data, "edt_W")
   terms <- list(
     lroot ~ gp(root_day, k = 5),
     lroot ~ t2(root_day, k = 4),
@@ -109,9 +109,9 @@ test_that("fitted root curves of other brms terms match brms's", {
     draws <- posterior::as_draws_matrix(fit$fit)
     prep <- brms::prepare_predictions(fit)
     i <- which(fit$data$n > 0)[1]
-    stan <- draws[, sprintf("cd_lq[%d,1]", seq_len(W)), drop = FALSE]
+    stan <- draws[, sprintf("edt_lq[%d,1]", seq_len(W)), drop = FALSE]
     stan <- matrix(as.numeric(stan), nrow(stan))
-    expect_equal(stan, unname(.cd_root_curve(prep, i = i)),
+    expect_equal(stan, unname(.edt_root_curve(prep, i = i)),
       tolerance = 1e-10, label = deparse(lroot)
     )
   }

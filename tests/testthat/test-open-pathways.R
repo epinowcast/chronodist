@@ -1,5 +1,5 @@
 open_delays <- function() {
-  return(chronodist_delays(
+  return(epidisttree_delays(
     from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
     pathway = list(c("alive", "dead"), "dead", "alive"),
     name = c("hosp", "death", "discharge")
@@ -15,10 +15,10 @@ open_linelist <- function() {
   ))
 }
 
-# Possible pathways of each row, from the bitmask in `cd_paths`.
+# Possible pathways of each row, from the bitmask in `edt_paths`.
 possible <- function(data) {
   pathways <- attr(data, "structure")$pathways
-  return(lapply(data$cd_paths, function(m) {
+  return(lapply(data$edt_paths, function(m) {
     return(pathways[bitwAnd(m, 2^(seq_along(pathways) - 1)) > 0])
   }))
 }
@@ -26,7 +26,7 @@ possible <- function(data) {
 test_that("a list-column pathway gives each row its possible pathways", {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-25")
   )
@@ -36,7 +36,7 @@ test_that("a list-column pathway gives each row its possible pathways", {
   )
   # The model row takes the first possible pathway
   expect_identical(
-    attr(data, "structure")$pathways[data$cd_pathway],
+    attr(data, "structure")$pathways[data$edt_pathway],
     c("dead", "alive", "alive", "alive")
   )
   expect_identical(data$pathway, c("dead", "alive", "alive", "alive"))
@@ -45,7 +45,7 @@ test_that("a list-column pathway gives each row its possible pathways", {
 test_that("NA in a character pathway means any pathway", {
   ll <- open_linelist()
   ll$pathway <- c("dead", "alive", NA, NA)
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-25")
   )
@@ -58,7 +58,7 @@ test_that("NA in a character pathway means any pathway", {
 test_that("recorded events narrow the possible pathways", {
   ll <- open_linelist()
   ll$pathway <- NA_character_
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-25")
   )
@@ -73,7 +73,7 @@ test_that("a row with no possible pathway errors", {
   ll <- open_linelist()
   ll$pathway <- list("alive", "alive", "alive", "alive")
   expect_error(
-    as_epidist_chronodist_model(
+    as_epidist_tree_model(
       ll, open_delays(),
       pathway = "pathway", obs_date = as.Date("2025-01-25")
     ),
@@ -85,7 +85,7 @@ test_that("an unknown pathway in a list-column errors", {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "lost"), "dead")
   expect_error(
-    as_epidist_chronodist_model(
+    as_epidist_tree_model(
       ll, open_delays(),
       pathway = "pathway", obs_date = as.Date("2025-01-25")
     ),
@@ -96,25 +96,25 @@ test_that("an unknown pathway in a list-column errors", {
 test_that("rows with one pathway are fitted as before", {
   ll <- open_linelist()
   ll$pathway <- c("dead", "alive", "alive", "dead")
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-25")
   )
   expect_identical(lengths(possible(data)), rep(1L, 4))
-  expect_false(attr(data, "cd_open"))
+  expect_false(attr(data, "edt_open"))
 })
 
 # Two pathways sharing onset to hosp, then death or discharge
 toy_open <- function() {
   delays <- with_families(
-    chronodist_delays(
+    epidisttree_delays(
       from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
       pathway = list(c("alive", "dead"), "dead", "alive"),
       name = c("oh", "hd", "hc")
     ),
-    chronodist_family("lognormal", hd = "gamma", hc = "weibull")
+    epidisttree_family("lognormal", hd = "gamma", hc = "weibull")
   )
-  return(list(delays = delays, st = .cd_delay_structure(delays)))
+  return(list(delays = delays, st = .edt_delay_structure(delays)))
 }
 
 # Parameters for one pathway, so pathways can differ as with a pathway
@@ -122,9 +122,9 @@ toy_open <- function() {
 toy_open_pars <- function(D, shift = 0) {
   return(list(
     pmf = list(
-      .cd_pmf("lognormal", list(0.8 + shift, 0.5), D, D),
-      .cd_pmf("gamma", list(2 + shift, 2), D, D),
-      .cd_pmf("weibull", list(2.5, 1.5 + shift), D, D)
+      .edt_pmf("lognormal", list(0.8 + shift, 0.5), D, D),
+      .edt_pmf("gamma", list(2 + shift, 2), D, D),
+      .edt_pmf("weibull", list(2.5, 1.5 + shift), D, D)
     ),
     perror = 0.1, pmiss = 0.2 + shift / 10
   ))
@@ -149,7 +149,7 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
     tobs <- 8L
     win <- 6L
     tref <- -3L
-    mix <- .cd_mix_loglik(
+    mix <- .edt_mix_loglik(
       dates, x$set, lpp, tobs, tref, win, pars, toy$st, D
     )
     lnum <- vapply(x$set, function(k) {
@@ -174,7 +174,7 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
 open_model <- function(pathway) {
   ll <- open_linelist()
   ll$pathway <- pathway
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     ll, with_families(open_delays()),
     pathway = "pathway", obs_date = as.Date("2025-01-25")
   ))
@@ -182,7 +182,7 @@ open_model <- function(pathway) {
 
 test_that("each pathway but the first has a ppath parameter", {
   data <- open_model(c("dead", "alive", NA, NA))
-  spec <- .cd_dpar_spec(data)
+  spec <- .edt_dpar_spec(data)
   # alive is the reference, as pathways are sorted
   expect_identical(spec$ppath, "ppathdead")
   expect_true("ppathdead" %in% spec$dpars)
@@ -190,9 +190,9 @@ test_that("each pathway but the first has a ppath parameter", {
 })
 
 test_that("ppath is free when a row is open and fixed otherwise", {
-  open <- .cd_fixed_dpars(open_model(c("dead", "alive", NA, NA)))
+  open <- .edt_fixed_dpars(open_model(c("dead", "alive", NA, NA)))
   expect_false("ppathdead" %in% names(open))
-  known <- .cd_fixed_dpars(open_model(c("dead", "alive", "alive", "dead")))
+  known <- .edt_fixed_dpars(open_model(c("dead", "alive", "alive", "dead")))
   expect_identical(known$ppathdead$value, 0)
   # A formula for any ppath parameter frees them all
   expect_identical(known$ppathdead$freed_by, "ppathdead")
@@ -200,7 +200,7 @@ test_that("ppath is free when a row is open and fixed otherwise", {
 
 test_that("ppath has a logistic(0, 1) prior", {
   data <- open_model(c("dead", "alive", NA, NA))
-  prior <- epidist_model_prior.epidist_chronodist_model(
+  prior <- epidist_model_prior.epidist_tree_model(
     data, brms::bf(mu ~ 1)
   )
   expect_identical(
@@ -210,49 +210,49 @@ test_that("ppath has a logistic(0, 1) prior", {
 })
 
 test_that("a single pathway has no ppath parameter", {
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03"),
     hosp = as.Date("2025-01-04")
   )
-  data <- as_epidist_chronodist_model(ll, with_families(delays))
-  expect_length(.cd_dpar_spec(data)$ppath, 0)
+  data <- as_epidist_tree_model(ll, with_families(delays))
+  expect_length(.edt_dpar_spec(data)$ppath, 0)
 })
 
 test_that("the Stan lpmf with open rows matches the R mixture", {
   skip_if_no_cmdstan()
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, with_families(open_delays()),
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
     max_delay = 12, primary = "uniform"
   )
   st <- attr(data, "structure")
   D <- attr(data, "max_delay")
-  delay_dpars <- unlist(.cd_delay_dpars(attr(data, "delays")))
+  delay_dpars <- unlist(.edt_delay_dpars(attr(data, "delays")))
   vals <- list(mu = 1.2, sigma = 0.5)
   dpars <- stats::setNames(
     rep(list(1.2, 0.5), length(delay_dpars) / 2), delay_dpars
   )
   dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2, ppathdead = -0.4))
   fns <- compile_cd_functions(data)
-  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(data, dpars))
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
   pars <- list(
     pmf = lapply(seq_along(D), function(k) {
-      return(.cd_pmf("lognormal", list(vals$mu, vals$sigma), D[k], max(D)))
+      return(.edt_pmf("lognormal", list(vals$mu, vals$sigma), D[k], max(D)))
     }),
     perror = 0.05, pmiss = 0.2
   )
   lpp <- c(0, -0.4) - log(sum(exp(c(0, -0.4))))
   dates <- data_dates(data)
-  dates[dates == .cd_missing_date] <- NA
+  dates[dates == .edt_missing_date] <- NA
   expected <- sum(vapply(seq_len(nrow(data)), function(i) {
-    set <- which(bitwAnd(data$cd_paths[i], c(1L, 2L)) > 0)
-    return(data$n[i] * .cd_mix_loglik(
-      dates[i, ], set, lpp, data$cd_tobs[i], data$cd_tref[i],
-      data$cd_win[i], list(pars, pars), st, D,
-      ewin = data$cd_ewin[i]
+    set <- which(bitwAnd(data$edt_paths[i], c(1L, 2L)) > 0)
+    return(data$n[i] * .edt_mix_loglik(
+      dates[i, ], set, lpp, data$edt_tobs[i], data$edt_tref[i],
+      data$edt_win[i], list(pars, pars), st, D,
+      ewin = data$edt_ewin[i]
     ))
   }, numeric(1)))
   expect_equal(lp, expected, tolerance = 1e-8)
@@ -261,7 +261,7 @@ test_that("the Stan lpmf with open rows matches the R mixture", {
 test_that("log_lik of an open row is the R mixture times its count", {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, with_families(open_delays()),
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
     max_delay = 12, primary = "uniform"
@@ -269,7 +269,7 @@ test_that("log_lik of an open row is the R mixture times its count", {
   data$n <- c(1, 2, 1, 3)
   st <- attr(data, "structure")
   D <- attr(data, "max_delay")
-  delay_dpars <- unlist(.cd_delay_dpars(attr(data, "delays")))
+  delay_dpars <- unlist(.edt_delay_dpars(attr(data, "delays")))
   ndraws <- 3
   dp <- stats::setNames(
     rep(list(rep(1.2, ndraws), rep(0.5, ndraws)), length(delay_dpars) / 2),
@@ -282,7 +282,7 @@ test_that("log_lik of an open row is the R mixture times its count", {
   prep <- mock_prep(data, dp)
   pars <- list(
     pmf = lapply(seq_along(D), function(k) {
-      m <- .cd_pmf("lognormal", list(1.2, 0.5), D[k], max(D))
+      m <- .edt_pmf("lognormal", list(1.2, 0.5), D[k], max(D))
       return(m[rep(1, ndraws), , drop = FALSE])
     }),
     perror = rep(0.05, ndraws), pmiss = rep(0.2, ndraws)
@@ -290,13 +290,13 @@ test_that("log_lik of an open row is the R mixture times its count", {
   eta <- cbind(0, dp$ppathdead)
   lpp <- eta - log(rowSums(exp(eta)))
   dates <- data_dates(data)
-  dates[dates == .cd_missing_date] <- NA
+  dates[dates == .edt_missing_date] <- NA
   for (i in seq_len(nrow(data))) {
-    set <- which(bitwAnd(data$cd_paths[i], c(1L, 2L)) > 0)
-    expected <- data$n[i] * .cd_mix_loglik(
-      dates[i, ], set, lpp, data$cd_tobs[i], data$cd_tref[i],
-      data$cd_win[i], list(pars, pars), st, D,
-      ewin = data$cd_ewin[i]
+    set <- which(bitwAnd(data$edt_paths[i], c(1L, 2L)) > 0)
+    expected <- data$n[i] * .edt_mix_loglik(
+      dates[i, ], set, lpp, data$edt_tobs[i], data$edt_tref[i],
+      data$edt_win[i], list(pars, pars), st, D,
+      ewin = data$edt_ewin[i]
     )
     expect_equal(prep$family$log_lik(i, prep), expected, tolerance = 1e-10)
   }
@@ -308,7 +308,7 @@ covariate_data <- function() {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
   ll$outcome <- c("died", "lived", NA, NA)
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
     max_delay = 12, primary = "uniform"
@@ -325,10 +325,10 @@ transform_with <- function(data, formula) {
 
 test_that("covariates derived from the pathway are found", {
   data <- covariate_data()
-  covs <- attr(.cd_pathway_covariates(data, c("outcome", "pathway")), "values")
+  covs <- attr(.edt_pathway_covariates(data, c("outcome", "pathway")), "values")
   expect_identical(covs$outcome, c(alive = "lived", dead = "died"))
   expect_identical(covs$pathway, c(alive = "alive", dead = "dead"))
-  expect_length(.cd_pathway_covariates(data, "onset"), 0)
+  expect_length(.edt_pathway_covariates(data, "onset"), 0)
 })
 
 test_that("a pathway covariate gives each individual a row per pathway", {
@@ -345,13 +345,13 @@ test_that("a pathway covariate gives each individual a row per pathway", {
   expect_length(epidist::epidist_excluded_rows(fam, tdata), 4L)
   # Each individual has one row for each pathway, with the pathway's
   # covariates.
-  by_unit <- split(seq_len(nrow(tdata)), tdata$cd_unit)
+  by_unit <- split(seq_len(nrow(tdata)), tdata$edt_unit)
   expect_length(by_unit, 4)
   for (rows in by_unit) {
-    expect_setequal(tdata$cd_pathway[rows], 1:2)
+    expect_setequal(tdata$edt_pathway[rows], 1:2)
     expect_identical(
       as.character(tdata$outcome[rows]),
-      unname(c("lived", "died")[tdata$cd_pathway[rows]])
+      unname(c("lived", "died")[tdata$edt_pathway[rows]])
     )
     expect_identical(sum(tdata$n[rows] > 0), 1L)
   }
@@ -381,7 +381,7 @@ test_that("pathway covariates work in any term", {
 open_prep_data <- function() {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     ll, with_families(open_delays()),
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
     max_delay = 12, primary = "uniform"
@@ -389,7 +389,7 @@ open_prep_data <- function() {
 }
 
 open_dpars <- function(data, ndraws, ppath) {
-  delay_dpars <- unlist(.cd_delay_dpars(attr(data, "delays")))
+  delay_dpars <- unlist(.edt_delay_dpars(attr(data, "delays")))
   dp <- stats::setNames(
     rep(list(rep(1.2, ndraws), rep(0.5, ndraws)), length(delay_dpars) / 2),
     delay_dpars
@@ -399,23 +399,23 @@ open_dpars <- function(data, ndraws, ppath) {
   )))
 }
 
-test_that("chronodist_pathway_draws() gives each pathway's probability", {
+test_that("epidisttree_pathway_draws() gives each pathway's probability", {
   data <- open_prep_data()
   ndraws <- 3
   ppath <- c(-0.4, 0, 0.3)
   local_mocked_bindings(
-    .cd_fit_data = function(object) {
+    .edt_fit_data = function(object) {
       return(data)
     },
-    .cd_prepare = function(object, newdata, ndraws) {
+    .edt_prepare = function(object, newdata, ndraws) {
       prep <- mock_prep(data, open_dpars(data, 3, c(-0.4, 0, 0.3)))
       return(list(prep = prep, index = toy_index(3)))
     },
-    .cd_strata_cols = function(object, newdata) {
+    .edt_strata_cols = function(object, newdata) {
       return(NULL)
     }
   )
-  out <- chronodist_pathway_draws(NULL, newdata = data[1:2, ])
+  out <- epidisttree_pathway_draws(NULL, newdata = data[1:2, ])
   expect_s3_class(out, "tbl_df")
   expect_named(
     out, c(".row", ".chain", ".iteration", ".draw", "pathway", "prob")
@@ -434,21 +434,21 @@ test_that("date draws of an open row sample its pathway from its posterior", {
   st <- attr(data, "structure")
   i <- 3
   dates <- data_dates(data)[i, ]
-  dates[dates == .cd_missing_date] <- NA
-  pars <- .cd_row_pars(prep, i)
-  lpp <- .cd_row_lpp(prep, i)
+  dates[dates == .edt_missing_date] <- NA
+  pars <- .edt_row_pars(prep, i)
+  lpp <- .edt_row_lpp(prep, i)
   lw <- vapply(1:2, function(k) {
-    up <- .cd_upward(
-      dates, k, data$cd_tobs[i], data$cd_tref[i], data$cd_win[i], pars, st,
+    up <- .edt_upward(
+      dates, k, data$edt_tobs[i], data$edt_tref[i], data$edt_win[i], pars, st,
       attr(data, "max_delay"),
-      ewin = data$cd_ewin[i]
+      ewin = data$edt_ewin[i]
     )
     return(lpp[1, k] + up$loglik[1] + up$lnorm[1])
   }, numeric(1))
   p_dead <- exp(lw[2]) / sum(exp(lw))
   withr::local_seed(1)
-  out <- .cd_date_rows(prep, data[i, ], function(s) {
-    return(.cd_row_draws(s, toy_index(ndraws)))
+  out <- .edt_date_rows(prep, data[i, ], function(s) {
+    return(.edt_row_draws(s, toy_index(ndraws)))
   })
   by_draw <- unique(out[c(".draw", "pathway")])
   expect_identical(nrow(by_draw), as.integer(ndraws))
@@ -473,8 +473,8 @@ test_that("posterior_predict of an open row replicates each draw's pathway", {
   expect_length(y, ndraws)
   known <- function(g) {
     one <- data[3, ]
-    one$cd_paths <- bitwShiftL(1L, g - 1L)
-    one$cd_pathway <- g
+    one$edt_paths <- bitwShiftL(1L, g - 1L)
+    one$edt_pathway <- g
     kprep <- mock_prep(one, dp)
     withr::local_seed(2)
     return(mean(kprep$family$posterior_predict(1, kprep)))
@@ -496,22 +496,22 @@ loglik_and_lpmf <- function(data, formula) {
     prep = prep
   )
   tdata <- transform_with(data, formula)
-  free <- setdiff(.cd_dpar_spec(tdata)$dpars, names(.cd_fixed(tdata)))
+  free <- setdiff(.edt_dpar_spec(tdata)$dpars, names(.edt_fixed(tdata)))
   dp <- lapply(stats::setNames(free, free), function(x) {
-    return(.cd_get_dpar(prep, x, seq_len(nrow(tdata))))
+    return(.edt_get_dpar(prep, x, seq_len(nrow(tdata))))
   })
-  lpmf_args <- cd_lpmf_args(tdata, dp)
+  lpmf_args <- edt_lpmf_args(tdata, dp)
   if (identical(attr(tdata, "primary"), "curve")) {
     # Each root curve at this draw, from a row that uses it.
-    curves <- sort(unique(tdata$cd_curve))
+    curves <- sort(unique(tdata$edt_curve))
     lpmf_args$lq <- vapply(curves, function(cv) {
-      i <- which(tdata$cd_curve == cv & tdata$n > 0)[1]
-      return(as.vector(.cd_root_curve(prep, new.env(), i)))
-    }, numeric(attr(tdata, "cd_W")))
+      i <- which(tdata$edt_curve == cv & tdata$n > 0)[1]
+      return(as.vector(.edt_root_curve(prep, new.env(), i)))
+    }, numeric(attr(tdata, "edt_W")))
     lpmf_args$lq <- matrix(lpmf_args$lq, ncol = length(curves))
   }
   fns <- compile_cd_functions(tdata)
-  lp <- do.call(fns$chronodist_lpmf, lpmf_args)
+  lp <- do.call(fns$tree_lpmf, lpmf_args)
   return(list(ll = sum(ll), lp = lp, tdata = tdata))
 }
 
@@ -519,7 +519,7 @@ test_that("log_lik with pathway covariates in any term matches Stan", {
   skip_on_cran()
   skip_if_no_cmdstan()
   data <- open_sim(40, 5)
-  expect_true(attr(data, "cd_open"))
+  expect_true(attr(data, "edt_open"))
   formulas <- list(
     smooth = brms::bf(mu ~ s(age, by = outcome, k = 3), ppathdead ~ 1),
     group = brms::bf(mu ~ (1 | outcome), pmisshosp ~ outcome),
@@ -563,7 +563,7 @@ test_that("predicted draws of an open row sample each draw's pathway", {
   draws_with <- function(ppath) {
     prep <- mock_prep(data, open_dpars(data, ndraws, rep(ppath, ndraws)))
     withr::local_seed(3)
-    out <- .cd_predicted_draws(prep, data, idx)
+    out <- .edt_predicted_draws(prep, data, idx)
     return(out[out$.row == 3, ])
   }
   dead <- draws_with(20)
@@ -586,7 +586,7 @@ test_that("rows per pathway are not read as days of the root curve", {
   ll <- open_linelist()
   ll$pathway <- list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
   ll$outcome <- c("died", "lived", NA, NA)
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, open_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-25"),
     max_delay = 12, primary = "curve"
@@ -596,12 +596,12 @@ test_that("rows per pathway are not read as days of the root curve", {
     formula = brms::bf(mu ~ outcome, lroot ~ s(root_day, k = 3)),
     fn = brms::make_standata
   ))
-  expect_length(sd$cd_grid, sd$cd_W)
+  expect_length(sd$edt_grid, sd$edt_W)
   # The grid rows are the days of the root window, in order.
   tdata <- transform_with(
     data, brms::bf(mu ~ outcome, lroot ~ s(root_day, k = 3))
   )
-  expect_true(all(tdata$n[sd$cd_grid] == 0 & tdata$cd_unit[sd$cd_grid] == 0))
+  expect_true(all(tdata$n[sd$edt_grid] == 0 & tdata$edt_unit[sd$edt_grid] == 0))
 })
 
 test_that("open pathways combine with a root curve per group", {
@@ -614,9 +614,9 @@ test_that("open pathways combine with a root curve per group", {
   )
   res <- loglik_and_lpmf(data, formula)
   # Two curves, and each individual has a row for each pathway.
-  expect_length(unique(res$tdata$cd_curve), 2L)
+  expect_length(unique(res$tdata$edt_curve), 2L)
   expect_identical(
-    sum(res$tdata$n == 0 & res$tdata$cd_unit > 0), sum(res$tdata$n > 0)
+    sum(res$tdata$n == 0 & res$tdata$edt_unit > 0), sum(res$tdata$n > 0)
   )
   expect_equal(res$ll, res$lp, tolerance = 1e-8)
 })
@@ -626,7 +626,7 @@ test_that("open pathways combine with a root curve per group", {
 # survivors, deaths, an open row and a row with only an onset, which is
 # also open.
 uncensored_data <- function(pathway) {
-  delays <- chronodist_delays(
+  delays <- epidisttree_delays(
     from = c("onset", "hosp"), to = c("hosp", "death"),
     pathway = list(c("alive", "dead"), "dead"), name = c("hosp", "death")
   )
@@ -636,7 +636,7 @@ uncensored_data <- function(pathway) {
     death = as.Date(c("2025-01-10", NA, NA, NA))
   )
   ll$pathway <- pathway
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     ll, delays,
     pathway = "pathway", obs_date = Inf, max_delay = 12, primary = "uniform"
   ))
@@ -649,17 +649,17 @@ uncensored_pieces <- function(tdata, i, pm) {
   max_d <- attr(tdata, "max_delay")
   pars <- list(
     pmf = lapply(seq_along(max_d), function(k) {
-      return(.cd_pmf("lognormal", list(1.2, 0.5), max_d[k], max(max_d)))
+      return(.edt_pmf("lognormal", list(1.2, 0.5), max_d[k], max(max_d)))
     }),
     perror = 0.05, pmiss = pm
   )
   dates <- data_dates(tdata)
-  dates[dates == .cd_missing_date] <- NA
+  dates[dates == .edt_missing_date] <- NA
   ups <- lapply(seq_along(st$pathways), function(k) {
-    return(.cd_upward(
-      dates[i, ], k, tdata$cd_tobs[i], tdata$cd_tref[i], tdata$cd_win[i],
+    return(.edt_upward(
+      dates[i, ], k, tdata$edt_tobs[i], tdata$edt_tref[i], tdata$edt_win[i],
       pars, st, max_d,
-      ewin = tdata$cd_ewin[i]
+      ewin = tdata$edt_ewin[i]
     ))
   })
   lnorm <- vapply(ups, function(u) u$lnorm, numeric(1))
@@ -674,12 +674,12 @@ test_that("pmiss is estimated with open rows when nothing is censored", {
     list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
   )
   tdata <- transform_with(data, brms::bf(mu ~ 1))
-  expect_false("pmiss" %in% names(.cd_fixed(tdata)))
+  expect_false("pmiss" %in% names(.edt_fixed(tdata)))
   # The open row leaves death unrecorded only if it died, so pmiss moves
   # the weight of each of its pathways.
   i <- which(
-    bitwAnd(tdata$cd_paths, tdata$cd_paths - 1L) > 0 &
-      tdata$cd_d1 != .cd_missing_date
+    bitwAnd(tdata$edt_paths, tdata$edt_paths - 1L) > 0 &
+      tdata$edt_d1 != .edt_missing_date
   )[1]
   weights <- function(pm) {
     lw <- log(c(0.5, 0.5)) + uncensored_pieces(tdata, i, pm)$loglik
@@ -690,12 +690,12 @@ test_that("pmiss is estimated with open rows when nothing is censored", {
 
 test_that("naming a pathway probability estimates pmiss when nothing is censored", { # nolint: line_length_linter.
   data <- uncensored_data(list("dead", "alive", "alive", "dead"))
-  expect_false(attr(data, "cd_open"))
+  expect_false(attr(data, "edt_open"))
   named <- transform_with(data, brms::bf(mu ~ 1, ppathdead ~ 1))
-  expect_false("pmiss" %in% names(.cd_fixed(named)))
+  expect_false("pmiss" %in% names(.edt_fixed(named)))
   # A known row is still normalised over every pathway, and the pathways
   # differ in length, so pmiss moves how the data weigh P(dead).
-  i <- which(named$cd_pathway == 1L & named$n > 0)[1]
+  i <- which(named$edt_pathway == 1L & named$n > 0)[1]
   ratio <- function(pm) {
     pieces <- uncensored_pieces(named, i, pm)
     ll <- function(p) {
@@ -707,5 +707,5 @@ test_that("naming a pathway probability estimates pmiss when nothing is censored
   expect_gt(abs(ratio(0.2) - ratio(0.6)), 0.01)
   # Without the pathway probabilities pmiss stays fixed.
   plain <- transform_with(data, brms::bf(mu ~ 1))
-  expect_identical(.cd_fixed(plain)$pmiss, 0.5)
+  expect_identical(.edt_fixed(plain)$pmiss, 0.5)
 })

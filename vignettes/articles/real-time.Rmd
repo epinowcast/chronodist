@@ -15,19 +15,19 @@ pkgdown:
 # Introduction
 
 This article is for users who fit line lists during an outbreak, before every event has happened.
-For a first fit, see the [getting started article](chronodist.html) instead.
+For a first fit, see the [getting started article](epidisttree.html) instead.
 
 A line list extracted during an outbreak holds only the events that have happened by the extraction date.
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right censoring of their delays.
 People whose entry event falls after the extraction date are left out altogether, which is right truncation.
-`chronodist` adjusts for it with `obs_date`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
+`epidisttree` adjusts for it with `obs_date`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
 `obs_date` can be one date for the whole line list or a column of extraction dates, one per row.
-The [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodist_model.html) describes both.
+The [`as_epidist_tree_model()` reference](../reference/as_epidist_tree_model.html) describes both.
 
 With `obs_date` set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, `pmiss`, weighs the two.
-So in real time `pmiss` can shift the delays, while with `obs_date = Inf` it cannot, and `chronodist` leaves it out unless the formula names it or one of its offsets.
+So in real time `pmiss` can shift the delays, while with `obs_date = Inf` it cannot, and `epidisttree` leaves it out unless the formula names it or one of its offsets.
 The [missing and wrong dates article](missing-and-wrong-dates.html#missing-dates) compares the choices for `pmiss` on line lists cut before every event has happened.
 
 On each extraction date, or cut, we compare three fits to the same people.
@@ -53,16 +53,16 @@ It sees every event of the same people, so a real-time fit that recovers it has 
 
 ## What might I need to know before starting
 
-- The [getting started article](chronodist.html) and the [model vignette](../articles/model.html#observation).
+- The [getting started article](epidisttree.html) and the [model vignette](../articles/model.html#observation).
 - The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html), which explains right truncation for a single delay.
 - The [Ebola article](ebola.html), whose line list and delays the second part uses.
-- CmdStan for the `cmdstanr` backend, installed as the [README](https://chronodist.epinowcast.org/#installation) describes.
+- CmdStan for the `cmdstanr` backend, installed as the [README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
 
 
 ``` r
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(brms)
 library(dplyr)
@@ -159,7 +159,7 @@ This makes the real-time results optimistic, as the [model vignette's limitation
 
 
 ``` r
-sim_delays <- chronodist_delays(
+sim_delays <- epidisttree_delays(
   from = c("onset", "onset", "hosp"),
   to = c("report", "hosp", "death"),
   pathway = list(c("community", "hospital"), "hospital", "hospital")
@@ -167,7 +167,7 @@ sim_delays <- chronodist_delays(
 ```
 
 Onsets grow by 5% a day for 60 days and then decline by 5% a day.
-`simulate_chronodist()` takes one growth rate, so we simulate the two phases apart and join them.
+`simulate_epidisttree()` takes one growth rate, so we simulate the two phases apart and join them.
 We simulate the final data, in which every event has happened, and cut it on days 40, 70 and 100.
 At each cut, events after it are removed and wrong dates fall uniformly up to the cut, as the model assumes.
 
@@ -187,7 +187,7 @@ sim_end <- sim_start + 120
 sim_days <- c(40, 70, 100)
 simulate_phase <- function(start, end, pgrowth, seed) {
   set.seed(seed)
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     1000, sim_delays,
     mean = pull(truth, mean), sd = pull(truth, sd),
     start = start, end = end, pgrowth = pgrowth,
@@ -289,7 +289,7 @@ fit_sim <- function(model_data) {
 sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
   mutate(fit_obj = map2(day, fit, \(day, fit) {
     x <- pluck(sim_cuts, as.character(day), fit)
-    model_data <- as_epidist_chronodist_model(
+    model_data <- as_epidist_tree_model(
       x$cases, sim_delays,
       pathway = "pathway", obs_date = x$obs_date,
       date_min = sim_start, id = "id"
@@ -306,7 +306,7 @@ In the retrospective fit they are 20 days for onset to report, 27 days for onset
 
 ## Estimates {#sim-estimates}
 
-`chronodist_delay_summary_draws()` gives draws of the mean of each delay.
+`epidisttree_delay_summary_draws()` gives draws of the mean of each delay.
 
 <details><summary>Click to expand for code to plot the estimates</summary>
 
@@ -314,7 +314,7 @@ In the retrospective fit they are 20 days for onset to report, 27 days for onset
 ``` r
 sim_draws <- sim_fits |>
   mutate(draws = map(fit_obj, \(f) {
-    out <- chronodist_delay_summary_draws(f, ndraws = 500) |>
+    out <- epidisttree_delay_summary_draws(f, ndraws = 500) |>
       select(.draw, delay, mean)
     return(out)
   })) |>
@@ -368,7 +368,7 @@ We keep cases whose earliest recorded date is before December 2014, sample 500 o
 The delays are static, with the formula and priors of the Ebola article.
 Missing outcome reports differ by pathway, so each pathway has its own probability of a missing outcome report.
 The pathways come from each person's final outcome and hospital status, which are not known at the cut, so these results are optimistic for real-time use.
-[Latent outcome pathways](https://github.com/epinowcast/chronodist/issues/2) would remove the need to know them.
+[Latent outcome pathways](https://github.com/epinowcast/epidisttree/issues/2) would remove the need to know them.
 Each delay takes its default `max_delay`, set from its recorded delays in each line list.
 The [Ebola covariates article](ebola-covariates.html) fits delays that change over time.
 
@@ -415,7 +415,7 @@ ebola_cuts <- map(ebola_cuts_dates, \(cut) {
   set_names(format(ebola_cuts_dates, "%B"))
 
 hosp <- c("hospitalised-alive", "hospitalised-dead")
-ebola_delays <- chronodist_delays(
+ebola_delays <- epidisttree_delays(
   from = c("onset", "onset", "hospitalisation", "onset"),
   to = c("case_report", "hospitalisation", "outcome_report", "outcome_report"),
   pathway = list(
@@ -471,7 +471,7 @@ fit_ebola <- function(model_data) {
 ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
   mutate(fit_obj = map2(cut, fit, \(cut, fit) {
     x <- pluck(ebola_cuts, cut, fit)
-    model_data <- as_epidist_chronodist_model(
+    model_data <- as_epidist_tree_model(
       x$cases, ebola_delays,
       pathway = "pathway", obs_date = x$obs_date, id = "id"
     )
@@ -494,7 +494,7 @@ ebola_means <- function(fit) {
   rows <- epidist_strata(fit) |>
     filter(pathway %in% c("hospitalised-alive", "community-dead")) |>
     distinct(pathway, .keep_all = TRUE)
-  out <- chronodist_delay_summary_draws(fit, newdata = rows, ndraws = 500) |>
+  out <- epidisttree_delay_summary_draws(fit, newdata = rows, ndraws = 500) |>
     filter(
       pathway == if_else(
         delay == "onset to outcome_report", "community-dead",
@@ -541,7 +541,7 @@ There the retrospective fit gives 30.2 (95% interval 10.6 to 56.8) days, the rea
 ``` r
 nov <- pluck(ebola_cuts, "November")
 nov_model <- function(fit, max_delay = NULL) {
-  out <- as_epidist_chronodist_model(
+  out <- as_epidist_tree_model(
     pluck(nov, fit, "cases"), ebola_delays,
     pathway = "pathway", obs_date = pluck(nov, fit, "obs_date"),
     max_delay = max_delay, id = "id"

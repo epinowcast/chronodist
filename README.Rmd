@@ -13,30 +13,30 @@ knitr::opts_chunk$set(
 )
 ```
 
-# Real-time delay estimation and date imputation from error-prone line lists <a href="https://chronodist.epinowcast.org/"><img src="man/figures/logo.png" align="right" height="139" alt="chronodist website" /></a>
+# Real-time delay estimation and date imputation from error-prone line lists <a href="https://epidisttree.epinowcast.org/"><img src="man/figures/logo.png" align="right" height="139" alt="epidisttree website" /></a>
 
 <!-- badges: start -->
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![R-CMD-check](https://github.com/epinowcast/chronodist/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/epinowcast/chronodist/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/epinowcast/chronodist/branch/main/graph/badge.svg)](https://app.codecov.io/gh/epinowcast/chronodist)
+[![R-CMD-check](https://github.com/epinowcast/epidisttree/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/epinowcast/epidisttree/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/epinowcast/epidisttree/branch/main/graph/badge.svg)](https://app.codecov.io/gh/epinowcast/epidisttree)
 
-[![Universe](https://seabbs.r-universe.dev/badges/chronodist)](https://seabbs.r-universe.dev/chronodist)
-[![CRAN status](https://www.r-pkg.org/badges/version/chronodist)](https://cran.r-project.org/package=chronodist)
-[![CRAN downloads](https://cranlogs.r-pkg.org/badges/grand-total/chronodist)](https://cran.r-project.org/package=chronodist)
-[![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/epinowcast/chronodist/blob/main/LICENSE)
-[![GitHub contributors](https://img.shields.io/github/contributors/epinowcast/chronodist)](https://github.com/epinowcast/chronodist/graphs/contributors)
+[![Universe](https://epinowcast.r-universe.dev/badges/epidisttree)](https://epinowcast.r-universe.dev/epidisttree)
+[![CRAN status](https://www.r-pkg.org/badges/version/epidisttree)](https://cran.r-project.org/package=epidisttree)
+[![CRAN downloads](https://cranlogs.r-pkg.org/badges/grand-total/epidisttree)](https://cran.r-project.org/package=epidisttree)
+[![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/epinowcast/epidisttree/blob/main/LICENSE)
+[![GitHub contributors](https://img.shields.io/github/contributors/epinowcast/epidisttree)](https://github.com/epinowcast/epidisttree/graphs/contributors)
 [![DOI](https://zenodo.org/badge/1483778830.svg)](https://zenodo.org/badge/latestdoi/1483778830)
 <!-- badges: end -->
 
 ## Summary
 
 ```{r, results = "asis", echo = FALSE}
-description <- packageDescription("chronodist")$Description
+description <- packageDescription("epidisttree")$Description
 description <- gsub("\n[ ]+", " ", description)
 cat(gsub("<doi:([^>]+)>", "[doi:\\1](https://doi.org/\\1)", description))
 ```
 
-## Why chronodist?
+## Why epidisttree?
 
 - Line lists miss dates, and dropping incomplete records throws away what the other dates say.
 - Some recorded dates are wrong, and fitting a wrong date as a delay lengthens and widens it.
@@ -49,15 +49,15 @@ cat(gsub("<doi:([^>]+)>", "[doi:\\1](https://doi.org/\\1)", description))
 We simulate a line list with an onset, a report and a hospital admission for each person, with missing and wrong dates.
 
 ```{r example-data}
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(dplyr)
 library(knitr)
 set.seed(1)
-delays <- chronodist_delays(
+delays <- epidisttree_delays(
   from = c("onset", "onset"), to = c("report", "hosp")
 )
-sim <- simulate_chronodist(
+sim <- simulate_epidisttree(
   200, delays,
   mean = c(3, 6), sd = c(2, 3),
   start = as.Date("2025-01-01"), end = as.Date("2025-02-28"),
@@ -66,10 +66,10 @@ sim <- simulate_chronodist(
 head(sim$observed)
 ```
 
-`chronodist` fits both delays at once and then corrects every date.
+`epidisttree` fits both delays at once and then corrects every date.
 
 ```{r example-fit, results = "hide"}
-data <- as_epidist_chronodist_model(
+data <- as_epidist_tree_model(
   sim$observed, delays,
   obs_date = as.Date("2025-03-15"), id = "id"
 )
@@ -78,7 +78,7 @@ fit <- epidist(
   formula = mu ~ 1, family = lognormal(), backend = "cmdstanr",
   chains = 2, cores = 2, refresh = 0, silent = 2
 )
-dates <- chronodist_dates(fit, ndraws = 100)
+dates <- epidisttree_dates(fit, ndraws = 100)
 ```
 
 Each missing date gets an estimate, and each recorded date a probability of being wrong.
@@ -94,26 +94,26 @@ dates |>
 
 ## Quickstart
 
-To learn more about `chronodist` we recommend reading the vignettes in this order:
+To learn more about `epidisttree` we recommend reading the vignettes in this order:
 
-* To get started, [fitting a model to a line list with wrong and missing dates](https://chronodist.epinowcast.org/articles/chronodist.html).
-* For the likelihood, the [model guide](https://chronodist.epinowcast.org/articles/model.html).
-* For how the model differs from `chronofix`, [chronodist and chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
-* For a worked example on real data, [the Ebola line list compared with `chronofix`](https://chronodist.epinowcast.org/articles/ebola.html).
-* For estimates part way through an outbreak, [real-time delays adjusted for right censoring and truncation](https://chronodist.epinowcast.org/articles/real-time.html).
+* To get started, [fitting a model to a line list with wrong and missing dates](https://epidisttree.epinowcast.org/articles/epidisttree.html).
+* For the likelihood, the [model guide](https://epidisttree.epinowcast.org/articles/model.html).
+* For how the model differs from `chronofix`, [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
+* For a worked example on real data, [the Ebola line list compared with `chronofix`](https://epidisttree.epinowcast.org/articles/ebola.html).
+* For estimates part way through an outbreak, [real-time delays adjusted for right censoring and truncation](https://epidisttree.epinowcast.org/articles/real-time.html).
 
 ## Installation
 
 <details><summary>Installing the package</summary>
 
-```{r, child = "vignettes/chunks/_readme-install-chronodist.Rmd"}
+```{r, child = "vignettes/chunks/_readme-install-epidisttree.Rmd"}
 ```
 
 </details>
 
 <details><summary>Installing CmdStan (optional)</summary>
 
-`chronodist` fits its models with `brms` through `epidist`.
+`epidisttree` fits its models with `brms` through `epidist`.
 The default `rstan` backend needs no further setup.
 The `cmdstanr` backend needs [CmdStan](https://mc-stan.org/users/interfaces/cmdstan) and a working C++ toolchain.
 See the [_Getting started with `cmdstanr`_](https://mc-stan.org/cmdstanr/articles/cmdstanr.html) vignette for details.
@@ -147,9 +147,9 @@ The [epinowcast community forum](https://community.epinowcast.org/) has areas fo
 
 ## Related packages
 
-- [`chronofix`](https://epic-ic.github.io/chronofix/) is the model `chronodist` follows, fitted by data augmentation.
-- [`epidist`](https://epidist.epinowcast.org/) estimates delays from line lists without date errors, and `chronodist` is an `epidist` model.
-- [`primarycensored`](https://primarycensored.epinowcast.org/) provides the censored delay distributions `chronodist` uses.
+- [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list dates and estimates delays by data augmentation. The [comparison article](https://epidisttree.epinowcast.org/articles/chronofix.html) sets out how the two packages differ.
+- [`epidist`](https://epidist.epinowcast.org/) estimates delays from line lists without date errors, and `epidisttree` is an `epidist` model.
+- [`primarycensored`](https://primarycensored.epinowcast.org/) provides the censored delay distributions `epidisttree` uses.
 - [`cfrnow`](https://epiforecasts.io/cfrnow/) estimates the case fatality ratio in real time with `epidist`.
 - [`epinowcast`](https://package.epinowcast.org/) and [`EpiNow2`](https://epiforecasts.io/EpiNow2/) nowcast incidence and estimate reproduction numbers from counts.
 - [EpiAware](https://epiaware.org/) builds composable models in Julia.
@@ -157,27 +157,27 @@ The [epinowcast community forum](https://community.epinowcast.org/) has areas fo
 ## Contributing
 
 We welcome contributions and new contributors.
-Please check and add to the [issues](https://github.com/epinowcast/chronodist/issues), or open a [pull request](https://github.com/epinowcast/chronodist/pulls).
+Please check and add to the [issues](https://github.com/epinowcast/epidisttree/issues), or open a [pull request](https://github.com/epinowcast/epidisttree/pulls).
 See the epinowcast [contributing guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md) for more information.
 
 ### How to make a bug report or feature request
 
-Please briefly describe your problem and the output you expect in an [issue](https://github.com/epinowcast/chronodist/issues).
+Please briefly describe your problem and the output you expect in an [issue](https://github.com/epinowcast/epidisttree/issues).
 If you have a question, please ask on the [forum](https://community.epinowcast.org/) instead.
 
 ### Code of Conduct
 
-`chronodist` is released with a [Contributor Code of Conduct](https://github.com/epinowcast/.github/blob/main/CODE_OF_CONDUCT.md).
+`epidisttree` is released with a [Contributor Code of Conduct](https://github.com/epinowcast/.github/blob/main/CODE_OF_CONDUCT.md).
 By contributing to this project, you agree to abide by its terms.
 
 ## Citation
 
-If you use `chronodist` in your work, please consider citing it using `citation("chronodist")`.
+If you use `epidisttree` in your work, please consider citing it using `citation("epidisttree")`.
 
 <details><summary>Package citation information</summary>
 
 ```{r citation}
-citation("chronodist")
+citation("epidisttree")
 ```
 
 </details>
@@ -185,7 +185,9 @@ citation("chronodist")
 If using our methodology, or the methodology on which ours is based, please cite the relevant work.
 This may include:
 
-* [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash, whose model `chronodist` follows.
+* [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
+* [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes virus line list analysis](https://github.com/epiforecasts/andv-linelist-analysis).
+* [`ComposedDistributions.jl`](https://github.com/EpiAware/ComposedDistributions.jl).
 * [Estimating epidemiological delay distributions for infectious diseases](https://doi.org/10.1101/2024.01.12.24301247) by Park *et al.* (2024).
 * [Best practices for estimating and reporting epidemiological delay distributions of infectious diseases](https://doi.org/10.1371/journal.pcbi.1012520) by Charniga *et al.* (2024).
 * The [`primarycensored`](https://primarycensored.epinowcast.org/) and [`epidist`](https://epidist.epinowcast.org/) packages, using `citation("primarycensored")` and `citation("epidist")`.
@@ -200,7 +202,7 @@ This may include:
 All contributions to this project are gratefully acknowledged using the [`allcontributors` package](https://github.com/ropensci/allcontributors) following the [allcontributors](https://allcontributors.org) specification. Contributions of any kind are welcome!
 
 
-<a href="https://github.com/epinowcast/chronodist/commits?author=seabbs">seabbs</a>
+<a href="https://github.com/epinowcast/epidisttree/commits?author=seabbs">seabbs</a>
 
 
 <!-- markdownlint-enable -->

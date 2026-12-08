@@ -1,4 +1,4 @@
-# chronofix fits do not depend on chronodist, so they are fitted by the
+# chronofix fits do not depend on epidisttree, so they are fitted by the
 # fit-chronofix workflow and stored as assets of the `chronofix-fits`
 # release. Each article that compares with chronofix declares its fits in
 # the chunks it marks `chronofix = TRUE` (see `_plan.R`). Knits download the

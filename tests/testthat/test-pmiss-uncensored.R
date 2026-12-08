@@ -3,7 +3,7 @@
 # names it.
 
 uncensored_data <- function(obs_date = Inf) {
-  return(suppressMessages(as_epidist_chronodist_model(
+  return(suppressMessages(as_epidist_tree_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = obs_date, primary = "uniform"
   )))
@@ -25,7 +25,7 @@ test_that("pmiss is fixed when no row is censored", {
   out <- pmiss_prep(uncensored_data(), mu ~ 1)
   expect_identical(out$formula$pfix$pmiss, 0.5)
   expect_false("pmiss" %in% out$prior$dpar)
-  expect_identical(attr(out$data, "cd_fixed")$pmiss, 0.5)
+  expect_identical(attr(out$data, "edt_fixed")$pmiss, 0.5)
   # A finite observation time keeps pmiss, even long after every date,
   # because a late root makes every date wrong and the events after it may
   # not have happened.
@@ -57,23 +57,23 @@ test_that("without censoring pmiss only scales the likelihood", {
   st <- attr(data, "structure")
   D <- max(attr(data, "max_delay"))
   dates <- as.integer(unlist(
-    as.data.frame(data)[1, paste0("cd_d", seq_along(st$events))]
+    as.data.frame(data)[1, paste0("edt_d", seq_along(st$events))]
   ))
-  dates[dates == .cd_missing_date] <- NA
+  dates[dates == .edt_missing_date] <- NA
   ll <- function(mu, pmiss) {
     dp <- toy_dpars(n = 1)
     pars <- list(
       pmf = list(
-        .cd_pmf("lognormal", list(mu, dp$sigma), D),
-        .cd_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
-        .cd_pmf("weibull", list(dp$muhd, dp$shapehd), D)
+        .edt_pmf("lognormal", list(mu, dp$sigma), D),
+        .edt_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
+        .edt_pmf("weibull", list(dp$muhd, dp$shapehd), D)
       ),
       perror = dp$perror, pmiss = pmiss
     )
-    return(.cd_upward(
-      dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
-      data$cd_win[1], pars, st, D,
-      ewin = data$cd_ewin[1]
+    return(.edt_upward(
+      dates, data$edt_pathway[1], data$edt_tobs[1], data$edt_tref[1],
+      data$edt_win[1], pars, st, D,
+      ewin = data$edt_ewin[1]
     )$loglik)
   }
   expect_equal(
@@ -89,21 +89,21 @@ test_that("draws report a pmiss the model fixes at its fixed value", {
   dp$perror <- rep(1e-6, 200)
   dp$pmiss <- NULL
   prep <- mock_prep(data, dp)
-  draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
+  draws <- .edt_prob_draws(prep, data, toy_index(200), rows = 1:2)
   n_events <- length(attr(data, "structure")$events)
   expect_identical(draws$pmiss, rep(0.5, 400 * n_events))
   expect_true("perror" %in% names(draws))
   # Each replicate keeps the recorded events of its row.
   withr::local_seed(5)
   st <- attr(data, "structure")
-  dcols <- paste0("cd_d", seq_along(st$events))
+  dcols <- paste0("edt_d", seq_along(st$events))
   for (i in seq_len(nrow(data))) {
-    recorded <- sum(unlist(as.data.frame(data)[i, dcols]) != .cd_missing_date)
+    recorded <- sum(unlist(as.data.frame(data)[i, dcols]) != .edt_missing_date)
     yrep <- prep$family$posterior_predict(i, prep)
     expect_true(all(yrep == recorded))
   }
   # The expected count is the recorded count too.
-  recorded <- rowSums(.cd_model_dates(data) != .cd_missing_date)
+  recorded <- rowSums(.edt_model_dates(data) != .edt_missing_date)
   epred <- prep$family$posterior_epred(prep)
   expect_identical(
     epred, matrix(as.numeric(recorded), 200, nrow(data), byrow = TRUE)
@@ -112,7 +112,7 @@ test_that("draws report a pmiss the model fixes at its fixed value", {
   # record.
   dp$pmiss <- rep(0.3, 200)
   prep <- mock_prep(data, dp)
-  draws <- .cd_prob_draws(prep, data, toy_index(200), rows = 1:2)
+  draws <- .edt_prob_draws(prep, data, toy_index(200), rows = 1:2)
   expect_identical(draws$pmiss, rep(0.3, 400 * n_events))
   yrep <- prep$family$posterior_predict(1, prep)
   expect_gt(length(unique(yrep)), 1)
@@ -122,9 +122,9 @@ test_that("a user-fixed pmiss is reported when rows are censored", {
   data <- uncensored_data(as.Date("2025-01-07"))
   dp <- toy_dpars(n = 20)
   dp$pmiss <- NULL
-  attr(data, "cd_fixed") <- c(.cd_fixed(data), list(pmiss = 0.3))
+  attr(data, "edt_fixed") <- c(.edt_fixed(data), list(pmiss = 0.3))
   prep <- mock_prep(data, dp)
-  draws <- .cd_prob_draws(prep, data, toy_index(20), rows = 1)
+  draws <- .edt_prob_draws(prep, data, toy_index(20), rows = 1)
   n_events <- length(attr(data, "structure")$events)
   expect_identical(draws$pmiss, rep(0.3, 20 * n_events))
 })
@@ -135,7 +135,7 @@ test_that("draws without pmiss keep per-event error probabilities", {
   dp$pmiss <- NULL
   dp$perrorhosp <- rep(1, 20)
   prep <- mock_prep(data, dp)
-  draws <- .cd_prob_draws(prep, data, toy_index(20), rows = 1)
+  draws <- .edt_prob_draws(prep, data, toy_index(20), rows = 1)
   expect_true(all(c("event", "perror", "pmiss") %in% names(draws)))
   hosp <- draws$perror[draws$event == "hosp"]
   expect_equal(hosp, stats::plogis(stats::qlogis(dp$perror) + 1),
@@ -164,21 +164,21 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   dp <- toy_dpars(n = 50)
   pars <- list(
     pmf = list(
-      .cd_pmf("lognormal", list(dp$mu, dp$sigma), D),
-      .cd_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
-      .cd_pmf("weibull", list(dp$muhd, dp$shapehd), D)
+      .edt_pmf("lognormal", list(dp$mu, dp$sigma), D),
+      .edt_pmf("gamma", list(dp$muoh, dp$shapeoh), D),
+      .edt_pmf("weibull", list(dp$muhd, dp$shapehd), D)
     ),
     perror = dp$perror, pmiss = rep(0.5, 50), pmiss_fixed = TRUE
   )
   withr::local_seed(6)
-  dcols <- paste0("cd_d", seq_along(st$events))
+  dcols <- paste0("edt_d", seq_along(st$events))
   for (i in seq_len(nrow(data))) {
     dates <- as.integer(unlist(as.data.frame(data)[i, dcols]))
-    dates[dates == .cd_missing_date] <- NA
-    rep_dates <- .cd_replicate(
-      dates, data$cd_pathway[i], data$cd_tobs[i], data$cd_tref[i],
-      data$cd_win[i], pars, st, D,
-      ewin = data$cd_ewin[i]
+    dates[dates == .edt_missing_date] <- NA
+    rep_dates <- .edt_replicate(
+      dates, data$edt_pathway[i], data$edt_tobs[i], data$edt_tref[i],
+      data$edt_win[i], pars, st, D,
+      ewin = data$edt_ewin[i]
     )
     unrecorded <- matrix(is.na(dates), nrow(rep_dates), length(dates),
       byrow = TRUE
@@ -188,11 +188,11 @@ test_that("replicated line lists keep the recorded events without pmiss", {
   # With pmiss estimated the recorded events vary between replicates.
   pars$pmiss_fixed <- FALSE
   dates <- as.integer(unlist(as.data.frame(data)[1, dcols]))
-  dates[dates == .cd_missing_date] <- NA
-  rep_dates <- .cd_replicate(
-    dates, data$cd_pathway[1], data$cd_tobs[1], data$cd_tref[1],
-    data$cd_win[1], pars, st, D,
-    ewin = data$cd_ewin[1]
+  dates[dates == .edt_missing_date] <- NA
+  rep_dates <- .edt_replicate(
+    dates, data$edt_pathway[1], data$edt_tobs[1], data$edt_tref[1],
+    data$edt_win[1], pars, st, D,
+    ewin = data$edt_ewin[1]
   )
   expect_gt(length(unique(rowSums(!is.na(rep_dates)))), 1)
 })

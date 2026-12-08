@@ -24,7 +24,7 @@ vignettes/*_files/
 *.pdf
 .vscode/
 vignettes/figures/*
-!vignettes/figures/chronodist-*.png
+!vignettes/figures/epidisttree-*.png
 !vignettes/figures/chronofix-*.png
 !vignettes/figures/chronofix-*.svg
 !vignettes/figures/model-*.svg
