@@ -1,9 +1,10 @@
-# A line list with one report 40 days after onset, against a maximum delay
-# of 5 days, so the report can only be a wrong date far from the truth.
+# A line list with one report 80 days after onset, against a maximum delay
+# of 5 days. Even with both dates wrong, each within the default Laplace
+# reach of 27 days of its true date, the two are at most 58 days apart.
 far_report <- function() {
   onset <- as.Date("2025-01-01") + 0:19
   report <- onset + 2
-  report[20] <- onset[20] + 40
+  report[20] <- onset[20] + 80
   return(data.frame(onset = onset, report = report))
 }
 
@@ -12,7 +13,7 @@ far_stancode <- function(error, prior = NULL) {
   model_data <- suppressMessages(suppressWarnings(as_epidist_tree_model(
     far_report(), delays,
     max_delay = 5, primary = "uniform",
-    obs_date = as.Date("2025-03-01")
+    obs_date = as.Date("2025-04-15")
   )))
   return(suppressMessages(epidist::epidist(
     model_data,
@@ -42,7 +43,7 @@ test_that("a uniform mixture or a wider scale prior can explain it", {
   ok$report[20] <- ok$onset[20] + 3
   model_data <- suppressMessages(as_epidist_tree_model(
     ok, delays,
-    max_delay = 5, primary = "uniform", obs_date = as.Date("2025-03-01")
+    max_delay = 5, primary = "uniform", obs_date = as.Date("2025-04-15")
   ))
   expect_no_error(suppressMessages(epidist::epidist(
     model_data,
