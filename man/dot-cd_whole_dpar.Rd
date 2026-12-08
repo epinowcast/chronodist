@@ -16,7 +16,7 @@ A draws by rows matrix.
 }
 \description{
 \code{brms} evaluates a parameter with a Gaussian process on all rows at
-once, so it is evaluated once and kept in the cache of the \code{brms} row
-methods (see \code{\link[=.cd_brms_cache_of]{.cd_brms_cache_of()}}) for the rows that follow.
+once, so it is evaluated once and kept in the cache of the call (see
+\code{\link[=.cd_cache_of]{.cd_cache_of()}}) for the rows that follow.
 }
 \keyword{internal}

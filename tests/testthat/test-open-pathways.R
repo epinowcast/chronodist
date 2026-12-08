@@ -159,7 +159,8 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
     }, numeric(1))
     lden <- vapply(1:2, function(k) {
       return(lpp[k] + brute_cond_lnorm(
-        k, 0L, pars[[k]], toy$st, D, win, tobs = tobs
+        k, 0L, pars[[k]], toy$st, D, win,
+        tobs = tobs
       ))
     }, numeric(1))
     lse <- function(x) max(x) + log(sum(exp(x - max(x))))

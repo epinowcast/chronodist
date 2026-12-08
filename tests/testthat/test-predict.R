@@ -280,46 +280,94 @@ test_that("the brms row methods keep no state in the namespace", {
   expect_false(exists(".cd_brms_cache", asNamespace("chronodist")))
 })
 
-test_that("row methods give the same values with a shared or fresh cache", {
+# The row methods with the family's cache removed, so each row builds its
+# own pmfs.
+uncached <- function(prep) {
+  prep$family$cd_cache <- NULL
+  return(prep)
+}
+
+row_varying_prep <- function(data, n = 4) {
+  dp <- toy_dpars(n = n)
+  prep <- mock_prep(data, dp)
+  # A covariate that moves the first delay's mean between rows.
+  prep$dpars$mu <- outer(dp$mu, c(0, 0.4, 0.4))
+  return(prep)
+}
+
+run_rows <- function(prep, method, seed = 11) {
+  withr::local_seed(seed)
+  rows <- seq_len(prep$nobs)
+  return(lapply(rows, prep$family[[method]], prep = prep))
+}
+
+test_that("row methods match the uncached methods, warm or cold", {
   data <- toy_data()
   data$n <- c(1, 3, 2)
-  dp <- toy_dpars(n = 5)
-  prep <- mock_prep(data, dp)
-  rows <- seq_len(nrow(data))
-  predict_rows <- function(p) {
-    withr::local_seed(11)
-    return(lapply(rows, p$family$posterior_predict, prep = p))
+  for (prep in list(
+    mock_prep(data, toy_dpars(n = 5)), row_varying_prep(data)
+  )) {
+    for (method in c("log_lik", "posterior_predict")) {
+      reference <- run_rows(uncached(prep), method)
+      expect_identical(run_rows(prep, method), reference)
+      # A second call finds the cache as the first left it.
+      expect_identical(run_rows(prep, method), reference)
+    }
   }
-  shared_ll <- lapply(rows, prep$family$log_lik, prep = prep)
-  fresh_ll <- lapply(rows, function(i) {
-    p <- mock_prep(data, dp)
-    return(p$family$log_lik(i, p))
-  })
-  expect_identical(shared_ll, fresh_ll)
-  # The cache is empty between calls, so a call does not depend on the last.
-  expect_identical(predict_rows(prep), predict_rows(prep))
-  expect_identical(predict_rows(prep), predict_rows(mock_prep(data, dp)))
 })
 
-test_that("repeated calls neither leak state nor reuse another prep", {
+test_that("seeded draws do not depend on the pmfs already built", {
   data <- toy_data()
   data$n <- c(1, 3, 2)
-  rows <- seq_len(nrow(data))
+  prep <- mock_prep(data, toy_dpars(n = 5))
+  .cd_row_pars(prep, 1)
+  warm <- run_rows(prep, "posterior_predict", seed = 3)
+  .cd_cache_clear(.cd_cache_of(prep))
+  cold <- run_rows(prep, "posterior_predict", seed = 3)
+  expect_identical(warm, cold)
+})
+
+test_that("rows with the same parameters share a pmf", {
+  data <- toy_data()
+  prep <- row_varying_prep(data)
+  cache <- .cd_cache_of(prep)
+  p1 <- .cd_row_pars(prep, 1)$pmf[[1]]
+  p2 <- .cd_row_pars(prep, 2)$pmf[[1]]
+  p3 <- .cd_row_pars(prep, 3)$pmf[[1]]
+  expect_length(cache$strata[[1]]$pmf, 2L)
+  expect_identical(p2, p3)
+  expect_false(identical(p1, p2))
+})
+
+test_that("the cache is emptied after the last row and by a new prep", {
+  data <- toy_data()
+  data$n <- c(1, 3, 2)
   prep_a <- mock_prep(data, toy_dpars(n = 3))
   dp_b <- toy_dpars(n = 3)
   dp_b$mu <- dp_b$mu + 0.3
   prep_b <- mock_prep(data, dp_b)
-  run <- function(p) {
-    return(lapply(rows, p$family$log_lik, prep = p))
-  }
-  first <- run(prep_a)
-  other <- run(prep_b)
-  expect_identical(run(prep_a), first)
-  expect_false(identical(other, first))
-  expect_identical(run(prep_b), other)
-  # Nothing is kept once the last row has been done.
-  cache <- .cd_brms_cache_of(prep_a)
+  cache <- .cd_cache_of(prep_a)
+  first <- run_rows(prep_a, "log_lik")
   expect_length(ls(cache, all.names = TRUE), 0L)
+  # Rows of another prep never meet the pmfs of this one.
+  prep_a$family$log_lik(1, prep_a)
+  other <- run_rows(prep_b, "log_lik")
+  expect_false(identical(other, first))
+  expect_identical(other, run_rows(uncached(prep_b), "log_lik"))
+  expect_identical(run_rows(prep_a, "log_lik"), first)
   prep_a$family$posterior_epred(prep_a)
   expect_length(ls(cache, all.names = TRUE), 0L)
+})
+
+test_that("an error part way through a call leaves nothing wrong behind", {
+  data <- toy_data()
+  data$n <- c(1, 3, 2)
+  prep <- mock_prep(data, toy_dpars(n = 3))
+  reference <- run_rows(uncached(prep), "log_lik")
+  broken <- prep
+  broken$data$vint1 <- NULL
+  expect_error(prep$family$log_lik(1, broken))
+  prep$family$log_lik(1, prep)
+  expect_error(prep$family$log_lik(2, broken))
+  expect_identical(run_rows(prep, "log_lik"), reference)
 })

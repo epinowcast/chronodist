@@ -423,6 +423,8 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
     index$.chain <- NA_integer_
     index$.iteration <- NA_integer_
   }
+  # Rows of one call share their delay pmfs through this cache.
+  prep$cd_cache <- new.env(parent = emptyenv())
   return(list(prep = prep, index = index))
 }
 
@@ -687,7 +689,6 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   date_mat <- .cd_model_dates(data)
   date_mat[date_mat == .cd_missing_date] <- NA
   entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
-  cache <- new.env()
   unit <- data$cd_unit
   # Rows of an individual under another pathway are read with its own row.
   own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
@@ -703,7 +704,7 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       if (!is.null(unit)) {
         at <- which(unit == unit[i] & data$cd_pathway == k)[1]
       }
-      return(.cd_row_pars(prep, if (is.na(at)) i else at, cache))
+      return(.cd_row_pars(prep, if (is.na(at)) i else at))
     })
     ups <- lapply(set, function(k) {
       return(.cd_upward(
@@ -1075,25 +1076,21 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
 #' A distributional parameter on every row
 #'
 #' `brms` evaluates a parameter with a Gaussian process on all rows at
-#' once, so it is evaluated once and kept in the cache of the `brms` row
-#' methods (see [.cd_brms_cache_of()]) for the rows that follow.
+#' once, so it is evaluated once and kept in the cache of the call (see
+#' [.cd_cache_of()]) for the rows that follow.
 #' @param prep A `brmsprep` object.
 #' @param dpar Parameter name.
 #' @return A draws by rows matrix.
 #' @keywords internal
 .cd_whole_dpar <- function(prep, dpar) {
-  cache <- .cd_brms_cache_of(prep)
-  p <- prep$dpars[[dpar]]
-  for (entry in cache$whole) {
-    if (identical(entry$p, p)) {
-      return(entry$value)
-    }
+  cache <- .cd_cache_sync(.cd_cache_of(prep), prep)
+  if (is.null(cache)) {
+    return(brms::get_dpar(prep, dpar))
   }
-  value <- brms::get_dpar(prep, dpar)
-  cache$whole <- c(list(list(p = p, value = value)), cache$whole)[
-    seq_len(min(length(cache$whole) + 1L, 10L))
-  ]
-  return(value)
+  if (is.null(cache$whole[[dpar]])) {
+    cache$whole[[dpar]] <- brms::get_dpar(prep, dpar)
+  }
+  return(cache$whole[[dpar]])
 }
 
 #' The `epidist_chronodist_model` behind a fit

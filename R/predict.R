@@ -38,9 +38,8 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_log_lik <- function(i, prep, ...) {
-  cache <- .cd_brms_cache_of(prep)
-  # The last row of a call is the end of the cache's use.
-  if (i == prep$nobs) on.exit(.cd_brms_cache_clear(cache))
+  cache <- .cd_cache_of(prep)
+  if (i == prep$nobs) on.exit(.cd_cache_clear(cache))
   # Rows of the root window, and rows of an individual under another
   # pathway, carry no individuals.
   if (prep$data$vreal1[i] == 0) {
@@ -97,7 +96,7 @@ NULL
 #' @return A list with the parameters under each pathway, those of the
 #'   individual's own row for pathways without a component.
 #' @keywords internal
-.cd_pathway_pars <- function(prep, comps, rw, cache = new.env()) {
+.cd_pathway_pars <- function(prep, comps, rw, cache = .cd_cache_of(prep)) {
   pars <- rep(list(rw$pars), length(rw$info$structure$pathways))
   for (j in seq_len(nrow(comps))) {
     pars[[comps$pathway[j]]] <- .cd_row_pars(prep, comps$row[j], cache)
@@ -131,9 +130,8 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_posterior_predict <- function(i, prep, ...) {
-  cache <- .cd_brms_cache_of(prep)
-  # The last row of a call is the end of the cache's use.
-  if (i == prep$nobs) on.exit(.cd_brms_cache_clear(cache))
+  cache <- .cd_cache_of(prep)
+  if (i == prep$nobs) on.exit(.cd_cache_clear(cache))
   if (prep$data$vreal1[i] == 0) {
     return(rep(prep$data$Y[i], prep$ndraws))
   }
@@ -185,8 +183,8 @@ NULL
 #' @return A matrix with one row per draw and one column per row of `prep`.
 #' @keywords internal
 .cd_posterior_epred <- function(prep, copies = 100L) {
-  cache <- .cd_brms_cache_of(prep)
-  on.exit(.cd_brms_cache_clear(cache))
+  cache <- .cd_cache_of(prep)
+  on.exit(.cd_cache_clear(cache))
   out <- vapply(seq_len(prep$nobs), function(i) {
     if (prep$data$vreal1[i] == 0) {
       return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
@@ -415,7 +413,7 @@ NULL
 #'   `entry` event index (`0` for the root), the
 #'   parameters `pars` as used by [.cd_upward()] and the model `info`.
 #' @keywords internal
-.cd_prep_row <- function(i, prep, cache = new.env()) {
+.cd_prep_row <- function(i, prep, cache = .cd_cache_of(prep)) {
   info <- .cd_family_info(prep)
   cols <- .cd_vint_cols(info$structure)
   vint <- vapply(
@@ -435,48 +433,145 @@ NULL
   ))
 }
 
-#' The cache shared by the rows of a `brms` call
+#' The cache shared by the rows of a call
 #'
-#' `brms` calls the family's `log_lik` and `posterior_predict` methods once
-#' per row with the same `prep`, and nothing in `prep` can carry a cache
-#' between those calls. The cache is an environment held by the family, so
-#' it lives with the fit rather than in the package. It is emptied after
-#' the last row of `prep`, so it holds the delay pmfs of one call at most
-#' and none between calls. Its pmfs are found by their parameter draws, so
-#' no entry can be used for other parameters. A family without a cache
-#' gets a new one for each row. The other callers of [.cd_row_pars()] pass
-#' their own cache.
+#' The row methods are called once per row with the same `prep`, so the
+#' delay pmfs of every row are built on the first row and found again by
+#' the rows that follow. The cache is the environment `cd_cache` of `prep`
+#' where the package prepares it, and otherwise the one held by the family
+#' for `brms` calls, which pass the row methods nothing else. It holds the
+#' pmfs of one `prep` only. It is emptied when its `prep` changes, see
+#' [.cd_cache_sync()], and by the row methods after the last row.
 #' @inheritParams chronodist-predict
-#' @return An environment.
+#' @return An environment, or `NULL` for a family without one, when each
+#'   row builds its own pmfs.
 #' @keywords internal
-.cd_brms_cache_of <- function(prep) {
-  cache <- prep$family$cd_cache
-  if (is.null(cache)) {
-    return(new.env())
+.cd_cache_of <- function(prep) {
+  if (!is.null(prep$cd_cache)) {
+    return(prep$cd_cache)
   }
-  return(cache)
+  return(prep$family$cd_cache)
 }
 
-#' Empty a cache of the `brms` row methods
-#' @param cache An environment from [.cd_brms_cache_of()].
+#' Empty a cache unless it holds the pmfs of this `prep`
+#'
+#' The parameters of `prep` are compared as they are, which is a pointer
+#' comparison for the same object.
+#' @param cache An environment from [.cd_cache_of()], or `NULL`.
+#' @inheritParams chronodist-predict
+#' @return `cache`, invisibly.
+#' @keywords internal
+.cd_cache_sync <- function(cache, prep) {
+  if (is.null(cache) || identical(cache$stamp, prep$dpars)) {
+    return(invisible(cache))
+  }
+  .cd_cache_clear(cache)
+  cache$stamp <- prep$dpars
+  return(invisible(cache))
+}
+
+#' Empty a cache
+#' @param cache An environment from [.cd_cache_of()], or `NULL`.
 #' @return `NULL`, invisibly.
 #' @keywords internal
-.cd_brms_cache_clear <- function(cache) {
-  rm(list = ls(cache, all.names = TRUE), envir = cache)
+.cd_cache_clear <- function(cache) {
+  if (!is.null(cache)) {
+    rm(list = ls(cache, all.names = TRUE), envir = cache)
+  }
   return(invisible(NULL))
+}
+
+#' A distributional parameter on every row
+#' @inheritParams chronodist-predict
+#' @param dpar Parameter name.
+#' @return A draws by rows matrix.
+#' @keywords internal
+.cd_dpar_rows <- function(prep, dpar) {
+  x <- .cd_whole_dpar(prep, dpar)
+  if (!is.matrix(x) || ncol(x) == 1L) {
+    x <- matrix(x, prep$ndraws, prep$nobs)
+  }
+  return(x)
+}
+
+#' The delay pmf of one row
+#'
+#' The pmfs of every row are built together on the first row, one for each
+#' set of rows with the same parameter draws, and kept in `cache`. Without a
+#' cache the pmf of the row is built alone.
+#' @inheritParams chronodist-predict
+#' @param k The delay.
+#' @param cache An environment from [.cd_cache_of()], or `NULL`.
+#' @return A draws by days matrix.
+#' @keywords internal
+.cd_delay_pmf <- function(prep, k, i, cache) {
+  info <- .cd_family_info(prep)
+  spec <- info$spec
+  family <- info$delays$dist[k]
+  max_delay <- info$max_delay
+  with_pg <- "pgrowth" %in% spec$dpars
+  if (is.null(cache)) {
+    dp <- lapply(spec$delay[[k]], function(x) .cd_get_dpar(prep, x, i))
+    pg <- if (with_pg) .cd_get_dpar(prep, "pgrowth", i)
+    return(.cd_pmf(family, dp, max_delay[k], max(max_delay), pg))
+  }
+  .cd_cache_sync(cache, prep)
+  strata <- cache$strata[k][[1]]
+  if (is.null(strata)) {
+    strata <- .cd_delay_strata(prep, k)
+    cache$strata[[k]] <- strata
+  }
+  return(strata$pmf[[strata$index[i]]])
+}
+
+#' The delay pmfs of every row of a `prep`
+#'
+#' Rows with the same parameter draws share a pmf, as in the Stan code, so
+#' the number of pmfs built is the number of distinct rows of parameters.
+#' @inheritParams chronodist-predict
+#' @param k The delay.
+#' @return A list with `index`, the pmf of each row, and `pmf`, a list of
+#'   draws by days matrices.
+#' @keywords internal
+.cd_delay_strata <- function(prep, k) {
+  info <- .cd_family_info(prep)
+  spec <- info$spec
+  max_delay <- info$max_delay
+  nd <- prep$ndraws
+  pars <- lapply(spec$delay[[k]], .cd_dpar_rows, prep = prep)
+  if ("pgrowth" %in% spec$dpars) {
+    pars <- c(pars, list(.cd_dpar_rows(prep, "pgrowth")))
+  }
+  hash <- vapply(seq_len(prep$nobs), function(i) {
+    return(rlang::hash(lapply(pars, function(m) m[, i])))
+  }, character(1))
+  first <- which(!duplicated(hash))
+  index <- match(hash, hash[first])
+  # One call builds every pmf, each stratum a block of draws.
+  stacked <- lapply(pars, function(m) as.numeric(m[, first]))
+  n_dpar <- length(spec$delay[[k]])
+  pmf <- .cd_pmf(
+    info$delays$dist[k], stacked[seq_len(n_dpar)], max_delay[k],
+    max(max_delay), if (length(stacked) > n_dpar) stacked[[n_dpar + 1L]]
+  )
+  return(list(
+    index = index,
+    pmf = lapply(seq_along(first), function(s) {
+      return(pmf[(s - 1L) * nd + seq_len(nd), , drop = FALSE])
+    })
+  ))
 }
 
 #' The `chronodist` parameters of one row
 #'
 #' @inheritParams chronodist-predict
-#' @param cache An environment of delay pmfs, keyed by their parameters.
-#'   Pass one per call, so rows with the same parameters share their pmfs.
+#' @param cache An environment of delay pmfs, from [.cd_cache_of()].
 #' @return A list with `pmf`, `perror`, `pmiss` and `pgrowth` as used by
 #'   [.cd_upward()]. `perror` and `pmiss` are draw by event matrices when
 #'   an offset is not fixed at `0` (see [.cd_event_prob()]), and vectors
 #'   of draws otherwise.
 #' @keywords internal
-.cd_row_pars <- function(prep, i, cache = new.env()) {
+.cd_row_pars <- function(prep, i, cache = .cd_cache_of(prep)) {
   info <- .cd_family_info(prep)
   spec <- info$spec
   delays <- info$delays
@@ -484,25 +579,9 @@ NULL
   pg <- if ("pgrowth" %in% spec$dpars) {
     .cd_get_dpar(prep, "pgrowth", i)
   }
-  # Rows with the same delay parameters share their pmfs, so each is
-  # computed once and found again by its parameter draws.
-  pmf <- lapply(seq_len(nrow(delays)), function(k) {
-    dp <- lapply(spec$delay[[k]], function(x) {
-      return(.cd_get_dpar(prep, x, i))
-    })
-    key <- list(delays$dist[k], max_delay[k], dp, pg)
-    at <- Position(function(x) identical(x, key), cache$keys)
-    if (is.na(at)) {
-      cache$keys <- c(cache$keys, list(key))
-      cache$pmfs <- c(
-        cache$pmfs, list(.cd_pmf(
-          delays$dist[k], dp, max_delay[k], max(max_delay), pg
-        ))
-      )
-      at <- length(cache$keys)
-    }
-    return(cache$pmfs[[at]])
-  })
+  pmf <- lapply(seq_len(nrow(delays)), .cd_delay_pmf,
+    prep = prep, i = i, cache = cache
+  )
   perror <- .cd_event_prob(prep, "perror", spec$offsets$perror, i)
   n_s <- NROW(perror)
   err <- spec$error
@@ -551,7 +630,8 @@ NULL
 #' @param i The row.
 #' @return A draw by day matrix of the log root prior over the root window.
 #' @keywords internal
-.cd_root_curve <- function(prep, cache = new.env(), i = 1L) {
+.cd_root_curve <- function(prep, cache = .cd_cache_of(prep), i = 1L) {
+  if (is.null(cache)) cache <- new.env()
   if (!identical(cache$lroot_prep, prep$dpars$lroot) ||
     !identical(cache$lroot_ndraws, prep$ndraws)) {
     cache$lroot <- list()

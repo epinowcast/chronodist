@@ -975,7 +975,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     posterior_epred = .cd_posterior_epred
   )
   fam$chronodist <- c(.cd_info(data), list(spec = spec))
-  # Shared by the rows of a `brms` call, see .cd_brms_cache_of().
+  # Shared by the rows of a `brms` call, see .cd_cache_of().
   fam$cd_cache <- new.env(parent = emptyenv())
   # Dispatches `epidist::epidist_delay_family()`.
   class(fam) <- c("chronodist_family", class(fam))

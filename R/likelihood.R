@@ -42,16 +42,35 @@
   primary <- .cd_primary(pgrowth)
   n <- length(dpars[[1]])
   delay_dist <- epidist::epidist_family_dist(family)
-  pmf <- do.call(primarycensored::dpcens, c(
+  # dpcens draws random numbers, which would make the draws of a call
+  # depend on how many pmfs it had already built.
+  pmf <- .cd_preserve_seed(do.call(primarycensored::dpcens, c(
     list(
       x = rep(0:(D - 1), n), pdist = delay_dist$p, pwindow = 1,
       swindow = 1, L = 0, D = D, dprimary = primary$ddist,
       primary_args = lapply(primary$values, each)
     ),
     lapply(delay_dist$args(stats::setNames(dpars, delay_dist$dpars)), each)
-  ))
+  )))
   pmf <- matrix(pmf, nrow = n, ncol = D, byrow = TRUE)
   return(cbind(pmf, matrix(0, n, width - D)))
+}
+
+#' Evaluate code without moving the random number stream
+#' @param expr Code to evaluate.
+#' @return The value of `expr`.
+#' @keywords internal
+.cd_preserve_seed <- function(expr) {
+  has_seed <- exists(".Random.seed", globalenv(), inherits = FALSE)
+  if (has_seed) {
+    seed <- get(".Random.seed", globalenv(), inherits = FALSE)
+    on.exit(assign(".Random.seed", seed, globalenv()))
+  } else {
+    on.exit(suppressWarnings(
+      rm(list = ".Random.seed", envir = globalenv())
+    ))
+  }
+  return(expr)
 }
 
 #' Upward pass of the `chronodist` likelihood for one individual

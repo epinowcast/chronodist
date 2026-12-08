@@ -4,15 +4,14 @@
 \alias{.cd_row_pars}
 \title{The \code{chronodist} parameters of one row}
 \usage{
-.cd_row_pars(prep, i, cache = new.env())
+.cd_row_pars(prep, i, cache = .cd_cache_of(prep))
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
 
 \item{i}{Row of the fitted data.}
 
-\item{cache}{An environment of delay pmfs, keyed by their parameters.
-Pass one per call, so rows with the same parameters share their pmfs.}
+\item{cache}{An environment of delay pmfs, from \code{\link[=.cd_cache_of]{.cd_cache_of()}}.}
 }
 \value{
 A list with \code{pmf}, \code{perror}, \code{pmiss} and \code{pgrowth} as used by
