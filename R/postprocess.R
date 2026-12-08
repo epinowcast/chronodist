@@ -394,6 +394,8 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
+  # Nothing from an earlier call, such as an interrupted one, is kept.
+  .cd_cache_clear(object$family$cd_cache)
   info <- object$family$chronodist
   newdata <- .cd_pathway_data(object, newdata, copies = FALSE)
   in_window <- newdata$n == 0

@@ -15,7 +15,7 @@
 \code{cache}, invisibly.
 }
 \description{
-The parameters of \code{prep} are compared as they are, which is a pointer
-comparison for the same object.
+The parameters of \code{prep} are compared by value, which is quick for the
+same object.
 }
 \keyword{internal}

@@ -455,8 +455,8 @@ NULL
 
 #' Empty a cache unless it holds the pmfs of this `prep`
 #'
-#' The parameters of `prep` are compared as they are, which is a pointer
-#' comparison for the same object.
+#' The parameters of `prep` are compared by value, which is quick for the
+#' same object.
 #' @param cache An environment from [.cd_cache_of()], or `NULL`.
 #' @inheritParams chronodist-predict
 #' @return `cache`, invisibly.
