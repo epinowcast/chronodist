@@ -5,15 +5,17 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Rows that hold the days of the root window — .cd_window_rows"><meta name="description" content="One row per day of the root window, with root_day from 0 and a
-weight n of zero, so they add nothing to the likelihood. brms builds
-the basis of the smooth root curve lroot on these rows. Every other
-column is copied from the first row, so the rows fall in its stratum and
-pathway."><meta property="og:description" content="One row per day of the root window, with root_day from 0 and a
-weight n of zero, so they add nothing to the likelihood. brms builds
-the basis of the smooth root curve lroot on these rows. Every other
-column is copied from the first row, so the rows fall in its stratum and
-pathway."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Rows that hold the days of the root window — .cd_window_rows"><meta name="description" content="One block of rows per root curve (cd_curve), each with one row per day
+of the root window, root_day from 0 and a weight n of zero, so they
+add nothing to the likelihood. brms evaluates the curve lroot on
+these rows. Every other column is copied from the first row of the
+curve, so the rows fall in its stratum and pathway and carry the values
+the curve's formula reads."><meta property="og:description" content="One block of rows per root curve (cd_curve), each with one row per day
+of the root window, root_day from 0 and a weight n of zero, so they
+add nothing to the likelihood. brms evaluates the curve lroot on
+these rows. Every other column is copied from the first row of the
+curve, so the rows fall in its stratum and pathway and carry the values
+the curve's formula reads."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -74,11 +76,12 @@ pathway."><meta property="og:image" content="https://chronodist.epinowcast.org/l
     </div>
 
     <div class="ref-description section level2">
-    <p>One row per day of the root window, with <code>root_day</code> from <code>0</code> and a
-weight <code>n</code> of zero, so they add nothing to the likelihood. <code>brms</code> builds
-the basis of the smooth root curve <code>lroot</code> on these rows. Every other
-column is copied from the first row, so the rows fall in its stratum and
-pathway.</p>
+    <p>One block of rows per root curve (<code>cd_curve</code>), each with one row per day
+of the root window, <code>root_day</code> from <code>0</code> and a weight <code>n</code> of zero, so they
+add nothing to the likelihood. <code>brms</code> evaluates the curve <code>lroot</code> on
+these rows. Every other column is copied from the first row of the
+curve, so the rows fall in its stratum and pathway and carry the values
+the curve's formula reads.</p>
     </div>
 
     <div class="section level2">
@@ -91,7 +94,7 @@ pathway.</p>
 
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>Rows of an <code>epidist_chronodist_model</code>.</p></dd>
+<dd><p>Rows of an <code>epidist_chronodist_model</code>, with <code>cd_curve</code>.</p></dd>
 
 
 <dt id="arg-w">W<a class="anchor" aria-label="anchor" href="#arg-w"></a></dt>
@@ -100,7 +103,7 @@ pathway.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with <code>W</code> rows and the columns of <code>data</code>.</p>
+    <p>A data frame with <code>W</code> rows per curve and the columns of <code>data</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

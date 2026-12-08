@@ -40,8 +40,8 @@
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_as_time.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_attrs.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_brms_cache.html</loc></url>
+<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_brms_tested.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_brmsfamily.html</loc></url>
-<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_check_curve_formula.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_check_entry.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_check_error.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_check_ggplot2.html</loc></url>
@@ -52,9 +52,14 @@
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_closed_ok.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_cond_lnorm.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_conv_pmf.html</loc></url>
+<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_curve_groups.html</loc></url>
+<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_curve_priors.html</loc></url>
+<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_curve_vars.html</loc></url>
+<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_curve_vint.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_data_index.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_date_matrix.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_date_rows.html</loc></url>
+<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_default_lroot.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_default_max_delay.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_default_newdata.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_delay_dpars.html</loc></url>
@@ -114,6 +119,8 @@
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_limits.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_long_rows.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_lookup.html</loc></url>
+<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_lroot_abort.html</loc></url>
+<url><loc>https://chronodist.epinowcast.org/reference/dot-cd_lroot_code.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_median_linelist.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_model_columns.html</loc></url>
 <url><loc>https://chronodist.epinowcast.org/reference/dot-cd_model_dates.html</loc></url>

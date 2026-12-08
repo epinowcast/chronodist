@@ -1,0 +1,31 @@
+# The Stan code `brms` writes for the root curve's predictor
+
+`brms` computes the `lroot` predictor for every row in its model block,
+where the likelihood cannot read it under `reduce_sum`. The statements
+that build it are taken from that block and run again on the rows that
+hold the days of the window, `cd_rows`. They are the predictor's
+declaration and its terms, the terms added row by row, and the Gaussian
+process predictions they use. Each data object with a row per row of the
+data is indexed by `cd_rows`, so the statements cost a row per day of
+each curve rather than a row per row of the data. Any other statement
+about the predictor stops with an error, so a form of `brms` code that
+chronodist does not know is never run wrongly.
+
+## Usage
+
+``` r
+.cd_lroot_code(code)
+```
+
+## Arguments
+
+- code:
+
+  The model's Stan code, from
+  [`brms::make_stancode()`](https://paulbuerkner.com/brms/reference/stancode.html)
+  without threading.
+
+## Value
+
+Lines of Stan code that set `cd_lroot`, the predictor on the rows
+`cd_rows`, of which there are `cd_NW`.

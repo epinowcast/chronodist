@@ -20,7 +20,8 @@ out.
 ## Value
 
 A list with `range`, a matrix of each stratum's first and last row (`1`
-and `0` for a stratum with no such rows), `paths`, a strata by pathways
-matrix with `1` for each pathway with a row in the stratum, and `pmf`, a
-strata by delays matrix numbering the distinct pmfs of each delay.
-Strata with the same number share that delay's pmf.
+and `0` for a stratum with no such rows) and its root curve (`cd_curve`,
+`1` without one), `paths`, a strata by pathways matrix with `1` for each
+pathway with a row in the stratum, and `pmf`, a strata by delays matrix
+numbering the distinct pmfs of each delay. Strata with the same number
+share that delay's pmf.

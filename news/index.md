@@ -14,6 +14,12 @@ with `chronofix` it:
 - gives the date of each person’s first event a smooth curve over time
   rather than a flat prior, which reduces bias in the imputed dates when
   cases are growing or falling.
+- takes any `brms` term in the root curve’s formula `lroot`, such as
+  [`gp()`](https://paulbuerkner.com/brms/reference/gp.html),
+  [`t2()`](https://paulbuerkner.com/brms/reference/s.html),
+  [`poly()`](https://rdrr.io/r/stats/poly.html) or random effects.
+  Covariates such as `s(root_day, by = site)` give one curve per value
+  ([\#391](https://github.com/epinowcast/chronodist/pull/391)).
 - sums out the true dates rather than sampling them, so fits are faster
   and the gap grows with the size of the line list.
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted

@@ -225,14 +225,17 @@ fit fast. For an outbreak that changes faster, raise `k` through the
 for example `brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))`, or loosen
 the prior with
 `brms::prior(normal(0, 2), class = "sds", dpar = "lroot")`. The `lroot`
-formula takes any `brms` smooth in `root_day` alone. A window of one or
-two days is too short for a curve, so the prior is then flat, as with
-`primary = "uniform"`. The curve is normalised over the window, so only
-its shape is estimated. A fixed curve, for example from `epinowcast` or
-`EpiNow2`, can be given instead with `root_curve`. A smooth curve adds
-one row per day of the window, with no individuals, to the data `brms`
-sees. They add nothing to the likelihood but are counted by `loo()` and
-shown by `pp_check()`.
+formula takes any term `brms` allows for a distributional parameter,
+such as `t2()`, `gp(root_day, k = 10)`, `poly(root_day, 2)` or a linear
+trend. It can also read covariates, for example `s(root_day, by = site)`
+or `(1 | site)`, which give one curve per value of `site`. A window of
+one or two days is too short for a curve, so the prior is then flat, as
+with `primary = "uniform"`. Each curve is normalised over the window, so
+only its shape is estimated. A fixed curve, for example from
+`epinowcast` or `EpiNow2`, can be given instead with `root_curve`. A
+curve adds one row per day of the window for each of its values, with no
+individuals, to the data `brms` sees. They add nothing to the likelihood
+but are counted by `loo()` and shown by `pp_check()`.
 
 The default priors are on the link scale of each parameter.
 
@@ -291,13 +294,13 @@ as_epidist_chronodist_model(ll, delays)
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 15
 #>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
 #>   <date>     <date>          <int>   <int>   <int>  <int>   <int>    <int> <int>
 #> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0   0  
 #> 2 2025-01-05 2025-01-06          1       1     -11     13      13        0  -1e5
-#> # ℹ 5 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>, y <int>,
-#> #   n <dbl>
+#> # ℹ 6 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
+#> #   cd_curve <int>, y <int>, n <dbl>
 # Observed up to a later date
 as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
@@ -309,24 +312,24 @@ as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 15
 #>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
 #>   <date>     <date>          <int>   <int>   <int>  <int>   <int>    <int> <int>
 #> 1 2025-01-01 2025-01-10          1       9      -7     17      17        0   0  
 #> 2 2025-01-05 2025-01-10          1       5     -11     17      17        0  -1e5
-#> # ℹ 5 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>, y <int>,
-#> #   n <dbl>
+#> # ℹ 6 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
+#> #   cd_curve <int>, y <int>, n <dbl>
 # No right censoring or truncation
 as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 #> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#> # A tibble: 2 × 14
+#> # A tibble: 2 × 15
 #>   .anchor    .obs_date cd_pathway  cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
 #>   <date>     <date>         <int>    <int>   <int>  <int>   <int>    <int> <int>
 #> 1 2025-01-01 Inf                1      1e9      -7     12      13        0   0  
 #> 2 2025-01-05 Inf                1      1e9     -11     12      13        0  -1e5
-#> # ℹ 5 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>, y <int>,
-#> #   n <dbl>
+#> # ℹ 6 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
+#> #   cd_curve <int>, y <int>, n <dbl>
 ```

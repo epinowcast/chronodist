@@ -1,10 +1,11 @@
 # Rows that hold the days of the root window
 
-One row per day of the root window, with `root_day` from `0` and a
-weight `n` of zero, so they add nothing to the likelihood. `brms` builds
-the basis of the smooth root curve `lroot` on these rows. Every other
-column is copied from the first row, so the rows fall in its stratum and
-pathway.
+One block of rows per root curve (`cd_curve`), each with one row per day
+of the root window, `root_day` from `0` and a weight `n` of zero, so
+they add nothing to the likelihood. `brms` evaluates the curve `lroot`
+on these rows. Every other column is copied from the first row of the
+curve, so the rows fall in its stratum and pathway and carry the values
+the curve's formula reads.
 
 ## Usage
 
@@ -16,7 +17,7 @@ pathway.
 
 - data:
 
-  Rows of an `epidist_chronodist_model`.
+  Rows of an `epidist_chronodist_model`, with `cd_curve`.
 
 - W:
 
@@ -24,4 +25,4 @@ pathway.
 
 ## Value
 
-A data frame with `W` rows and the columns of `data`.
+A data frame with `W` rows per curve and the columns of `data`.
