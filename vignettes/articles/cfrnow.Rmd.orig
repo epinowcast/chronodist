@@ -425,8 +425,8 @@ estimates_table <- summaries |>
 p_estimates
 ```
 
-Figure \@ref(fig:estimates-plot) shows that the `epidisttree` intervals cover the true CFR and delays in every scenario and on every day.
-The `cfrnow` intervals cover them with true dates, but with missing and wrong dates its CFR falls below the truth retrospectively and rises above it in real time.
+Figure \@ref(fig:estimates-plot) shows that the `epidisttree` CFR intervals cover the true 0.3 in every scenario and on every day, while with missing and wrong dates the `cfrnow` CFR falls below it retrospectively and rises above it in real time.
+With true dates both fits put the mean onset to recovery slightly below its true 15 days.
 
 ## Retrospective {#retrospective}
 
