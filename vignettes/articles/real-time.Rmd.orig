@@ -311,8 +311,8 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
   mutate(fit_obj = map2(day, fit, \(day, fit) {
     x <- pluck(sim_cuts, as.character(day), fit)
     model_data <- as_epidist_chronodist_model(
-      x$cases, sim_delays,
-      pathway = "pathway", obs_date = x$obs_date,
+      pluck(x, "cases"), sim_delays,
+      pathway = "pathway", obs_date = pluck(x, "obs_date"),
       date_min = sim_start, entry = "report", id = "id"
     )
     return(fit_sim(model_data))
@@ -323,8 +323,8 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
 sim_max_delay <- function(day, fit) {
   x <- pluck(sim_cuts, as.character(day), fit)
   model_data <- as_epidist_chronodist_model(
-    x$cases, sim_delays,
-    pathway = "pathway", obs_date = x$obs_date,
+    pluck(x, "cases"), sim_delays,
+    pathway = "pathway", obs_date = pluck(x, "obs_date"),
     date_min = sim_start, entry = "report", id = "id"
   )
   return(max_delay_text(attr(model_data, "max_delay"), sim_delays))
@@ -415,7 +415,10 @@ The line list, its pathways and its delays are those of the [Ebola article](ebol
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
 Outcome reports are missing for most community deaths but for few hospitalised cases, so their probability of being missing differs by place of care.
-It does not also differ by outcome. For an open case, a missing death and a missing discharge would then explain the same data, and the fit could trade the probability of each outcome against missingness.
+It does not also differ by outcome.
+For an open case, a missing death and a missing discharge would then explain the same data, and the fit could trade the probability of each outcome against missingness.
+An open case whose place of care is not known has no `place`.
+As `place` follows from the pathway, the fit gives such a case a row for each possible pathway with that pathway's place, so it has a place on each.
 At a cut a case's pathway is known only once its outcome is reported, when its final status and hospital admission are known too.
 An open case is known to be hospitalised if its admission is recorded by the cut, and its other pathways are still possible.
 The fits average over the pathways still possible for each case.
@@ -503,8 +506,9 @@ ebola <- ebola_raw |>
 # and its final status and admission are then known. An open case is known
 # to be hospitalised only if its admission is recorded by the cut.
 cut_ebola <- function(cut) {
+  # A case with no report date is in the line list once its first date is.
   out <- ebola_raw |>
-    filter(is.na(case_report) | case_report <= cut) |>
+    filter(if_else(is.na(case_report), first <= cut, case_report <= cut)) |>
     mutate(
       closed = !is.na(outcome_report) & outcome_report <= cut,
       hospitalised = case_when(
@@ -561,7 +565,7 @@ Of the final dates of these cases, `r share_after(ebola, pluck(ebola_cuts, "Sept
 ## Fits {#ebola-fits}
 
 We fit the three models to the September and November line lists.
-Each of the six fits runs two chains of 1000 iterations.
+Each of the six fits runs two chains of 500 warmup and 500 sampling iterations.
 
 ```{r ebola-fit-function}
 fit_ebola <- function(model_data) {
@@ -593,8 +597,9 @@ ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
   mutate(fit_obj = map2(cut, fit, \(cut, fit) {
     x <- pluck(ebola_cuts, cut, fit)
     model_data <- as_epidist_chronodist_model(
-      x$cases, ebola_delays,
-      pathway = "pathway", obs_date = x$obs_date, entry = "case_report",
+      pluck(x, "cases"), ebola_delays,
+      pathway = "pathway", obs_date = pluck(x, "obs_date"),
+      entry = "case_report",
       id = "id"
     )
     return(fit_ebola(model_data))
@@ -691,7 +696,7 @@ ebola_text <- function(f) {
 The real-time unadjusted fit is furthest from the retrospective fit for `r pull(ebola_gap, delay)` in `r pull(ebola_gap, cut)` (Figure \@ref(fig:ebola-estimates)).
 There the retrospective fit gives `r ebola_text("retrospective")` days, the real-time unadjusted fit `r ebola_text("real-time, unadjusted")` and the real-time adjusted fit `r ebola_text("real-time, adjusted")`.
 
-<details><summary>Click to expand for code to refit the November cut with the retrospective max_delay and count long outcome reports</summary>
+<details><summary>Click to expand for code to refit the November cut with the longest recorded delays and count long outcome reports</summary>
 
 ```{r ebola-refit, results = "hide"}
 nov <- pluck(ebola_cuts, "November")
@@ -705,7 +710,25 @@ nov_model <- function(fit, max_delay = NULL) {
 }
 md_real_time <- attr(nov_model("real-time, adjusted"), "max_delay")
 md_retrospective <- attr(nov_model("retrospective"), "max_delay")
-nov_refit <- fit_ebola(nov_model("real-time, adjusted", md_retrospective))
+# The longest delay recorded by the cut for each delay, among cases whose
+# possible pathways all have it, which an analyst has in real time.
+longest_delays <- function(cases) {
+  out <- pmap_dbl(
+    list(
+      pull(ebola_delays, from), pull(ebola_delays, to),
+      pull(ebola_delays, pathway)
+    ),
+    \(from, to, paths) {
+      on_delay <- cases |>
+        filter(map_lgl(pathway, \(p) all(p %in% paths)))
+      gaps <- pull(on_delay, all_of(to)) - pull(on_delay, all_of(from))
+      return(as.numeric(max(gaps, na.rm = TRUE)) + 1)
+    }
+  )
+  return(set_names(out, pull(ebola_delays, name)))
+}
+md_longest <- longest_delays(pluck(nov, "real-time, adjusted", "cases"))
+nov_refit <- fit_ebola(nov_model("real-time, adjusted", md_longest))
 refit_text <- ebola_means(nov_refit) |>
   filter(delay == "onset to outcome_report") |>
   median_qi(mean, .width = 0.95) |>
@@ -731,10 +754,10 @@ reports_final <- long_reports(pluck(nov, "retrospective", "cases"))
 </details>
 
 In real time the recorded delays are cut short, so the default `max_delay` for onset to outcome report in community deaths is `r md_real_time[["death"]]` days for the November cut against `r md_retrospective[["death"]]` for its retrospective fit.
-Refitting the November cut with the retrospective defaults for every delay gives `r refit_text` days for community deaths, so the limit does not explain the gap.
+Refitting the November cut with each `max_delay` set to the longest delay recorded by the cut, `r md_longest[["death"]]` days for community deaths, gives `r refit_text` days, so the limit does not explain the gap.
 By the November cut, `r pull(reports_cut, long)` of the `r pull(reports_cut, n)` community-death outcome reports of people with an onset before it had a delay over 30 days, against `r pull(reports_final, long)` of `r pull(reports_final, n)` in the final data.
 The real-time adjusted fit only sees the first set, so its estimate stays short.
-With `r reports_cut$n` community-death outcome reports by the cut, the intervals of the three fits for this delay overlap widely.
+With `r pull(reports_cut, n)` community-death outcome reports by the cut, the intervals of the three fits for this delay overlap widely.
 
 # Findings
 
