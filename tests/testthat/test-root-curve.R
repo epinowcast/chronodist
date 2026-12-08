@@ -18,7 +18,7 @@ test_that("the R likelihood with a root curve matches brute force", {
         ]
         win <- x$tobs - tref + 1L
         tobs <- if (rt) x$tobs else Inf
-        up <- .cd_upward(
+        up <- .edt_upward(
           dates, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
@@ -45,9 +45,9 @@ test_that("a flat root curve gives the flat prior", {
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
   tref <- -40L
   win <- x$tobs - tref + 1L
-  flat <- .cd_upward(dates, 1L, x$tobs, tref, win, pars, toy$st, D)
+  flat <- .edt_upward(dates, 1L, x$tobs, tref, win, pars, toy$st, D)
   pars$lroot <- matrix(-log(win), 2, win)
-  curve <- .cd_upward(dates, 1L, x$tobs, tref, win, pars, toy$st, D)
+  curve <- .edt_upward(dates, 1L, x$tobs, tref, win, pars, toy$st, D)
   expect_equal(curve$loglik, flat$loglik, tolerance = 1e-12)
 })
 
@@ -58,7 +58,7 @@ test_that("the root curve gives no mass before its window", {
   pars$lroot <- toy_lroot(8L)
   x <- toy_cases()$only_report
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  up <- .cd_upward(dates, 1L, x$tobs, -2L, x$tobs + 3L, pars, toy$st, D)
+  up <- .edt_upward(dates, 1L, x$tobs, -2L, x$tobs + 3L, pars, toy$st, D)
   root <- up$bel[[up$order[1]]]
   expect_true(all(root[, up$grid < -2L] == 0))
   expect_true(all(root[, up$grid >= -2L & up$grid <= 0L] > 0))
@@ -66,7 +66,7 @@ test_that("the root curve gives no mass before its window", {
 
 curve_data <- function(...) {
   toy <- toy_structure()
-  return(suppressMessages(as_epidist_chronodist_model(
+  return(suppressMessages(as_epidist_tree_model(
     toy_linelist(), toy$delays,
     obs_date = as.Date("2025-01-10"), max_delay = 5,
     ...
@@ -79,14 +79,14 @@ test_that("a root curve spans date_min to obs_date", {
   # before the earliest recorded date.
   start <- as.Date("2025-01-01") - 2 * 5
   expect_identical(as.numeric(attr(data, "date_min")), as.numeric(start))
-  expect_identical(attr(data, "cd_W"), 20L)
+  expect_identical(attr(data, "edt_W"), 20L)
   anchor <- as.integer(data$.anchor)
-  expect_identical(data$cd_tref, as.integer(start) - anchor)
-  expect_identical(data$cd_win, rep(20L, 3))
+  expect_identical(data$edt_tref, as.integer(start) - anchor)
+  expect_identical(data$edt_win, rep(20L, 3))
   expect_identical(data$root_day, rep(0L, 3))
   given <- curve_data(primary = "curve", date_min = as.Date("2024-12-20"))
-  expect_identical(attr(given, "cd_W"), 22L)
-  expect_identical(given$cd_win[1], 22L)
+  expect_identical(attr(given, "edt_W"), 22L)
+  expect_identical(given$edt_win[1], 22L)
 })
 
 test_that("a smooth root curve is computed once from the brms basis", {
@@ -98,34 +98,34 @@ test_that("a smooth root curve is computed once from the brms basis", {
     ))
   }
   sdata <- build(brms::make_standata)
-  W <- attr(data, "cd_W")
+  W <- attr(data, "edt_W")
   # One row per day of the window, with no individuals, holds the basis.
   expect_identical(sdata$N, 3L + W)
   expect_identical(as.numeric(tail(sdata$vreal1, W)), rep(0, W))
-  expect_identical(as.integer(sdata$cd_grid), 3L + seq_len(W))
+  expect_identical(as.integer(sdata$edt_grid), 3L + seq_len(W))
   code <- build(brms::make_stancode)
   # brms's own predictor code, run on the window rows.
   expect_match(
     code,
     paste0(
-      "cd_lroot += Intercept_lroot + Xs_lroot[cd_rows] * bs_lroot",
-      " + Zs_lroot_1_1[cd_rows] * s_lroot_1_1;"
+      "edt_lroot += Intercept_lroot + Xs_lroot[edt_rows] * bs_lroot",
+      " + Zs_lroot_1_1[edt_rows] * s_lroot_1_1;"
     ),
     fixed = TRUE
   )
   expect_match(
-    code, "cd_lroot[((c - 1) * cd_W + 1):(c * cd_W)]",
+    code, "edt_lroot[((c - 1) * edt_W + 1):(c * edt_W)]",
     fixed = TRUE
   )
   expect_match(code, "Intercept_lroot = 0;", fixed = TRUE)
   # With threading the curve is passed to every slice.
   threaded <- build(brms::make_stancode, threads = brms::threading(2))
-  expect_match(threaded, "matrix cd_lq", fixed = TRUE)
+  expect_match(threaded, "matrix edt_lq", fixed = TRUE)
 })
 
 test_that("the default root curve has three basis functions", {
   data <- curve_data(primary = "curve")
-  expect_gt(attr(data, "cd_W"), 3L)
+  expect_gt(attr(data, "edt_W"), 3L)
   sdata <- epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
@@ -150,7 +150,7 @@ test_that("the default root curve has a normal(0, 1) prior on its sd", {
 
 test_that("users can change the root curve's basis size and sd prior", {
   data <- curve_data(primary = "curve")
-  expect_gt(attr(data, "cd_W"), 8L)
+  expect_gt(attr(data, "edt_W"), 8L)
   sdata <- epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1, lroot ~ s(root_day, k = 8)),
@@ -190,7 +190,8 @@ test_that("a piecewise constant root curve has no linear term", {
     family = brms::lognormal(), fn = brms::make_stancode
   )
   expect_match(
-    code, "cd_lroot += Intercept_lroot + Zs_lroot_1_1[cd_rows] * s_lroot_1_1;",
+    code,
+    "edt_lroot += Intercept_lroot + Zs_lroot_1_1[edt_rows] * s_lroot_1_1;",
     fixed = TRUE
   )
   expect_no_match(code, "Xs_lroot", fixed = TRUE)
@@ -253,22 +254,22 @@ test_that("the curve's predictor code stops on statements it does not know", {
     "    lroot += X_lroot * b_lroot;", "%s", "}",
     sep = "\n"
   )
-  out <- .cd_lroot_code(sprintf(code, ""))
-  expect_true("cd_lroot += X_lroot[cd_rows] * b_lroot;" %in% out)
+  out <- .edt_lroot_code(sprintf(code, ""))
+  expect_true("edt_lroot += X_lroot[edt_rows] * b_lroot;" %in% out)
   expect_error(
-    .cd_lroot_code(sprintf(code, "    lroot = exp(lroot);")),
+    .edt_lroot_code(sprintf(code, "    lroot = exp(lroot);")),
     "lroot = exp\\(lroot\\)" # nolint: nonportable_path_linter.
   )
   expect_error(
-    .cd_lroot_code(sprintf(code, "    lroot += X_lroot[, 1] * b_lroot[1];")),
+    .edt_lroot_code(sprintf(code, "    lroot += X_lroot[, 1] * b_lroot[1];")),
     "X_lroot"
   )
-  expect_error(.cd_lroot_code("model {\n}"), "cannot evaluate")
+  expect_error(.edt_lroot_code("model {\n}"), "cannot evaluate")
 })
 
-test_that("brms writes the root curve's code in the form chronodist reads", {
-  # chronodist reruns these statements from brms's code (see
-  # .cd_lroot_code()). A brms release that writes them another way fails
+test_that("brms writes the root curve's code in the form epidisttree reads", {
+  # epidisttree reruns these statements from brms's code (see
+  # .edt_lroot_code()). A brms release that writes them another way fails
   # here, so the reader is checked against it before it is used.
   code <- curve_build(
     lroot ~ s(root_day, k = 3) + gp(root_day, k = 5) + (1 | site)
@@ -291,16 +292,16 @@ test_that("brms writes the root curve's code in the form chronodist reads", {
 
 test_that("an unknown form of the curve's code names the brms version", {
   expect_error(
-    .cd_lroot_code("model {\n}"),
+    .edt_lroot_code("model {\n}"),
     as.character(utils::packageVersion("brms")),
     fixed = TRUE
   )
-  expect_error(.cd_lroot_code("model {\n}"), .cd_brms_tested(), fixed = TRUE)
+  expect_error(.edt_lroot_code("model {\n}"), .edt_brms_tested(), fixed = TRUE)
 })
 
 test_that("the root curve's default priors follow its terms", {
   priors <- function(lroot) {
-    p <- .cd_curve_priors(brms::bf(mu ~ 1, lroot), "normal(0, 1)")
+    p <- .edt_curve_priors(brms::bf(mu ~ 1, lroot), "normal(0, 1)")
     return(vapply(p, function(x) x$class, character(1)))
   }
   expect_identical(priors(lroot ~ s(root_day, k = 3)), c("Intercept", "sds"))
@@ -316,11 +317,11 @@ test_that("a root curve with a covariate has one curve per value", {
     fn = brms::make_standata
   )
   W <- 20L
-  expect_identical(sdata$cd_C, 2L)
+  expect_identical(sdata$edt_C, 2L)
   # One block of window rows per site, after the three rows of individuals.
   expect_identical(sdata$N, 3L + 2L * W)
-  expect_identical(dim(sdata$cd_grid), c(2L, W))
-  expect_identical(as.vector(t(sdata$cd_grid)), 3L + seq_len(2L * W))
+  expect_identical(dim(sdata$edt_grid), c(2L, W))
+  expect_identical(as.vector(t(sdata$edt_grid)), 3L + seq_len(2L * W))
 })
 
 test_that("each stratum takes its own root curve in Stan and R", {
@@ -334,8 +335,8 @@ test_that("each stratum takes its own root curve in Stan and R", {
   tdata <- suppressMessages(
     epidist::epidist_transform_data_model(data, fam, form)
   )
-  W <- attr(data, "cd_W")
-  expect_identical(sort(unique(tdata$cd_curve)), 1:2)
+  W <- attr(data, "edt_W")
+  expect_identical(sort(unique(tdata$edt_curve)), 1:2)
   withr::local_seed(5)
   lq <- toy_lroot(W, n = 2)
   dp <- toy_dpars(n = 1)
@@ -343,15 +344,15 @@ test_that("each stratum takes its own root curve in Stan and R", {
   # The curve's level is removed by normalising, so it is shifted here.
   grid <- which(tdata$n == 0)
   lroot <- rep(0, nrow(tdata))
-  lroot[grid] <- lq[cbind(tdata$cd_curve[grid], tdata$root_day[grid] + 1L)] +
+  lroot[grid] <- lq[cbind(tdata$edt_curve[grid], tdata$root_day[grid] + 1L)] +
     3
   prep$dpars$lroot <- matrix(lroot, 1)
-  ll <- vapply(seq_len(nrow(tdata)), .cd_log_lik, numeric(1), prep = prep)
-  fns <- compile_cd_functions(tdata)
+  ll <- vapply(seq_len(nrow(tdata)), .edt_log_lik, numeric(1), prep = prep)
+  fns <- compile_edt_functions(tdata)
   lpmf <- function(lq) {
     return(do.call(
-      fns$chronodist_lpmf,
-      cd_lpmf_args(tdata, c(dp, lroot = 0), lq = t(lq))
+      fns$tree_lpmf,
+      edt_lpmf_args(tdata, c(dp, lroot = 0), lq = t(lq))
     ))
   }
   expect_equal(lpmf(lq), sum(ll), tolerance = 1e-10)
@@ -369,14 +370,14 @@ test_that("a fixed root curve is taken from an incidence curve", {
   expect_equal(sum(exp(lq)), 1, tolerance = 1e-12)
   expect_equal(diff(lq), rep(0.1, 9), tolerance = 1e-12)
   expect_false("root_day" %in% names(data))
-  expect_false("lroot" %in% .cd_dpar_spec(data)$dpars)
+  expect_false("lroot" %in% .edt_dpar_spec(data)$dpars)
   sdata <- epidist::epidist(
     data,
     formula = brms::bf(mu ~ 1), family = brms::lognormal(),
     fn = brms::make_standata
   )
   expect_identical(sdata$N, 3L)
-  expect_equal(as.numeric(sdata$cd_lq), lq, tolerance = 1e-12)
+  expect_equal(as.numeric(sdata$edt_lq), lq, tolerance = 1e-12)
   start <- as.Date("2025-01-01")
   expect_error(
     curve_data(root_curve = inc[-5, ], date_min = start), "every day"
@@ -397,17 +398,17 @@ test_that("log_lik reads the smooth root curve from the window rows", {
   fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
   form <- epidist::epidist_formula(data, fam, mu ~ 1)
   tdata <- epidist::epidist_transform_data_model(data, fam, form)
-  W <- attr(data, "cd_W")
+  W <- attr(data, "edt_W")
   withr::local_seed(4)
   lq <- toy_lroot(W, n = 2)
   prep <- mock_prep(tdata, toy_dpars())
   prep$dpars$lroot <- cbind(matrix(0, 2, nrow(tdata) - W), lq + 3)
-  ll <- vapply(seq_len(nrow(tdata)), .cd_log_lik, numeric(2), prep = prep)
+  ll <- vapply(seq_len(nrow(tdata)), .edt_log_lik, numeric(2), prep = prep)
   expect_identical(ll[, nrow(tdata)], c(0, 0))
-  pars <- .cd_row_pars(prep, 1L)
+  pars <- .edt_row_pars(prep, 1L)
   expect_equal(pars$lroot, lq, tolerance = 1e-12)
-  rw <- .cd_prep_row(1L, prep)
-  up <- .cd_upward(
+  rw <- .edt_prep_row(1L, prep)
+  up <- .edt_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, attr(data, "structure"),
     5L
   )
@@ -419,14 +420,14 @@ test_that("log_lik uses a fixed root curve", {
   inc <- data.frame(date = days, incidence = exp(0.2 * seq_along(days)))
   data <- curve_data(root_curve = inc, date_min = as.Date("2025-01-01"))
   prep <- mock_prep(data, toy_dpars())
-  pars <- .cd_row_pars(prep, 1L)
+  pars <- .edt_row_pars(prep, 1L)
   expect_equal(
     pars$lroot, matrix(attr(data, "root_lq"), 2, 10, byrow = TRUE),
     tolerance = 1e-12
   )
-  ll <- .cd_log_lik(1L, prep)
-  rw <- .cd_prep_row(1L, prep)
-  up <- .cd_upward(
+  ll <- .edt_log_lik(1L, prep)
+  rw <- .edt_prep_row(1L, prep)
+  up <- .edt_upward(
     rw$dates, rw$g, rw$tobs, rw$tref, rw$win, pars, attr(data, "structure"),
     5L
   )
@@ -438,22 +439,22 @@ test_that("date draws drop the rows of the root window", {
   fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
   form <- epidist::epidist_formula(data, fam, mu ~ 1)
   tdata <- epidist::epidist_transform_data_model(data, fam, form)
-  kept <- .cd_drop_window_rows(tdata)
+  kept <- .edt_drop_window_rows(tdata)
   expect_identical(nrow(kept), 3L)
   expect_true(all(kept$n > 0))
-  expect_identical(attr(kept, "cd_W"), attr(tdata, "cd_W"))
-  expect_s3_class(kept, "epidist_chronodist_model")
-  expect_identical(.cd_drop_window_rows(data), data)
+  expect_identical(attr(kept, "edt_W"), attr(tdata, "edt_W"))
+  expect_s3_class(kept, "epidist_tree_model")
+  expect_identical(.edt_drop_window_rows(data), data)
 })
 
 test_that("the default root curve fits a short window", {
-  delays <- chronodist_delays("onset", "report")
+  delays <- epidisttree_delays("onset", "report")
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-01")),
     report = as.Date(c("2025-01-02", "2025-01-03"))
   )
-  data <- as_epidist_chronodist_model(ll, delays, max_delay = 3)
-  W <- attr(data, "cd_W")
+  data <- as_epidist_tree_model(ll, delays, max_delay = 3)
+  W <- attr(data, "edt_W")
   expect_lt(W, 10L)
   sdata <- suppressMessages(epidist::epidist(
     data,
@@ -466,16 +467,16 @@ test_that("the default root curve fits a short window", {
 })
 
 test_that("a window too short for a smooth falls back to the flat prior", {
-  delays <- chronodist_delays("onset", "report")
+  delays <- epidisttree_delays("onset", "report")
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-01")
   )
   expect_message(
-    as_epidist_chronodist_model(ll, delays, max_delay = 1),
+    as_epidist_tree_model(ll, delays, max_delay = 1),
     "flat"
   )
   data <- suppressMessages(
-    as_epidist_chronodist_model(ll, delays, max_delay = 1)
+    as_epidist_tree_model(ll, delays, max_delay = 1)
   )
   expect_identical(attr(data, "primary"), "uniform")
 })
@@ -489,7 +490,7 @@ test_that("epidist_stancode() takes epidist's family and formula defaults", {
   expect_s3_class(out, "stanvars")
   code <- paste(vapply(out, function(x) x$scode, character(1)), collapse = "\n")
   # The smooth root curve, which needs the formula.
-  expect_match(code, "cd_lq", fixed = TRUE)
+  expect_match(code, "edt_lq", fixed = TRUE)
   expect_match(code, "primarycensored_sone_pmf_vectorized", fixed = TRUE)
   expect_identical(out, epidist::epidist_stancode(prepped, family, formula))
 })

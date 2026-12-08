@@ -4,28 +4,28 @@
 # ------------------------------------------------
 
 cff-version: 1.2.0
-message: 'To cite package "chronodist" in publications use:'
+message: 'To cite package "epidisttree" in publications use:'
 type: software
 license: MIT
-title: 'chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone
+title: 'epidisttree: Real-Time Delay Estimation and Date Imputation from Error-Prone
   Line Lists'
 version: 0.1.0
 abstract: Estimates the delays between events in an epidemiological line list, such
   as onset to hospital admission and admission to death, while allowing for recorded
   dates that are wrong, dates that are missing and events that have not happened yet.
-  Builds on the model of 'chronofix' by Knock and Nash (2026) <https://github.com/epic-ic/chronofix>,
-  which corrects line list dates by sampling the true dates, following the latent
-  variable approach of Ward et al. (2022) <https://doi.org/10.1136/bmj-2022-073153>.
-  Here the true dates and error indicators are marginalised out, which is faster than
-  sampling them in most settings. The model has also been implemented as a custom
-  family for 'epidist', so it is fitted with 'brms' and every delay, the error probability
-  and the missingness probability can take a 'brms' formula. We also add a model for
-  the date of the first event in each row, with the default being a smooth latent
-  incidence curve rather than the flat prior of 'chronofix'. This reduces bias in
-  the imputed dates when incidence changes. We also account for right censoring of
-  events that have not happened yet and right truncation of the line list on its entry
-  event, so the approach can be used in real-time outbreak settings. The censored
-  delay distributions come from 'primarycensored' (Abbott et al. 2026) <https://doi.org/10.5281/zenodo.13632839>,
+  True event dates are linked by delays on a tree, and each recorded date may be wrong
+  or missing. It draws on Knock and Nash (2026) <https://github.com/epic-ic/chronofix>,
+  Ward et al. (2022) <https://doi.org/10.1136/bmj-2022-073153>, Funk (2026) <https://github.com/epiforecasts/cfrnow>,
+  Funk and Abbott (2026) <https://github.com/epiforecasts/andv-linelist-analysis>
+  and Abbott (2026) <https://github.com/EpiAware/ComposedDistributions.jl>. The true
+  dates and error indicators are summed out rather than sampled. The model is an 'epidist'
+  model type, so it is fitted with 'brms' and every delay, the error probability and
+  the missingness probability can take a 'brms' formula. The date of the first event
+  in each row has a smooth latent incidence curve by default, which reduces bias in
+  the imputed dates when incidence changes. Right censoring of events that have not
+  happened yet and right truncation of the line list on its entry event are accounted
+  for, so it can be used in real-time outbreak settings. The censored delay distributions
+  come from 'primarycensored' (Abbott et al. 2026) <https://doi.org/10.5281/zenodo.13632839>,
   building on Park et al. (2024) <https://doi.org/10.1101/2024.01.12.24301247> and
   Charniga et al. (2024) <https://doi.org/10.1371/journal.pcbi.1012520>.
 authors:
@@ -35,7 +35,7 @@ authors:
   orcid: https://orcid.org/0000-0001-8057-8037
 preferred-citation:
   type: manual
-  title: 'chronodist: Real-Time Delay Estimation and Date Imputation from Error-Prone
+  title: 'epidisttree: Real-Time Delay Estimation and Date Imputation from Error-Prone
     Line Lists'
   authors:
   - family-names: Abbott
@@ -43,10 +43,9 @@ preferred-citation:
     email: contact@samabbott.co.uk
     orcid: https://orcid.org/0000-0001-8057-8037
   year: '2026'
-  url: https://github.com/epinowcast/chronodist
-repository: https://epinowcast.r-universe.dev/src/contrib/chronodist_0.1.0.tar.gz?sha256=d8d0f6653526456e92851f7a74748ea92256fceaae1cfc09ac6e65bf7b5f605c&file=
-repository-code: https://github.com/epinowcast/chronodist
-url: https://chronodist.epinowcast.org/
+  url: https://github.com/epinowcast/epidisttree
+repository-code: https://github.com/epinowcast/epidisttree
+url: https://epidisttree.epinowcast.org/
 contact:
 - family-names: Abbott
   given-names: Sam

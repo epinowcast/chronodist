@@ -2,13 +2,13 @@
 # probability on the logit scale, fixed at 0 unless the formula names it.
 
 per_event_data <- function(...) {
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   ll <- data.frame(
     onset = as.Date(c("2025-01-01", "2025-01-02", NA)),
     report = as.Date(c("2025-01-03", "2025-01-06", "2025-01-05")),
     hosp = as.Date(c(NA, "2025-01-05", "2025-01-07"))
   )
-  return(suppressMessages(as_epidist_chronodist_model(
+  return(suppressMessages(as_epidist_tree_model(
     ll, delays,
     primary = "uniform", max_delay = 6, ...
   )))
@@ -29,7 +29,7 @@ per_event_prep <- function(data, formula) {
 test_that("offsets are fixed at zero unless the formula names them", {
   data <- per_event_data()
   events <- attr(data, "structure")$events
-  offsets <- unlist(.cd_offset_dpars(events), use.names = FALSE)
+  offsets <- unlist(.edt_offset_dpars(events), use.names = FALSE)
   off <- per_event_prep(data, mu ~ 1)
   expect_identical(
     off$formula$pfix[offsets], stats::setNames(as.list(rep(0, 6)), offsets)
@@ -37,7 +37,7 @@ test_that("offsets are fixed at zero unless the formula names them", {
   expect_false(any(offsets %in% off$prior$dpar))
   expect_true(all(c("perror", "pmiss") %in% off$prior$dpar))
   expect_identical(
-    attr(off$data, "cd_fixed")[offsets], off$formula$pfix[offsets]
+    attr(off$data, "edt_fixed")[offsets], off$formula$pfix[offsets]
   )
 
   on <- per_event_prep(
@@ -65,7 +65,7 @@ test_that("parameters are fixed unless a formula frees them", {
     b = list(value = 3, freed_by = c("a", "b"))
   )
   pfix <- function(...) {
-    return(.cd_fix_dpars(brms::bf(mu ~ 1, ...), fixed)$pfix)
+    return(.edt_fix_dpars(brms::bf(mu ~ 1, ...), fixed)$pfix)
   }
   expect_identical(pfix(), list(a = 0, b = 3))
   expect_identical(pfix(a = 0), list(a = 0, b = 3))
@@ -90,8 +90,8 @@ test_that("the R likelihood matches brute force with per-event errors", {
       dates <- x$dates[match(toy$st$events, ev)]
       tobs <- if (rt) x$tobs else Inf
       tref <- x$tobs - 2L
-      up <- .cd_upward(dates, 1L, tobs, tref, 3L, pars, toy$st, D)
-      cf <- .cd_closed(dates, 1L, tobs, tref, 3L, pars, toy$st, D)
+      up <- .edt_upward(dates, 1L, tobs, tref, 3L, pars, toy$st, D)
+      cf <- .edt_closed(dates, 1L, tobs, tref, 3L, pars, toy$st, D)
       for (s in 1:2) {
         bf <- brute_loglik(dates, 1L, tobs, tref, 3L, pars, toy$st, D, s = s)
         expect_equal(up$loglik[s], bf,
@@ -115,8 +115,8 @@ test_that("the closed form matches the grid with per-event errors", {
     x <- random_case(st, D)
     win <- sample(c(1L, 9L), 1)
     tref <- x$tobs - sample(0:3, 1)
-    up <- .cd_upward(x$dates, 1L, x$tobs, tref, win, pars, st, D)
-    cf <- .cd_closed(x$dates, 1L, x$tobs, tref, win, pars, st, D)
+    up <- .edt_upward(x$dates, 1L, x$tobs, tref, win, pars, st, D)
+    cf <- .edt_closed(x$dates, 1L, x$tobs, tref, win, pars, st, D)
     expect_equal(cf, up$loglik, tolerance = 1e-10, label = paste("case", i))
   }
 })
@@ -134,11 +134,11 @@ test_that("the Stan likelihood matches R with per-event errors", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   ev <- c("onset", "report", "hosp", "death")
   pars <- toy_pars(D, n = 1)
   pars$pmiss <- toy_pmiss_event(1)[, match(toy$st$events, ev), drop = FALSE]
@@ -149,10 +149,10 @@ test_that("the Stan likelihood matches R with per-event errors", {
   for (case in names(toy_cases())) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
-    up <- .cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+    up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
     sd <- dates
-    sd[is.na(sd)] <- .cd_missing_date
-    ll_stan <- fns$chronodist_ll(
+    sd[is.na(sd)] <- .edt_missing_date
+    ll_stan <- fns$epidisttree_ll(
       sd, 1L, x$tobs, 0L, 1L, 1L,
       lapply(pars$pmf, function(m) m[1, ]),
       lapply(pars$pmf, function(m) cumsum(m[1, ])),
@@ -192,10 +192,10 @@ test_that("a fit's Stan code fixes and frees parameters by formula", {
   expect_true(mod$check_syntax(quiet = TRUE))
 })
 
-test_that("simulate_chronodist() takes an error probability per event", {
+test_that("simulate_epidisttree() takes an error probability per event", {
   withr::local_seed(3)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
     4000, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -205,7 +205,7 @@ test_that("simulate_chronodist() takes an error probability per event", {
   expect_equal(unname(rate), c(0, 0.3, 0.1), tolerance = 0.1)
   expect_identical(rate[["onset"]], 0)
   expect_error(
-    simulate_chronodist(
+    simulate_epidisttree(
       10, delays,
       mean = c(3, 5), sd = c(2, 3),
       start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -215,14 +215,14 @@ test_that("simulate_chronodist() takes an error probability per event", {
   )
   # A single value is shared by every event.
   withr::local_seed(4)
-  one <- simulate_chronodist(
+  one <- simulate_epidisttree(
     50, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
     perror = 0.2
   )
   withr::local_seed(4)
-  each <- simulate_chronodist(
+  each <- simulate_epidisttree(
     50, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -232,21 +232,21 @@ test_that("simulate_chronodist() takes an error probability per event", {
 })
 
 test_that("probability draws report each event from shared and offset", {
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
   events <- attr(data, "structure")$events
   dp <- toy_dpars(n = 3)
   idx <- toy_index(3)
-  shared <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
+  shared <- .edt_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
   expect_named(
     shared,
     c(".row", ".chain", ".iteration", ".draw", "event", "perror", "pmiss")
   )
   expect_identical(nrow(shared), 6L * length(events))
   dp$perrorhosp <- rep(1, 3)
-  out <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
+  out <- .edt_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
   expect_named(
     out,
     c(".row", ".chain", ".iteration", ".draw", "event", "perror", "pmiss")
@@ -266,7 +266,7 @@ test_that("probability draws report each event from shared and offset", {
   attr(data, "error") <- c("uniform", "laplace")
   dp$errorscale <- c(2, 3, 4)
   dp$errorthetalaplace <- c(0, 1, -1)
-  err <- .cd_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
+  err <- .edt_prob_draws(mock_prep(data, dp), data, idx, rows = 1:2)
   expect_true("event" %in% names(err))
   expect_equal(
     err$errorscale, rep(rep(dp$errorscale, 2), length(events)),
@@ -279,12 +279,12 @@ test_that("probability draws report each event from shared and offset", {
   )
 
   # Plots show a probability by event only where it varies by event.
-  long <- .cd_prob_long(out, c("perror", "pmiss"))
+  long <- .edt_prob_long(out, c("perror", "pmiss"))
   expect_setequal(
     unique(as.character(long$.variable)),
     c(paste0("Error (", events, ")"), "Missing")
   )
-  labels <- .cd_prob_label(c("perror", "perror:hosp", "pmiss", "pmiss:onset"))
+  labels <- .edt_prob_label(c("perror", "perror:hosp", "pmiss", "pmiss:onset"))
   expect_identical(
     labels, c("Error", "Error (hosp)", "Missing", "Missing (onset)")
   )
@@ -298,16 +298,16 @@ test_that("a fit recovers different error rates for three events", {
     "CmdStan not installed"
   )
   withr::local_seed(7)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   truth <- c(onset = 0.02, report = 0.25, hosp = 0.02)
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     600, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-01"),
     pmiss = 0.1, perror = truth, max_delay = 20
   )
   # Wrong dates are uniform from the simulation's start, as in the model.
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     max_delay = 20, primary = "uniform", date_min = as.Date("2025-01-01")
   ))
@@ -318,7 +318,7 @@ test_that("a fit recovers different error rates for three events", {
     family = brms::lognormal(), backend = "cmdstanr", chains = 2,
     iter = 600, refresh = 0, seed = 1, cores = 2
   ))
-  draws <- chronodist_prob_draws(fit)
+  draws <- epidisttree_prob_draws(fit)
   expect_setequal(unique(draws$event), names(truth))
   qi <- function(x) stats::quantile(x, c(0.025, 0.975))
   at <- function(e) {

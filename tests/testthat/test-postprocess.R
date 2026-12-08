@@ -1,48 +1,48 @@
-test_that(".cd_true_summary() keeps imputed dates by tobs", {
+test_that(".edt_true_summary() keeps imputed dates by tobs", {
   # The unrecorded event happens by tobs = 10 in 60% of draws, but its
   # most common draw (day 11) is after tobs.
   true_ev <- cbind(
     recorded = rep(5, 10),
     unrecorded = c(rep(11, 4), 8, 8, 9, 9, 10, 10)
   )
-  rt <- .cd_true_summary(true_ev, c(FALSE, TRUE), tobs = 10)
+  rt <- .edt_true_summary(true_ev, c(FALSE, TRUE), tobs = 10)
   expect_true(all(rt$estimate[2] <= 10, rt$upper[2] <= 10))
   expect_identical(rt$estimate[1], 5)
-  retro <- .cd_true_summary(true_ev, c(FALSE, TRUE), tobs = Inf)
+  retro <- .edt_true_summary(true_ev, c(FALSE, TRUE), tobs = Inf)
   expect_identical(retro$estimate[2], 10)
 })
 
-test_that(".cd_true_summary() estimates each date by its median", {
+test_that(".edt_true_summary() estimates each date by its median", {
   # Skewed draws: the mode (8) sits away from the median (9).
   true_ev <- cbind(c(8, 8, 8, 9, 9, 10, 12, 14, 15))
-  out <- .cd_true_summary(true_ev, FALSE, tobs = 20)
+  out <- .edt_true_summary(true_ev, FALSE, tobs = 20)
   expect_identical(out$estimate, 9)
   expect_identical(out$lower, 8)
   expect_identical(out$upper, 15)
 })
 
-test_that(".cd_true_summary() gives NA when an event never happens", {
+test_that(".edt_true_summary() gives NA when an event never happens", {
   true_ev <- cbind(rep(12, 5))
-  out <- .cd_true_summary(true_ev, TRUE, tobs = 10)
+  out <- .edt_true_summary(true_ev, TRUE, tobs = 10)
   expect_true(is.na(out$estimate))
   expect_true(is.na(out$lower))
 })
 
 pp_data <- function() {
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"),
     primary = "uniform"
   ))
 }
 
-test_that(".cd_delay_draws() returns long draws with epidist summaries", {
+test_that(".edt_delay_draws() returns long draws with epidist summaries", {
   data <- pp_data()
   dp <- toy_dpars(n = 3)
   prep <- mock_prep(data, dp)
   idx <- toy_index(3)
-  out <- .cd_delay_draws(prep, data, idx, rows = 1:2)
-  expect_s3_class(out, "chronodist_delay_draws")
+  out <- .edt_delay_draws(prep, data, idx, rows = 1:2)
+  expect_s3_class(out, "epidisttree_delay_draws")
   expect_identical(nrow(out), 3L * 2L * 3L)
   expect_identical(
     names(out)[1:9],
@@ -63,19 +63,19 @@ test_that(".cd_delay_draws() returns long draws with epidist summaries", {
   expect_equal(wb$mean, rep(2.5, 6), tolerance = 1e-12)
 })
 
-test_that(".cd_delay_draws() puts the strata columns first", {
+test_that(".edt_delay_draws() puts the strata columns first", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 2))
   idx <- toy_index(2)
   strata <- data.frame(pathway = c("a", "b"), stringsAsFactors = FALSE)
-  out <- .cd_delay_draws(prep, data, idx, rows = 1:2, strata = strata)
+  out <- .edt_delay_draws(prep, data, idx, rows = 1:2, strata = strata)
   expect_identical(
     names(out)[1:6],
     c("pathway", ".row", ".chain", ".iteration", ".draw", "delay")
   )
   expect_identical(out$pathway, strata$pathway[out$.row])
   expect_true("delay_pathways" %in% names(out))
-  probs <- .cd_prob_draws(prep, data, idx, rows = 1:2, strata = strata)
+  probs <- .edt_prob_draws(prep, data, idx, rows = 1:2, strata = strata)
   expect_named(
     probs,
     c(
@@ -90,7 +90,7 @@ test_that("the default newdata has one row per stratum, not per root day", {
   ll <- rbind(toy_linelist(), toy_linelist())
   ll$site <- rep(c("a", "b"), each = 3)
   delays <- toy_structure()$delays
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"),
     primary = "curve"
@@ -101,8 +101,8 @@ test_that("the default newdata has one row per stratum, not per root day", {
     epidist::epidist_transform_data_model(data, fam, form)
   )
   object <- list(data = agg, formula = form)
-  expect_identical(.cd_strata_vars(object), "site")
-  nd <- .cd_default_newdata(object)
+  expect_identical(.edt_strata_vars(object), "site")
+  nd <- .edt_default_newdata(object)
   expect_identical(nrow(nd), 2L)
   expect_identical(names(nd)[1], "site")
   expect_setequal(nd$site, c("a", "b"))
@@ -113,46 +113,46 @@ test_that("the default newdata has one row per stratum, not per root day", {
     epidist::epidist_transform_data_model(data, fam, form1)
   )
   one <- list(data = agg1, formula = form1)
-  expect_identical(.cd_strata_vars(one), character(0))
-  expect_identical(nrow(.cd_default_newdata(one)), 1L)
+  expect_identical(.edt_strata_vars(one), character(0))
+  expect_identical(nrow(.edt_default_newdata(one)), 1L)
 })
 
 test_that("the draws functions take `object` first, as epidist does", {
   expect_named(
-    formals(chronodist_delay_parameter_draws),
+    formals(epidisttree_delay_parameter_draws),
     names(formals(epidist::delay_parameter_draws))
   )
   expect_named(
-    formals(chronodist_delay_summary_draws),
+    formals(epidisttree_delay_summary_draws),
     names(formals(epidist::delay_summary_draws))
   )
-  expect_identical(names(formals(chronodist_prob_draws))[1], "object")
+  expect_identical(names(formals(epidisttree_prob_draws))[1], "object")
 })
 
-test_that(".cd_delay_draws() gives parameters alone without summaries", {
+test_that(".edt_delay_draws() gives parameters alone without summaries", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 3))
-  out <- .cd_delay_draws(
+  out <- .edt_delay_draws(
     prep, data, toy_index(3),
     rows = 1:2, summarise = FALSE
   )
-  expect_s3_class(out, c("chronodist_delay_draws", "tbl_df"))
+  expect_s3_class(out, c("epidisttree_delay_draws", "tbl_df"))
   expect_true(all(c("mu", "sigma", "shape") %in% names(out)))
   expect_false(any(c("mean", "sd") %in% names(out)))
 })
 
-test_that(".cd_delay_draws() passes the summary method to epidist", {
+test_that(".edt_delay_draws() passes the summary method to epidist", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 2))
   first <- function(out) {
     return(out$mean[out$delay == "onset to report"])
   }
-  analytic <- .cd_delay_draws(
+  analytic <- .edt_delay_draws(
     prep, data, toy_index(2),
     rows = 1, method = "analytic"
   )
   withr::local_seed(1)
-  sampled <- .cd_delay_draws(
+  sampled <- .edt_delay_draws(
     prep, data, toy_index(2),
     rows = 1, method = "sample", nsim = 50
   )
@@ -166,16 +166,16 @@ test_that("delay draws keep their class through dplyr verbs", {
   skip_if_not_installed("dplyr")
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 2))
-  out <- .cd_delay_draws(prep, data, toy_index(2), rows = 1:2)
+  out <- .edt_delay_draws(prep, data, toy_index(2), rows = 1:2)
   keeps <- function(x) {
-    return(expect_s3_class(x, c("chronodist_delay_draws", "tbl_df")))
+    return(expect_s3_class(x, c("epidisttree_delay_draws", "tbl_df")))
   }
   keeps(dplyr::filter(out, delay == "onset to report"))
   keeps(dplyr::mutate(out, ratio = sd / mean))
   keeps(dplyr::select(out, -sd))
   keeps(dplyr::arrange(out, mean))
   keeps(dplyr::ungroup(dplyr::group_by(out, delay)))
-  expect_s3_class(dplyr::group_by(out, delay), "chronodist_delay_draws")
+  expect_s3_class(dplyr::group_by(out, delay), "epidisttree_delay_draws")
   keeps(out[out$.row == 1, ])
   renamed <- out
   names(renamed)[names(renamed) == "sd"] <- "sd2"
@@ -187,7 +187,7 @@ test_that("the default newdata takes the strata variables asked for", {
   ll$site <- rep(c("a", "b"), each = 3)
   ll$ward <- rep(c("x", "y", "z"), 2)
   delays <- toy_structure()$delays
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
@@ -199,26 +199,26 @@ test_that("the default newdata takes the strata variables asked for", {
     epidist::epidist_transform_data_model(data, fam, form)
   )
   object <- list(data = agg, formula = form)
-  nd <- .cd_default_newdata(object, vars = "site")
+  nd <- .edt_default_newdata(object, vars = "site")
   expect_identical(names(nd)[1], "site")
   expect_identical(nrow(nd), 2L)
 })
 
-test_that(".cd_delay_draws() adds quantiles through epidist", {
+test_that(".edt_delay_draws() adds quantiles through epidist", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 2))
   idx <- toy_index(2)
-  out <- .cd_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
+  out <- .edt_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
   ln <- out[out$delay == "onset to report", ]
   expect_equal(ln$q50, rep(exp(0.8), 2), tolerance = 1e-12)
 })
 
-test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
+test_that(".edt_prob_draws() returns long draws of perror and pmiss", {
   data <- pp_data()
   dp <- toy_dpars(n = 3)
   prep <- mock_prep(data, dp)
   idx <- toy_index(3)
-  out <- .cd_prob_draws(prep, data, idx, rows = 1:2)
+  out <- .edt_prob_draws(prep, data, idx, rows = 1:2)
   events <- attr(data, "structure")$events
   # One row per event even with no offsets, so the shape does not depend
   # on the formula. Shared values repeat on each event's row.
@@ -238,7 +238,7 @@ test_that(".cd_prob_draws() returns long draws of perror and pmiss", {
   )
 })
 
-test_that(".cd_prob_draws() returns the error family's parameters", {
+test_that(".edt_prob_draws() returns the error family's parameters", {
   data <- pp_data()
   attr(data, "error") <- c("uniform", "laplace", "normal")
   dp <- toy_dpars(n = 3)
@@ -248,7 +248,7 @@ test_that(".cd_prob_draws() returns the error family's parameters", {
   dp$errorthetanormal <- c(0.5, -0.5, 0)
   prep <- mock_prep(data, dp)
   idx <- toy_index(3)
-  out <- .cd_prob_draws(prep, data, idx, rows = 1:2)
+  out <- .edt_prob_draws(prep, data, idx, rows = 1:2)
   expect_s3_class(out, "tbl_df")
   expect_named(out, c(
     ".row", ".chain", ".iteration", ".draw", "event", "perror", "pmiss",
@@ -268,7 +268,7 @@ test_that(".cd_prob_draws() returns the error family's parameters", {
   expect_equal(out$errorthetanormal, rep(theta[, 3], 2), tolerance = 1e-12)
   # A single kernel has its scale and no mixing weights.
   attr(data, "error") <- "laplace"
-  one <- .cd_prob_draws(
+  one <- .edt_prob_draws(
     mock_prep(data, dp[setdiff(names(dp), c(
       "errorsd", "errorthetalaplace",
       "errorthetanormal"
@@ -281,19 +281,19 @@ test_that(".cd_prob_draws() returns the error family's parameters", {
   ))
 })
 
-test_that(".cd_row_draws() gives long draws of every date of every row", {
+test_that(".edt_row_draws() gives long draws of every date of every row", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 4))
   idx <- toy_index(4, nchains = 2)
   withr::local_seed(1)
-  out <- .cd_date_rows(prep, data, function(s) {
-    return(.cd_row_draws(s, idx))
+  out <- .edt_date_rows(prep, data, function(s) {
+    return(.edt_row_draws(s, idx))
   })
   expect_true(all(c(
     ".row", "id", "pathway", "event", ".chain", ".iteration", ".draw",
     "recorded", "date", "error"
   ) %in% names(out)))
-  n_ev <- sum(attr(data, "structure")$active[data$cd_pathway, ])
+  n_ev <- sum(attr(data, "structure")$active[data$edt_pathway, ])
   expect_identical(nrow(out), 4L * n_ev)
   expect_s3_class(out$date, "Date")
   expect_type(out$error, "logical")
@@ -302,19 +302,19 @@ test_that(".cd_row_draws() gives long draws of every date of every row", {
   expect_identical(sort(unique(out$.chain)), 1:2)
 })
 
-test_that(".cd_row_summary() summarises the same samples as the draws", {
+test_that(".edt_row_summary() summarises the same samples as the draws", {
   data <- pp_data()
   prep <- mock_prep(data, toy_dpars(n = 50))
   idx <- toy_index(50)
   tobs <- as.numeric(data$.obs_date)[1]
   expect_length(unique(data$.obs_date), 1L)
   withr::local_seed(3)
-  summ <- .cd_date_rows(prep, data, function(s) {
-    return(.cd_row_summary(s))
+  summ <- .edt_date_rows(prep, data, function(s) {
+    return(.edt_row_summary(s))
   })
   withr::local_seed(3)
-  draws <- .cd_date_rows(prep, data, function(s) {
-    return(.cd_row_draws(s, idx))
+  draws <- .edt_date_rows(prep, data, function(s) {
+    return(.edt_row_draws(s, idx))
   })
   key <- paste(draws$.row, draws$event)
   key <- factor(key, levels = unique(key))
@@ -330,7 +330,7 @@ test_that(".cd_row_summary() summarises the same samples as the draws", {
   )
 })
 
-test_that(".cd_row_summary() summarises one row's samples", {
+test_that(".edt_row_summary() summarises one row's samples", {
   s <- list(
     row = 1L, id = 1L, pathway = "all", events = c("a", "b"),
     recorded = as.Date(c("2025-01-02", NA)),
@@ -341,7 +341,7 @@ test_that(".cd_row_summary() summarises one row's samples", {
     error = cbind(rep(FALSE, 4), rep(NA, 4)),
     tobs = as.numeric(as.Date("2025-01-05"))
   )
-  out <- .cd_row_summary(s)
+  out <- .edt_row_summary(s)
   expect_identical(out$p_error, c(0, NA))
   expect_identical(out$p_happened, c(1, 0.75))
   expect_identical(out$estimate, as.Date(c("2025-01-02", "2025-01-04")))
@@ -350,20 +350,20 @@ test_that(".cd_row_summary() summarises one row's samples", {
 
 exp_gg_data <- function() {
   delays <- with_families(
-    chronodist_delays(
+    epidisttree_delays(
       from = c("onset", "onset", "hosp"),
       to = c("report", "hosp", "death"),
       name = c("a", "oh", "hd")
     ),
-    chronodist_family("lognormal", oh = "exponential", hd = "gengamma")
+    epidisttree_family("lognormal", oh = "exponential", hd = "gengamma")
   )
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     toy_linelist(), delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   ))
 }
 
-test_that(".cd_delay_draws() summarises exponential and gengamma delays", {
+test_that(".edt_delay_draws() summarises exponential and gengamma delays", {
   skip_if_not_installed("flexsurv")
   data <- exp_gg_data()
   dp <- list(
@@ -373,7 +373,7 @@ test_that(".cd_delay_draws() summarises exponential and gengamma delays", {
   )
   prep <- mock_prep(data, dp)
   idx <- toy_index(2)
-  out <- .cd_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
+  out <- .edt_delay_draws(prep, data, idx, rows = 1, probs = 0.5)
   ex <- out[out$delay == "onset to hosp", ]
   expect_equal(ex$mean, c(3, 3), tolerance = 1e-12)
   expect_equal(ex$sd, c(3, 3), tolerance = 1e-12)
@@ -397,22 +397,22 @@ test_that("every event has happened without an observation time", {
     true = cbind(c(5, 12, 12, 8), c(11, 11, 9, 9)) + 20000,
     error = cbind(rep(FALSE, 4), rep(NA, 4)), tobs = 20010
   )
-  expect_identical(.cd_row_summary(s)$p_happened, c(0.5, 0.5))
+  expect_identical(.edt_row_summary(s)$p_happened, c(0.5, 0.5))
   s$tobs <- Inf
-  expect_identical(.cd_row_summary(s)$p_happened, c(1, 1))
+  expect_identical(.edt_row_summary(s)$p_happened, c(1, 1))
 })
 
 mock_linelist <- function(data, n, seed) {
   idx <- toy_index(n)
   local_mocked_bindings(
-    .cd_prepare = function(object, newdata, ndraws) {
+    .edt_prepare = function(object, newdata, ndraws) {
       return(list(prep = mock_prep(data, toy_dpars(n = n)), index = idx))
     }
   )
   withr::local_seed(seed)
-  imp <- chronodist_linelist(NULL, data, m = n)
+  imp <- epidisttree_linelist(NULL, data, m = n)
   withr::local_seed(seed)
-  draws <- chronodist_date_draws(NULL, data, ndraws = n)
+  draws <- epidisttree_date_draws(NULL, data, ndraws = n)
   return(list(imp = imp, draws = draws))
 }
 
@@ -422,44 +422,44 @@ test_that("the corrected dates and line lists are tibbles, as in epidist", {
   expect_s3_class(res$imp, "tbl_df")
   expect_s3_class(res$draws, "tbl_df")
   local_mocked_bindings(
-    .cd_prepare = function(object, newdata, ndraws) {
+    .edt_prepare = function(object, newdata, ndraws) {
       prep <- mock_prep(data, toy_dpars(n = 5))
       return(list(prep = prep, index = toy_index(5)))
     }
   )
-  expect_s3_class(chronodist_dates(NULL, data, ndraws = 5), "tbl_df")
+  expect_s3_class(epidisttree_dates(NULL, data, ndraws = 5), "tbl_df")
   expect_s3_class(
-    chronodist_linelist(NULL, data, m = 5, summary = "median"), "tbl_df"
+    epidisttree_linelist(NULL, data, m = 5, summary = "median"), "tbl_df"
   )
 })
 
 test_that("the probability and root curve draws are tibbles", {
   data <- pp_data()
   local_mocked_bindings(
-    .cd_fit_data = function(object) {
+    .edt_fit_data = function(object) {
       attr(data, "primary") <- "curve"
       return(data)
     },
-    .cd_prepare = function(object, newdata, ndraws) {
+    .edt_prepare = function(object, newdata, ndraws) {
       prep <- mock_prep(data, toy_dpars(n = 5))
       return(list(prep = prep, index = toy_index(5)))
     },
-    .cd_strata_cols = function(object, newdata) {
+    .edt_strata_cols = function(object, newdata) {
       return(NULL)
     },
-    .cd_row_pars = function(prep, i, cache) {
+    .edt_row_pars = function(prep, i, cache) {
       return(list(lroot = matrix(0, 5, 3)))
     }
   )
   expect_s3_class(
-    chronodist_prob_draws(NULL, newdata = data[1:2, ]), "tbl_df"
+    epidisttree_prob_draws(NULL, newdata = data[1:2, ]), "tbl_df"
   )
-  root <- chronodist_root_draws(list(data = data))
+  root <- epidisttree_root_draws(list(data = data))
   expect_s3_class(root, "tbl_df")
   expect_identical(nrow(root), 5L * 3L)
 })
 
-test_that("chronodist_linelist() returns imputations that differ", {
+test_that("epidisttree_linelist() returns imputations that differ", {
   data <- pp_data()
   out <- mock_linelist(data, n = 20, seed = 4)$imp
   expect_identical(
@@ -471,7 +471,7 @@ test_that("chronodist_linelist() returns imputations that differ", {
   expect_gt(length(unique(by_imp)), 1L)
 })
 
-test_that("chronodist_linelist() keeps each person's dates from one draw", {
+test_that("epidisttree_linelist() keeps each person's dates from one draw", {
   data <- pp_data()
   res <- mock_linelist(data, n = 20, seed = 5)
   long <- stats::reshape(
@@ -489,7 +489,7 @@ test_that("chronodist_linelist() keeps each person's dates from one draw", {
   )
 })
 
-test_that("chronodist_linelist() leaves events after obs_date as NA", {
+test_that("epidisttree_linelist() leaves events after obs_date as NA", {
   data <- pp_data()
   res <- mock_linelist(data, n = 50, seed = 6)
   later <- is.na(res$draws$recorded) &
@@ -504,34 +504,34 @@ test_that("chronodist_linelist() leaves events after obs_date as NA", {
   }
 })
 
-test_that("chronodist_linelist() warns when m exceeds the draws", {
+test_that("epidisttree_linelist() warns when m exceeds the draws", {
   data <- pp_data()
   local_mocked_bindings(
-    .cd_prepare = function(object, newdata, ndraws) {
+    .edt_prepare = function(object, newdata, ndraws) {
       idx <- toy_index(5)
       return(list(prep = mock_prep(data, toy_dpars(n = 5)), index = idx))
     }
   )
   expect_warning(
-    chronodist_linelist(NULL, data, m = 8), "only 5 posterior draws"
+    epidisttree_linelist(NULL, data, m = 8), "only 5 posterior draws"
   )
-  out <- suppressWarnings(chronodist_linelist(NULL, data, m = 8))
+  out <- suppressWarnings(epidisttree_linelist(NULL, data, m = 8))
   expect_identical(max(out$.imputation), 5L)
 })
 
-test_that("chronodist_linelist() warns on a single best guess", {
+test_that("epidisttree_linelist() warns on a single best guess", {
   data <- pp_data()
   local_mocked_bindings(
-    .cd_prepare = function(object, newdata, ndraws) {
+    .edt_prepare = function(object, newdata, ndraws) {
       idx <- toy_index(10)
       return(list(prep = mock_prep(data, toy_dpars(n = 10)), index = idx))
     }
   )
   expect_warning(
-    chronodist_linelist(NULL, data, summary = "median"),
+    epidisttree_linelist(NULL, data, summary = "median"),
     "understates the uncertainty"
   )
-  out <- suppressWarnings(chronodist_linelist(NULL, data, summary = "median"))
+  out <- suppressWarnings(epidisttree_linelist(NULL, data, summary = "median"))
   expect_identical(nrow(out), nrow(data))
   # Each event's date, then its status.
   cols <- setdiff(names(out), c("id", "pathway"))
@@ -543,7 +543,7 @@ test_that("chronodist_linelist() warns on a single best guess", {
 test_that("epidist reads the first delay's family from a fit's family", {
   data <- exp_gg_data()
   fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
-  expect_s3_class(fam, "chronodist_family")
+  expect_s3_class(fam, "epidisttree_family")
   expect_identical(
     epidist::epidist_delay_family(fam),
     list(name = "lognormal", dpars = c("mu", "sigma"))
@@ -552,8 +552,8 @@ test_that("epidist reads the first delay's family from a fit's family", {
 
 test_that("the post-processing functions share epidist's signature", {
   fns <- list(
-    chronodist_prob_draws, chronodist_predicted_draws,
-    chronodist_date_draws, chronodist_dates
+    epidisttree_prob_draws, epidisttree_predicted_draws,
+    epidisttree_date_draws, epidisttree_dates
   )
   for (f in fns) {
     args <- formals(f)
@@ -563,22 +563,22 @@ test_that("the post-processing functions share epidist's signature", {
     expect_true("..." %in% names(args))
   }
   expect_identical(
-    names(formals(chronodist_linelist))[1:2], c("object", "newdata")
+    names(formals(epidisttree_linelist))[1:2], c("object", "newdata")
   )
-  expect_true("..." %in% names(formals(chronodist_root_draws)))
+  expect_true("..." %in% names(formals(epidisttree_root_draws)))
 })
 
-test_that("add_chronodist_delay_parameter_draws() takes newdata first", {
+test_that("add_epidisttree_delay_parameter_draws() takes newdata first", {
   expect_named(
-    formals(add_chronodist_delay_parameter_draws),
+    formals(add_epidisttree_delay_parameter_draws),
     names(formals(epidist::add_delay_parameter_draws))
   )
   local_mocked_bindings(
-    chronodist_delay_parameter_draws = function(object, newdata = NULL, ...) {
+    epidisttree_delay_parameter_draws = function(object, newdata = NULL, ...) {
       return(list(object = object, newdata = newdata, dots = list(...)))
     }
   )
-  out <- add_chronodist_delay_parameter_draws("rows", "fit", ndraws = 2)
+  out <- add_epidisttree_delay_parameter_draws("rows", "fit", ndraws = 2)
   expect_identical(
     out, list(object = "fit", newdata = "rows", dots = list(ndraws = 2))
   )
@@ -591,7 +591,7 @@ test_that("date draws put the draw index after .row, then the individual", {
     true = cbind(c(5, 12), c(11, 11)) + 20000,
     error = cbind(c(FALSE, TRUE), c(NA, NA)), tobs = 20010
   )
-  out <- .cd_row_draws(s, toy_index(2))
+  out <- .edt_row_draws(s, toy_index(2))
   expect_named(out, c(
     ".row", ".chain", ".iteration", ".draw", "id", "pathway", "event",
     "recorded", "date", "error"
@@ -603,17 +603,43 @@ test_that("the date functions default to the fitted rows, one per person", {
   data <- pp_data()
   data$n <- c(1, 2, 1)
   local_mocked_bindings(
-    .cd_fit_data = function(object) {
+    .edt_fit_data = function(object) {
       return(data)
     },
-    .cd_prepare = function(object, newdata, ndraws = NULL, ...) {
+    .edt_prepare = function(object, newdata, ndraws = NULL, ...) {
       return(list(
         prep = mock_prep(newdata, toy_dpars(n = 3)), index = toy_index(3)
       ))
     }
   )
   withr::local_seed(3)
-  out <- chronodist_dates(list(data = data))
+  out <- epidisttree_dates(list(data = data))
   expect_length(unique(out$id), 4L)
   expect_setequal(unique(out$.row), 1:4)
+})
+
+test_that("post-processing warns when the posterior outgrows the reach", {
+  data <- pp_data()
+  attr(data, "error") <- c("uniform", "laplace")
+  dp <- toy_dpars(n = 3)
+  dp$errorthetalaplace <- c(0, 0, 0)
+  # The default prior gives a reach of 27 days, which covers a scale of 3
+  # days but not one of 20.
+  dp$errorscale <- c(2, 3, 3)
+  expect_no_warning(.edt_check_reach(mock_prep(data, dp)))
+  dp$errorscale <- c(3, 20, 20)
+  expect_warning(.edt_check_reach(mock_prep(data, dp)), "reach")
+})
+
+test_that("post-processing warns when a normal kernel outgrows the reach", {
+  data <- pp_data()
+  attr(data, "error") <- c("uniform", "normal")
+  dp <- toy_dpars(n = 3)
+  dp$errorthetanormal <- c(0, 0, 0)
+  # The default prior gives a reach of 18 days, which covers a standard
+  # deviation of 3 days but not one of 20.
+  dp$errorsd <- c(2, 3, 3)
+  expect_no_warning(.edt_check_reach(mock_prep(data, dp)))
+  dp$errorsd <- c(3, 20, 20)
+  expect_warning(.edt_check_reach(mock_prep(data, dp)), "errorsd")
 })

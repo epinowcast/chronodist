@@ -7,8 +7,8 @@ skip_if(
 
 test_that("brms methods match the uncached methods on a real fit", {
   withr::local_seed(2)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
     40, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -17,7 +17,7 @@ test_that("brms methods match the uncached methods on a real fit", {
   observed <- sim$observed
   # A continuous covariate gives every row its own delay parameters.
   observed$x <- seq(-1, 1, length.out = nrow(observed))
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     observed, delays,
     obs_date = as.Date("2025-02-20"), max_delay = 20, primary = "uniform"
   ))
@@ -28,16 +28,16 @@ test_that("brms methods match the uncached methods on a real fit", {
   ))
   bare <- fit
   # brms may take the family from the formula, so strip both.
-  bare$family$cd_cache <- NULL
-  bare$formula$family$cd_cache <- NULL
-  expect_null(bare$family$cd_cache)
-  expect_null(bare$formula$family$cd_cache)
+  bare$family$edt_cache <- NULL
+  bare$formula$family$edt_cache <- NULL
+  expect_null(bare$family$edt_cache)
+  expect_null(bare$formula$family$edt_cache)
   nd <- fit$data[1:10, ]
   # The baseline must build each row's pmfs alone.
   built <- new.env()
   built$n <- 0L
   local({
-    local_mocked_bindings(.cd_delay_strata = function(prep, k) {
+    local_mocked_bindings(.edt_delay_strata = function(prep, k) {
       built$n <- built$n + 1L
       return(NULL)
     })
@@ -57,5 +57,5 @@ test_that("brms methods match the uncached methods on a real fit", {
       pp, do.call(brms::posterior_predict, c(list(bare), args))
     )
   }
-  expect_length(ls(fit$family$cd_cache, all.names = TRUE), 0L)
+  expect_length(ls(fit$family$edt_cache, all.names = TRUE), 0L)
 })

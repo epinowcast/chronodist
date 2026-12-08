@@ -1,16 +1,16 @@
-# Helpers for tests that call the chronodist Stan functions from R.
+# Helpers for tests that call the epidisttree Stan functions from R.
 
 stan_cache <- new.env()
 
 # The functions block of a model for `data`: the primarycensored and
-# chronodist functions and the lpmf generated for `data`. `...` goes to
-# .cd_stan_lpmf().
-cd_functions_code <- function(data, ...) {
+# epidisttree functions and the lpmf generated for `data`. `...` goes to
+# .edt_stan_lpmf().
+edt_functions_code <- function(data, ...) {
   return(paste(
     "functions {",
-    .cd_pcd_stan_functions(),
-    .cd_stan_functions(),
-    .cd_stan_lpmf(data, ...),
+    .edt_pcd_stan_functions(),
+    .edt_stan_functions(),
+    .edt_stan_lpmf(data, ...),
     "}",
     sep = "\n"
   ))
@@ -45,25 +45,30 @@ stan_session <- function() {
 # is an R function that calls the exposed function there. Each distinct
 # functions block is compiled once per session. The file name holds a hash
 # of the code, so it is the cache key.
-compile_cd_functions <- function(data) {
+compile_edt_functions <- function(data) {
   skip_if_not_installed("callr")
-  path <- cmdstanr::write_stan_file(cd_functions_code(data))
+  path <- cmdstanr::write_stan_file(edt_functions_code(data))
   key <- basename(path)
   if (is.null(stan_cache[[key]])) {
-    session <- stan_session()
-    fn_names <- session$run(function(path, key) {
-      mod <- cmdstanr::cmdstan_model(
-        path,
-        force_recompile = FALSE,
-        compile_standalone = TRUE
+    fn_names <- expose_in_session(path, key)
+    lpmf <- grep("_lpmf$", fn_names, value = TRUE)
+    if (length(lpmf) == 0) {
+      stop(
+        "Compiling ", path, " exposed no _lpmf function. Exposed: ",
+        if (length(fn_names) == 0) "none" else toString(fn_names), ".",
+        call. = FALSE
       )
-      assign(key, mod$functions, envir = globalenv())
-      return(names(Filter(is.function, as.list(mod$functions))))
-    }, list(path, key))
+    }
     stan_cache[[key]] <- lapply(
       stats::setNames(fn_names, fn_names),
       function(name) {
         return(function(...) {
+          # A session that has ended is started again, and the functions
+          # exposed in it again from the compiled file.
+          session <- stan_session()
+          if (!identical(stan_cache$pid[[key]], session$get_pid())) {
+            expose_in_session(path, key)
+          }
           return(session$run(function(key, name, args) {
             return(do.call(get(key, envir = globalenv())[[name]], args))
           }, list(key, name, list(...))))
@@ -72,6 +77,28 @@ compile_cd_functions <- function(data) {
     )
   }
   return(stan_cache[[key]])
+}
+
+# Expose the functions of the Stan file `path` in `stan_session()` under
+# `key`, unless they already are. Returns their names.
+expose_in_session <- function(path, key) {
+  session <- stan_session()
+  if (is.null(stan_cache$pid)) stan_cache$pid <- list()
+  stan_cache$pid[[key]] <- session$get_pid()
+  return(session$run(function(path, key) {
+    if (!exists(key, envir = globalenv())) {
+      mod <- cmdstanr::cmdstan_model(
+        path,
+        # cmdstanr exposes the functions only as it compiles them, which a
+        # session started again after one has ended needs.
+        force_recompile = TRUE,
+        compile_standalone = TRUE
+      )
+      assign(key, mod$functions, envir = globalenv())
+    }
+    fns <- as.list(get(key, envir = globalenv()))
+    return(names(Filter(is.function, fns)))
+  }, list(path, key)))
 }
 
 # Rows of a matrix as a list, as Stan takes a two-dimensional array.
@@ -93,7 +120,7 @@ nf <- function(st) {
   return(as.integer(nrow(st$active) * 2^ncol(st$active)))
 }
 
-# Output of .cd_row_index() as the lpmf's named arguments.
+# Output of .edt_row_index() as the lpmf's named arguments.
 stan_index <- function(ix, g = 0L) {
   return(list(
     cfcol = rows(ix$cfcol), root = rows(ix$root),
@@ -106,10 +133,10 @@ stan_index <- function(ix, g = 0L) {
   ))
 }
 
-# Output of .cd_kids() as the lpmf's named arguments.
+# Output of .edt_kids() as the lpmf's named arguments.
 stan_kids <- function(st) {
-  kids <- .cd_kids(st)
-  kb <- .cd_pack_kids(kids)
+  kids <- .edt_kids(st)
+  kb <- .edt_pack_kids(kids)
   return(list(kb = lapply(seq_len(dim(kb)[1]), function(g) {
     return(list(kb[g, 1, ], kb[g, 2, ]))
   })))
@@ -120,19 +147,19 @@ stan_kids <- function(st) {
 # its observation time, and sums every root itself.
 data_idx_args <- function(data, near_only = FALSE) {
   st <- attr(data, "structure")
-  comp <- .cd_components(data)
+  comp <- .edt_components(data)
   cdata <- comp$data
-  ix <- .cd_data_index(cdata)
+  ix <- .edt_data_index(cdata)
   if (near_only) {
-    ix <- .cd_row_index(
-      data_dates(cdata), cdata$cd_pathway, cdata$cd_tobs, st,
+    ix <- .edt_row_index(
+      data_dates(cdata), cdata$edt_pathway, cdata$edt_tobs, st,
       attr(data, "max_delay"), nrow(attr(data, "delays")),
-      far = ifelse(.cd_is_inf(cdata$cd_tobs), ix$far, 0L),
+      far = ifelse(.edt_is_inf(cdata$edt_tobs), ix$far, 0L),
       split = FALSE
     )
   }
-  out <- c(stan_index(ix, cdata$cd_pathway), stan_kids(st))
-  out$crow <- rows(cbind(comp$crow, .cd_scatter(
+  out <- c(stan_index(ix, cdata$edt_pathway), stan_kids(st))
+  out$crow <- rows(cbind(comp$crow, .edt_scatter(
     cbind(ix$far, ix$late), comp$crow[, 3]
   ), comp$unit))
   out$cmp <- rows(comp$cmp)
@@ -143,11 +170,11 @@ data_idx_args <- function(data, near_only = FALSE) {
 # arguments. Data that has not been through
 # epidist_transform_data_model() is one stratum.
 data_strata_args <- function(data) {
-  if (is.null(attr(data, "cd_srow"))) {
-    attr(data, "cd_srow") <- 1L
-    attr(data, "cd_spmf") <- matrix(1L, 1, nrow(attr(data, "delays")))
+  if (is.null(attr(data, "edt_srow"))) {
+    attr(data, "edt_srow") <- 1L
+    attr(data, "edt_spmf") <- matrix(1L, 1, nrow(attr(data, "delays")))
   }
-  s <- .cd_strata(data)
+  s <- .edt_strata(data)
   return(list(
     strata = rows(cbind(s$range, s$paths, s$pmf))
   ))
@@ -156,44 +183,46 @@ data_strata_args <- function(data) {
 # The recorded dates of a prepared data set, one column per event.
 data_dates <- function(data) {
   n_e <- length(attr(data, "structure")$events)
-  return(as.matrix(data[paste0("cd_d", seq_len(n_e))]))
+  return(as.matrix(data[paste0("edt_d", seq_len(n_e))]))
 }
 
-# Named arguments of chronodist_lpmf() for the rows of `data`.
+# Named arguments of tree_lpmf() for the rows of `data`.
 # `dpars` is a named list of parameters, each a value shared by every row or
-# a vector over rows. Parameters the model fixes (see .cd_fixed()) take
+# a vector over rows. Parameters the model fixes (see .edt_fixed()) take
 # their fixed value unless given. `dates` is a row by event matrix of
 # recorded dates.
 # `strata` and `index` are as from data_strata_args() and data_idx_args().
 # Arguments in `...` replace those of the same name, so a test gives only
 # what differs from `data`.
-cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
-                         strata = data_strata_args(data),
-                         index = data_idx_args(data), ...) {
+edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
+                          strata = data_strata_args(data),
+                          index = data_idx_args(data), ...) {
   st <- attr(data, "structure")
-  pp <- .cd_pairs(st)
-  tabs <- .cd_tables(st, nrow(attr(data, "delays")), TRUE, pp)
+  pp <- .edt_pairs(st)
+  tabs <- .edt_tables(st, nrow(attr(data, "delays")), TRUE, pp)
   d <- lapply(seq_len(ncol(dates)), function(e) {
     return(as.integer(dates[, e]))
   })
   names(d) <- paste0("d", seq_len(ncol(dates)))
   out <- c(
     list(
-      y = data$y, g = data$cd_pathway, tobs = data$cd_tobs,
-      tref = data$cd_tref, win = data$cd_win, ewin = data$cd_ewin
+      y = data$y, g = data$edt_pathway, tobs = data$edt_tobs,
+      tref = data$edt_tref, win = data$edt_win, ewin = data$edt_ewin
     ),
     d,
     list(
-      stratum = data$cd_stratum, w = data$n,
+      stratum = data$edt_stratum, w = data$n,
       active = rows(st$active), parent = rows(st$parent),
       pdelay = rows(st$pdelay), order = rows(st$order), depth = st$depth,
-      reach = .cd_reach(st, attr(data, "max_delay"))
+      reach = .edt_reach(st, attr(data, "max_delay"))
     ),
     strata,
     list(
       D = max(attr(data, "max_delay")),
       Dk = as.array(unname(attr(data, "max_delay"))), NF = nf(st),
-      entry = .cd_entry_index(attr(data, "entry"), st),
+      entry_reach = c(
+        .edt_entry_index(attr(data, "entry"), st), .edt_error_reach_of(data)
+      ),
       pairs = rows(pp$pairs), pair = rows(pp$index), closed = pp$closed,
       lags = rows(tabs$lags), tails = rows(tabs$tails),
       lagid = rows(tabs$lagid), tailid = rows(tabs$tailid)
@@ -203,6 +232,12 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   )
   over <- list(...)
   out[names(over)] <- over
+  # The entry event goes in with the kernel's reach, as the Stan data hold
+  # them.
+  if (!is.null(out$entry)) {
+    out$entry_reach[1] <- out$entry
+    out$entry <- NULL
+  }
   # Without components each row with individuals is one, under its own
   # pathway.
   if (is.null(out$cmp)) {
@@ -233,7 +268,7 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   out <- c(out, lapply(dpars, rep_len, length.out = nrow(dates)))
   # Parameters the model fixes, such as offsets no formula names, are one
   # value each.
-  fixed <- .cd_fixed(data)
+  fixed <- .edt_fixed(data)
   fixed <- fixed[setdiff(names(fixed), names(dpars))]
   out[names(fixed)] <- fixed
   return(out)
@@ -325,17 +360,17 @@ rstan_binary <- function(stanmodel) {
 }
 
 # A simulated line list of `n` cases with two delays from onset, as a
-# `chronodist` model, for tests that fit or compile a small model.
+# `epidisttree` model, for tests that fit or compile a small model.
 two_delay_data <- function(n = 40) {
   withr::local_seed(1)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
   obs <- as.Date("2025-02-20")
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     n, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = obs, obs_date = obs
   )
-  return(suppressMessages(as_epidist_chronodist_model(
+  return(suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = obs, max_delay = 15
   )))

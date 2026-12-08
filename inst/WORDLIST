@@ -1,7 +1,10 @@
+CFR
+CFRs
 CMD
 Charniga
 CmdStan
 Codecov
+ComposedDistributions
 EpiAware
 EpiNow
 Garske
@@ -15,8 +18,8 @@ bmj
 brms
 brms’
 cdf
+cfrnow
 chronofix
-chronofix’
 composable
 covariate's
 delay's
@@ -32,6 +35,7 @@ ev
 expgrowth
 frac
 gengamma
+jl
 knitr
 laplace
 lfloor
@@ -49,6 +53,7 @@ perror
 pmf
 pmfs
 pmiss
+posterior's
 postprocess
 primarycensored
 primarycensored’
@@ -62,7 +67,7 @@ smooth's
 softmax
 softplus
 stan
-stanvar
+stanvar's
 svg
 th
 tibble
