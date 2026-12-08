@@ -31,14 +31,18 @@ jobs:
     if: "! contains(github.event.head_commit.message, '[ci skip]')"
     runs-on: ${{ matrix.config.os }}
 
-    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }}${{ matrix.config.stan == 'floor' && ', oldest Stan' || '' }})
 
     strategy:
       fail-fast: false
-      # Pull requests check on ubuntu release only, to keep the runner queue
-      # short. Pushes to main and the weekly run check the full matrix.
+      # Pull requests check on ubuntu release and on the oldest Stan leg, to
+      # keep the runner queue short. Pushes to main and the weekly run check
+      # the full matrix.
+      # The oldest Stan leg installs StanHeaders 2.32.10 and rstan 2.32.7, the
+      # oldest Stan an rstan user can have, so the rstan fit is checked
+      # against the Stan math of that release.
       matrix:
-        config: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest","r":"release","donttest":"true"}]' || '[{"os":"windows-latest","r":"release","donttest":"false"},{"os":"ubuntu-latest","r":"release","donttest":"true"},{"os":"ubuntu-latest","r":"oldrel-1","donttest":"true"},{"os":"ubuntu-latest","r":"devel","donttest":"false","http-user-agent":"release"},{"os":"macOS-latest","r":"release","donttest":"false"}]') }}
+        config: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest","r":"release","donttest":"true"},{"os":"ubuntu-latest","r":"release","donttest":"true","stan":"floor"}]' || '[{"os":"windows-latest","r":"release","donttest":"false"},{"os":"ubuntu-latest","r":"release","donttest":"true"},{"os":"ubuntu-latest","r":"release","donttest":"true","stan":"floor"},{"os":"ubuntu-latest","r":"oldrel-1","donttest":"true"},{"os":"ubuntu-latest","r":"devel","donttest":"false","http-user-agent":"release"},{"os":"macOS-latest","r":"release","donttest":"false"}]') }}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -57,13 +61,28 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
-          extra-repositories: 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev'
+          extra-repositories: ${{ matrix.config.stan == 'floor' && 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev' || 'https://epinowcast.r-universe.dev https://mrc-ide.r-universe.dev https://stan-dev.r-universe.dev' }}
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           # RcppEigen 0.5 breaks rstan compiles with AVX (stan-dev/rstan#1204).
-          extra-packages: any::rcmdcheck, RcppEigen@0.3.4.0.2
+          # The oldest Stan leg leaves out the Stan r-universe, so its cmdstanr
+          # comes from a GitHub release.
+          extra-packages: any::rcmdcheck, RcppEigen@0.3.4.0.2${{ matrix.config.stan == 'floor' && ', StanHeaders@2.32.10, rstan@2.32.7, github::stan-dev/cmdstanr@v0.9.0' || '' }}
           needs: check
+
+      - name: Show the Stan versions
+        env:
+          STAN: ${{ matrix.config.stan }}
+        run: |
+          for (p in c("rstan", "StanHeaders", "RcppEigen")) {
+            cat(p, as.character(utils::packageVersion(p)), "\n")
+          }
+          if (identical(Sys.getenv("STAN"), "floor") &&
+            utils::packageVersion("StanHeaders") >= "2.33") {
+            stop("The oldest Stan leg did not get StanHeaders 2.32.")
+          }
+        shell: Rscript {0}
 
       - uses: r-lib/actions/check-r-package@v2
         with:
