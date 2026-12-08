@@ -83,6 +83,7 @@ Code
 library(chronodist)
 library(epidist)
 library(brms)
+library(posterior)
 library(dplyr)
 library(tidyr)
 library(purrr)
@@ -562,11 +563,11 @@ ess_per_second <- function(fit) {
   if (inherits(fit, "chronofix_summary")) {
     ess <- fit$ess
   } else {
-    d <- posterior::as_draws_df(fit)
-    ess <- posterior::summarise_draws(
-      posterior::subset_draws(d, "^b_(mu|shape)", regex = TRUE),
-      "ess_bulk"
-    )$ess_bulk
+    ess <- fit |>
+      as_draws_df() |>
+      subset_draws("^b_(mu|shape)", regex = TRUE) |>
+      summarise_draws("ess_bulk") |>
+      pull(ess_bulk)
   }
   return(min(ess) / attr(fit, "seconds"))
 }

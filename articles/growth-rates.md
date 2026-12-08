@@ -104,8 +104,8 @@ article](https://chronodist.epinowcast.org/articles/ebola.md).
 
 ### 1.4 Packages used in this article
 
-We use `chronodist`, `epidist`, CmdStan, `dplyr`, `tidyr`, `purrr`,
-`ggplot2` and `tidybayes`.
+We use `chronodist`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`,
+`tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
 Code
 
@@ -113,6 +113,8 @@ Code
 
 library(chronodist)
 library(epidist)
+library(brms)
+library(posterior)
 library(dplyr)
 library(tidyr)
 library(purrr)
@@ -165,7 +167,7 @@ delay_sets <- list(
 truth <- delay_sets |>
   imap(\(d, set) {
     return(tibble(
-      delays = set, quantity = quantities, value = c(d$mean, 0.05)
+      delays = set, quantity = quantities, value = c(pluck(d, "mean"), 0.05)
     ))
   }) |>
   bind_rows()
@@ -195,7 +197,9 @@ scenarios <- tribble(
   "declining 5%", "long", -0.05, -0.05
 ) |>
   mutate(line_list = ll(growth, delays))
-growth_levels <- unique(scenarios$growth)
+growth_levels <- scenarios |>
+  distinct(growth) |>
+  pull(growth)
 ```
 
 Code
@@ -205,7 +209,7 @@ Code
 simulate_line_list <- function(before, after, delays_set, seed) {
   set.seed(seed)
   r <- c(before, after)
-  d <- delay_sets[[delays_set]]
+  d <- pluck(delay_sets, delays_set)
   # Split onsets between the two sides of the peak by their incidence.
   n_before <- as.numeric(peak - start) + 1
   n_after <- as.numeric(end - peak)
@@ -219,7 +223,8 @@ simulate_line_list <- function(before, after, delays_set, seed) {
     \(n, from, to, rate) {
       return(simulate_chronodist(
         n, delays,
-        mean = d$mean, sd = d$sd, family = Gamma(link = "log"),
+        mean = pluck(d, "mean"), sd = pluck(d, "sd"),
+        family = Gamma(link = "log"),
         start = from, end = to,
         pgrowth = rate,
         pmiss = c(onset = 0.7, report = 0.1, hosp = 0.2),
@@ -254,14 +259,10 @@ simulate_line_list <- function(before, after, delays_set, seed) {
     left_join(when, by = "id")
   return(list(observed = observed, people = people))
 }
-sims <- pmap(
-  list(
-    scenarios$before, scenarios$after, scenarios$delays,
-    seq_len(nrow(scenarios))
-  ),
-  simulate_line_list
-) |>
-  set_names(scenarios$line_list)
+sims <- scenarios |>
+  transmute(before, after, delays_set = delays, seed = row_number()) |>
+  pmap(simulate_line_list) |>
+  set_names(pull(scenarios, line_list))
 ```
 
 Each line list keeps everyone with an onset in the period, whenever
@@ -313,7 +314,7 @@ summarise_fit <- function(fit, model_data, sim, primary) {
   # Error of each imputed onset in each draw.
   err <- chronodist_date_draws(fit, model_data, ndraws = 400) |>
     filter(event == "onset", is.na(recorded)) |>
-    left_join(sim$people, by = "id") |>
+    left_join(pluck(sim, "people"), by = "id") |>
     mutate(error = as.numeric(date - onset)) |>
     summarise(error = mean(error), .by = c(id, when, .draw))
   root <- NULL
@@ -333,25 +334,29 @@ summarise_fit <- function(fit, model_data, sim, primary) {
       ) |>
       arrange(date)
   }
-  draws <- posterior::as_draws_df(fit)
+  draws <- as_draws_df(fit)
   conv <- draws |>
-    posterior::subset_draws("^b_", regex = TRUE) |>
-    posterior::summarise_draws("rhat", "ess_bulk")
+    subset_draws("^b_", regex = TRUE) |>
+    summarise_draws("rhat", "ess_bulk")
   # The fitted growth rate, for exponential growth fits only.
-  pg <- grep("^b_pgrowth", names(draws), value = TRUE)
+  pg <- draws |>
+    as_tibble() |>
+    select(starts_with("b_pgrowth"))
   return(list(
     estimates = estimates,
-    growth = if (length(pg) > 0) draws[[pg[1]]],
+    growth = if (ncol(pg) > 0) pull(pg, 1),
     onset = onset_error(err),
     curve = root,
     peak_share = peak_share,
     # Wall time of sampling, with the chains in parallel.
     seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
-    rhat = max(conv$rhat, na.rm = TRUE),
-    ess = min(conv$ess_bulk, na.rm = TRUE),
-    divergent = epidist_diagnostics(fit)$divergent_transitions,
+    rhat = max(pull(conv, rhat), na.rm = TRUE),
+    ess = min(pull(conv, ess_bulk), na.rm = TRUE),
+    divergent = pull(epidist_diagnostics(fit), divergent_transitions),
     # Mean leapfrog steps per iteration after warm-up.
-    steps = mean(brms::nuts_params(fit, pars = "n_leapfrog__")$Value)
+    steps = nuts_params(fit, pars = "n_leapfrog__") |>
+      pull(Value) |>
+      mean()
   ))
 }
 ```
@@ -362,10 +367,10 @@ Code
 
 ``` r
 
-fit_chronodist <- function(sim, primary, formula = brms::bf(mu ~ 1),
+fit_chronodist <- function(sim, primary, formula = bf(mu ~ 1),
                            dmin = date_min) {
   model_data <- as_epidist_chronodist_model(
-    sim$observed, delays,
+    pluck(sim, "observed"), delays,
     obs_date = obs_date, date_min = dmin, primary = primary, id = "id"
   )
   fit <- epidist(
@@ -416,11 +421,11 @@ Code
 ``` r
 
 peaked <- "peaked, short delays"
-bendy <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 5))
-wiggly <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 15))
-fit_curve_k5 <- list(fit_chronodist(sims[[peaked]], "curve", bendy)) |>
+bendy <- bf(mu ~ 1, lroot ~ s(root_day, k = 5))
+wiggly <- bf(mu ~ 1, lroot ~ s(root_day, k = 15))
+fit_curve_k5 <- list(fit_chronodist(pluck(sims, peaked), "curve", bendy)) |>
   set_names(peaked)
-fit_curve_k <- list(fit_chronodist(sims[[peaked]], "curve", wiggly)) |>
+fit_curve_k <- list(fit_chronodist(pluck(sims, peaked), "curve", wiggly)) |>
   set_names(peaked)
 ```
 
@@ -651,9 +656,10 @@ onsets <- map(sims, "people") |>
   count(line_list, date) |>
   complete(line_list, date = days, fill = list(n = 0)) |>
   mutate(
-    share = n / n_people, line_list = factor(line_list, scenarios$line_list)
+    share = n / n_people,
+    line_list = factor(line_list, pull(scenarios, line_list))
   )
-root <- mutate(root, line_list = factor(line_list, scenarios$line_list))
+root <- mutate(root, line_list = factor(line_list, pull(scenarios, line_list)))
 p_curve <- ggplot(onsets, aes(x = date)) +
   geom_col(aes(y = share), fill = "grey80", width = 1) +
   geom_ribbon(
@@ -710,7 +716,7 @@ Code
 
 ``` r
 
-fit_dmin <- fit_chronodist(sims[[dmin_list]], "curve", dmin = NULL)
+fit_dmin <- fit_chronodist(pluck(sims, dmin_list), "curve", dmin = NULL)
 ```
 
 This refit differs from the default curve fit above only in `date_min`.
@@ -723,13 +729,15 @@ Code
 
 # Estimates and imputed onset error of one fit, in one long table.
 dmin_parts <- function(f) {
-  err <- filter(f$onset, window == "all") |>
+  err <- f |>
+    pluck("onset") |>
+    filter(window == "all") |>
     transmute(quantity = "imputed onset error (days)", value = error)
-  return(bind_rows(f$estimates, err))
+  return(bind_rows(pluck(f, "estimates"), err))
 }
 dmin_levels <- c(quantities, "imputed onset error (days)")
 dmin_cmp <- bind_rows(
-  "onset period start" = dmin_parts(fit_curve[[dmin_list]]),
+  "onset period start" = dmin_parts(pluck(fit_curve, dmin_list)),
   default = dmin_parts(fit_dmin),
   .id = "date_min"
 ) |>

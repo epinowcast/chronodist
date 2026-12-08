@@ -98,12 +98,15 @@ ebola <- read.csv(url) |>
 
 # A sample within pathway, so each pathway keeps its share of cases.
 set.seed(20161208)
-rows <- split(seq_len(nrow(ebola)), ebola$pathway) |>
-  map(\(i) i[sample.int(length(i), round(500 * length(i) / nrow(ebola)))]) |>
-  unlist()
-# Two-month periods keep the number of delay strata small.
+# Sample each pathway in turn, keeping the line list order.
 cases <- ebola |>
-  slice(sort(rows)) |>
+  mutate(.row = row_number()) |>
+  group_by(pathway) |>
+  slice(sample.int(n(), round(500 * n() / nrow(ebola)))) |>
+  ungroup() |>
+  arrange(.row) |>
+  select(-.row) |>
+  # Two-month periods keep the number of delay strata small.
   mutate(
     recorded = reduce(pick(all_of(events)), pmin, na.rm = TRUE),
     period = as.numeric(recorded - min(recorded)) %/% 56,
@@ -221,17 +224,17 @@ Code
 
 ``` r
 
-strata <- expand_grid(
-  country = factor(levels(cases$country), levels(cases$country)),
-  period = seq(0, max(cases$period))
-)
+first_date <- min(pull(cases, recorded))
+strata <- expand(cases, country, period = seq(0, max(period)))
 newdata <- model_data |>
   filter(pathway == "hospitalised-alive") |>
-  slice(rep(1, nrow(strata))) |>
-  mutate(period = strata$period, country = strata$country)
+  slice(1) |>
+  select(-c(period, country)) |>
+  cross_join(strata) |>
+  relocate(all_of(names(model_data)))
 draws <- chronodist_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
-  mutate(date = min(cases$recorded) + 56 * period)
+  mutate(date = first_date + 56 * period)
 p_covariates <- ggplot(
   draws, aes(x = date, y = mean, fill = country, colour = country)
 ) +

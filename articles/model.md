@@ -368,8 +368,8 @@ Code
 
 ``` r
 
-formula <- brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))
-prior <- brms::prior(normal(0, 2), class = "sds", dpar = "lroot")
+formula <- bf(mu ~ 1, lroot ~ s(root_day, k = 10))
+prior <- prior(normal(0, 2), class = "sds", dpar = "lroot")
 ```
 
 The `lroot` formula takes any `brms` smooth of `root_day` alone. More

@@ -62,7 +62,8 @@ delays <- chronodist_delays(
   to = c("report", "hosp", "death"),
   pathway = list(c("community", "hospital"), "hospital", "hospital")
 )
-delays[c("from", "to", "name")]
+delays |>
+  select(from, to, name)
 #>    from     to        name
 #> 1 onset report onsetreport
 #> 2 onset   hosp   onsethosp
@@ -95,7 +96,7 @@ truth <- data.frame(
 )
 sim <- simulate_chronodist(
   300, delays,
-  mean = truth$mean, sd = truth$sd,
+  mean = pull(truth, mean), sd = pull(truth, sd),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
   obs_date = as.Date("2025-03-01"), max_delay = 25
@@ -119,7 +120,9 @@ Code
 ``` r
 
 events <- c("onset", "report", "hosp", "death")
-colSums(sim$error[events], na.rm = TRUE)
+sim$error |>
+  select(all_of(events)) |>
+  colSums(na.rm = TRUE)
 #>  onset report   hosp  death
 #>      8      9      8      6
 ```

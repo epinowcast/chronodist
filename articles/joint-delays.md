@@ -147,7 +147,7 @@ sim_start <- as.Date("2025-01-01")
 set.seed(303)
 sim <- simulate_chronodist(
   600, chain_delays,
-  mean = truth$mean, sd = truth$sd,
+  mean = pull(truth, mean), sd = pull(truth, sd),
   start = sim_start, end = sim_start + 60,
   pmiss = 0.3, perror = 0.05, max_delay = Inf
 )
@@ -180,15 +180,17 @@ Code
 # The pairs of dates of each delay in the line list, stacked.
 date_pairs <- function(line_list) {
   delays <- filter(chain_delays, to %in% names(line_list))
-  out <- map2(delays$from, delays$to, \(from, to) {
-    out <- line_list |>
-      transmute(
-        id,
-        delay = paste(from, "to", to),
-        pdate = .data[[from]], sdate = .data[[to]]
-      )
-    return(out)
-  }) |>
+  out <- delays |>
+    select(from, to) |>
+    pmap(\(from, to) {
+      out <- line_list |>
+        transmute(
+          id,
+          delay = paste(from, "to", to),
+          pdate = .data[[from]], sdate = .data[[to]]
+        )
+      return(out)
+    }) |>
     bind_rows() |>
     filter(!is.na(pdate), !is.na(sdate), sdate >= pdate) |>
     # Every event has happened, so the extraction date is long after.
@@ -238,8 +240,11 @@ fit_model <- function(scenario, model) {
   stacked <- date_pairs(line_lists[[scenario]])
   if (model == "epidist, per delay") {
     out <- stacked |>
-      split(~delay) |>
-      map(\(x) fit_delay(as_marginal(x)))
+      distinct(delay) |>
+      arrange(delay) |>
+      pull(delay) |>
+      set_names() |>
+      map(\(d) fit_delay(as_marginal(filter(stacked, delay == d))))
   } else if (model == "epidist, joint") {
     out <- fit_delay(
       as_marginal(stacked), bf(mu ~ 0 + delay, sigma ~ 0 + delay)
@@ -302,7 +307,7 @@ draws <- fits |>
   mutate(
     scenario = factor(scenario, scenario_levels),
     model = factor(model, model_levels),
-    delay = factor(delay, truth$delay)
+    delay = factor(delay, pull(truth, delay))
   )
 summaries <- draws |>
   group_by(scenario, model, delay, summary) |>
@@ -316,7 +321,7 @@ Code
 
 truth_long <- truth |>
   pivot_longer(c(mean, sd), names_to = "summary", values_to = "value") |>
-  mutate(delay = factor(delay, truth$delay))
+  mutate(delay = factor(delay, pull(truth, delay)))
 p_estimates <- ggplot(draws, aes(x = value, y = model, colour = model)) +
   geom_vline(
     data = truth_long, aes(xintercept = value),

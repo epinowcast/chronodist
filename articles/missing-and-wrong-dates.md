@@ -80,8 +80,8 @@ article](https://chronodist.epinowcast.org/articles/real-time.md).
 
 ### 1.4 Packages used in this article
 
-We use `chronodist`, `epidist`, CmdStan, `dplyr`, `tidyr`, `purrr`,
-`ggplot2` and `tidybayes`.
+We use `chronodist`, `epidist`, CmdStan, `brms`, `posterior`, `dplyr`,
+`tidyr`, `purrr`, `ggplot2` and `tidybayes`.
 
 Code
 
@@ -89,6 +89,8 @@ Code
 
 library(chronodist)
 library(epidist)
+library(brms)
+library(posterior)
 library(dplyr)
 library(tidyr)
 library(purrr)
@@ -138,11 +140,14 @@ simulate_line_list <- function(seed, n = 600, pmiss = 0.2, perror = 0.05,
   set.seed(seed)
   sim <- simulate_chronodist(
     n, delays,
-    mean = true_delays$mean, sd = true_delays$sd,
+    mean = pull(true_delays, mean), sd = pull(true_delays, sd),
     start = start, end = end, pgrowth = 0.02,
     pmiss = pmiss, perror = perror, obs_date = obs, max_delay = 60, ...
   )
-  return(mutate(sim$observed, id = row_number()))
+  observed <- sim |>
+    pluck("observed") |>
+    mutate(id = row_number())
+  return(observed)
 }
 sims <- list(
   shared = simulate_line_list(1),
@@ -214,7 +219,7 @@ Code
 
 ``` r
 
-fit_chronodist <- function(sim, formula = brms::bf(mu ~ 1),
+fit_chronodist <- function(sim, formula = bf(mu ~ 1),
                            error = "uniform", obs = end) {
   model_data <- as_epidist_chronodist_model(
     sim, delays,
@@ -230,24 +235,23 @@ fit_chronodist <- function(sim, formula = brms::bf(mu ~ 1),
     filter(delay %in% delay_names) |>
     select(delay, .draw, mean, sd)
   probs <- chronodist_prob_draws(fit)
-  draws <- posterior::as_draws_df(fit)
+  draws <- as_draws_df(fit)
   # The kernel's scale and its mixing weight, the uniform family being the
   # reference of the softmax.
   kernel <- NULL
   if ("b_errorscale_Intercept" %in% names(draws)) {
-    weight <- if ("b_errorthetalaplace_Intercept" %in% names(draws)) {
-      plogis(draws$b_errorthetalaplace_Intercept)
-    } else {
-      1
-    }
-    kernel <- tibble(
-      .draw = seq_len(nrow(draws)),
-      scale = exp(draws$b_errorscale_Intercept), weight = weight
-    )
+    mixture <- "b_errorthetalaplace_Intercept" %in% names(draws)
+    kernel <- draws |>
+      as_tibble() |>
+      transmute(
+        .draw = row_number(),
+        scale = exp(b_errorscale_Intercept),
+        weight = if (mixture) plogis(b_errorthetalaplace_Intercept) else 1
+      )
   }
   conv <- draws |>
-    posterior::subset_draws("^b_", regex = TRUE) |>
-    posterior::summarise_draws("rhat", "ess_bulk")
+    subset_draws("^b_", regex = TRUE) |>
+    summarise_draws("rhat", "ess_bulk")
   return(list(
     delays = delay_draws,
     probs = select(probs, any_of(c("site", "event", ".draw", "pmiss", "perror"))),
@@ -255,8 +259,8 @@ fit_chronodist <- function(sim, formula = brms::bf(mu ~ 1),
     max_delay = attr(model_data, "max_delay"),
     # Wall time of sampling, with the chains in parallel.
     seconds = max(rowSums(rstan::get_elapsed_time(fit$fit))),
-    rhat = max(conv$rhat, na.rm = TRUE),
-    ess = min(conv$ess_bulk, na.rm = TRUE)
+    rhat = max(pull(conv, rhat), na.rm = TRUE),
+    ess = min(pull(conv, ess_bulk), na.rm = TRUE)
   ))
 }
 ```
@@ -275,17 +279,20 @@ Code
 
 ``` r
 
-by_event <- brms::bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
-fit_pmiss_event <- fit_chronodist(sims[["per-event missing"]], by_event)
+by_event <- bf(mu ~ 1, pmissreport ~ 1, pmisshosp ~ 1, pmissdeath ~ 1)
+fit_pmiss_event <- fit_chronodist(pluck(sims, "per-event missing"), by_event)
 fit_pmiss_site <- fit_chronodist(
-  sims[["two sites"]], brms::bf(mu ~ 1, pmiss ~ site)
+  pluck(sims, "two sites"), bf(mu ~ 1, pmiss ~ site)
 )
 fit_perror_event <- fit_chronodist(
-  sims[["per-event errors"]], brms::bf(mu ~ 1, perroronset ~ 1)
+  pluck(sims, "per-event errors"), bf(mu ~ 1, perroronset ~ 1)
 )
-fit_laplace <- fit_chronodist(sims[["near and far errors"]], error = "laplace")
+fit_laplace <- fit_chronodist(
+  pluck(sims, "near and far errors"),
+  error = "laplace"
+)
 fit_mixture <- fit_chronodist(
-  sims[["near and far errors"]],
+  pluck(sims, "near and far errors"),
   error = c("uniform", "laplace")
 )
 ```
@@ -314,37 +321,19 @@ Code
 
 ``` r
 
-fits <- list(
-  list(line_list = "shared", fit = "default", res = fit_default$shared),
-  list(
-    line_list = "per-event missing", fit = "default",
-    res = fit_default[["per-event missing"]]
-  ),
-  list(
-    line_list = "per-event missing", fit = "pmiss by event",
-    res = fit_pmiss_event
-  ),
-  list(
-    line_list = "two sites", fit = "default", res = fit_default[["two sites"]]
-  ),
-  list(line_list = "two sites", fit = "pmiss by site", res = fit_pmiss_site),
-  list(
-    line_list = "per-event errors", fit = "default",
-    res = fit_default[["per-event errors"]]
-  ),
-  list(
-    line_list = "per-event errors", fit = "perror by event",
-    res = fit_perror_event
-  ),
-  list(
-    line_list = "near and far errors", fit = "default",
-    res = fit_default[["near and far errors"]]
-  ),
-  list(line_list = "near and far errors", fit = "laplace", res = fit_laplace),
-  list(
-    line_list = "near and far errors", fit = "uniform + laplace",
-    res = fit_mixture
-  )
+# One row per fit, with its results in a list column.
+fits <- tribble(
+  ~line_list, ~fit, ~res,
+  "shared", "default", pluck(fit_default, "shared"),
+  "per-event missing", "default", pluck(fit_default, "per-event missing"),
+  "per-event missing", "pmiss by event", fit_pmiss_event,
+  "two sites", "default", pluck(fit_default, "two sites"),
+  "two sites", "pmiss by site", fit_pmiss_site,
+  "per-event errors", "default", pluck(fit_default, "per-event errors"),
+  "per-event errors", "perror by event", fit_perror_event,
+  "near and far errors", "default", pluck(fit_default, "near and far errors"),
+  "near and far errors", "laplace", fit_laplace,
+  "near and far errors", "uniform + laplace", fit_mixture
 )
 fit_levels <- c(
   "default", "pmiss by event", "pmiss by site", "perror by event",
@@ -352,12 +341,12 @@ fit_levels <- c(
 )
 collect <- function(part) {
   out <- fits |>
-    map(\(f) {
-      x <- f$res[[part]]
+    pmap(\(line_list, fit, res) {
+      x <- pluck(res, part)
       if (is.null(x)) {
         return(NULL)
       }
-      return(mutate(x, line_list = f$line_list, fit = f$fit))
+      return(mutate(x, line_list = line_list, fit = fit))
     }) |>
     bind_rows() |>
     mutate(
@@ -391,7 +380,7 @@ pr <- function(l, f, e, p = "pmiss", s = NULL) {
   x <- prob_est |>
     filter(line_list == l, fit == f, event == e)
   if (!is.null(s)) x <- filter(x, site == s)
-  return(mi(x[[p]]))
+  return(mi(pull(x, all_of(p))))
 }
 ```
 
@@ -440,11 +429,11 @@ miss_truth <- truth_probs |>
   )
 p_pmiss <- prob_est |>
   filter(line_list %in% miss_lists) |>
-  mutate(site = ifelse(is.na(site), "", paste("site", site))) |>
+  mutate(site = if_else(is.na(site), "", paste("site", site))) |>
   ggplot(aes(x = pmiss, y = interaction(site, event, sep = " "), colour = fit)) +
   geom_point(
     data = miss_truth |>
-      mutate(site = ifelse(is.na(site), "", paste("site", site))),
+      mutate(site = if_else(is.na(site), "", paste("site", site))),
     aes(x = pmiss, y = interaction(site, event, sep = " ")),
     inherit.aes = FALSE, shape = 4, size = 3
   ) +
