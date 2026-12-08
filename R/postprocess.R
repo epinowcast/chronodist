@@ -391,6 +391,17 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @keywords internal
 .cd_prepare <- function(object, newdata, ndraws = NULL, draw_ids = NULL,
                         ...) {
+  pp <- .cd_prepare_draws(object, newdata, ndraws, draw_ids, ...)
+  .cd_warn_wrong_mode(.cd_wrong_mode(pp$prep, pp$index))
+  return(pp)
+}
+
+#' Prepare draws for `newdata` without checking them
+#' @inheritParams .cd_prepare
+#' @return As [.cd_prepare()].
+#' @keywords internal
+.cd_prepare_draws <- function(object, newdata, ndraws = NULL,
+                              draw_ids = NULL, ...) {
   if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
@@ -507,9 +518,6 @@ chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' probability is the shared one moved by the event's offset on the logit
 #' scale. Without an offset every event has the shared value.
 #'
-#' It warns when one chain has an error probability near 1 and the others
-#' do not, as [chronodist_check_fit()] does.
-#'
 #' @inheritParams chronodist_delay_summary_draws
 #' @param ndraws Number of posterior draws. `NULL`, the default, uses all of
 #'   them. With a subset, `.chain` and `.iteration` are `NA`, as in
@@ -546,7 +554,6 @@ chronodist_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' @export
 chronodist_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
                                   ...) {
-  chronodist_check_fit(object)
   fit_data <- .cd_fit_data(object)
   if (is.null(newdata)) newdata <- .cd_default_newdata(object)
   pp <- .cd_prepare(object, newdata, ndraws, ...)

@@ -4,35 +4,38 @@
 \alias{chronodist_check_fit}
 \title{Check a fit for a chain that treats every date as wrong}
 \usage{
-chronodist_check_fit(object, threshold = 0.9)
+chronodist_check_fit(object)
 }
 \arguments{
 \item{object}{A fit from \code{\link[epidist:epidist]{epidist::epidist()}} with an
 \code{epidist_chronodist_model}.}
-
-\item{threshold}{Mean error probability above which a chain is flagged.}
 }
 \value{
-A \code{tibble} with one row per parameter and chain, with columns
-\code{parameter} (\code{"perror"} or the event's name), \code{.chain}, \code{perror} (the
-chain's mean probability) and \code{flagged}. It is returned invisibly.
+A \code{tibble} with one row per chain and event, with columns
+\code{.chain}, \code{event} (\code{"perror"} when every event shares one value, and
+otherwise the event's key as in its \verb{perror<event>} offset), \code{perror}
+(the chain's mean probability) and \code{flagged}. It is returned invisibly.
+\code{.chain} is \code{NA} when the draws are a subset.
 }
 \description{
 The likelihood has a second mode in which every recorded date is wrong.
 A chain that lands there has an error probability, \code{perror}, near 1,
 the root curve collapses and the delays come out short.
-The default starting values make this rare but a user's own \code{init},
+The default starting values make this rare, but a user's own \code{init},
 a wider prior or a different data set can still reach it.
+R-hat does not catch it when every chain shares the mode.
 }
 \details{
-For the shared \code{perror} and for each event, the check takes the
-probability \verb{inv_logit(perror + perror<event>)} from the intercepts
-and averages it over the draws of each chain.
-It warns when some chains average above \code{threshold} and others do not.
-Chains that all agree are left to the usual convergence checks.
-Covariates in the \code{perror} formula are not used, so a chain is judged at
-the reference level.
-\code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}} runs this check.
+The check evaluates the error probability of each event, from the
+shared \code{perror} and the event's offset, at one row per stratum of the
+fit, with the model's formulas.
+It averages the probability over the rows and then over the draws of
+each chain.
+It warns, with class \code{chronodist_wrong_mode}, when any chain averages
+above 0.9 for any event, whether or not the other chains agree.
+The same warning comes from \code{\link[=chronodist_prob_draws]{chronodist_prob_draws()}} and the other
+functions that return draws for a fit.
+Muffle it with \code{\link[=suppressWarnings]{suppressWarnings()}} using that class.
 }
 \examples{
 \dontrun{

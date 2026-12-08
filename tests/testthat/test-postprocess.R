@@ -449,8 +449,7 @@ test_that("the probability and root curve draws are tibbles", {
     },
     .cd_row_pars = function(prep, i, cache) {
       return(list(lroot = matrix(0, 5, 3)))
-    },
-    chronodist_check_fit = function(object, ...) NULL
+    }
   )
   expect_s3_class(
     chronodist_prob_draws(NULL, newdata = data[1:2, ]), "tbl_df"

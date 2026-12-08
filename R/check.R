@@ -3,24 +3,28 @@
 #' The likelihood has a second mode in which every recorded date is wrong.
 #' A chain that lands there has an error probability, `perror`, near 1,
 #' the root curve collapses and the delays come out short.
-#' The default starting values make this rare but a user's own `init`,
+#' The default starting values make this rare, but a user's own `init`,
 #' a wider prior or a different data set can still reach it.
+#' R-hat does not catch it when every chain shares the mode.
 #'
-#' For the shared `perror` and for each event, the check takes the
-#' probability `inv_logit(perror + perror<event>)` from the intercepts
-#' and averages it over the draws of each chain.
-#' It warns when some chains average above `threshold` and others do not.
-#' Chains that all agree are left to the usual convergence checks.
-#' Covariates in the `perror` formula are not used, so a chain is judged at
-#' the reference level.
-#' [chronodist_prob_draws()] runs this check.
+#' The check evaluates the error probability of each event, from the
+#' shared `perror` and the event's offset, at one row per stratum of the
+#' fit, with the model's formulas.
+#' It averages the probability over the rows and then over the draws of
+#' each chain.
+#' It warns, with class `chronodist_wrong_mode`, when any chain averages
+#' above 0.9 for any event, whether or not the other chains agree.
+#' The same warning comes from [chronodist_prob_draws()] and the other
+#' functions that return draws for a fit.
+#' Muffle it with [suppressWarnings()] using that class.
 #'
 #' @param object A fit from [epidist::epidist()] with an
 #'   `epidist_chronodist_model`.
-#' @param threshold Mean error probability above which a chain is flagged.
-#' @return A `tibble` with one row per parameter and chain, with columns
-#'   `parameter` (`"perror"` or the event's name), `.chain`, `perror` (the
-#'   chain's mean probability) and `flagged`. It is returned invisibly.
+#' @return A `tibble` with one row per chain and event, with columns
+#'   `.chain`, `event` (`"perror"` when every event shares one value, and
+#'   otherwise the event's key as in its `perror<event>` offset), `perror`
+#'   (the chain's mean probability) and `flagged`. It is returned invisibly.
+#'   `.chain` is `NA` when the draws are a subset.
 #' @family postprocess
 #' @examples
 #' \dontrun{
@@ -39,68 +43,78 @@
 #' chronodist_check_fit(fit)
 #' }
 #' @export
-chronodist_check_fit <- function(object, threshold = 0.9) {
-  means <- .cd_perror_chain_means(.cd_perror_draws(object))
-  means$flagged <- means$perror > threshold
-  # Chains that all agree are a convergence matter, not a wrong mode.
-  mixed <- vapply(
-    split(means$flagged, means$parameter),
-    function(x) any(x) && !all(x),
-    logical(1)
-  )
-  bad <- means[means$flagged & means$parameter %in% names(mixed)[mixed], ]
-  if (nrow(bad) > 0) {
-    chains <- unique(bad$.chain)
-    pars <- unique(bad$parameter)
-    cli_warn(c(
-      "Error probability above {threshold} for {.val {pars}} in
-      {cli::qty(length(chains))}chain{?s} {chains}, but not in the others.",
-      i = "Every recorded date is treated as wrong in this mode.
-      Refit with a different {.arg seed} or {.arg init}."
-    ))
-  }
+chronodist_check_fit <- function(object) {
+  pp <- .cd_prepare_draws(object, .cd_default_newdata(object))
+  means <- .cd_wrong_mode(pp$prep, pp$index)
+  .cd_warn_wrong_mode(means)
   return(invisible(means))
 }
 
-#' Draws of the intercepts of `perror` and its per-event offsets
-#' @inheritParams chronodist_check_fit
-#' @return A `draws_df` with the `.chain` column.
-#' @keywords internal
-.cd_perror_draws <- function(object) {
-  return(brms::as_draws_df(
-    object,
-    variable = "^b_perror[a-z]*_Intercept$", regex = TRUE
-  ))
-}
+# Mean error probability above which a chain treats every date as wrong.
+.cd_wrong_bar <- 0.9
 
-#' Mean error probability of each chain for the shared value and each event
-#' @param draws Output of [.cd_perror_draws()].
-#' @return A `tibble` with `parameter`, `.chain` and `perror`.
+#' Mean error probability of each chain and event
+#'
+#' Uses the probabilities of the prepared draws, so covariates, random
+#' effects and fixed values in the `perror` formulas are handled as in the
+#' likelihood. Rows are averaged first, using at most `max_rows` of them
+#' spread over `newdata`, and draws second.
+#' @param prep A `brmsprep` object.
+#' @param index Draw index from [.cd_prepare_draws()].
+#' @param max_rows Most rows of `prep` to evaluate.
+#' @return A `tibble` with `.chain`, `event`, `perror` and `flagged`.
 #' @keywords internal
-.cd_perror_chain_means <- function(draws) {
-  draws <- as.data.frame(draws)
-  vars <- grep("^b_perror[a-z]*_Intercept$", names(draws), value = TRUE)
-  if (!"b_perror_Intercept" %in% vars || nrow(draws) == 0) {
-    return(tibble::tibble(
-      parameter = character(), .chain = integer(), perror = numeric()
-    ))
+.cd_wrong_mode <- function(prep, index, max_rows = 100L) {
+  offsets <- .cd_family_info(prep)$spec$offsets$perror
+  n <- prep$nobs
+  rows <- unique(round(seq(1, n, length.out = min(n, max_rows))))
+  total <- 0
+  for (i in rows) {
+    p <- .cd_event_prob(prep, "perror", offsets, i)
+    total <- total + matrix(p, nrow = prep$ndraws)
   }
-  events <- sub("^b_perror(.*)_Intercept$", "\\1", vars)
-  events <- events[nzchar(events)]
-  event_offset <- function(e) {
-    if (!nzchar(e)) {
-      return(0)
-    }
-    return(draws[[paste0("b_perror", e, "_Intercept")]])
-  }
-  out <- lapply(c("perror", events), function(p) {
-    e <- if (p == "perror") "" else p
-    prob <- stats::plogis(draws$b_perror_Intercept + event_offset(e))
-    means <- tapply(prob, draws$.chain, mean)
+  total <- total / length(rows)
+  events <- if (ncol(total) == 1L) "perror" else sub("^perror", "", offsets)
+  # `NA` chains, from a subset of draws, form one group.
+  chain <- factor(index$.chain, exclude = NULL)
+  out <- lapply(seq_along(events), function(k) {
+    means <- tapply(total[, k], chain, mean)
     return(tibble::tibble(
-      parameter = p, .chain = as.integer(names(means)),
-      perror = as.numeric(means)
+      .chain = as.integer(as.character(names(means))),
+      event = events[k], perror = as.numeric(means)
     ))
   })
-  return(do.call(rbind, out))
+  out <- do.call(rbind, out)
+  out$flagged <- out$perror > .cd_wrong_bar
+  return(out)
+}
+
+#' Warn about chains that treat every date as wrong
+#' @param means Output of [.cd_wrong_mode()].
+#' @return `NULL`, invisibly.
+#' @keywords internal
+.cd_warn_wrong_mode <- function(means) {
+  bad <- means[means$flagged, ]
+  if (nrow(bad) == 0) {
+    return(invisible(NULL))
+  }
+  bar <- .cd_wrong_bar
+  events <- unique(bad$event)
+  chains <- unique(bad$.chain)
+  where <- if (anyNA(chains)) {
+    "in the draws"
+  } else {
+    "in {cli::qty(length(chains))}chain{?s} {chains}"
+  }
+  cli_warn(
+    c(
+      paste(
+        "Error probability above {bar} for {.val {events}}", where
+      ),
+      i = "Every recorded date is treated as wrong in this mode.
+      Refit with a different {.arg seed} or {.arg init}."
+    ),
+    class = "chronodist_wrong_mode"
+  )
+  return(invisible(NULL))
 }

@@ -41,10 +41,6 @@ are in the long format of \code{tidybayes}, with one row per draw and row of
 probability is the shared one moved by the event's offset on the logit
 scale. Without an offset every event has the shared value.
 }
-\details{
-It warns when one chain has an error probability near 1 and the others
-do not, as \code{\link[=chronodist_check_fit]{chronodist_check_fit()}} does.
-}
 \examples{
 \dontrun{
 delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
