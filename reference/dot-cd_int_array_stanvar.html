@@ -5,11 +5,17 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="An integer array stanvar that reduce_sum threading can pass on — .cd_int_array_stanvar"><meta name="description" content="brms guesses the type of a stanvar passed to partial_log_lik_lpmf from
-its data, so gives multi-dimensional arrays and arrays of length one the
-wrong type. The type is given here."><meta property="og:description" content="brms guesses the type of a stanvar passed to partial_log_lik_lpmf from
-its data, so gives multi-dimensional arrays and arrays of length one the
-wrong type. The type is given here."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="An integer array stanvar that reduce_sum threading can pass on — .cd_int_array_stanvar"><meta name="description" content="brms infers a stanvar's Stan type from its R storage mode and length, so
+it declares a multi-dimensional integer array as a flat one and passes it
+to partial_log_lik_lpmf as the wrong type. The declaration is written
+with the dimensions' names, so Stan checks the data against the scalars and
+the code does not depend on the data's size. The pll_args type comes from
+the number of dimensions."><meta property="og:description" content="brms infers a stanvar's Stan type from its R storage mode and length, so
+it declares a multi-dimensional integer array as a flat one and passes it
+to partial_log_lik_lpmf as the wrong type. The declaration is written
+with the dimensions' names, so Stan checks the data against the scalars and
+the code does not depend on the data's size. The pll_args type comes from
+the number of dimensions."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -70,14 +76,17 @@ wrong type. The type is given here."><meta property="og:image" content="https://
     </div>
 
     <div class="ref-description section level2">
-    <p>brms guesses the type of a stanvar passed to <code>partial_log_lik_lpmf</code> from
-its data, so gives multi-dimensional arrays and arrays of length one the
-wrong type. The type is given here.</p>
+    <p><code>brms</code> infers a stanvar's Stan type from its R storage mode and length, so
+it declares a multi-dimensional integer array as a flat one and passes it
+to <code>partial_log_lik_lpmf</code> as the wrong type. The declaration is written
+with the dimensions' names, so Stan checks the data against the scalars and
+the code does not depend on the data's size. The <code>pll_args</code> type comes from
+the number of dimensions.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_int_array_stanvar</span><span class="op">(</span><span class="va">x</span>, <span class="va">name</span>, <span class="va">dims</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_int_array_stanvar</span><span class="op">(</span><span class="va">x</span>, <span class="va">name</span>, <span class="va">dims</span>, sizes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -85,7 +94,7 @@ wrong type. The type is given here.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>The data.</p></dd>
+<dd><p>The data, as integers.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
@@ -94,6 +103,11 @@ wrong type. The type is given here.</p>
 
 <dt id="arg-dims">dims<a class="anchor" aria-label="anchor" href="#arg-dims"></a></dt>
 <dd><p>The Stan dimensions, for example <code>"cd_G, cd_E"</code>.</p></dd>
+
+
+<dt id="arg-sizes">sizes<a class="anchor" aria-label="anchor" href="#arg-sizes"></a></dt>
+<dd><p>A list of the values the names in <code>dims</code> take.
+Each dimension of <code>x</code> must equal its size.</p></dd>
 
 </dl></div>
     <div class="section level2">

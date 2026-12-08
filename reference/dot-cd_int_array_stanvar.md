@@ -1,20 +1,23 @@
 # An integer array `stanvar` that `reduce_sum` threading can pass on
 
-brms guesses the type of a stanvar passed to `partial_log_lik_lpmf` from
-its data, so gives multi-dimensional arrays and arrays of length one the
-wrong type. The type is given here.
+`brms` infers a stanvar's Stan type from its R storage mode and length,
+so it declares a multi-dimensional integer array as a flat one and
+passes it to `partial_log_lik_lpmf` as the wrong type. The declaration
+is written with the dimensions' names, so Stan checks the data against
+the scalars and the code does not depend on the data's size. The
+`pll_args` type comes from the number of dimensions.
 
 ## Usage
 
 ``` r
-.cd_int_array_stanvar(x, name, dims)
+.cd_int_array_stanvar(x, name, dims, sizes = list())
 ```
 
 ## Arguments
 
 - x:
 
-  The data.
+  The data, as integers.
 
 - name:
 
@@ -23,6 +26,11 @@ wrong type. The type is given here.
 - dims:
 
   The Stan dimensions, for example `"cd_G, cd_E"`.
+
+- sizes:
+
+  A list of the values the names in `dims` take. Each dimension of `x`
+  must equal its size.
 
 ## Value
 
