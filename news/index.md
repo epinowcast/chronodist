@@ -169,6 +169,13 @@ Compared with `chronofix`, it:
   leaving out as many of its longest delays as there are negative ones
   before taking the 95th percentile, as wrong dates give both
   ([\#332](https://github.com/epinowcast/epidisttree/pull/332)).
+- with a finite `obs_date`, takes the 95th percentile behind the default
+  `max_delay` from a Kaplan-Meier estimate that counts rows still
+  waiting for a delay’s later date as followed up to the observation
+  date, so delays the observation date cuts short no longer cap it, and
+  warns when too few delays are recorded or an entry event after the
+  root cuts the delays up to it short
+  ([\#455](https://github.com/epinowcast/epidisttree/pull/455)).
 - matches named `pathway_probs` in
   [`simulate_epidisttree()`](https://epidisttree.epinowcast.org/reference/simulate_epidisttree.md)
   to the pathways by name

@@ -6,7 +6,16 @@ As described in
 ## Usage
 
 ``` r
-.edt_default_max_delay(date_mat, g, st, obs_time_threshold, names)
+.edt_default_max_delay(
+  date_mat,
+  g,
+  st,
+  obs_time_threshold,
+  names,
+  row_obs = NULL,
+  paths = NULL,
+  min_rows = 20L
+)
 ```
 
 ## Arguments
@@ -32,6 +41,20 @@ As described in
 - names:
 
   The delay names.
+
+- row_obs:
+
+  Observation time of each row, `Inf` where rows are not censored.
+  `NULL` takes every row as not censored.
+
+- paths:
+
+  Bit mask of each row's possible pathways. `NULL` takes the pathway `g`
+  only.
+
+- min_rows:
+
+  Fewest recorded delays to allow for censoring.
 
 ## Value
 
