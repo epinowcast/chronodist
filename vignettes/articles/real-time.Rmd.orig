@@ -697,68 +697,62 @@ ebola_text <- function(f) {
 The real-time unadjusted fit is furthest from the retrospective fit for `r pull(ebola_gap, delay)` in `r pull(ebola_gap, cut)` (Figure \@ref(fig:ebola-estimates)).
 There the retrospective fit gives `r ebola_text("retrospective")` days, the real-time unadjusted fit `r ebola_text("real-time, unadjusted")` and the real-time adjusted fit `r ebola_text("real-time, adjusted")`.
 
-<details><summary>Click to expand for code to refit the November cut with the longest recorded delays and count long outcome reports</summary>
+<details><summary>Click to expand for code to refit the cut with a longer max_delay</summary>
 
 ```{r ebola-refit, results = "hide"}
-nov <- pluck(ebola_cuts, "November")
-nov_model <- function(fit, max_delay = NULL) {
+gap_cut <- as.character(pull(ebola_gap, cut))
+gap_delay <- pull(ebola_gap, delay)
+# Each delay's name, as max_delay is named, by its label in the estimates.
+delay_names <- set_names(
+  pull(ebola_delays, name),
+  sub("_", " ", paste(pull(ebola_delays, from), "to", pull(ebola_delays, to)))
+)
+gap_name <- delay_names[[gap_delay]]
+gap_data <- function(fit, max_delay = NULL) {
+  x <- pluck(ebola_cuts, gap_cut, fit)
   out <- as_epidist_tree_model(
-    pluck(nov, fit, "cases"), ebola_delays,
-    pathway = "pathway", obs_date = pluck(nov, fit, "obs_date"),
-    max_delay = max_delay, id = "id"
+    pluck(x, "cases"), ebola_delays,
+    pathway = "pathway", obs_date = pluck(x, "obs_date"),
+    entry = "case_report", max_delay = max_delay, id = "id"
   )
   return(out)
 }
-md_real_time <- attr(nov_model("real-time, adjusted"), "max_delay")
-md_retrospective <- attr(nov_model("retrospective"), "max_delay")
-# The longest delay recorded by the cut for each delay, among cases whose
-# possible pathways all have it, which an analyst has in real time.
-longest_delays <- function(cases) {
-  out <- pmap_dbl(
-    list(
-      pull(ebola_delays, from), pull(ebola_delays, to),
-      pull(ebola_delays, pathway)
-    ),
-    \(from, to, paths) {
-      on_delay <- cases |>
-        filter(map_lgl(pathway, \(p) all(p %in% paths)))
-      gaps <- pull(on_delay, all_of(to)) - pull(on_delay, all_of(from))
-      return(as.numeric(max(gaps, na.rm = TRUE)) + 1)
-    }
-  )
-  return(set_names(out, pull(ebola_delays, name)))
-}
-md_longest <- longest_delays(pluck(nov, "real-time, adjusted", "cases"))
-nov_refit <- fit_ebola(nov_model("real-time, adjusted", md_longest))
-refit_text <- ebola_means(nov_refit) |>
-  filter(delay == "onset to outcome_report") |>
+md_real_time <- attr(gap_data("real-time, adjusted"), "max_delay")
+md_retrospective <- attr(gap_data("retrospective"), "max_delay")
+# The longest delay recorded by the cut, over every delay and among cases
+# whose possible pathways all have it.
+longest_recorded <- pmap_dbl(
+  list(
+    pull(ebola_delays, from), pull(ebola_delays, to),
+    pull(ebola_delays, pathway)
+  ),
+  \(from, to, paths) {
+    on_delay <- pluck(ebola_cuts, gap_cut, "real-time, adjusted", "cases") |>
+      filter(map_lgl(pathway, \(p) all(p %in% paths)))
+    gaps <- pull(on_delay, all_of(to)) - pull(on_delay, all_of(from))
+    return(as.numeric(max(gaps, na.rm = TRUE)))
+  }
+) |>
+  max()
+# A limit an analyst can set in real time, above every delay seen.
+md_long <- set_names(rep(60, nrow(ebola_delays)), pull(ebola_delays, name))
+gap_refit <- fit_ebola(gap_data("real-time, adjusted", md_long))
+refit_text <- ebola_means(gap_refit) |>
+  filter(sub("_", " ", delay, fixed = TRUE) == gap_delay) |>
   median_qi(mean, .width = 0.95) |>
   mutate(
     text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
   ) |>
   pull(text)
-# Community-death outcome reports of people with an onset before the cut,
-# and how many are more than 30 days after the onset.
-long_reports <- function(cases) {
-  out <- cases |>
-    filter(
-      map_lgl(pathway, \(p) identical(p, "community-dead")),
-      !is.na(onset), !is.na(outcome_report), onset <= ebola_cuts_dates[2]
-    ) |>
-    summarise(n = n(), long = sum(outcome_report - onset > 30))
-  return(out)
-}
-reports_cut <- long_reports(pluck(nov, "real-time, adjusted", "cases"))
-reports_final <- long_reports(pluck(nov, "retrospective", "cases"))
 ```
 
 </details>
 
-In real time the recorded delays are cut short, so the default `max_delay` for onset to outcome report in community deaths is `r md_real_time[["death"]]` days for the November cut against `r md_retrospective[["death"]]` for its retrospective fit.
-Refitting the November cut with each `max_delay` set to the longest delay recorded by the cut, `r md_longest[["death"]]` days for community deaths, gives `r refit_text` days, so the limit does not explain the gap.
-By the November cut, `r pull(reports_cut, long)` of the `r pull(reports_cut, n)` community-death outcome reports of people with an onset before it had a delay over 30 days, against `r pull(reports_final, long)` of `r pull(reports_final, n)` in the final data.
-The real-time adjusted fit only sees the first set, so its estimate stays short.
-With `r pull(reports_cut, n)` community-death outcome reports by the cut, the intervals of the three fits for this delay overlap widely.
+In real time the default `max_delay` comes from the delays recorded by the cut, which right truncation cuts short.
+For `r gap_delay` it is `r md_real_time[[gap_name]]` days in `r gap_cut` against `r md_retrospective[[gap_name]]` in the final data of the same cases.
+A delay cannot exceed its `max_delay`, so the default can stop the adjusted fit from placing events later than those seen by the cut.
+An analyst can instead set a limit above every delay seen, here 60 days for every delay, as the longest delay recorded by the cut is `r longest_recorded` days.
+Refitting the real-time adjusted model in `r gap_cut` with this limit gives `r refit_text` days for `r gap_delay`.
 
 # Findings
 
