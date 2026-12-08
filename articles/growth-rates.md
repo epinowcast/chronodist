@@ -75,7 +75,7 @@ and spread of the delays.
   14 (90% interval 13 to 16) with the default curve and a truth of 15
   (Figure [5.1](#fig:estimates-plot)).
 - A flat prior is the cheapest fit (Table [8.1](#tab:cost)). The default
-  curve takes 1.3 times as long and exponential growth 3.2 times.
+  curve takes 1.4 times as long and exponential growth 3.2 times.
 - The default curve smooths a sharp peak, and a larger `k` follows it
   more closely at a cost in speed.
 
@@ -777,11 +777,11 @@ Table [8.1](#tab:cost).
 
 | Fit | Line lists | Seconds, short delays | Seconds, long delays | ESS per second | Leapfrog steps | Largest R-hat | Divergent transitions |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| curve | 8 | 27 | 45 | 61 | 9.5 | 1.009 | 0 |
-| uniform | 8 | 19 | 36 | 79 | 5.9 | 1.004 | 0 |
-| expgrowth | 8 | 58 | 116 | 29 | 7.2 | 1.006 | 0 |
-| curve, k = 5 | 1 | 87 | NA | 22 | 28.2 | 1.002 | 0 |
-| curve, k = 15 | 1 | 181 | NA | 11 | 51.0 | 1.002 | 0 |
+| curve | 8 | 26 | 45 | 64 | 9.5 | 1.009 | 0 |
+| uniform | 8 | 18 | 34 | 82 | 5.9 | 1.004 | 0 |
+| expgrowth | 8 | 56 | 114 | 30 | 7.2 | 1.006 | 0 |
+| curve, k = 5 | 1 | 82 | NA | 24 | 28.2 | 1.002 | 0 |
+| curve, k = 15 | 1 | 170 | NA | 12 | 51.0 | 1.002 | 0 |
 
 Table 8.1: Cost and sampling of each fit, averaged over its line lists.
 Seconds are the wall time of sampling with two chains in parallel. ESS
@@ -791,10 +791,10 @@ coefficients per second. Leapfrog steps are per iteration after warm-up.
 
 Table [8.1](#tab:cost) shows that a flat prior is the cheapest root
 prior and exponential growth the dearest. A fit with the default curve
-took 34 seconds on average, against 25 with a flat prior and 80 with
+took 33 seconds on average, against 24 with a flat prior and 78 with
 exponential growth. Long delays add days to sum over, so the default
-curve took 45 seconds with long delays against 27 with short delays. On
-the peaked line list the curve took 29 seconds with the default `k = 3`
-and 181 with `k = 15`, so raise `k` when following changes in the growth
+curve took 45 seconds with long delays against 26 with short delays. On
+the peaked line list the curve took 27 seconds with the default `k = 3`
+and 170 with `k = 15`, so raise `k` when following changes in the growth
 rate matters more than speed. Every fit had an R-hat of at most 1.009.
 The number of divergent transitions over all fits was 0.

@@ -152,7 +152,7 @@ Every other fit starts the root window and wrong dates on the first day of the o
 <li>The default curve is -0.4 (-1.9 to 1.1) days out in that decline, and within 1.2 days of the truth over everyone in every line list.</li>
 <li>Exponential growth comes close to the growth rate in a decline but not in growth. With long delays it estimates a daily rate of -0.058 (-0.064 to -0.052) in a decline at 5% and 0.012 (0.009 to 0.014) in growth at 5%, against the simulated -0.05 and 0.05.</li>
 <li>A flat prior shortens the delays in a decline with long delays. The mean onset to report delay is 11 (90% interval 10 to 12) days, against 14 (90% interval 13 to 16) with the default curve and a truth of 15 (Figure <a href="#fig:estimates-plot">5.1</a>).</li>
-<li>A flat prior is the cheapest fit (Table <a href="#tab:cost">8.1</a>). The default curve takes 1.3 times as long and exponential growth 3.2 times.</li>
+<li>A flat prior is the cheapest fit (Table <a href="#tab:cost">8.1</a>). The default curve takes 1.4 times as long and exponential growth 3.2 times.</li>
 <li>The default curve smooths a sharp peak, and a larger <code>k</code> follows it more closely at a cost in speed.</li>
 </ul>
 </div>
@@ -710,9 +710,9 @@ Imputed onsets are 1.2 (0.6 to 1.7) days from the truth over everyone, against 1
 <tr class="odd">
 <td align="left">curve</td>
 <td align="right">8</td>
-<td align="right">27</td>
+<td align="right">26</td>
 <td align="right">45</td>
-<td align="right">61</td>
+<td align="right">64</td>
 <td align="right">9.5</td>
 <td align="right">1.009</td>
 <td align="right">0</td>
@@ -720,9 +720,9 @@ Imputed onsets are 1.2 (0.6 to 1.7) days from the truth over everyone, against 1
 <tr class="even">
 <td align="left">uniform</td>
 <td align="right">8</td>
-<td align="right">19</td>
-<td align="right">36</td>
-<td align="right">79</td>
+<td align="right">18</td>
+<td align="right">34</td>
+<td align="right">82</td>
 <td align="right">5.9</td>
 <td align="right">1.004</td>
 <td align="right">0</td>
@@ -730,9 +730,9 @@ Imputed onsets are 1.2 (0.6 to 1.7) days from the truth over everyone, against 1
 <tr class="odd">
 <td align="left">expgrowth</td>
 <td align="right">8</td>
-<td align="right">58</td>
-<td align="right">116</td>
-<td align="right">29</td>
+<td align="right">56</td>
+<td align="right">114</td>
+<td align="right">30</td>
 <td align="right">7.2</td>
 <td align="right">1.006</td>
 <td align="right">0</td>
@@ -740,9 +740,9 @@ Imputed onsets are 1.2 (0.6 to 1.7) days from the truth over everyone, against 1
 <tr class="even">
 <td align="left">curve, k = 5</td>
 <td align="right">1</td>
-<td align="right">87</td>
+<td align="right">82</td>
 <td align="right">NA</td>
-<td align="right">22</td>
+<td align="right">24</td>
 <td align="right">28.2</td>
 <td align="right">1.002</td>
 <td align="right">0</td>
@@ -750,9 +750,9 @@ Imputed onsets are 1.2 (0.6 to 1.7) days from the truth over everyone, against 1
 <tr class="odd">
 <td align="left">curve, k = 15</td>
 <td align="right">1</td>
-<td align="right">181</td>
+<td align="right">170</td>
 <td align="right">NA</td>
-<td align="right">11</td>
+<td align="right">12</td>
 <td align="right">51.0</td>
 <td align="right">1.002</td>
 <td align="right">0</td>
@@ -760,9 +760,9 @@ Imputed onsets are 1.2 (0.6 to 1.7) days from the truth over everyone, against 1
 </tbody>
 </table>
 <p>Table <a href="#tab:cost">8.1</a> shows that a flat prior is the cheapest root prior and exponential growth the dearest.
-A fit with the default curve took 34 seconds on average, against 25 with a flat prior and 80 with exponential growth.
-Long delays add days to sum over, so the default curve took 45 seconds with long delays against 27 with short delays.
-On the peaked line list the curve took 29 seconds with the default <code>k = 3</code> and 181 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.
+A fit with the default curve took 33 seconds on average, against 24 with a flat prior and 78 with exponential growth.
+Long delays add days to sum over, so the default curve took 45 seconds with long delays against 26 with short delays.
+On the peaked line list the curve took 27 seconds with the default <code>k = 3</code> and 170 with <code>k = 15</code>, so raise <code>k</code> when following changes in the growth rate matters more than speed.
 Every fit had an R-hat of at most 1.009.
 The number of divergent transitions over all fits was 0.</p>
 </div>

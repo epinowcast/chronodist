@@ -273,7 +273,7 @@ Either backend can thread within chains with <code>threads = brms::threading()</
 <span><span class="co">#&gt; # A tibble: 1 × 8</span></span>
 <span><span class="co">#&gt;    time samples max_rhat divergent_transitions per_divergent_transitions</span></span>
 <span><span class="co">#&gt;   &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;                 &lt;dbl&gt;                     &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1  44.1    1000     1.01                     0                         0</span></span>
+<span><span class="co">#&gt; 1  43.1    1000     1.00                     0                         0</span></span>
 <span><span class="co">#&gt; # ℹ 3 more variables: max_treedepth &lt;dbl&gt;, no_at_max_treedepth &lt;int&gt;,</span></span>
 <span><span class="co">#&gt; #   per_at_max_treedepth &lt;dbl&gt;</span></span></code></pre></div>
 </details><p>The parameters of the second and third delays are suffixed with their names, <code>onsethosp</code> and <code>hospdeath</code>.
@@ -300,7 +300,7 @@ Figure 5.1: Posterior density of each continuous delay, with its median and 90% 
 </p>
 </div>
 <p>The 90% interval of the mean covers the true mean for 3 of the 3 delays (Figure <a href="#fig:delay-plot">5.1</a>).
-For hospitalisation to death the mean is 7.8 (90% interval 7.1 to 8.7) days, against a true 8, so the interval covers the truth.</p>
+For hospitalisation to death the mean is 7.8 (90% interval 7.0 to 8.7) days, against a true 8, so the interval covers the truth.</p>
 <p>The draws are in the long format of <code>tidybayes</code>, with <code>.chain</code>, <code>.iteration</code> and <code>.draw</code> columns.
 So <code>ggdist</code> and <code>tidybayes</code> summaries work on them directly.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
@@ -310,9 +310,9 @@ So <code>ggdist</code> and <code>tidybayes</code> summaries work on them directl
 <span><span class="co">#&gt; # A tibble: 3 × 10</span></span>
 <span><span class="co">#&gt;   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point</span></span>
 <span><span class="co">#&gt;   &lt;chr&gt;        &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;  &lt;dbl&gt; &lt;chr&gt;</span></span>
-<span><span class="co">#&gt; 1 hosp to dea…  7.83       6.95       8.88  3.70     2.84     5.11   0.95 median</span></span>
-<span><span class="co">#&gt; 2 onset to ho…  4.40       3.90       5.03  2.28     1.72     3.29   0.95 median</span></span>
-<span><span class="co">#&gt; 3 onset to re…  3.27       2.90       3.85  2.40     1.84     3.37   0.95 median</span></span>
+<span><span class="co">#&gt; 1 hosp to dea…  7.81       6.97       8.86  3.71     2.80     5.01   0.95 median</span></span>
+<span><span class="co">#&gt; 2 onset to ho…  4.37       3.90       5.01  2.26     1.75     3.14   0.95 median</span></span>
+<span><span class="co">#&gt; 3 onset to re…  3.26       2.88       3.77  2.40     1.85     3.25   0.95 median</span></span>
 <span><span class="co">#&gt; # ℹ 1 more variable: .interval &lt;chr&gt;</span></span></code></pre></div>
 </details><p><code><a href="../reference/epidisttree_prob_draws.html">epidisttree_prob_draws()</a></code> gives draws of the error and missingness probabilities.
 <code><a href="../reference/plot_epidisttree_probs.html">plot_epidisttree_probs()</a></code> shows their 50% and 90% credible intervals with <code>ggdist</code>.
@@ -348,11 +348,11 @@ It returns the probability each recorded date is wrong, the probability each eve
 <span><span class="co">#&gt;    .row    id pathway  event recorded   p_error p_happened estimate   lower</span></span>
 <span><span class="co">#&gt;   &lt;int&gt; &lt;int&gt; &lt;chr&gt;    &lt;chr&gt; &lt;date&gt;       &lt;dbl&gt;      &lt;dbl&gt; &lt;date&gt;     &lt;date&gt;</span></span>
 <span><span class="co">#&gt; 1     1     1 hospital onset 2025-02-14    0          1    2025-02-14 2025-02-14</span></span>
-<span><span class="co">#&gt; 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-15</span></span>
+<span><span class="co">#&gt; 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-16</span></span>
 <span><span class="co">#&gt; 3     1     1 hospital repo… 2025-02-18    0.01       1    2025-02-18 2025-02-18</span></span>
-<span><span class="co">#&gt; 4     1     1 hospital death NA           NA          0.48 2025-02-24 2025-02-21</span></span>
+<span><span class="co">#&gt; 4     1     1 hospital death NA           NA          0.51 2025-02-25 2025-02-20</span></span>
 <span><span class="co">#&gt; 5     2     2 hospital onset NA           NA          1    2025-01-05 2025-01-01</span></span>
-<span><span class="co">#&gt; 6     2     2 hospital hosp  2025-01-08    0.12       1    2025-01-08 2025-01-08</span></span>
+<span><span class="co">#&gt; 6     2     2 hospital hosp  2025-01-08    0.11       1    2025-01-08 2025-01-08</span></span>
 <span><span class="co">#&gt; # ℹ 2 more variables: upper &lt;date&gt;, status &lt;chr&gt;</span></span></code></pre></div>
 </details><p><em>Not yet happened</em> marks unrecorded events that probably had not happened by the observation time, rather than being missing.</p>
 <p>We can check the flags against the errors we simulated.</p>
@@ -506,7 +506,7 @@ Click to expand for code to plot the checks
 Figure 7.1: Days between each pair of recorded dates in the line list (thick line) and in 50 replicated line lists (thin lines). Wrong dates give the tails, which are cut off beyond 30 days.
 </p>
 </div>
-<p>The median recorded delay from hospitalisation to death is 6 days, and the replicates give 6 to 8 days (90% interval), so the recorded median lies inside the replicates (Figure <a href="#fig:delays-check">7.1</a>).</p>
+<p>The median recorded delay from hospitalisation to death is 6 days, and the replicates give 5.2 to 8 days (90% interval), so the recorded median lies inside the replicates (Figure <a href="#fig:delays-check">7.1</a>).</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_missing_check</span></span></code></pre></div>
 </details><div class="figure">
@@ -516,7 +516,7 @@ Figure 7.2: Share of each event’s dates that are recorded, among people whose 
 </p>
 </div>
 <p>Later events are recorded less often because some have not happened by 1 March (Figure <a href="#fig:missing-check">7.2</a>).
-Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 50% to 62% (90% interval), so the recorded share lies inside the replicates.</p>
+Deaths are recorded for 59% of people in the hospital pathway, and the replicates give 49% to 61% (90% interval), so the recorded share lies inside the replicates.</p>
 </div>
 <div class="section level2" number="8">
 <h2 id="learning-more">
