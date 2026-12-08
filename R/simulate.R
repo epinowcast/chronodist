@@ -24,9 +24,10 @@
 #' @param dpars Optional parameters of the delays, as a list named by delay
 #'   with one named list of parameters per delay. The names are the
 #'   family's distributional parameters in `epidist`, such as `mu`, `sigma`
-#'   and `Q` for [epidist::gengamma()], and the values are on the natural
-#'   scale. A delay named here ignores `mean` and `sd`, so this simulates
-#'   any family `epidist` supports.
+#'   and `Q` for [epidist::gengamma()]. The values are before any link,
+#'   each one finite number and above zero except `mu` of the lognormal and
+#'   generalised gamma. A delay named here ignores `mean` and `sd`, so this
+#'   simulates any family `epidist` supports.
 #' @param family The family of every delay, as in [epidist::epidist()], or
 #'   the output of [chronodist_family()] to give some delays their own.
 #' @param start,end First and last possible dates of the root event.
@@ -288,6 +289,28 @@ simulate_chronodist <- function(n, delays, mean = NULL, sd = NULL,
   return(list(rdist = delay_dist$r, args = delay_dist$args(dpars)))
 }
 
+#' Check the values of one delay's parameters
+#'
+#' Each value is one finite number. Every parameter is above zero, except
+#' the location of the lognormal and generalised gamma, which is any number.
+#' @param d Named list of parameter values.
+#' @param family Family name.
+#' @param delay Delay name, for errors.
+#' @return `d`, invisibly.
+#' @keywords internal
+.cd_check_dpar_values <- function(d, family, delay) {
+  location <- family %in% c("lognormal", "gengamma")
+  for (nm in names(d)) {
+    assert_number(
+      d[[nm]],
+      finite = TRUE,
+      lower = if (nm == "mu" && location) -Inf else .Machine$double.xmin,
+      .var.name = sprintf("dpars$%s$%s", delay, nm)
+    )
+  }
+  return(invisible(d))
+}
+
 #' Check the parameters and moments of each simulated delay
 #'
 #' Each delay takes its parameters from `dpars` when it is named there.
@@ -308,10 +331,11 @@ simulate_chronodist <- function(n, delays, mean = NULL, sd = NULL,
     assert_subset(names(dpars), delays$name, .var.name = "dpars")
   }
   given <- delays$name %in% names(dpars)
-  for (arg in list(mean = mean, sd = sd)) {
-    if (!is.null(arg)) {
-      assert_numeric(arg, lower = 0, len = n_d, .var.name = "mean and sd")
-    }
+  if (!is.null(mean)) {
+    assert_numeric(mean, lower = 0, len = n_d)
+  }
+  if (!is.null(sd)) {
+    assert_numeric(sd, lower = 0, len = n_d)
   }
   mean <- mean %||% rep(NA_real_, n_d)
   sd <- sd %||% rep(NA_real_, n_d)
@@ -330,7 +354,7 @@ simulate_chronodist <- function(n, delays, mean = NULL, sd = NULL,
     d <- dpars[[delays$name[k]]]
     assert_list(d, names = "unique", .var.name = "dpars")
     assert_set_equal(names(d), fam$dpars, .var.name = "dpars")
-    assert_list(d, types = "numeric", .var.name = "dpars")
+    .cd_check_dpar_values(d, delays$dist[k], delays$name[k])
     return(d)
   })
   return(list(dpars = per_delay, mean = mean, sd = sd))

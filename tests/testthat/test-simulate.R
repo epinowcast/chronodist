@@ -137,9 +137,7 @@ test_that("the Weibull shape is found for any coefficient of variation", {
     args <- delay_dist$args(.cd_from_moments("weibull", 6, 6 * cv))
     g1 <- gamma(1 + 1 / args$shape)
     sd <- args$scale * sqrt(gamma(1 + 2 / args$shape) - g1^2)
-    if (is.finite(sd)) {
-      expect_equal(sd / (args$scale * g1), cv, tolerance = 1e-4)
-    }
+    expect_equal(sd / (args$scale * g1), cv, tolerance = 1e-4)
   }
   expect_error(.cd_from_moments("weibull", 6, 0), "positive")
 })
@@ -317,4 +315,32 @@ test_that("simulate_chronodist() matches named pathway_probs by name", {
   dup <- stats::setNames(c(0.1, 0.2, 0.3), c("dead", "dead", "alive"))
   expect_error(sim_with(dup), "duplicated")
   expect_error(sim_with(c(dead = 0, alive = 0)), "positive")
+})
+
+test_that("simulate_chronodist() checks the values of dpars", {
+  delays <- chronodist_delays("onset", "report")
+  bad <- list(
+    list(mu = 1, sigma = 0),
+    list(mu = 1, sigma = c(1, 2)),
+    list(mu = NA_real_, sigma = 1),
+    list(mu = Inf, sigma = 1)
+  )
+  for (d in bad) {
+    expect_error(
+      simulate_chronodist(
+        10, delays,
+        dpars = list(report = d),
+        start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+      ),
+      "dpars"
+    )
+  }
+  expect_error(
+    simulate_chronodist(
+      10, delays,
+      mean = -1, sd = 1,
+      start = as.Date("2025-01-01"), end = as.Date("2025-02-01")
+    ),
+    "mean"
+  )
 })
