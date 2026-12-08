@@ -15,35 +15,31 @@ one way at a time, and fit each with the default and a richer model.
 
 ### 1.1 What are we going to do in this article
 
-1.  Simulate five line lists in Table [1.1](#tab:scenarios).
-2.  Fit each with the models in Table [1.2](#tab:fits).
+1.  Simulate five line lists. In the *shared* line list each date is
+    missing with probability 0.2, and wrong with probability 0.05
+    anywhere in the range of dates. In *per-event missing* dates are
+    missing with probability 0.4 for onset, 0.05 for report, 0.15 for
+    hospitalisation and 0.3 for death. In *two sites* they are missing
+    with probability 0.1 at site a and 0.4 at site b. In *per-event
+    errors* onsets are wrong with probability 0.2 and other dates with
+    probability 0.02. In *near and far errors* dates are wrong with
+    probability 0.15, 70% of them near the true date on a Laplace kernel
+    with a scale of 2 days and 30% anywhere.
+2.  Fit each with the *default* model, which has one `pmiss` and one
+    `perror` with uniform errors. Fit *per-event missing* also with
+    `pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1` (*pmiss by
+    event*), *two sites* with `pmiss ~ site` (*pmiss by site*) and
+    *per-event errors* with `perroronset ~ 1` (*perror by event*). Fit
+    *near and far errors* also with a Laplace kernel alone,
+    `epidisttree_family(error = "laplace")` with a wider prior on its
+    scale (*laplace*), and with a uniform and Laplace mixture,
+    `epidisttree_family(error = c("uniform", "laplace"))` (*uniform +
+    laplace*).
 3.  Show that `pmiss` does not move the delays once every event has
     happened.
 4.  Compare the estimated probabilities and delays with the truth in
     line lists cut before every event has happened.
 5.  Compare the cost of each fit.
-
-| Line list | Missingness | Errors |
-|:---|:---|:---|
-| shared | 0.2 for every event | 0.05, uniform |
-| per-event missing | onset 0.4, report 0.05, hosp 0.15, death 0.3 | 0.05, uniform |
-| two sites | 0.1 at site a, 0.4 at site b | 0.05, uniform |
-| per-event errors | 0.2 for every event | onset 0.2, others 0.02, uniform |
-| near and far errors | 0.2 for every event | 0.15: 70% Laplace with scale 2 days, 30% uniform |
-
-Table 1.1: The simulated line lists. {.table}
-
-| Fit | Model | Line lists |
-|:---|:---|:---|
-| default | one `pmiss` and one `perror`, uniform errors | all |
-| pmiss by event | `pmissreport ~ 1`, `pmisshosp ~ 1` and `pmissdeath ~ 1` | per-event missing |
-| pmiss by site | `pmiss ~ site` | two sites |
-| perror by event | `perroronset ~ 1` | per-event errors |
-| laplace | `epidisttree_family(error = "laplace")` | near and far errors |
-| uniform + laplace | `epidisttree_family(error = c("uniform", "laplace"))` | near and far errors |
-
-Table 1.2: The fits. Every fit uses `epidisttree`. {.table
-style="width:100%;"}
 
 ### 1.2 What you will learn
 
@@ -102,13 +98,13 @@ These packages simulate, fit and plot every line list below.
 
 ## 2 Simulated line lists
 
-This section sets up the delays and simulates the line lists in Table
-[1.1](#tab:scenarios). Each line list holds about 600 people with onsets
-over 90 days, growing by 2% a day. The delays run from onset to report,
-from onset to hospitalisation and from hospitalisation to death. Each
-line list is extracted on the last onset day, so recent cases have dates
-still to come. One more copy of the per-event missing line list is
-extracted 120 days later, once every event has happened.
+This section sets up the delays and simulates the five line lists. Each
+line list holds about 600 people with onsets over 90 days, growing by 2%
+a day. The delays run from onset to report, from onset to
+hospitalisation and from hospitalisation to death. Each line list is
+extracted on the last onset day, so recent cases have dates still to
+come. One more copy of the per-event missing line list is extracted 120
+days later, once every event has happened.
 
 Code
 
@@ -210,8 +206,8 @@ that dataset, not spread across repeated simulations.
 ## 3 Fits
 
 This section defines a function to fit and summarise a model, then fits
-every model in Table [1.2](#tab:fits). Each fit runs two chains in
-parallel and uses the default `max_delay` of each delay.
+every model. Each fit runs two chains in parallel and uses the default
+`max_delay` of each delay.
 
 Click to expand for code to fit and summarise a model
 

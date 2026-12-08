@@ -117,101 +117,19 @@ Here we simulate line lists where the default is wrong in one way at a time, and
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
 <ol style="list-style-type: decimal">
-<li>Simulate five line lists in Table <a href="#tab:scenarios">1.1</a>.</li>
-<li>Fit each with the models in Table <a href="#tab:fits">1.2</a>.</li>
+<li>Simulate five line lists.
+In the <em>shared</em> line list each date is missing with probability 0.2, and wrong with probability 0.05 anywhere in the range of dates.
+In <em>per-event missing</em> dates are missing with probability 0.4 for onset, 0.05 for report, 0.15 for hospitalisation and 0.3 for death.
+In <em>two sites</em> they are missing with probability 0.1 at site a and 0.4 at site b.
+In <em>per-event errors</em> onsets are wrong with probability 0.2 and other dates with probability 0.02.
+In <em>near and far errors</em> dates are wrong with probability 0.15, 70% of them near the true date on a Laplace kernel with a scale of 2 days and 30% anywhere.</li>
+<li>Fit each with the <em>default</em> model, which has one <code>pmiss</code> and one <code>perror</code> with uniform errors.
+Fit <em>per-event missing</em> also with <code>pmissreport ~ 1</code>, <code>pmisshosp ~ 1</code> and <code>pmissdeath ~ 1</code> (<em>pmiss by event</em>), <em>two sites</em> with <code>pmiss ~ site</code> (<em>pmiss by site</em>) and <em>per-event errors</em> with <code>perroronset ~ 1</code> (<em>perror by event</em>).
+Fit <em>near and far errors</em> also with a Laplace kernel alone, <code>epidisttree_family(error = "laplace")</code> with a wider prior on its scale (<em>laplace</em>), and with a uniform and Laplace mixture, <code>epidisttree_family(error = c("uniform", "laplace"))</code> (<em>uniform + laplace</em>).</li>
 <li>Show that <code>pmiss</code> does not move the delays once every event has happened.</li>
 <li>Compare the estimated probabilities and delays with the truth in line lists cut before every event has happened.</li>
 <li>Compare the cost of each fit.</li>
 </ol>
-<table class="table">
-<caption>
-<span id="tab:scenarios">Table 1.1: </span>The simulated line lists.</caption>
-<colgroup>
-<col width="17%">
-<col width="39%">
-<col width="42%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Line list</th>
-<th align="left">Missingness</th>
-<th align="left">Errors</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">shared</td>
-<td align="left">0.2 for every event</td>
-<td align="left">0.05, uniform</td>
-</tr>
-<tr class="even">
-<td align="left">per-event missing</td>
-<td align="left">onset 0.4, report 0.05, hosp 0.15, death 0.3</td>
-<td align="left">0.05, uniform</td>
-</tr>
-<tr class="odd">
-<td align="left">two sites</td>
-<td align="left">0.1 at site a, 0.4 at site b</td>
-<td align="left">0.05, uniform</td>
-</tr>
-<tr class="even">
-<td align="left">per-event errors</td>
-<td align="left">0.2 for every event</td>
-<td align="left">onset 0.2, others 0.02, uniform</td>
-</tr>
-<tr class="odd">
-<td align="left">near and far errors</td>
-<td align="left">0.2 for every event</td>
-<td align="left">0.15: 70% Laplace with scale 2 days, 30% uniform</td>
-</tr>
-</tbody>
-</table>
-<table style="width:100%;" class="table">
-<caption>
-<span id="tab:fits">Table 1.2: </span>The fits. Every fit uses <code>epidisttree</code>.</caption>
-<colgroup>
-<col width="19%">
-<col width="59%">
-<col width="21%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Fit</th>
-<th align="left">Model</th>
-<th align="left">Line lists</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">default</td>
-<td align="left">one <code>pmiss</code> and one <code>perror</code>, uniform errors</td>
-<td align="left">all</td>
-</tr>
-<tr class="even">
-<td align="left">pmiss by event</td>
-<td align="left">
-<code>pmissreport ~ 1</code>, <code>pmisshosp ~ 1</code> and <code>pmissdeath ~ 1</code>
-</td>
-<td align="left">per-event missing</td>
-</tr>
-<tr class="odd">
-<td align="left">pmiss by site</td>
-<td align="left"><code>pmiss ~ site</code></td>
-<td align="left">two sites</td>
-</tr>
-<tr class="even">
-<td align="left">perror by event</td>
-<td align="left"><code>perroronset ~ 1</code></td>
-<td align="left">per-event errors</td>
-</tr>
-<tr class="odd">
-<td align="left">laplace</td>
-<td align="left"><code>epidisttree_family(error = "laplace")</code></td>
-<td align="left">near and far errors</td>
-</tr>
-<tr class="even">
-<td align="left">uniform + laplace</td>
-<td align="left"><code>epidisttree_family(error = c("uniform", "laplace"))</code></td>
-<td align="left">near and far errors</td>
-</tr>
-</tbody>
-</table>
 </div>
 <div class="section level3" number="1.2">
 <h3 id="what-you-will-learn">
@@ -254,7 +172,7 @@ For missingness in a real line list, see the <a href="ebola.html">Ebola article<
 <h2 id="simulated-line-lists">
 <span class="header-section-number">2</span> Simulated line lists<a class="anchor" aria-label="anchor" href="#simulated-line-lists"></a>
 </h2>
-<p>This section sets up the delays and simulates the line lists in Table <a href="#tab:scenarios">1.1</a>.
+<p>This section sets up the delays and simulates the five line lists.
 Each line list holds about 600 people with onsets over 90 days, growing by 2% a day.
 The delays run from onset to report, from onset to hospitalisation and from hospitalisation to death.
 Each line list is extracted on the last onset day, so recent cases have dates still to come.
@@ -347,7 +265,7 @@ Each is one simulated dataset, so the intervals below are posterior intervals fo
 <h2 id="fits">
 <span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>This section defines a function to fit and summarise a model, then fits every model in Table <a href="#tab:fits">1.2</a>.
+<p>This section defines a function to fit and summarise a model, then fits every model.
 Each fit runs two chains in parallel and uses the default <code>max_delay</code> of each delay.</p>
 <details><summary>
 Click to expand for code to fit and summarise a model

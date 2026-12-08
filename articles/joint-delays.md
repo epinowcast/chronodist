@@ -22,39 +22,28 @@ and wrong dates.
 
 ### 1.1 What are we going to do in this article
 
-1.  Simulate onset, hospital admission and death dates for 600 people
-    (Table [1.1](#tab:scenarios)).
-2.  Fit one delay from the true dates, the chain of two delays from the
-    true dates, and the chain from the recorded dates with missing and
-    wrong dates.
-3.  Fit each with `epidist` per delay, `epidist` jointly over the delays
-    and `epidisttree` (Table [1.2](#tab:fits)).
+1.  Simulate onset, hospital admission and death dates for 600 people,
+    with lognormal delays. Every scenario uses the same people.
+2.  Fit one delay, onset to admission, from the true dates (*one
+    delay*). Fit the chain of two delays, onset to admission and
+    admission to death, from the true dates (*chain*), and from the
+    recorded dates with missing and wrong dates (*chain, missing and
+    wrong dates*).
+3.  Fit each with three models, every delay lognormal. *epidist, per
+    delay* fits `mu ~ 1` to the pairs of dates of one delay. *epidist,
+    joint* fits the pairs of every delay, stacked with a delay column,
+    with `mu ~ 0 + delay` and `sigma ~ 0 + delay`, for the two chains
+    only. *epidisttree* reads every date of each person and gives each
+    delay its own parameters.
 4.  Compare the estimates with each other and with the truth (Table
-    [1.3](#tab:estimates)).
+    [1.1](#tab:estimates)).
 5.  Show how each package lets the parameters of several delays share or
     differ.
 
-| Scenario                       | Delays                       | Dates    |
-|:-------------------------------|:-----------------------------|:---------|
-| One delay                      | onset to hosp                | true     |
-| Chain                          | onset to hosp, hosp to death | true     |
-| Chain, missing and wrong dates | onset to hosp, hosp to death | recorded |
-
-Table 1.1: The scenarios. All three use the same simulated people.
-{.table}
-
-| Fit | Data | Formula | Scenarios |
-|:---|:---|:---|:---|
-| epidist, per delay | The pairs of dates of one delay | `mu ~ 1` for each delay | all |
-| epidist, joint | The pairs of dates of every delay, stacked with a delay column | `mu ~ 0 + delay, sigma ~ 0 + delay` | the two chains |
-| epidisttree | Every date of each person | `mu ~ 1`, each delay with its own parameters | all |
-
-Table 1.2: The fits. Every delay is lognormal. {.table}
-
 | Scenario | Fit | onset to hosp, mean | onset to hosp, sd | hosp to death, mean | hosp to death, sd |
 |:---|:---|:---|:---|:---|:---|
-| One delay | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | NA | NA |
-| One delay | epidisttree | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | NA | NA |
+| One delay | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) |  |  |
+| One delay | epidisttree | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) |  |  |
 | Chain | epidist, per delay | 5.1 (4.9 to 5.3) | 3.1 (2.8 to 3.4) | 10.2 (9.9 to 10.6) | 4.9 (4.6 to 5.3) |
 | Chain | epidist, joint | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | 10.3 (10.0 to 10.6) | 4.9 (4.6 to 5.3) |
 | Chain | epidisttree | 5.1 (4.9 to 5.3) | 3.1 (2.9 to 3.4) | 10.3 (10.0 to 10.6) | 5.0 (4.6 to 5.4) |
@@ -62,7 +51,7 @@ Table 1.2: The fits. Every delay is lognormal. {.table}
 | Chain, missing and wrong dates | epidist, joint | 6.4 (5.9 to 6.9) | 5.3 (4.6 to 6.0) | 11.2 (10.6 to 11.8) | 6.3 (5.7 to 7.1) |
 | Chain, missing and wrong dates | epidisttree | 5.1 (4.8 to 5.4) | 3.0 (2.7 to 3.4) | 10.0 (9.6 to 10.6) | 4.8 (4.4 to 5.5) |
 
-Table 1.3: Posterior median and 90% interval of the mean and standard
+Table 1.1: Posterior median and 90% interval of the mean and standard
 deviation of each delay, in days, by scenario and fit. {.table}
 
 ### 1.2 What you will learn
@@ -415,7 +404,7 @@ hospitalisation to death varies with age.
 
 - When every date is recorded and right, `epidist` per delay, `epidist`
   jointly and `epidisttree` give the same delays (Table
-  [1.3](#tab:estimates)), so `epidist` is the simpler choice.
+  [1.1](#tab:estimates)), so `epidist` is the simpler choice.
 - When dates in a chain are missing or wrong, in this simulation
   `epidisttree` recovers the delays and `epidist` overstates them,
   whether fitted per delay or jointly (Figure

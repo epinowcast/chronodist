@@ -34,42 +34,27 @@ and spread of the delays.
 
 ### 1.1 What are we going to do in this article
 
-1.  Simulate line lists that grow or decline by 3% or 5% a day, stay
-    flat, or rise to a peak and fall, with short or long delays (Table
-    [1.1](#tab:scenarios)).
-2.  Fit them with the models in Table [1.2](#tab:fits).
+1.  Simulate eight line lists that grow by 3% or 5% a day, decline by 5%
+    a day, stay flat, or rise to a peak at 5% a day and then fall at 5%
+    a day. Cases double or halve every 14 days at 5% a day, and double
+    every 23 days at 3%. The growing and declining line lists have short
+    or long delays, and the flat and peaked ones short delays only.
+    Short delays have means of 5 days from onset to report and 8 to
+    hospitalisation, and long delays means of 15 and 20 days with a
+    wider spread.
+2.  Fit each with `epidisttree` and three root priors, the default curve
+    with `k = 3` (*curve*), a flat prior (*uniform*) and exponential
+    growth (*expgrowth*). Fit the peaked line list also with curves of
+    `k = 5` and `k = 15` (*curve, k = 5* and *curve, k = 15*), and the
+    line list growing 5% a day with short delays also with the default
+    `date_min` (*curve, default date_min*). Every other fit starts the
+    root window and wrong dates on the first day of the onset period.
 3.  Compare imputed onsets with the truth, by growth rate and delay
     length, and by when people were first recorded.
 4.  Compare delays with the truth.
 5.  Compare the fitted root curves with the true onsets.
 6.  Check how the range of wrong dates changes the estimates.
 7.  Compare the cost of each fit.
-
-| Line list | Daily growth rate | Doubling or halving time (days) | Delays |
-|:---|:---|:---|:---|
-| flat | 0 |  | short and long |
-| growing 3% | 0.03 | 23 | short and long |
-| growing 5% | 0.05 | 14 | short and long |
-| declining 5% | -0.05 | 14 | short and long |
-| peaked | 0.05 to the peak, then -0.05 | 14 | short |
-
-Table 1.1: The simulated line lists. Short delays have means of 5 days
-from onset to report and 8 to hospitalisation. Long delays have means of
-15 and 20 days with a wider spread. The flat and peaked line lists have
-short delays only. {.table}
-
-| Fit | Root prior | Line lists |
-|:---|:---|:---|
-| curve | curve, `k = 3` (the default) | all |
-| uniform | flat | all |
-| expgrowth | exponential growth | all |
-| curve, k = 5 | curve, `k = 5` | peaked |
-| curve, k = 15 | curve, `k = 15` | peaked |
-| curve, default date_min | curve, `k = 3` | growing 5%, short delays |
-
-Table 1.2: The fits. All are `epidisttree` fits. All fits but the last
-start the root window and wrong dates on the first day of the onset
-period; the last uses the `epidisttree` default. {.table}
 
 ### 1.2 What you will learn
 
@@ -127,18 +112,18 @@ These packages simulate, fit and plot every line list below.
 
 ## 2 Simulated line lists
 
-This section sets up the delays and simulates the eight line lists in
-Table [1.1](#tab:scenarios). Each line list holds 400 people with onsets
-over 90 days, and all of their later events. The 90 days are long enough
-for incidence to change 15-fold at 3% a day, and several times the
-longest mean delay. Incidence grows or declines by 3% or 5% a day, stays
-flat, or grows by 5% a day to a peak in the middle of the period and
-then declines by 5% a day. A growth rate of 3% a day doubles incidence
-in about 23 days, and 5% in about 14. Short delays have a mean of 5 days
-from onset to report and 8 from onset to hospitalisation, with standard
-deviations of 3 and 4 days. Long delays have means of 15 and 20 days,
-with standard deviations of 10 and 12 days. 70% of onsets are missing,
-so most onsets are imputed. 5% of recorded dates are wrong.
+This section sets up the delays and simulates the eight line lists. Each
+line list holds 400 people with onsets over 90 days, and all of their
+later events. The 90 days are long enough for incidence to change
+15-fold at 3% a day, and several times the longest mean delay. Incidence
+grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to
+a peak in the middle of the period and then declines by 5% a day. A
+growth rate of 3% a day doubles incidence in about 23 days, and 5% in
+about 14. Short delays have a mean of 5 days from onset to report and 8
+from onset to hospitalisation, with standard deviations of 3 and 4 days.
+Long delays have means of 15 and 20 days, with standard deviations of 10
+and 12 days. 70% of onsets are missing, so most onsets are imputed. 5%
+of recorded dates are wrong.
 
 Code
 
@@ -279,10 +264,10 @@ for that dataset, not spread across repeated simulations.
 
 ## 3 Fits
 
-This section defines functions to fit and summarise each model in Table
-[1.2](#tab:fits), then fits them. We fit `epidisttree` with each root
-prior: the default curve (`"curve"`), flat (`"uniform"`) and exponential
-growth (`"expgrowth"`). Each fit runs two chains in parallel.
+This section defines functions to fit and summarise each model, then
+fits them. We fit `epidisttree` with each root prior: the default curve
+(`"curve"`), flat (`"uniform"`) and exponential growth (`"expgrowth"`).
+Each fit runs two chains in parallel.
 
 Click to expand for code to summarise each fit
 

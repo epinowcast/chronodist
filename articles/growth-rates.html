@@ -128,111 +128,19 @@ So how much the root prior matters depends on the growth rate and on the length 
 <span class="header-section-number">1.1</span> What are we going to do in this article<a class="anchor" aria-label="anchor" href="#what-are-we-going-to-do-in-this-article"></a>
 </h3>
 <ol style="list-style-type: decimal">
-<li>Simulate line lists that grow or decline by 3% or 5% a day, stay flat, or rise to a peak and fall, with short or long delays (Table <a href="#tab:scenarios">1.1</a>).</li>
-<li>Fit them with the models in Table <a href="#tab:fits">1.2</a>.</li>
+<li>Simulate eight line lists that grow by 3% or 5% a day, decline by 5% a day, stay flat, or rise to a peak at 5% a day and then fall at 5% a day.
+Cases double or halve every 14 days at 5% a day, and double every 23 days at 3%.
+The growing and declining line lists have short or long delays, and the flat and peaked ones short delays only.
+Short delays have means of 5 days from onset to report and 8 to hospitalisation, and long delays means of 15 and 20 days with a wider spread.</li>
+<li>Fit each with <code>epidisttree</code> and three root priors, the default curve with <code>k = 3</code> (<em>curve</em>), a flat prior (<em>uniform</em>) and exponential growth (<em>expgrowth</em>).
+Fit the peaked line list also with curves of <code>k = 5</code> and <code>k = 15</code> (<em>curve, k = 5</em> and <em>curve, k = 15</em>), and the line list growing 5% a day with short delays also with the default <code>date_min</code> (<em>curve, default date_min</em>).
+Every other fit starts the root window and wrong dates on the first day of the onset period.</li>
 <li>Compare imputed onsets with the truth, by growth rate and delay length, and by when people were first recorded.</li>
 <li>Compare delays with the truth.</li>
 <li>Compare the fitted root curves with the true onsets.</li>
 <li>Check how the range of wrong dates changes the estimates.</li>
 <li>Compare the cost of each fit.</li>
 </ol>
-<table class="table">
-<caption>
-<span id="tab:scenarios">Table 1.1: </span>The simulated line lists. Short delays have means of 5 days from onset to report and 8 to hospitalisation. Long delays have means of 15 and 20 days with a wider spread. The flat and peaked line lists have short delays only.</caption>
-<colgroup>
-<col width="14%">
-<col width="32%">
-<col width="35%">
-<col width="16%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Line list</th>
-<th align="left">Daily growth rate</th>
-<th align="left">Doubling or halving time (days)</th>
-<th align="left">Delays</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">flat</td>
-<td align="left">0</td>
-<td align="left"></td>
-<td align="left">short and long</td>
-</tr>
-<tr class="even">
-<td align="left">growing 3%</td>
-<td align="left">0.03</td>
-<td align="left">23</td>
-<td align="left">short and long</td>
-</tr>
-<tr class="odd">
-<td align="left">growing 5%</td>
-<td align="left">0.05</td>
-<td align="left">14</td>
-<td align="left">short and long</td>
-</tr>
-<tr class="even">
-<td align="left">declining 5%</td>
-<td align="left">-0.05</td>
-<td align="left">14</td>
-<td align="left">short and long</td>
-</tr>
-<tr class="odd">
-<td align="left">peaked</td>
-<td align="left">0.05 to the peak, then -0.05</td>
-<td align="left">14</td>
-<td align="left">short</td>
-</tr>
-</tbody>
-</table>
-<table class="table">
-<caption>
-<span id="tab:fits">Table 1.2: </span>The fits. All are <code>epidisttree</code> fits. All fits but the last start the root window and wrong dates on the first day of the onset period; the last uses the <code>epidisttree</code> default.</caption>
-<colgroup>
-<col width="30%">
-<col width="37%">
-<col width="32%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Fit</th>
-<th align="left">Root prior</th>
-<th align="left">Line lists</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left">curve</td>
-<td align="left">curve, <code>k = 3</code> (the default)</td>
-<td align="left">all</td>
-</tr>
-<tr class="even">
-<td align="left">uniform</td>
-<td align="left">flat</td>
-<td align="left">all</td>
-</tr>
-<tr class="odd">
-<td align="left">expgrowth</td>
-<td align="left">exponential growth</td>
-<td align="left">all</td>
-</tr>
-<tr class="even">
-<td align="left">curve, k = 5</td>
-<td align="left">curve, <code>k = 5</code>
-</td>
-<td align="left">peaked</td>
-</tr>
-<tr class="odd">
-<td align="left">curve, k = 15</td>
-<td align="left">curve, <code>k = 15</code>
-</td>
-<td align="left">peaked</td>
-</tr>
-<tr class="even">
-<td align="left">curve, default date_min</td>
-<td align="left">curve, <code>k = 3</code>
-</td>
-<td align="left">growing 5%, short delays</td>
-</tr>
-</tbody>
-</table>
 </div>
 <div class="section level3" number="1.2">
 <h3 id="what-you-will-learn">
@@ -277,7 +185,7 @@ For a fit to real data, see the <a href="ebola.html">Ebola article</a>.</p>
 <h2 id="simulated-line-lists">
 <span class="header-section-number">2</span> Simulated line lists<a class="anchor" aria-label="anchor" href="#simulated-line-lists"></a>
 </h2>
-<p>This section sets up the delays and simulates the eight line lists in Table <a href="#tab:scenarios">1.1</a>.
+<p>This section sets up the delays and simulates the eight line lists.
 Each line list holds 400 people with onsets over 90 days, and all of their later events.
 The 90 days are long enough for incidence to change 15-fold at 3% a day, and several times the longest mean delay.
 Incidence grows or declines by 3% or 5% a day, stays flat, or grows by 5% a day to a peak in the middle of the period and then declines by 5% a day.
@@ -406,7 +314,7 @@ Each line list is one simulated dataset, so the intervals below are posterior in
 <h2 id="fits">
 <span class="header-section-number">3</span> Fits<a class="anchor" aria-label="anchor" href="#fits"></a>
 </h2>
-<p>This section defines functions to fit and summarise each model in Table <a href="#tab:fits">1.2</a>, then fits them.
+<p>This section defines functions to fit and summarise each model, then fits them.
 We fit <code>epidisttree</code> with each root prior: the default curve (<code>"curve"</code>), flat (<code>"uniform"</code>) and exponential growth (<code>"expgrowth"</code>).
 Each fit runs two chains in parallel.</p>
 <details><summary>

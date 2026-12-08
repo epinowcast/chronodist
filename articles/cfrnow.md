@@ -26,50 +26,32 @@ real time, and then to missing and wrong dates.
 
 ### 1.1 What are we going to do in this article
 
-1.  Simulate a growing outbreak with a CFR of 0.3, an onset to death
-    delay and an onset to recovery delay (Table [1.1](#tab:scenarios)).
-2.  Fit `cfrnow` and `epidisttree` retrospectively, and on the line
-    lists available on days 40 and 60 (Table [1.2](#tab:fits)).
-3.  Repeat with missing and wrong dates.
-4.  Compare the CFR and the mean delays with the truth (Table
-    [1.3](#tab:estimates)).
+1.  Simulate a growing outbreak with a CFR of 0.3 and lognormal delays
+    from onset to death and from onset to recovery. Every scenario uses
+    the same simulated people.
+2.  Estimate the CFR three ways. The naive CFR is deaths over cases.
+    `cfrnow` fits a mixture cure model, and `epidisttree` fits two
+    pathways, died and recovered, with open cases. Both read each case’s
+    outcome from its dates and also estimate the delays.
+3.  Fit them retrospectively, once every outcome has happened, and to
+    the line lists known on days 40 and 60 of the outbreak.
+4.  Repeat with 20% of dates missing and 5% wrong.
+5.  Compare the CFR and the mean delay from onset to death with the
+    truth (Table [1.1](#tab:estimates)).
 
-| Scenario | Line list | Dates |
-|:---|:---|:---|
-| Retrospective | Every outcome has happened | true |
-| Real time | As known on days 40 and 60 of the outbreak | true |
-| Missing and wrong dates | Retrospective, and as known on days 40 and 60 | 20% missing, 5% wrong |
-
-Table 1.1: The scenarios. All of them use the same simulated people.
-{.table}
-
-| Fit | Model | CFR | Delays | Scenarios |
-|:---|:---|:---|:---|:---|
-| naive | Deaths over cases | yes | no | all |
-| cfrnow | Mixture cure model with timed deaths and recoveries | yes | yes | all |
-| epidisttree | Two pathways, died and recovered, with open cases | yes | yes | all |
-
-Table 1.2: The fits. Every delay is lognormal. cfrnow and epidisttree
-both read a case’s outcome from its dates. {.table}
-
-| Scenario | Day | Fit | Naive CFR | CFR | onset to death | onset to recovery |
+| Scenario | Day | Naive CFR | cfrnow CFR | epidisttree CFR | cfrnow death (days) | epidisttree death (days) |
 |:---|:---|:---|:---|:---|:---|:---|
-| Retrospective | final | cfrnow | 0.30 | 0.30 (0.28 to 0.32) | 10.3 (9.9 to 10.8) | 14.6 (14.2 to 14.9) |
-| Retrospective | final | epidisttree | 0.30 | 0.30 (0.28 to 0.33) | 10.3 (9.9 to 10.8) | 14.6 (14.2 to 14.9) |
-| Real time | day 40 | cfrnow | 0.17 | 0.32 (0.26 to 0.38) | 11.1 (9.6 to 13.0) | 14.5 (13.6 to 15.7) |
-| Real time | day 40 | epidisttree | 0.17 | 0.32 (0.26 to 0.38) | 11.1 (9.6 to 13.4) | 14.5 (13.5 to 15.6) |
-| Real time | day 60 | cfrnow | 0.18 | 0.30 (0.27 to 0.33) | 10.3 (9.6 to 11.1) | 14.5 (14.1 to 15.1) |
-| Real time | day 60 | epidisttree | 0.18 | 0.30 (0.27 to 0.33) | 10.3 (9.6 to 11.1) | 14.5 (14.0 to 15.1) |
-| Missing and wrong dates | day 40 | cfrnow | 0.16 | 0.50 (0.37 to 0.59) | 41.9 (26.2 to 69.6) | 14.4 (12.7 to 18.2) |
-| Missing and wrong dates | day 40 | epidisttree | 0.16 | 0.34 (0.27 to 0.42) | 12.7 (9.9 to 19.1) | 14.5 (12.8 to 16.8) |
-| Missing and wrong dates | day 60 | cfrnow | 0.17 | 0.46 (0.41 to 0.50) | 42.5 (33.3 to 56.4) | 15.8 (14.8 to 17.1) |
-| Missing and wrong dates | day 60 | epidisttree | 0.17 | 0.30 (0.27 to 0.34) | 11.1 (10.0 to 12.4) | 14.8 (14.0 to 15.7) |
-| Missing and wrong dates | final | cfrnow | 0.25 | 0.25 (0.22 to 0.28) | 10.7 (10.0 to 11.5) | 15.6 (15.0 to 16.2) |
-| Missing and wrong dates | final | epidisttree | 0.25 | 0.30 (0.28 to 0.32) | 10.4 (9.8 to 11.2) | 15.0 (14.5 to 15.5) |
+| Retrospective | final | 0.30 | 0.30 (0.28 to 0.32) | 0.30 (0.28 to 0.33) | 10.3 (9.9 to 10.8) | 10.3 (9.9 to 10.8) |
+| Real time | day 40 | 0.17 | 0.32 (0.26 to 0.38) | 0.32 (0.26 to 0.38) | 11.1 (9.6 to 13.0) | 11.1 (9.6 to 13.4) |
+| Real time | day 60 | 0.18 | 0.30 (0.27 to 0.33) | 0.30 (0.27 to 0.33) | 10.3 (9.6 to 11.1) | 10.3 (9.6 to 11.1) |
+| Missing and wrong dates | day 40 | 0.16 | 0.50 (0.37 to 0.59) | 0.34 (0.27 to 0.42) | 41.9 (26.2 to 69.6) | 12.7 (9.9 to 19.1) |
+| Missing and wrong dates | day 60 | 0.17 | 0.46 (0.41 to 0.50) | 0.30 (0.27 to 0.34) | 42.5 (33.3 to 56.4) | 11.1 (10.0 to 12.4) |
+| Missing and wrong dates | final | 0.25 | 0.25 (0.22 to 0.28) | 0.30 (0.28 to 0.32) | 10.7 (10.0 to 11.5) | 10.4 (9.8 to 11.2) |
 
-Table 1.3: Posterior median and 90% interval of the CFR and of the mean
-of each delay, in days, by scenario, day and fit. The naive CFR is
-deaths over cases. {.table}
+Table 1.1: Posterior median and 90% interval of the CFR and of the mean
+delay from onset to death, in days, by scenario and day. The naive CFR
+is deaths over cases. Figure [4.1](#fig:estimates-plot) also shows the
+delay to recovery. {.table}
 
 ### 1.2 What you will learn
 
