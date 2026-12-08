@@ -291,7 +291,10 @@ missing. Then \\\ell_e(t) = (1 - \mu) \left\[(1 - \epsilon)\\
 true dates, so \\\mu\\ cannot move the delays, \\\epsilon\\ or the
 imputed dates. When every row has `obs_date = Inf`, \\\mu\\ is fixed and
 leaves the model, unless the formula names it or one of its offsets, for
-example `pmiss ~ 1` or `pmisshosp ~ 1`. \\N\\ then ends at the latest
+example `pmiss ~ 1` or `pmisshosp ~ 1`. With unknown pathways (Section
+[5.5](#pathways)) \\\mu\\ stays in the model, as each pathway leaves its
+own number of events unrecorded, so when pathways differ in length
+\\\mu\\ moves the pathway probabilities. \\N\\ then ends at the latest
 recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows’ first
 recorded dates, as a root falls on or before its row’s first recorded

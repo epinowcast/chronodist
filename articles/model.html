@@ -343,6 +343,7 @@ Every event is then assumed to have happened, so an unrecorded event is missing.
 Then <span class="math inline">\(\ell_e(t) = (1 - \mu) \left[(1 - \epsilon)\, \mathbb{1}(y_e = t) + \epsilon / N\right]\)</span> for a recorded event and <span class="math inline">\(\ell_e(t) = \mu\)</span> otherwise.
 The <span class="math inline">\(\mu\)</span> terms do not depend on the true dates, so <span class="math inline">\(\mu\)</span> cannot move the delays, <span class="math inline">\(\epsilon\)</span> or the imputed dates.
 When every row has <code>obs_date = Inf</code>, <span class="math inline">\(\mu\)</span> is fixed and leaves the model, unless the formula names it or one of its offsets, for example <code>pmiss ~ 1</code> or <code>pmisshosp ~ 1</code>.
+With unknown pathways (Section <a href="#pathways">5.5</a>) <span class="math inline">\(\mu\)</span> stays in the model, as each pathway leaves its own number of events unrecorded, so when pathways differ in length <span class="math inline">\(\mu\)</span> moves the pathway probabilities.
 <span class="math inline">\(N\)</span> then ends at the latest recorded date, or at the latest finite observation time of other rows.
 The root window ends earlier, at the 99th percentile of the rows’ first recorded dates, as a root falls on or before its row’s first recorded date unless that date is wrong.
 Late events and wrong dates then do not stretch the root window past the last possible root, which would flatten an exponential growth prior.</p>

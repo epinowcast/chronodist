@@ -280,7 +280,10 @@ missing. The <code>pmiss</code> terms then do not depend on the true dates, so
 <code>pmiss</code> cannot move the delays, <code>perror</code> or the imputed dates. It is then
 fixed and leaves the model, unless the formula names it or one of its
 offsets, for example <code>brms::bf(mu ~ 1, pmiss ~ 1)</code> or
-<code>brms::bf(mu ~ 1, pmisshosp ~ 1)</code>.</p>
+<code>brms::bf(mu ~ 1, pmisshosp ~ 1)</code>. When pathways differ in length, the
+pathway probabilities still need it, as each pathway leaves its own
+number of events unrecorded, so it is estimated whenever they are in the
+model.</p>
 <p>The root event falls in the <em>root window</em>, from <code>date_min</code> to the latest
 finite observation time, or to the latest recorded date if that is later.
 For a row with <code>obs_date = Inf</code> the root window instead ends at the 99th
