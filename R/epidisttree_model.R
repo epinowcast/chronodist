@@ -2085,7 +2085,13 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' @export
 epidist_fit_args.epidist_tree_model <- function(data, args, family,
                                                 formula, ...) {
-  if (!is.null(args$threads) && .edt_has_pathway_rows(data)) {
+  # A fit's data, as `update()` passes, hold the pathway of each row but
+  # not its individual, so the rows per pathway are found from the formula.
+  pathway_rows <- .edt_has_pathway_rows(data) ||
+    (is.null(data[["edt_unit"]]) && length(.edt_data_pathway_covariates(
+      data, formula, .edt_family_info(family)$structure$pathways
+    )) > 0)
+  if (!is.null(args$threads) && pathway_rows) {
     cli_inform(c(
       "Fitting without threading.",
       i = "Some parameters use a covariate derived from the pathway, so each
