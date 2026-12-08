@@ -2377,14 +2377,14 @@ epidist_stancode.epidist_chronodist_model <- function(
     cli_abort("{.arg {name}} must hold whole numbers.", call = NULL)
   }
   storage.mode(x) <- "integer"
-  parts <- trimws(strsplit(dims, ",")[[1]])
+  parts <- trimws(strsplit(dims, ",", fixed = TRUE)[[1]])
   expected <- vapply(
     parts, function(d) eval(parse(text = d), sizes), numeric(1)
   )
   if (!identical(unname(as.integer(expected)), as.integer(dim(x)))) {
     cli_abort(c(
       "{.arg {name}} has dimensions {dim(x)}, not {.code {dims}}.",
-      "i" = "{.code {dims}} is {unname(expected)}."
+      i = "{.code {dims}} is {unname(expected)}."
     ), call = NULL)
   }
   return(brms::stanvar(

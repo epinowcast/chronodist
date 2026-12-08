@@ -778,7 +778,7 @@ test_that("new_epidist_chronodist_model() keeps epidist_data and tbl_df", {
 test_that(".cd_int_array_stanvar declares arrays by dimension name", {
   sv <- function(x, dims, sizes) {
     return(unclass(
-      chronodist:::.cd_int_array_stanvar(x, "a", dims, sizes)
+      .cd_int_array_stanvar(x, "a", dims, sizes)
     )$a)
   }
   m <- sv(matrix(1:6, 2), "cd_G, 3", list(cd_G = 2))
@@ -805,11 +805,11 @@ test_that("the Stan code does not depend on the data size", {
   code <- function(n) {
     onset <- as.Date("2025-01-01") + seq_len(n)
     ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
-    data <- suppressMessages(
+    linelist <- suppressMessages(
       as_epidist_chronodist_model(ll, delays, primary = "uniform")
     )
     return(suppressMessages(epidist::epidist(
-      data, family = chronodist_family(),
+      linelist, family = chronodist_family(),
       formula = brms::bf(mu ~ 1), fn = brms::make_stancode
     )))
   }
