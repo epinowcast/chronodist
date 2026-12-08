@@ -54,3 +54,31 @@ test_that("terms that are all impossible keep the gradient finite", {
   expect_true(is.finite(out$lp))
   expect_true(all(is.finite(out$grad)))
 })
+
+test_that("a fit starts and samples with a tight delay and no row errors", {
+  # With `perror` fixed at 0 a record far in a delay's tail has no error term
+  # to fall back on, so every initial value must still give a finite density.
+  withr::local_seed(1)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(25, 5), sd = c(1, 3), perror = 0,
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  dat <- suppressMessages(as_epidist_tree_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 60, primary = "uniform"
+  ))
+  fit <- suppressWarnings(suppressMessages(epidist::epidist(
+    dat,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    prior = brms::prior_string(
+      "constant(-800)",
+      class = "Intercept", dpar = "perror"
+    ),
+    chains = 1, iter = 100, warmup = 50, refresh = 0, silent = 2, seed = 1
+  )))
+  expect_true(all(is.finite(brms::log_lik(fit))))
+  expect_true(all(is.finite(rstan::get_logposterior(fit$fit)[[1]])))
+})
