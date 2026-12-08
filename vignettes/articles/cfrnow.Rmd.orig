@@ -1,0 +1,468 @@
+---
+title: "epidisttree and cfrnow: the case fatality ratio and its delays"
+description: "cfrnow and epidisttree on a simulated outbreak with deaths and recoveries, retrospectively, in real time and with missing and wrong dates"
+output:
+  bookdown::html_vignette2:
+    fig_caption: yes
+    code_folding: show
+    number_sections: true
+pkgdown:
+  as_is: true
+link-citations: true
+bibliography: ../references.bib
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  fig.path = file.path("figures", "cfrnow-"),
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  warning = FALSE,
+  error = FALSE,
+  fig.width = 8
+)
+```
+
+# Introduction
+
+This article is for users who want a case fatality ratio and the delays to death and recovery from a line list, and who are choosing between `cfrnow` and `epidisttree`.
+For a first `epidisttree` fit, see the [getting started article](epidisttree.html) instead.
+
+The *case fatality ratio* (CFR) is the share of cases who die.
+`cfrnow` estimates it with a mixture cure model.
+Each case dies with probability `prob`, after an onset to death delay, and otherwise recovers, after an onset to recovery delay.
+A case with no outcome by the extraction date is *right censored*: it may still die or recover.
+`cfrnow` sums over both outcomes for such a case.
+`epidisttree` fits the same two delays as two pathways, died and recovered, and adds missing and wrong dates.
+A case whose outcome is not known is *open*: it may follow either pathway.
+`epidisttree` sums over both pathways for an open case, weighted by the pathway probabilities, so the CFR is the probability of the died pathway.
+
+We build up from a retrospective line list with every date right, to real time, and then to missing and wrong dates.
+
+## What are we going to do in this article
+
+1. Simulate a growing outbreak with a CFR of 0.3, an onset to death delay and an onset to recovery delay (Table \@ref(tab:scenarios)).
+2. Fit `cfrnow` and `epidisttree` retrospectively, and on the line lists available on days 40 and 60 (Table \@ref(tab:fits)).
+3. Repeat with missing and wrong dates.
+4. Compare the CFR and the mean delays with the truth (Table \@ref(tab:estimates)).
+
+```{r scenarios, echo = FALSE}
+knitr::kable(
+  data.frame(
+    Scenario = c(
+      "Retrospective", "Real time", "Missing and wrong dates"
+    ),
+    `Line list` = c(
+      "Every outcome has happened",
+      "As known on days 40 and 60 of the outbreak",
+      "Retrospective, and as known on days 40 and 60"
+    ),
+    Dates = c("true", "true", "20% missing, 5% wrong"),
+    stringsAsFactors = FALSE, check.names = FALSE
+  ),
+  caption = "The scenarios. All of them use the same simulated people."
+)
+```
+
+```{r fits, echo = FALSE}
+knitr::kable(
+  data.frame(
+    Fit = c("naive", "cfrnow", "epidisttree"),
+    Model = c(
+      "Deaths over cases",
+      "Mixture cure model with timed deaths and recoveries",
+      "Two pathways, died and recovered, with open cases"
+    ),
+    CFR = c("yes", "yes", "yes"),
+    Delays = c("no", "yes", "yes"),
+    Scenarios = c("all", "all", "all"),
+    stringsAsFactors = FALSE, check.names = FALSE
+  ),
+  caption = paste(
+    "The fits. Every delay is lognormal.",
+    "cfrnow and epidisttree both read a case's outcome from its dates."
+  )
+)
+```
+
+```{r analysis, ref.label = c("packages", "sim", "linelists", "fit-cfrnow", "fit-cfrnow-fast", "fit-epidisttree", "fit", "draws", "numbers", "estimates-plot-code"), include = FALSE}
+```
+
+```{r estimates, echo = FALSE}
+knitr::kable(
+  estimates_table,
+  caption = paste(
+    "Posterior median and 90% interval of the CFR and of the mean of each",
+    "delay, in days, by scenario, day and fit.",
+    "The naive CFR is deaths over cases."
+  )
+)
+```
+
+## What you will learn
+
+- Retrospectively, with true dates, `cfrnow` and `epidisttree` give CFRs of `r est("Retrospective", "final", "cfrnow", "CFR")` and `r est("Retrospective", "final", "epidisttree", "CFR")`, against a true 0.3, and onset to death means of `r est("Retrospective", "final", "cfrnow", "onset to death")` and `r est("Retrospective", "final", "epidisttree", "onset to death")` days.
+- On day 40 the naive CFR is `r naive_text("Real time", "day 40")`, while `cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `epidisttree` `r est("Real time", "day 40", "epidisttree", "CFR")`.
+- With missing and wrong dates on day 40, `cfrnow` gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and an onset to death mean of `r est(errors, "day 40", "cfrnow", "onset to death")` days, against a true 0.3 and 10.
+- With the same dates `epidisttree` gives `r est(errors, "day 40", "epidisttree", "CFR")` and `r est(errors, "day 40", "epidisttree", "onset to death")` days.
+- With missing and wrong dates retrospectively, `cfrnow` gives a CFR of `r est(errors, "final", "cfrnow", "CFR")`, because deaths with a missing date count as recoveries. `epidisttree` gives `r est(errors, "final", "epidisttree", "CFR")`.
+
+## What might I need to know before starting
+
+Read the [getting started article](epidisttree.html) and the [real-time article](real-time.html).
+The `cfrnow` [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html) explains its model.
+
+## Packages used in this article
+
+```{r packages}
+library(epidisttree)
+library(cfrnow)
+library(epidist)
+library(brms)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(tidybayes)
+```
+
+# Simulation {#simulation}
+
+This section simulates the outbreak behind every scenario.
+
+Onsets grow by 5% a day for 60 days.
+Each case dies with probability 0.3.
+Onset to death has a mean of 10 days and a standard deviation of 5.
+Onset to recovery has a mean of 15 days and a standard deviation of 6.
+`simulate_epidisttree()` gives the same outbreak for any extraction date with the same seed.
+On each extraction date, events after it are not yet recorded and cases with a later onset are not in the line list.
+With missing and wrong dates, each date is missing with probability 0.2 and wrong with probability 0.05.
+A wrong date falls between the first onset day and the extraction date.
+
+<details><summary>Click to expand for code to simulate the line lists</summary>
+
+```{r sim, eval = FALSE}
+outcome_delays <- epidisttree_delays(
+  from = c("onset", "onset"),
+  to = c("death", "recovery"),
+  pathway = list("died", "recovered")
+)
+truth <- tibble(
+  quantity = c("CFR", "onset to death", "onset to recovery"),
+  value = c(0.3, 10, 15)
+)
+sim_start <- as.Date("2025-01-01")
+cut_days <- c("day 40" = 40, "day 60" = 60, final = Inf)
+# The outbreak as recorded on one extraction date. The same seed gives the
+# same people and true dates on every date.
+simulate_outbreak <- function(cut, pmiss, perror) {
+  set.seed(404)
+  obs_date <- if (is.finite(cut)) sim_start + cut else NULL
+  sim <- simulate_epidisttree(
+    1000, outcome_delays,
+    mean = c(10, 15), sd = c(5, 6),
+    start = sim_start, end = sim_start + 60, pgrowth = 0.05,
+    pathway_probs = c(0.3, 0.7), pmiss = pmiss, perror = perror,
+    obs_date = obs_date, max_delay = Inf
+  )
+  return(sim)
+}
+```
+
+</details>
+
+A case's outcome is known on an extraction date only once it has happened and its date is recorded.
+Both `cfrnow` and `epidisttree` read it from the death and recovery dates.
+
+<details><summary>Click to expand for code to build each line list</summary>
+
+```{r linelists, eval = FALSE}
+errors <- "Missing and wrong dates"
+scenarios <- bind_rows(
+  tibble(
+    scenario = "Retrospective", day = "final", pmiss = 0, perror = 0
+  ),
+  tibble(
+    scenario = "Real time", day = c("day 40", "day 60"), pmiss = 0,
+    perror = 0
+  ),
+  tibble(
+    scenario = errors, day = names(cut_days), pmiss = 0.2, perror = 0.05
+  )
+) |>
+  mutate(
+    sim = pmap(list(day, pmiss, perror), \(day, pmiss, perror) {
+      return(simulate_outbreak(cut_days[[day]], pmiss, perror))
+    })
+  )
+# cfrnow's line list: a death or recovery date marks the outcome.
+cfrnow_linelist <- function(sim) {
+  out <- transmute(
+    sim$observed,
+    onset_date = onset, death_date = death, recovery_date = recovery
+  )
+  return(out)
+}
+```
+
+</details>
+
+```{r sim-numbers, include = FALSE}
+final_true <- scenarios$sim[[1]]$true
+n_cases <- map_int(scenarios$sim, \(s) nrow(s$observed))
+```
+
+The outbreak has `r nrow(final_true)` cases, of whom `r sum(final_true$pathway == "died")` die.
+The line lists of days 40 and 60 hold `r n_cases[2]` and `r n_cases[3]` cases.
+
+# Fits {#fits}
+
+This section sets up the `cfrnow` and `epidisttree` fits.
+
+`cfrnow` takes priors on the delays as `distspec` distributions.
+We give both delays the same weak priors and the default `Beta(1, 1)` prior on the CFR.
+`recovery_delay` makes it time recoveries, so it fits the same two outcomes as `epidisttree`.
+
+```{r fit-cfrnow, eval = FALSE}
+fit_cfrnow <- function(sim, day) {
+  obs_time <- if (day == "final") NULL else sim_start + cut_days[[day]]
+  cfr_data <- prepare_cfr_data(cfrnow_linelist(sim), obs_time = obs_time)
+  fit <- fit_cfr(
+    cfr_data,
+    delay = LogNormal(meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)),
+    recovery_delay = LogNormal(
+      meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)
+    ),
+    backend = "cmdstanr", chains = 2, cores = 2, seed = 101, refresh = 0,
+    silent = 2
+  )
+  return(fit)
+}
+```
+
+`cfrnow` drops a death dated before onset and a death more than 60 days after it, its default `max_delay`.
+
+```{r fit-cfrnow-fast, eval = FALSE, include = FALSE}
+# Lower settings for local knits only.
+if (nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))) {
+  fit_cfrnow <- function(sim, day) {
+    obs_time <- if (day == "final") NULL else sim_start + cut_days[[day]]
+    cfr_data <- prepare_cfr_data(cfrnow_linelist(sim), obs_time = obs_time)
+    fit <- fit_cfr(
+      cfr_data,
+      delay = LogNormal(meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)),
+      recovery_delay = LogNormal(
+        meanlog = Normal(2, 1), sdlog = Normal(0.5, 0.3)
+      ),
+      backend = "cmdstanr", chains = 1, cores = 1, warmup = 250, iter = 500,
+      seed = 101, refresh = 0, silent = 2
+    )
+    return(fit)
+  }
+}
+```
+
+`epidisttree` takes `pathway = NA` for every case, so each case may follow either pathway.
+A recorded death or recovery date then fixes the pathway, and a case with neither stays open.
+"died" is the first pathway, so `ppathrecovered` is the log-odds of recovery against death.
+A formula for `ppathrecovered` puts it in the model even when no case is open.
+`epidisttree_pathway_draws()` gives the probability of each pathway, and the CFR is that of "died".
+Both delays take the default `max_delay`.
+
+```{r fit-epidisttree, eval = FALSE}
+fit_epidisttree <- function(sim, day) {
+  obs_date <- if (day == "final") Inf else sim_start + cut_days[[day]]
+  edt_data <- sim$observed |>
+    mutate(pathway = NA_character_) |>
+    as_epidist_tree_model(
+      outcome_delays,
+      pathway = "pathway", obs_date = obs_date, id = "id"
+    )
+  fast <- nzchar(Sys.getenv("EPIDISTTREE_FAST_KNIT"))
+  fit <- epidist(
+    edt_data,
+    formula = bf(mu ~ 1, ppathrecovered ~ 1),
+    family = lognormal(), backend = "cmdstanr",
+    chains = if (fast) 1 else 2, cores = if (fast) 1 else 2,
+    iter = if (fast) 500 else 2000, seed = 101, refresh = 0, silent = 2
+  )
+  return(fit)
+}
+```
+
+```{r fit, eval = FALSE}
+fits <- scenarios |>
+  mutate(
+    cfrnow = map2(sim, day, fit_cfrnow),
+    epidisttree = map2(sim, day, fit_epidisttree)
+  )
+```
+
+Every fit is on the line list of its day, so the real-time fits see only what was known then.
+
+# Estimates {#estimates}
+
+This section compares the CFR and the mean delays with the truth, one scenario at a time.
+
+<details><summary>Click to expand for code to collect and plot the estimates</summary>
+
+```{r draws, eval = FALSE}
+cfrnow_draws <- function(fit) {
+  out <- as_draws_df(fit) |>
+    as_tibble() |>
+    transmute(
+      .draw,
+      CFR = plogis(b_prob_Intercept),
+      `onset to death` = exp(b_Intercept + exp(b_sigma_Intercept)^2 / 2),
+      `onset to recovery` = exp(
+        b_rmu_Intercept + exp(b_rsigma_Intercept)^2 / 2
+      )
+    ) |>
+    pivot_longer(-.draw, names_to = "quantity")
+  return(out)
+}
+epidisttree_draws <- function(fit) {
+  delays <- epidisttree_delay_summary_draws(fit, ndraws = 500) |>
+    ungroup() |>
+    distinct(.draw, delay, .keep_all = TRUE) |>
+    transmute(.draw, quantity = delay, value = mean)
+  cfr <- epidisttree_pathway_draws(fit, ndraws = 500) |>
+    filter(pathway == "died") |>
+    distinct(.draw, .keep_all = TRUE) |>
+    transmute(.draw, quantity = "CFR", value = prob)
+  return(bind_rows(cfr, delays))
+}
+draws <- fits |>
+  select(scenario, day, cfrnow, epidisttree) |>
+  pivot_longer(c(cfrnow, epidisttree), names_to = "fit", values_to = "obj") |>
+  filter(!map_lgl(obj, is.null)) |>
+  mutate(draws = map2(obj, fit, \(obj, fit) {
+    out <- if (fit == "cfrnow") cfrnow_draws(obj) else epidisttree_draws(obj)
+    return(out)
+  })) |>
+  select(-obj) |>
+  unnest(draws)
+summaries <- draws |>
+  group_by(scenario, day, fit, quantity) |>
+  median_qi(value, .width = 0.9) |>
+  ungroup()
+```
+
+```{r estimates-plot-code, eval = FALSE}
+plot_draws <- draws |>
+  mutate(
+    scenario = factor(scenario, unique(scenarios$scenario)),
+    day = factor(day, names(cut_days))
+  )
+p_estimates <- ggplot(
+  plot_draws, aes(x = value, y = day, colour = fit)
+) +
+  geom_vline(
+    data = truth, aes(xintercept = value),
+    linetype = "dashed", colour = "grey50"
+  ) +
+  stat_pointinterval(
+    .width = c(0.66, 0.9), position = position_dodge(width = 0.5)
+  ) +
+  facet_grid(
+    rows = vars(scenario), cols = vars(quantity), scales = "free_x"
+  ) +
+  scale_y_discrete(limits = rev) +
+  scale_colour_epidist() +
+  labs(x = NULL, y = NULL, colour = NULL) +
+  theme_epidist()
+```
+
+</details>
+
+```{r numbers, eval = FALSE, include = FALSE}
+# Posterior median and 90% interval of one estimate as text.
+est <- function(s, d, f, q) {
+  x <- filter(
+    summaries, scenario == s, day == d, fit == f, quantity == q
+  )
+  digits <- if (q == "CFR") 2 else 1
+  return(sprintf(
+    "%.*f (90%% interval %.*f to %.*f)",
+    digits, x$value, digits, x$.lower, digits, x$.upper
+  ))
+}
+# Deaths over cases in one line list.
+naive_cfr <- function(sim) {
+  return(mean(!is.na(sim$observed$death)))
+}
+naive_text <- function(s, d) {
+  sim <- filter(scenarios, scenario == s, day == d)$sim[[1]]
+  return(sprintf("%.2f", naive_cfr(sim)))
+}
+naive_table <- scenarios |>
+  mutate(naive = map_chr(sim, \(s) sprintf("%.2f", naive_cfr(s)))) |>
+  select(scenario, day, naive)
+estimates_table <- summaries |>
+  mutate(
+    text = if_else(
+      quantity == "CFR",
+      sprintf("%.2f (%.2f to %.2f)", value, .lower, .upper),
+      sprintf("%.1f (%.1f to %.1f)", value, .lower, .upper)
+    )
+  ) |>
+  select(scenario, day, fit, quantity, text) |>
+  pivot_wider(names_from = quantity, values_from = text) |>
+  left_join(naive_table, by = c("scenario", "day")) |>
+  mutate(
+    scenario = factor(scenario, unique(scenarios$scenario)),
+    day = factor(day, names(cut_days))
+  ) |>
+  arrange(scenario, day, fit) |>
+  select(
+    Scenario = scenario, Day = day, Fit = fit, `Naive CFR` = naive, CFR,
+    `onset to death`, `onset to recovery`
+  )
+```
+
+```{r estimates-plot, echo = FALSE, fig.height = 6, fig.cap = "Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values."}
+p_estimates
+```
+
+Figure \@ref(fig:estimates-plot) shows that the `epidisttree` CFR intervals cover the true 0.3 in every scenario and on every day, while with missing and wrong dates the `cfrnow` CFR falls below it retrospectively and rises above it in real time.
+With true dates both fits put the mean onset to recovery slightly below its true 15 days.
+
+## Retrospective {#retrospective}
+
+Retrospectively, with true dates, `cfrnow` gives a CFR of `r est("Retrospective", "final", "cfrnow", "CFR")`, against a naive `r naive_text("Retrospective", "final")` and a true 0.3 (Figure \@ref(fig:estimates-plot)).
+`epidisttree` gives `r est("Retrospective", "final", "epidisttree", "CFR")`.
+Onset to death has a mean of `r est("Retrospective", "final", "cfrnow", "onset to death")` days with `cfrnow` and `r est("Retrospective", "final", "epidisttree", "onset to death")` with `epidisttree`, against a true 10.
+Onset to recovery has a mean of `r est("Retrospective", "final", "cfrnow", "onset to recovery")` and `r est("Retrospective", "final", "epidisttree", "onset to recovery")` days, against a true 15.
+
+## Real time {#real-time}
+
+On day 40 the naive CFR is `r naive_text("Real time", "day 40")`, because many cases have no outcome yet.
+`cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `epidisttree` `r est("Real time", "day 40", "epidisttree", "CFR")`.
+On day 60 the naive CFR is `r naive_text("Real time", "day 60")`, `cfrnow` gives `r est("Real time", "day 60", "cfrnow", "CFR")` and `epidisttree` `r est("Real time", "day 60", "epidisttree", "CFR")`.
+Onset to death has a mean of `r est("Real time", "day 40", "cfrnow", "onset to death")` days with `cfrnow` and `r est("Real time", "day 40", "epidisttree", "onset to death")` with `epidisttree` on day 40.
+Both models sum over the two outcomes for a case with no outcome yet, so with true dates they agree.
+
+## Missing and wrong dates {#missing-and-wrong}
+
+With missing and wrong dates, a death whose date is missing looks to `cfrnow` like a case with no outcome.
+Retrospectively it counts as a recovery.
+`cfrnow` gives a retrospective CFR of `r est(errors, "final", "cfrnow", "CFR")`, against a true 0.3.
+`epidisttree` keeps such a case open, and the missing onset dates tell it how often a date is missing, so it gives `r est(errors, "final", "epidisttree", "CFR")`.
+Onset to death has a mean of `r est(errors, "final", "cfrnow", "onset to death")` days with `cfrnow` and `r est(errors, "final", "epidisttree", "onset to death")` with `epidisttree`.
+Onset to recovery has a mean of `r est(errors, "final", "cfrnow", "onset to recovery")` and `r est(errors, "final", "epidisttree", "onset to recovery")` days.
+In real time a recovery whose date is missing stays without an outcome.
+`cfrnow` reads a case that stays without an outcome for long as more likely to die, as its [getting started vignette](https://epiforecasts.io/cfrnow/articles/cfrnow.html#recovery-timing) notes.
+On day 40 it gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and on day 60 `r est(errors, "day 60", "cfrnow", "CFR")`.
+Wrong death dates far after onset lengthen onset to death to `r est(errors, "day 40", "cfrnow", "onset to death")` days on day 40.
+`epidisttree` reads an open case as possibly missing its outcome date, and gives each recorded date a probability of being wrong.
+It gives a CFR of `r est(errors, "day 40", "epidisttree", "CFR")` on day 40 and `r est(errors, "day 60", "epidisttree", "CFR")` on day 60, with onset to death means of `r est(errors, "day 40", "epidisttree", "onset to death")` and `r est(errors, "day 60", "epidisttree", "onset to death")` days.
+
+# Limits
+
+- Each scenario uses one simulated line list and one seed.
+- The CFR is constant over time.
+- The probability that a date is missing is shared by every event, so missing onsets tell `epidisttree` how often an outcome date is missing. If outcome dates go missing more often than onsets, that needs a `pmiss` offset with a prior.
+- Every delay is lognormal, in the simulation and in the fits.
+
+# References {-}

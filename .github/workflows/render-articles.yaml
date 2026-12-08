@@ -115,6 +115,7 @@ jobs:
           extra-packages: |
             any::knitr
             github::epic-ic/chronofix
+            github::epiforecasts/cfrnow
             local::.
             RcppEigen@0.3.4.0.2
 
