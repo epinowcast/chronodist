@@ -1214,3 +1214,23 @@ chronodist_root_draws <- function(object, ndraws = NULL, ...) {
   rownames(out) <- NULL
   return(.cd_set_attrs(out, .cd_extra_attrs(data)))
 }
+
+#' Rows of the root window left out of `log_lik`, `posterior_predict` and
+#' `pp_check`
+#'
+#' The rows that hold the days of the root window (see [.cd_window_rows()])
+#' are not observations. `epidist` leaves the rows this method returns out of
+#' [brms::log_lik()], [brms::posterior_predict()] and [brms::pp_check()] on
+#' a fit, so [loo::loo()] counts only the data rows.
+#' @param family The family of the fit.
+#' @param data The data of the fit, or new data.
+#' @param ... Unused.
+#' @return The rows of `data` whose weight `n` is zero.
+#' @keywords internal
+#' @exportS3Method epidist::epidist_excluded_rows
+epidist_excluded_rows.chronodist_family <- function(family, data, ...) {
+  if (is.null(data$n)) {
+    return(integer(0))
+  }
+  return(which(data$n == 0))
+}

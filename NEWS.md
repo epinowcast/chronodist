@@ -8,6 +8,7 @@ Compared with `chronofix` it:
 
 - gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling.
 - takes any `brms` term in the root curve's formula `lroot`, such as `gp()`, `t2()`, `poly()` or random effects. Covariates such as `s(root_day, by = site)` give one curve per value ([#391](https://github.com/epinowcast/chronodist/pull/391)).
+- leaves the root curve's window rows out of `log_lik()`, `posterior_predict()`, `loo()` and `pp_check()`, so they see only the data ([#396](https://github.com/epinowcast/chronodist/issues/396)).
 - sums out the true dates rather than sampling them, so fits are faster and the gap grows with the size of the line list.
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted with `brms`, so every delay, the error probability and the missingness probability take a formula, including smooths and random effects.
 - lets each event have its own error and missingness probability through an offset such as `pmissdeath ~ 1`, which is fixed at 0 unless the formula names it ([#272](https://github.com/epinowcast/chronodist/pull/272)).
