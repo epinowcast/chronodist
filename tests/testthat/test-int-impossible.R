@@ -82,3 +82,32 @@ test_that("a fit starts and samples with a tight delay and no row errors", {
   expect_true(all(is.finite(brms::log_lik(fit))))
   expect_true(all(is.finite(rstan::get_logposterior(fit$fit)[[1]])))
 })
+
+test_that("a record far in a delay tail keeps density and gradient finite", {
+  withr::local_seed(2)
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
+    40, delays,
+    mean = c(4, 5), sd = c(0.5, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  obs <- sim$observed
+  # A report 40 days after onset, far beyond a delay with mean 4 and sd 0.5.
+  first <- which.min(obs$onset)
+  obs$report[first] <- obs$onset[first] + 40
+  dat <- suppressMessages(as_epidist_tree_model(
+    obs, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 60, primary = "uniform"
+  ))
+  fit <- suppressWarnings(suppressMessages(epidist::epidist(
+    dat,
+    formula = brms::bf(mu ~ 1), family = brms::lognormal(),
+    chains = 1, iter = 100, warmup = 50, refresh = 0, silent = 2, seed = 1
+  )))
+  expect_true(all(is.finite(rstan::get_logposterior(fit$fit)[[1]])))
+  # The last draw of the chain.
+  u <- rstan::unconstrain_pars(fit$fit, rstan::get_inits(fit$fit)[[1]])
+  expect_true(is.finite(rstan::log_prob(fit$fit, u)))
+  expect_true(all(is.finite(rstan::grad_log_prob(fit$fit, u))))
+})
