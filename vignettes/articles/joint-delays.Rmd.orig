@@ -364,12 +364,9 @@ chain_gap <- summaries |>
   summarise(gap = max(value) - min(value), .groups = "drop") |>
   pull(gap) |>
   max()
-date_counts <- sim$observed |>
-  select(onset, hosp, death) |>
-  pivot_longer(everything(), values_to = "date") |>
-  summarise(n_dates = n(), n_recorded = sum(!is.na(date)))
-n_dates <- pull(date_counts, n_dates)
-n_recorded <- pull(date_counts, n_recorded)
+dates <- select(sim$observed, onset, hosp, death)
+n_dates <- nrow(dates) * ncol(dates)
+n_recorded <- sum(!is.na(dates))
 # Whether each date is wrong, by person and event.
 wrong_dates <- sim$error |>
   select(id, onset, hosp, death) |>
@@ -378,19 +375,11 @@ n_wrong <- sum(pull(wrong_dates, wrong), na.rm = TRUE)
 # The pairs epidist fits with missing and wrong dates, and how many of them
 # hold a wrong date.
 pairs_used <- date_pairs(sim$observed) |>
-  mutate(
-    from = sub(" to .*", "", delay), to = sub(".* to ", "", delay)
-  ) |>
-  left_join(wrong_dates, by = c("id", from = "event")) |>
-  left_join(
-    wrong_dates,
-    by = c("id", to = "event"), suffix = c("_from", "_to")
-  ) |>
-  group_by(delay) |>
-  summarise(
-    n = n(),
-    wrong = sum(coalesce(wrong_from, FALSE) | coalesce(wrong_to, FALSE))
-  )
+  mutate(from = sub(" to .*", "", delay), to = sub(".* to ", "", delay)) |>
+  pivot_longer(c(from, to), values_to = "event") |>
+  left_join(wrong_dates, by = c("id", "event")) |>
+  summarise(wrong = any(wrong, na.rm = TRUE), .by = c(delay, id)) |>
+  summarise(n = n(), wrong = sum(wrong), .by = delay)
 pairs_n <- deframe(select(pairs_used, delay, n))
 pairs_wrong <- deframe(select(pairs_used, delay, wrong))
 max_delay_text <- chain_delays |>

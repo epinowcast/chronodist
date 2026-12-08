@@ -48,6 +48,7 @@ Imports:
 Suggests:
     BH,
     bookdown,
+    callr,
     cmdstanr,
     dplyr,
     flexsurv,
@@ -65,7 +66,7 @@ Suggests:
     withr,
     yaml
 Remotes:
-    epinowcast/epidist@feat/epidist-hooks,
+    epinowcast/epidist,
     epinowcast/primarycensored
 VignetteBuilder:
     knitr

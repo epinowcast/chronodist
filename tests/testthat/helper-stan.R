@@ -27,19 +27,49 @@ skip_if_no_cmdstan <- function() {
   return(invisible(NULL))
 }
 
-# The Stan functions for `data`, compiled standalone. Each distinct
+# The R session the Stan functions run in. It never loads rstan, as on Linux
+# exposed Stan code segfaults in a session that has, and any brms fit in the
+# tests loads it.
+stan_session <- function() {
+  if (is.null(stan_cache$session) || !stan_cache$session$is_alive()) {
+    stan_cache$session <- callr::r_session$new()
+    stan_cache$session$run(
+      function(path) cmdstanr::set_cmdstan_path(path),
+      list(cmdstanr::cmdstan_path())
+    )
+  }
+  return(stan_cache$session)
+}
+
+# The Stan functions for `data`, compiled standalone in `stan_session()`. Each
+# is an R function that calls the exposed function there. Each distinct
 # functions block is compiled once per session. The file name holds a hash
 # of the code, so it is the cache key.
 compile_cd_functions <- function(data) {
+  skip_if_not_installed("callr")
   path <- cmdstanr::write_stan_file(cd_functions_code(data))
   key <- basename(path)
   if (is.null(stan_cache[[key]])) {
-    mod <- cmdstanr::cmdstan_model(
-      path,
-      force_recompile = FALSE,
-      compile_standalone = TRUE
+    session <- stan_session()
+    fn_names <- session$run(function(path, key) {
+      mod <- cmdstanr::cmdstan_model(
+        path,
+        force_recompile = FALSE,
+        compile_standalone = TRUE
+      )
+      assign(key, mod$functions, envir = globalenv())
+      return(names(Filter(is.function, as.list(mod$functions))))
+    }, list(path, key))
+    stan_cache[[key]] <- lapply(
+      stats::setNames(fn_names, fn_names),
+      function(name) {
+        return(function(...) {
+          return(session$run(function(key, name, args) {
+            return(do.call(get(key, envir = globalenv())[[name]], args))
+          }, list(key, name, list(...))))
+        })
+      }
     )
-    stan_cache[[key]] <- mod$functions
   }
   return(stan_cache[[key]])
 }
@@ -209,11 +239,12 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   return(out)
 }
 
-# Compile Stan code with cmdstanr, with the model methods unless
-# `methods = FALSE`. Each build gets its own directory, so builds of the
-# same code that differ in `...`, which goes to cmdstan_model(), keep
-# separate executables.
-compile_cmdstan_model <- function(code, methods = TRUE, ...) {
+# Compile Stan code with cmdstanr, with the model methods only if
+# `methods = TRUE`. On Linux, loading them into a session that has loaded
+# rstan segfaults, so a test that needs them loads them with callr. Each
+# build gets its own directory, so builds of the same code that differ in
+# `...`, which goes to cmdstan_model(), keep separate executables.
+compile_cmdstan_model <- function(code, methods = FALSE, ...) {
   model_dir <- tempfile("cd-model-")
   dir.create(model_dir)
   return(cmdstanr::cmdstan_model(
