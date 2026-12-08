@@ -1942,8 +1942,8 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_depth = list(as.array(st$depth), "cd_G"),
     cd_reach = list(as.array(.cd_reach(st, attr(data, "max_delay"))), "cd_G"),
     cd_Dk = list(as.array(unname(attr(data, "max_delay"))), "cd_K"),
-    # Each stratum's first and last row and root curve, the pathways it
-    # uses and the pmf of each delay.
+    # Packed with cd_crow and cd_kb to keep the lpmf under R's 65-argument
+    # limit.
     cd_strata = list(
       cbind(strata$range, strata$paths, strata$pmf), "cd_S, 3 + cd_G + cd_K"
     ),
@@ -1965,10 +1965,7 @@ epidist_stancode.epidist_chronodist_model <- function(
     )), "cd_NU, 5"),
     cd_mpat = list(ix$mpat, "cd_NC, 3"),
     # Each pathway's children of each event, then the events below them.
-    cd_kb = list(
-      aperm(array(c(kids$kids, kids$below), c(dim(kids$kids), 2L)), c(1, 3, 2)),
-      "cd_G, 2, cd_E"
-    ),
+    cd_kb = list(.cd_pack_kids(kids), "cd_G, 2, cd_E"),
     cd_cmp = list(comp$cmp, "N, 4"),
     cd_unit = list(as.array(comp$unit), "cd_NU")
   )

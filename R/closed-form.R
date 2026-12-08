@@ -335,6 +335,19 @@
   return(list(kids = kids, below = below))
 }
 
+#' Pack each pathway's children of the root with the events below them
+#'
+#' @param kids The output of [.cd_kids()].
+#' @return An integer pathway by 2 by event array: `[g, 1, ]` is `kids[g, ]`
+#'   and `[g, 2, ]` is `below[g, ]`.
+#' @keywords internal
+.cd_pack_kids <- function(kids) {
+  out <- array(0L, c(nrow(kids$kids), 2L, ncol(kids$kids)))
+  out[, 1L, ] <- kids$kids
+  out[, 2L, ] <- kids$below
+  return(out)
+}
+
 #' Closed-form indices of each row
 #'
 #' Everything the closed-form likelihood needs from a row that does not

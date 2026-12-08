@@ -597,6 +597,10 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   * chronodist_lpmf_impl().
   *
   * @param y Number of recorded dates of each row.
+  * @param strata Each stratum's `srange`, `spaths` and `spmf` of
+  *   chronodist_lpmf_impl() side by side.
+  * @param crow Each row's `far` and `late` keys.
+  * @param kb Each pathway's `kids`, then its `below`.
   * @return The log-likelihood of the slice.
   * @ingroup chronodist
   */

@@ -213,3 +213,17 @@ test_that("each row's closed-form indices are built once in R", {
   expect_identical(retro$basis[2, 2, ], c(2L, -1L, -1L, -1L, 0L))
   expect_identical(retro$offset[2, 2, ], c(1L, 0L, 0L, 0L, 0L))
 })
+
+test_that(".cd_pack_kids() puts kids then below for each pathway", {
+  delays <- chronodist_delays(
+    from = c("onset", "onset", "hosp"), to = c("report", "hosp", "death"),
+    name = c("a", "b", "c")
+  )
+  kids <- .cd_kids(.cd_delay_structure(delays))
+  out <- .cd_pack_kids(kids)
+  expect_identical(dim(out), c(nrow(kids$kids), 2L, ncol(kids$kids)))
+  for (g in seq_len(nrow(kids$kids))) {
+    expect_identical(out[g, 1, ], kids$kids[g, ])
+    expect_identical(out[g, 2, ], kids$below[g, ])
+  }
+})

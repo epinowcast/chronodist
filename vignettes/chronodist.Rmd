@@ -214,7 +214,7 @@ epidist_diagnostics(fit)
 #> # A tibble: 1 × 8
 #>    time samples max_rhat divergent_transitions per_divergent_transitions
 #>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  43.5    1000     1.01                     0                         0
+#> 1  55.9    1000     1.00                     0                         0
 #> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
 #> #   per_at_max_treedepth <dbl>
 ```
@@ -250,7 +250,7 @@ plot(draws, type = "delay", true_values = truth)
 
 
 The 90% interval of the mean covers the true mean for 3 of the 3 delays (Figure \@ref(fig:delay-plot)).
-For hospitalisation to death the mean is 7.8 (90% interval 7.1 to 8.7) days, against a true 8, so the interval covers the truth.
+For hospitalisation to death the mean is 7.8 (90% interval 7.1 to 8.8) days, against a true 8, so the interval covers the truth.
 
 The draws are in the long format of `tidybayes`, with `.chain`, `.iteration` and `.draw` columns.
 So `ggdist` and `tidybayes` summaries work on them directly.
@@ -263,9 +263,9 @@ draws |>
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.81       6.99       8.96  3.68     2.86     5.04   0.95 median
-#> 2 onset to ho…  4.39       3.90       5.05  2.27     1.76     3.17   0.95 median
-#> 3 onset to re…  3.26       2.90       3.76  2.40     1.89     3.23   0.95 median
+#> 1 hosp to dea…  7.81       6.92       9.03  3.73     2.84     5.13   0.95 median
+#> 2 onset to ho…  4.38       3.92       5.00  2.26     1.73     3.26   0.95 median
+#> 3 onset to re…  3.25       2.87       3.79  2.38     1.86     3.29   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -290,7 +290,7 @@ plot_chronodist_probs(probs, true_values = truth_probs)
 
 
 
-The probability that a recorded date is wrong is 0.041 (90% interval 0.026 to 0.057), against a true 0.05, so the interval covers the truth (Figure \@ref(fig:prob-plot)).
+The probability that a recorded date is wrong is 0.040 (90% interval 0.027 to 0.057), against a true 0.05, so the interval covers the truth (Figure \@ref(fig:prob-plot)).
 To let these probabilities differ by event or covariate, or to put wrong dates near the true date, see the [missing and wrong dates article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html).
 
 # Correct the dates {#dates}
@@ -307,12 +307,12 @@ head(dates)
 #> # A tibble: 6 × 11
 #>    .row    id pathway  event recorded   p_error p_happened estimate   lower
 #>   <int> <int> <chr>    <chr> <date>       <dbl>      <dbl> <date>     <date>
-#> 1     1     1 hospital onset 2025-02-14    0           1   2025-02-14 2025-02-14
-#> 2     1     1 hospital hosp  NA           NA           1   2025-02-18 2025-02-16
-#> 3     1     1 hospital repo… 2025-02-18    0.01        1   2025-02-18 2025-02-18
-#> 4     1     1 hospital death NA           NA           0.5 2025-02-25 2025-02-20
-#> 5     2     2 hospital onset NA           NA           1   2025-01-04 2025-01-01
-#> 6     2     2 hospital hosp  2025-01-08    0.11        1   2025-01-08 2025-01-08
+#> 1     1     1 hospital onset 2025-02-14    0          1    2025-02-14 2025-02-14
+#> 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-16
+#> 3     1     1 hospital repo… 2025-02-18    0.01       1    2025-02-18 2025-02-18
+#> 4     1     1 hospital death NA           NA          0.64 2025-02-24 2025-02-20
+#> 5     2     2 hospital onset NA           NA          1    2025-01-04 2025-01-01
+#> 6     2     2 hospital hosp  2025-01-08    0.1        1    2025-01-08 2025-01-08
 #> # ℹ 2 more variables: upper <date>, status <chr>
 ```
 
@@ -506,7 +506,7 @@ p_delays_check
 
 
 
-The median recorded delay from hospitalisation to death is 6 days, and the replicates give 6 to 7 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
+The median recorded delay from hospitalisation to death is 6 days, and the replicates give 6 to 8 days (90% interval), so the recorded median lies inside the replicates (Figure \@ref(fig:delays-check)).
 
 
 ``` r

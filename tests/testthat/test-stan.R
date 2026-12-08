@@ -2389,3 +2389,24 @@ test_that("the Stan likelihoods match R with a short root window", {
     expect_equal(grid, expected, tolerance = 1e-10, label = label)
   }
 })
+
+test_that("the lpmf of a six-event chain takes at most 65 arguments", {
+  # R's `.Call()` takes at most 65 arguments, which bounds the exposed lpmf.
+  ev <- letters[1:6]
+  delays <- with_families(
+    chronodist_delays(
+      from = ev[-6], to = ev[-1], name = paste0(ev[-6], ev[-1])
+    ),
+    chronodist_family()
+  )
+  ll <- as.data.frame(stats::setNames(
+    lapply(0:5, function(i) as.Date("2025-01-01") + i), ev
+  ))
+  data <- suppressMessages(
+    as_epidist_chronodist_model(ll, delays, primary = "uniform")
+  )
+  code <- .cd_stan_lpmf(data)
+  sig <- regmatches(code, regexpr("real chronodist_lpmf\\([^{]*\\{", code))
+  sig <- gsub("\\[[^]]*\\]", "", sig)
+  expect_lte(length(strsplit(sig, ",", fixed = TRUE)[[1]]), 65L)
+})

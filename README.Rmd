@@ -52,6 +52,7 @@ We simulate a line list with an onset, a report and a hospital admission for eac
 library(chronodist)
 library(epidist)
 library(dplyr)
+library(knitr)
 set.seed(1)
 delays <- chronodist_delays(
   from = c("onset", "onset"), to = c("report", "hosp")
@@ -87,7 +88,8 @@ dates |>
   filter(is.na(recorded) | p_error > 0.5) |>
   arrange(desc(p_error)) |>
   select(id, event, recorded, p_error, estimate, lower, upper) |>
-  head(8)
+  head(8) |>
+  kable(digits = 2)
 ```
 
 ## Quickstart

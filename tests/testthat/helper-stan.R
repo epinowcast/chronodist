@@ -78,10 +78,10 @@ stan_index <- function(ix, g = 0L) {
 # Output of .cd_kids() as the lpmf's named arguments.
 stan_kids <- function(st) {
   kids <- .cd_kids(st)
-  kb <- aperm(
-    array(c(kids$kids, kids$below), c(dim(kids$kids), 2L)), c(1, 3, 2)
-  )
-  return(list(kb = slabs(kb)))
+  kb <- .cd_pack_kids(kids)
+  return(list(kb = lapply(seq_len(dim(kb)[1]), function(g) {
+    return(list(kb[g, 1, ], kb[g, 2, ]))
+  })))
 }
 
 # The row and pathway indices of a prepared data set, as the lpmf's named
