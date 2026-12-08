@@ -206,7 +206,10 @@ formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
   muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
-  mudeath ~ 1, shapedeath ~ 1, perror ~ 1
+  mudeath ~ 1, shapedeath ~ 1, perror ~ 1,
+  # Which events of an open row are missing depends on its pathway, so the
+  # probability that a date is missing is modelled.
+  pmiss ~ 1, pmissoutcomereport ~ 0 + place
 )
 # `0 + x` terms have flat priors by default.
 prior <- c(
@@ -226,7 +229,10 @@ The three fits are:
 - *chronofix*: `chronofix` itself, with the settings of chronofix-analysis.
 
 Both `chronodist` fits use `obs_date = Inf`, which turns off right censoring and right truncation, so an unrecorded date is missing.
-The probability that a date is missing then does not inform the delays, so `chronodist` leaves it out of the model.
+Which events of an open row are missing depends on its pathway, so the fits model the probability that a date is missing.
+It has a shared value, with an offset for outcome reports by place of care, as outcome reports are missing more often for community cases.
+The offset does not differ by outcome. For an open case a missing death and a missing discharge would explain the same data, and the fit could trade the probability of each outcome against missingness.
+Hospital admissions take the shared value, as only hospitalised cases have one, so an offset for them would trade against the probability of being hospitalised.
 `chronofix` does not model right censoring either.
 None of the models in this article are set up for a real-time outbreak.
 For `chronodist` set up for real-time use, see the [real-time article](https://chronodist.epinowcast.org/articles/real-time.html).
@@ -331,9 +337,16 @@ fit_chronofix <- stored_fits(
 <details><summary>Click to expand for code to fit chronodist</summary>
 
 ```{r fit-chronodist, eval = FALSE}
+# The place of care, community or hospitalised, where a case's possible
+# pathways agree on it.
+place_of_care <- function(pathway) {
+  places <- unique(sub("-.*", "", pathway))
+  return(if (length(places) == 1) places else NA_character_)
+}
+
 fit_chronodist <- function(cases, ...) {
   model_data <- as_epidist_chronodist_model(
-    cases, delays,
+    mutate(cases, place = map_chr(pathway, place_of_care)), delays,
     pathway = "pathway", obs_date = Inf, id = "row_id",
     ...
   )
@@ -541,6 +554,14 @@ hosp_known <- known_share |>
   pull(share) |>
   sum() |>
   signif(2)
+# Largest posterior correlation between a pathway probability and a
+# missingness term, which would show the two trading off.
+cor_pars <- as_draws_df(fits[["chronodist, defaults"]]) |>
+  as_tibble() |>
+  select(starts_with("b_ppath"), starts_with("b_pmiss")) |>
+  cor()
+ppath_rows <- startsWith(rownames(cor_pars), "b_ppath")
+max_cor <- signif(max(abs(cor_pars[ppath_rows, !ppath_rows])), 2)
 share_text <- known_share |>
   mutate(share = signif(share, 2)) |>
   pull(share, name = pathway)
@@ -549,6 +570,7 @@ share_text <- known_share |>
 Figure \@ref(fig:pathway-plot) shows the probability of each pathway in both `chronodist` fits, against the share of each pathway among the cases whose pathway is known.
 With `chronodist` defaults, community survivors have probability `r path_text[["community-alive"]]`, against a share of `r share_text[["community-alive"]]` among known cases.
 Hospitalised cases have probability `r hosp_prob` in total, against `r hosp_known` among known cases.
+The largest posterior correlation between a pathway probability and a missingness term is `r max_cor`.
 
 # Flagged errors and imputed onsets
 
