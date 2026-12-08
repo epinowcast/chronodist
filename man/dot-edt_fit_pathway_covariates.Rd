@@ -14,8 +14,11 @@ As \code{\link[=.edt_pathway_covariates]{.edt_pathway_covariates()}}.
 }
 \description{
 A fit whose parameters use covariates derived from the pathway has a row
-for each pathway of each individual (see \code{\link[=.edt_pathway_rows]{.edt_pathway_rows()}}). These
-covariates are the columns that differ between the rows of an
-individual, other than the model's own.
+for each pathway of each individual (see \code{\link[=.edt_pathway_rows]{.edt_pathway_rows()}}), and
+each row holds the covariates of its own pathway. So these covariates
+are those the parameters other than the pathway probabilities use that
+are constant within each pathway and differ between pathways, as
+\code{\link[=.edt_pathway_covariates]{.edt_pathway_covariates()}} finds them in the data. The fitted data
+hold only the model's columns, so they are read from these.
 }
 \keyword{internal}

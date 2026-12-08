@@ -726,6 +726,6 @@ test_that("date summaries of a fit with pathway covariates take each pathway's c
     attr(derived, "values")$outcome, c(alive = "lived", dead = "died")
   )
   dates <- epidisttree_dates(fit, data, ndraws = 10)
-  expect_identical(length(unique(dates$.row)), nrow(data))
+  expect_length(unique(dates$.row), nrow(data))
   expect_true(all(is.finite(dates$p_happened)))
 })
