@@ -48,7 +48,7 @@
 /**
   * Log of a probability that may be 0
   *
-  * A probability of 0, or one that rounds slightly below it, is impossible
+  * A probability that is 0, or rounds to below it, is taken as impossible
   * and gives -inf, as in the R reference. The branch keeps the gradient
   * finite, where the derivative of log(0) times a zero adjoint would be NaN.
   *
@@ -62,6 +62,23 @@ real chronodist_log(real x) {
     return not_a_number();
   }
   return x > 0 ? log(x) : negative_infinity();
+}
+
+/**
+  * Log of a sum of exponentials, where every term may be impossible
+  *
+  * log_sum_exp() of terms that are all -inf is -inf, but its gradient is
+  * NaN. This returns -inf with no dependence on the terms in that case.
+  *
+  * @param x Log terms.
+  * @return log(sum(exp(x))), or -inf if every term is -inf.
+  * @ingroup chronodist
+  */
+real chronodist_log_sum_exp(vector x) {
+  if (max(x) == negative_infinity()) {
+    return negative_infinity();
+  }
+  return log_sum_exp(x);
 }
 
 /**
@@ -1164,7 +1181,7 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
         )
       );
     }
-    grid_ll = log_sum_exp(
+    grid_ll = chronodist_log_sum_exp(
       m + ev_r
       + chronodist_root_lw(lo, n, tref, win, pgrowth, root_prior, lnorm, lq)
     );
@@ -1235,7 +1252,7 @@ real chronodist_grid_ll(array[] int dates, int g, int tobs, int tref,
              t0, 1, tref, win, pgrowth, root_prior, lnorm, lq
            )[1]);
   }
-  return log_sum_exp(grid_ll, chronodist_log(off));
+  return chronodist_log_sum_exp([grid_ll, chronodist_log(off)]');
 }
 
 /**

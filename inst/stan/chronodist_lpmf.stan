@@ -585,7 +585,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
         num[j] = lpp[gc] + lpc[u - u0 + 1];
       }
     }
-    tgt += w[i] * (log_sum_exp(num) - log_sum_exp(den));
+    tgt += w[i] * (chronodist_log_sum_exp(num) - log_sum_exp(den));
   }
   return tgt;
 }
