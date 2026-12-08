@@ -47,7 +47,10 @@ for (derived in c(TRUE, FALSE)) {
     )
     expect_setequal(unique(pred_new$.row), 1:3)
     paths <- epidisttree_pathway_draws(of$fit, ndraws = 5)
-    expect_true(all(paths$p >= 0 & paths$p <= 1))
+    expect_true(all(paths$prob >= 0 & paths$prob <= 1))
+    # Each row's pathways sum to one in each draw.
+    total <- tapply(paths$prob, paste(paths$.row, paths$.draw), sum)
+    expect_equal(unname(as.numeric(total)), rep(1, length(total)), tolerance = 1e-12)
     paths_new <- epidisttree_pathway_draws(
       of$fit,
       newdata = of$data[1:3, ], ndraws = 5
