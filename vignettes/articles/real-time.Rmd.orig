@@ -332,7 +332,7 @@ sim_max_delay <- function(day, fit) {
 }
 ```
 
-Each delay takes its default `max_delay`, set from its recorded delays in each line list.
+Each delay takes its default `max_delay`, set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
 On day 40 the defaults are `r sim_max_delay(40, "real-time, adjusted")` in the real-time fits.
 In the retrospective fit they are `r sim_max_delay(40, "retrospective")`.
 
@@ -426,7 +426,7 @@ The fits average over the pathways still possible for each case.
 A case enters the line list when it is reported, so each cut holds the cases reported by then, with the report as the entry event.
 Cases with no report date are kept if any of their dates is recorded by the cut, and their report is treated as missing.
 The retrospective fit uses each case's final pathway where the final data hold it.
-Each delay takes its default `max_delay`, set from its recorded delays in each line list.
+Each delay takes its default `max_delay`, set from its recorded delays in each line list and, in real time, allowing for cases still waiting for an event.
 The [Ebola covariates article](ebola-covariates.html) fits delays that change over time.
 
 <details><summary>Click to expand for code to prepare the line list, delays, formula and priors</summary>
@@ -748,11 +748,11 @@ refit_text <- ebola_means(gap_refit) |>
 
 </details>
 
-In real time the default `max_delay` comes from the delays recorded by the cut, which right truncation cuts short.
-For `r gap_delay` it is `r md_real_time[[gap_name]]` days in `r gap_cut` against `r md_retrospective[[gap_name]]` in the final data of the same cases.
-A delay cannot exceed its `max_delay`, so the default can stop the adjusted fit from placing events later than those seen by the cut.
-An analyst can instead set a limit above every delay seen, here 60 days for every delay, as the longest delay recorded by the cut is `r longest_recorded` days.
-Refitting the real-time adjusted model in `r gap_cut` with this limit gives `r refit_text` days for `r gap_delay`.
+A delay cannot exceed its `max_delay`, so a limit set from delays the cut has cut short could stop the adjusted fit from placing events later than those seen by the cut.
+In real time the default allows for this: it counts each case still waiting for an event as followed for as long as it has been, not as a short delay.
+For `r gap_delay` the default is `r md_real_time[[gap_name]]` days in `r gap_cut`, against `r md_retrospective[[gap_name]]` in the final data of the same cases, and the longest delay recorded by the cut is `r longest_recorded` days.
+To check that the limit does not drive the gap, we refit the real-time adjusted model in `r gap_cut` with 60 days for every delay, above every delay seen.
+It gives `r refit_text` days for `r gap_delay`.
 
 # Findings
 
