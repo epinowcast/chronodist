@@ -120,7 +120,8 @@ them. With a subset, <code>.chain</code> and <code>.iteration</code> are <code>N
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>tibble</code> in the long format of <code>tidybayes</code>, with one row per
 individual, event in their pathway and draw. Columns are the strata
-columns of <code>newdata</code> (the variables in the model's formulas), <code>.row</code>
+columns of <code>newdata</code> (the variables in the model's formulas, less any
+derived from the pathway, which follow the sampled <code>pathway</code>), <code>.row</code>
 (the row of <code>newdata</code>), <code>.chain</code>, <code>.iteration</code>, <code>.draw</code>, <code>id</code> (the
 <code>id</code> column given to <code><a href="as_epidist_tree_model.html">as_epidist_tree_model()</a></code>, or an individual
 numbered across rows after expanding each by <code>n</code>; a row with an <code>id</code>

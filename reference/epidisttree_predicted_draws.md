@@ -44,7 +44,8 @@ epidisttree_predicted_draws(object, newdata = NULL, ndraws = NULL, ...)
 
 A `tibble` in the long format of `tidybayes`, with one row per
 individual, event in their pathway and draw. Columns are the strata
-columns of `newdata` (the variables in the model's formulas), `.row`
+columns of `newdata` (the variables in the model's formulas, less any
+derived from the pathway, which follow the sampled `pathway`), `.row`
 (the row of `newdata`), `.chain`, `.iteration`, `.draw`, `id` (the `id`
 column given to
 [`as_epidist_tree_model()`](https://epidisttree.epinowcast.org/reference/as_epidist_tree_model.md),
