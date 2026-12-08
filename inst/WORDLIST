@@ -2,6 +2,7 @@ CMD
 Charniga
 CmdStan
 Codecov
+ComposedDistributions
 EpiAware
 EpiNow
 Garske
@@ -15,6 +16,8 @@ bmj
 brms
 brms’
 cdf
+cfrnow
+cfrnow’
 chronofix
 chronofix’
 composable
@@ -32,6 +35,8 @@ ev
 expgrowth
 frac
 gengamma
+jl
+jl’
 knitr
 laplace
 lfloor
@@ -62,7 +67,7 @@ smooth's
 softmax
 softplus
 stan
-stanvar
+stanvar's
 svg
 th
 tibble
