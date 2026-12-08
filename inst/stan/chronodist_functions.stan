@@ -324,6 +324,108 @@ vector chronodist_error_w(int kind, real size, int kw) {
 }
 
 /**
+  * Mixing weight of the uniform error family
+  *
+  * @param eta Linear predictor of each error family's mixing weight, 0 for
+  *   the first, which is the reference of a softmax.
+  * @param kind Each error family: 1 uniform, 2 Laplace, 3 normal.
+  * @return The mixing weight of the uniform family, 0 without one.
+  * @ingroup chronodist
+  */
+real chronodist_error_pu(vector eta, array[] int kind) {
+  vector[size(kind)] th = softmax(eta);
+  real pu = 0;
+  for (c in 1:size(kind)) {
+    if (kind[c] == 1) {
+      pu += th[c];
+    }
+  }
+  return pu;
+}
+
+/**
+  * Mixing weight of each error kernel
+  *
+  * @param eta,kind As in chronodist_error_pu().
+  * @return The mixing weight of each family that is not uniform, in order.
+  * @ingroup chronodist
+  */
+vector chronodist_error_kth(vector eta, array[] int kind) {
+  vector[size(kind)] th = softmax(eta);
+  int nk = 0;
+  for (c in 1:size(kind)) {
+    nk += kind[c] != 1;
+  }
+  vector[nk] out;
+  int m = 0;
+  for (c in 1:size(kind)) {
+    if (kind[c] != 1) {
+      m += 1;
+      out[m] = th[c];
+    }
+  }
+  return out;
+}
+
+/**
+  * Weights of each shift of each error kernel
+  *
+  * @param kind As in chronodist_error_pu().
+  * @param scale Each family's kernel scale or standard deviation in days,
+  *   not read for the uniform family.
+  * @param kw Largest shift.
+  * @return One column per family that is not uniform, from
+  *   chronodist_error_w().
+  * @ingroup chronodist
+  */
+matrix chronodist_error_kwt(array[] int kind, vector scale, int kw) {
+  int nk = 0;
+  for (c in 1:size(kind)) {
+    nk += kind[c] != 1;
+  }
+  matrix[kw, nk] out;
+  int m = 0;
+  for (c in 1:size(kind)) {
+    if (kind[c] != 1) {
+      m += 1;
+      out[:, m] = chronodist_error_w(kind[c], scale[c], kw);
+    }
+  }
+  return out;
+}
+
+/**
+  * Log-likelihood of an individual over its possible pathways
+  *
+  * The likelihood of each possible pathway weighted by its probability,
+  * over the probability of being in the line list averaged over every
+  * pathway, so the pathway is a categorical outcome of the model.
+  *
+  * @param lpp Log probability of each pathway.
+  * @param path Pathway of each of the individual's components.
+  * @param possible Whether each component's pathway is possible for the
+  *   individual.
+  * @param lpc Log-likelihood of each component, not read where it is not
+  *   possible.
+  * @param lnc Log normalising constant of each component's pathway.
+  * @return The log-likelihood.
+  * @ingroup chronodist
+  */
+real chronodist_path_mix(vector lpp, array[] int path,
+                         array[] int possible, vector lpc, vector lnc) {
+  int n = size(path);
+  vector[n] num = rep_vector(negative_infinity(), n);
+  vector[n] den;
+  for (j in 1:n) {
+    den[j] = lpp[path[j]] + lnc[j];
+    if (possible[j]) {
+      num[j] = lpp[path[j]] + lpc[j];
+    }
+  }
+  return log_sum_exp(num) - log_sum_exp(den);
+}
+
+/**
   * Largest shift of an error kernel in a row
   *
   * @param perror,pu,kwt As in chronodist_ll().

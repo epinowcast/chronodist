@@ -162,40 +162,6 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })
 
-test_that("the generated lpmf passes gengamma parameters as R does", {
-  skip_if_not_installed("flexsurv")
-  delays <- with_families(chronodist_delays("onset", "report"), "gengamma")
-  st <- .cd_delay_structure(delays)
-  D <- 8L
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")
-  )
-  data <- as_epidist_chronodist_model(
-    ll, delays,
-    obs_date = as.Date("2025-01-03"), max_delay = D, primary = "uniform"
-  )
-  fns <- compile_cd_functions(data)
-  mu <- 1
-  sigma <- 0.5
-  Q <- 0.7
-  pars <- list(
-    pmf = list(.cd_pmf("gengamma", list(mu, sigma, Q), D)),
-    perror = 0.1, pmiss = 0.2
-  )
-  dates <- c(0L, 2L)[match(st$events, c("onset", "report"))]
-  up <- .cd_upward(dates, 1L, 10L, 0L, 11L, pars, st, D)
-  dp <- list(mu, sigma, Q, pars$perror, pars$pmiss)
-  names(dp) <- .cd_dpar_spec(data)$dpars[seq_along(dp)]
-  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(
-    data, dp,
-    dates = matrix(dates, 1), strata = one_stratum(1L, nrow(st$active), 1L),
-    index = idx_args(matrix(dates, 1), 1L, 10L, st, D, 1L),
-    y = 1L, g = 1L, tobs = 10L, tref = 0L, win = 11L, ewin = 11L, stratum = 1L,
-    w = 1
-  ))
-  expect_equal(lp, up$loglik, tolerance = 1e-6)
-})
-
 test_that("log_lik sums to the Stan lpmf of the data", {
   toy <- toy_structure()
   D <- 6L

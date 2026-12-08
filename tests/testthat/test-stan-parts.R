@@ -6,15 +6,15 @@ skip_if_no_cmdstan()
 # The toy model, with an error family and the per-event offsets in `free`
 # freed.
 parts_data <- function(error = "uniform", free = character(0)) {
-  data <- as_epidist_chronodist_model(
+  out <- as_epidist_chronodist_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
-  attr(data, "error") <- error
-  attr(data, "error_reach") <- .cd_error_reach(error)
-  fixed <- .cd_fixed(data)
-  attr(data, "cd_fixed") <- fixed[setdiff(names(fixed), free)]
-  return(data)
+  attr(out, "error") <- error
+  attr(out, "error_reach") <- .cd_error_reach(error)
+  fixed <- .cd_fixed(out)
+  attr(out, "cd_fixed") <- fixed[setdiff(names(fixed), free)]
+  return(out)
 }
 
 # The distributional parameters as the Stan functions take them, in the
@@ -64,6 +64,26 @@ test_that("chronodist_delay_pmf_k() builds each delay pmf as R does", {
     want <- .cd_pmf(delays$family[[k]], dp[spec$delay[[k]]], D)
     expect_equal(as.numeric(stan), as.numeric(want), tolerance = 1e-8)
   }
+})
+
+test_that("chronodist_delay_pmf_k() passes gengamma parameters as R does", {
+  skip_if_not_installed("flexsurv")
+  delays <- with_families(chronodist_delays("onset", "report"), "gengamma")
+  D <- 8L
+  data <- as_epidist_chronodist_model(
+    data.frame(onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")),
+    delays,
+    obs_date = as.Date("2025-01-03"), max_delay = D, primary = "uniform"
+  )
+  fns <- compile_cd_functions(data)
+  dp <- list(1, 0.5, 0.7, 0.1, 0.2)
+  names(dp) <- .cd_dpar_spec(data)$dpars[seq_along(dp)]
+  stan <- do.call(fns$chronodist_delay_pmf_k, c(
+    list(k = 1L, i = 1L), stan_dpars(data, dp),
+    list(D = D, primary_params = numeric(0))
+  ))
+  want <- .cd_pmf("gengamma", dp[1:3], D)
+  expect_equal(as.numeric(stan), as.numeric(want), tolerance = 1e-8)
 })
 
 test_that("chronodist_paths_delays() marks the delays of used pathways", {
@@ -116,26 +136,36 @@ test_that("the error family weights match R", {
 })
 
 test_that("chronodist_path_mix() matches the R pathway mixture", {
-  data <- parts_data()
-  st <- attr(data, "structure")
-  fns <- compile_cd_functions(data)
+  fns <- compile_cd_functions(parts_data())
+  # Three pathways: reported only, reported and dead, and hospitalised.
+  delays <- with_families(chronodist_delays(
+    from = c("onset", "onset", "onset"), to = c("report", "death", "hosp"),
+    pathway = list(c("a", "b", "c"), "b", "c"), name = c("r", "d", "h")
+  ))
+  st <- .cd_delay_structure(delays)
   D <- 6L
-  pars <- toy_pars(D, n = 1)
+  pars <- list(
+    pmf = lapply(1:3, function(k) .cd_pmf("lognormal", list(0.8, 0.5), D)),
+    perror = 0.1, pmiss = 0.2
+  )
   n_g <- nrow(st$active)
-  lpp <- log(stats::setNames(seq_len(n_g), NULL) / sum(seq_len(n_g)))
-  x <- toy_cases()$all_observed
-  set <- c(1L, n_g)
-  pars_g <- rep(list(pars), n_g)
+  lpp <- log(seq_len(n_g) / sum(seq_len(n_g)))
+  ev <- c("onset", "report", "death", "hosp")
+  dates <- c(0L, 2L, NA, NA)[match(st$events, ev)]
+  tobs <- 12L
+  set <- c(1L, 3L)
   lpc <- vapply(seq_len(n_g), function(k) {
-    up <- .cd_upward(x$dates, k, x$tobs, 0L, 1L, pars, st, D)
+    up <- .cd_upward(dates, k, tobs, 0L, 1L, pars, st, D)
     return(up$loglik + up$lnorm)
   }, numeric(1))
   lnc <- vapply(seq_len(n_g), function(k) {
-    return(.cd_cond_lnorm(pars, k, 0L, st, D, 1L, x$tobs))
+    return(.cd_cond_lnorm(pars, k, 0L, st, D, 1L, tobs))
   }, numeric(1))
   stan <- fns$chronodist_path_mix(
     lpp, seq_len(n_g), as.integer(seq_len(n_g) %in% set), lpc, lnc
   )
-  want <- .cd_mix_loglik(x$dates, set, lpp, x$tobs, 0L, 1L, pars_g, st, D)
+  want <- .cd_mix_loglik(
+    dates, set, lpp, tobs, 0L, 1L, rep(list(pars), n_g), st, D
+  )
   expect_equal(stan, as.numeric(want), tolerance = 1e-8)
 })
