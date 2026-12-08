@@ -81,7 +81,7 @@ Table: (\#tab:fits)The fits. All are `epidisttree` fits. All fits but the last s
 
 ## What you will learn
 
-- Over everyone, a flat prior, as in `chronofix`, is within 1 days of the truth in every line list but a decline at 5% a day with long delays, where it is 8.4 (6.9 to 10.1) days late (Figure \@ref(fig:onset-plot)).
+- Over everyone, a flat prior, as in `chronofix`, is within 1.0 days of the truth in every line list but a decline at 5% a day with long delays, where it is 8.4 (6.9 to 10.1) days late (Figure \@ref(fig:onset-plot)).
 - People first recorded late in that decline have onsets 32.5 (23.5 to 41.6) days late (Figure \@ref(fig:onset-when-plot)).
 - The default curve is -0.4 (-1.8 to 1) days out in that decline, and within 1.2 days of the truth over everyone in every line list.
 - Exponential growth comes close to the growth rate in a decline but not in growth. With long delays it estimates a daily rate of -0.058 (-0.064 to -0.052) in a decline at 5% and 0.012 (0.009 to 0.014) in growth at 5%, against the simulated -0.05 and 0.05.
