@@ -1,3 +1,5 @@
+CFR
+CFRs
 CMD
 Charniga
 CmdStan
@@ -17,9 +19,7 @@ brms
 brms’
 cdf
 cfrnow
-cfrnow’
 chronofix
-chronofix’
 composable
 covariate's
 delay's
@@ -36,7 +36,6 @@ expgrowth
 frac
 gengamma
 jl
-jl’
 knitr
 laplace
 lfloor
@@ -54,6 +53,7 @@ perror
 pmf
 pmfs
 pmiss
+posterior's
 postprocess
 primarycensored
 primarycensored’
