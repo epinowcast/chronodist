@@ -166,14 +166,16 @@ test_that("simulate_chronodist() takes family parameters for any delay", {
   )
   expect_error(
     simulate_chronodist(
-      10, delays, mean = c(3, NA), sd = c(2, NA),
+      10, delays,
+      mean = c(3, NA), sd = c(2, NA),
       start = start, end = end
     ),
     "mean.*sd.*dpars"
   )
   expect_error(
     simulate_chronodist(
-      10, delays, mean = c(3, 5), sd = c(2, 3),
+      10, delays,
+      mean = c(3, 5), sd = c(2, 3),
       dpars = list(onsethosp = list(mu = 1)),
       start = start, end = end
     ),
