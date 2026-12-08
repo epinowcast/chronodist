@@ -2,9 +2,14 @@
 
 A fit whose parameters use covariates derived from the pathway has a row
 for each pathway of each individual (see
-[`.edt_pathway_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_pathway_rows.md)).
-These covariates are the columns that differ between the rows of an
-individual, other than the model's own.
+[`.edt_pathway_rows()`](https://epidisttree.epinowcast.org/reference/dot-edt_pathway_rows.md)),
+and each row holds the covariates of its own pathway. So these
+covariates are those the parameters other than the pathway probabilities
+use that are constant within each pathway and differ between pathways,
+as
+[`.edt_pathway_covariates()`](https://epidisttree.epinowcast.org/reference/dot-edt_pathway_covariates.md)
+finds them in the data. The fitted data hold only the model's columns,
+so they are read from these.
 
 ## Usage
 
