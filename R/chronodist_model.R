@@ -104,7 +104,10 @@
 #' `pmiss` cannot move the delays, `perror` or the imputed dates. It is then
 #' fixed and leaves the model, unless the formula names it or one of its
 #' offsets, for example `brms::bf(mu ~ 1, pmiss ~ 1)` or
-#' `brms::bf(mu ~ 1, pmisshosp ~ 1)`.
+#' `brms::bf(mu ~ 1, pmisshosp ~ 1)`. When pathways differ in length, the
+#' pathway probabilities still need it, as each pathway leaves its own
+#' number of events unrecorded, so it is estimated whenever they are in the
+#' model.
 #'
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' finite observation time, or to the latest recorded date if that is later.
@@ -1429,10 +1432,17 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       out[[dp]] <- list(value = 0, freed_by = ppath)
     }
   }
-  if (.cd_uncensored(data)) {
-    # Naming an offset frees pmiss too, so the offset has a rate to shift.
+  # With nothing censored pmiss does not depend on the true dates, so it is
+  # fixed unless something needs it. Naming an offset frees it, so the
+  # offset has a rate to shift. The pathway probabilities need it too when
+  # pathways differ in length: an open row's pathways leave different
+  # numbers of events unrecorded, and every row is normalised by each
+  # pathway's chance of a recorded date. So it is free whenever they are.
+  if (.cd_uncensored(data) && !isTRUE(attr(data, "cd_open"))) {
     pmiss_offsets <- .cd_offset_dpars(attr(data, "structure")$events)$pmiss
-    out$pmiss <- list(value = 0.5, freed_by = c("pmiss", pmiss_offsets))
+    out$pmiss <- list(
+      value = 0.5, freed_by = c("pmiss", pmiss_offsets, ppath)
+    )
   }
   return(out)
 }
@@ -2166,7 +2176,9 @@ epidist_stancode.epidist_chronodist_model <- function(
       ))
     }),
     unname(Map(function(name, a) {
-      return(.cd_int_array_stanvar(a[[1]], name, a[[2]]))
+      return(.cd_int_array_stanvar(
+        a[[1]], name, a[[2]], c(scalars, list(N = nrow(data)))
+      ))
     }, names(arrays), arrays)),
     list(
       brms::stanvar(
@@ -2358,7 +2370,9 @@ epidist_stancode.epidist_chronodist_model <- function(
   )
   return(sv +
     brms::stanvar(x = n_c, name = "cd_C", scode = "int cd_C;") +
-    .cd_int_array_stanvar(grid_rows, "cd_grid", "cd_C, cd_W") +
+    .cd_int_array_stanvar(
+      grid_rows, "cd_grid", "cd_C, cd_W", list(cd_C = n_c, cd_W = W)
+    ) +
     brms::stanvar(
       block = "tparameters", position = "end", scode = code,
       pll_args = "matrix cd_lq"
@@ -2482,24 +2496,44 @@ epidist_stancode.epidist_chronodist_model <- function(
 
 #' An integer array `stanvar` that `reduce_sum` threading can pass on
 #'
-#' brms guesses the type of a stanvar passed to `partial_log_lik_lpmf` from
-#' its data, so gives multi-dimensional arrays and arrays of length one the
-#' wrong type. The type is given here.
-#' @param x The data.
+#' `brms` infers a stanvar's Stan type from its R storage mode and length, so
+#' it declares a multi-dimensional integer array as a flat one and passes it
+#' to `partial_log_lik_lpmf` as the wrong type. The declaration is written
+#' with the dimensions' names, so Stan checks the data against the scalars and
+#' the code does not depend on the data's size. The `pll_args` type comes from
+#' the number of dimensions.
+#' @param x The data, as integers.
 #' @param name The Stan name.
 #' @param dims The Stan dimensions, for example `"cd_G, cd_E"`.
+#' @param sizes A list of the values the names in `dims` take.
+#'   Each dimension of `x` must equal its size.
 #' @return A `stanvars` object.
 #' @keywords internal
-.cd_int_array_stanvar <- function(x, name, dims) {
-  commas <- strrep(",", nchar(gsub("[^,]", "", dims)))
+.cd_int_array_stanvar <- function(x, name, dims, sizes = list()) {
   # rstan reads a vector of length one as a scalar unless it has a dim.
   if (is.null(dim(x))) {
     x <- as.array(x)
   }
+  if (any(x != round(x))) {
+    cli_abort("{.arg {name}} must hold whole numbers.", call = NULL)
+  }
+  storage.mode(x) <- "integer"
+  parts <- trimws(strsplit(dims, ",", fixed = TRUE)[[1]])
+  expected <- vapply(
+    parts, function(d) eval(parse(text = d), sizes), numeric(1)
+  )
+  if (!identical(unname(as.integer(expected)), as.integer(dim(x)))) {
+    cli_abort(c(
+      "{.arg {name}} has dimensions {dim(x)}, not {.code {dims}}.",
+      i = "{.code {dims}} is {unname(expected)}."
+    ), call = NULL)
+  }
   return(brms::stanvar(
     x = x, name = name,
     scode = sprintf("array[%s] int %s;", dims, name),
-    pll_args = sprintf("data array[%s] int %s", commas, name)
+    pll_args = sprintf(
+      "data array[%s] int %s", strrep(",", length(parts) - 1L), name
+    )
   ))
 }
 

@@ -21,9 +21,9 @@ The reach in days, \code{0} without a kernel.
 Where each kernel falls below 1\% of its peak: \verb{s log(100)} for a Laplace
 kernel of scale \code{s} and \verb{sd sqrt(2 log(100))} for a normal kernel,
 rounded up, with the scale at a high quantile of its prior (see
-\code{\link[=.cd_scale_bound]{.cd_scale_bound()}}). A mixture takes the largest. The reach sizes Stan
-arrays, so it is set when the Stan code is built, from the prior the fit
-uses. Without one it uses the default priors. A reach that reaches past
+\code{\link[=.cd_scale_bound]{.cd_scale_bound()}}). A mixture takes the largest. The reach is Stan
+data, set from the prior the fit uses, so the Stan code does not depend
+on it. Without one it uses the default priors. A reach that reaches past
 the longest range of wrong dates is cut to it, with a warning.
 }
 \keyword{internal}

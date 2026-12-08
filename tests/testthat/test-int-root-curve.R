@@ -65,10 +65,19 @@ test_that("a fit with the default root curve gives draws for its data rows", {
   expect_length(unique(draws$.row), n_rows)
   expected_rows <- as.integer(n_rows * brms::ndraws(fit) * nrow(delays))
   expect_identical(nrow(draws), expected_rows)
-  # They add nothing to the log-likelihood.
+  # They are not observations, so log_lik, loo and pp_check leave them out.
   ll <- brms::log_lik(fit)
-  expect_true(all(ll[, fit$data$n == 0] == 0))
-  expect_true(all(is.finite(ll[, fit$data$n > 0])))
+  expect_identical(ncol(ll), n_rows)
+  expect_true(all(is.finite(ll)))
+  expect_identical(ncol(brms::posterior_predict(fit, ndraws = 5)), n_rows)
+  # A window row's log-likelihood is the same in every draw, which gives it
+  # an infinite Pareto k.
+  loo_fit <- suppressWarnings(brms::loo(fit))
+  expect_identical(nrow(loo_fit$pointwise), n_rows)
+  expect_true(all(is.finite(loo::pareto_k_values(loo_fit))))
+  p <- brms::pp_check(fit, type = "bars", ndraws = 5)
+  expect_s3_class(p, "ggplot")
+  expect_identical(sum(p$data$y_obs), n_rows)
 })
 
 test_that("fitted root curves of other brms terms match brms's", {

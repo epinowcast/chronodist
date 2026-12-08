@@ -910,3 +910,44 @@ test_that("a reach longer than the window is capped with a warning", {
   expect_warning(fit_reach(prior = huge), "window")
   expect_lt(suppressWarnings(fit_reach(prior = huge)), 200L)
 })
+
+test_that(".cd_int_array_stanvar declares arrays by dimension name", {
+  sv <- function(x, dims, sizes) {
+    return(unclass(
+      .cd_int_array_stanvar(x, "a", dims, sizes)
+    )$a)
+  }
+  m <- sv(matrix(1:6, 2), "cd_G, 3", list(cd_G = 2))
+  expect_identical(m$scode, "array[cd_G, 3] int a;")
+  expect_identical(m$pll_args, "data array[,] int a")
+  expect_identical(
+    sv(array(1:24, c(2, 3, 4)), "a, 3, 2 + a", list(a = 2))$pll_args,
+    "data array[,,] int a"
+  )
+  v <- sv(1:3, "n", list(n = 3))
+  expect_identical(v$pll_args, "data array[] int a")
+  one <- sv(5L, "n", list(n = 1))
+  expect_identical(dim(one$sdata), 1L)
+  expect_type(sv(matrix(c(1, 2), 1), "1, 2", list())$sdata, "integer")
+  empty <- sv(integer(0), "n", list(n = 0))
+  expect_identical(empty$scode, "array[n] int a;")
+  expect_identical(dim(empty$sdata), 0L)
+  expect_error(sv(c(1, 2.5), "n", list(n = 2)), "whole numbers")
+  expect_error(sv(1:3, "n", list(n = 2)), "has dimensions")
+})
+
+test_that("the Stan code does not depend on the data size", {
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  code <- function(n) {
+    onset <- as.Date("2025-01-01") + seq_len(n)
+    ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
+    linelist <- suppressMessages(
+      as_epidist_chronodist_model(ll, delays, primary = "uniform")
+    )
+    return(suppressMessages(epidist::epidist(
+      linelist, family = chronodist_family(),
+      formula = brms::bf(mu ~ 1), fn = brms::make_stancode
+    )))
+  }
+  expect_identical(code(10), code(25))
+})
