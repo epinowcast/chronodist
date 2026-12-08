@@ -240,8 +240,8 @@ Functions</h2></td></tr>
 <tr class="separator:ga7da34e67deabc350484eb7d2f90b0e46"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ga774ec7ae16dd283fe53acd9d0ee75a93" id="r_ga774ec7ae16dd283fe53acd9d0ee75a93"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga774ec7ae16dd283fe53acd9d0ee75a93">tree_lpmf_impl</a> (edt_dpars_decl, array[,] int dates, array[] int g, array[] int tobs, array[] int tref, array[] int win, array[] int ewin, array[] int stratum, data array[] real w, array[,] int active, array[,] int parent, array[,] int pdelay, array[,] int order, array[] int depth, array[] int reach, data array[,] int srange, data array[,] int spaths, data array[,] int spmf, data int D, data array[] int Dk, data int NF, data int entry, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cfcol, data array[,] int root, data array[,,] int basis, data array[,,] int term_offset, data array[,] int crow, data array[,] int mpat, data array[,] int kids, data array[,] int below, data array[,] int cmp, data array[] int unit, data array[] int ppath_dp, int start, array[] real primary_params, matrix lqs, data int root_prior, data int perror_dp, data int pmiss_dp, data array[] int perror_off, data array[] int pmiss_off, data int pgrowth_dp, data array[] int error_kind, data array[] int error_size_dp, data array[] int error_theta_dp, data int error_reach)</td></tr>
 <tr class="separator:ga774ec7ae16dd283fe53acd9d0ee75a93"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:gaa64587e993b3d3854aa0357cad141765" id="r_gaa64587e993b3d3854aa0357cad141765"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaa64587e993b3d3854aa0357cad141765">tree_lpmf</a> (array[] int y, edt_dpars_decl, array[] int g, array[] int tobs, array[] int tref, array[] int win, array[] int ewin, edt_dates_decl, array[] int stratum, data array[] real w, data array[,,] int tree, array[] int depth, array[] int reach, data array[,] int strata, data int D, data array[] int Dk, data int NF, data int entry, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cix, data array[,,] int basis, data array[,] int crow, data array[,,] int kb, data array[,] int cmp, int start, array[] real primary_paramsedt_lq_decl)</td></tr>
-<tr class="separator:gaa64587e993b3d3854aa0357cad141765"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga1c9d58a5d5caa7f24e78b83622936b32" id="r_ga1c9d58a5d5caa7f24e78b83622936b32"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga1c9d58a5d5caa7f24e78b83622936b32">tree_lpmf</a> (array[] int y, edt_dpars_decl, array[] int g, array[] int tobs, array[] int tref, array[] int win, array[] int ewin, edt_dates_decl, array[] int stratum, data array[] real w, data array[,,] int tree, array[] int depth, array[] int reach, data array[,] int strata, data int D, data array[] int Dk, data int NF, data array[] int entry_reach, data array[,] int pairs, data array[,] int pair, data array[] int closed, data array[,] int lags, data array[,] int tails, data array[,] int lagid, data array[,] int tailid, data array[,] int cix, data array[,,] int basis, data array[,] int crow, data array[,,] int kb, data array[,] int cmp, int start, array[] real primary_paramsedt_lq_decl)</td></tr>
+<tr class="separator:ga1c9d58a5d5caa7f24e78b83622936b32"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Description</h2>
 <p>One individual's recorded event dates are explained by true dates on a tree of delays. A recorded date is correct with probability 1 - perror, which may differ by event. Otherwise its error family sets where it falls: uniform over the <code>win</code> days of the root window, near the true date (<a class="el" href="#gaeb471a967f6fc65a4152220a8399d28a">epidisttree_kernel_ev()</a>) or a mixture of these. A recorded event must have happened by the observation time and is recorded with probability 1 - pmiss, which may differ by event. An unrecorded event is missing or has not happened yet. An observation time of epidisttree_inf_time() stands for none, so every event has happened.</p>
@@ -312,7 +312,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 <area shape="poly" title=" " alt="" coords="463,54,392,34,394,29,464,49"/>
 <area shape="poly" title=" " alt="" coords="438,71,236,70,236,65,438,66"/>
@@ -377,7 +377,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="439,21,406,21,406,16,439,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -431,7 +431,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="843,58,811,62,810,57,842,52"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,31,235,56"/>
 <area shape="poly" title=" " alt="" coords="466,26,236,42,235,37,466,21"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,31,81,56"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,31,81,56"/>
 <area shape="poly" title=" " alt="" coords="113,46,81,46,81,41,113,41"/>
 <area shape="rect" href="group__epidisttree.html#ga58f3893930f30f94ceaa1bdee9651824" title=" " alt="" coords="470,56,616,82"/>
 <area shape="poly" title=" " alt="" coords="648,72,616,72,616,66,648,66"/>
@@ -488,7 +488,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="471,21,439,21,439,16,471,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -547,7 +547,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="439,21,407,21,407,16,439,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -601,7 +601,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="471,57,439,61,438,56,471,52"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,31,235,56"/>
 <area shape="poly" title=" " alt="" coords="284,32,235,39,235,33,283,26"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,31,81,56"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,31,81,56"/>
 <area shape="poly" title=" " alt="" coords="113,46,81,46,81,41,113,41"/>
 <area shape="poly" title=" " alt="" coords="267,58,235,53,236,48,268,52"/>
 </map>
@@ -665,7 +665,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,420,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1001,7 +1001,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,422,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1128,7 +1128,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,438,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1182,7 +1182,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,5,229,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -1243,7 +1243,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="692,12,592,9,539,14,487,24,455,36,426,53,379,86,376,81,423,48,453,32,486,19,538,9,592,4,692,7"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,210,235,236"/>
 <area shape="poly" title=" " alt="" coords="295,118,284,124,257,145,232,169,195,211,191,208,228,165,253,141,282,120,293,114"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,210,81,236"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,210,81,236"/>
 <area shape="poly" title=" " alt="" coords="113,226,81,226,81,221,113,221"/>
 <area shape="rect" href="group__epidisttree.html#ga5e4a7835fd784ec134961025bdfca3e3" title=" " alt="" coords="506,34,640,60"/>
 <area shape="poly" title=" " alt="" coords="711,82,631,63,632,58,713,77"/>
@@ -1326,7 +1326,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,55,229,80"/>
 <area shape="poly" title=" " alt="" coords="276,70,229,70,229,65,276,65"/>
 <area shape="poly" title=" " alt="" coords="293,88,228,107,227,102,292,83"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,105,81,131"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,105,81,131"/>
 <area shape="poly" title=" " alt="" coords="113,121,81,121,81,116,113,116"/>
 <area shape="poly" title=" " alt="" coords="849,70,812,70,812,65,849,65"/>
 <area shape="poly" title=" " alt="" coords="654,70,619,70,619,65,654,65"/>
@@ -1446,7 +1446,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,444,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1499,7 +1499,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,31,235,56"/>
 <area shape="poly" title=" " alt="" coords="468,46,235,46,235,41,468,41"/>
 <area shape="poly" title=" " alt="" coords="268,34,236,39,235,33,267,29"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,31,81,56"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,31,81,56"/>
 <area shape="poly" title=" " alt="" coords="113,46,81,46,81,41,113,41"/>
 </map>
 </div>
@@ -1560,7 +1560,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,5,229,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -1670,7 +1670,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="471,21,439,21,439,16,471,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1713,7 +1713,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,422,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1773,7 +1773,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 <area shape="poly" title=" " alt="" coords="463,54,392,34,394,29,464,49"/>
 <area shape="poly" title=" " alt="" coords="438,71,236,70,236,65,438,66"/>
@@ -1835,7 +1835,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,425,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,236,21,236,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1879,7 +1879,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,418,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1931,7 +1931,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="458,21,426,21,426,16,458,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,236,21,236,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -1997,7 +1997,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,435,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,236,21,236,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -2083,7 +2083,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 <area shape="poly" title=" " alt="" coords="463,54,392,34,394,29,464,49"/>
 <area shape="poly" title=" " alt="" coords="438,71,236,70,236,65,438,66"/>
@@ -2180,7 +2180,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="471,70,439,70,439,65,471,65"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="268,70,235,70,235,65,268,65"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -2222,7 +2222,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="1058,117,1025,134,988,146,930,153,871,152,816,145,770,136,771,130,817,140,872,147,930,148,987,141,1023,129,1055,113"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,56,235,82"/>
 <area shape="poly" title=" " alt="" coords="635,29,236,67,235,61,635,23"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,56,81,82"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,56,81,82"/>
 <area shape="poly" title=" " alt="" coords="113,72,81,72,81,66,113,66"/>
 <area shape="rect" href="group__epidisttree.html#gaf9dcb00da55b844b132893619eff5838" title=" " alt="" coords="453,81,602,107"/>
 <area shape="poly" title=" " alt="" coords="823,77,602,92,602,87,823,72"/>
@@ -2421,7 +2421,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,21,423,21,423,16,455,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -2501,7 +2501,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 <area shape="poly" title=" " alt="" coords="463,54,392,34,394,29,464,49"/>
 <area shape="poly" title=" " alt="" coords="438,71,236,70,236,65,438,66"/>
@@ -2747,7 +2747,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="267,34,229,28,230,23,268,29"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="268,57,236,62,235,57,267,52"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -2934,7 +2934,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,5,229,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -2991,7 +2991,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 <area shape="poly" title=" " alt="" coords="463,54,392,34,394,29,464,49"/>
 <area shape="poly" title=" " alt="" coords="438,71,236,70,236,65,438,66"/>
@@ -3038,7 +3038,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,424,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -3121,7 +3121,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,5,229,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -3176,7 +3176,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="843,57,811,61,810,56,842,52"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,31,235,56"/>
 <area shape="poly" title=" " alt="" coords="466,26,236,42,235,37,466,21"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,31,81,56"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,31,81,56"/>
 <area shape="poly" title=" " alt="" coords="113,46,81,46,81,41,113,41"/>
 <area shape="rect" href="group__epidisttree.html#ga58f3893930f30f94ceaa1bdee9651824" title=" " alt="" coords="470,56,616,82"/>
 <area shape="poly" title=" " alt="" coords="648,72,616,72,616,66,648,66"/>
@@ -3261,7 +3261,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="651,72,619,72,619,66,651,66"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,56,235,82"/>
 <area shape="poly" title=" " alt="" coords="293,38,228,58,227,53,292,33"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,56,81,82"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,56,81,82"/>
 <area shape="poly" title=" " alt="" coords="113,72,81,72,81,66,113,66"/>
 <area shape="poly" title=" " alt="" coords="292,104,227,85,228,80,293,99"/>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,107,229,132"/>
@@ -3310,7 +3310,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,427,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,236,21,236,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -3374,7 +3374,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,28,423,28,423,23,455,23"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,13,235,38"/>
 <area shape="poly" title=" " alt="" coords="267,28,235,28,235,23,267,23"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,13,81,38"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,13,81,38"/>
 <area shape="poly" title=" " alt="" coords="113,28,81,28,81,23,113,23"/>
 </map>
 </div>
@@ -3458,7 +3458,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,21,423,21,423,16,455,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -3549,7 +3549,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,417,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -3625,7 +3625,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="439,21,406,21,406,16,439,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -3845,7 +3845,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,416,46"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,13,235,38"/>
 <area shape="poly" title=" " alt="" coords="267,28,235,28,235,23,267,23"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,13,81,38"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,13,81,38"/>
 <area shape="poly" title=" " alt="" coords="113,28,81,28,81,23,113,23"/>
 </map>
 </div>
@@ -3954,7 +3954,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="1045,101,1003,110,832,134,831,129,1002,104,1044,96"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,38,235,64"/>
 <area shape="poly" title=" " alt="" coords="267,54,235,54,235,48,267,48"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,38,81,64"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,38,81,64"/>
 <area shape="poly" title=" " alt="" coords="113,54,81,54,81,48,113,48"/>
 <area shape="poly" title=" " alt="" coords="888,66,831,52,719,42,608,39,506,42,423,47,423,42,505,37,608,34,720,36,831,47,889,61"/>
 <area shape="poly" title=" " alt="" coords="884,102,803,128,802,123,882,97"/>
@@ -4086,7 +4086,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,5,229,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -4233,7 +4233,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,5,229,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -4583,7 +4583,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="884,61,827,80,826,75,882,56"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,28,235,54"/>
 <area shape="poly" title=" " alt="" coords="267,43,235,43,235,38,267,38"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,28,81,54"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,28,81,54"/>
 <area shape="poly" title=" " alt="" coords="113,43,81,43,81,38,113,38"/>
 <area shape="poly" title=" " alt="" coords="469,43,423,43,423,38,469,38"/>
 <area shape="rect" href="group__epidisttree.html#gaa7bbf1d2e65e5fc0ef0892366c955373" title=" " alt="" coords="470,81,641,107"/>
@@ -4710,7 +4710,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="471,21,439,21,439,16,471,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -4769,7 +4769,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,421,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -4915,7 +4915,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,21,423,21,423,16,455,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -4978,7 +4978,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,423,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -5033,7 +5033,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,447,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,236,21,236,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -5083,7 +5083,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 <area shape="poly" title=" " alt="" coords="463,54,392,34,394,29,464,49"/>
 <area shape="poly" title=" " alt="" coords="438,71,236,70,236,65,438,66"/>
@@ -5159,7 +5159,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,28,422,28,422,23,455,23"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,13,235,38"/>
 <area shape="poly" title=" " alt="" coords="267,28,235,28,235,23,267,23"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,13,81,38"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,13,81,38"/>
 <area shape="poly" title=" " alt="" coords="113,28,81,28,81,23,113,23"/>
 </map>
 </div>
@@ -5224,7 +5224,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="314,5,408,31"/>
 <area shape="poly" title=" " alt="" coords="496,37,408,26,409,21,497,32"/>
 <area shape="poly" title=" " alt="" coords="497,48,447,53,392,63,336,79,284,103,254,125,228,152,193,201,189,198,224,149,251,121,282,99,335,74,391,58,446,48,496,43"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,200,81,226"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,200,81,226"/>
 <area shape="poly" title=" " alt="" coords="113,216,81,216,81,210,113,210"/>
 <area shape="rect" href="group__epidisttree.html#gaea3bc13947bdf226cd95af1784562edf" title=" " alt="" coords="495,157,651,183"/>
 <area shape="poly" title=" " alt="" coords="715,205,632,186,634,181,716,200"/>
@@ -5328,7 +5328,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="953,118,814,207,811,203,950,113"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,107,235,132"/>
 <area shape="poly" title=" " alt="" coords="310,40,284,52,239,81,202,108,199,104,236,77,282,48,308,35"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,107,81,132"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,107,81,132"/>
 <area shape="poly" title=" " alt="" coords="113,122,81,122,81,117,113,117"/>
 <area shape="poly" title=" " alt="" coords="714,95,486,97,351,106,236,116,235,111,350,100,486,92,714,90"/>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="526,107,620,132"/>
@@ -5421,7 +5421,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="503,39,487,45,431,72,384,99,381,95,428,67,485,40,501,34"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,127,235,152"/>
 <area shape="poly" title=" " alt="" coords="268,128,236,133,235,128,267,123"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,127,81,152"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,127,81,152"/>
 <area shape="poly" title=" " alt="" coords="113,142,81,142,81,137,113,137"/>
 <area shape="poly" title=" " alt="" coords="278,157,235,150,236,145,279,152"/>
 <area shape="poly" title=" " alt="" coords="471,116,439,115,439,110,471,111"/>
@@ -5584,7 +5584,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,21,423,21,423,16,455,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -5744,7 +5744,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,28,422,28,422,23,455,23"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,13,235,38"/>
 <area shape="poly" title=" " alt="" coords="267,28,235,28,235,23,267,23"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,13,81,38"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,13,81,38"/>
 <area shape="poly" title=" " alt="" coords="113,28,81,28,81,23,113,23"/>
 </map>
 </div>
@@ -5900,7 +5900,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,21,422,21,422,16,455,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -5992,7 +5992,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="267,34,229,28,230,23,268,29"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,55,235,80"/>
 <area shape="poly" title=" " alt="" coords="268,57,236,62,235,57,267,52"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -6046,7 +6046,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,28,422,28,422,23,455,23"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,13,235,38"/>
 <area shape="poly" title=" " alt="" coords="267,28,235,28,235,23,267,23"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,13,81,38"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,13,81,38"/>
 <area shape="poly" title=" " alt="" coords="113,28,81,28,81,23,113,23"/>
 </map>
 </div>
@@ -6106,7 +6106,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#gaf9dcb00da55b844b132893619eff5838" title=" " alt="" coords="470,107,619,132"/>
 <area shape="poly" title=" " alt="" coords="668,89,595,109,594,104,666,84"/>
 <area shape="poly" title=" " alt="" coords="309,40,214,83,211,78,307,35"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,81,81,107"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,81,81,107"/>
 <area shape="poly" title=" " alt="" coords="113,97,81,97,81,92,113,92"/>
 <area shape="poly" title=" " alt="" coords="455,116,235,101,236,95,455,111"/>
 <area shape="rect" href="group__epidisttree.html#gadc9d760f6e6fbda1d0e8cfa65eda8a29" title=" " alt="" coords="292,157,414,183"/>
@@ -6169,7 +6169,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" href="group__epidisttree.html#ga4fc12fc7e9ddaf96ddbae156e3d58c57" title=" " alt="" coords="135,5,229,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,229,21,229,16,267,16"/>
 <area shape="poly" title=" " alt="" coords="286,39,228,57,226,51,284,34"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,55,81,80"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,55,81,80"/>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 </map>
 </div>
@@ -6299,7 +6299,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,406,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -6379,7 +6379,7 @@ Here is the caller graph for this function:</div>
 <area shape="rect" title=" " alt="" coords="283,5,438,31"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -6443,7 +6443,7 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="439,21,406,21,406,16,439,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
@@ -6586,15 +6586,15 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,21,423,21,423,16,455,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
 
 </div>
 </div>
-<a id="gaa64587e993b3d3854aa0357cad141765" name="gaa64587e993b3d3854aa0357cad141765"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#gaa64587e993b3d3854aa0357cad141765">&#9670;&#160;</a></span>tree_lpmf()</h2>
+<a id="ga1c9d58a5d5caa7f24e78b83622936b32" name="ga1c9d58a5d5caa7f24e78b83622936b32"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga1c9d58a5d5caa7f24e78b83622936b32">&#9670;&#160;</a></span>tree_lpmf()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -6687,7 +6687,7 @@ Here is the caller graph for this function:</div>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">data int</td>          <td class="paramname"><span class="paramname"><em>entry</em></span>, </td>
+          <td class="paramtype">data array[]int</td>          <td class="paramname"><span class="paramname"><em>entry_reach</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -6769,17 +6769,18 @@ Here is the caller graph for this function:</div>
     <tr><td class="paramname">strata</td><td>Each stratum's <code>srange</code>, <code>spaths</code> and <code>spmf</code> of <a class="el" href="#ga774ec7ae16dd283fe53acd9d0ee75a93">tree_lpmf_impl()</a> side by side. </td></tr>
     <tr><td class="paramname">crow</td><td>Each row's <code>far</code> and <code>late</code> keys. </td></tr>
     <tr><td class="paramname">kb</td><td>Each pathway's <code>kids</code>, then its <code>below</code>. </td></tr>
+    <tr><td class="paramname">entry_reach</td><td>The <code>entry</code> and <code>error_reach</code> of <a class="el" href="#ga774ec7ae16dd283fe53acd9d0ee75a93">tree_lpmf_impl()</a>. </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood of the slice. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="tree__lpmf_8stan_source.html#l00599">599</a> of file <a class="el" href="tree__lpmf_8stan_source.html">tree_lpmf.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="tree__lpmf_8stan_source.html#l00601">601</a> of file <a class="el" href="tree__lpmf_8stan_source.html">tree_lpmf.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><img src="group__epidisttree_gaa64587e993b3d3854aa0357cad141765_cgraph.png" border="0" usemap="#agroup__epidisttree_gaa64587e993b3d3854aa0357cad141765_cgraph" alt=""/></div>
-<map name="agroup__epidisttree_gaa64587e993b3d3854aa0357cad141765_cgraph" id="agroup__epidisttree_gaa64587e993b3d3854aa0357cad141765_cgraph">
+<div class="center"><img src="group__epidisttree_ga1c9d58a5d5caa7f24e78b83622936b32_cgraph.png" border="0" usemap="#agroup__epidisttree_ga1c9d58a5d5caa7f24e78b83622936b32_cgraph" alt=""/></div>
+<map name="agroup__epidisttree_ga1c9d58a5d5caa7f24e78b83622936b32_cgraph" id="agroup__epidisttree_ga1c9d58a5d5caa7f24e78b83622936b32_cgraph">
 <area shape="rect" title=" " alt="" coords="5,1201,81,1227"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,1201,235,1227"/>
 <area shape="poly" title=" " alt="" coords="81,1211,113,1211,113,1216,81,1216"/>
@@ -7186,7 +7187,7 @@ Here is the call graph for this function:</div>
       </table>
 </div><div class="memdoc">
 <p>Log-likelihood of a slice of rows</p>
-<p>The body of <a class="el" href="#gaa64587e993b3d3854aa0357cad141765">tree_lpmf()</a>. Rows are sorted by stratum, and every parameter is shared within a stratum, so each delay pmf, pair of delays, table and normaliser is built once per stratum, and again only when it changes. Pathways the closed form covers use <a class="el" href="#ga82c69fabf3f1085ada9c45a6f8fb7f34">epidisttree_closed_ll()</a> and the others <a class="el" href="#ga4fc12fc7e9ddaf96ddbae156e3d58c57">epidisttree_ll()</a>.</p>
+<p>The body of <a class="el" href="#ga1c9d58a5d5caa7f24e78b83622936b32">tree_lpmf()</a>. Rows are sorted by stratum, and every parameter is shared within a stratum, so each delay pmf, pair of delays, table and normaliser is built once per stratum, and again only when it changes. Pathways the closed form covers use <a class="el" href="#ga82c69fabf3f1085ada9c45a6f8fb7f34">epidisttree_closed_ll()</a> and the others <a class="el" href="#ga4fc12fc7e9ddaf96ddbae156e3d58c57">epidisttree_ll()</a>.</p>
 <p>The distributional parameters, one vector over rows each, come first, as brms passes them. They are read with <a class="el" href="#gaee7db569447a342e5a355cedd3af6ca4">epidisttree_dpar()</a> and <a class="el" href="#ga269787ca1e400dc656489845fb023663">epidisttree_delay_pmf_k()</a> rather than packed into one array, which would copy every one of them on each call.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
@@ -7365,7 +7366,7 @@ Here is the caller graph for this function:</div>
 <div class="center"><img src="group__epidisttree_ga774ec7ae16dd283fe53acd9d0ee75a93_icgraph.png" border="0" usemap="#agroup__epidisttree_ga774ec7ae16dd283fe53acd9d0ee75a93_icgraph" alt=""/></div>
 <map name="agroup__epidisttree_ga774ec7ae16dd283fe53acd9d0ee75a93_icgraph" id="agroup__epidisttree_ga774ec7ae16dd283fe53acd9d0ee75a93_icgraph">
 <area shape="rect" title=" " alt="" coords="129,5,235,31"/>
-<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="rect" href="group__epidisttree.html#ga1c9d58a5d5caa7f24e78b83622936b32" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
