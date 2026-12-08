@@ -46,19 +46,19 @@ Table [1.1](#tab:summary-table) compares the three fits.
   article](https://chronodist.epinowcast.org/articles/growth-rates.md)
   shows that the root prior matters when incidence grows or falls
   quickly.
-- At 500 cases `chronodist` gives 80 times the ESS per second of
-  `chronofix` with the settings of `chronofix`, and 18 times with its
+- At 500 cases `chronodist` gives 56 times the ESS per second of
+  `chronofix` with the settings of `chronofix`, and 13 times with its
   own defaults. Both stay faster at every size from 250 to 5000 cases.
   On the full line list of 7439 cases, which we do not fit with
-  `chronofix`, `chronodist` defaults took 1650 seconds and `chronodist`
-  with the settings of `chronofix` 211 seconds.
+  `chronofix`, `chronodist` defaults took 1867 seconds and `chronodist`
+  with the settings of `chronofix` 287 seconds.
 
 | Measure | chronodist, defaults | chronodist, chronofix settings | chronofix |
 |:---|:---|:---|:---|
 | Community-death mean onset to outcome report (days) | 23 (90% interval 12 to 38) | 21 (90% interval 10 to 35) | 16 (90% interval 9.6 to 27) |
 | P(recorded date is wrong) | 0.019 (90% interval 0.014 to 0.026) | 0.02 (90% interval 0.015 to 0.028) | 0.014 (90% interval 0.0086 to 0.02) |
 | Days from imputed onset to first recorded date | 3.9 (90% interval 2.3 to 7.5) | 3.5 (90% interval 2.3 to 7) | 3.2 (90% interval 1.7 to 6.4) |
-| ESS per second relative to chronofix, 500 cases | 18 | 80 | 1 |
+| ESS per second relative to chronofix, 500 cases | 13 | 56 | 1 |
 
 Table 1.1: Posterior median and 90% interval of each measure by fit, and
 ESS per second relative to chronofix. {.table}
@@ -623,12 +623,12 @@ no point there. Both axes are on the log scale.
 
 Figure [6.1](#fig:scaling-plot) shows run time and ESS per second at
 each size. Across the 5 sizes, `chronodist` with the settings of
-`chronofix` gave 27 to 136 times the ESS per second of `chronofix`, and
-`chronodist` defaults 9 to 18 times. On the full line list of 7439 cases
-`chronodist` defaults took 1650 seconds at 0.46 ESS per second, and
-`chronodist` with the settings of `chronofix` took 211 seconds at 5.9
+`chronofix` gave 16 to 99 times the ESS per second of `chronofix`, and
+`chronodist` defaults 6 to 13 times. On the full line list of 7439 cases
+`chronodist` defaults took 1867 seconds at 0.41 ESS per second, and
+`chronodist` with the settings of `chronofix` took 287 seconds at 4.4
 ESS per second. From 250 to 7439 cases the run time changed by a factor
-of 22.6 for `chronodist` defaults and 9.4 for `chronodist` with the
+of 16 for `chronodist` defaults and 7.6 for `chronodist` with the
 settings of `chronofix`, and from 250 to 5000 cases by 14.6 for
 `chronofix`. `chronofix` updates every case’s dates at each step, so its
 cost grows with the number of cases. `chronodist` sums over the dates of
