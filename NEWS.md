@@ -16,6 +16,7 @@ Compared with `chronofix`, it:
 - corrects for events that have not happened by the observation date, so it can be used during an outbreak.
 - leaves the missingness probability out of the model when no row is censored, unless the formula names it or one of its offsets ([#336](https://github.com/epinowcast/epidisttree/pull/336)).
 - chooses where a wrong date falls with an error family, which is uniform over the window by default, a Laplace or normal kernel near the true date, or a mixture of these as in `brms::mixture()` ([#288](https://github.com/epinowcast/epidisttree/pull/288)).
+- sets the reach of an error kernel from the prior on its scale that the fit uses, which is 27 days for `"laplace"` and 18 for `"normal"` under the default priors, and warns when the posterior needs a longer reach ([#383](https://github.com/epinowcast/epidisttree/pull/383)).
 - returns the error and missingness probabilities, kernel scales and mixing weights from `epidisttree_prob_draws()` as a tibble with one row per draw and event, and plots them with `plot_epidisttree_probs()` ([#335](https://github.com/epinowcast/epidisttree/pull/335), [#362](https://github.com/epinowcast/epidisttree/pull/362)).
 - `epidisttree_family("gengamma")` returns the gengamma family. Before, it gave a plain list that `epidist` rejected.
 - supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support, such as lognormal, gamma and Weibull, with a different family for each delay if needed.

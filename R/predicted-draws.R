@@ -86,7 +86,7 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   counts <- .edt_row_counts(data)
   first_id <- cumsum(c(0L, counts))
   n_s <- nrow(index)
-  unit <- data$edt_unit
+  unit <- data[["edt_unit"]]
   out <- lapply(which(counts > 0), function(i) {
     rw <- .edt_prep_row(i, prep)
     st <- rw$info$structure

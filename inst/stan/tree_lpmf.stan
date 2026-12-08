@@ -593,6 +593,8 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
   *   tree_lpmf_impl() side by side.
   * @param crow Each row's `far` and `late` keys.
   * @param kb Each pathway's `kids`, then its `below`.
+  * @param entry_reach The `entry` and `error_reach` of
+  *   tree_lpmf_impl().
   * @return The log-likelihood of the slice.
   * @ingroup epidisttree
   */
@@ -604,7 +606,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      array[] int depth, array[] int reach,
                      data array[,] int strata,
                      data int D, data array[] int Dk, data int NF,
-                     data int entry,
+                     data array[] int entry_reach,
                      data array[,] int pairs, data array[,] int pair,
                      data array[] int closed, data array[,] int lags,
                      data array[,] int tails, data array[,] int lagid,
@@ -620,7 +622,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     strata[:, 4:(3 + size(depth))],
     strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D,
     Dk, NF,
-    entry, pairs, pair, closed, lags, tails, lagid, tailid,
+    entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
     cix[:, 6:(5 + dims(tree)[3])], cix[:, 4:5], basis[:, 1:2],
     basis[:, 3:4], crow, cix[:, 1:3], kb[:, 1], kb[:, 2], cmp,
     crow[:, 6],
@@ -629,6 +631,6 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
     primary_params,
     edt_lq_pass, edt_root_prior_id, edt_perror_dp, edt_pmiss_dp,
     {edt_perror_off}, {edt_pmiss_off}, edt_pgrowth_dp, {edt_error_kind},
-    {edt_error_size_dp}, {edt_error_theta_dp}, edt_error_reach
+    {edt_error_size_dp}, {edt_error_theta_dp}, entry_reach[2]
   );
 }

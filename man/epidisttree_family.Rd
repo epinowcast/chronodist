@@ -31,8 +31,10 @@ in its \code{delay_families} element and the error family in \code{error}.
 The error families are \code{"uniform"} (the default), over the row's root
 window, and the kernels \code{"laplace"} (scale \code{errorscale}) and \code{"normal"}
 (standard deviation \code{errorsd}), centred on the true date. A kernel
-reaches 14 (Laplace) or 10 (normal) days from the true date, so it is
-usually mixed with \code{"uniform"}. The model article gives the formulas.
+reaches where it falls below 1\% of its peak at the 90th percentile of
+the prior on its scale, 27 (Laplace) or 18 (normal) days under the
+default priors, so it is usually mixed with \code{"uniform"}. The model
+article gives the formulas.
 
 Several error families form a mixture, as in \code{\link[brms:mixture]{brms::mixture()}}, such as
 \code{error = c("uniform", "laplace")}. Each family but the first has a

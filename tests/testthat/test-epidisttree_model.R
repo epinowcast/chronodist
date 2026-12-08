@@ -574,11 +574,11 @@ test_that("an error family sets its parameters, priors and reach", {
   expect_identical(prior_of(lap$prior, "errorscale"), "normal(log(3), 0.5)")
   # Where the kernel at the median of the scale prior falls below 1% of its
   # peak.
-  expect_identical(attr(lap$data, "error_reach"), 14L)
+  expect_identical(attr(lap$data, "error_reach"), 27L)
   nor <- error_model("normal")
   expect_true("errorsd" %in% nor$family$dpars)
   expect_identical(prior_of(nor$prior, "errorsd"), "normal(log(3), 0.5)")
-  expect_identical(attr(nor$data, "error_reach"), 10L)
+  expect_identical(attr(nor$data, "error_reach"), 18L)
   mix <- error_model(c("uniform", "laplace", "normal"))
   expect_true(all(
     c("errorscale", "errorsd", "errorthetalaplace", "errorthetanormal") %in%
@@ -588,7 +588,7 @@ test_that("an error family sets its parameters, priors and reach", {
   expect_identical(
     prior_of(mix$prior, "errorthetalaplace"), "logistic(0, 1)"
   )
-  expect_identical(attr(mix$data, "error_reach"), 14L)
+  expect_identical(attr(mix$data, "error_reach"), 27L)
 })
 
 test_that("epidisttree_family() checks the error family", {
@@ -773,6 +773,142 @@ test_that("new_epidist_tree_model() keeps epidist_data and tbl_df", {
   kept <- dplyr::filter(data, n > 0)
   expect_s3_class(kept, "epidist_tree_model")
   expect_identical(attr(kept, "delays"), attr(data, "delays"))
+})
+
+# Whether `epidist()` passes the merged prior on to `epidist_stancode()`.
+has_prior_hook <- function() {
+  code <- deparse1(body(epidist::epidist), collapse = " ")
+  return(grepl("epidist_stancode\\([^)]*prior = epidist_prior", code))
+}
+
+# The reach of a fit's error kernel, from the Stan data `epidist()` builds
+# with `prior`.
+fit_reach <- function(error = "laplace", prior = NULL,
+                      formula = brms::bf(mu ~ 1), ll = NULL) {
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  if (is.null(ll)) {
+    onset <- as.Date("2025-01-01") + 0:59
+    ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
+  }
+  edt_data <- suppressMessages(
+    as_epidist_tree_model(ll, delays, primary = "uniform")
+  )
+  sdata <- suppressMessages(epidist::epidist(
+    edt_data,
+    formula = formula, family = epidisttree_family(error = error),
+    prior = prior, fn = brms::make_standata
+  ))
+  return(sdata$edt_error_reach)
+}
+
+test_that("the error kernel's reach follows the prior in use", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  default <- fit_reach()
+  # The default prior gives the reach of the family on its own.
+  expect_identical(default, .edt_error_reach("laplace"))
+  expect_identical(
+    fit_reach(prior = brms::prior(
+      normal(log(3), 0.5),
+      class = "Intercept", dpar = "errorscale"
+    )),
+    default
+  )
+  # A wider prior on the scale gives a longer reach.
+  wide <- fit_reach(prior = brms::prior(
+    normal(log(3), 1),
+    class = "Intercept", dpar = "errorscale"
+  ))
+  expect_gt(wide, default)
+  # So does a larger centre for the normal kernel.
+  expect_gt(
+    fit_reach("normal", prior = brms::prior(
+      normal(log(6), 0.5),
+      class = "Intercept", dpar = "errorsd"
+    )),
+    fit_reach("normal")
+  )
+})
+
+test_that("a scale with predictors bounds the reach over the data", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  onset <- as.Date("2025-01-01") + 0:59
+  ll <- data.frame(
+    onset = onset, report = onset + 2, hosp = onset + 4,
+    site = rep(c("a", "b"), 30), stringsAsFactors = FALSE
+  )
+  f <- brms::bf(mu ~ 1, errorscale ~ site)
+  b <- brms::prior(normal(0, 1), class = "b", dpar = "errorscale")
+  expect_gt(fit_reach(formula = f, prior = b, ll = ll), fit_reach(ll = ll))
+  # A flat prior on a coefficient cannot bound the scale.
+  expect_warning(fit_reach(formula = f, ll = ll), "flat")
+})
+
+test_that("a fixed or constant kernel scale gives its own reach", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  want <- as.integer(ceiling(2 * log(100)))
+  expect_identical(
+    fit_reach(formula = brms::bf(mu ~ 1, errorscale = 2)), want
+  )
+  expect_identical(
+    fit_reach(prior = brms::set_prior(
+      "constant(log(2))",
+      class = "Intercept", dpar = "errorscale"
+    )),
+    want
+  )
+})
+
+test_that("a Student t prior on the scale sets the reach", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  # Its arguments are the degrees of freedom, location and scale.
+  s <- exp(log(3) + 0.5 * stats::qt(.edt_reach_quantile(), 3))
+  expect_identical(
+    fit_reach(prior = brms::set_prior(
+      "student_t(3, log(3), 0.5)",
+      class = "Intercept", dpar = "errorscale"
+    )),
+    as.integer(ceiling(s * log(100)))
+  )
+})
+
+test_that("the Stan code does not depend on the data through the reach", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  onset <- as.Date("2025-01-01") + 0:59
+  build <- function(x, fn) {
+    ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
+    ll$x <- x
+    edt_data <- suppressMessages(as_epidist_tree_model(
+      ll, epidisttree_delays(c("onset", "onset"), c("report", "hosp")),
+      primary = "uniform"
+    ))
+    return(suppressMessages(epidist::epidist(
+      edt_data,
+      formula = brms::bf(mu ~ 1, errorscale ~ x),
+      family = epidisttree_family(error = "laplace"),
+      prior = brms::prior(normal(0, 1), class = "b", dpar = "errorscale"),
+      fn = fn
+    )))
+  }
+  narrow <- rep(c(0, 0.1), 30)
+  wide <- rep(c(0, 1), 30)
+  # The wider predictor gives a longer reach, through the data only.
+  expect_gt(
+    build(wide, brms::make_standata)$edt_entry_reach[2],
+    build(narrow, brms::make_standata)$edt_entry_reach[2]
+  )
+  expect_identical(
+    build(wide, brms::make_stancode), build(narrow, brms::make_stancode)
+  )
+})
+
+test_that("a reach longer than the window is capped with a warning", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  huge <- brms::prior(
+    normal(log(50), 1),
+    class = "Intercept", dpar = "errorscale"
+  )
+  expect_warning(fit_reach(prior = huge), "window")
+  expect_lt(suppressWarnings(fit_reach(prior = huge)), 200L)
 })
 
 test_that(".edt_int_array_stanvar declares arrays by dimension name", {

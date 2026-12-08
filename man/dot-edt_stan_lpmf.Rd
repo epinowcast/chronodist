@@ -55,10 +55,9 @@ never read, so the default model costs what a shared one does;
 each row mixes over its possible pathways, and 0 otherwise;
 \item \code{edt_ppath_dp}, the index of each \code{ppath} parameter, an empty array
 with one pathway;
-\item \code{edt_error_kind}, \code{edt_error_size_dp}, \code{edt_error_theta_dp} and
-\code{edt_error_reach}: each error family (1 uniform, 2 Laplace, 3 normal),
-the index of its kernel parameter and mixing weight (0 for none), and
-the reach of the kernels.
+\item \code{edt_error_kind}, \code{edt_error_size_dp} and \code{edt_error_theta_dp}: each
+error family (1 uniform, 2 Laplace, 3 normal), and the index of its
+kernel parameter and mixing weight (0 for none).
 }
 
 A parameter the formula fixes is passed by \code{brms} as one value, so it is
