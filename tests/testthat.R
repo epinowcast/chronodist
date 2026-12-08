@@ -1,4 +1,4 @@
 library(testthat)
-library(chronodist)
+library(epidisttree)
 
-test_check("chronodist")
+test_check("epidisttree")

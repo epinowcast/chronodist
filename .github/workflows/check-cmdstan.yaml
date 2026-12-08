@@ -80,7 +80,7 @@ jobs:
               report = as.Date(c("2025-01-04", "2025-01-06")),
               hosp = as.Date(c(NA, "2025-01-05"))
             )
-            d <- chronodist::as_epidist_chronodist_model(ll, delays, ...)
+            d <- epidisttree::as_epidist_tree_model(ll, delays, ...)
             stancode <- epidist::epidist(
               data = d, family = family, fn = brms::make_stancode
             )
@@ -96,14 +96,14 @@ jobs:
               all(message == "Stan program is syntactically correct")
             )
           }
-          check(chronodist::chronodist_delays(
+          check(epidisttree::epidisttree_delays(
             c("onset", "onset"), c("report", "hosp")
           ))
           check(
-            chronodist::chronodist_delays(
+            epidisttree::epidisttree_delays(
               c("onset", "onset"), c("report", "hosp")
             ),
-            family = chronodist::chronodist_family(
+            family = epidisttree::epidisttree_family(
               epidist::Gamma(link = "log"), onsethosp = brms::weibull()
             ),
             primary = "expgrowth"

@@ -1,8 +1,8 @@
 #' Plot posterior delay draws
 #'
 #' `plot()` and `autoplot()` methods for the draws from
-#' [chronodist_delay_parameter_draws()] or
-#' [chronodist_delay_summary_draws()]. Each delay and pathway gets its own
+#' [epidisttree_delay_parameter_draws()] or
+#' [epidisttree_delay_summary_draws()]. Each delay and pathway gets its own
 #' panel, drawn by `epidist`'s
 #' [plot()][epidist::plot.epidist_delay_draws] method for delay draws in the
 #' delay's family, so the plots have the same style and arguments as other
@@ -13,8 +13,8 @@
 #' `type = "delay"` draws each delay's continuous density, before daily
 #' censoring.
 #'
-#' @param x,object Output of [chronodist_delay_summary_draws()] or
-#'   [chronodist_delay_parameter_draws()].
+#' @param x,object Output of [epidisttree_delay_summary_draws()] or
+#'   [epidisttree_delay_parameter_draws()].
 #' @param type `"parameters"` or `"delay"`, as in `epidist`.
 #' @param true_values Optional data frame with columns `delay`, `mean` and
 #'   `sd`, such as the values used to simulate the data. They are drawn as
@@ -30,36 +30,36 @@
 #' @examples
 #' \dontrun{
 #' # Fitting compiles a Stan model, so this is not run on CRAN.
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' draws <- chronodist_delay_summary_draws(fit)
+#' draws <- epidisttree_delay_summary_draws(fit)
 #' plot(draws)
 #' plot(draws, type = "delay")
 #' }
-#' @method plot chronodist_delay_draws
+#' @method plot epidisttree_delay_draws
 #' @export
-plot.chronodist_delay_draws <- function(x, ...) {
-  .cd_check_ggplot2()
+plot.epidisttree_delay_draws <- function(x, ...) {
+  .edt_check_ggplot2()
   return(ggplot2::autoplot(x, ...))
 }
 
-#' @rdname plot.chronodist_delay_draws
+#' @rdname plot.epidisttree_delay_draws
 #' @exportS3Method ggplot2::autoplot
-autoplot.chronodist_delay_draws <- function(object,
+autoplot.epidisttree_delay_draws <- function(object,
                                             type = c("parameters", "delay"),
                                             true_values = NULL, by = NULL,
                                             ...) {
-  .cd_check_ggplot2()
+  .edt_check_ggplot2()
   type <- match.arg(type)
   assert_data_frame(object)
   assert_names(
@@ -78,16 +78,16 @@ autoplot.chronodist_delay_draws <- function(object,
   # the first panel's layers. The layers depend on `type`, `...` and `by`,
   # so `by` is set once for all panels, as `epidist` would set it.
   if (is.null(by) && length(unique(draws$.row)) > 1) by <- ".row"
-  label <- .cd_delay_label(draws)
+  label <- .edt_delay_label(draws)
   facet <- factor(label, levels = unique(label))
   panels <- lapply(levels(facet), function(lab) {
     d <- draws[facet == lab, , drop = FALSE]
     p <- ggplot2::autoplot(
-      .cd_as_delay_draws(d, by),
+      .edt_as_delay_draws(d, by),
       type = type, by = by, ...
     )
     p$data$.facet <- factor(lab, levels = levels(facet))
-    truth <- .cd_panel_truth(true_values, d$delay[1], d$family[1], type, p)
+    truth <- .edt_panel_truth(true_values, d$delay[1], d$family[1], type, p)
     return(list(plot = p, truth = truth))
   })
   p <- panels[[1]]$plot
@@ -132,7 +132,7 @@ autoplot.chronodist_delay_draws <- function(object,
 #' When the model fixes `pmiss`, as it does when no row is censored, the
 #' missingness probability is left out.
 #'
-#' @param draws Output of [chronodist_prob_draws()].
+#' @param draws Output of [epidisttree_prob_draws()].
 #' @param true_values Optional named numeric vector of true values, such as
 #'   `c(perror = 0.05, pmiss = 0.2)`. Name a value for one event as, for
 #'   example, `"pmiss:onset"`. Error-family parameters take their column
@@ -143,24 +143,24 @@ autoplot.chronodist_delay_draws <- function(object,
 #' @examples
 #' \dontrun{
 #' # Fitting compiles a Stan model, so this is not run on CRAN.
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' plot_chronodist_probs(chronodist_prob_draws(fit))
+#' plot_epidisttree_probs(epidisttree_prob_draws(fit))
 #' }
 #' @export
-plot_chronodist_probs <- function(draws, true_values = NULL,
+plot_epidisttree_probs <- function(draws, true_values = NULL,
                                   .width = c(0.5, 0.9)) {
-  .cd_check_ggplot2()
+  .edt_check_ggplot2()
   if (!requireNamespace("ggdist", quietly = TRUE)) {
     cli_abort(c(
       "The {.pkg ggdist} package is needed to plot probabilities.",
@@ -178,10 +178,10 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   if (length(cols) == 0) {
     cli_abort(c(
       "{.arg draws} has no error or missingness probabilities.",
-      i = "Use the output of {.fn chronodist_prob_draws}."
+      i = "Use the output of {.fn epidisttree_prob_draws}."
     ))
   }
-  long <- .cd_prob_long(draws, c(cols, err_cols))
+  long <- .edt_prob_long(draws, c(cols, err_cols))
   one_row <- nlevels(long$.row) == 1
   p <- ggplot2::ggplot(
     long, ggplot2::aes(x = .data$.value, y = .data$.variable)
@@ -201,14 +201,14 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
   }
   if (!is.null(true_values)) {
     # A shared true value is drawn on every event of that probability.
-    lab <- .cd_prob_label(names(true_values))
+    lab <- .edt_prob_label(names(true_values))
     tr <- do.call(rbind, Map(function(l, v) {
       at <- levels(long$.variable)
       at <- at[at == l | startsWith(at, paste0(l, " ("))]
       return(data.frame(.variable = at, .value = rep(v, length(at))))
     }, lab, unname(true_values)))
     tr$.variable <- factor(tr$.variable, levels = levels(long$.variable))
-    tr$.panel <- .cd_prob_panel(as.character(tr$.variable))
+    tr$.panel <- .edt_prob_panel(as.character(tr$.variable))
     p <- p + ggplot2::geom_point(
       data = tr, shape = 21, fill = "white", colour = "black", size = 3,
       stroke = 1
@@ -232,7 +232,7 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 
 #' Plot the recorded dates of each individual
 #'
-#' The `chronodist` version of [epidist::plot_events()], for a line list with
+#' The `epidisttree` version of [epidist::plot_events()], for a line list with
 #' several events. Draws one row per individual, ordered by their earliest
 #' recorded date, with a point for each recorded date coloured by event and
 #' a line from the earliest to the latest. Missing dates are not drawn. A
@@ -243,8 +243,8 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 #' over-plotting. The column named by `by` is kept in the plot data, so the
 #' plot can be faceted by it.
 #'
-#' @param data An `epidist_chronodist_model` from
-#'   [as_epidist_chronodist_model()].
+#' @param data An `epidist_tree_model` from
+#'   [as_epidist_tree_model()].
 #' @param obs_date The observation time to mark with a dashed vertical
 #'   line, as a date. If `NULL`, the default, no line is drawn.
 #' @param by A string naming a column of `data` to colour the individuals
@@ -256,27 +256,27 @@ plot_chronodist_probs <- function(draws, true_values = NULL,
 #' @family plot
 #' @export
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
-#' plot_chronodist_events(data, n = 50)
-plot_chronodist_events <- function(data, obs_date = NULL, by = NULL,
+#' data <- as_epidist_tree_model(sim$observed, delays)
+#' plot_epidisttree_events(data, n = 50)
+plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
                                    n = 200) {
-  .cd_check_ggplot2()
-  if (!is_epidist_chronodist_model(data)) {
+  .edt_check_ggplot2()
+  if (!is_epidist_tree_model(data)) {
     cli_abort(
-      "{.arg data} must be an {.cls epidist_chronodist_model} object."
+      "{.arg data} must be an {.cls epidist_tree_model} object."
     )
   }
   assert_string(by, null.ok = TRUE)
   assert_number(n, lower = 1)
   if (!is.null(by)) assert_names(names(data), must.include = by)
   events <- attr(data, "structure")$events
-  dates <- .cd_recorded_dates(data, events)
+  dates <- .edt_recorded_dates(data, events)
   recorded <- which(rowSums(!is.na(dates)) > 0)
   if (length(recorded) < nrow(dates)) {
     cli_inform(
@@ -342,14 +342,14 @@ plot_chronodist_events <- function(data, obs_date = NULL, by = NULL,
 }
 
 #' Recorded dates of each row of the model data
-#' @param data An `epidist_chronodist_model`.
-#' @param events Event names, in the order of the `cd_d` columns.
+#' @param data An `epidist_tree_model`.
+#' @param events Event names, in the order of the `edt_d` columns.
 #' @return A numeric matrix of dates (days since 1970-01-01), rows by
 #'   events, `NA` where unrecorded.
 #' @keywords internal
-.cd_recorded_dates <- function(data, events) {
-  rel <- as.matrix(as.data.frame(data)[paste0("cd_d", seq_along(events))])
-  rel[rel == .cd_missing_date] <- NA
+.edt_recorded_dates <- function(data, events) {
+  rel <- as.matrix(as.data.frame(data)[paste0("edt_d", seq_along(events))])
+  rel[rel == .edt_missing_date] <- NA
   out <- as.numeric(data$.anchor) + rel
   colnames(out) <- events
   return(out)
@@ -365,7 +365,7 @@ plot_chronodist_events <- function(data, obs_date = NULL, by = NULL,
 #' not happened yet are open triangles at the observation time, when it is
 #' given.
 #'
-#' @param dates Output of [chronodist_dates()].
+#' @param dates Output of [epidisttree_dates()].
 #' @param ids Individuals to show. Defaults to those with a likely error.
 #' @param n Maximum number of individuals to show.
 #' @param obs_date Optional observation time, drawn as a dashed line.
@@ -374,24 +374,24 @@ plot_chronodist_events <- function(data, obs_date = NULL, by = NULL,
 #' @examples
 #' \dontrun{
 #' # Fitting compiles a Stan model, so this is not run on CRAN.
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' plot_chronodist_dates(chronodist_dates(fit, data))
+#' plot_epidisttree_dates(epidisttree_dates(fit, data))
 #' }
 #' @export
-plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
+plot_epidisttree_dates <- function(dates, ids = NULL, n = 30,
                                   obs_date = NULL) {
-  .cd_check_ggplot2()
+  .edt_check_ggplot2()
   assert_data_frame(dates)
   assert_names(
     names(dates),
@@ -400,7 +400,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     )
   )
   assert_count(n, positive = TRUE)
-  dates$kind <- .cd_plot_status(dates$status)
+  dates$kind <- .edt_plot_status(dates$status)
   if (is.null(ids)) {
     ids <- unique(dates$id[dates$kind == "Likely error"])
     if (length(ids) == 0) {
@@ -417,7 +417,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   d$shown[late] <- if (is.null(obs_date)) NA else as.Date(obs_date)
   first <- tapply(as.numeric(d$shown), d$id, min, na.rm = TRUE)
   d$id <- factor(d$id, levels = names(sort(first, decreasing = TRUE)))
-  d$kind <- factor(d$kind, levels = names(.cd_status_shapes()))
+  d$kind <- factor(d$kind, levels = names(.edt_status_shapes()))
   est <- d[d$kind %in% c("Likely error", "Imputed"), , drop = FALSE]
   wrong <- est[!is.na(est$recorded), , drop = FALSE]
   p <- ggplot2::ggplot(d, ggplot2::aes(y = .data$id, colour = .data$event)) +
@@ -438,7 +438,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
       ggplot2::aes(x = .data$shown, shape = .data$kind),
       size = 2, na.rm = TRUE
     ) +
-    ggplot2::scale_shape_manual(values = .cd_status_shapes(), drop = TRUE) +
+    ggplot2::scale_shape_manual(values = .edt_status_shapes(), drop = TRUE) +
     epidist::scale_colour_epidist()
   if (!is.null(obs_date)) {
     p <- p + ggplot2::geom_vline(
@@ -454,11 +454,11 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 }
 
 #' Collapse date statuses for plotting
-#' @param status Statuses from [chronodist_dates()].
+#' @param status Statuses from [epidisttree_dates()].
 #' @return A character vector: `"Recorded"`, `"Likely error"`, `"Imputed"`
 #'   or `"Not yet happened"`.
 #' @keywords internal
-.cd_plot_status <- function(status) {
+.edt_plot_status <- function(status) {
   out <- rep("Recorded", length(status))
   out[status %in% c("Likely error", "Highly likely error")] <- "Likely error"
   out[status == "Imputed missing"] <- "Imputed"
@@ -469,7 +469,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' Point shapes for each plotted status
 #' @return A named integer vector.
 #' @keywords internal
-.cd_status_shapes <- function() {
+.edt_status_shapes <- function() {
   return(c(
     Recorded = 16L, "Likely error" = 18L, Imputed = 17L,
     "Not yet happened" = 2L
@@ -483,8 +483,8 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' @param by Columns to keep for colouring, or `NULL`.
 #' @return An `epidist_delay_draws` object.
 #' @keywords internal
-.cd_as_delay_draws <- function(d, by = NULL) {
-  fam <- .cd_family(d$family[1])
+.edt_as_delay_draws <- function(d, by = NULL) {
+  fam <- .edt_family(d$family[1])
   absent <- setdiff(fam$dpars, names(d))
   if (length(absent) > 0) {
     cli_abort(
@@ -500,14 +500,14 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #'
 #' For `type = "parameters"` these are the plotted parameters' true values,
 #' and for `type = "delay"` the true density over the panel's delays.
-#' @inheritParams .cd_delay_truth
+#' @inheritParams .edt_delay_truth
 #' @param type Plot type.
 #' @param p The panel's plot from `epidist`.
 #' @return A data frame, or `NULL`. It warns when a delay has true values
 #'   that cannot be drawn.
 #' @keywords internal
-.cd_panel_truth <- function(true_values, delay, family, type, p) {
-  truth <- .cd_delay_truth(true_values, delay, family)
+.edt_panel_truth <- function(true_values, delay, family, type, p) {
+  truth <- .edt_delay_truth(true_values, delay, family)
   if (is.null(truth)) {
     return(NULL)
   }
@@ -521,7 +521,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
       .facet = facet, parameter = names(truth), value = unname(truth)
     ))
   }
-  dpars <- .cd_family(family)$dpars
+  dpars <- .edt_family(family)$dpars
   if (!all(dpars %in% names(truth))) {
     cli_warn(
       "Cannot draw the true {.val {family}} delay {.val {delay}} from its
@@ -541,7 +541,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' True values of one delay
 #'
 #' Gives the delay's mean and standard deviation and, for the families
-#' [.cd_from_moments()] can invert, its distributional parameters in `brms`
+#' [.edt_from_moments()] can invert, its distributional parameters in `brms`
 #' names.
 #' @param true_values `NULL` or a data frame with columns `delay`, `mean`
 #'   and `sd`.
@@ -550,7 +550,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' @return A named numeric vector, or `NULL` when `true_values` does not
 #'   give the delay.
 #' @keywords internal
-.cd_delay_truth <- function(true_values, delay, family) {
+.edt_delay_truth <- function(true_values, delay, family) {
   if (is.null(true_values)) {
     return(NULL)
   }
@@ -560,7 +560,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
   }
   m <- true_values$mean[at]
   s <- true_values$sd[at]
-  dpars <- unlist(.cd_from_moments(family, m, s))
+  dpars <- unlist(.edt_from_moments(family, m, s))
   return(c(dpars, mean = m, sd = s))
 }
 
@@ -568,7 +568,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' @param draws Delay draws.
 #' @return A character vector.
 #' @keywords internal
-.cd_delay_label <- function(draws) {
+.edt_delay_label <- function(draws) {
   if (!"delay_pathways" %in% names(draws)) {
     return(draws$delay)
   }
@@ -579,12 +579,12 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #'
 #' A probability that is the same for every event in every draw is shown
 #' once. Otherwise it is shown for each event.
-#' @param draws Output of [chronodist_prob_draws()].
+#' @param draws Output of [epidisttree_prob_draws()].
 #' @param cols The probability columns to show.
 #' @return A data frame with `.row`, `.variable` and `.value`. `.variable`
 #'   is a factor in the order shown.
 #' @keywords internal
-.cd_prob_long <- function(draws, cols) {
+.edt_prob_long <- function(draws, cols) {
   row_id <- if (".row" %in% names(draws)) draws$.row else rep(1L, nrow(draws))
   # `$` on a tibble warns for a missing column. `NULL` means no events.
   event <- if ("event" %in% names(draws)) draws$event
@@ -597,18 +597,18 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
       })
       if (any(varies)) {
         return(data.frame(
-          .row = row_id, .variable = .cd_prob_label(paste0(col, ":", event)),
+          .row = row_id, .variable = .edt_prob_label(paste0(col, ":", event)),
           .value = x
         ))
       }
       keep <- event == event[1]
       return(data.frame(
-        .row = row_id[keep], .variable = .cd_prob_label(col),
+        .row = row_id[keep], .variable = .edt_prob_label(col),
         .value = x[keep]
       ))
     }
     return(data.frame(
-      .row = row_id, .variable = .cd_prob_label(col), .value = x
+      .row = row_id, .variable = .edt_prob_label(col), .value = x
     ))
   })
   long <- do.call(rbind, pieces)
@@ -617,15 +617,15 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
     long$.variable,
     levels = rev(unique(long$.variable))
   )
-  long$.panel <- .cd_prob_panel(as.character(long$.variable))
+  long$.panel <- .edt_prob_panel(as.character(long$.variable))
   return(long)
 }
 
 #' The panel of each plotted parameter
-#' @param labels Output of [.cd_prob_label()].
+#' @param labels Output of [.edt_prob_label()].
 #' @return `"Days"` for a kernel scale and `"Probability"` otherwise.
 #' @keywords internal
-.cd_prob_panel <- function(labels) {
+.edt_prob_panel <- function(labels) {
   return(ifelse(startsWith(labels, "Kernel"), "Days", "Probability"))
 }
 
@@ -635,7 +635,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #'   `errorscale` or `errorthetalaplace`.
 #' @return A character vector.
 #' @keywords internal
-.cd_prob_label <- function(x) {
+.edt_prob_label <- function(x) {
   out <- ifelse(startsWith(x, "perror"), "Error", "Missing")
   out[x == "errorscale"] <- "Kernel scale"
   out[x == "errorsd"] <- "Kernel sd"
@@ -652,7 +652,7 @@ plot_chronodist_dates <- function(dates, ids = NULL, n = 30,
 #' Check `ggplot2` is installed
 #' @return `NULL`, invisibly.
 #' @keywords internal
-.cd_check_ggplot2 <- function() {
+.edt_check_ggplot2 <- function() {
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
     cli_abort(c(
       "The {.pkg ggplot2} package is needed to plot.",

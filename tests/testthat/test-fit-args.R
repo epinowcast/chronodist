@@ -1,13 +1,13 @@
 # Model data and the family and formula a fit of it uses.
 fit_args_setup <- function(formula = brms::bf(mu ~ 1)) {
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- withr::with_seed(1, simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- withr::with_seed(1, simulate_epidisttree(
     30, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
     obs_date = as.Date("2025-02-10")
   ))
-  cd <- suppressMessages(as_epidist_chronodist_model(
+  cd <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "uniform"
   ))
@@ -63,7 +63,7 @@ test_that("inits are set from a fit's data without attributes", {
   s <- fit_args_setup(brms::bf(mu ~ 1, pmiss ~ 1, perrorreport ~ 1))
   plain <- as.data.frame(s$data)
   attributes(plain) <- attributes(plain)[c("names", "row.names", "class")]
-  class(plain) <- c("epidist_chronodist_model", "data.frame")
+  class(plain) <- c("epidist_tree_model", "data.frame")
   args <- epidist::epidist_fit_args(
     plain, list(chains = 2),
     family = s$family, formula = s$formula

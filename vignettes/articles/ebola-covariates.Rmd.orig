@@ -25,7 +25,7 @@ knitr::opts_chunk$set(
 # Introduction
 
 This article is for users who want delays that change over time or with covariates.
-For a first fit, see the [getting started article](chronodist.html) instead.
+For a first fit, see the [getting started article](epidisttree.html) instead.
 
 ## What are we going to do in this article
 
@@ -36,17 +36,17 @@ For a first fit, see the [getting started article](chronodist.html) instead.
 ## What you will learn
 
 - How to give any delay parameter a `brms` formula with smooths and covariates.
-- Why coarse covariates keep a `chronodist` fit fast.
+- Why coarse covariates keep a `epidisttree` fit fast.
 
 ## What might I need to know before starting
 
-Read the [getting started article](chronodist.html) and the [Ebola article](ebola.html), which uses the same data and delays.
-The fit uses the `cmdstanr` backend, so it needs CmdStan, as the [README](https://chronodist.epinowcast.org/#installation) describes.
+Read the [getting started article](epidisttree.html) and the [Ebola article](ebola.html), which uses the same data and delays.
+The fit uses the `cmdstanr` backend, so it needs CmdStan, as the [README](https://epidisttree.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
 
 ```{r packages}
-library(chronodist)
+library(epidisttree)
 library(epidist)
 library(brms)
 library(dplyr)
@@ -125,7 +125,7 @@ The delays are those of the [Ebola article](ebola.html#model).
 
 ```{r delays}
 hosp <- c("hospitalised-alive", "hospitalised-dead")
-delays <- chronodist_delays(
+delays <- epidisttree_delays(
   from = c("onset", "onset", "hospitalisation", "onset"),
   to = c("case_report", "hospitalisation", "outcome_report", "outcome_report"),
   pathway = list(
@@ -179,10 +179,10 @@ prior <- c(
 This section fits the model.
 As in the Ebola article, `obs_date = Inf` turns off right censoring and right truncation, so an unrecorded date is missing.
 This fit is not set up for a real-time outbreak.
-For `chronodist` set up for real-time use, see the [real-time article](real-time.html).
+For `epidisttree` set up for real-time use, see the [real-time article](real-time.html).
 
 ```{r fit, results = "hide"}
-model_data <- as_epidist_chronodist_model(
+model_data <- as_epidist_tree_model(
   cases, delays,
   pathway = "pathway", obs_date = Inf, id = "row_id"
 )
@@ -212,7 +212,7 @@ Each delay uses the default `max_delay`, which comes from its recorded delays: `
 # Delays over time and by country
 
 This section plots the mean onset to hospitalisation by country and period.
-`chronodist_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
+`epidisttree_delay_summary_draws()` gives draws of each delay at the rows of `newdata`.
 We ask for hospitalised survivors in each country and period.
 
 <details><summary>Click to expand for code to plot the delays over time</summary>
@@ -226,7 +226,7 @@ newdata <- model_data |>
   select(-c(period, country)) |>
   cross_join(strata) |>
   relocate(all_of(names(model_data)))
-draws <- chronodist_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
+draws <- epidisttree_delay_summary_draws(fit, newdata = newdata, ndraws = 200) |>
   filter(delay == "onset to hospitalisation") |>
   mutate(date = first_date + 56 * period)
 p_covariates <- ggplot(
@@ -272,12 +272,12 @@ busiest_start <- format(first_date + 56 * busiest, "%B %Y")
 Figure \@ref(fig:covariates-plot) shows the mean delay for hospitalised cases who survived.
 In the period with the most cases, from `r busiest_start`, it is `r at("Guinea", busiest)` days in Guinea, `r at("Liberia", busiest)` in Liberia and `r at("Sierra Leone", busiest)` in Sierra Leone.
 The first and last periods hold few cases.
-The same `brms` formulas work in `chronodist` as in `epidist`.
+The same `brms` formulas work in `epidisttree` as in `epidist`.
 
 # Going further
 
 - The `epidist` [Ebola vignette](https://epidist.epinowcast.org/articles/ebola.html) for more on covariates such as sex and location, and delays that change over time.
-- The [Ebola article](ebola.html) for the same line list fitted with `chronodist` and `chronofix`.
+- The [Ebola article](ebola.html) for the same line list fitted with `epidisttree` and `chronofix`.
 - The [real-time article](real-time.html) for fits to the data available at each date, with right censoring and truncation.
 - The [model vignette](model.html) for the likelihood.
 
