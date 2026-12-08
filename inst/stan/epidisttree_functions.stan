@@ -52,8 +52,8 @@
   * and gives -inf, as in the R reference. The branch keeps the gradient
   * finite, where the derivative of log(0) times a zero adjoint would be NaN.
   * A pmf that underflows to 0, a record about 37 standard deviations into a
-  * delay's tail, is impossible in the same way. Only a row with no error
-  * probability has nothing to fall back on there.
+  * delay's tail, is impossible in the same way. This only happens with the
+  * error probability fixed at 0, as a free one keeps such rows finite.
   *
   * @param x Probability.
   * @return log(x), -inf if `x` is not above 0, or NaN if `x` is NaN, so a
