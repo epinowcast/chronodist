@@ -33,7 +33,7 @@ knitr::opts_chunk$set(
 ```{r run-fits, ref.label = c("fit-chronofix", "stored-chronofix-fits", "fit-epidisttree", "fit", "scaling"), include = FALSE, cache = TRUE}
 ```
 
-```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "flags-prep", "flags-agree", "onset-prep", "onset-numbers", "speed", "ratio", "summary-table-prep"), include = FALSE}
+```{r run-summaries, ref.label = c("draws", "delay-prep", "perror", "pathway-prep", "pathway-numbers", "flags-prep", "flags-agree", "onset-prep", "onset-numbers", "speed", "ratio", "summary-table-prep"), include = FALSE}
 ```
 
 # Introduction
@@ -44,12 +44,12 @@ For a first fit, see the [getting started article](epidisttree.html) instead.
 
 ## What are we going to do in this article
 
-1. Load 500 cases from the line list.
+1. Load 500 cases from the line list, keeping those with an unknown outcome or hospitalisation.
 2. Fit `epidisttree` with its defaults.
 3. Fit `epidisttree` with the settings of `chronofix`.
-4. Fit `chronofix` with the settings of chronofix-analysis.
-5. Compare delays, flagged dates and imputed onsets.
-6. Fit all three to line lists of `r min(sizes)` to `r max(sizes)` cases, and both `epidisttree` fits to the full line list, to compare speed.
+4. Fit `chronofix` with the settings of chronofix-analysis to the cases whose pathway is known.
+5. Compare delays, pathway probabilities, flagged dates and imputed onsets.
+6. Fit all three to line lists of `r min(sizes)` to `r max(sizes)` cases whose pathway is known, and both `epidisttree` fits to the full line list, to compare speed.
 
 ## What you will learn
 
@@ -59,7 +59,8 @@ Table \@ref(tab:summary-table) compares the three fits.
 - `epidisttree` defaults and `epidisttree` with the settings of `chronofix` differ in the prior on the onset date, a curve over calendar time against the flat prior of `chronofix`, and in the range of wrong dates.
   Comparing them shows the effect of these settings, which is on where missing onsets are imputed rather than on the delays.
 - The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). On average they fall `r gap[["epidisttree, defaults"]]` days before the first recorded date with `epidisttree` defaults, `r gap[["epidisttree, chronofix settings"]]` with `epidisttree` with the settings of `chronofix` and `r gap[["chronofix"]]` with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
-- At `r nrow(cases)` cases `epidisttree` gives `r round(at_ratio("epidisttree, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("epidisttree, defaults"))` times with its own defaults. Both stay faster at every size from `r min(sizes)` to `r max(sizes)` cases. On the full line list of `r nrow(ebola)` cases, which we do not fit with `chronofix`, `epidisttree` defaults took `r round(at("epidisttree, defaults", nrow(ebola), "seconds"))` seconds and `epidisttree` with the settings of `chronofix` `r round(at("epidisttree, chronofix settings", nrow(ebola), "seconds"))` seconds.
+- `epidisttree` keeps the `r n_open` cases of the sample with an unknown outcome or hospitalisation, and estimates how likely each pathway is (Figure \@ref(fig:pathway-plot)). With them, hospitalised cases have probability `r hosp_prob`, against a share of `r hosp_known` among cases whose pathway is known.
+- At `r nrow(cases)` cases whose pathway is known, `epidisttree` gives `r round(at_ratio("epidisttree, chronofix settings"))` times the ESS per second of `chronofix` with the settings of `chronofix`, and `r round(at_ratio("epidisttree, defaults"))` times with its own defaults. Both stay faster at every size from `r min(sizes)` to `r max(sizes)` cases. On the full line list of `r nrow(ebola)` cases, `r n_open_all` of them open, which we do not fit with `chronofix`, `epidisttree` defaults took `r round(at("epidisttree, defaults", nrow(ebola), "seconds"))` seconds and `epidisttree` with the settings of `chronofix` `r round(at("epidisttree, chronofix settings", nrow(ebola), "seconds"))` seconds.
 
 ```{r summary-table-prep, eval = FALSE, include = FALSE}
 summary_table <- tibble(
@@ -67,7 +68,7 @@ summary_table <- tibble(
   `Community-death mean onset to outcome report (days)` = community[model],
   `P(recorded date is wrong)` = perror[model],
   `Days from imputed onset to first recorded date` = gap[model],
-  `ESS per second relative to chronofix, 500 cases` = sprintf(
+  `ESS per second relative to chronofix, 500 known-pathway cases` = sprintf(
     "%.0f", map_dbl(model, at_ratio)
   )
 ) |>
@@ -122,52 +123,68 @@ url <- file.path(
 events <- c("onset", "case_report", "hospitalisation", "outcome_report")
 ebola <- read.csv(url) |>
   mutate(row_id = row_number()) |>
-  filter(
-    EpiCaseDef == "confirmed", !is.na(FinalStatus), !retrospective,
-    !is.na(HospitalizedEver)
-  ) |>
+  filter(EpiCaseDef == "confirmed", !retrospective) |>
   transmute(
     row_id,
     country = Country,
+    # An unknown hospitalisation or outcome stays NA.
+    setting = if_else(HospitalizedEver == "Yes", "hospitalised", "community"),
     outcome = if_else(FinalStatus == "Dead", "dead", "alive"),
-    pathway = paste(
-      if_else(HospitalizedEver == "Yes", "hospitalised", "community"),
-      outcome,
-      sep = "-"
-    ),
     onset = as.Date(DateOnset),
     case_report = as.Date(DateReport),
     hospitalisation = as.Date(DateHospitalCurrentAdmit),
     outcome_report = as.Date(DateOutcomeComp)
   ) |>
   mutate(
+    # The pathways that agree with what is known about each case.
+    pathway = map2(setting, outcome, \(s, o) {
+      s <- if (is.na(s)) c("community", "hospitalised") else s
+      o <- if (is.na(o)) c("alive", "dead") else o
+      return(as.vector(outer(s, o, paste, sep = "-")))
+    }),
+    # chronofix-analysis drops the outcome report of community survivors.
     outcome_report = if_else(
-      pathway == "community-alive", as.Date(NA), outcome_report
+      map_lgl(pathway, identical, "community-alive"), as.Date(NA),
+      outcome_report
     )
   ) |>
+  select(-setting) |>
   filter(if_any(all_of(events), \(x) !is.na(x)))
 
-# A sample within pathway, so each pathway keeps its share of cases.
-sample_cases <- function(n, seed = 20161208) {
+# The cases whose pathway is known, with it as a character column.
+known <- function(cases) {
+  out <- cases |>
+    filter(lengths(pathway) == 1) |>
+    mutate(pathway = unlist(pathway))
+  return(out)
+}
+
+# A sample within each set of possible pathways, so each keeps its share.
+sample_cases <- function(n, from = ebola, seed = 20161208) {
   set.seed(seed)
-  # Sample each pathway in turn, keeping the line list order.
-  out <- ebola |>
-    mutate(.row = row_number()) |>
-    group_by(pathway) |>
-    slice(sample.int(n(), round(n * n() / nrow(ebola)))) |>
+  # Sample each set in turn, keeping the line list order.
+  out <- from |>
+    mutate(
+      .row = row_number(), .key = map_chr(pathway, paste, collapse = " ")
+    ) |>
+    group_by(.key) |>
+    slice(sample.int(n(), round(n * n() / nrow(from)))) |>
     ungroup() |>
     arrange(.row) |>
-    select(-.row)
+    select(-.row, -.key)
   return(out)
 }
 cases <- sample_cases(500)
-# Line list sizes for the speed comparison.
+# Sizes of the line lists of known-pathway cases for the speed comparison.
 sizes <- c(250, 500, 1000, 2000, 5000)
 ```
 
 </details>
 
 We use `r nrow(cases)` of the `r nrow(ebola)` cases, as fitting `chronofix` to all of them takes hours.
+`r n_open` of them have an unknown outcome or hospitalisation.
+`epidisttree` keeps each of these as an *open row*, a case whose possible pathways are those that agree with what is known.
+`chronofix` needs a known pathway, so it is fitted to the `r nrow(known(cases))` cases of the sample whose pathway is known.
 
 # Model
 
@@ -189,7 +206,10 @@ formula <- bf(
   mu ~ 0 + pathway, shape ~ 0 + pathway,
   muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
-  mudeath ~ 1, shapedeath ~ 1, perror ~ 1
+  mudeath ~ 1, shapedeath ~ 1, perror ~ 1,
+  # Which events of an open row are missing depends on its pathway, so the
+  # probability that a date is missing is modelled.
+  pmiss ~ 1, pmissoutcomereport ~ 0 + place
 )
 # `0 + x` terms have flat priors by default.
 prior <- c(
@@ -209,13 +229,18 @@ The three fits are:
 - *chronofix*: `chronofix` itself, with the settings of chronofix-analysis.
 
 Both `epidisttree` fits use `obs_date = Inf`, which turns off right censoring and right truncation, so an unrecorded date is missing.
-The probability that a date is missing then does not inform the delays, so `epidisttree` leaves it out of the model.
+Which events of an open row are missing depends on its pathway, so the fits model the probability that a date is missing.
+It has a shared value, with an offset for outcome reports by place of care, as outcome reports are missing more often for community cases.
+The offset does not differ by outcome. For an open case a missing death and a missing discharge would explain the same data, and the fit could trade the probability of each outcome against missingness.
+Hospital admissions take the shared value, as only hospitalised cases have one, so an offset for them would trade against the probability of being hospitalised.
 `chronofix` does not model right censoring either.
 None of the models in this article are set up for a real-time outbreak.
 For `epidisttree` set up for real-time use, see the [real-time article](https://epidisttree.epinowcast.org/articles/real-time.html).
 Both `epidisttree` fits use the default `max_delay` of each delay, which comes from its recorded delays: `r limits_text` days.
 The limit for onset to outcome report covers every recorded community-death delay, the longest of which is `r max_long` days.
 Both also use the pathway formulas above in place of the separate delays per pathway of chronofix-analysis.
+An open row's likelihood mixes over its possible pathways, each weighted by its probability, which the fit estimates.
+Its outcome, which the formulas use, then depends on the pathway, so the fit gives each open row a row for each possible pathway and runs without threading.
 Each runs two chains in parallel.
 
 <details><summary>Click to expand for code to fit chronofix</summary>
@@ -291,12 +316,16 @@ fit_chronofix <- function(cases) {
 ```
 
 ```{r stored-chronofix-fits, eval = FALSE, include = FALSE, chronofix = TRUE}
-# Every chronofix fit the article uses, one per size of line list. The
+# Every chronofix fit the article uses: the known-pathway cases of the main
+# sample, and one per size of line list of known-pathway cases. The
 # fit-chronofix workflow fits them, and the knit only reads them.
 chronofix_fits <- list(
   fn = fit_chronofix, dir = file.path("chronofix", "ebola"),
   extra = list(hosp, events),
-  args = map(sizes, \(n) list(sample_cases(n)))
+  args = c(
+    list(list(known(cases))),
+    map(sizes, \(n) list(sample_cases(n, known(ebola))))
+  )
 )
 fit_chronofix <- stored_fits(
   chronofix_fits$fn, chronofix_fits$dir, chronofix_fits$extra
@@ -308,9 +337,16 @@ fit_chronofix <- stored_fits(
 <details><summary>Click to expand for code to fit epidisttree</summary>
 
 ```{r fit-epidisttree, eval = FALSE}
+# The place of care, community or hospitalised, where a case's possible
+# pathways agree on it.
+place_of_care <- function(pathway) {
+  places <- unique(sub("-.*", "", pathway))
+  return(if (length(places) == 1) places else NA_character_)
+}
+
 fit_epidisttree <- function(cases, ...) {
   model_data <- as_epidist_tree_model(
-    cases, delays,
+    mutate(cases, place = map_chr(pathway, place_of_care)), delays,
     pathway = "pathway", obs_date = Inf, id = "row_id",
     ...
   )
@@ -337,7 +373,8 @@ fits <- list(
     primary = "uniform",
     date_min = min(first_recorded(cases), na.rm = TRUE) - 15
   ),
-  chronofix = fit_chronofix(cases)
+  # chronofix needs a known pathway, so it takes those cases.
+  chronofix = fit_chronofix(known(cases))
 )
 ```
 
@@ -420,7 +457,7 @@ perror <- c(
   chronofix = med_qi(fits$chronofix$pars["prob_error", ])
 )
 # Longest recorded onset to outcome report of a community death.
-max_long <- cases |>
+max_long <- known(cases) |>
   filter(pathway == "community-dead") |>
   summarise(delay = max(as.numeric(outcome_report - onset), na.rm = TRUE)) |>
   pull(delay)
@@ -457,6 +494,84 @@ Its mean is `r community[["epidisttree, defaults"]]` days with `epidisttree` def
 The 90% intervals of all three overlap, so the line list does not separate these estimates.
 The posterior median probability that a recorded date is wrong is `r perror[["epidisttree, defaults"]]`, `r perror[["epidisttree, chronofix settings"]]` and `r perror[["chronofix"]]` in the same order.
 
+# Pathway probabilities
+
+This section shows how likely each pathway is in the `epidisttree` fits, which estimate the pathway of the cases with an unknown outcome or hospitalisation.
+
+<details><summary>Click to expand for code to plot the pathway probabilities</summary>
+
+```{r pathway-prep, eval = FALSE}
+# Probability of each pathway in each epidisttree fit.
+path_draws <- map(fits[1:2], \(f) {
+  out <- epidisttree_pathway_draws(f) |>
+    distinct(.draw, pathway, prob)
+  return(out)
+}) |>
+  bind_rows(.id = "model") |>
+  mutate(model = factor(model, names(fits)))
+# Share of each pathway among the cases whose pathway is known.
+known_share <- known(cases) |>
+  count(pathway) |>
+  mutate(share = n / sum(n))
+p_paths <- ggplot(path_draws, aes(x = prob, y = label(pathway))) +
+  stat_pointinterval(
+    aes(colour = model),
+    position = position_dodge(width = 0.5)
+  ) +
+  geom_point(
+    data = known_share, aes(x = share), shape = 4, size = 3
+  ) +
+  scale_y_discrete(limits = rev) +
+  labs(x = "Probability", y = NULL, colour = NULL) +
+  scale_colour_epidist() +
+  theme_epidist()
+```
+
+</details>
+
+```{r pathway-plot, fig.height = 3, fig.cap = "Posterior median and 66% and 95% credible intervals of the probability of each pathway in each epidisttree fit. Crosses mark the share of each pathway among the cases whose pathway is known."}
+p_paths
+```
+
+```{r pathway-numbers, eval = FALSE, include = FALSE}
+n_open <- sum(lengths(cases$pathway) > 1)
+n_open_all <- sum(lengths(ebola$pathway) > 1)
+# Probability of each pathway with epidisttree defaults.
+path_text <- path_draws |>
+  filter(model == "epidisttree, defaults") |>
+  summarise(text = med_qi(prob), .by = pathway) |>
+  pull(text, name = pathway)
+# Share of cases hospitalised, in the defaults fit and among known cases.
+hosp_prob <- path_draws |>
+  filter(model == "epidisttree, defaults") |>
+  summarise(
+    prob = sum(prob[startsWith(pathway, "hospitalised")]), .by = .draw
+  ) |>
+  pull(prob) |>
+  med_qi()
+hosp_known <- known_share |>
+  filter(startsWith(pathway, "hospitalised")) |>
+  pull(share) |>
+  sum() |>
+  signif(2)
+# Largest posterior correlation between a pathway probability and a
+# missingness term, which would show the two trading off.
+cor_pars <- as_draws_df(fits[["epidisttree, defaults"]]) |>
+  as_tibble() |>
+  select(starts_with("b_ppath"), starts_with("b_pmiss")) |>
+  cor()
+ppath_rows <- startsWith(rownames(cor_pars), "b_ppath")
+max_cor <- signif(max(abs(cor_pars[ppath_rows, !ppath_rows])), 2)
+share_text <- known_share |>
+  mutate(share = signif(share, 2)) |>
+  pull(share, name = pathway)
+```
+
+Figure \@ref(fig:pathway-plot) shows the probability of each pathway in both `epidisttree` fits, against the share of each pathway among the cases whose pathway is known.
+With `epidisttree` defaults, community survivors have probability `r path_text[["community-alive"]]`, against a share of `r share_text[["community-alive"]]` among known cases.
+Hospitalised cases have probability `r hosp_prob` in total, against `r hosp_known` among known cases.
+The largest posterior correlation between a pathway probability and a missingness term is `r max_cor`.
+
 # Flagged errors and imputed onsets
 
 This section compares which recorded dates each fit flags as wrong, then the onsets each fit imputes for cases with no onset date.
@@ -469,7 +584,8 @@ flags <- map(fits[1:2], \(f) {
   out <- epidisttree_dates(f, attr(f, "data"), ndraws = 200) |>
     filter(!is.na(recorded)) |>
     mutate(id = as.character(id)) |>
-    left_join(cf_error, by = c("id", "event")) |>
+    # chronofix fitted only the known-pathway cases.
+    inner_join(cf_error, by = c("id", "event")) |>
     select(event, p_error, p_error_cf)
   return(out)
 }) |>
@@ -512,14 +628,15 @@ n_recorded <- flags |>
 ```
 
 Figure \@ref(fig:flags-plot) plots each recorded date's probability of being wrong in each `epidisttree` fit against `chronofix`.
-At a probability of at least 0.5, `epidisttree` defaults flags `r flagged[["epidisttree, defaults"]]`, `epidisttree` with the settings of `chronofix` `r flagged[["epidisttree, chronofix settings"]]` and `chronofix` `r flagged_cf` of `r n_recorded` recorded dates.
+At a probability of at least 0.5, `epidisttree` defaults flags `r flagged[["epidisttree, defaults"]]`, `epidisttree` with the settings of `chronofix` `r flagged[["epidisttree, chronofix settings"]]` and `chronofix` `r flagged_cf` of the `r n_recorded` recorded dates of cases whose pathway is known.
 At that threshold both `epidisttree` fits agree with `chronofix` on at least `r agree_min`% of recorded dates.
 
 <details><summary>Click to expand for code to plot the imputed onsets</summary>
 
 ```{r onset-prep, eval = FALSE}
-no_onset <- cases |>
-  mutate(first = first_recorded(cases, events[-1])) |>
+# The cases chronofix fitted, so the fits are compared on the same cases.
+no_onset <- known(cases) |>
+  mutate(first = first_recorded(known(cases), events[-1])) |>
   filter(is.na(onset)) |>
   select(row_id, first)
 # Draws of each imputed onset, as days since 1970-01-01.
@@ -552,7 +669,7 @@ p_onset <- ggplot(imputed, aes(x = first, y = -onset, colour = model)) +
 
 </details>
 
-```{r onset-plot, fig.height = 3.5, fig.cap = "Days from the imputed onset to the first recorded date for each case with no onset date, against that first date. Each point is the posterior mean over draws."}
+```{r onset-plot, fig.height = 3.5, fig.cap = "Days from the imputed onset to the first recorded date for each case with no onset date whose pathway is known, against that first date. Each point is the posterior mean over draws."}
 p_onset
 ```
 
@@ -578,15 +695,16 @@ For the limits of the root curve, see the [model vignette](model.html#root-limit
 
 This section compares how fast each fit samples, and how that changes with the size of the line list.
 We measure speed as the smallest bulk effective sample size (ESS) of the delay parameters, divided by the wall time of sampling with two chains in parallel, warm-up included.
-We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(ebola)` cases, and both `epidisttree` fits to all `r nrow(ebola)` cases (Figure \@ref(fig:scaling-plot)).
-We do not fit `chronofix` to the full line list, as it would take hours.
+We fit all three to `r knitr::combine_words(sizes)` of the `r nrow(known(ebola))` cases whose pathway is known, so the comparison is like for like.
+We also fit both `epidisttree` fits to all `r nrow(ebola)` cases, open rows included (Figure \@ref(fig:scaling-plot)).
+We do not fit `chronofix` to the full line list, as it needs a known pathway and would take hours.
 
 <details><summary>Click to expand for code to fit each size</summary>
 
 ```{r scaling, eval = FALSE}
-# The main fits use 500 cases, so the other sizes are fitted here.
-scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
-  sampled <- sample_cases(n)
+# chronofix needs a known pathway, so all three fits use known-pathway cases.
+scaling <- map(sizes, \(n) {
+  sampled <- sample_cases(n, known(ebola))
   fits <- list(
     "epidisttree, defaults" = fit_epidisttree(sampled),
     "epidisttree, chronofix settings" = fit_epidisttree(
@@ -598,7 +716,7 @@ scaling <- map(setdiff(sizes, nrow(cases)), \(n) {
   )
   return(list(n = nrow(sampled), fits = fits))
 })
-# The full line list, with epidisttree only.
+# The full line list, open rows included, with epidisttree only.
 full <- list(
   n = nrow(ebola),
   fits = list(
@@ -630,7 +748,7 @@ ess_per_second <- function(fit) {
   }
   return(min(ess) / attr(fit, "seconds"))
 }
-speed <- c(list(list(n = nrow(cases), fits = fits)), scaling) |>
+speed <- scaling |>
   map(\(s) {
     return(tibble(
       model = names(s$fits), n = s$n,
@@ -664,7 +782,7 @@ p_speed <- ggplot(speed_long, aes(x = n, y = value, colour = model)) +
 
 </details>
 
-```{r scaling-plot, fig.height = 3.5, fig.cap = "Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The dashed line marks the full line list, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale."}
+```{r scaling-plot, fig.height = 3.5, fig.cap = "Run time and smallest bulk ESS per second of the delay parameters of each fit, by the number of cases. The sizes up to the dashed line are cases whose pathway is known. The dashed line marks the full line list, open rows included, which only the epidisttree fits use, so chronofix has no point there. Both axes are on the log scale."}
 p_speed
 ```
 
@@ -688,18 +806,18 @@ ratio <- function(m) {
 at_ratio <- function(m) {
   return(at(m) / at("chronofix"))
 }
-# How many times longer a fit took with the most cases it was fitted to
-# than with the fewest.
+# How many times longer a fit took with the most known-pathway cases than
+# with the fewest.
 growth <- function(m) {
   n <- speed |>
-    filter(model == m) |>
+    filter(model == m, n %in% sizes) |>
     pull(n)
   times <- at(m, max(n), "seconds") / at(m, min(n), "seconds")
   return(round(times, 1))
 }
 # Rows of the model data of the epidisttree defaults fit at each size. Each
 # row is a unique pattern of recorded delays and calendar position.
-fit_rows <- c(list(list(n = nrow(cases), fits = fits)), scaling) |>
+fit_rows <- scaling |>
   map(\(s) {
     rows <- s$fits[["epidisttree, defaults"]]$data |>
       filter(n > 0) |>
@@ -710,6 +828,11 @@ fit_rows <- c(list(list(n = nrow(cases), fits = fits)), scaling) |>
   arrange(n)
 # Message patterns of the full line list: rows in one pattern share the
 # messages to their root, wherever in calendar time they fall.
+# Rows of the full line list fit, and those that hold a case. The other
+# rows are the further possible pathways of the open rows.
+full_data <- full$fits[["epidisttree, chronofix settings"]]$data
+full_rows_all <- nrow(full_data)
+full_rows_case <- sum(full_data$n > 0)
 full_patterns <- standata(full$fits[["epidisttree, defaults"]])$edt_mpat[, 1] |>
   n_distinct()
 # Fail the knit if a epidisttree fit is not faster than chronofix at some
@@ -725,7 +848,8 @@ stopifnot(
 Figure \@ref(fig:scaling-plot) shows run time and ESS per second at each size.
 Across the `r length(sizes)` sizes, `epidisttree` with the settings of `chronofix` gave `r round(min(ratio("epidisttree, chronofix settings")))` to `r round(max(ratio("epidisttree, chronofix settings")))` times the ESS per second of `chronofix`, and `epidisttree` defaults `r round(min(ratio("epidisttree, defaults")))` to `r round(max(ratio("epidisttree, defaults")))` times.
 On the full line list of `r nrow(ebola)` cases `epidisttree` defaults took `r round(at("epidisttree, defaults", nrow(ebola), "seconds"))` seconds at `r signif(at("epidisttree, defaults", nrow(ebola)), 2)` ESS per second, and `epidisttree` with the settings of `chronofix` took `r round(at("epidisttree, chronofix settings", nrow(ebola), "seconds"))` seconds at `r signif(at("epidisttree, chronofix settings", nrow(ebola)), 2)` ESS per second.
-From `r min(pull(speed, n))` to `r max(pull(speed, n))` cases the run time changed by a factor of `r growth("epidisttree, defaults")` for `epidisttree` defaults and `r growth("epidisttree, chronofix settings")` for `epidisttree` with the settings of `chronofix`, and from `r min(pull(speed, n))` to `r max(pull(filter(speed, model == "chronofix"), n))` cases by `r growth("chronofix")` for `chronofix`.
+From `r min(sizes)` to `r max(sizes)` known-pathway cases the run time changed by a factor of `r growth("epidisttree, defaults")` for `epidisttree` defaults, `r growth("epidisttree, chronofix settings")` for `epidisttree` with the settings of `chronofix` and `r growth("chronofix")` for `chronofix`.
+The full line list costs more per case, as each of its `r n_open_all` open rows has a row for every possible pathway: `r full_rows_all` rows in the fit, of which `r full_rows_case` hold a case. These fits also run without threading.
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `epidisttree` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
 Almost every case is its own row: `r knitr::combine_words(pull(fit_rows, rows))` rows for `r knitr::combine_words(pull(fit_rows, n))` cases.
