@@ -40,6 +40,8 @@ navbar:
         href: articles/joint-delays.html
       - text: Missing and wrong dates
         href: articles/missing-and-wrong-dates.html
+      - text: "chronodist and cfrnow: the case fatality ratio"
+        href: articles/cfrnow.html
     reference:
       text: Reference
       menu:
@@ -78,6 +80,7 @@ articles:
   - articles/growth-rates
   - articles/joint-delays
   - articles/missing-and-wrong-dates
+  - articles/cfrnow
 
 reference:
 - title: Data preparation
