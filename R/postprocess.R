@@ -397,7 +397,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   info <- object$family$chronodist
   newdata <- .cd_pathway_data(object, newdata, copies = FALSE)
   in_window <- newdata$n == 0
-  if (!is.null(newdata$cd_unit)) {
+  if (!is.null(newdata[["cd_unit"]])) {
     in_window <- in_window & newdata$cd_unit == 0
   }
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
@@ -689,7 +689,7 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   date_mat[date_mat == .cd_missing_date] <- NA
   entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
   cache <- new.env()
-  unit <- data$cd_unit
+  unit <- data[["cd_unit"]]
   # Rows of an individual under another pathway are read with its own row.
   own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
   out <- vector("list", length(own))

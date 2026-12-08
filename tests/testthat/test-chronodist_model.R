@@ -777,7 +777,7 @@ test_that("new_epidist_chronodist_model() keeps epidist_data and tbl_df", {
 
 # Whether `epidist()` passes the merged prior on to `epidist_stancode()`.
 has_prior_hook <- function() {
-  code <- paste(deparse(body(epidist::epidist)), collapse = " ")
+  code <- deparse1(body(epidist::epidist), collapse = " ")
   return(grepl("epidist_stancode\\([^)]*prior = epidist_prior", code))
 }
 

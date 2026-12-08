@@ -87,7 +87,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   first_id <- cumsum(c(0L, counts))
   n_s <- nrow(index)
   cache <- new.env()
-  unit <- data$cd_unit
+  unit <- data[["cd_unit"]]
   out <- lapply(which(counts > 0), function(i) {
     rw <- .cd_prep_row(i, prep, cache)
     st <- rw$info$structure

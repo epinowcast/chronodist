@@ -1963,7 +1963,7 @@ epidist_fit_args.epidist_chronodist_model <- function(data, args, family,
 #' @return `TRUE` or `FALSE`.
 #' @keywords internal
 .cd_has_pathway_rows <- function(data) {
-  unit <- data$cd_unit
+  unit <- data[["cd_unit"]]
   return(!is.null(unit) && anyDuplicated(unit[unit > 0]) > 0)
 }
 
@@ -2245,7 +2245,7 @@ epidist_stancode.epidist_chronodist_model <- function(
   if (is.null(paths)) {
     paths <- 2L^(data$cd_pathway - 1L)
   }
-  unit <- data$cd_unit
+  unit <- data[["cd_unit"]]
   if (is.null(unit)) unit <- seq_len(n)
   home <- which(data$n > 0)
   mix <- .cd_mixing(data)
@@ -2321,7 +2321,7 @@ epidist_stancode.epidist_chronodist_model <- function(
   }
   # The window rows hold no individuals and belong to none.
   in_window <- data$n == 0
-  if (!is.null(data$cd_unit)) in_window <- in_window & data$cd_unit == 0
+  if (!is.null(data[["cd_unit"]])) in_window <- in_window & data$cd_unit == 0
   rows <- which(in_window)
   rows <- rows[order(data$cd_curve[rows], data$root_day[rows])]
   n_c <- length(unique(data$cd_curve[rows]))
@@ -2810,7 +2810,7 @@ epidist_stancode.epidist_chronodist_model <- function(
   out <- data[rep(first, each = W), , drop = FALSE]
   out$root_day <- rep(seq_len(W) - 1L, length(curves))
   out$n <- 0
-  if (!is.null(out$cd_unit)) out$cd_unit <- 0L
+  if (!is.null(out[["cd_unit"]])) out$cd_unit <- 0L
   rownames(out) <- NULL
   return(out)
 }
