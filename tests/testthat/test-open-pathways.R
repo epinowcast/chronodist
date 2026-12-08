@@ -709,3 +709,23 @@ test_that("naming a pathway probability estimates pmiss when nothing is censored
   plain <- transform_with(data, brms::bf(mu ~ 1))
   expect_identical(.edt_fixed(plain)$pmiss, 0.5)
 })
+
+test_that("date summaries of a fit with pathway covariates take each pathway's covariates", { # nolint: line_length_linter.
+  skip_on_cran()
+  skip_if_no_cmdstan()
+  data <- open_sim(60, 5)
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(mu ~ 0 + outcome, pmisshosp ~ 0 + pathway),
+    family = brms::lognormal(), backend = "cmdstanr", chains = 1,
+    iter = 40, warmup = 20, refresh = 0, seed = 1
+  )))
+  derived <- .edt_fit_pathway_covariates(fit)
+  expect_setequal(derived, c("outcome", "pathway"))
+  expect_identical(
+    attr(derived, "values")$outcome, c(alive = "lived", dead = "died")
+  )
+  dates <- epidisttree_dates(fit, data, ndraws = 10)
+  expect_identical(length(unique(dates$.row)), nrow(data))
+  expect_true(all(is.finite(dates$p_happened)))
+})
