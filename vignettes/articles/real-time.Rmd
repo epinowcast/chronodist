@@ -67,6 +67,7 @@ library(epidist)
 library(brms)
 library(dplyr)
 library(tidyr)
+library(tibble)
 library(purrr)
 library(ggplot2)
 library(tidybayes)
@@ -93,7 +94,7 @@ cut_data <- function(data, cut_cases, cut) {
     "real-time, adjusted" = list(cases = cut_cases, obs_date = cut),
     "real-time, unadjusted" = list(cases = cut_cases, obs_date = Inf),
     retrospective = list(
-      cases = filter(data, id %in% cut_cases$id), obs_date = Inf
+      cases = semi_join(data, cut_cases, by = "id"), obs_date = Inf
     )
   )
   return(out)
@@ -103,28 +104,40 @@ fit_levels <- c(
 )
 # Posterior median and 95% interval of one fit's mean delay.
 summ_text <- function(summ, ...) {
-  x <- filter(summ, ...)
-  return(sprintf(
-    "%.1f (95%% interval %.1f to %.1f)", x$mean, x$.lower, x$.upper
-  ))
+  out <- summ |>
+    filter(...) |>
+    mutate(
+      text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
+    ) |>
+    pull(text)
+  return(out)
 }
 # Share of the final dates of the people in a cut line list that fall after
 # the cut, over the events in `of`.
 share_after <- function(data, cut_cases, cut, of) {
-  dates <- data |>
-    filter(id %in% cut_cases$id) |>
-    select(all_of(of)) |>
-    unlist()
-  dates <- dates[!is.na(dates)]
-  return(sprintf("%.0f%%", 100 * mean(dates > cut)))
+  share <- data |>
+    semi_join(cut_cases, by = "id") |>
+    pivot_longer(all_of(of), values_to = "date") |>
+    filter(!is.na(date)) |>
+    summarise(share = mean(date > cut)) |>
+    pull(share)
+  return(sprintf("%.0f%%", 100 * share))
 }
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
-  out <- paste(
-    max_delay[delays$name], "days for",
-    gsub("_", " ", delays$from, fixed = TRUE), "to",
-    gsub("_", " ", delays$to, fixed = TRUE)
-  )
+  out <- delays |>
+    left_join(
+      enframe(max_delay, name = "name", value = "days"),
+      by = "name"
+    ) |>
+    mutate(
+      text = paste(
+        days, "days for",
+        gsub("_", " ", from, fixed = TRUE), "to",
+        gsub("_", " ", to, fixed = TRUE)
+      )
+    ) |>
+    pull(text)
   return(paste(toString(head(out, -1)), "and", tail(out, 1)))
 }
 ```
@@ -176,7 +189,7 @@ simulate_phase <- function(start, end, pgrowth, seed) {
   set.seed(seed)
   sim <- simulate_chronodist(
     1000, sim_delays,
-    mean = truth$mean, sd = truth$sd,
+    mean = pull(truth, mean), sd = pull(truth, sd),
     start = start, end = end, pgrowth = pgrowth,
     pmiss = 0.2, perror = 0.05, date_min = sim_start, max_delay = 40
   )
@@ -199,16 +212,16 @@ sim_true <- join_phases("true")
 # a wrong date after the cut is redrawn uniformly up to it.
 cut_simulation <- function(cut) {
   set.seed(as.numeric(cut))
-  out <- sim_final
-  for (e in sim_events) {
-    happened <- !is.na(sim_true[[e]]) & sim_true[[e]] <= cut
-    out[[e]] <- if_else(happened, out[[e]], as.Date(NA))
-    late <- which(out[[e]] > cut)
-    out[[e]][late] <- sim_start - 1 +
-      sample.int(as.numeric(cut - sim_start) + 1, length(late), TRUE)
-  }
-  out <- out |>
-    filter(sim_true$onset <= cut) |>
+  out <- sim_final |>
+    mutate(across(all_of(sim_events), \(x) {
+      true <- pull(sim_true, cur_column())
+      x <- if_else(!is.na(true) & true <= cut, x, as.Date(NA))
+      late <- coalesce(x > cut, FALSE)
+      redrawn <- sim_start - 1 +
+        sample.int(as.numeric(cut - sim_start) + 1, sum(late), TRUE)
+      return(replace(x, late, redrawn))
+    })) |>
+    filter(pull(sim_true, onset) <= cut) |>
     filter(if_any(all_of(sim_events), \(x) !is.na(x)))
   return(out)
 }
@@ -275,7 +288,7 @@ fit_sim <- function(model_data) {
 ``` r
 sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
   mutate(fit_obj = map2(day, fit, \(day, fit) {
-    x <- sim_cuts[[as.character(day)]][[fit]]
+    x <- pluck(sim_cuts, as.character(day), fit)
     model_data <- as_epidist_chronodist_model(
       x$cases, sim_delays,
       pathway = "pathway", obs_date = x$obs_date,
@@ -308,10 +321,10 @@ sim_draws <- sim_fits |>
   select(-fit_obj) |>
   unnest(draws) |>
   mutate(
-    delay = factor(delay, truth$delay),
+    delay = factor(delay, pull(truth, delay)),
     fit = factor(fit, fit_levels)
   )
-truth_delays <- mutate(truth, delay = factor(delay, truth$delay))
+truth_delays <- mutate(truth, delay = factor(delay, pull(truth, delay)))
 p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
   geom_hline(
     data = truth_delays, aes(yintercept = mean),
@@ -457,7 +470,7 @@ fit_ebola <- function(model_data) {
 ``` r
 ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
   mutate(fit_obj = map2(cut, fit, \(cut, fit) {
-    x <- ebola_cuts[[cut]][[fit]]
+    x <- pluck(ebola_cuts, cut, fit)
     model_data <- as_epidist_chronodist_model(
       x$cases, ebola_delays,
       pathway = "pathway", obs_date = x$obs_date, id = "id"
@@ -526,11 +539,11 @@ There the retrospective fit gives 29.3 (95% interval 9.3 to 55.2) days, the real
 
 
 ``` r
-nov <- ebola_cuts$November
+nov <- pluck(ebola_cuts, "November")
 nov_model <- function(fit, max_delay = NULL) {
   out <- as_epidist_chronodist_model(
-    nov[[fit]]$cases, ebola_delays,
-    pathway = "pathway", obs_date = nov[[fit]]$obs_date,
+    pluck(nov, fit, "cases"), ebola_delays,
+    pathway = "pathway", obs_date = pluck(nov, fit, "obs_date"),
     max_delay = max_delay, id = "id"
   )
   return(out)
@@ -541,7 +554,10 @@ nov_refit <- fit_ebola(nov_model("real-time, adjusted", md_retrospective))
 refit_text <- ebola_means(nov_refit) |>
   filter(delay == "onset to outcome_report") |>
   median_qi(mean, .width = 0.95) |>
-  with(sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper))
+  mutate(
+    text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
+  ) |>
+  pull(text)
 # Community-death outcome reports of people with an onset before the cut,
 # and how many are more than 30 days after the onset.
 long_reports <- function(cases) {
@@ -553,8 +569,8 @@ long_reports <- function(cases) {
     summarise(n = n(), long = sum(outcome_report - onset > 30))
   return(out)
 }
-reports_cut <- long_reports(nov[["real-time, adjusted"]]$cases)
-reports_final <- long_reports(nov$retrospective$cases)
+reports_cut <- long_reports(pluck(nov, "real-time, adjusted", "cases"))
+reports_final <- long_reports(pluck(nov, "retrospective", "cases"))
 ```
 
 </details>

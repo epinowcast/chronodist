@@ -1,0 +1,109 @@
+skip_on_cran()
+skip_if_no_cmdstan()
+
+test_that("a fitted root curve per site is the curve brms predicts", {
+  withr::local_seed(2)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_chronodist(
+    60, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  observed <- sim$observed
+  observed$site <- rep_len(c("a", "b", "c"), nrow(observed))
+  data <- suppressMessages(as_epidist_chronodist_model(
+    observed, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 20
+  ))
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    formula = brms::bf(
+      mu ~ 1, lroot ~ s(root_day, by = site, k = 3) + (1 | site)
+    ),
+    family = brms::lognormal(), backend = "cmdstanr", chains = 1,
+    iter = 60, refresh = 0, seed = 1, sig_figs = 18
+  )))
+  draws <- posterior::as_draws_matrix(fit$fit)
+  prep <- brms::prepare_predictions(fit)
+  W <- attr(data, "cd_W")
+  curves <- fit$data$cd_curve
+  expect_identical(sort(unique(curves)), 1:3)
+  for (c in 1:3) {
+    i <- which(curves == c & fit$data$n > 0)[1]
+    expected <- .cd_root_curve(prep, i = i)
+    stan <- draws[, sprintf("cd_lq[%d,%d]", seq_len(W), c), drop = FALSE]
+    stan <- matrix(as.numeric(stan), nrow(stan))
+    expect_equal(stan, unname(expected),
+      tolerance = 1e-10, label = paste("curve", c)
+    )
+  }
+})
+
+test_that("a fit with the default root curve gives draws for its data rows", {
+  withr::local_seed(2)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_chronodist(
+    60, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  data <- suppressMessages(as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 20
+  ))
+  expect_identical(attr(data, "primary"), "curve")
+  fit <- suppressMessages(suppressWarnings(epidist::epidist(
+    data,
+    family = brms::lognormal(), backend = "cmdstanr", chains = 1,
+    iter = 100, refresh = 0, seed = 1
+  )))
+  n_rows <- sum(fit$data$n > 0)
+  # The rows that hold the days of the root window have no delays to draw.
+  draws <- chronodist_delay_parameter_draws(fit)
+  expect_length(unique(draws$.row), n_rows)
+  expected_rows <- as.integer(n_rows * brms::ndraws(fit) * nrow(delays))
+  expect_identical(nrow(draws), expected_rows)
+  # They add nothing to the log-likelihood.
+  ll <- brms::log_lik(fit)
+  expect_true(all(ll[, fit$data$n == 0] == 0))
+  expect_true(all(is.finite(ll[, fit$data$n > 0])))
+})
+
+test_that("fitted root curves of other brms terms match brms's", {
+  withr::local_seed(3)
+  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_chronodist(
+    40, delays,
+    mean = c(3, 5), sd = c(2, 3),
+    start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
+    obs_date = as.Date("2025-02-20")
+  )
+  data <- suppressMessages(as_epidist_chronodist_model(
+    sim$observed, delays,
+    obs_date = as.Date("2025-02-20"), max_delay = 20
+  ))
+  W <- attr(data, "cd_W")
+  terms <- list(
+    lroot ~ gp(root_day, k = 5),
+    lroot ~ t2(root_day, k = 4),
+    lroot ~ poly(root_day, 2)
+  )
+  for (lroot in terms) {
+    fit <- suppressMessages(suppressWarnings(epidist::epidist(
+      data,
+      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
+      backend = "cmdstanr", chains = 1, iter = 20, refresh = 0, seed = 1,
+      sig_figs = 18
+    )))
+    draws <- posterior::as_draws_matrix(fit$fit)
+    prep <- brms::prepare_predictions(fit)
+    i <- which(fit$data$n > 0)[1]
+    stan <- draws[, sprintf("cd_lq[%d,1]", seq_len(W)), drop = FALSE]
+    stan <- matrix(as.numeric(stan), nrow(stan))
+    expect_equal(stan, unname(.cd_root_curve(prep, i = i)),
+      tolerance = 1e-10, label = deparse(lroot)
+    )
+  }
+})

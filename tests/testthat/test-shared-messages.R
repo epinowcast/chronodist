@@ -86,7 +86,7 @@ shared_lpmfs <- function(data, dp, fns, lq = NULL) {
     prep = prep
   ))
   lpmf_args <- cd_lpmf_args(data, dpars)
-  if (!is.null(lq)) lpmf_args$lq <- lq
+  if (!is.null(lq)) lpmf_args$lq <- matrix(lq, ncol = 1L)
   alone <- lpmf_args
   alone$mpat <- rows(matrix(0L, nrow(data), 3))
   n <- nrow(data)

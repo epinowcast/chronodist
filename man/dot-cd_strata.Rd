@@ -14,9 +14,9 @@
 }
 \value{
 A list with \code{range}, a matrix of each stratum's first and last
-row (\code{1} and \code{0} for a stratum with no such rows), \code{paths}, a strata
-by pathways matrix with \code{1} for each pathway of a component in the
-stratum,
+row (\code{1} and \code{0} for a stratum with no such rows) and its root curve
+(\code{cd_curve}, \code{1} without one), \code{paths}, a strata by pathways matrix with
+\code{1} for each pathway of a component in the stratum,
 and \code{pmf}, a strata by delays matrix numbering the distinct pmfs of
 each delay. Strata with the same number share that delay's pmf.
 }

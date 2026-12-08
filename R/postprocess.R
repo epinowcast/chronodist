@@ -52,6 +52,7 @@
 chronodist_delay_parameter_draws <- function(object, newdata = NULL, ...) {
   fit_data <- .cd_fit_data(object)
   if (is.null(newdata)) newdata <- object$data
+  newdata <- .cd_drop_window_rows(newdata)
   pp <- .cd_prepare(object, newdata, ...)
   return(.cd_delay_draws(
     pp$prep, fit_data, pp$index, seq_len(nrow(newdata)),
@@ -401,11 +402,13 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   }
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
     !any(in_window)) {
-    # The root curve is read from rows holding the days of its window,
+    # Each root curve is read from rows holding the days of its window,
     # placed after the rows asked for.
-    newdata <- rbind(
-      as.data.frame(newdata), .cd_window_rows(as.data.frame(newdata), info$cd_W)
+    newdata <- as.data.frame(newdata)
+    newdata$cd_curve <- .cd_curve_groups(
+      newdata, .cd_curve_vars(object$formula, newdata)
     )
+    newdata <- rbind(newdata, .cd_window_rows(newdata, info$cd_W))
   }
   prep <- brms::prepare_predictions(
     object,

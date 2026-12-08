@@ -80,7 +80,7 @@ toy_index <- function(n, nchains = 1) {
 # A simulated line list with outcomes dead and alive, where the pathway and
 # an outcome derived from it are known only once the outcome is recorded,
 # as model data.
-open_sim <- function(n, seed) {
+open_sim <- function(n, seed, primary = "uniform") {
   withr::local_seed(seed)
   delays <- chronodist_delays(
     from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
@@ -104,7 +104,7 @@ open_sim <- function(n, seed) {
   out <- suppressMessages(as_epidist_chronodist_model(
     obs, delays,
     pathway = "pathway", obs_date = last, max_delay = 15,
-    primary = "uniform"
+    primary = primary
   ))
   return(out)
 }

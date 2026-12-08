@@ -149,7 +149,7 @@ test_that("covariates in dpar formulas survive aggregation", {
   # Rows without individuals, as in the root window, are left out, and
   # strata must be in blocks.
   agg$n[nrow(agg)] <- 0
-  expect_identical(.cd_strata(agg)$range[length(srow), ], c(1L, 0L))
+  expect_identical(.cd_strata(agg)$range[length(srow), 1:2], c(1L, 0L))
   agg$cd_stratum <- c(1L, 2L, 1L)
   agg$n <- 1
   expect_error(.cd_strata(agg), "contiguous")

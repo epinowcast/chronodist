@@ -493,8 +493,18 @@ loglik_and_lpmf <- function(data, formula) {
   dp <- lapply(stats::setNames(free, free), function(x) {
     return(.cd_get_dpar(prep, x, seq_len(nrow(tdata))))
   })
+  args <- cd_lpmf_args(tdata, dp)
+  if (identical(attr(tdata, "primary"), "curve")) {
+    # Each root curve at this draw, from a row that uses it.
+    curves <- sort(unique(tdata$cd_curve))
+    args$lq <- vapply(curves, function(cv) {
+      i <- which(tdata$cd_curve == cv & tdata$n > 0)[1]
+      return(as.vector(.cd_root_curve(prep, new.env(), i)))
+    }, numeric(attr(tdata, "cd_W")))
+    args$lq <- matrix(args$lq, ncol = length(curves))
+  }
   fns <- compile_cd_functions(tdata)
-  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(tdata, dp))
+  lp <- do.call(fns$chronodist_lpmf, args)
   return(list(ll = sum(ll), lp = lp, tdata = tdata))
 }
 
@@ -585,4 +595,21 @@ test_that("rows per pathway are not read as days of the root curve", {
     data, brms::bf(mu ~ outcome, lroot ~ s(root_day, k = 3))
   )
   expect_true(all(tdata$n[sd$cd_grid] == 0 & tdata$cd_unit[sd$cd_grid] == 0))
+})
+
+test_that("open pathways combine with a root curve per group", {
+  skip_on_cran()
+  skip_if_no_cmdstan()
+  data <- open_sim(40, 7, primary = "curve")
+  data$grp <- factor(data$grp)
+  formula <- brms::bf(
+    mu ~ outcome, ppathdead ~ 1, lroot ~ s(root_day, by = grp, k = 4)
+  )
+  res <- loglik_and_lpmf(data, formula)
+  # Two curves, and each individual has a row for each pathway.
+  expect_identical(length(unique(res$tdata$cd_curve)), 2L)
+  expect_identical(
+    sum(res$tdata$n == 0 & res$tdata$cd_unit > 0), sum(res$tdata$n > 0)
+  )
+  expect_equal(res$ll, res$lp, tolerance = 1e-8)
 })

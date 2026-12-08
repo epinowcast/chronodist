@@ -7,18 +7,19 @@
 .cd_window_rows(data, W)
 }
 \arguments{
-\item{data}{Rows of an \code{epidist_chronodist_model}.}
+\item{data}{Rows of an \code{epidist_chronodist_model}, with \code{cd_curve}.}
 
 \item{W}{Number of days in the root window.}
 }
 \value{
-A data frame with \code{W} rows and the columns of \code{data}.
+A data frame with \code{W} rows per curve and the columns of \code{data}.
 }
 \description{
-One row per day of the root window, with \code{root_day} from \code{0} and a
-weight \code{n} of zero, so they add nothing to the likelihood. \code{brms} builds
-the basis of the smooth root curve \code{lroot} on these rows. Every other
-column is copied from the first row, so the rows fall in its stratum and
-pathway.
+One block of rows per root curve (\code{cd_curve}), each with one row per day
+of the root window, \code{root_day} from \code{0} and a weight \code{n} of zero, so they
+add nothing to the likelihood. \code{brms} evaluates the curve \code{lroot} on
+these rows. Every other column is copied from the first row of the
+curve, so the rows fall in its stratum and pathway and carry the values
+the curve's formula reads.
 }
 \keyword{internal}
