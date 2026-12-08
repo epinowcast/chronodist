@@ -43,7 +43,7 @@ var searchData=
   ['chronodist_5fleaf_5ffill_40',['chronodist_leaf_fill',['../group__chronodist.html#ga27e97ce66e07cbcef33e1f206d40dfbe',1,'chronodist_functions.stan']]],
   ['chronodist_5fleaf_5fmsg_41',['chronodist_leaf_msg',['../group__chronodist.html#ga915e1f26615dedc8cdf0ab60166485c2',1,'chronodist_functions.stan']]],
   ['chronodist_5fll_42',['chronodist_ll',['../group__chronodist.html#ga4d35bd26a4f2f82c37496d022b42fa41',1,'chronodist_functions.stan']]],
-  ['chronodist_5flpmf_43',['chronodist_lpmf',['../group__chronodist.html#ga20c23c21ca050eb5d3d9a1a5f74f82e9',1,'chronodist_lpmf.stan']]],
+  ['chronodist_5flpmf_43',['chronodist_lpmf',['../group__chronodist.html#ga45652a856132d763b544e867bfac4091',1,'chronodist_lpmf.stan']]],
   ['chronodist_5flpmf_5fimpl_44',['chronodist_lpmf_impl',['../group__chronodist.html#gad0147d2a02da8cd7b53a6c134b71be13',1,'chronodist_lpmf.stan']]],
   ['chronodist_5fm_5fpin_45',['chronodist_m_pin',['../group__chronodist.html#gae3666c0a443669846f65307b2d77913d',1,'chronodist_functions.stan']]],
   ['chronodist_5fnone_5frecorded_46',['chronodist_none_recorded',['../group__chronodist.html#gac7f6a3417d79357d735de00fbf02c513',1,'chronodist_functions.stan']]],
