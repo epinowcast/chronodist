@@ -103,8 +103,9 @@ knitr::kable(
 ## What you will learn
 
 - Retrospectively, with true dates, `cfrnow` and `chronodist` give CFRs of `r est("Retrospective", "final", "cfrnow", "CFR")` and `r est("Retrospective", "final", "chronodist", "CFR")`, against a true 0.3, and onset to death means of `r est("Retrospective", "final", "cfrnow", "onset to death")` and `r est("Retrospective", "final", "chronodist", "onset to death")` days.
-- On day 40 the naive CFR is `r naive_text("Real time", "day 40")`. `cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `chronodist` `r est("Real time", "day 40", "chronodist", "CFR")`.
-- With missing and wrong dates on day 40, `cfrnow` gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and an onset to death mean of `r est(errors, "day 40", "cfrnow", "onset to death")` days. `chronodist` gives `r est(errors, "day 40", "chronodist", "CFR")` and `r est(errors, "day 40", "chronodist", "onset to death")` days, against a true 0.3 and 10.
+- On day 40 the naive CFR is `r naive_text("Real time", "day 40")`, while `cfrnow` gives `r est("Real time", "day 40", "cfrnow", "CFR")` and `chronodist` `r est("Real time", "day 40", "chronodist", "CFR")`.
+- With missing and wrong dates on day 40, `cfrnow` gives a CFR of `r est(errors, "day 40", "cfrnow", "CFR")` and an onset to death mean of `r est(errors, "day 40", "cfrnow", "onset to death")` days, against a true 0.3 and 10.
+- With the same dates `chronodist` gives `r est(errors, "day 40", "chronodist", "CFR")` and `r est(errors, "day 40", "chronodist", "onset to death")` days.
 - With missing and wrong dates retrospectively, `cfrnow` gives a CFR of `r est(errors, "final", "cfrnow", "CFR")`, because deaths with a missing date count as recoveries. `chronodist` gives `r est(errors, "final", "chronodist", "CFR")`.
 
 ## What might I need to know before starting
@@ -423,6 +424,9 @@ estimates_table <- summaries |>
 ```{r estimates-plot, echo = FALSE, fig.height = 6, fig.cap = "Posterior median and 66% and 90% credible intervals of the CFR and of the mean of each delay in days, by scenario, day and fit. The dashed lines are the true values."}
 p_estimates
 ```
+
+Figure \@ref(fig:estimates-plot) shows that the `chronodist` intervals cover the true CFR and delays in every scenario and on every day.
+The `cfrnow` intervals cover them with true dates, but with missing and wrong dates its CFR falls below the truth retrospectively and rises above it in real time.
 
 ## Retrospective {#retrospective}
 
