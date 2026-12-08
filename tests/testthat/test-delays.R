@@ -133,15 +133,14 @@ test_that("chronodist_family() holds the extras for every family form", {
     epidist::gengamma()
   )
   for (f in forms) {
-    expect_no_warning(chronodist_family(f, error = "normal"))
-    fam <- chronodist_family(f, error = "normal")
+    fam <- expect_no_warning(chronodist_family(f, error = "normal"))
     expect_type(fam, "list")
     expect_identical(fam$error, "normal")
     expect_identical(fam$delay_families, list())
   }
-  expect_identical(
-    chronodist_family("gengamma")$family, epidist::gengamma()$family
-  )
+  fam <- chronodist_family("gengamma")
+  expect_s3_class(fam, "family")
+  expect_identical(fam$name, "gengamma")
 })
 
 test_that("as_chronodist_delays() shares delays across chronofix groups", {

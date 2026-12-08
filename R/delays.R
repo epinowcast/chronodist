@@ -224,8 +224,6 @@ as_chronodist_delays <- function(delay_map) {
 #' calls a family function, and builds a family name or a `stats` family
 #' with [brms::brmsfamily()]. The name `"gengamma"` gives
 #' [epidist::gengamma()]. A `brms` or custom family is returned unchanged.
-#' `epidist` does not export its own conversion, which is proposed in
-#' epinowcast/epidist#854.
 #' @param family A family object, family function or name.
 #' @return A `brmsfamily`, or `family` unchanged when it is a custom family.
 #' @keywords internal
