@@ -131,7 +131,7 @@ epidisttree_delays <- function(from, to, pathway = NULL, name = NULL) {
 #'   c(list(dist[1]), stats::setNames(as.list(dist[-1]), delays$name[-1]))
 #' )
 epidisttree_family <- function(family = brms::lognormal(), ...,
-                              error = "uniform") {
+                               error = "uniform") {
   .edt_check_error(error)
   overrides <- list(...)
   if (length(overrides) > 0) {

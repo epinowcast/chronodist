@@ -114,11 +114,11 @@ add_epidisttree_delay_parameter_draws <- function(newdata, object, ...) {
 #' }
 #' @export
 epidisttree_delay_summary_draws <- function(object, newdata = NULL, # nolint
-                                           vars = NULL, probs = NULL,
-                                           method = c(
-                                             "auto", "analytic", "sample"
-                                           ),
-                                           nsim = 1000, ...) {
+                                            vars = NULL, probs = NULL,
+                                            method = c(
+                                              "auto", "analytic", "sample"
+                                            ),
+                                            nsim = 1000, ...) {
   method <- match.arg(method)
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object, vars)
@@ -238,7 +238,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #'   [epidisttree_delay_parameter_draws()] when `summarise` is `FALSE`.
 #' @keywords internal
 .edt_delay_draws <- function(prep, data, index, rows, probs = NULL,
-                            strata = NULL, summarise = TRUE, ...) {
+                             strata = NULL, summarise = TRUE, ...) {
   delays <- attr(data, "delays")
   spec <- .edt_dpar_spec(data)
   long <- .edt_long_rows(index, rows, strata)
@@ -390,7 +390,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #'   columns `.chain`, `.iteration` and `.draw`.
 #' @keywords internal
 .edt_prepare <- function(object, newdata, ndraws = NULL, draw_ids = NULL,
-                        ...) {
+                         ...) {
   pp <- .edt_prepare_draws(object, newdata, ndraws, draw_ids, ...)
   .edt_warn_wrong_mode(.edt_wrong_mode(pp$prep, pp$index))
   return(pp)
@@ -401,7 +401,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' @return As [.edt_prepare()].
 #' @keywords internal
 .edt_prepare_draws <- function(object, newdata, ndraws = NULL,
-                              draw_ids = NULL, ...) {
+                               draw_ids = NULL, ...) {
   if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
@@ -487,7 +487,7 @@ epidist_delay_family.epidisttree_family <- function(family, ...) {
 #' }
 #' @export
 epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
-                                     ...) {
+                                      ...) {
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object)
   pp <- .edt_prepare(object, newdata, ndraws, ...)
@@ -558,7 +558,7 @@ epidisttree_pathway_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' }
 #' @export
 epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
-                                  ...) {
+                                   ...) {
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) newdata <- .edt_default_newdata(object)
   pp <- .edt_prepare(object, newdata, ndraws, ...)
@@ -671,7 +671,7 @@ epidisttree_prob_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' }
 #' @export
 epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
-                                  ...) {
+                                   ...) {
   rows <- .edt_pathway_data(object, .edt_individual_rows(object, newdata))
   pp <- .edt_prepare(object, rows, ndraws, ...)
   return(tibble::as_tibble(.edt_date_rows(pp$prep, rows, function(s) {
@@ -861,7 +861,7 @@ epidisttree_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' }
 #' @export
 epidisttree_dates <- function(object, newdata = NULL, ndraws = NULL,
-                             thresholds = c(0.05, 0.5, 0.95), ...) {
+                              thresholds = c(0.05, 0.5, 0.95), ...) {
   rows <- .edt_pathway_data(object, .edt_individual_rows(object, newdata))
   pp <- .edt_prepare(object, rows, ndraws, ...)
   out <- .edt_date_rows(pp$prep, rows, .edt_row_summary)
@@ -962,7 +962,7 @@ epidisttree_dates <- function(object, newdata = NULL, ndraws = NULL,
 #' }
 #' @export
 epidisttree_linelist <- function(object, newdata = NULL, m = 10,
-                                summary = c("none", "median"), ...) {
+                                 summary = c("none", "median"), ...) {
   rows <- .edt_individual_rows(object, newdata)
   summary <- match.arg(summary)
   if (summary == "median") {

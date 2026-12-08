@@ -168,8 +168,8 @@ data_dates <- function(data) {
 # Arguments in `...` replace those of the same name, so a test gives only
 # what differs from `data`.
 edt_lpmf_args <- function(data, dpars, dates = data_dates(data),
-                         strata = data_strata_args(data),
-                         index = data_idx_args(data), ...) {
+                          strata = data_strata_args(data),
+                          index = data_idx_args(data), ...) {
   st <- attr(data, "structure")
   pp <- .edt_pairs(st)
   tabs <- .edt_tables(st, nrow(attr(data, "delays")), TRUE, pp)

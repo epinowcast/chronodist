@@ -945,7 +945,8 @@ test_that("the Stan code does not depend on the data size", {
       as_epidist_tree_model(ll, delays, primary = "uniform")
     )
     return(suppressMessages(epidist::epidist(
-      linelist, family = epidisttree_family(),
+      linelist,
+      family = epidisttree_family(),
       formula = brms::bf(mu ~ 1), fn = brms::make_stancode
     )))
   }
