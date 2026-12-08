@@ -542,7 +542,7 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the probabili
 <p>Figure <a href="#fig:pmiss-plot">4.1</a> shows the probability that each event is missing.
 In the shared line list the default estimates 0.21 (0.19 to 0.22) against a truth of 0.2.
 Where events are missing at different rates, the default puts every event at 0.22 (0.21 to 0.24).
-The per-event fit recovers each rate: 0.39 (0.35 to 0.42) for onset (truth 0.4), 0.05 (0.03 to 0.06) for report (0.05), 0.15 (0.12 to 0.18) for hospitalisation (0.15) and 0.29 (0.25 to 0.33) for death (0.3).
+The per-event fit recovers each rate: 0.39 (0.35 to 0.42) for onset (truth 0.4), 0.05 (0.03 to 0.07) for report (0.05), 0.15 (0.12 to 0.18) for hospitalisation (0.15) and 0.29 (0.25 to 0.33) for death (0.3).
 With two sites the default gives 0.23 (0.22 to 0.25), between the two.
 <code>pmiss ~ site</code> recovers 0.1 (0.09 to 0.12) at site a (truth 0.1) and 0.38 (0.36 to 0.41) at site b (0.4).</p>
 <details><summary>
@@ -575,10 +575,10 @@ Figure 4.2: Posterior median and 66% and 95% credible intervals of the mean and 
 </div>
 <p>Figure <a href="#fig:miss-delays-plot">4.2</a> shows the delays.
 In the shared line list the default estimates a mean delay from hospitalisation to death of 10.5 (9.9 to 11.2) days, against a truth of 10.
-Where events are missing at different rates, the default estimates 10.8 (10.2 to 11.6) days and the per-event fit 10.5 (9.9 to 11.2).
+Where events are missing at different rates, the default estimates 10.8 (10.1 to 11.6) days and the per-event fit 10.5 (9.9 to 11.3).
 The shift is small against the width of either interval, in this one line list.
-For onset to hospitalisation they estimate 5.9 (5.6 to 6.2) and 6 (5.7 to 6.3) days, against a truth of 6.
-With two sites the default estimates 10 (9.4 to 10.6) days from hospitalisation to death and <code>pmiss ~ site</code> 10 (9.4 to 10.7).</p>
+For onset to hospitalisation they estimate 5.9 (5.7 to 6.2) and 6 (5.7 to 6.3) days, against a truth of 6.
+With two sites the default estimates 10 (9.4 to 10.6) days from hospitalisation to death and <code>pmiss ~ site</code> 10 (9.4 to 10.6).</p>
 </div>
 <div class="section level2" number="5">
 <h2 id="wrong-dates">
@@ -619,11 +619,11 @@ Figure 5.1: Posterior median and 66% and 95% credible intervals of the probabili
 </div>
 <p>Figure <a href="#fig:perror-plot">5.1</a> shows the probability that each event’s date is wrong.
 Where onset is wrong more often, the default puts every event at 0.08 (0.07 to 0.09).
-<code>perroronset ~ 1</code> gives onset 0.21 (0.18 to 0.24) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02).
+<code>perroronset ~ 1</code> gives onset 0.2 (0.17 to 0.24) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02).
 In the line list with dates near and far from the truth, the uniform default estimates 0.04 (0.03 to 0.05) against a truth of 0.15.
-The mixture estimates 0.13 (0.09 to 0.19), and the Laplace kernel alone 0.1 (0.08 to 0.13).</p>
-<p>The mixture puts 0.78 (0.68 to 0.85) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.45 (1.72 to 3.63) days against 2.
-The Laplace kernel alone has a scale of 11.67 (7.51 to 18.81) days, as it must also explain the dates that are far off.</p>
+The mixture estimates 0.13 (0.09 to 0.18), and the Laplace kernel alone 0.1 (0.08 to 0.13).</p>
+<p>The mixture puts 0.78 (0.68 to 0.85) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.43 (1.72 to 3.62) days against 2.
+The Laplace kernel alone has a scale of 11.63 (7.75 to 19.52) days, as it must also explain the dates that are far off.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_err_delays</span></span></code></pre></div>
 </details><div class="figure">
@@ -633,10 +633,10 @@ Figure 5.2: Posterior median and 66% and 95% credible intervals of the mean and 
 </p>
 </div>
 <p>Figure <a href="#fig:err-delays-plot">5.2</a> shows the delays.
-Where onset is wrong more often, the default estimates a mean delay from onset to report of 4 (3.8 to 4.3) days and the per-event fit 4.1 (3.8 to 4.3), against a truth of 4.
+Where onset is wrong more often, the default estimates a mean delay from onset to report of 4 (3.8 to 4.3) days and the per-event fit 4.1 (3.9 to 4.3), against a truth of 4.
 With dates near the truth, the uniform default estimates a standard deviation from onset to report of 2.6 (2.2 to 3) days, against a truth of 2.
-The mixture estimates 1.9 (1.6 to 2.2) days and the Laplace kernel alone 2 (1.8 to 2.4).
-For hospitalisation to death the uniform default estimates 5.3 (4.7 to 6) days, the mixture 5.1 (4.4 to 5.8) and the Laplace kernel 6.2 (5.3 to 7.3), against a truth of 5.</p>
+The mixture estimates 1.9 (1.6 to 2.2) days and the Laplace kernel alone 2 (1.7 to 2.4).
+For hospitalisation to death the uniform default estimates 5.3 (4.7 to 6) days, the mixture 5.1 (4.4 to 5.8) and the Laplace kernel 6.2 (5.4 to 7.3), against a truth of 5.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="cost">
@@ -664,78 +664,78 @@ For hospitalisation to death the uniform default estimates 5.3 (4.7 to 6) days, 
 <tr class="odd">
 <td align="left">shared</td>
 <td align="left">default</td>
-<td align="right">208</td>
-<td align="right">1.005</td>
-<td align="right">3284</td>
+<td align="right">198</td>
+<td align="right">1.002</td>
+<td align="right">3337</td>
 </tr>
 <tr class="even">
 <td align="left">per-event missing</td>
 <td align="left">default</td>
 <td align="right">172</td>
-<td align="right">1.002</td>
-<td align="right">2777</td>
+<td align="right">1.003</td>
+<td align="right">2244</td>
 </tr>
 <tr class="odd">
 <td align="left">per-event missing</td>
 <td align="left">pmiss by event</td>
-<td align="right">176</td>
-<td align="right">1.004</td>
-<td align="right">2159</td>
+<td align="right">174</td>
+<td align="right">1.003</td>
+<td align="right">1811</td>
 </tr>
 <tr class="even">
 <td align="left">two sites</td>
 <td align="left">default</td>
 <td align="right">159</td>
-<td align="right">1.012</td>
-<td align="right">3101</td>
+<td align="right">1.005</td>
+<td align="right">2476</td>
 </tr>
 <tr class="odd">
 <td align="left">two sites</td>
 <td align="left">pmiss by site</td>
-<td align="right">181</td>
-<td align="right">1.003</td>
-<td align="right">2404</td>
+<td align="right">182</td>
+<td align="right">1.005</td>
+<td align="right">2236</td>
 </tr>
 <tr class="even">
 <td align="left">per-event errors</td>
 <td align="left">default</td>
-<td align="right">209</td>
-<td align="right">1.009</td>
-<td align="right">3167</td>
+<td align="right">201</td>
+<td align="right">1.006</td>
+<td align="right">3184</td>
 </tr>
 <tr class="odd">
 <td align="left">per-event errors</td>
 <td align="left">perror by event</td>
-<td align="right">225</td>
-<td align="right">1.002</td>
-<td align="right">1871</td>
+<td align="right">208</td>
+<td align="right">1.007</td>
+<td align="right">1602</td>
 </tr>
 <tr class="even">
 <td align="left">near and far errors</td>
 <td align="left">default</td>
-<td align="right">174</td>
-<td align="right">1.005</td>
-<td align="right">2830</td>
+<td align="right">172</td>
+<td align="right">1.001</td>
+<td align="right">3343</td>
 </tr>
 <tr class="odd">
 <td align="left">near and far errors</td>
 <td align="left">laplace</td>
-<td align="right">811</td>
-<td align="right">1.005</td>
-<td align="right">2291</td>
+<td align="right">911</td>
+<td align="right">1.007</td>
+<td align="right">2147</td>
 </tr>
 <tr class="even">
 <td align="left">near and far errors</td>
 <td align="left">uniform + laplace</td>
-<td align="right">863</td>
-<td align="right">1.010</td>
-<td align="right">1549</td>
+<td align="right">980</td>
+<td align="right">1.004</td>
+<td align="right">1378</td>
 </tr>
 </tbody>
 </table>
 <p>Table <a href="#tab:cost">6.1</a> shows the time each fit took.
-Each is a single run, and the default alone took from 159 to 209 seconds on different line lists, so only large differences say something.
-On the same line list the error kernels took 4.7 and 5.0 times as long as the uniform default: 811 seconds for the Laplace kernel and 863 for the mixture, against 174.</p>
+Each is a single run, and the default alone took from 159 to 201 seconds on different line lists, so only large differences say something.
+On the same line list the error kernels took 5.3 and 5.7 times as long as the uniform default: 911 seconds for the Laplace kernel and 980 for the mixture, against 172.</p>
 </div>
 <div class="section level2" number="7">
 <h2 id="summary">

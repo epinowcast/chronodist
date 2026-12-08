@@ -264,8 +264,8 @@ intervals.
 
 Figure [5.1](#fig:covariates-plot) shows the mean delay for hospitalised
 cases who survived. In the period with the most cases, from August 2014,
-it is 5.2 (90% interval 4.5 to 6.0) days in Guinea, 5.3 (90% interval
-4.5 to 6.3) in Liberia and 3.9 (90% interval 3.3 to 4.8) in Sierra
+it is 5.2 (90% interval 4.4 to 6.0) days in Guinea, 5.3 (90% interval
+4.5 to 6.4) in Liberia and 4.0 (90% interval 3.3 to 4.7) in Sierra
 Leone. The first and last periods hold few cases. The same `brms`
 formulas work in `epidisttree` as in `epidist`.
 
