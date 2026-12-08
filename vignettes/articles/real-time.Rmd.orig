@@ -37,7 +37,8 @@ The [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodi
 
 With `obs_date` set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, `pmiss`, weighs the two.
-So in real time `pmiss` can shift the delays, while with `obs_date = Inf` it cannot, and `chronodist` leaves it out unless the formula names it or one of its offsets.
+So in real time `pmiss` can shift the delays, while with `obs_date = Inf` it cannot.
+With `obs_date = Inf`, `chronodist` leaves `pmiss` out unless the formula names it or one of its offsets, or the pathway probabilities are in the model, as each pathway leaves its own number of events unrecorded.
 The [missing and wrong dates article](missing-and-wrong-dates.html#missing-dates) compares the choices for `pmiss` on line lists cut before every event has happened.
 
 On each extraction date, or cut, we compare three fits to the same people.
