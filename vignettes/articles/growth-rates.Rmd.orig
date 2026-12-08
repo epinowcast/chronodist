@@ -522,7 +522,8 @@ max_err <- function(m, lists = pull(scenarios, line_list), w = "all") {
     filter(model == m, line_list %in% lists, window == w) |>
     summarise(error = abs(mean(error)), .by = line_list) |>
     pull(error)
-  return(round(max(out), 1))
+  # Always one decimal place, so a whole number reads "1.0 days".
+  return(sprintf("%.1f", max(out)))
 }
 # Line lists where incidence does not fall.
 not_falling <- c(
