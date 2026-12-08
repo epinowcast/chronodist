@@ -4,7 +4,7 @@
 \alias{.cd_pathway_pars}
 \title{The parameters of an individual under each pathway}
 \usage{
-.cd_pathway_pars(prep, comps, rw, cache = new.env())
+.cd_pathway_pars(prep, comps, rw, cache = .cd_cache_of(prep))
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}

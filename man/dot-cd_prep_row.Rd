@@ -4,7 +4,7 @@
 \alias{.cd_prep_row}
 \title{The inputs of one row of a \code{brmsprep} for the \code{chronodist} likelihood}
 \usage{
-.cd_prep_row(i, prep, cache = new.env())
+.cd_prep_row(i, prep, cache = .cd_cache_of(prep))
 }
 \arguments{
 \item{i}{Row of the fitted data.}

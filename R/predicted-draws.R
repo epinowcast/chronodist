@@ -86,10 +86,9 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
   counts <- .cd_row_counts(data)
   first_id <- cumsum(c(0L, counts))
   n_s <- nrow(index)
-  cache <- new.env()
   unit <- data$cd_unit
   out <- lapply(which(counts > 0), function(i) {
-    rw <- .cd_prep_row(i, prep, cache)
+    rw <- .cd_prep_row(i, prep)
     st <- rw$info$structure
     lpp <- .cd_row_lpp(prep, i)
     set <- if (is.null(lpp)) rw$g else .cd_paths_set(data, i)
@@ -102,7 +101,7 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
       if (is.na(at) || at == i) {
         return(rw$pars)
       }
-      return(.cd_row_pars(prep, at, cache))
+      return(.cd_row_pars(prep, at))
     })
     reps <- Map(function(k, p) {
       return(.cd_replicate(
