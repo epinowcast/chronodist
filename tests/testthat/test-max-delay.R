@@ -265,24 +265,99 @@ test_that("the default max_delay in real time is not capped by truncation", {
       ll, delays,
       obs_date = obs_date, primary = "uniform"
     ))
-    return(attr(model, "max_delay"))
+    return(unname(attr(model, "max_delay")))
   }
-  expect_gte(default_of(early, cut), 0.9 * default_of(full, Inf))
+  # From the recorded delays alone the cut gives 59 days.
+  expect_identical(default_of(full, Inf), 83L)
+  expect_identical(default_of(early, cut), 79L)
 })
 
-test_that("too few uncut delays keep the default and warn", {
-  onset <- as.Date("2025-01-01") + 0:29
-  ll <- data.frame(onset = onset, report = onset + 3)
-  # Most reports have not happened by the observation date.
-  ll$report[11:30] <- NA
-  build <- function() {
+# A line list of `n_rec` rows with a report 3 days after onset and `n_wait`
+# rows waiting for a report, each followed `wait` days.
+waiting_linelist <- function(n_rec, n_wait, wait, obs = as.Date("2025-03-01")) {
+  rec <- obs - 30 - seq_len(n_rec)
+  out <- data.frame(onset = c(rec, rep(obs - wait, n_wait)))
+  out$report <- c(rec + 3, rep(as.Date(NA), n_wait))
+  return(out)
+}
+
+default_report <- function(ll, obs_date = as.Date("2025-03-01")) {
+  model <- suppressMessages(as_epidist_tree_model(
+    ll, epidisttree_delays("onset", "report"),
+    obs_date = obs_date, primary = "uniform"
+  ))
+  return(unname(attr(model, "max_delay")))
+}
+
+test_that("fewer than 20 recorded delays keep the default and warn", {
+  ll <- waiting_linelist(10, 20, 2)
+  expect_warning(default_report(ll), "onsetreport")
+  # Twice the 3 days of every recorded delay, and one more.
+  expect_identical(suppressWarnings(default_report(ll)), 7L)
+})
+
+test_that("an estimate short of the percentile keeps the default and warns", {
+  # So many rows wait past the recorded delays that the estimate never
+  # reaches 95%.
+  ll <- waiting_linelist(25, 100, 5)
+  expect_warning(default_report(ll), "onsetreport")
+  expect_identical(suppressWarnings(default_report(ll)), 7L)
+})
+
+test_that("without waiting rows the default is that of the recorded delays", {
+  ll <- waiting_linelist(30, 0, 0)
+  expect_identical(default_report(ll), default_report(ll, Inf))
+})
+
+test_that("a delay with every row waiting takes the largest of the others", {
+  ll <- waiting_linelist(30, 0, 0)
+  ll$hosp <- as.Date(NA)
+  model <- suppressMessages(as_epidist_tree_model(
+    ll, epidisttree_delays(c("onset", "onset"), c("report", "hosp")),
+    obs_date = as.Date("2025-03-01"), primary = "uniform"
+  ))
+  max_d <- attr(model, "max_delay")
+  expect_identical(max_d[["onsethosp"]], max_d[["onsetreport"]])
+})
+
+test_that("a row with a later event recorded is not waiting for an event", {
+  st <- .edt_delay_structure(
+    epidisttree_delays(c("onset", "hosp"), c("hosp", "death"))
+  )
+  hosp <- match("hosp", st$events)
+  dates <- rbind(c(0, NA, 5), c(0, NA, NA))
+  dates <- dates[, match(st$events, c("onset", "hosp", "death"))]
+  expect_identical(
+    .edt_may_wait(dates, c(1L, 1L), c(1L, 1L), st, hosp), c(FALSE, TRUE)
+  )
+})
+
+test_that("a row that may not reach an event is not waiting for it", {
+  st <- .edt_delay_structure(epidisttree_delays(
+    c("onset", "onset"), c("report", "death"),
+    pathway = list(c("alive", "dead"), "dead")
+  ))
+  death <- match("death", st$events)
+  dead <- match("dead", st$pathways)
+  dates <- matrix(NA_real_, 2, length(st$events))
+  dates[, match("onset", st$events)] <- 0
+  # The first row may take either pathway, the second only the one with
+  # death.
+  paths <- c(3L, 2L^(dead - 1L))
+  expect_identical(
+    .edt_may_wait(dates, c(dead, dead), paths, st, death), c(FALSE, TRUE)
+  )
+})
+
+test_that("an entry event that ends a delay warns about the default", {
+  ll <- waiting_linelist(30, 0, 0)
+  ll$hosp <- ll$onset + 1
+  build <- function(obs_date) {
     return(suppressMessages(as_epidist_tree_model(
-      ll, epidisttree_delays("onset", "report"),
-      obs_date = as.Date("2025-01-30"), primary = "uniform"
+      ll, epidisttree_delays(c("onset", "onset"), c("report", "hosp")),
+      obs_date = obs_date, entry = "hosp", primary = "uniform"
     )))
   }
-  expect_warning(build(), "onsetreport")
-  model <- suppressWarnings(build())
-  # Twice the 3 days of every recorded delay, and one more.
-  expect_identical(unname(attr(model, "max_delay")), 7L)
+  expect_warning(build(as.Date("2025-03-01")), "entry event")
+  expect_no_warning(build(Inf))
 })
