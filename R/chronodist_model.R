@@ -899,13 +899,12 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       paste0("vint", setdiff(seq_len(n_vint), curve_vint), "[start:end]"),
       "vreal1[start:end]",
       "cd_active", "cd_parent", "cd_pdelay", "cd_order", "cd_depth",
-      "cd_reach", "cd_srange", "cd_spaths", "cd_spmf", "cd_D", "cd_Dk",
+      "cd_reach", "cd_strata", "cd_D", "cd_Dk",
       "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
-      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_far", "cd_late",
-      "cd_mpat", "cd_kids",
-      "cd_below", "start", "primary_params",
+      "cd_cfcol", "cd_root", "cd_basis", "cd_offset", "cd_crow",
+      "cd_mpat", "cd_kb", "start", "primary_params",
       if (identical(attr(data, "primary"), "curve")) "cd_lq"
     ),
     loop = FALSE,
@@ -1668,9 +1667,11 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_depth = list(as.array(st$depth), "cd_G"),
     cd_reach = list(as.array(.cd_reach(st, attr(data, "max_delay"))), "cd_G"),
     cd_Dk = list(as.array(unname(attr(data, "max_delay"))), "cd_K"),
-    cd_srange = list(strata$range, "cd_S, 3"),
-    cd_spaths = list(strata$paths, "cd_S, cd_G"),
-    cd_spmf = list(strata$pmf, "cd_S, cd_K"),
+    # Packed with cd_crow and cd_kb to keep the lpmf under R's 65-argument
+    # limit.
+    cd_strata = list(
+      cbind(strata$range, strata$paths, strata$pmf), "cd_S, 3 + cd_G + cd_K"
+    ),
     cd_pairs = list(seq_pairs$pairs, "cd_P, 2"),
     cd_pair = list(seq_pairs$index, "cd_G, cd_E"),
     cd_closed = list(as.array(seq_pairs$closed), "cd_G"),
@@ -1682,11 +1683,9 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_root = list(ix$root, "N, 2"),
     cd_basis = list(ix$basis, "N, 2, 5"),
     cd_offset = list(ix$offset, "N, 2, 5"),
-    cd_far = list(as.array(ix$far), "N"),
-    cd_late = list(as.array(ix$late), "N"),
+    cd_crow = list(cbind(ix$far, ix$late), "N, 2"),
     cd_mpat = list(ix$mpat, "N, 3"),
-    cd_kids = list(kids$kids, "cd_G, cd_E"),
-    cd_below = list(kids$below, "cd_G, cd_E")
+    cd_kb = list(.cd_pack_kids(kids), "cd_G, 2, cd_E")
   )
   sv <- Reduce(`+`, c(
     list(

@@ -523,6 +523,10 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   * chronodist_lpmf_impl().
   *
   * @param y Number of recorded dates of each row.
+  * @param strata Each stratum's `srange`, `spaths` and `spmf` of
+  *   chronodist_lpmf_impl() side by side.
+  * @param crow Each row's `far` and `late` keys.
+  * @param kb Each pathway's `kids`, then its `below`.
   * @return The log-likelihood of the slice.
   * @ingroup chronodist
   */
@@ -533,8 +537,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      array[,] int active, array[,] int parent,
                      array[,] int pdelay, array[,] int order,
                      array[] int depth, array[] int reach,
-                     data array[,] int srange,
-                     data array[,] int spaths, data array[,] int spmf,
+                     data array[,] int strata,
                      data int D, data array[] int Dk, data int NF,
                      data int entry,
                      data array[,] int pairs, data array[,] int pair,
@@ -542,17 +545,18 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      data array[,] int tails, data array[,] int lagid,
                      data array[,] int tailid, data array[,] int cfcol,
                      data array[,] int root, data array[,,] int basis,
-                     data array[,,] int term_offset, data array[] int far,
-                     data array[] int late, data array[,] int mpat,
-                     data array[,] int kids,
-                     data array[,] int below, int start,
+                     data array[,,] int term_offset, data array[,] int crow,
+                     data array[,] int mpat, data array[,,] int kb,
+                     int start,
                      array[] real primary_paramscd_lq_decl) {
   return chronodist_lpmf_impl(
     cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, ewin, stratum, w,
-    active, parent, pdelay, order, depth, reach, srange, spaths, spmf, D,
-    Dk, NF,
+    active, parent, pdelay, order, depth, reach, strata[:, 1:3],
+    strata[:, 4:(3 + size(depth))],
+    strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D, Dk, NF,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
-    basis, term_offset, far, late, mpat, kids, below, start, primary_params,
+    basis, term_offset, crow[:, 1], crow[:, 2], mpat, kb[:, 1], kb[:, 2],
+    start, primary_params,
     cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,
     {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp, {cd_error_kind},
     {cd_error_size_dp}, {cd_error_theta_dp}, cd_error_reach
