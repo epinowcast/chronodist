@@ -400,7 +400,7 @@ after the peak, the retrospective fit gives 10.2 (95% interval 9.7 to
 10.7), the real-time unadjusted fit 8.9 (95% interval 8.4 to 9.5) and
 the real-time adjusted fit 10.2 (95% interval 9.5 to 10.9). On day 100
 the three fits give 10.1 (95% interval 9.7 to 10.5), 9.8 (95% interval
-9.4 to 10.2) and 10.1 (95% interval 9.6 to 10.6) days in the same order.
+9.4 to 10.2) and 10.0 (95% interval 9.7 to 10.5) days in the same order.
 On day 100 the medians of the two real-time fits differ by 0.3 days,
 against 1.0 on day 40.
 
@@ -603,8 +603,8 @@ The real-time unadjusted fit is furthest from the retrospective fit for
 onset to outcome report in November (Figure
 [3.1](#fig:ebola-estimates)). There the retrospective fit gives 29.8
 (95% interval 10.0 to 56.9) days, the real-time unadjusted fit 9.3 (95%
-interval 6.5 to 15.9) and the real-time adjusted fit 11.4 (95% interval
-7.1 to 23.8).
+interval 6.5 to 15.9) and the real-time adjusted fit 11.1 (95% interval
+7.3 to 26.2).
 
 Click to expand for code to refit the November cut with the
 retrospective max_delay and count long outcome reports
@@ -668,7 +668,7 @@ adjusted fit only sees the first set, so its estimate stays short.
   9.8 (95% interval 9.4 to 10.2).
 - In the Ebola line list, onset to outcome report in November has a mean
   of 9.3 (95% interval 6.5 to 15.9) days in the real-time unadjusted
-  fit, 11.4 (95% interval 7.1 to 23.8) in the real-time adjusted fit and
+  fit, 11.1 (95% interval 7.3 to 26.2) in the real-time adjusted fit and
   29.8 (95% interval 10.0 to 56.9) in the retrospective fit. 17% of the
   final outcome report dates of these cases fall after the cut, against
   6% of all their dates, and for the other delays the real-time

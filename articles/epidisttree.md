@@ -234,7 +234,7 @@ epidist_diagnostics(fit)
 #> # A tibble: 1 × 8
 #>    time samples max_rhat divergent_transitions per_divergent_transitions
 #>   <dbl>   <dbl>    <dbl>                 <dbl>                     <dbl>
-#> 1  48.4    1000     1.01                     0                         0
+#> 1  44.1    1000     1.01                     0                         0
 #> # ℹ 3 more variables: max_treedepth <dbl>, no_at_max_treedepth <int>,
 #> #   per_at_max_treedepth <dbl>
 ```
@@ -286,7 +286,7 @@ simulate the data.
 
 The 90% interval of the mean covers the true mean for 3 of the 3 delays
 (Figure [5.1](#fig:delay-plot)). For hospitalisation to death the mean
-is 7.8 (90% interval 7.1 to 8.8) days, against a true 8, so the interval
+is 7.8 (90% interval 7.1 to 8.7) days, against a true 8, so the interval
 covers the truth.
 
 The draws are in the long format of `tidybayes`, with `.chain`,
@@ -303,9 +303,9 @@ draws |>
 #> # A tibble: 3 × 10
 #>   delay         mean mean.lower mean.upper    sd sd.lower sd.upper .width .point
 #>   <chr>        <dbl>      <dbl>      <dbl> <dbl>    <dbl>    <dbl>  <dbl> <chr>
-#> 1 hosp to dea…  7.81       6.94       9.06  3.71     2.81     5.25   0.95 median
-#> 2 onset to ho…  4.38       3.88       5.08  2.26     1.74     3.25   0.95 median
-#> 3 onset to re…  3.26       2.88       3.78  2.40     1.86     3.27   0.95 median
+#> 1 hosp to dea…  7.83       6.95       8.88  3.70     2.84     5.11   0.95 median
+#> 2 onset to ho…  4.40       3.90       5.03  2.28     1.72     3.29   0.95 median
+#> 3 onset to re…  3.27       2.90       3.85  2.40     1.84     3.37   0.95 median
 #> # ℹ 1 more variable: .interval <chr>
 ```
 
@@ -366,10 +366,10 @@ head(dates)
 #>    .row    id pathway  event recorded   p_error p_happened estimate   lower
 #>   <int> <int> <chr>    <chr> <date>       <dbl>      <dbl> <date>     <date>
 #> 1     1     1 hospital onset 2025-02-14    0          1    2025-02-14 2025-02-14
-#> 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-16
+#> 2     1     1 hospital hosp  NA           NA          1    2025-02-18 2025-02-15
 #> 3     1     1 hospital repo… 2025-02-18    0.01       1    2025-02-18 2025-02-18
-#> 4     1     1 hospital death NA           NA          0.52 2025-02-24 2025-02-20
-#> 5     2     2 hospital onset NA           NA          1    2025-01-04 2025-01-01
+#> 4     1     1 hospital death NA           NA          0.48 2025-02-24 2025-02-21
+#> 5     2     2 hospital onset NA           NA          1    2025-01-05 2025-01-01
 #> 6     2     2 hospital hosp  2025-01-08    0.12       1    2025-01-08 2025-01-08
 #> # ℹ 2 more variables: upper <date>, status <chr>
 ```
@@ -595,7 +595,7 @@ Figure 7.1: Days between each pair of recorded dates in the line list
 give the tails, which are cut off beyond 30 days.
 
 The median recorded delay from hospitalisation to death is 6 days, and
-the replicates give 6 to 7 days (90% interval), so the recorded median
+the replicates give 6 to 8 days (90% interval), so the recorded median
 lies inside the replicates (Figure [7.1](#fig:delays-check)).
 
 Code
@@ -615,7 +615,7 @@ whose pathway includes it. Crosses show the line list and intervals the
 
 Later events are recorded less often because some have not happened by 1
 March (Figure [7.2](#fig:missing-check)). Deaths are recorded for 59% of
-people in the hospital pathway, and the replicates give 48% to 61% (90%
+people in the hospital pathway, and the replicates give 50% to 62% (90%
 interval), so the recorded share lies inside the replicates.
 
 ## 8 Learning more
