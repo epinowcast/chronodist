@@ -5,11 +5,11 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Rows, pathways and delay pmfs of each stratum — .cd_strata"><meta name="description" content="Rows are sorted by stratum, so the rows of a stratum that hold
-individuals are a block. The root window rows, which hold none, are left
-out."><meta property="og:description" content="Rows are sorted by stratum, so the rows of a stratum that hold
-individuals are a block. The root window rows, which hold none, are left
-out."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Rows, pathways and delay pmfs of each stratum — .cd_strata"><meta name="description" content="Rows are sorted by stratum, so the rows of a stratum with components
+(see .cd_components()) are a block. The root window rows, which have
+none, are left out."><meta property="og:description" content="Rows are sorted by stratum, so the rows of a stratum with components
+(see .cd_components()) are a block. The root window rows, which have
+none, are left out."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -70,14 +70,14 @@ out."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.
     </div>
 
     <div class="ref-description section level2">
-    <p>Rows are sorted by stratum, so the rows of a stratum that hold
-individuals are a block. The root window rows, which hold none, are left
-out.</p>
+    <p>Rows are sorted by stratum, so the rows of a stratum with components
+(see <code><a href="dot-cd_components.html">.cd_components()</a></code>) are a block. The root window rows, which have
+none, are left out.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_strata</span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.cd_strata</span><span class="op">(</span><span class="va">data</span>, comp <span class="op">=</span> <span class="fu"><a href="dot-cd_components.html">.cd_components</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -88,13 +88,17 @@ out.</p>
 <dd><p>An <code>epidist_chronodist_model</code> after
 <code><a href="https://epidist.epinowcast.org/reference/epidist_transform_data_model.html" class="external-link">epidist::epidist_transform_data_model()</a></code>.</p></dd>
 
+
+<dt id="arg-comp">comp<a class="anchor" aria-label="anchor" href="#arg-comp"></a></dt>
+<dd><p>Output of <code><a href="dot-cd_components.html">.cd_components()</a></code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with <code>range</code>, a matrix of each stratum's first and last
 row (<code>1</code> and <code>0</code> for a stratum with no such rows) and its root curve
-(<code>cd_curve</code>, <code>1</code> without one), <code>paths</code>, a strata
-by pathways matrix with <code>1</code> for each pathway with a row in the stratum,
+(<code>cd_curve</code>, <code>1</code> without one), <code>paths</code>, a strata by pathways matrix with
+<code>1</code> for each pathway of a component in the stratum,
 and <code>pmf</code>, a strata by delays matrix numbering the distinct pmfs of
 each delay. Strata with the same number share that delay's pmf.</p>
     </div>

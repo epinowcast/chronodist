@@ -14,5 +14,5 @@ each parameter. They are listed in
 
 A named list of prior strings: `delay_mu`, `delay_other`, `perror`,
 `errorscale`, `errorsd`, `errortheta` (each mixing weight), `pmiss`,
-`offset` (each per-event offset of `perror` and `pmiss`), `pgrowth` and
-`lroot_sds`.
+`offset` (each per-event offset of `perror` and `pmiss`), `ppath` (each
+pathway probability parameter), `pgrowth` and `lroot_sds`.

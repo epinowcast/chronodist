@@ -421,6 +421,28 @@ Each individual’s likelihood is then divided by the probability that their ent
 \]</span>
 where <span class="math inline">\(F_{\text{path}}\)</span> is the cdf of the sum of the delays on the path from the root to the entry event.</p>
 </div>
+<div class="section level3" number="5.5">
+<h3 id="pathways">
+<span class="header-section-number">5.5</span> Unknown pathways<a class="anchor" aria-label="anchor" href="#pathways"></a>
+</h3>
+<p>An individual’s pathway may not be known.
+A case with no outcome recorded by <span class="math inline">\(T\)</span> may yet die or recover.
+Such an individual has a set <span class="math inline">\(\mathcal{G}_i\)</span> of <em>possible pathways</em>, those that agree with what is recorded.
+Pathway <span class="math inline">\(g\)</span> has probability <span class="math inline">\(\pi_g\)</span>, a softmax with the first pathway as reference.
+Each later pathway has a parameter <code>ppath&lt;pathway&gt;</code>, the log-odds of that pathway against the first, with a <code>brms</code> formula.
+The likelihood of the individual sums over its possible pathways, <span class="math inline">\(\sum_{g \in \mathcal{G}_i} \pi_g L_{i,g}\)</span>, where <span class="math inline">\(L_{i,g}\)</span> is Equation <a href="#eq:lik">(6.1)</a> under pathway <span class="math inline">\(g\)</span>.
+An individual whose pathway is known contributes <span class="math inline">\(\pi_{g_i} L_{i,g_i}\)</span>.</p>
+<p>A covariate can be derived from the pathway, such as the outcome.
+For an individual with several possible pathways it takes a different value under each.
+So the individual’s parameters under pathway <span class="math inline">\(g\)</span> come from a row with pathway <span class="math inline">\(g\)</span>’s value of the covariate, and every term <code>brms</code> allows works unchanged.</p>
+<p>With open pathways, the missingness of an event that only some pathways have is confounded with the pathway probabilities.
+A case with no outcome recorded long after onset may be a death with its date missing or a recovery with its date missing.
+More deaths with missing dates fit as well as more recoveries with missing dates.
+So <span class="math inline">\(\pi\)</span> and an offset for each outcome cannot all be estimated from the data.
+Free at most one outcome’s offset, such as <code>pmissdeath ~ 1</code>, and let the other share <span class="math inline">\(\mu\)</span> with the events every pathway has, as those events inform <span class="math inline">\(\mu\)</span>.
+Where both outcomes may be missing at their own rates, give one offset an informative prior.
+Or add a column that flags how each case’s outcome was followed up, and use it in the <code>pmiss</code> formula.</p>
+</div>
 </div>
 <div class="section level2" number="6">
 <h2 id="likelihood">
@@ -440,6 +462,7 @@ So <span class="math inline">\(L_i\)</span> is divided instead by the probabilit
 That is Equation <a href="#eq:entry">(5.4)</a> less the same sum with every date unrecorded.
 There an unrecorded event contributes <span class="math inline">\(\mu\)</span> if it happened by <span class="math inline">\(T\)</span> and <span class="math inline">\(1\)</span> otherwise.
 This term is the same for every individual in a pathway with the same parameters and root window.
+With unknown pathways (Section <a href="#pathways">5.5</a>) the normalising term is averaged over every pathway, <span class="math inline">\(\sum_g \pi_g P_g\)</span>, as any pathway could have led to the individual being in the line list.
 With <code>obs_date = Inf</code> it is one less the probability that every event is missing.</p>
 <p><code>chronodist</code> follows the marginal model of <code>epidist</code> and uses the daily pmfs of <code>primarycensored</code>.
 The <code>epidist</code> marginal model keeps only completed delays, so it needs a right truncation adjustment only.

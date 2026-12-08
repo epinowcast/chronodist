@@ -62,6 +62,7 @@ Other postprocess:
 [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md),
 [`chronodist_delay_summary_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_summary_draws.md),
 [`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md),
+[`chronodist_pathway_draws()`](https://chronodist.epinowcast.org/reference/chronodist_pathway_draws.md),
 [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md),
 [`chronodist_root_draws()`](https://chronodist.epinowcast.org/reference/chronodist_root_draws.md),
 [`epidist_delay_family.chronodist_family()`](https://chronodist.epinowcast.org/reference/epidist_delay_family.chronodist_family.md)

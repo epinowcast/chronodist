@@ -47,7 +47,16 @@ epidist_fit_args(data, args, family, formula, ...)
 ## Value
 
 `args`, with `init` set to a list with the initial values of each chain
-when the user gave none.
+when the user gave none, and without `threads` when the model has rows
+per pathway.
+
+## Details
+
+When a parameter uses a covariate derived from the pathway, each
+individual has a row for each pathway (see
+[`.cd_pathway_rows()`](https://chronodist.epinowcast.org/reference/dot-cd_pathway_rows.md)).
+The likelihood of an individual then needs all of its rows, which
+threading can split, so these models fit without threading and say so.
 
 ## See also
 

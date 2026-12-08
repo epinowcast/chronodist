@@ -142,6 +142,15 @@ with `chronofix` it:
   to
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
   is kept ([\#387](https://github.com/epinowcast/chronodist/pull/387)).
+- lets a row have several possible pathways, given as a list-column or
+  `NA` in `pathway` and narrowed by its recorded events. Such a row
+  mixes over its possible pathways, weighted by pathway probabilities
+  `ppath<pathway>` that take `brms` formulas, and
+  [`chronodist_pathway_draws()`](https://chronodist.epinowcast.org/reference/chronodist_pathway_draws.md)
+  returns them. A covariate derived from the pathway, such as the
+  outcome, can enter any term of any parameter. Each individual then has
+  a row for each pathway, and the model fits without threading
+  ([\#375](https://github.com/epinowcast/chronodist/pull/375)).
 
 See [chronodist and
 chronofix](https://chronodist.epinowcast.org/articles/chronofix.html)

@@ -48,10 +48,10 @@ as_epidist_chronodist_model(
 - pathway:
 
   Optional name of a column giving each individual's pathway. Its values
-  must match the pathways in `delays`. The pathway is assumed known, so
-  it must not encode an outcome that may not have happened by the
-  observation time. The column is kept, so it can also be used in
-  formulas.
+  must match the pathways in `delays`. A list-column gives each
+  individual's possible pathways, and `NA` means any pathway. Recorded
+  events narrow them. See Details. The column is kept, so it can also be
+  used in formulas.
 
 - obs_date:
 
@@ -199,6 +199,30 @@ event as not yet happened, which lengthens the delays into it. Free that
 event's offset when this is likely. A pathway with a single event cannot
 inform `pmiss`, so its prior alone sets it there.
 
+A row whose pathway is not known, such as a case whose outcome is not
+yet recorded, has several possible pathways. Its likelihood mixes over
+them, each weighted by its probability. The pathway probabilities are a
+softmax with the first pathway as reference: each later pathway has a
+parameter, `ppath` followed by the lower case letters of its name, with
+a `brms` formula, intercept-only by default. They are in the model when
+some row has several possible pathways, or when the formula names one,
+and
+[`chronodist_pathway_draws()`](https://chronodist.epinowcast.org/reference/chronodist_pathway_draws.md)
+returns them. A covariate derived from the pathway, such as the outcome,
+is constant within each pathway among the rows whose pathway is known,
+and may enter any term of any parameter. Each individual then has a row
+for each pathway in the fit, which then runs without threading.
+
+With open pathways, the missingness of an event that only some pathways
+have is confounded with the pathway probabilities. A row with neither
+outcome recorded could be a death with its date missing, or a recovery
+with its date missing. So the pathway probabilities and an offset for
+each outcome cannot all be estimated: free at most one outcome's offset,
+such as `pmissdeath ~ 1`, and let the other share `pmiss` with the
+events every pathway has. Where both outcomes may be missing at their
+own rates, give one offset an informative prior, or add a column that
+flags how the outcome was followed up and use it in the `pmiss` formula.
+
 When every row has `obs_date = Inf`, an unrecorded event can only be
 missing. The `pmiss` terms then do not depend on the true dates, so
 `pmiss` cannot move the delays, `perror` or the imputed dates. It is
@@ -256,6 +280,10 @@ The default priors are on the link scale of each parameter.
 - Each `perror<event>` and `pmiss<event>` offset named by the formula:
   `normal(0, 1)`, which shrinks the event towards the shared value.
 
+- Each `ppath<pathway>` intercept, when the pathway probabilities are in
+  the model: `logistic(0, 1)`, which with two pathways is uniform on the
+  probability of the second.
+
 - `pgrowth`: `normal(0, 0.25)`, as in `epidist`.
 
 - The standard deviation of the root curve smooth: `normal(0, 1)`.
@@ -295,13 +323,13 @@ as_epidist_chronodist_model(ll, delays)
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#> # A tibble: 2 × 15
+#> # A tibble: 2 × 16
 #>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
 #>   <date>     <date>          <int>   <int>   <int>  <int>   <int>    <int> <int>
 #> 1 2025-01-01 2025-01-06          1       5      -7     13      13        0   0  
 #> 2 2025-01-05 2025-01-06          1       1     -11     13      13        0  -1e5
-#> # ℹ 6 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
-#> #   cd_curve <int>, y <int>, n <dbl>
+#> # ℹ 7 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
+#> #   cd_curve <int>, y <int>, n <dbl>, cd_paths <int>
 # Observed up to a later date
 as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
@@ -313,24 +341,24 @@ as_epidist_chronodist_model(ll, delays, obs_date = as.Date("2025-01-10"))
 #> ℹ This does not change the likelihood, as no delay is longer than its
 #>   `max_delay`.
 #> ℹ Raise `max_delay` to treat fewer rows this way.
-#> # A tibble: 2 × 15
+#> # A tibble: 2 × 16
 #>   .anchor    .obs_date  cd_pathway cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
 #>   <date>     <date>          <int>   <int>   <int>  <int>   <int>    <int> <int>
 #> 1 2025-01-01 2025-01-10          1       9      -7     17      17        0   0  
 #> 2 2025-01-05 2025-01-10          1       5     -11     17      17        0  -1e5
-#> # ℹ 6 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
-#> #   cd_curve <int>, y <int>, n <dbl>
+#> # ℹ 7 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
+#> #   cd_curve <int>, y <int>, n <dbl>, cd_paths <int>
 # No right censoring or truncation
 as_epidist_chronodist_model(ll, delays, obs_date = Inf)
 #> Using `max_delay` of onsetreport = 7, onsethosp = 7 days, set from the recorded
 #> delays. Give `max_delay` to change them, and lower them to fit faster.
 #> ℹ No pair of dates is recorded for "onsethosp", so it takes the largest of the
 #>   others.
-#> # A tibble: 2 × 15
+#> # A tibble: 2 × 16
 #>   .anchor    .obs_date cd_pathway  cd_tobs cd_tref cd_win cd_ewin root_day cd_d1
 #>   <date>     <date>         <int>    <int>   <int>  <int>   <int>    <int> <int>
 #> 1 2025-01-01 Inf                1      1e9      -7     12      13        0   0  
 #> 2 2025-01-05 Inf                1      1e9     -11     12      13        0  -1e5
-#> # ℹ 6 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
-#> #   cd_curve <int>, y <int>, n <dbl>
+#> # ℹ 7 more variables: cd_d2 <int>, cd_d3 <int>, cd_stratum <int>,
+#> #   cd_curve <int>, y <int>, n <dbl>, cd_paths <int>
 ```

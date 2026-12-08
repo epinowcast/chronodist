@@ -68,6 +68,12 @@ The placeholders are:
   to `perror` and `pmiss`, 0 for an offset fixed at 0. Such an offset is
   never read, so the default model costs what a shared one does;
 
+- `cd_mix_id`, 1 when the pathway probabilities are in the model, so
+  each row mixes over its possible pathways, and 0 otherwise;
+
+- `cd_ppath_dp`, the index of each `ppath` parameter, an empty array
+  with one pathway;
+
 - `cd_error_kind`, `cd_error_size_dp`, `cd_error_theta_dp` and
   `cd_error_reach`: each error family (1 uniform, 2 Laplace, 3 normal),
   the index of its kernel parameter and mixing weight (0 for none), and

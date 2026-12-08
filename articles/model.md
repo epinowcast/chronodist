@@ -407,6 +407,37 @@ this right truncation: \\ \Pr(t\_{\text{entry}} \le T) = \sum\_{u =
 \\F\_{\text{path}}\\ is the cdf of the sum of the delays on the path
 from the root to the entry event.
 
+### 5.5 Unknown pathways
+
+An individual’s pathway may not be known. A case with no outcome
+recorded by \\T\\ may yet die or recover. Such an individual has a set
+\\\mathcal{G}\_i\\ of *possible pathways*, those that agree with what is
+recorded. Pathway \\g\\ has probability \\\pi_g\\, a softmax with the
+first pathway as reference. Each later pathway has a parameter
+`ppath<pathway>`, the log-odds of that pathway against the first, with a
+`brms` formula. The likelihood of the individual sums over its possible
+pathways, \\\sum\_{g \in \mathcal{G}\_i} \pi_g L\_{i,g}\\, where
+\\L\_{i,g}\\ is Equation [(6.1)](#eq:lik) under pathway \\g\\. An
+individual whose pathway is known contributes \\\pi\_{g_i} L\_{i,g_i}\\.
+
+A covariate can be derived from the pathway, such as the outcome. For an
+individual with several possible pathways it takes a different value
+under each. So the individual’s parameters under pathway \\g\\ come from
+a row with pathway \\g\\’s value of the covariate, and every term `brms`
+allows works unchanged.
+
+With open pathways, the missingness of an event that only some pathways
+have is confounded with the pathway probabilities. A case with no
+outcome recorded long after onset may be a death with its date missing
+or a recovery with its date missing. More deaths with missing dates fit
+as well as more recoveries with missing dates. So \\\pi\\ and an offset
+for each outcome cannot all be estimated from the data. Free at most one
+outcome’s offset, such as `pmissdeath ~ 1`, and let the other share
+\\\mu\\ with the events every pathway has, as those events inform
+\\\mu\\. Where both outcomes may be missing at their own rates, give one
+offset an informative prior. Or add a column that flags how each case’s
+outcome was followed up, and use it in the `pmiss` formula.
+
 ## 6 The likelihood
 
 We build the likelihood of one individual in three steps.
@@ -427,8 +458,11 @@ date is recorded. That is Equation [(5.4)](#eq:entry) less the same sum
 with every date unrecorded. There an unrecorded event contributes
 \\\mu\\ if it happened by \\T\\ and \\1\\ otherwise. This term is the
 same for every individual in a pathway with the same parameters and root
-window. With `obs_date = Inf` it is one less the probability that every
-event is missing.
+window. With unknown pathways (Section [5.5](#pathways)) the normalising
+term is averaged over every pathway, \\\sum_g \pi_g P_g\\, as any
+pathway could have led to the individual being in the line list. With
+`obs_date = Inf` it is one less the probability that every event is
+missing.
 
 `chronodist` follows the marginal model of `epidist` and uses the daily
 pmfs of `primarycensored`. The `epidist` marginal model keeps only

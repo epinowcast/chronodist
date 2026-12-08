@@ -48,9 +48,14 @@ the R version of the Stan likelihood.
 
 The response of the model is the number of dates recorded for an
 individual, so `posterior_predict` replicates it for one individual of
-each pattern. For each draw the true date of the root event is drawn
-from its posterior given the recorded dates. The later true dates are
-then simulated forward from the delays, as in
+each pattern. A row with more than one possible pathway takes a pathway
+for each draw from its posterior, as in
+[`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
+and its log-likelihood is the mixture over its possible pathways (see
+[`.cd_mix_loglik()`](https://chronodist.epinowcast.org/reference/dot-cd_mix_loglik.md)).
+For each draw the true date of the root event is drawn from its
+posterior given the recorded dates. The later true dates are then
+simulated forward from the delays, as in
 [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md).
 An event is recorded if it has happened by the observation time and is
 not missing, which has probability `1 - pmiss`, or as in

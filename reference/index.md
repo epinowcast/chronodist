@@ -115,6 +115,9 @@ line list
 - [`chronodist_linelist()`](https://chronodist.epinowcast.org/reference/chronodist_linelist.md)
   : Imputed line lists
 
+- [`chronodist_pathway_draws()`](https://chronodist.epinowcast.org/reference/chronodist_pathway_draws.md)
+  : Posterior draws of the pathway probabilities
+
 - [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md)
   : Posterior predictive draws of the recorded dates
 

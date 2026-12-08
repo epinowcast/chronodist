@@ -114,9 +114,13 @@ log-likelihood of one individual uses <code><a href="dot-cd_upward.html">.cd_upw
 Stan likelihood.</p>
 <p>The response of the model is the number of dates recorded for an
 individual, so <code>posterior_predict</code> replicates it for one individual of
-each pattern. For each draw the true date of the root event is drawn from
-its posterior given the recorded dates. The later true dates are then
-simulated forward from the delays, as in <code><a href="simulate_chronodist.html">simulate_chronodist()</a></code>. An
+each pattern. A row with more than one possible pathway takes a pathway
+for each draw from its posterior, as in <code><a href="chronodist_date_draws.html">chronodist_date_draws()</a></code>, and
+its log-likelihood is the mixture over its possible pathways (see
+<code><a href="dot-cd_mix_loglik.html">.cd_mix_loglik()</a></code>). For each draw the true date of the root event is
+drawn from its posterior given the recorded dates. The later true dates
+are then simulated forward from the delays, as in
+<code><a href="simulate_chronodist.html">simulate_chronodist()</a></code>. An
 event is recorded if it has happened by the observation time and is not
 missing, which has probability <code>1 - pmiss</code>, or as in
 <code><a href="chronodist_predicted_draws.html">chronodist_predicted_draws()</a></code> when <code>pmiss</code> is fixed without censoring.

@@ -1,0 +1,82 @@
+# Mixture likelihood of an individual with several possible pathways
+
+The likelihood of one row given that its pathway is one of `set`, with
+pathway probabilities `exp(lpp)`. Each possible pathway has its own
+parameters, as with a covariate derived from the pathway. The numerator
+sums the unnormalised likelihood of each possible pathway, weighted by
+its probability. The denominator is the probability of being in the line
+list, averaged over every pathway, so the pathway is a categorical
+outcome of the model.
+
+## Usage
+
+``` r
+.cd_mix_loglik(
+  dates,
+  set,
+  lpp,
+  tobs,
+  tref,
+  win,
+  pars,
+  st,
+  D,
+  entry = 0L,
+  ewin = win
+)
+```
+
+## Arguments
+
+- dates:
+
+  Integer vector of recorded dates relative to the anchor, `NA` where
+  unrecorded.
+
+- set:
+
+  Indices in `st$pathways` of the row's possible pathways.
+
+- lpp:
+
+  Log probability of each pathway, one per pathway in `st$pathways`, or
+  a draw by pathway matrix.
+
+- tobs, tref, win:
+
+  Observation time, first day of the root window and number of days in
+  it, as in the prepared data. `tobs` is `Inf`, or at least
+  `.cd_inf_time`, for no censoring.
+
+- pars:
+
+  A list with one parameter list per pathway, each as in
+  [`.cd_upward()`](https://chronodist.epinowcast.org/reference/dot-cd_upward.md).
+
+- st:
+
+  The tree structure from
+  [`.cd_delay_structure()`](https://chronodist.epinowcast.org/reference/dot-cd_delay_structure.md).
+
+- D:
+
+  Maximum delay, one for every delay or one per delay. Each pmf in
+  `pars` covers the largest.
+
+- entry:
+
+  Index of the event that puts an individual in the line list, or `0`
+  for the root. An unrecorded entry event must have happened by `tobs`.
+  The likelihood is divided by the probability that it has and that at
+  least one date is recorded (see
+  [`.cd_cond_lnorm()`](https://chronodist.epinowcast.org/reference/dot-cd_cond_lnorm.md)).
+
+- ewin:
+
+  Number of days from `tref` a wrong date can fall on. It is `win`
+  unless the row is not censored, when wrong dates can fall after the
+  last possible root.
+
+## Value
+
+The log-likelihood per draw.

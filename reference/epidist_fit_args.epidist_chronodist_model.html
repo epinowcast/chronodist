@@ -122,7 +122,15 @@ which are passed on to <code>fn</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>args</code>, with <code>init</code> set to a list with the initial values of
-each chain when the user gave none.</p>
+each chain when the user gave none, and without <code>threads</code> when the
+model has rows per pathway.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>When a parameter uses a covariate derived from the pathway, each
+individual has a row for each pathway (see <code><a href="dot-cd_pathway_rows.html">.cd_pathway_rows()</a></code>). The
+likelihood of an individual then needs all of its rows, which threading
+can split, so these models fit without threading and say so.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

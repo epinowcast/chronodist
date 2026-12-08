@@ -149,6 +149,10 @@ without growth;</p></li>
 <li><p><code>cd_perror_off</code> and <code>cd_pmiss_off</code>, the index of each event's offset to
 <code>perror</code> and <code>pmiss</code>, 0 for an offset fixed at 0. Such an offset is
 never read, so the default model costs what a shared one does;</p></li>
+<li><p><code>cd_mix_id</code>, 1 when the pathway probabilities are in the model, so
+each row mixes over its possible pathways, and 0 otherwise;</p></li>
+<li><p><code>cd_ppath_dp</code>, the index of each <code>ppath</code> parameter, an empty array
+with one pathway;</p></li>
 <li><p><code>cd_error_kind</code>, <code>cd_error_size_dp</code>, <code>cd_error_theta_dp</code> and
 <code>cd_error_reach</code>: each error family (1 uniform, 2 Laplace, 3 normal),
 the index of its kernel parameter and mixing weight (0 for none), and
