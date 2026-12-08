@@ -1,0 +1,141 @@
+skip_if_no_cmdstan()
+
+# Each part of the Stan likelihood on its own, against the R reference, so
+# no test needs the full lpmf to check one part.
+
+# The toy model, with an error family and the per-event offsets in `free`
+# freed.
+parts_data <- function(error = "uniform", free = character(0)) {
+  data <- as_epidist_chronodist_model(
+    toy_linelist(), toy_structure()$delays,
+    max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
+  )
+  attr(data, "error") <- error
+  attr(data, "error_reach") <- .cd_error_reach(error)
+  fixed <- .cd_fixed(data)
+  attr(data, "cd_fixed") <- fixed[setdiff(names(fixed), free)]
+  return(data)
+}
+
+# The distributional parameters as the Stan functions take them, in the
+# model's order: a vector over rows each, or one value if fixed.
+stan_dpars <- function(data, dpars) {
+  out <- lapply(dpars, rep_len, length.out = nrow(data))
+  fixed <- .cd_fixed(data)
+  out[setdiff(names(fixed), names(dpars))] <- fixed[
+    setdiff(names(fixed), names(dpars))
+  ]
+  return(out[.cd_dpar_spec(data)$dpars])
+}
+
+test_that("chronodist_event_prob() moves each event by its own offset", {
+  offsets <- .cd_offset_dpars(attr(parts_data(), "structure")$events)$perror
+  data <- parts_data(free = offsets[2])
+  spec <- .cd_dpar_spec(data)
+  fns <- compile_cd_functions(data)
+  dp <- toy_dpars(n = 1)
+  dp[[offsets[2]]] <- -1.5
+  prep <- mock_prep(data, dp)
+  off <- ifelse(offsets == offsets[2], match(offsets, spec$dpars), 0L)
+  for (i in seq_len(nrow(data))) {
+    stan <- do.call(fns$chronodist_event_prob, c(
+      list(j = match("perror", spec$dpars), off = off, i = i),
+      stan_dpars(data, dp)
+    ))
+    want <- rep_len(.cd_event_prob(prep, "perror", offsets, i), length(off))
+    expect_equal(as.numeric(stan), as.numeric(want), tolerance = 1e-10)
+  }
+  expect_false(isTRUE(all.equal(stan[1], stan[2])))
+})
+
+test_that("chronodist_delay_pmf_k() builds each delay pmf as R does", {
+  data <- parts_data()
+  spec <- .cd_dpar_spec(data)
+  fns <- compile_cd_functions(data)
+  dp <- toy_dpars(n = 1)
+  delays <- attr(data, "delays")
+  D <- max(attr(data, "max_delay"))
+  for (k in seq_len(nrow(delays))) {
+    stan <- do.call(fns$chronodist_delay_pmf_k, c(
+      list(k = k, i = 1L),
+      stan_dpars(data, dp),
+      list(D = D, primary_params = numeric(0))
+    ))
+    want <- .cd_pmf(delays$family[[k]], dp[spec$delay[[k]]], D)
+    expect_equal(as.numeric(stan), as.numeric(want), tolerance = 1e-8)
+  }
+})
+
+test_that("chronodist_paths_delays() marks the delays of used pathways", {
+  data <- parts_data()
+  st <- attr(data, "structure")
+  fns <- compile_cd_functions(data)
+  K <- nrow(attr(data, "delays"))
+  for (h in seq_len(nrow(st$active))) {
+    gused <- as.integer(seq_len(nrow(st$active)) == h)
+    out <- fns$chronodist_paths_delays(
+      gused, rows(st$active), rows(st$pdelay), K
+    )
+    want <- as.integer(seq_len(K) %in% st$pdelay[h, st$active[h, ] > 0])
+    expect_identical(as.integer(out), want, label = paste("pathway", h))
+  }
+})
+
+test_that("chronodist_pair_pmf() convolves two delays", {
+  fns <- compile_cd_functions(parts_data())
+  p1 <- c(0.2, 0.5, 0.3)
+  p2 <- c(0.6, 0.1, 0.2, 0.1)
+  out <- fns$chronodist_pair_pmf(p1, p2, 8L)
+  conv <- vapply(0:7, function(t) {
+    i <- 0:t
+    return(sum(c(p1, 0 * p2)[i + 1] * c(p2, 0 * p1)[t - i + 1], na.rm = TRUE))
+  }, numeric(1))
+  expect_equal(as.numeric(out[[1]]), conv, tolerance = 1e-12)
+  expect_equal(as.numeric(out[[2]]), cumsum(conv), tolerance = 1e-12)
+})
+
+test_that("the error family weights match R", {
+  data <- parts_data(c("uniform", "laplace", "normal"))
+  fns <- compile_cd_functions(data)
+  kind <- match(.cd_error(data), .cd_error_kinds())
+  eta <- c(0, 0.4, -0.7)
+  theta <- as.numeric(.cd_softmax_theta(matrix(eta[-1], 1)))
+  expect_equal(fns$chronodist_error_pu(eta, kind), theta[1], tolerance = 1e-12)
+  expect_equal(
+    as.numeric(fns$chronodist_error_kth(eta, kind)), theta[2:3],
+    tolerance = 1e-12
+  )
+  kw <- 9L
+  kwt <- fns$chronodist_error_kwt(kind, c(0, 2.5, 1.5), kw)
+  pars <- list(errorscale = 2.5, errorsd = 1.5)
+  want <- cbind(
+    exp(.cd_kernel_lw(pars, "laplace", 1)(seq_len(kw))[1, ]),
+    exp(.cd_kernel_lw(pars, "normal", 1)(seq_len(kw))[1, ])
+  )
+  expect_equal(unname(kwt), want, tolerance = 1e-12)
+})
+
+test_that("chronodist_path_mix() matches the R pathway mixture", {
+  data <- parts_data()
+  st <- attr(data, "structure")
+  fns <- compile_cd_functions(data)
+  D <- 6L
+  pars <- toy_pars(D, n = 1)
+  n_g <- nrow(st$active)
+  lpp <- log(stats::setNames(seq_len(n_g), NULL) / sum(seq_len(n_g)))
+  x <- toy_cases()$all_observed
+  set <- c(1L, n_g)
+  pars_g <- rep(list(pars), n_g)
+  lpc <- vapply(seq_len(n_g), function(k) {
+    up <- .cd_upward(x$dates, k, x$tobs, 0L, 1L, pars, st, D)
+    return(up$loglik + up$lnorm)
+  }, numeric(1))
+  lnc <- vapply(seq_len(n_g), function(k) {
+    return(.cd_cond_lnorm(pars, k, 0L, st, D, 1L, x$tobs))
+  }, numeric(1))
+  stan <- fns$chronodist_path_mix(
+    lpp, seq_len(n_g), as.integer(seq_len(n_g) %in% set), lpc, lnc
+  )
+  want <- .cd_mix_loglik(x$dates, set, lpp, x$tobs, 0L, 1L, pars_g, st, D)
+  expect_equal(stan, as.numeric(want), tolerance = 1e-8)
+})
