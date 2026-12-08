@@ -152,10 +152,8 @@ test_that("simulate_chronodist() takes family parameters for any delay", {
   sim <- simulate_chronodist(
     3000, delays,
     mean = c(3, NA), sd = c(2, NA),
-    dpars = list(hosp = list(mu = 1.2, sigma = 0.6, Q = 1.4)),
-    family = chronodist_family(
-      report = brms::lognormal(), hosp = epidist::gengamma()
-    ),
+    dpars = list(onsethosp = list(mu = 1.2, sigma = 0.6, Q = 1.4)),
+    family = chronodist_family(onsethosp = epidist::gengamma()),
     start = start, end = end, pmiss = 0, perror = 0, max_delay = 15
   )
   tr <- sim$true
@@ -176,7 +174,7 @@ test_that("simulate_chronodist() takes family parameters for any delay", {
   expect_error(
     simulate_chronodist(
       10, delays, mean = c(3, 5), sd = c(2, 3),
-      dpars = list(hosp = list(mu = 1)),
+      dpars = list(onsethosp = list(mu = 1)),
       start = start, end = end
     ),
     "dpars"

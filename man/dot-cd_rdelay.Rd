@@ -2,20 +2,32 @@
 % Please edit documentation in R/simulate.R
 \name{.cd_rdelay}
 \alias{.cd_rdelay}
-\title{Draw daily delays from a mean and standard deviation}
+\title{Draw daily delays from a mean and standard deviation, or parameters}
 \usage{
-.cd_rdelay(n, family, mean, sd, max_delay = Inf, pgrowth = 0)
+.cd_rdelay(
+  n,
+  family,
+  mean = NA,
+  sd = NA,
+  max_delay = Inf,
+  pgrowth = 0,
+  dpars = NULL
+)
 }
 \arguments{
 \item{n}{Number of draws.}
 
 \item{family}{Delay family.}
 
-\item{mean, sd}{Mean and standard deviation.}
+\item{mean, sd}{Mean and standard deviation, used when \code{dpars} is \code{NULL}.}
 
 \item{max_delay}{Delays are truncated to \code{0} to \code{max_delay - 1} days.}
 
 \item{pgrowth}{Exponential growth rate of the primary event within its day.}
+
+\item{dpars}{\code{NULL}, or a named list of the family's parameters in the
+names of \code{\link[epidist:epidist_family_dist]{epidist::epidist_family_dist()}}, which replaces \code{mean} and
+\code{sd}.}
 }
 \value{
 An integer-valued numeric vector of delays in days.

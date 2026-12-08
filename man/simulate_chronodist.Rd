@@ -8,8 +8,9 @@ truncation}
 simulate_chronodist(
   n,
   delays,
-  mean,
-  sd,
+  mean = NULL,
+  sd = NULL,
+  dpars = NULL,
   family = brms::lognormal(),
   start,
   end,
@@ -32,7 +33,16 @@ simulate_chronodist(
 
 \item{delays}{A \code{\link[=chronodist_delays]{chronodist_delays()}} object.}
 
-\item{mean, sd}{Mean and standard deviation of each delay.}
+\item{mean, sd}{Mean and standard deviation of each delay, for the
+families they fix: lognormal, gamma, Weibull and exponential. A delay
+given in \code{dpars} can have \code{NA}.}
+
+\item{dpars}{Optional parameters of the delays, as a list named by delay
+with one named list of parameters per delay. The names are the
+family's distributional parameters in \code{epidist}, such as \code{mu}, \code{sigma}
+and \code{Q} for \code{\link[epidist:gengamma]{epidist::gengamma()}}, and the values are on the natural
+scale. A delay named here ignores \code{mean} and \code{sd}, so this simulates
+any family \code{epidist} supports.}
 
 \item{family}{The family of every delay, as in \code{\link[epidist:epidist]{epidist::epidist()}}, or
 the output of \code{\link[=chronodist_family]{chronodist_family()}} to give some delays their own.}
@@ -108,5 +118,14 @@ sim <- simulate_chronodist(
   obs_date = as.Date("2025-02-20")
 )
 head(sim$observed)
+
+# A delay given by its parameters, here a generalised gamma
+sim <- simulate_chronodist(
+  50, delays,
+  mean = c(3, NA), sd = c(2, NA),
+  dpars = list(onsethosp = list(mu = 1.5, sigma = 0.5, Q = 1.2)),
+  family = chronodist_family(onsethosp = epidist::gengamma()),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
 }
 \concept{simulate}
