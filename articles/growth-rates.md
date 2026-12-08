@@ -73,7 +73,7 @@ period; the last uses the `epidisttree` default. {.table}
 
 ### 1.2 What you will learn
 
-- Over everyone, a flat prior, as in `chronofix`, is within 1 days of
+- Over everyone, a flat prior, as in `chronofix`, is within 1.0 days of
   the truth in every line list but a decline at 5% a day with long
   delays, where it is 8.4 (6.9 to 10.1) days late (Figure
   [4.1](#fig:onset-plot)).
