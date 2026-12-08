@@ -620,7 +620,7 @@ real tree_lpmf(array[] int y, edt_dpars_decl,
                      data array[,,] int basis, data array[,] int crow,
                      data array[,,] int kb, data array[,] int cmp,
                      int start,
-                     array[] real primary_params edt_lq_decl) {
+                     array[] real primary_paramsedt_lq_decl) {
   return tree_lpmf_impl(
     edt_dpars_pack, {edt_dates_pack}, g, tobs, tref, win, ewin, stratum, w,
     tree[:, 1], tree[:, 2], tree[:, 3], tree[:, 4], depth, reach,

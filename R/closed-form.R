@@ -220,7 +220,7 @@
 #'   as in Stan.
 #' @keywords internal
 .edt_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                       ewin = win) {
+                        ewin = win) {
   obs <- st$active[g, ] == 1L & !is.na(dates)
   near <- !.edt_is_inf(tobs)
   min_obs <- min(dates[obs])
@@ -398,9 +398,9 @@
 #'   - `mpat`: the output of [.edt_row_patterns()].
 #' @keywords internal
 .edt_row_index <- function(dates, g, tobs, st, D, n_k, pairs = .edt_pairs(st),
-                          far = .edt_row_far(dates, g, tobs, st, D, kw),
-                          split = TRUE, stratum = rep(1L, nrow(dates)),
-                          curve = FALSE, kw = 0L) {
+                           far = .edt_row_far(dates, g, tobs, st, D, kw),
+                           split = TRUE, stratum = rep(1L, nrow(dates)),
+                           curve = FALSE, kw = 0L) {
   n <- nrow(dates)
   n_e <- ncol(dates)
   n_p <- nrow(pairs$pairs)
@@ -511,8 +511,8 @@
 #' @keywords internal
 .edt_row_patterns <- function(dates, g, tobs, far, st, D,
                               pairs = .edt_pairs(st),
-                             stratum = rep(1L, nrow(dates)), curve = FALSE,
-                             late = rep(0L, nrow(dates)), kw = 0L) {
+                              stratum = rep(1L, nrow(dates)), curve = FALSE,
+                              late = rep(0L, nrow(dates)), kw = 0L) {
   # A kernel cut at the window's ends depends on where the window falls, so
   # its messages are not shared.
   if (kw > 0L) {

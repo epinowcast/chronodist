@@ -56,9 +56,9 @@ plot.epidisttree_delay_draws <- function(x, ...) {
 #' @rdname plot.epidisttree_delay_draws
 #' @exportS3Method ggplot2::autoplot
 autoplot.epidisttree_delay_draws <- function(object,
-                                            type = c("parameters", "delay"),
-                                            true_values = NULL, by = NULL,
-                                            ...) {
+                                             type = c("parameters", "delay"),
+                                             true_values = NULL, by = NULL,
+                                             ...) {
   .edt_check_ggplot2()
   type <- match.arg(type)
   assert_data_frame(object)
@@ -159,7 +159,7 @@ autoplot.epidisttree_delay_draws <- function(object,
 #' }
 #' @export
 plot_epidisttree_probs <- function(draws, true_values = NULL,
-                                  .width = c(0.5, 0.9)) {
+                                   .width = c(0.5, 0.9)) {
   .edt_check_ggplot2()
   if (!requireNamespace("ggdist", quietly = TRUE)) {
     cli_abort(c(
@@ -265,7 +265,7 @@ plot_epidisttree_probs <- function(draws, true_values = NULL,
 #' data <- as_epidist_tree_model(sim$observed, delays)
 #' plot_epidisttree_events(data, n = 50)
 plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
-                                   n = 200) {
+                                    n = 200) {
   .edt_check_ggplot2()
   if (!is_epidist_tree_model(data)) {
     cli_abort(
@@ -390,7 +390,7 @@ plot_epidisttree_events <- function(data, obs_date = NULL, by = NULL,
 #' }
 #' @export
 plot_epidisttree_dates <- function(dates, ids = NULL, n = 30,
-                                  obs_date = NULL) {
+                                   obs_date = NULL) {
   .edt_check_ggplot2()
   assert_data_frame(dates)
   assert_names(
