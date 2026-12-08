@@ -1,9 +1,0 @@
-<map id="chronodist_grid_ll" name="chronodist_grid_ll">
-<area shape="rect" id="Node000001" title=" " alt="" coords="359,31,481,56"/>
-<area shape="rect" id="Node000002" href="$group__chronodist.html#ga4d35bd26a4f2f82c37496d022b42fa41" title=" " alt="" coords="192,5,286,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="343,35,286,27,287,22,344,30"/>
-<area shape="rect" id="Node000003" href="$group__chronodist.html#ga9cea3e684981e125e124426b658d8c92" title=" " alt="" coords="167,55,311,80"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="344,56,311,61,311,55,343,51"/>
-<area shape="rect" id="Node000004" href="$group__chronodist.html#ga45c0d12b771c506e4fba533320e1a8ef" title=" " alt="" coords="5,55,119,80"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="151,70,119,70,119,65,151,65"/>
-</map>

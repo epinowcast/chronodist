@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['errors_20censoring_20and_20truncation_0',['Line list likelihood with errors, censoring and truncation',['../group__chronodist.html',1,'']]]
+  ['errors_20censoring_20and_20truncation_0',['Line list likelihood with errors, censoring and truncation',['../group__epidisttree.html',1,'']]]
 ];

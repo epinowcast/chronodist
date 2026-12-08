@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['functions_0',['chronodist Stan functions',['../index.html',1,'']]]
+  ['functions_0',['epidisttree Stan functions',['../index.html',1,'']]]
 ];

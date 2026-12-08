@@ -1,9 +1,0 @@
-<map id="chronodist_root_msg_vec" name="chronodist_root_msg_vec">
-<area shape="rect" id="Node000001" title=" " alt="" coords="546,5,717,31"/>
-<area shape="rect" id="Node000002" href="$group__chronodist.html#ga70bd7553cb0511972b89ac9ae07a0601" title=" " alt="" coords="359,5,498,31"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="531,21,498,21,498,16,531,16"/>
-<area shape="rect" id="Node000003" href="$group__chronodist.html#ga9cea3e684981e125e124426b658d8c92" title=" " alt="" coords="167,5,311,31"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="344,21,311,21,311,16,344,16"/>
-<area shape="rect" id="Node000004" href="$group__chronodist.html#ga45c0d12b771c506e4fba533320e1a8ef" title=" " alt="" coords="5,5,119,31"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="151,21,119,21,119,16,151,16"/>
-</map>
