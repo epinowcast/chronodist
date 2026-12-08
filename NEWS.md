@@ -3,8 +3,9 @@
 This is the first version of `chronodist`.
 It estimates the delays between events in an outbreak line list while allowing for dates that are wrong, missing or not yet recorded.
 
-`chronodist` follows the model of [`chronofix`](https://epic-ic.github.io/chronofix/) by Knock and Nash, and keeps its model of true dates, errors and missing dates.
-Compared with `chronofix` it:
+`chronodist` links the true event dates of each row by delays on a tree, and lets each recorded date be wrong or missing.
+It draws on [`chronofix`](https://epic-ic.github.io/chronofix/) by Knock and Nash, on [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes virus line list analysis](https://github.com/epiforecasts/andv-linelist-analysis), and on [`ComposedDistributions.jl`](https://github.com/EpiAware/ComposedDistributions.jl).
+Compared with `chronofix`, it:
 
 - gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling.
 - takes any `brms` term in the root curve's formula `lroot`, such as `gp()`, `t2()`, `poly()` or random effects. Covariates such as `s(root_day, by = site)` give one curve per value ([#391](https://github.com/epinowcast/chronodist/pull/391)).

@@ -5,8 +5,8 @@
 \title{The \code{chronodist} model as an \code{epidist} model type}
 \description{
 \code{chronodist} registers a model for line lists with several event dates per
-individual as an \code{\link[epidist:epidist]{epidist::epidist()}} model type. The model follows
-\code{chronofix}. True event dates are linked by delays on a tree. A recorded
+individual as an \code{\link[epidist:epidist]{epidist::epidist()}} model type. True event dates are
+linked by delays on a tree. A recorded
 date is wrong with probability \code{perror}, in which case its error family
 sets where it falls (see \code{\link[=chronodist_family]{chronodist_family()}}). Dates may be missing.
 Rather than sampling the true dates and error indicators, the likelihood

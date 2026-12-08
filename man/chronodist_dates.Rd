@@ -47,10 +47,9 @@ It is \code{NA} if the event has not happened in any draw.
 }
 \description{
 Summarises the same samples as \code{\link[=chronodist_date_draws]{chronodist_date_draws()}}. This gives the
-same outputs as \code{chronofix}: the posterior probability that each recorded
-date is wrong and a posterior for every true date, including those that
-are missing or wrong. It also gives the probability that an unrecorded
-event has already happened.
+posterior probability that each recorded date is wrong and a posterior for
+every true date, including those that are missing or wrong. It also gives
+the probability that an unrecorded event has already happened.
 }
 \examples{
 \dontrun{

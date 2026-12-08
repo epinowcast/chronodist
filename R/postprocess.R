@@ -825,10 +825,9 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
 #' Summarise the true dates of each individual
 #'
 #' Summarises the same samples as [chronodist_date_draws()]. This gives the
-#' same outputs as `chronofix`: the posterior probability that each recorded
-#' date is wrong and a posterior for every true date, including those that
-#' are missing or wrong. It also gives the probability that an unrecorded
-#' event has already happened.
+#' posterior probability that each recorded date is wrong and a posterior for
+#' every true date, including those that are missing or wrong. It also gives
+#' the probability that an unrecorded event has already happened.
 #'
 #' @inheritParams chronodist_date_draws
 #' @param thresholds Posterior error probabilities above which a recorded

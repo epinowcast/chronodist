@@ -1,6 +1,6 @@
 ---
 title: "chronodist and chronofix"
-description: "What chronodist keeps from chronofix, where it differs, and what each choice costs"
+description: "How chronodist compares with chronofix: what the two share, where they differ, and what each choice costs"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -31,11 +31,11 @@ For a first `chronodist` fit, see the [getting started article](https://chronodi
 
 ## What are we going to do
 
-`chronodist` follows `chronofix` [@chronofix], by Ed Knock and Rebecca Nash.
-`chronofix` treats the true dates and error indicators of a line list as latent variables and samples them with the delay parameters.
+`chronofix` [@chronofix], by Ed Knock and Rebecca Nash, treats the true dates and error indicators of a line list as latent variables and samples them with the delay parameters.
 It extends the latent variable models of @ward2022transmission and @park2024estimating from a single delay to a set of delays linked through shared events.
 It also allows for wrong and missing dates.
-We set out what `chronodist` keeps from `chronofix` and where it differs.
+The idea of modelling line list dates this way, as true dates on a tree of delays with wrong and missing records, comes from `chronofix`.
+We set out what the two packages share and where they differ.
 For each difference we say what it costs, if anything, and where `chronofix` does better.
 
 ## What you will learn
@@ -92,9 +92,9 @@ Each group of people, such as those who died and those who recovered, has its ow
 - True times are continuous, so there is no daily approximation within a chain of delays.
 - It gives each recorded date a probability of being wrong, and a corrected line list, in a form field teams can use.
 
-# What chronodist keeps {#keeps}
+# What the two packages share {#keeps}
 
-`chronodist` keeps the tree of delays, the uniform error model and the outputs of `chronofix`.
+Both packages link true dates by a tree of delays, can place a wrong date uniformly over a range, and give the same outputs.
 The outputs are the probability that each recorded date is wrong, a posterior for every true date, error flags at the same thresholds and imputed line lists.
 We can use `as_chronodist_delays()` to convert a `chronofix` delay map to a format that `chronodist` can use.
 

@@ -1,7 +1,7 @@
 # chronodist
 
 Guidance for agents and contributors working on chronodist.
-chronodist is an R package that extends epidist with a chronofix-style model for line lists with wrong and missing dates.
+chronodist is an R package that extends epidist with a model for line lists with wrong and missing dates.
 The documentation rules below follow the [EpiAware package standards](https://epiawarepackagetools.epiaware.org/stable/reference/standards), adapted from Julia to R.
 Where this file and those standards disagree, this file wins for chronodist.
 
@@ -11,7 +11,7 @@ Where this file and those standards disagree, this file wins for chronodist.
 - [primarycensored](https://primarycensored.epinowcast.org): the double censored delay distributions in the likelihood.
 - [EpiNow2](https://epiforecasts.io/EpiNow2/): delay convolution code worth reusing.
 - [cfrnow](https://github.com/epiforecasts/cfrnow): marginalising an unknown outcome with a branch probability.
-- [chronofix](https://epic-ic.github.io/chronofix/): the model chronodist follows.
+- [chronofix](https://epic-ic.github.io/chronofix/): another package for line lists with wrong and missing dates, compared in `vignettes/chronofix.Rmd`.
 
 ## Principles
 

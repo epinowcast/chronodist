@@ -34,7 +34,7 @@ During an outbreak, some events have not happened by the extraction date, so del
 It also gives the probability that each recorded date is wrong and a posterior for every true date.
 
 ::: {.alert .alert-primary}
-The model builds on `chronofix` [@chronofix], compared in the [Ebola case study](https://chronodist.epinowcast.org/articles/ebola.html).
+The [Ebola case study](https://chronodist.epinowcast.org/articles/ebola.html) compares it with `chronofix` [@chronofix].
 It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
 For related packages, see the [README](https://chronodist.epinowcast.org/#related-packages).
 :::

@@ -147,7 +147,7 @@ The [epinowcast community forum](https://community.epinowcast.org/) has areas fo
 
 ## Related packages
 
-- [`chronofix`](https://epic-ic.github.io/chronofix/) is the model `chronodist` follows, fitted by data augmentation.
+- [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list dates and estimates delays by data augmentation. The [comparison article](https://chronodist.epinowcast.org/articles/chronofix.html) sets out how the two packages differ.
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from line lists without date errors, and `chronodist` is an `epidist` model.
 - [`primarycensored`](https://primarycensored.epinowcast.org/) provides the censored delay distributions `chronodist` uses.
 - [`cfrnow`](https://epiforecasts.io/cfrnow/) estimates the case fatality ratio in real time with `epidist`.
@@ -185,7 +185,9 @@ citation("chronodist")
 If using our methodology, or the methodology on which ours is based, please cite the relevant work.
 This may include:
 
-* [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash, whose model `chronodist` follows.
+* [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
+* [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes virus line list analysis](https://github.com/epiforecasts/andv-linelist-analysis).
+* [`ComposedDistributions.jl`](https://github.com/EpiAware/ComposedDistributions.jl).
 * [Estimating epidemiological delay distributions for infectious diseases](https://doi.org/10.1101/2024.01.12.24301247) by Park *et al.* (2024).
 * [Best practices for estimating and reporting epidemiological delay distributions of infectious diseases](https://doi.org/10.1371/journal.pcbi.1012520) by Charniga *et al.* (2024).
 * The [`primarycensored`](https://primarycensored.epinowcast.org/) and [`epidist`](https://epidist.epinowcast.org/) packages, using `citation("primarycensored")` and `citation("epidist")`.

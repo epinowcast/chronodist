@@ -896,8 +896,8 @@ is_epidist_chronodist_model <- function(data) {
 #' The `chronodist` model as an `epidist` model type
 #'
 #' `chronodist` registers a model for line lists with several event dates per
-#' individual as an [epidist::epidist()] model type. The model follows
-#' `chronofix`. True event dates are linked by delays on a tree. A recorded
+#' individual as an [epidist::epidist()] model type. True event dates are
+#' linked by delays on a tree. A recorded
 #' date is wrong with probability `perror`, in which case its error family
 #' sets where it falls (see [chronodist_family()]). Dates may be missing.
 #' Rather than sampling the true dates and error indicators, the likelihood
