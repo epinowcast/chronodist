@@ -7,7 +7,7 @@ skip_if_not_installed("callr")
 # all -Inf with one that is finite. The model methods are loaded in a new R
 # session, as in test-int-threading.R.
 impossible_density <- function(body, a) {
-  data <- suppressMessages(as_epidist_chronodist_model(
+  dat <- suppressMessages(as_epidist_chronodist_model(
     data.frame(
       onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
       hosp = as.Date(NA), death = as.Date(NA)
@@ -16,7 +16,7 @@ impossible_density <- function(body, a) {
     obs_date = as.Date("2025-01-02"), max_delay = 6L, primary = "uniform"
   ))
   code <- paste(
-    cd_functions_code(data),
+    cd_functions_code(dat),
     "parameters { real<lower=0, upper=1> a; }",
     "model {", body, "}",
     sep = "\n"
