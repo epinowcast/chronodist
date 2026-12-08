@@ -122,46 +122,59 @@ url <- file.path(
 events <- c("onset", "case_report", "hospitalisation", "outcome_report")
 ebola <- read.csv(url) |>
   mutate(row_id = row_number()) |>
-  filter(
-    EpiCaseDef == "confirmed", !is.na(FinalStatus), !retrospective,
-    !is.na(HospitalizedEver)
-  ) |>
+  filter(EpiCaseDef == "confirmed", !retrospective) |>
   transmute(
     row_id,
     country = Country,
+    # An unknown hospitalisation or outcome stays NA.
+    setting = if_else(HospitalizedEver == "Yes", "hospitalised", "community"),
     outcome = if_else(FinalStatus == "Dead", "dead", "alive"),
-    pathway = paste(
-      if_else(HospitalizedEver == "Yes", "hospitalised", "community"),
-      outcome,
-      sep = "-"
-    ),
     onset = as.Date(DateOnset),
     case_report = as.Date(DateReport),
     hospitalisation = as.Date(DateHospitalCurrentAdmit),
     outcome_report = as.Date(DateOutcomeComp)
   ) |>
   mutate(
+    # The pathways that agree with what is known about each case.
+    pathway = map2(setting, outcome, \(s, o) {
+      s <- if (is.na(s)) c("community", "hospitalised") else s
+      o <- if (is.na(o)) c("alive", "dead") else o
+      return(as.vector(outer(s, o, paste, sep = "-")))
+    }),
+    # chronofix-analysis drops the outcome report of community survivors.
     outcome_report = if_else(
-      pathway == "community-alive", as.Date(NA), outcome_report
+      map_lgl(pathway, identical, "community-alive"), as.Date(NA),
+      outcome_report
     )
   ) |>
+  select(-setting) |>
   filter(if_any(all_of(events), \(x) !is.na(x)))
 
-# A sample within pathway, so each pathway keeps its share of cases.
-sample_cases <- function(n, seed = 20161208) {
+# The cases whose pathway is known, with it as a character column.
+known <- function(cases) {
+  out <- cases |>
+    filter(lengths(pathway) == 1) |>
+    mutate(pathway = unlist(pathway))
+  return(out)
+}
+
+# A sample within each set of possible pathways, so each keeps its share.
+sample_cases <- function(n, from = ebola, seed = 20161208) {
   set.seed(seed)
-  # Sample each pathway in turn, keeping the line list order.
-  out <- ebola |>
-    mutate(.row = row_number()) |>
-    group_by(pathway) |>
-    slice(sample.int(n(), round(n * n() / nrow(ebola)))) |>
+  # Sample each set in turn, keeping the line list order.
+  out <- from |>
+    mutate(
+      .row = row_number(), .key = map_chr(pathway, paste, collapse = " ")
+    ) |>
+    group_by(.key) |>
+    slice(sample.int(n(), round(n * n() / nrow(from)))) |>
     ungroup() |>
     arrange(.row) |>
-    select(-.row)
+    select(-.row, -.key)
   return(out)
 }
 cases <- sample_cases(500)
-# Line list sizes for the speed comparison.
+# Sizes of the line lists of known-pathway cases for the speed comparison.
 sizes <- c(250, 500, 1000, 2000, 5000)
 ```
 
@@ -291,12 +304,16 @@ fit_chronofix <- function(cases) {
 ```
 
 ```{r stored-chronofix-fits, eval = FALSE, include = FALSE, chronofix = TRUE}
-# Every chronofix fit the article uses, one per size of line list. The
+# Every chronofix fit the article uses: the known-pathway cases of the main
+# sample, and one per size of line list of known-pathway cases. The
 # fit-chronofix workflow fits them, and the knit only reads them.
 chronofix_fits <- list(
   fn = fit_chronofix, dir = file.path("chronofix", "ebola"),
   extra = list(hosp, events),
-  args = map(sizes, \(n) list(sample_cases(n)))
+  args = c(
+    list(list(known(cases))),
+    map(sizes, \(n) list(sample_cases(n, known(ebola))))
+  )
 )
 fit_chronofix <- stored_fits(
   chronofix_fits$fn, chronofix_fits$dir, chronofix_fits$extra
@@ -337,7 +354,8 @@ fits <- list(
     primary = "uniform",
     date_min = min(first_recorded(cases), na.rm = TRUE) - 15
   ),
-  chronofix = fit_chronofix(cases)
+  # chronofix needs a known pathway, so it takes those cases.
+  chronofix = fit_chronofix(known(cases))
 )
 ```
 
