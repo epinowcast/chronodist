@@ -75,3 +75,10 @@ Simulated line lists that show when a modelling choice matters.
 
   How to model missing dates and wrong dates, and when a simpler model
   biases the delays
+
+- [epidisttree and cfrnow: the case fatality ratio and its
+  delays](https://epidisttree.epinowcast.org/articles/cfrnow.md):
+
+  cfrnow and epidisttree on a simulated outbreak with deaths and
+  recoveries, retrospectively, in real time and with missing and wrong
+  dates
