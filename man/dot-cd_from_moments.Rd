@@ -13,7 +13,7 @@
 }
 \value{
 A named list of the family's parameters, or \code{NULL} for a family
-with no inverse.
+whose parameters the mean and standard deviation do not fix.
 }
 \description{
 \code{brms} parameters of a delay family from its mean and sd

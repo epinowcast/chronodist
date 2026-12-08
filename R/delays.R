@@ -400,7 +400,7 @@ as_chronodist_delays <- function(delay_map) {
 #' @param family Family name.
 #' @param mean,sd Mean and standard deviation.
 #' @return A named list of the family's parameters, or `NULL` for a family
-#'   with no inverse.
+#'   whose parameters the mean and standard deviation do not fix.
 #' @keywords internal
 .cd_from_moments <- function(family, mean, sd) {
   return(switch(family,
@@ -409,16 +409,47 @@ as_chronodist_delays <- function(delay_map) {
       list(mu = log(mean) - log_sd^2 / 2, sigma = log_sd)
     },
     gamma = list(mu = mean, shape = (mean / sd)^2),
-    weibull = {
-      cv <- sd / mean
-      shape <- stats::uniroot(function(k) {
-        return(sqrt(gamma(1 + 2 / k) / gamma(1 + 1 / k)^2 - 1) - cv)
-      }, c(0.1, 50))$root
-      list(mu = mean, shape = shape)
-    },
+    weibull = list(mu = mean, shape = .cd_weibull_shape(sd / mean)),
     exponential = list(mu = mean),
     NULL
   ))
+}
+
+#' Weibull shape from a coefficient of variation
+#'
+#' The coefficient of variation falls as the shape rises, so the shape is
+#' the root of its log difference from `cv`. The search is on the log of the
+#' shape and widens until it brackets the root, so it covers every positive
+#' `cv`.
+#' @param cv Coefficient of variation, above zero.
+#' @return The Weibull shape.
+#' @keywords internal
+.cd_weibull_shape <- function(cv) {
+  if (!is.finite(cv) || cv <= 0) {
+    cli_abort(c(
+      "A Weibull delay needs a positive mean and standard deviation.",
+      i = "Its coefficient of variation is {.val {cv}}."
+    ))
+  }
+  log_cv <- function(log_k) {
+    k <- exp(log_k)
+    # The variance ratio is far from one for small shapes and near it for
+    # large ones, so each end is computed on a scale that does not overflow
+    # or lose its digits.
+    ratio <- lgamma(1 + 2 / k) - 2 * lgamma(1 + 1 / k)
+    return(0.5 * if (ratio > 1) {
+      ratio + log1p(-exp(-ratio))
+    } else {
+      log(expm1(ratio))
+    })
+  }
+  root <- stats::uniroot(
+    function(log_k) {
+      return(log_cv(log_k) - log(cv))
+    },
+    interval = log(c(0.1, 50)), extendInt = "downX", tol = 1e-12
+  )
+  return(exp(root$root))
 }
 
 #' Tree structure of each pathway
