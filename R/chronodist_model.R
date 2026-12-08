@@ -1593,7 +1593,8 @@ epidist_fit_args.epidist_chronodist_model <- function(data, args, family,
     )
   )
   prior <- brms::default_prior(
-    formula, data = as.data.frame(data), family = family
+    formula,
+    data = as.data.frame(data), family = family
   )
   free <- prior$dpar[
     prior$class == "Intercept" & !nzchar(prior$coef) &
