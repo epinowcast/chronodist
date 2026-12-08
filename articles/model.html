@@ -618,6 +618,8 @@ Each event can have its own error probability through its offset (Section <a hre
 Errors such as swapped day and month fall neither near the true date nor uniformly.</li>
 <li>Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
 The probability of that uses the root prior over <code>date_min</code> to <span class="math inline">\(T\)</span>, as entry conditioning does.</li>
+<li>The Stan likelihood exposed by <code><a href="https://paulbuerkner.com/brms/reference/expose_functions.brmsfit.html" class="external-link">brms::expose_functions()</a></code> cannot be called from R for a model with seven or more events, as it then takes more than the 65 arguments R allows a compiled function (<a href="https://github.com/epinowcast/chronodist/issues/402" class="external-link">#402</a>).
+Fitting and all post-processing, including <code><a href="https://mc-stan.org/loo/reference/loo.html" class="external-link">loo::loo()</a></code> and <code><a href="https://mc-stan.org/bayesplot/reference/pp_check.html" class="external-link">brms::pp_check()</a></code>, are unaffected.</li>
 </ul>
 <div class="section level3" number="10.1">
 <h3 id="root-limitations">

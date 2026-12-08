@@ -638,6 +638,15 @@ likely and highly likely errors at error probabilities of 0.05, 0.5 and
   conditioned on at least one recorded date. The probability of that
   uses the root prior over `date_min` to \\T\\, as entry conditioning
   does.
+- The Stan likelihood exposed by
+  [`brms::expose_functions()`](https://paulbuerkner.com/brms/reference/expose_functions.brmsfit.html)
+  cannot be called from R for a model with seven or more events, as it
+  then takes more than the 65 arguments R allows a compiled function
+  ([\#402](https://github.com/epinowcast/chronodist/issues/402)).
+  Fitting and all post-processing, including
+  [`loo::loo()`](https://mc-stan.org/loo/reference/loo.html) and
+  [`brms::pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html),
+  are unaffected.
 
 ### 10.1 The root prior
 
