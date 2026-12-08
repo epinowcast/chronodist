@@ -510,6 +510,8 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
   The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
 - The Stan likelihood exposed by `brms::expose_functions()` cannot be called from R for a model with seven or more events, as it then takes more than the 65 arguments R allows a compiled function ([#402](https://github.com/epinowcast/chronodist/issues/402)).
   Fitting and all post-processing, including `loo::loo()` and `brms::pp_check()`, are unaffected.
+- On Linux, loading Stan code compiled by `cmdstanr` into an R session that has loaded `rstan` crashes the session ([#408](https://github.com/epinowcast/chronodist/issues/408)).
+  Any `brms` fit loads `rstan`, so compile model methods or call `brms::expose_functions()` in a fresh R session.
 
 ## The root prior {#root-limitations}
 
