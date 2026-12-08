@@ -10,6 +10,7 @@ ORCID
 Quickstart
 Rhat
 allcontributors
+bitmask
 bmj
 brms
 brms’
@@ -17,6 +18,7 @@ cdf
 chronofix
 chronofix’
 composable
+covariate's
 delay's
 discretised
 doi
@@ -65,5 +67,6 @@ th
 tibble
 tibbles
 u
+unnormalised
 untruncated
 zenodo
