@@ -26,6 +26,8 @@ pkgdown:
 # Introduction
 
 This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronofix/) to the West African Ebola line list analysed in [chronofix-analysis](https://github.com/epic-ic/chronofix-analysis).
+It is for users who want to compare the two packages on real data.
+For a first fit, see the [getting started article](chronodist.html) instead.
 
 ## What are we going to do in this article
 
@@ -41,7 +43,8 @@ This article fits `chronodist` and [chronofix](https://epic-ic.github.io/chronof
 Table \@ref(tab:summary-table) compares the three fits.
 
 - The fits agree on most delays. The mean onset to outcome report in community deaths is 23 (90% interval 13 to 38) days with `chronodist` defaults, 21 (90% interval 10 to 35) with `chronodist` with the settings of `chronofix` and 16 (90% interval 9.6 to 27) with `chronofix`.
-- `chronodist` defaults and `chronodist` with the settings of `chronofix` differ only in the prior on the onset date: a curve over calendar time against the flat prior of `chronofix`. Comparing them shows the effect of that prior, which is on where missing onsets are imputed rather than on the delays.
+- `chronodist` defaults and `chronodist` with the settings of `chronofix` differ in the prior on the onset date, a curve over calendar time against the flat prior of `chronofix`, and in the range of wrong dates.
+  Comparing them shows the effect of these settings, which is on where missing onsets are imputed rather than on the delays.
 - The root prior changes where onsets are imputed over the epidemic, most for cases recorded when incidence changes fast (Figure \@ref(fig:onset-plot)). On average they fall 3.8 (90% interval 2.2 to 8) days before the first recorded date with `chronodist` defaults, 3.5 (90% interval 2.3 to 7) with `chronodist` with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with `chronofix`. The [growth-rate article](growth-rates.html) shows that the root prior matters when incidence grows or falls quickly.
 - At 500 cases `chronodist` gives 60 times the ESS per second of `chronofix` with the settings of `chronofix`, and 12 times with its own defaults. Both stay faster at every size from 250 to 5000 cases. On the full line list of 7439 cases, which we do not fit with `chronofix`, `chronodist` defaults took 1936 seconds and `chronodist` with the settings of `chronofix` 257 seconds.
 
@@ -73,6 +76,7 @@ We use `chronodist`, `epidist`, `chronofix` (`remotes::install_github("epic-ic/c
 library(chronodist)
 library(epidist)
 library(brms)
+library(posterior)
 library(dplyr)
 library(tidyr)
 library(purrr)
@@ -185,7 +189,7 @@ The three fits are:
 - *chronodist, chronofix settings*: `chronodist` with the settings of `chronofix`: a flat prior on onset dates and wrong dates from 15 days before the earliest date;
 - *chronofix*: `chronofix` itself, with the settings of chronofix-analysis.
 
-Both `chronodist` fits use `obs_date = Inf`, which turns off right censoring, so an unrecorded date is missing.
+Both `chronodist` fits use `obs_date = Inf`, which turns off right censoring and right truncation, so an unrecorded date is missing.
 The probability that a date is missing then does not inform the delays, so `chronodist` leaves it out of the model.
 `chronofix` does not model right censoring either.
 None of the models in this article are set up for a real-time outbreak.
@@ -451,7 +455,6 @@ p_onset
 
 
 The fits impute onsets differently over the epidemic (Figure \@ref(fig:onset-plot)). The default curve follows the rise and fall of cases, so it moves onsets for cases recorded when incidence changes fast, while the flat prior of the other two fits treats every day alike. On average the imputed onsets fall 3.2 to 3.8 days before the first recorded date.
-That is 3.8 (90% interval 2.2 to 8) days with `chronodist` defaults, 3.5 (90% interval 2.3 to 7) with `chronodist` with the settings of `chronofix` and 3.2 (90% interval 1.7 to 6.4) with `chronofix`.
 The flat prior assumes onsets are as likely on every day, while the root curve follows the rise and fall of the epidemic.
 The [growth-rate article](growth-rates.html) shows on simulated data how a flat prior, as in `chronofix`, biases imputed onsets while incidence grows or falls.
 For the limits of the root curve, see the [model vignette](model.html#root-limitations).
@@ -506,11 +509,11 @@ ess_per_second <- function(fit) {
   if (inherits(fit, "chronofix_summary")) {
     ess <- fit$ess
   } else {
-    d <- posterior::as_draws_df(fit)
-    ess <- posterior::summarise_draws(
-      posterior::subset_draws(d, "^b_(mu|shape)", regex = TRUE),
-      "ess_bulk"
-    )$ess_bulk
+    ess <- fit |>
+      as_draws_df() |>
+      subset_draws("^b_(mu|shape)", regex = TRUE) |>
+      summarise_draws("ess_bulk") |>
+      pull(ess_bulk)
   }
   return(min(ess) / attr(fit, "seconds"))
 }
@@ -567,7 +570,7 @@ From 250 to 7439 cases the run time changed by a factor of 20.3 for `chronodist`
 `chronofix` updates every case's dates at each step, so its cost grows with the number of cases.
 `chronodist` sums over the dates of each unique pattern of recorded dates and calendar position, and the number of these also grows with the number of cases.
 Almost every case is its own row: 250, 498, 993, 1970, 4818, and 7043 rows for 250, 500, 1000, 2000, 5000, and 7439 cases.
-In the full line list these rows share 929 message patterns, but a pattern and its first recorded date together are nearly unique.
+In the full line list these rows share 929 patterns of recorded dates, but a pattern and its first recorded date together are nearly unique.
 The flat prior used with the settings of `chronofix` factorises across calendar position, as does the exponential-growth prior, so each row's root sum is one lookup in a sum shared by its pattern.
 The root curve of the defaults does not factorise, so each row sums over its own window.
 So with the defaults each extra row adds a sum over its window, and with the flat prior only a lookup.

@@ -24,12 +24,16 @@ knitr::opts_chunk$set(
 
 # Introduction
 
+This article is for users who fit line lists during an outbreak, before every event has happened.
+For a first fit, see the [getting started article](chronodist.html) instead.
+
 A line list extracted during an outbreak holds only the events that have happened by the extraction date.
 Recent cases have had less time for long delays, so their later events are more often absent.
 This is right censoring of their delays.
 People whose entry event falls after the extraction date are left out altogether, which is right truncation.
 `chronodist` adjusts for it with `obs_date`, the last day a date can be recorded, as in the [observation time schematic](../articles/model.html#missing) of the model vignette.
-`obs_date` can be one date for the whole line list or a column of extraction dates, one per row (see the [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodist_model.html)).
+`obs_date` can be one date for the whole line list or a column of extraction dates, one per row.
+The [`as_epidist_chronodist_model()` reference](../reference/as_epidist_chronodist_model.html) describes both.
 
 With `obs_date` set, an unrecorded event near it is either missing or has not happened yet.
 The probability that a date is missing, `pmiss`, weighs the two.
@@ -62,6 +66,7 @@ It sees every event of the same people, so a real-time fit that recovers it has 
 - The [getting started article](chronodist.html) and the [model vignette](../articles/model.html#observation).
 - The `epidist` [getting started vignette](https://epidist.epinowcast.org/articles/epidist.html), which explains right truncation for a single delay.
 - The [Ebola article](ebola.html), whose line list and delays the second part uses.
+- CmdStan for the `cmdstanr` backend, installed as the [README](https://chronodist.epinowcast.org/#installation) describes.
 
 ## Packages used in this article
 
@@ -71,6 +76,7 @@ library(epidist)
 library(brms)
 library(dplyr)
 library(tidyr)
+library(tibble)
 library(purrr)
 library(ggplot2)
 library(tidybayes)
@@ -96,7 +102,7 @@ cut_data <- function(data, cut_cases, cut) {
     "real-time, adjusted" = list(cases = cut_cases, obs_date = cut),
     "real-time, unadjusted" = list(cases = cut_cases, obs_date = Inf),
     retrospective = list(
-      cases = filter(data, id %in% cut_cases$id), obs_date = Inf
+      cases = semi_join(data, cut_cases, by = "id"), obs_date = Inf
     )
   )
   return(out)
@@ -106,28 +112,40 @@ fit_levels <- c(
 )
 # Posterior median and 95% interval of one fit's mean delay.
 summ_text <- function(summ, ...) {
-  x <- filter(summ, ...)
-  return(sprintf(
-    "%.1f (95%% interval %.1f to %.1f)", x$mean, x$.lower, x$.upper
-  ))
+  out <- summ |>
+    filter(...) |>
+    mutate(
+      text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
+    ) |>
+    pull(text)
+  return(out)
 }
 # Share of the final dates of the people in a cut line list that fall after
 # the cut, over the events in `of`.
 share_after <- function(data, cut_cases, cut, of) {
-  dates <- data |>
-    filter(id %in% cut_cases$id) |>
-    select(all_of(of)) |>
-    unlist()
-  dates <- dates[!is.na(dates)]
-  return(sprintf("%.0f%%", 100 * mean(dates > cut)))
+  share <- data |>
+    semi_join(cut_cases, by = "id") |>
+    pivot_longer(all_of(of), values_to = "date") |>
+    filter(!is.na(date)) |>
+    summarise(share = mean(date > cut)) |>
+    pull(share)
+  return(sprintf("%.0f%%", 100 * share))
 }
 # The per-delay max_delay of a fit as text, in the order of `delays`.
 max_delay_text <- function(max_delay, delays) {
-  out <- paste(
-    max_delay[delays$name], "days for",
-    gsub("_", " ", delays$from, fixed = TRUE), "to",
-    gsub("_", " ", delays$to, fixed = TRUE)
-  )
+  out <- delays |>
+    left_join(
+      enframe(max_delay, name = "name", value = "days"),
+      by = "name"
+    ) |>
+    mutate(
+      text = paste(
+        days, "days for",
+        gsub("_", " ", from, fixed = TRUE), "to",
+        gsub("_", " ", to, fixed = TRUE)
+      )
+    ) |>
+    pull(text)
   return(paste(toString(head(out, -1)), "and", tail(out, 1)))
 }
 ```
@@ -177,7 +195,7 @@ simulate_phase <- function(start, end, pgrowth, seed) {
   set.seed(seed)
   sim <- simulate_chronodist(
     1000, sim_delays,
-    mean = truth$mean, sd = truth$sd,
+    mean = pull(truth, mean), sd = pull(truth, sd),
     start = start, end = end, pgrowth = pgrowth,
     pmiss = 0.2, perror = 0.05, date_min = sim_start, max_delay = 40
   )
@@ -200,16 +218,16 @@ sim_true <- join_phases("true")
 # a wrong date after the cut is redrawn uniformly up to it.
 cut_simulation <- function(cut) {
   set.seed(as.numeric(cut))
-  out <- sim_final
-  for (e in sim_events) {
-    happened <- !is.na(sim_true[[e]]) & sim_true[[e]] <= cut
-    out[[e]] <- if_else(happened, out[[e]], as.Date(NA))
-    late <- which(out[[e]] > cut)
-    out[[e]][late] <- sim_start - 1 +
-      sample.int(as.numeric(cut - sim_start) + 1, length(late), TRUE)
-  }
-  out <- out |>
-    filter(sim_true$onset <= cut) |>
+  out <- sim_final |>
+    mutate(across(all_of(sim_events), \(x) {
+      true <- pull(sim_true, cur_column())
+      x <- if_else(!is.na(true) & true <= cut, x, as.Date(NA))
+      late <- coalesce(x > cut, FALSE)
+      redrawn <- sim_start - 1 +
+        sample.int(as.numeric(cut - sim_start) + 1, sum(late), TRUE)
+      return(replace(x, late, redrawn))
+    })) |>
+    filter(pull(sim_true, onset) <= cut) |>
     filter(if_any(all_of(sim_events), \(x) !is.na(x)))
   return(out)
 }
@@ -245,9 +263,9 @@ sim_cuts <- map(sim_days, \(day) {
   set_names(sim_days)
 ```
 
-Onsets rise to a peak of `r max(onsets$n)` a day around day 60 and then fall (Figure \@ref(fig:epicurve)).
-The line lists on days 40, 70 and 100 hold `r nrow(sim_cuts[["40"]][[1]]$cases)`, `r nrow(sim_cuts[["70"]][[1]]$cases)` and `r nrow(sim_cuts[["100"]][[1]]$cases)` people.
-Of the final dates of these people, `r share_after(sim_final, sim_cuts[["40"]][[1]]$cases, sim_start + 40, sim_events)` fall after day 40 and `r share_after(sim_final, sim_cuts[["100"]][[1]]$cases, sim_start + 100, sim_events)` after day 100.
+Onsets rise to a peak of `r max(pull(onsets, n))` a day around day 60 and then fall (Figure \@ref(fig:epicurve)).
+The line lists on days 40, 70 and 100 hold `r nrow(pluck(sim_cuts, "40", 1, "cases"))`, `r nrow(pluck(sim_cuts, "70", 1, "cases"))` and `r nrow(pluck(sim_cuts, "100", 1, "cases"))` people.
+Of the final dates of these people, `r share_after(sim_final, pluck(sim_cuts, "40", 1, "cases"), sim_start + 40, sim_events)` fall after day 40 and `r share_after(sim_final, pluck(sim_cuts, "100", 1, "cases"), sim_start + 100, sim_events)` after day 100.
 
 ## Fits {#sim-fits}
 
@@ -283,7 +301,7 @@ if (nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))) {
 ```{r sim-fit, results = "hide"}
 sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
   mutate(fit_obj = map2(day, fit, \(day, fit) {
-    x <- sim_cuts[[as.character(day)]][[fit]]
+    x <- pluck(sim_cuts, as.character(day), fit)
     model_data <- as_epidist_chronodist_model(
       x$cases, sim_delays,
       pathway = "pathway", obs_date = x$obs_date,
@@ -295,7 +313,7 @@ sim_fits <- expand_grid(day = sim_days, fit = fit_levels) |>
 
 ```{r sim-max-delay, include = FALSE}
 sim_max_delay <- function(day, fit) {
-  x <- sim_cuts[[as.character(day)]][[fit]]
+  x <- pluck(sim_cuts, as.character(day), fit)
   model_data <- as_epidist_chronodist_model(
     x$cases, sim_delays,
     pathway = "pathway", obs_date = x$obs_date,
@@ -325,10 +343,10 @@ sim_draws <- sim_fits |>
   select(-fit_obj) |>
   unnest(draws) |>
   mutate(
-    delay = factor(delay, truth$delay),
+    delay = factor(delay, pull(truth, delay)),
     fit = factor(fit, fit_levels)
   )
-truth_delays <- mutate(truth, delay = factor(delay, truth$delay))
+truth_delays <- mutate(truth, delay = factor(delay, pull(truth, delay)))
 p_sim <- ggplot(sim_draws, aes(x = day, y = mean, colour = fit)) +
   geom_hline(
     data = truth_delays, aes(yintercept = mean),
@@ -361,15 +379,18 @@ sim_hd <- function(d, f) {
 # Gap between the medians of the two real-time fits for hospitalisation
 # to death.
 sim_rt_gap <- function(d) {
-  x <- filter(sim_summ, day == d, delay == "hosp to death")
-  gap <- x$mean[x$fit == "real-time, adjusted"] -
-    x$mean[x$fit == "real-time, unadjusted"]
+  gap <- sim_summ |>
+    filter(day == d, delay == "hosp to death") |>
+    select(fit, mean) |>
+    pivot_wider(names_from = fit, values_from = mean) |>
+    mutate(gap = `real-time, adjusted` - `real-time, unadjusted`) |>
+    pull(gap)
   return(sprintf("%.1f", abs(gap)))
 }
 ```
 
-Hospitalisation to death is the last delay in the tree, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
-Its true mean is `r truth$mean[3]` days.
+Hospitalisation to death is the last delay of the hospital pathway, so its events are the most likely to fall after a cut (Figure \@ref(fig:sim-estimates)).
+Its true mean is `r pluck(truth, "mean", 3)` days.
 On day 40 the retrospective fit gives `r sim_hd(40, "retrospective")` days.
 The real-time unadjusted fit gives `r sim_hd(40, "real-time, unadjusted")` and the real-time adjusted fit `r sim_hd(40, "real-time, adjusted")`.
 On day 70, just after the peak, the retrospective fit gives `r sim_hd(70, "retrospective")`, the real-time unadjusted fit `r sim_hd(70, "real-time, unadjusted")` and the real-time adjusted fit `r sim_hd(70, "real-time, adjusted")`.
@@ -382,7 +403,7 @@ This section repeats the comparison on two cuts of the West African Ebola line l
 
 ## Data and model {#ebola-model}
 
-The line list, its pathways and its delays are those of the [Ebola article](ebola.html#data-and-model).
+The line list, its pathways and its delays are those of the [Ebola article](ebola.html#data).
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
 Missing outcome reports differ by pathway, so each pathway has its own probability of a missing outcome report.
@@ -462,8 +483,8 @@ ebola_prior <- c(
 
 </details>
 
-The September and November line lists hold `r nrow(ebola_cuts$September[[1]]$cases)` and `r nrow(ebola_cuts$November[[1]]$cases)` cases.
-Of the final dates of these cases, `r share_after(ebola, ebola_cuts$September[[1]]$cases, ebola_cuts_dates[1], ebola_events)` fall after 1 September and `r share_after(ebola, ebola_cuts$November[[1]]$cases, ebola_cuts_dates[2], ebola_events)` after 1 November.
+The September and November line lists hold `r nrow(pluck(ebola_cuts, "September", 1, "cases"))` and `r nrow(pluck(ebola_cuts, "November", 1, "cases"))` cases.
+Of the final dates of these cases, `r share_after(ebola, pluck(ebola_cuts, "September", 1, "cases"), ebola_cuts_dates[1], ebola_events)` fall after 1 September and `r share_after(ebola, pluck(ebola_cuts, "November", 1, "cases"), ebola_cuts_dates[2], ebola_events)` after 1 November.
 
 ## Fits {#ebola-fits}
 
@@ -498,7 +519,7 @@ if (nzchar(Sys.getenv("CHRONODIST_FAST_KNIT"))) {
 ```{r ebola-fit, results = "hide"}
 ebola_fits <- expand_grid(cut = names(ebola_cuts), fit = fit_levels) |>
   mutate(fit_obj = map2(cut, fit, \(cut, fit) {
-    x <- ebola_cuts[[cut]][[fit]]
+    x <- pluck(ebola_cuts, cut, fit)
     model_data <- as_epidist_chronodist_model(
       x$cases, ebola_delays,
       pathway = "pathway", obs_date = x$obs_date, id = "id"
@@ -571,35 +592,40 @@ ebola_gap <- ebola_summ |>
 # Largest gap between the real-time unadjusted and retrospective medians
 # over the other delays of the same cut.
 ebola_other_gap <- ebola_summ |>
-  filter(cut == ebola_gap$cut, delay != ebola_gap$delay) |>
+  filter(cut == pull(ebola_gap, cut), delay != pull(ebola_gap, delay)) |>
   select(delay, fit, mean) |>
   pivot_wider(names_from = fit, values_from = mean) |>
-  with(sprintf("%.1f", max(abs(`real-time, unadjusted` - retrospective))))
+  summarise(
+    gap = sprintf("%.1f", max(abs(`real-time, unadjusted` - retrospective)))
+  ) |>
+  pull(gap)
 # The event that ends that delay, and the cut date.
 ebola_gap_event <- sub(
-  " ", "_", sub(".* to ", "", ebola_gap$delay),
+  " ", "_", sub(".* to ", "", pull(ebola_gap, delay)),
   fixed = TRUE
 )
-ebola_gap_date <- ebola_cuts_dates[names(ebola_cuts) == ebola_gap$cut]
+ebola_gap_date <- tibble(cut = names(ebola_cuts), date = ebola_cuts_dates) |>
+  filter(cut == pull(ebola_gap, cut)) |>
+  pull(date)
 ebola_text <- function(f) {
   return(summ_text(
     ebola_summ,
-    cut == ebola_gap$cut, delay == ebola_gap$delay, fit == f
+    cut == pull(ebola_gap, cut), delay == pull(ebola_gap, delay), fit == f
   ))
 }
 ```
 
-The real-time unadjusted fit is furthest from the retrospective fit for `r ebola_gap$delay` in `r ebola_gap$cut` (Figure \@ref(fig:ebola-estimates)).
+The real-time unadjusted fit is furthest from the retrospective fit for `r pull(ebola_gap, delay)` in `r pull(ebola_gap, cut)` (Figure \@ref(fig:ebola-estimates)).
 There the retrospective fit gives `r ebola_text("retrospective")` days, the real-time unadjusted fit `r ebola_text("real-time, unadjusted")` and the real-time adjusted fit `r ebola_text("real-time, adjusted")`.
 
 <details><summary>Click to expand for code to refit the November cut with the retrospective max_delay and count long outcome reports</summary>
 
 ```{r ebola-refit, results = "hide"}
-nov <- ebola_cuts$November
+nov <- pluck(ebola_cuts, "November")
 nov_model <- function(fit, max_delay = NULL) {
   out <- as_epidist_chronodist_model(
-    nov[[fit]]$cases, ebola_delays,
-    pathway = "pathway", obs_date = nov[[fit]]$obs_date,
+    pluck(nov, fit, "cases"), ebola_delays,
+    pathway = "pathway", obs_date = pluck(nov, fit, "obs_date"),
     max_delay = max_delay, id = "id"
   )
   return(out)
@@ -610,7 +636,10 @@ nov_refit <- fit_ebola(nov_model("real-time, adjusted", md_retrospective))
 refit_text <- ebola_means(nov_refit) |>
   filter(delay == "onset to outcome_report") |>
   median_qi(mean, .width = 0.95) |>
-  with(sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper))
+  mutate(
+    text = sprintf("%.1f (95%% interval %.1f to %.1f)", mean, .lower, .upper)
+  ) |>
+  pull(text)
 # Community-death outcome reports of people with an onset before the cut,
 # and how many are more than 30 days after the onset.
 long_reports <- function(cases) {
@@ -622,23 +651,23 @@ long_reports <- function(cases) {
     summarise(n = n(), long = sum(outcome_report - onset > 30))
   return(out)
 }
-reports_cut <- long_reports(nov[["real-time, adjusted"]]$cases)
-reports_final <- long_reports(nov$retrospective$cases)
+reports_cut <- long_reports(pluck(nov, "real-time, adjusted", "cases"))
+reports_final <- long_reports(pluck(nov, "retrospective", "cases"))
 ```
 
 </details>
 
 In real time the recorded delays are cut short, so the default `max_delay` for onset to outcome report in community deaths is `r md_real_time[["death"]]` days for the November cut against `r md_retrospective[["death"]]` for its retrospective fit.
 Refitting the November cut with the retrospective defaults for every delay gives `r refit_text` days for community deaths, so the limit does not explain the gap.
-By the November cut, `r reports_cut$long` of the `r reports_cut$n` community-death outcome reports of people with an onset before it had a delay over 30 days, against `r reports_final$long` of `r reports_final$n` in the final data.
+By the November cut, `r pull(reports_cut, long)` of the `r pull(reports_cut, n)` community-death outcome reports of people with an onset before it had a delay over 30 days, against `r pull(reports_final, long)` of `r pull(reports_final, n)` in the final data.
 The real-time adjusted fit only sees the first set, so its estimate stays short.
 
 # Findings
 
-- In the simulated outbreak on day 40, hospitalisation to death has a mean of `r sim_hd(40, "real-time, unadjusted")` days in the real-time unadjusted fit, `r sim_hd(40, "real-time, adjusted")` in the real-time adjusted fit and `r sim_hd(40, "retrospective")` in the retrospective fit, against a true `r truth$mean[3]`.
-  By day 100 only `r share_after(sim_final, sim_cuts[["100"]][[1]]$cases, sim_start + 100, sim_events)` of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives `r sim_hd(100, "real-time, unadjusted")`.
-- In the Ebola line list, `r ebola_gap$delay` in `r ebola_gap$cut` has a mean of `r ebola_text("real-time, unadjusted")` days in the real-time unadjusted fit, `r ebola_text("real-time, adjusted")` in the real-time adjusted fit and `r ebola_text("retrospective")` in the retrospective fit.
-  `r share_after(ebola, ebola_cuts[[ebola_gap$cut]][[1]]$cases, ebola_gap_date, ebola_gap_event)` of the final `r sub("_", " ", ebola_gap_event)` dates of these cases fall after the cut, against `r share_after(ebola, ebola_cuts[[ebola_gap$cut]][[1]]$cases, ebola_gap_date, ebola_events)` of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most `r ebola_other_gap` days.
+- In the simulated outbreak on day 40, hospitalisation to death has a mean of `r sim_hd(40, "real-time, unadjusted")` days in the real-time unadjusted fit, `r sim_hd(40, "real-time, adjusted")` in the real-time adjusted fit and `r sim_hd(40, "retrospective")` in the retrospective fit, against a true `r pluck(truth, "mean", 3)`.
+  By day 100 only `r share_after(sim_final, pluck(sim_cuts, "100", 1, "cases"), sim_start + 100, sim_events)` of the final dates of the people in the line list fall after the cut, and the real-time unadjusted fit gives `r sim_hd(100, "real-time, unadjusted")`.
+- In the Ebola line list, `r pull(ebola_gap, delay)` in `r pull(ebola_gap, cut)` has a mean of `r ebola_text("real-time, unadjusted")` days in the real-time unadjusted fit, `r ebola_text("real-time, adjusted")` in the real-time adjusted fit and `r ebola_text("retrospective")` in the retrospective fit.
+  `r share_after(ebola, pluck(ebola_cuts, as.character(pull(ebola_gap, cut)), 1, "cases"), ebola_gap_date, ebola_gap_event)` of the final `r sub("_", " ", ebola_gap_event)` dates of these cases fall after the cut, against `r share_after(ebola, pluck(ebola_cuts, as.character(pull(ebola_gap, cut)), 1, "cases"), ebola_gap_date, ebola_events)` of all their dates, and for the other delays the real-time unadjusted and retrospective medians differ by at most `r ebola_other_gap` days.
 
 # Limits
 

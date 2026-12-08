@@ -88,7 +88,8 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
   * @param reach Latest an event can fall after the root, by pathway, as in
   *   chronodist_ll().
   * @param srange,spaths,spmf First and last row, pathways used and pmf of
-  *   each delay, by stratum.
+  *   each delay, by stratum. The third column of `srange` is the stratum's
+  *   root curve, a column of `lqs`.
   * @param D Largest maximum delay, the length of every pmf.
   * @param Dk Maximum delay of each delay. Each pmf is zero from it on.
   * @param NF Number of pathway and recorded pattern combinations.
@@ -106,7 +107,8 @@ vector chronodist_event_prob(int j, data array[] int off, int i,
   * @param kids,below Children of the root and the leaf below each.
   * @param start First row of the slice.
   * @param primary_params As in chronodist_delay_pmf_k().
-  * @param lq Log root curve over the root window, or a vector of one 0.
+  * @param lqs Log root curves over the root window, one column per curve,
+  *   or a 1 by 1 matrix of 0 without a root curve.
   * @param root_prior The root prior, as in the group description.
   * @param perror_dp,pmiss_dp,pgrowth_dp Index of `perror`, `pmiss` and
   *   `pgrowth` among the distributional parameters, 0 without growth.
@@ -142,7 +144,7 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
                           data array[] int far, data array[] int late,
                           data array[,] int mpat,
                           data array[,] int kids, data array[,] int below,
-                          int start, array[] real primary_params, vector lq,
+                          int start, array[] real primary_params, matrix lqs,
                           data int root_prior, data int perror_dp,
                           data int pmiss_dp, data array[] int perror_off,
                           data array[] int pmiss_off, data int pgrowth_dp,
@@ -211,9 +213,13 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   array[NF] vector[max(reach) + 1] gtail;
   array[NF] int gstep = rep_array(0, NF);
   vector[0] nomsgs;
-  // The root curve's weights and their running sums, for the closed form.
-  vector[num_elements(lq)] wq = exp(lq);
-  vector[num_elements(lq) + 1] cw = append_row(0, cumulative_sum(wq));
+  // The root curve of the stratum being summed, its weights and their
+  // running sums for the closed form, set again only when the curve
+  // changes from one stratum to the next.
+  int held_curve = 0;
+  vector[rows(lqs)] lq;
+  vector[rows(lqs)] wq;
+  vector[rows(lqs) + 1] cw;
   // Rows are sorted by stratum, so each stratum's rows in this slice are a
   // block, and the slice holds only strata from its first row's to its
   // largest.
@@ -226,6 +232,13 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
       continue;
     }
     step += 1;
+    int sc = root_prior == 2 ? srange[s, 3] : 1;
+    if (sc != held_curve) {
+      lq = col(lqs, sc);
+      wq = exp(lq);
+      cw = append_row(0, cumulative_sum(wq));
+      held_curve = sc;
+    }
     array[G] int gused = spaths[s];
     array[K] int used = chronodist_paths_delays(gused, active, pdelay, K);
     // Every parameter is shared within a stratum, so so is everything built
@@ -510,6 +523,10 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   * chronodist_lpmf_impl().
   *
   * @param y Number of recorded dates of each row.
+  * @param strata Each stratum's `srange`, `spaths` and `spmf` of
+  *   chronodist_lpmf_impl() side by side.
+  * @param crow Each row's `far` and `late` keys.
+  * @param kb Each pathway's `kids`, then its `below`.
   * @return The log-likelihood of the slice.
   * @ingroup chronodist
   */
@@ -520,8 +537,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      array[,] int active, array[,] int parent,
                      array[,] int pdelay, array[,] int order,
                      array[] int depth, array[] int reach,
-                     data array[,] int srange,
-                     data array[,] int spaths, data array[,] int spmf,
+                     data array[,] int strata,
                      data int D, data array[] int Dk, data int NF,
                      data int entry,
                      data array[,] int pairs, data array[,] int pair,
@@ -529,17 +545,18 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      data array[,] int tails, data array[,] int lagid,
                      data array[,] int tailid, data array[,] int cfcol,
                      data array[,] int root, data array[,,] int basis,
-                     data array[,,] int term_offset, data array[] int far,
-                     data array[] int late, data array[,] int mpat,
-                     data array[,] int kids,
-                     data array[,] int below, int start,
+                     data array[,,] int term_offset, data array[,] int crow,
+                     data array[,] int mpat, data array[,,] int kb,
+                     int start,
                      array[] real primary_paramscd_lq_decl) {
   return chronodist_lpmf_impl(
     cd_dpars_pack, {cd_dates_pack}, g, tobs, tref, win, ewin, stratum, w,
-    active, parent, pdelay, order, depth, reach, srange, spaths, spmf, D,
-    Dk, NF,
+    active, parent, pdelay, order, depth, reach, strata[:, 1:3],
+    strata[:, 4:(3 + size(depth))],
+    strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D, Dk, NF,
     entry, pairs, pair, closed, lags, tails, lagid, tailid, cfcol, root,
-    basis, term_offset, far, late, mpat, kids, below, start, primary_params,
+    basis, term_offset, crow[:, 1], crow[:, 2], mpat, kb[:, 1], kb[:, 2],
+    start, primary_params,
     cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,
     {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp, {cd_error_kind},
     {cd_error_size_dp}, {cd_error_theta_dp}, cd_error_reach

@@ -4,7 +4,12 @@
 \alias{epidist_stancode.epidist_chronodist_model}
 \title{The \code{chronodist} likelihood as Stan code for \code{brms}}
 \usage{
-\method{epidist_stancode}{epidist_chronodist_model}(data, family, formula, ...)
+\method{epidist_stancode}{epidist_chronodist_model}(
+  data,
+  family = epidist::epidist_family(data),
+  formula = epidist::epidist_formula(data, family, mu ~ 1),
+  ...
+)
 }
 \arguments{
 \item{data}{An object with class corresponding to an implemented model.}

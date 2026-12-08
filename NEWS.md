@@ -3,43 +3,33 @@
 This is the first version of `chronodist`.
 It estimates the delays between events in an outbreak line list while allowing for dates that are wrong, missing or not yet recorded.
 
-`chronodist` follows the model of [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash, and keeps its model of true dates, errors and missing dates.
+`chronodist` follows the model of [`chronofix`](https://epic-ic.github.io/chronofix/) by Knock and Nash, and keeps its model of true dates, errors and missing dates.
 Compared with `chronofix` it:
 
-- gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling;
-- sums out the true dates rather than sampling them, so fits are faster and the gap grows with the size of the line list;
-- is an [`epidist`](https://epidist.epinowcast.org/) model type fitted with `brms`, so every delay, the error probability and the missingness probability take a formula. A delay can vary over time, by place or with any covariate, with smooths or random effects;
-- lets each event have its own error and missingness probability. The `perror` and `pmiss` formulas apply to every event. An event's offset, such as `pmissdeath ~ 1`, adds terms for that event alone, and is fixed at 0 unless the formula names it. The `pmiss_by_event` argument of development versions is removed ([#272](https://github.com/seabbs/chronodist/pull/272));
-- corrects for events that have not happened yet, so it can be used during an outbreak;
-- leaves the missingness probability out of the model when no row is censored, as it then does not inform the delays, the error probability or the true dates. Naming it or one of its offsets in the formula, such as `pmiss ~ 1` or `pmisshosp ~ 1`, estimates it ([#336](https://github.com/seabbs/chronodist/pull/336));
-- chooses where a wrong date falls with an error family: uniform over the window (the default), a Laplace or normal kernel near the true date, or a mixture of these as in `brms::mixture()`, with formulas for each kernel's scale and mixing weight ([#288](https://github.com/seabbs/chronodist/pull/288));
-- returns the error kernel scales and mixing weights from `chronodist_prob_draws()`, as a tibble, and plots them with `plot_chronodist_probs()` ([#335](https://github.com/seabbs/chronodist/pull/335)). The tibble always has one row per draw and event, with an `event` column, whether or not an event has its own offset ([#362](https://github.com/epinowcast/chronodist/pull/362));
-- supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support, such as lognormal, gamma and Weibull, with a different family for each delay if needed;
-- works with the `brms` ecosystem, so priors, posterior predictive checks, model comparison with `loo` and the other inference algorithms of `cmdstanr` are all available;
-- returns draws and plots in the style of `epidist` and `tidybayes`, including posterior predictive draws of the recorded dates;
-- returns delay draws as `chronodist_delay_parameter_draws()` and `chronodist_delay_summary_draws()`, which follow `epidist::delay_parameter_draws()` and `epidist::delay_summary_draws()` and keep their class through `dplyr` verbs ([#323](https://github.com/seabbs/chronodist/pull/323)).
+- gives the date of each person's first event a smooth curve over time rather than a flat prior, which reduces bias in the imputed dates when cases are growing or falling.
+- takes any `brms` term in the root curve's formula `lroot`, such as `gp()`, `t2()`, `poly()` or random effects. Covariates such as `s(root_day, by = site)` give one curve per value ([#391](https://github.com/epinowcast/chronodist/pull/391)).
+- sums out the true dates rather than sampling them, so fits are faster and the gap grows with the size of the line list.
+- is an [`epidist`](https://epidist.epinowcast.org/) model type fitted with `brms`, so every delay, the error probability and the missingness probability take a formula, including smooths and random effects.
+- lets each event have its own error and missingness probability through an offset such as `pmissdeath ~ 1`, which is fixed at 0 unless the formula names it ([#272](https://github.com/epinowcast/chronodist/pull/272)).
+- corrects for events that have not happened by the observation date, so it can be used during an outbreak.
+- leaves the missingness probability out of the model when no row is censored, unless the formula names it or one of its offsets ([#336](https://github.com/epinowcast/chronodist/pull/336)).
+- chooses where a wrong date falls with an error family, which is uniform over the window by default, a Laplace or normal kernel near the true date, or a mixture of these as in `brms::mixture()` ([#288](https://github.com/epinowcast/chronodist/pull/288)).
+- returns the error and missingness probabilities, kernel scales and mixing weights from `chronodist_prob_draws()` as a tibble with one row per draw and event, and plots them with `plot_chronodist_probs()` ([#335](https://github.com/epinowcast/chronodist/pull/335), [#362](https://github.com/epinowcast/chronodist/pull/362)).
+- supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support, such as lognormal, gamma and Weibull, with a different family for each delay if needed.
+- works with the `brms` ecosystem, so priors, posterior predictive checks, model comparison with `loo` and the other inference algorithms of `cmdstanr` are all available.
+- returns draws and plots in the style of `epidist` and `tidybayes`, including posterior predictive draws of the recorded dates.
+- returns delay draws from `chronodist_delay_parameter_draws()` and `chronodist_delay_summary_draws()`, which follow `epidist::delay_parameter_draws()` and `epidist::delay_summary_draws()` ([#323](https://github.com/epinowcast/chronodist/pull/323)).
+- takes the observation date as `obs_date` in `as_epidist_chronodist_model()`, `simulate_chronodist()`, `plot_chronodist_dates()` and `plot_chronodist_events()`, as `epidist` names date arguments, and `obs_date = Inf` means nothing is censored or truncated ([#340](https://github.com/epinowcast/chronodist/pull/340), [#367](https://github.com/epinowcast/chronodist/pull/367)).
+- returns tibbles from its post-processing functions, as `epidist` does ([#340](https://github.com/epinowcast/chronodist/pull/340)).
+- takes `object`, `newdata`, `ndraws` and `...` in `chronodist_prob_draws()`, `chronodist_predicted_draws()`, `chronodist_date_draws()`, `chronodist_dates()` and `chronodist_linelist()`, as `epidist`'s post-processing does, using the fitted data with one row per individual by default ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- puts `.row`, `.chain`, `.iteration` and `.draw` together in its draws, and names the individual `id` in `chronodist_date_draws()` and `chronodist_predicted_draws()` ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- always gives `chronodist_prob_draws()` a `pmiss` column, which holds the fixed value when the model fixes it ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- returns a tibble with the `epidist_data` class from `as_epidist_chronodist_model()`, and `new_epidist_chronodist_model()` keeps the classes it is given, as `epidist`'s constructors do ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- supports `brms::posterior_epred()` and `fitted()`, which give the expected number of recorded dates of each row ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- takes `newdata` first in `add_chronodist_delay_parameter_draws()`, as `epidist::add_delay_parameter_draws()` does ([#388](https://github.com/epinowcast/chronodist/pull/388)).
+- takes a fixed root curve through the `root_curve` argument of `as_epidist_chronodist_model()`, and `primary` takes `"curve"`, `"uniform"` or `"expgrowth"` ([#325](https://github.com/epinowcast/chronodist/pull/325)).
+- has `epidist_newdata()` and `as_epidist_chronodist_model()` methods and an exported `new_epidist_chronodist_model()`, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does ([#325](https://github.com/epinowcast/chronodist/pull/325), [#340](https://github.com/epinowcast/chronodist/pull/340)).
+- sets the default `max_delay` of each delay from its recorded delays, leaving out as many of its longest delays as there are negative ones before taking the 95th percentile, as wrong dates give both ([#332](https://github.com/epinowcast/chronodist/pull/332)).
+- matches named `pathway_probs` in `simulate_chronodist()` to the pathways by name ([#366](https://github.com/epinowcast/chronodist/pull/366)).
 
-See [chronodist and chronofix](https://samabbott.co.uk/chronodist/articles/chronofix.html) for how the two compare, including where `chronofix` does better.
-
-## Breaking changes
-
-- `chronodist_prob_draws()`, `chronodist_predicted_draws()`, `chronodist_date_draws()` and `chronodist_dates()` take `object`, `newdata`, `ndraws` and `...`, as `epidist`'s post-processing does. `...` is passed to `brms::prepare_predictions()`, and `ndraws` defaults to all draws. The date functions and `chronodist_linelist()` take `newdata` in place of `data`, and by default use the fitted data with one row per individual ([#388](https://github.com/epinowcast/chronodist/pull/388)).
-- The draws put `.row`, `.chain`, `.iteration` and `.draw` together, and name the individual `id` in `chronodist_date_draws()` and `chronodist_predicted_draws()` ([#388](https://github.com/epinowcast/chronodist/pull/388)).
-- `chronodist_prob_draws()` always has a `pmiss` column, which holds the fixed value when the model fixes it ([#388](https://github.com/epinowcast/chronodist/pull/388)).
-- `as_epidist_chronodist_model()` returns a tibble with the `epidist_data` class, and `new_epidist_chronodist_model()` keeps the classes it is given, as `epidist`'s constructors do ([#388](https://github.com/epinowcast/chronodist/pull/388)).
-- The observation date is `obs_date` in `as_epidist_chronodist_model()`, `simulate_chronodist()`, `plot_chronodist_dates()` and `plot_chronodist_events()`, and the model data's column is `.obs_date`, as `epidist` names date arguments. `obs_date = Inf` means nothing is censored or truncated ([#340](https://github.com/seabbs/chronodist/pull/340)).
-- `chronodist_prob_draws()`, `chronodist_root_draws()`, `chronodist_date_draws()`, `chronodist_dates()`, `chronodist_linelist()` and `chronodist_predicted_draws()` return tibbles, as `epidist`'s post-processing does ([#340](https://github.com/seabbs/chronodist/pull/340)).
-- A fixed root curve is given with the new `root_curve` argument of `as_epidist_chronodist_model()`, and `primary` takes only `"curve"`, `"uniform"` or `"expgrowth"` ([#325](https://github.com/seabbs/chronodist/pull/325)).
-
-## New features
-
-- `brms::posterior_epred()` and `fitted()` work on a `chronodist` fit. They give the expected number of recorded dates of each row ([#388](https://github.com/epinowcast/chronodist/pull/388)).
-- `add_chronodist_delay_parameter_draws()` takes `newdata` first, as `epidist::add_delay_parameter_draws()` does ([#388](https://github.com/epinowcast/chronodist/pull/388)).
-- `simulate_chronodist()` takes `obs_date = Inf`, which keeps every event and individual, as `as_epidist_chronodist_model()` does ([#367](https://github.com/epinowcast/chronodist/pull/367)).
-- `as_epidist_chronodist_model()` is a generic with a `data.frame` method, as `epidist`'s model constructors are ([#340](https://github.com/seabbs/chronodist/pull/340)).
-- `epidist_newdata()` has a method for the `chronodist` model, `new_epidist_chronodist_model()` is exported, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does ([#325](https://github.com/seabbs/chronodist/pull/325)).
-- The default `max_delay` of each delay leaves out as many of its longest recorded delays as there are negative ones before taking the 95th percentile, as wrong dates give both. A line list with no negative delays gets the same defaults as before ([#332](https://github.com/seabbs/chronodist/pull/332)).
-
-## Bug fixes
-
-- `simulate_chronodist()` matches named `pathway_probs` to the pathways by name, and errors when a name is missing or unknown. Unnamed probabilities still follow the order of the pathways in `delays` ([#366](https://github.com/epinowcast/chronodist/pull/366)).
+See [chronodist and chronofix](https://chronodist.epinowcast.org/articles/chronofix.html) for how the two compare, including where `chronofix` does better.

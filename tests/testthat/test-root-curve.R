@@ -104,18 +104,23 @@ test_that("a smooth root curve is computed once from the brms basis", {
   expect_identical(as.numeric(tail(sdata$vreal1, W)), rep(0, W))
   expect_identical(as.integer(sdata$cd_grid), 3L + seq_len(W))
   code <- build(brms::make_stancode)
+  # brms's own predictor code, run on the window rows.
   expect_match(
     code,
     paste0(
-      "cd_lq = log_softmax(Xs_lroot[cd_grid] * bs_lroot",
-      " + Zs_lroot_1_1[cd_grid] * s_lroot_1_1);"
+      "cd_lroot += Intercept_lroot + Xs_lroot[cd_rows] * bs_lroot",
+      " + Zs_lroot_1_1[cd_rows] * s_lroot_1_1;"
     ),
+    fixed = TRUE
+  )
+  expect_match(
+    code, "cd_lroot[((c - 1) * cd_W + 1):(c * cd_W)]",
     fixed = TRUE
   )
   expect_match(code, "Intercept_lroot = 0;", fixed = TRUE)
   # With threading the curve is passed to every slice.
   threaded <- build(brms::make_stancode, threads = brms::threading(2))
-  expect_match(threaded, "vector cd_lq", fixed = TRUE)
+  expect_match(threaded, "matrix cd_lq", fixed = TRUE)
 })
 
 test_that("the default root curve has three basis functions", {
@@ -185,7 +190,7 @@ test_that("a piecewise constant root curve has no linear term", {
     family = brms::lognormal(), fn = brms::make_stancode
   )
   expect_match(
-    code, "cd_lq = log_softmax(Zs_lroot_1_1[cd_grid] * s_lroot_1_1);",
+    code, "cd_lroot += Intercept_lroot + Zs_lroot_1_1[cd_rows] * s_lroot_1_1;",
     fixed = TRUE
   )
   expect_no_match(code, "Xs_lroot", fixed = TRUE)
@@ -209,18 +214,149 @@ test_that("the piecewise constant root curve model is valid Stan", {
   expect_true(model$check_syntax(quiet = TRUE))
 })
 
-test_that("the root curve takes only smooths of the day of the window", {
+# Stan code and data for a root curve formula, with a site column.
+curve_build <- function(lroot, fn = brms::make_stancode) {
+  sited <- curve_data(primary = "curve")
+  sited$site <- c("a", "b", "a")
+  return(epidist::epidist(
+    sited,
+    formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(), fn = fn
+  ))
+}
+
+test_that("the root curve takes brms terms beyond smooths of the day", {
+  skip_on_cran()
+  skip_if_not_installed("cmdstanr")
+  skip_if(is.null(cmdstanr::cmdstan_version(error_on_NA = FALSE)))
+  terms <- list(
+    lroot ~ root_day,
+    lroot ~ poly(root_day, 2),
+    lroot ~ t2(root_day, k = 4),
+    lroot ~ gp(root_day, k = 5),
+    lroot ~ s(root_day, k = 3) + site,
+    lroot ~ s(root_day, by = site, k = 3),
+    lroot ~ s(root_day, k = 3) + (1 | site)
+  )
+  for (lroot in terms) {
+    code <- curve_build(lroot)
+    path <- withr::local_tempfile(fileext = ".stan")
+    writeLines(code, path)
+    model <- cmdstanr::cmdstan_model(path, compile = FALSE)
+    expect_true(model$check_syntax(quiet = TRUE), label = deparse(lroot))
+  }
+})
+
+test_that("the curve's predictor code stops on statements it does not know", {
+  code <- paste(
+    "data {", "  int N;", "  matrix[N, 2] X_lroot;", "}", "model {",
+    "    vector[N] lroot = rep_vector(0.0, N);",
+    "    lroot += X_lroot * b_lroot;", "%s", "}",
+    sep = "\n"
+  )
+  out <- .cd_lroot_code(sprintf(code, ""))
+  expect_true("cd_lroot += X_lroot[cd_rows] * b_lroot;" %in% out)
+  expect_error(
+    .cd_lroot_code(sprintf(code, "    lroot = exp(lroot);")),
+    "lroot = exp\\(lroot\\)" # nolint: nonportable_path_linter.
+  )
+  expect_error(
+    .cd_lroot_code(sprintf(code, "    lroot += X_lroot[, 1] * b_lroot[1];")),
+    "X_lroot"
+  )
+  expect_error(.cd_lroot_code("model {\n}"), "cannot evaluate")
+})
+
+test_that("brms writes the root curve's code in the form chronodist reads", {
+  # chronodist reruns these statements from brms's code (see
+  # .cd_lroot_code()). A brms release that writes them another way fails
+  # here, so the reader is checked against it before it is used.
+  code <- curve_build(
+    lroot ~ s(root_day, k = 3) + gp(root_day, k = 5) + (1 | site)
+  )
+  stmts <- trimws(strsplit(code, "\n", fixed = TRUE)[[1]])
+  model <- stmts[seq(grep("^model \\{", stmts), length(stmts))]
+  expect_true(all(c(
+    "vector[N] lroot = rep_vector(0.0, N);",
+    paste0(
+      "lroot += Intercept_lroot + Xs_lroot * bs_lroot",
+      " + Zs_lroot_1_1 * s_lroot_1_1 + gp_pred_lroot_1[Jgp_lroot_1];"
+    ),
+    "lroot[n] += r_1_lroot_1[J_1[n]] * Z_1_lroot_1[n];",
+    "vector[Nsubgp_lroot_1] gp_pred_lroot_1 = Xgp_lroot_1 * rgp_lroot_1;"
+  ) %in% model), label = paste("brms", utils::packageVersion("brms")))
+  expect_true(any(startsWith(
+    model, "vector[NBgp_lroot_1] rgp_lroot_1 = sqrt(spd_gp_exp_quad("
+  )))
+})
+
+test_that("an unknown form of the curve's code names the brms version", {
+  expect_error(
+    .cd_lroot_code("model {\n}"),
+    as.character(utils::packageVersion("brms")),
+    fixed = TRUE
+  )
+  expect_error(.cd_lroot_code("model {\n}"), .cd_brms_tested(), fixed = TRUE)
+})
+
+test_that("the root curve's default priors follow its terms", {
+  priors <- function(lroot) {
+    p <- .cd_curve_priors(brms::bf(mu ~ 1, lroot), "normal(0, 1)")
+    return(vapply(p, function(x) x$class, character(1)))
+  }
+  expect_identical(priors(lroot ~ s(root_day, k = 3)), c("Intercept", "sds"))
+  expect_identical(priors(lroot ~ 1), "Intercept")
+  expect_identical(priors(lroot ~ gp(root_day, k = 5)), "Intercept")
+  expect_identical(priors(lroot ~ (1 | site)), "Intercept")
+  expect_identical(priors(lroot ~ 0 + t2(root_day)), "sds")
+})
+
+test_that("a root curve with a covariate has one curve per value", {
+  sdata <- curve_build(
+    lroot ~ s(root_day, by = site, k = 3),
+    fn = brms::make_standata
+  )
+  W <- 20L
+  expect_identical(sdata$cd_C, 2L)
+  # One block of window rows per site, after the three rows of individuals.
+  expect_identical(sdata$N, 3L + 2L * W)
+  expect_identical(dim(sdata$cd_grid), c(2L, W))
+  expect_identical(as.vector(t(sdata$cd_grid)), 3L + seq_len(2L * W))
+})
+
+test_that("each stratum takes its own root curve in Stan and R", {
+  skip_if_no_cmdstan()
   data <- curve_data(primary = "curve")
   data$site <- c("a", "b", "a")
-  check <- function(lroot) {
-    return(epidist::epidist(
-      data,
-      formula = brms::bf(mu ~ 1, lroot), family = brms::lognormal(),
-      fn = brms::make_standata
+  fam <- epidist::epidist_family(data, delays_family(attr(data, "delays")))
+  form <- epidist::epidist_formula(
+    data, fam, brms::bf(mu ~ 1, lroot ~ s(root_day, by = site, k = 3))
+  )
+  tdata <- suppressMessages(
+    epidist::epidist_transform_data_model(data, fam, form)
+  )
+  W <- attr(data, "cd_W")
+  expect_identical(sort(unique(tdata$cd_curve)), 1:2)
+  withr::local_seed(5)
+  lq <- toy_lroot(W, n = 2)
+  dp <- toy_dpars(n = 1)
+  prep <- mock_prep(tdata, dp)
+  # The curve's level is removed by normalising, so it is shifted here.
+  grid <- which(tdata$n == 0)
+  lroot <- rep(0, nrow(tdata))
+  lroot[grid] <- lq[cbind(tdata$cd_curve[grid], tdata$root_day[grid] + 1L)] +
+    3
+  prep$dpars$lroot <- matrix(lroot, 1)
+  ll <- vapply(seq_len(nrow(tdata)), .cd_log_lik, numeric(1), prep = prep)
+  fns <- compile_cd_functions(tdata)
+  lpmf <- function(lq) {
+    return(do.call(
+      fns$chronodist_lpmf,
+      cd_lpmf_args(tdata, c(dp, lroot = 0), lq = t(lq))
     ))
   }
-  expect_error(check(lroot ~ s(root_day) + site), "root_day")
-  expect_error(check(lroot ~ root_day), "smooth")
+  expect_equal(lpmf(lq), sum(ll), tolerance = 1e-10)
+  # Rows on the other site's curve give another value.
+  expect_false(isTRUE(all.equal(lpmf(lq[c(1, 1), ]), lpmf(lq))))
 })
 
 test_that("a fixed root curve is taken from an incidence curve", {
@@ -342,4 +478,18 @@ test_that("a window too short for a smooth falls back to the flat prior", {
     as_epidist_chronodist_model(ll, delays, max_delay = 1)
   )
   expect_identical(attr(data, "primary"), "uniform")
+})
+
+test_that("epidist_stancode() takes epidist's family and formula defaults", {
+  data <- curve_data(primary = "curve")
+  family <- epidist::epidist_family(data)
+  formula <- epidist::epidist_formula(data, family, mu ~ 1)
+  prepped <- epidist::epidist_transform_data_model(data, family, formula)
+  out <- epidist::epidist_stancode(prepped)
+  expect_s3_class(out, "stanvars")
+  code <- paste(vapply(out, function(x) x$scode, character(1)), collapse = "\n")
+  # The smooth root curve, which needs the formula.
+  expect_match(code, "cd_lq", fixed = TRUE)
+  expect_match(code, "primarycensored_sone_pmf_vectorized", fixed = TRUE)
+  expect_identical(out, epidist::epidist_stancode(prepped, family, formula))
 })

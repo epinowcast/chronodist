@@ -27,10 +27,11 @@ It also gives the probability that each recorded date is wrong and a posterior f
 ::: {.alert .alert-primary}
 The model builds on `chronofix` [@chronofix], compared in the [Ebola case study](https://chronodist.epinowcast.org/articles/ebola.html).
 It is fitted as an `epidist` [@epidist] model with `brms` [@brms], so every delay, the error probability and the missingness probability can take a `brms` formula.
-For related packages, see the [README](https://chronodist.epinowcast.org/#resources).
+For related packages, see the [README](https://chronodist.epinowcast.org/#related-packages).
 :::
 
-This vignette simulates a line list, fits the model and checks the estimates against the truth.
+This vignette is for anyone fitting `chronodist` for the first time.
+It simulates a line list, fits the model and checks the estimates against the truth.
 The [model schematic](https://chronodist.epinowcast.org/articles/model.html#overview) shows these pieces for one person, and `vignette("model")` gives the maths.
 
 You will need:
@@ -51,7 +52,7 @@ set.seed(101)
 
 # Specify the delays {#delays}
 
-We consider two pathways.
+We consider two *pathways*, the sets of events a person can have.
 In the community pathway people have an onset and a report.
 In the hospital pathway they also have a hospital admission and a death.
 Each row of `chronodist_delays()` is a delay between two events, with the pathways it applies to.
@@ -63,7 +64,8 @@ delays <- chronodist_delays(
   to = c("report", "hosp", "death"),
   pathway = list(c("community", "hospital"), "hospital", "hospital")
 )
-delays[c("from", "to", "name")]
+delays |>
+  select(from, to, name)
 #>    from     to        name
 #> 1 onset report onsetreport
 #> 2 onset   hosp   onsethosp
@@ -91,7 +93,7 @@ truth <- data.frame(
 )
 sim <- simulate_chronodist(
   300, delays,
-  mean = truth$mean, sd = truth$sd,
+  mean = pull(truth, mean), sd = pull(truth, sd),
   start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
   pgrowth = 0.02, pmiss = 0.2, perror = 0.05,
   obs_date = as.Date("2025-03-01"), max_delay = 25
@@ -112,7 +114,9 @@ The simulation also returns the true dates and which recorded dates are wrong.
 
 ``` r
 events <- c("onset", "report", "hosp", "death")
-colSums(sim$error[events], na.rm = TRUE)
+sim$error |>
+  select(all_of(events)) |>
+  colSums(na.rm = TRUE)
 #>  onset report   hosp  death
 #>      8      9      8      6
 ```
@@ -124,10 +128,11 @@ colSums(sim$error[events], na.rm = TRUE)
 `as_epidist_chronodist_model()` converts the line list into an `epidist` model object.
 We give the pathway column, the date the line list was extracted and `date_min`, the first day a wrong date can fall on.
 The model spreads wrong dates uniformly from `date_min` to the observation time.
-Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from, and would lower the estimated error probability, as the [growth-rates article](https://chronodist.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates) shows.
+Its default, the earliest recorded date less the longest path of maximum delays, is wider than the range this simulation draws wrong dates from.
+In the [growth-rates article](https://chronodist.epinowcast.org/articles/growth-rates.html#the-range-of-wrong-dates) the default range gave the same estimates.
 
 ::: {.alert .alert-primary}
-An unrecorded event may be missing or may not have happened yet, which corrects right censoring.
+The model reads an unrecorded event as either missing or not yet happened, which corrects right censoring.
 Give `obs_date` if you know when the line list was extracted, otherwise it is the latest recorded date.
 It can also name a column of per-row extraction dates.
 Use `obs_date = Inf` to fit without right censoring or truncation, so that unrecorded dates are missing only.
@@ -159,7 +164,7 @@ The [model vignette](https://chronodist.epinowcast.org/articles/model.html#root)
 This curve sets where missing onsets are imputed.
 A *flat prior* makes every onset day equally likely instead.
 In the simulations of the [growth-rates article](https://chronodist.epinowcast.org/articles/growth-rates.html), a flat prior gave delays similar to the curve, except in a decline with long delays, and fitted faster.
-Its imputed onsets were too early for people first recorded early in growth and too late for people first recorded late in a decline.
+Its imputed onsets were too late where incidence fell, most with long delays.
 If you only need the delays and every event in the line list has happened, use a flat prior with `primary = "uniform"`.
 :::
 

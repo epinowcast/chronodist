@@ -4,23 +4,27 @@
 \alias{.cd_stan_lq}
 \title{The root curve as Stan code}
 \usage{
-.cd_stan_lq(data, formula)
+.cd_stan_lq(data, formula, family)
 }
 \arguments{
 \item{data}{An \code{epidist_chronodist_model} after
 \code{\link[epidist:epidist_transform_data]{epidist::epidist_transform_data()}}.}
 
 \item{formula}{The model formula.}
+
+\item{family}{The model family.}
 }
 \value{
 A \code{stanvars} object.
 }
 \description{
-The log root curve \code{cd_lq}, normalised over the root window, is computed
-once per log density evaluation and passed to every slice of the
-likelihood, so it works with \code{reduce_sum} threading. A fixed curve is
-data. A smooth curve is the \code{lroot} smooths on the rows that hold the
-days of the window, from the basis \code{brms} builds for them. Its
-intercept is left out, as normalising removes it.
+The log root curves \code{cd_lq}, one column per curve, each normalised over
+the root window, are computed once per log density evaluation and passed
+to every slice of the likelihood, so they work with \code{reduce_sum}
+threading. A fixed curve is data. A curve with a formula is the \code{lroot}
+predictor on the rows that hold the days of the window, computed by the
+code \code{brms} writes for it (see \code{\link[=.cd_lroot_code]{.cd_lroot_code()}}), so any term \code{brms}
+allows there works. Its intercept is fixed at zero, as normalising
+removes it.
 }
 \keyword{internal}

@@ -49,6 +49,87 @@ building on Park et al. (2024)
 and Charniga et al. (2024)
 [doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520).
 
+## Why chronodist?
+
+- Line lists miss dates, and dropping incomplete records throws away
+  what the other dates say.
+- Some recorded dates are wrong, and fitting a wrong date as a delay
+  lengthens and widens it.
+- During an outbreak recent cases have not had time for long delays, so
+  naive estimates are too short.
+- A person’s delays share events, so a missing date in the middle of a
+  chain is still informed by the dates either side.
+- You get the delays, the probability that each date is wrong and a
+  corrected date for every event, all with uncertainty.
+
+## Example
+
+We simulate a line list with an onset, a report and a hospital admission
+for each person, with missing and wrong dates.
+
+``` r
+library(chronodist)
+library(epidist)
+library(dplyr)
+library(knitr)
+set.seed(1)
+delays <- chronodist_delays(
+  from = c("onset", "onset"), to = c("report", "hosp")
+)
+sim <- simulate_chronodist(
+  200, delays,
+  mean = c(3, 6), sd = c(2, 3),
+  start = as.Date("2025-01-01"), end = as.Date("2025-02-28"),
+  pmiss = 0.2, perror = 0.05, obs_date = as.Date("2025-03-15")
+)
+head(sim$observed)
+  id pathway      onset     report       hosp
+1  1     all 2025-01-17 2025-01-23 2025-01-26
+2  2     all 2025-01-23       <NA>       <NA>
+3  3     all 2025-02-04 2025-02-09 2025-02-10
+4  4     all 2025-02-24       <NA> 2025-03-02
+5  5     all 2025-01-13 2025-01-17 2025-01-17
+6  6     all       <NA>       <NA> 2025-03-01
+```
+
+`chronodist` fits both delays at once and then corrects every date.
+
+``` r
+data <- as_epidist_chronodist_model(
+  sim$observed, delays,
+  obs_date = as.Date("2025-03-15"), id = "id"
+)
+fit <- epidist(
+  data,
+  formula = mu ~ 1, family = lognormal(), backend = "cmdstanr",
+  chains = 2, cores = 2, refresh = 0, silent = 2
+)
+dates <- chronodist_dates(fit, ndraws = 100)
+```
+
+Each missing date gets an estimate, and each recorded date a probability
+of being wrong.
+
+``` r
+dates |>
+  filter(is.na(recorded) | p_error > 0.5) |>
+  arrange(desc(p_error)) |>
+  select(id, event, recorded, p_error, estimate, lower, upper) |>
+  head(8) |>
+  kable(digits = 2)
+```
+
+|  id | event  | recorded   | p_error | estimate   | lower      | upper      |
+|----:|:-------|:-----------|--------:|:-----------|:-----------|:-----------|
+|  51 | hosp   | 2025-01-29 |    1.00 | 2025-02-23 | 2025-02-19 | 2025-03-06 |
+|  56 | onset  | 2025-03-12 |    1.00 | 2025-02-16 | 2025-02-13 | 2025-02-18 |
+| 188 | report | 2025-03-12 |    1.00 | 2025-02-09 | 2025-02-07 | 2025-02-15 |
+| 195 | report | 2025-01-18 |    1.00 | 2025-02-21 | 2025-02-20 | 2025-02-27 |
+| 196 | hosp   | 2025-03-15 |    1.00 | 2025-01-30 | 2025-01-26 | 2025-02-08 |
+| 197 | report | 2025-01-04 |    1.00 | 2025-02-25 | 2025-02-24 | 2025-03-04 |
+| 151 | onset  | 2025-01-23 |    0.99 | 2025-01-14 | 2025-01-11 | 2025-01-16 |
+|  52 | report | 2025-03-13 |    0.95 | 2025-02-10 | 2025-01-29 | 2025-03-13 |
+
 ## Quickstart
 
 To learn more about `chronodist` we recommend reading the vignettes in
@@ -152,26 +233,21 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 
 </details>
 
-<details>
+## Related packages
 
-<summary>
-
-Related packages
-</summary>
-
+- [`chronofix`](https://epic-ic.github.io/chronofix/) is the model
+  `chronodist` follows, fitted by data augmentation.
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from
-  line lists without date errors. `chronodist` extends it.
+  line lists without date errors, and `chronodist` is an `epidist`
+  model.
 - [`primarycensored`](https://primarycensored.epinowcast.org/) provides
   the censored delay distributions `chronodist` uses.
-- [`cfrnow`](https://github.com/epiforecasts/cfrnow) estimates the case
-  fatality risk in real time with `epidist`.
+- [`cfrnow`](https://epiforecasts.io/cfrnow/) estimates the case
+  fatality ratio in real time with `epidist`.
 - [`epinowcast`](https://package.epinowcast.org/) and
   [`EpiNow2`](https://epiforecasts.io/EpiNow2/) nowcast incidence and
   estimate reproduction numbers from counts.
-- [EpiAware](https://epiaware.org/) builds composable models in Julia,
-  for much more flexibility.
-
-</details>
+- [EpiAware](https://epiaware.org/) builds composable models in Julia.
 
 ## Contributing
 

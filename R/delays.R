@@ -220,10 +220,8 @@ as_chronodist_delays <- function(delay_map) {
 #' A family as a `brms` family
 #'
 #' Calls a family function, and builds a family name or a `stats` family
-#' with [brms::brmsfamily()]. A `brms` family without the links of its
-#' other parameters, as [epidist::epidist()] gives for a `stats` family,
-#' is rebuilt the same way so they get their default links
-#' (epinowcast/epidist#831).
+#' with [brms::brmsfamily()]. A `brms` or custom family is returned
+#' unchanged.
 #' @param family A family object, family function or name.
 #' @return A `brmsfamily`, or `family` unchanged when it is a custom family
 #'   or the name `"gengamma"`.
@@ -238,12 +236,7 @@ as_chronodist_delays <- function(delay_map) {
     }
     return(brms::brmsfamily(family))
   }
-  if (!inherits(family, "family") || identical(family$family, "custom")) {
-    return(family)
-  }
-  links <- paste0("link_", setdiff(family$dpars, "mu"))
-  if (inherits(family, "brmsfamily") && !is.null(family$dpars) &&
-    all(links %in% names(family))) {
+  if (!inherits(family, "family") || inherits(family, "brmsfamily")) {
     return(family)
   }
   return(brms::brmsfamily(family$family, link = family$link))

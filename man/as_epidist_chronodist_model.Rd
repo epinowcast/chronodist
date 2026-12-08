@@ -59,8 +59,9 @@ or a vector named by the delay names of \code{delays} with one for each.
 when a row is treated as not censored (see Details).}
 
 \item{obs_time_threshold}{Ratio of the default \code{max_delay} of each delay
-to its longest recorded value, as in
-\code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}}. Must be finite and at least 1.
+to the 95th percentile of its recorded delays, where the argument of
+the same name in \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} scales the
+longest delay. Must be finite and at least 1.
 Default is 2. Through the default \code{max_delay} it also sets when a row
 is treated as not censored (see Details). Not used when \code{max_delay}
 is given.}
@@ -115,10 +116,11 @@ hospital admission.
 }
 
 Each delay has its own maximum. By default it is \code{obs_time_threshold}
-times the delay's longest recorded value, plus one day, as
-\code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} treats observation times beyond
-that as having no truncation. The longest recorded value is the 95th
-percentile of the delay between recorded dates, so that a few wrong dates
+times the 95th percentile of the delay between recorded dates, plus one
+day. \code{\link[epidist:as_epidist_marginal_model]{epidist::as_epidist_marginal_model()}} treats observation times
+beyond \code{obs_time_threshold} times the longest delay as having no
+truncation. The 95th percentile is used in place of the longest delay so
+that a few wrong dates
 do not set it. Wrong dates can still be common enough to reach that
 percentile. A wrong date falls anywhere in the window, so it makes a
 delay negative about as often as it makes it long, while a true delay is
@@ -188,14 +190,17 @@ fast. For an outbreak that changes faster,
 raise \code{k} through the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}}, for example
 \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
-formula takes any \code{brms} smooth in \code{root_day} alone. A window of one or
-two days is too short for a curve, so the prior is then flat, as with
-\code{primary = "uniform"}. The curve is normalised over the window, so only
-its shape is estimated. A fixed curve,
+formula takes any term \code{brms} allows for a distributional parameter, such
+as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
+It can also read covariates, for example \code{s(root_day, by = site)} or
+\code{(1 | site)}, which give one curve per value of \code{site}. A window of
+one or two days is too short for a curve, so the prior is then flat, as
+with \code{primary = "uniform"}. Each curve is normalised over the window, so
+only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
-\code{root_curve}. A smooth curve adds one row per day of the window, with no
-individuals, to the data \code{brms} sees. They add nothing to the likelihood
-but are counted by \code{loo()} and shown by \code{pp_check()}.
+\code{root_curve}. A curve adds one row per day of the window for each of its
+values, with no individuals, to the data \code{brms} sees. They add nothing to
+the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
 
 The default priors are on the link scale of each parameter.
 \itemize{
