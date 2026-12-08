@@ -281,26 +281,18 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     // reference.
     {
       vector[NE] eta;
+      vector[NE] scale;
       for (c in 1:NE) {
         eta[c] = error_theta_dp[c] > 0
                    ? epidisttree_dpar(error_theta_dp[c], r, edt_dpars_pack)
                    : 0;
+        scale[c] = error_size_dp[c] > 0
+                     ? epidisttree_dpar(error_size_dp[c], r, edt_dpars_pack)
+                     : 0;
       }
-      vector[NE] th = softmax(eta);
-      int m = 0;
-      pu = 0;
-      for (c in 1:NE) {
-        if (error_kind[c] == 1) {
-          pu += th[c];
-        } else {
-          m += 1;
-          kth[m] = th[c];
-          kwt[:, m] = epidisttree_error_w(
-            error_kind[c],
-            epidisttree_dpar(error_size_dp[c], r, edt_dpars_pack), error_reach
-          );
-        }
-      }
+      pu = epidisttree_error_pu(eta, error_kind);
+      kth = epidisttree_error_kth(eta, error_kind);
+      kwt = epidisttree_error_kwt(error_kind, scale, error_reach);
     }
     cf = epidisttree_cf_kinds(pe, pu, pm, ewin[r], entry);
     // A root more than a kernel's reach after every record makes each record
@@ -574,18 +566,18 @@ real tree_lpmf_impl(edt_dpars_decl, array[,] int dates,
     for (h in 2:G) {
       eta[h] = epidisttree_dpar(ppath_dp[h - 1], i, edt_dpars_pack);
     }
-    vector[G] lpp = log_softmax(eta);
-    vector[n_u] num = rep_vector(negative_infinity(), n_u);
-    vector[n_u] den;
+    array[n_u] int path;
+    array[n_u] int possible;
+    vector[n_u] lc;
+    vector[n_u] nc;
     for (j in 1:n_u) {
       int u = unit[cmp[ri, 3] + j - 1];
-      int gc = crow[u, 1];
-      den[j] = lpp[gc] + lnc[u - u0 + 1];
-      if (crow[u, 2]) {
-        num[j] = lpp[gc] + lpc[u - u0 + 1];
-      }
+      path[j] = crow[u, 1];
+      possible[j] = crow[u, 2];
+      lc[j] = lpc[u - u0 + 1];
+      nc[j] = lnc[u - u0 + 1];
     }
-    tgt += w[i] * (epidisttree_log_sum_exp(num) - log_sum_exp(den));
+    tgt += w[i] * epidisttree_path_mix(log_softmax(eta), path, possible, lc, nc);
   }
   return tgt;
 }

@@ -236,7 +236,7 @@ test_that("the Stan lpmf with open rows matches the R mixture", {
     rep(list(1.2, 0.5), length(delay_dpars) / 2), delay_dpars
   )
   dpars <- c(dpars, list(perror = 0.05, pmiss = 0.2, ppathdead = -0.4))
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dpars))
   pars <- list(
     pmf = lapply(seq_along(D), function(k) {
@@ -510,7 +510,7 @@ loglik_and_lpmf <- function(data, formula) {
     }, numeric(attr(tdata, "edt_W")))
     lpmf_args$lq <- matrix(lpmf_args$lq, ncol = length(curves))
   }
-  fns <- compile_cd_functions(tdata)
+  fns <- compile_edt_functions(tdata)
   lp <- do.call(fns$tree_lpmf, lpmf_args)
   return(list(ll = sum(ll), lp = lp, tdata = tdata))
 }

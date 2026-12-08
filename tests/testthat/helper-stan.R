@@ -45,25 +45,30 @@ stan_session <- function() {
 # is an R function that calls the exposed function there. Each distinct
 # functions block is compiled once per session. The file name holds a hash
 # of the code, so it is the cache key.
-compile_cd_functions <- function(data) {
+compile_edt_functions <- function(data) {
   skip_if_not_installed("callr")
   path <- cmdstanr::write_stan_file(edt_functions_code(data))
   key <- basename(path)
   if (is.null(stan_cache[[key]])) {
-    session <- stan_session()
-    fn_names <- session$run(function(path, key) {
-      mod <- cmdstanr::cmdstan_model(
-        path,
-        force_recompile = FALSE,
-        compile_standalone = TRUE
+    fn_names <- expose_in_session(path, key)
+    lpmf <- grep("_lpmf$", fn_names, value = TRUE)
+    if (length(lpmf) == 0) {
+      stop(
+        "Compiling ", path, " exposed no _lpmf function. Exposed: ",
+        if (length(fn_names) == 0) "none" else toString(fn_names), ".",
+        call. = FALSE
       )
-      assign(key, mod$functions, envir = globalenv())
-      return(names(Filter(is.function, as.list(mod$functions))))
-    }, list(path, key))
+    }
     stan_cache[[key]] <- lapply(
       stats::setNames(fn_names, fn_names),
       function(name) {
         return(function(...) {
+          # A session that has ended is started again, and the functions
+          # exposed in it again from the compiled file.
+          session <- stan_session()
+          if (!identical(stan_cache$pid[[key]], session$get_pid())) {
+            expose_in_session(path, key)
+          }
           return(session$run(function(key, name, args) {
             return(do.call(get(key, envir = globalenv())[[name]], args))
           }, list(key, name, list(...))))
@@ -72,6 +77,28 @@ compile_cd_functions <- function(data) {
     )
   }
   return(stan_cache[[key]])
+}
+
+# Expose the functions of the Stan file `path` in `stan_session()` under
+# `key`, unless they already are. Returns their names.
+expose_in_session <- function(path, key) {
+  session <- stan_session()
+  if (is.null(stan_cache$pid)) stan_cache$pid <- list()
+  stan_cache$pid[[key]] <- session$get_pid()
+  return(session$run(function(path, key) {
+    if (!exists(key, envir = globalenv())) {
+      mod <- cmdstanr::cmdstan_model(
+        path,
+        # cmdstanr exposes the functions only as it compiles them, which a
+        # session started again after one has ended needs.
+        force_recompile = TRUE,
+        compile_standalone = TRUE
+      )
+      assign(key, mod$functions, envir = globalenv())
+    }
+    fns <- as.list(get(key, envir = globalenv()))
+    return(names(Filter(is.function, fns)))
+  }, list(path, key)))
 }
 
 # Rows of a matrix as a list, as Stan takes a two-dimensional array.

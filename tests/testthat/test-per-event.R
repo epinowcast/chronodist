@@ -138,7 +138,7 @@ test_that("the Stan likelihood matches R with per-event errors", {
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   ev <- c("onset", "report", "hosp", "death")
   pars <- toy_pars(D, n = 1)
   pars$pmiss <- toy_pmiss_event(1)[, match(toy$st$events, ev), drop = FALSE]

@@ -30,7 +30,7 @@ events that have not happened yet. True event dates are linked by delays
 on a tree, and each recorded date may be wrong or missing. It draws on
 earlier work. ‘chronofix’ by Knock and Nash (2026)
 <https://github.com/epic-ic/chronofix> models line list dates in this
-way, building on the latent variable approach of Ward et al. (2022)
+way, building on the latent variable approach of Ward et al. (2022)
 [doi:10.1136/bmj-2022-073153](https://doi.org/10.1136/bmj-2022-073153).
 ‘cfrnow’ <https://github.com/epiforecasts/cfrnow> estimates a real-time
 case fatality ratio and the onset to death delay as an ‘epidist’ model
@@ -48,11 +48,11 @@ incidence curve by default, which reduces bias in the imputed dates when
 incidence changes. Right censoring of events that have not happened yet
 and right truncation of the line list on its entry event are accounted
 for, so it can be used in real-time outbreak settings. The censored
-delay distributions come from ‘primarycensored’ (Abbott et al. 2026)
+delay distributions come from ‘primarycensored’ (Abbott et al. 2026)
 [doi:10.5281/zenodo.13632839](https://doi.org/10.5281/zenodo.13632839),
-building on Park et al. (2024)
+building on Park et al. (2024)
 [doi:10.1101/2024.01.12.24301247](https://doi.org/10.1101/2024.01.12.24301247)
-and Charniga et al. (2024)
+and Charniga et al. (2024)
 [doi:10.1371/journal.pcbi.1012520](https://doi.org/10.1371/journal.pcbi.1012520).
 
 ## Why epidisttree?
@@ -241,8 +241,8 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 
 ## Related packages
 
-- [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line
-  list dates and estimates delays by data augmentation. The [comparison
+- [`chronofix`](https://epic-ic.github.io/chronofix/) corrects line list
+  dates and estimates delays by data augmentation. The [comparison
   article](https://epidisttree.epinowcast.org/articles/chronofix.html)
   sets out how the two packages differ.
 - [`epidist`](https://epidist.epinowcast.org/) estimates delays from
@@ -260,9 +260,9 @@ methods and tools](https://community.epinowcast.org/c/projects/11).
 ## Contributing
 
 We welcome contributions and new contributors. Please check and add to
-the [issues](https://github.com/epinowcast/epidisttree/issues), or open a
-[pull request](https://github.com/epinowcast/epidisttree/pulls). See the
-epinowcast [contributing
+the [issues](https://github.com/epinowcast/epidisttree/issues), or open
+a [pull request](https://github.com/epinowcast/epidisttree/pulls). See
+the epinowcast [contributing
 guide](https://github.com/epinowcast/.github/blob/main/CONTRIBUTING.md)
 for more information.
 
@@ -315,8 +315,8 @@ If using our methodology, or the methodology on which ours is based,
 please cite the relevant work. This may include:
 
 - [`chronofix`](https://github.com/epic-ic/chronofix) by Knock and Nash.
-- [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes virus
-  line list
+- [`cfrnow`](https://github.com/epiforecasts/cfrnow) and the [Andes
+  virus line list
   analysis](https://github.com/epiforecasts/andv-linelist-analysis).
 - [`ComposedDistributions.jl`](https://github.com/EpiAware/ComposedDistributions.jl).
 - [Estimating epidemiological delay distributions for infectious

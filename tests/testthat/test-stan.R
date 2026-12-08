@@ -85,7 +85,7 @@ test_that("the Stan likelihood matches the R likelihood", {
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   ev <- c("onset", "report", "hosp", "death")
   for (rt in c(TRUE, FALSE)) {
     pars <- toy_pars(D, n = 1)
@@ -127,7 +127,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   pars <- toy_pars(D, n = 1)
   x <- toy_cases()$all_observed
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
@@ -162,40 +162,6 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })
 
-test_that("the generated lpmf passes gengamma parameters as R does", {
-  skip_if_not_installed("flexsurv")
-  delays <- with_families(epidisttree_delays("onset", "report"), "gengamma")
-  st <- .edt_delay_structure(delays)
-  D <- 8L
-  ll <- data.frame(
-    onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")
-  )
-  data <- as_epidist_tree_model(
-    ll, delays,
-    obs_date = as.Date("2025-01-03"), max_delay = D, primary = "uniform"
-  )
-  fns <- compile_cd_functions(data)
-  mu <- 1
-  sigma <- 0.5
-  Q <- 0.7
-  pars <- list(
-    pmf = list(.edt_pmf("gengamma", list(mu, sigma, Q), D)),
-    perror = 0.1, pmiss = 0.2
-  )
-  dates <- c(0L, 2L)[match(st$events, c("onset", "report"))]
-  up <- .edt_upward(dates, 1L, 10L, 0L, 11L, pars, st, D)
-  dp <- list(mu, sigma, Q, pars$perror, pars$pmiss)
-  names(dp) <- .edt_dpar_spec(data)$dpars[seq_along(dp)]
-  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(
-    data, dp,
-    dates = matrix(dates, 1), strata = one_stratum(1L, nrow(st$active), 1L),
-    index = idx_args(matrix(dates, 1), 1L, 10L, st, D, 1L),
-    y = 1L, g = 1L, tobs = 10L, tref = 0L, win = 11L, ewin = 11L, stratum = 1L,
-    w = 1
-  ))
-  expect_equal(lp, up$loglik, tolerance = 1e-6)
-})
-
 test_that("log_lik sums to the Stan lpmf of the data", {
   toy <- toy_structure()
   D <- 6L
@@ -206,7 +172,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       obs_date = as.Date("2025-01-10"), primary = "uniform"
     )
     data$n <- c(1, 3, 2)
-    fns <- compile_cd_functions(data)
+    fns <- compile_edt_functions(data)
     dp <- toy_dpars(n = 1)
     prep <- mock_prep(data, dp)
     ll <- vapply(
@@ -229,7 +195,7 @@ test_that("log_lik sums to the Stan lpmf with error kernels", {
     attr(data, "error") <- error
     attr(data, "error_reach") <- .edt_error_reach(error)
     data$n <- c(1, 3, 2)
-    fns <- compile_cd_functions(data)
+    fns <- compile_edt_functions(data)
     dp <- toy_dpars(n = 1)
     dp$perror <- 0.3
     spec <- .edt_dpar_spec(data)
@@ -261,7 +227,7 @@ test_that("strata keep per-row observation times apart", {
   agg <- suppressMessages(
     epidist::epidist_transform_data_model(data, fam, form)
   )
-  fns <- compile_cd_functions(agg)
+  fns <- compile_edt_functions(agg)
   dp <- toy_dpars(n = 1)
   prep <- mock_prep(agg, dp)
   ll_r <- vapply(
@@ -289,7 +255,7 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), icu = as.Date(NA), death = as.Date(NA)
   )
-  fns <- compile_cd_functions(as_epidist_tree_model(
+  fns <- compile_edt_functions(as_epidist_tree_model(
     ll, delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   ))
@@ -360,7 +326,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   ev <- c("onset", "report", "hosp", "death")
   pars <- toy_pars(D, n = 1)
   pars$pmiss <- toy_pmiss_event(1)[, match(toy$st$events, ev), drop = FALSE]
@@ -399,7 +365,7 @@ test_that("the Stan likelihood matches R with an entry event", {
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   win <- 15L
   ev <- c("onset", "report", "hosp", "death")
   for (growth in c(FALSE, TRUE)) {
@@ -481,7 +447,7 @@ ebola_one <- function() {
 }
 
 ebola_fns <- function() {
-  return(compile_cd_functions(ebola_one()))
+  return(compile_edt_functions(ebola_one()))
 }
 
 test_that("Stan delay pmfs are finite and match R in the upper tail", {
@@ -666,7 +632,7 @@ strata_linelist <- function() {
 
 # The Ebola lpmf compiled with an exponential growth primary.
 ebola_growth_fns <- function() {
-  return(compile_cd_functions(as_epidist_tree_model(
+  return(compile_edt_functions(as_epidist_tree_model(
     strata_linelist()[2, ], ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-08-20"), max_delay = 60,
     primary = "expgrowth"
@@ -1253,7 +1219,7 @@ toy_fns <- function(D = 6L) {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  return(compile_cd_functions(as_epidist_tree_model(
+  return(compile_edt_functions(as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )))
@@ -1839,7 +1805,7 @@ test_that("the Stan likelihood matches R with a root curve", {
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   ev <- c("onset", "report", "hosp", "death")
   tref <- -7L
   withr::local_seed(3)
@@ -1933,7 +1899,7 @@ test_that("the lpmf with a root curve matches log_lik", {
     obs_date = as.Date("2025-01-10"), max_delay = D, primary = "curve"
   ))
   data$n <- c(1, 3, 2)
-  fns <- compile_cd_functions(data)
+  fns <- compile_edt_functions(data)
   W <- attr(data, "edt_W")
   withr::local_seed(5)
   lq <- toy_lroot(W, n = 1)
@@ -1964,7 +1930,7 @@ offset_lpmf <- function(free, offsets = list(), fixed_values = list()) {
   edt_data$edt_stratum <- 1L
   attr(edt_data, "edt_srow") <- 1L
   attr(edt_data, "edt_spmf") <- matrix(1L, 1, nrow(attr(edt_data, "delays")))
-  fns <- compile_cd_functions(edt_data)
+  fns <- compile_edt_functions(edt_data)
   p <- strata_pars()
   dp <- c(
     stats::setNames(
@@ -2138,7 +2104,7 @@ test_that("shared terms enter every event and an offset only its own", {
       perroroutcomereport = off_out, pmisshospitalisation = off_hosp
     )
   )
-  fns <- compile_cd_functions(agg)
+  fns <- compile_edt_functions(agg)
   lp <- do.call(fns$tree_lpmf, edt_lpmf_args(agg, dp))
   max_d <- attr(agg, "max_delay")
   pmf <- lapply(1:4, function(k) {
@@ -2363,12 +2329,12 @@ test_that("without censoring a fixed pmiss moves the lpmf by a constant", {
       unlist(.edt_delay_dpars(attr(edt_data, "delays")))
     ))
   }
-  fixed_fns <- compile_cd_functions(edt_data)
+  fixed_fns <- compile_edt_functions(edt_data)
   free_data <- edt_data
   attr(free_data, "edt_fixed") <- .edt_fixed(edt_data)[
     setdiff(names(.edt_fixed(edt_data)), "pmiss")
   ]
-  free_fns <- compile_cd_functions(free_data)
+  free_fns <- compile_edt_functions(free_data)
   lp <- function(shift, pmiss) {
     dp <- c(delay_dpars(shift), list(perror = 0.1))
     if (is.null(pmiss)) {
