@@ -267,7 +267,6 @@ A recorded death or recovery date then fixes the pathway, and a case with neithe
 "died" is the first pathway, so `ppathrecovered` is the log-odds of recovery against death.
 A formula for `ppathrecovered` puts it in the model even when no case is open.
 `chronodist_pathway_draws()` gives the probability of each pathway, and the CFR is that of "died".
-We start the sampler at `init = 0.5`, because a chain started at random can settle where every recorded date is wrong.
 Both delays take the default `max_delay`.
 
 ```{r fit-chronodist, eval = FALSE}
@@ -283,7 +282,7 @@ fit_chronodist <- function(sim, day) {
   fit <- epidist(
     cd_data,
     formula = bf(mu ~ 1, ppathrecovered ~ 1),
-    family = lognormal(), backend = "cmdstanr", init = 0.5,
+    family = lognormal(), backend = "cmdstanr",
     chains = if (fast) 1 else 2, cores = if (fast) 1 else 2,
     iter = if (fast) 500 else 2000, seed = 101, refresh = 0, silent = 2
   )
