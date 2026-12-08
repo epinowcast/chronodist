@@ -614,3 +614,54 @@ test_that("open pathways combine with a root curve per group", {
   )
   expect_equal(res$ll, res$lp, tolerance = 1e-8)
 })
+
+# The line list of `open_linelist()` with nothing censored.
+uncensored_data <- function(pathway) {
+  ll <- open_linelist()
+  ll$pathway <- pathway
+  return(as_epidist_chronodist_model(
+    ll, open_delays(),
+    pathway = "pathway", obs_date = Inf, max_delay = 12, primary = "uniform"
+  ))
+}
+
+test_that("pmiss is estimated with open rows when nothing is censored", {
+  data <- uncensored_data(
+    list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  )
+  tdata <- transform_with(data, brms::bf(mu ~ 1))
+  expect_false("pmiss" %in% names(.cd_fixed(tdata)))
+  # Each possible pathway leaves a different number of events unrecorded,
+  # so pmiss moves the mixture.
+  st <- attr(tdata, "structure")
+  D <- attr(tdata, "max_delay")
+  pars <- function(pm) {
+    return(list(
+      pmf = lapply(seq_along(D), function(k) {
+        return(.cd_pmf("lognormal", list(1.2, 0.5), D[k], max(D)))
+      }),
+      perror = 0.05, pmiss = pm
+    ))
+  }
+  dates <- data_dates(tdata)
+  dates[dates == .cd_missing_date] <- NA
+  i <- which(bitwAnd(tdata$cd_paths, tdata$cd_paths - 1L) > 0)[1]
+  mix <- function(pm) {
+    return(.cd_mix_loglik(
+      dates[i, ], 1:2, log(c(0.5, 0.5)), tdata$cd_tobs[i], tdata$cd_tref[i],
+      tdata$cd_win[i], list(pars(pm), pars(pm)), st, D,
+      ewin = tdata$cd_ewin[i]
+    ))
+  }
+  expect_false(isTRUE(all.equal(mix(0.2), mix(0.6))))
+})
+
+test_that("naming a pathway probability estimates pmiss when nothing is censored", { # nolint: line_length_linter.
+  data <- uncensored_data(list("dead", "alive", "alive", "dead"))
+  expect_false(attr(data, "cd_open"))
+  named <- transform_with(data, brms::bf(mu ~ 1, ppathdead ~ 1))
+  expect_false("pmiss" %in% names(.cd_fixed(named)))
+  # Without the pathway probabilities pmiss stays fixed.
+  plain <- transform_with(data, brms::bf(mu ~ 1))
+  expect_identical(.cd_fixed(plain)$pmiss, 0.5)
+})
