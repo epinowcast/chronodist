@@ -414,7 +414,8 @@ This section repeats the comparison on two cuts of the West African Ebola line l
 The line list, its pathways and its delays are those of the [Ebola article](ebola.html#data).
 We keep cases whose earliest recorded date is before December 2014, sample 500 of them, and cut the line list on 1 September and 1 November 2014.
 The delays are static, with the formula and priors of the Ebola article.
-Missing outcome reports differ by pathway, so each pathway has its own probability of a missing outcome report.
+Outcome reports are missing for most community deaths but for few hospitalised cases, so their probability of being missing differs by place of care.
+It does not also differ by outcome. For an open case, a missing death and a missing discharge would then explain the same data, and the fit could trade the probability of each outcome against missingness.
 At a cut a case's pathway is known only once its outcome is reported, when its final status and hospital admission are known too.
 An open case is known to be hospitalised if its admission is recorded by the cut, and its other pathways are still possible.
 The fits average over the pathways still possible for each case.
@@ -460,6 +461,12 @@ drop_alive_report <- function(data) {
   data$outcome_report[community_alive] <- as.Date(NA)
   return(data)
 }
+# Whether a case was cared for in hospital or the community, where its
+# possible pathways agree on it.
+place_of_care <- function(pathway) {
+  places <- unique(sub("-.*", "", pathway))
+  return(if (length(places) == 1) places else NA_character_)
+}
 # Final status and hospital admission are used only where the line list
 # would hold them: in the final data, and at a cut once the outcome is
 # reported.
@@ -488,7 +495,8 @@ ebola_raw <- ebola |>
 ebola <- ebola_raw |>
   mutate(
     outcome = final_outcome,
-    pathway = map2(final_hospitalised, final_outcome, possible_pathways)
+    pathway = map2(final_hospitalised, final_outcome, possible_pathways),
+    place = map_chr(pathway, place_of_care)
   ) |>
   drop_alive_report()
 # The line list on a cut. A case is closed once its outcome is reported,
@@ -504,7 +512,8 @@ cut_ebola <- function(cut) {
         closed ~ final_hospitalised
       ),
       outcome = if_else(closed, final_outcome, NA_character_),
-      pathway = map2(hospitalised, outcome, possible_pathways)
+      pathway = map2(hospitalised, outcome, possible_pathways),
+      place = map_chr(pathway, place_of_care)
     ) |>
     drop_alive_report() |>
     cut_linelist(cut, ebola_events)
@@ -531,7 +540,7 @@ ebola_formula <- bf(
   muhosp ~ 0 + outcome, shapehosp ~ 0 + outcome,
   muoutcome ~ 0 + outcome, shapeoutcome ~ 0 + outcome,
   mudeath ~ 1, shapedeath ~ 1,
-  perror ~ 1, pmissoutcomereport ~ 0 + pathway
+  perror ~ 1, pmissoutcomereport ~ 0 + place
 )
 ebola_prior <- c(
   prior(normal(2, 1), class = "b"),
