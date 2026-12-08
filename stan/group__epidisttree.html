@@ -126,6 +126,14 @@ Functions</h2></td></tr>
 <tr class="separator:ga4e32719d4a296a7b97efcb660fa168ef"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gad00fca3fdff3f5a06d6c299bfa74352d" id="r_gad00fca3fdff3f5a06d6c299bfa74352d"><td class="memItemLeft" align="right" valign="top">vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gad00fca3fdff3f5a06d6c299bfa74352d">epidisttree_error_w</a> (int kind, real size, int kw)</td></tr>
 <tr class="separator:gad00fca3fdff3f5a06d6c299bfa74352d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga4592c075205c22680a68ff9bb32eb746" id="r_ga4592c075205c22680a68ff9bb32eb746"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga4592c075205c22680a68ff9bb32eb746">epidisttree_error_pu</a> (vector eta, array[] int kind)</td></tr>
+<tr class="separator:ga4592c075205c22680a68ff9bb32eb746"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gaea705584ceaf13dfae962cff4739df72" id="r_gaea705584ceaf13dfae962cff4739df72"><td class="memItemLeft" align="right" valign="top">vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaea705584ceaf13dfae962cff4739df72">epidisttree_error_kth</a> (vector eta, array[] int kind)</td></tr>
+<tr class="separator:gaea705584ceaf13dfae962cff4739df72"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:gade5e8e8cc93a9a36e7c155be9c2ddb62" id="r_gade5e8e8cc93a9a36e7c155be9c2ddb62"><td class="memItemLeft" align="right" valign="top">matrix&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gade5e8e8cc93a9a36e7c155be9c2ddb62">epidisttree_error_kwt</a> (array[] int kind, vector scale, int kw)</td></tr>
+<tr class="separator:gade5e8e8cc93a9a36e7c155be9c2ddb62"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ga6fca6fc5f91445285eff3dad172390a6" id="r_ga6fca6fc5f91445285eff3dad172390a6"><td class="memItemLeft" align="right" valign="top">real&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ga6fca6fc5f91445285eff3dad172390a6">epidisttree_path_mix</a> (vector lpp, array[] int path, array[] int possible, vector lpc, vector lnc)</td></tr>
+<tr class="separator:ga6fca6fc5f91445285eff3dad172390a6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gaac09763f192109e4cd8d4e3d16801839" id="r_gaac09763f192109e4cd8d4e3d16801839"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaac09763f192109e4cd8d4e3d16801839">epidisttree_error_kw</a> (vector perror, real pu, matrix kwt, int win)</td></tr>
 <tr class="separator:gaac09763f192109e4cd8d4e3d16801839"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:gaeb471a967f6fc65a4152220a8399d28a" id="r_gaeb471a967f6fc65a4152220a8399d28a"><td class="memItemLeft" align="right" valign="top">vector&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#gaeb471a967f6fc65a4152220a8399d28a">epidisttree_kernel_ev</a> (int y, real c, matrix kwt, vector kth, int tref, int tend, int tobs)</td></tr>
@@ -287,7 +295,7 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>lf</code> with <code>m</code> added on the grid days it covers. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00470">470</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00572">572</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -358,7 +366,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The tabulated function. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01946">1946</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02048">2048</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -410,7 +418,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>D for a single delay, 2 D - 1 for a pair. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01911">1911</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02013">2013</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -469,7 +477,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The latest step of the delays it is built from, 0 for a constant. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02635">2635</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02737">2737</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -528,7 +536,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The number of days. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01928">1928</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02030">2030</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -580,7 +588,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 if every delay the basis function is built from is used. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02587">2587</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02689">2689</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -648,7 +656,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Rows <code>A</code>, <code>B</code>, <code>C</code> and the probability a date is recorded and wrong, when an error kernel can explain it (0 otherwise). Column <code>kind * E + e</code> is for event <code>e</code> with a record of kind 0 (unrecorded), 1 (recorded by <code>T</code>) or 2 (recorded after <code>T</code>). The row indices built in R give each event's column, so a column above <code>E</code> means a recorded date. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01304">1304</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01406">1406</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -929,7 +937,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood, before normalising by the probability of entry. It is floored at <a class="el" href="#ga12b9be3c01a5b6b4a8b065fb11b51c4f">epidisttree_floor()</a>, so an impossible row gives about -690 rather than -inf. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02365">2365</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02467">2467</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1086,7 +1094,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log probability. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00879">879</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00981">981</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1156,7 +1164,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>For each parent day p, sum_d pmf[d] * b[p + d]. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00932">932</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01034">1034</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1216,7 +1224,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>For each day x from 0 to L - 1, sum_d pmf[d] * a[x - d], with <code>a</code> taken as 0 outside its days. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00584">584</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00686">686</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1634,7 +1642,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log probability. When the entry event is the root this is 0, or under a root curve the log mass of the window up to the observation time. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00658">658</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00760">760</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -1662,6 +1670,49 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="471,21,439,21,439,16,471,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
+<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="gaea705584ceaf13dfae962cff4739df72" name="gaea705584ceaf13dfae962cff4739df72"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gaea705584ceaf13dfae962cff4739df72">&#9670;&#160;</a></span>epidisttree_error_kth()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">vector epidisttree_error_kth </td>
+          <td>(</td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>eta</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>kind</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Mixing weight of each error kernel</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">eta,kind</td><td>As in <a class="el" href="#ga4592c075205c22680a68ff9bb32eb746">epidisttree_error_pu()</a>. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The mixing weight of each family that is not uniform, in order. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00353">353</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__epidisttree_gaea705584ceaf13dfae962cff4739df72_icgraph.png" border="0" usemap="#agroup__epidisttree_gaea705584ceaf13dfae962cff4739df72_icgraph" alt=""/></div>
+<map name="agroup__epidisttree_gaea705584ceaf13dfae962cff4739df72_icgraph" id="agroup__epidisttree_gaea705584ceaf13dfae962cff4739df72_icgraph">
+<area shape="rect" title=" " alt="" coords="283,5,422,31"/>
+<area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
+<area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
 <area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
@@ -1707,7 +1758,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The largest shift, 0 without a kernel. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00335">335</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00437">437</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1726,6 +1777,110 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="113,70,81,70,81,65,113,65"/>
 <area shape="poly" title=" " alt="" coords="463,54,392,34,394,29,464,49"/>
 <area shape="poly" title=" " alt="" coords="438,71,236,70,236,65,438,66"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="gade5e8e8cc93a9a36e7c155be9c2ddb62" name="gade5e8e8cc93a9a36e7c155be9c2ddb62"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#gade5e8e8cc93a9a36e7c155be9c2ddb62">&#9670;&#160;</a></span>epidisttree_error_kwt()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">matrix epidisttree_error_kwt </td>
+          <td>(</td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>kind</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>scale</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>kw</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Weights of each shift of each error kernel</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">kind</td><td>As in <a class="el" href="#ga4592c075205c22680a68ff9bb32eb746">epidisttree_error_pu()</a>. </td></tr>
+    <tr><td class="paramname">scale</td><td>Each family's kernel scale or standard deviation in days, not read for the uniform family. </td></tr>
+    <tr><td class="paramname">kw</td><td>Largest shift. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>One column per family that is not uniform, from <a class="el" href="#gad00fca3fdff3f5a06d6c299bfa74352d">epidisttree_error_w()</a>. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00381">381</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__epidisttree_gade5e8e8cc93a9a36e7c155be9c2ddb62_cgraph.png" border="0" usemap="#agroup__epidisttree_gade5e8e8cc93a9a36e7c155be9c2ddb62_cgraph" alt=""/></div>
+<map name="agroup__epidisttree_gade5e8e8cc93a9a36e7c155be9c2ddb62_cgraph" id="agroup__epidisttree_gade5e8e8cc93a9a36e7c155be9c2ddb62_cgraph">
+<area shape="rect" title=" " alt="" coords="5,5,148,31"/>
+<area shape="rect" href="group__epidisttree.html#gad00fca3fdff3f5a06d6c299bfa74352d" title=" " alt="" coords="196,5,327,31"/>
+<area shape="poly" title=" " alt="" coords="148,16,180,16,180,21,148,21"/>
+</map>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__epidisttree_gade5e8e8cc93a9a36e7c155be9c2ddb62_icgraph.png" border="0" usemap="#agroup__epidisttree_gade5e8e8cc93a9a36e7c155be9c2ddb62_icgraph" alt=""/></div>
+<map name="agroup__epidisttree_gade5e8e8cc93a9a36e7c155be9c2ddb62_icgraph" id="agroup__epidisttree_gade5e8e8cc93a9a36e7c155be9c2ddb62_icgraph">
+<area shape="rect" title=" " alt="" coords="283,5,425,31"/>
+<area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
+<area shape="poly" title=" " alt="" coords="267,21,236,21,236,16,267,16"/>
+<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ga4592c075205c22680a68ff9bb32eb746" name="ga4592c075205c22680a68ff9bb32eb746"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga4592c075205c22680a68ff9bb32eb746">&#9670;&#160;</a></span>epidisttree_error_pu()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real epidisttree_error_pu </td>
+          <td>(</td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>eta</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>kind</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Mixing weight of the uniform error family</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">eta</td><td>Linear predictor of each error family's mixing weight, 0 for the first, which is the reference of a softmax. </td></tr>
+    <tr><td class="paramname">kind</td><td>Each error family: 1 uniform, 2 Laplace, 3 normal. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The mixing weight of the uniform family, 0 without one. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00335">335</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__epidisttree_ga4592c075205c22680a68ff9bb32eb746_icgraph.png" border="0" usemap="#agroup__epidisttree_ga4592c075205c22680a68ff9bb32eb746_icgraph" alt=""/></div>
+<map name="agroup__epidisttree_ga4592c075205c22680a68ff9bb32eb746_icgraph" id="agroup__epidisttree_ga4592c075205c22680a68ff9bb32eb746_icgraph">
+<area shape="rect" title=" " alt="" coords="283,5,418,31"/>
+<area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
+<area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
+<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
 </div>
 
@@ -1771,9 +1926,11 @@ Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__epidisttree_gad00fca3fdff3f5a06d6c299bfa74352d_icgraph.png" border="0" usemap="#agroup__epidisttree_gad00fca3fdff3f5a06d6c299bfa74352d_icgraph" alt=""/></div>
 <map name="agroup__epidisttree_gad00fca3fdff3f5a06d6c299bfa74352d_icgraph" id="agroup__epidisttree_gad00fca3fdff3f5a06d6c299bfa74352d_icgraph">
-<area shape="rect" title=" " alt="" coords="283,5,414,31"/>
+<area shape="rect" title=" " alt="" coords="473,5,605,31"/>
+<area shape="rect" href="group__epidisttree.html#gade5e8e8cc93a9a36e7c155be9c2ddb62" title=" " alt="" coords="283,5,425,31"/>
+<area shape="poly" title=" " alt="" coords="458,21,426,21,426,16,458,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
-<area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
+<area shape="poly" title=" " alt="" coords="267,21,236,21,236,16,267,16"/>
 <area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
@@ -1911,7 +2068,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log evidence for each grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00448">448</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00550">550</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -1998,7 +2155,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>h at the root for 0 to L - 1 days before the observation time. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00715">715</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00817">817</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2234,7 +2391,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The prior-weighted sum of the product of the messages. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02239">2239</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02341">2341</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2515,7 +2672,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01094">1094</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01196">1196</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2716,7 +2873,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log of the root's children's messages, from the first grid day to the last root day of the grid. Empty if nothing sets the grid. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00992">992</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01094">1094</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -2872,7 +3029,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log probability. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00904">904</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01006">1006</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -2934,7 +3091,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log message for each parent grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00958">958</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01060">1060</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3006,7 +3163,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for a pmf, 0 for a CDF. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01898">1898</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02000">2000</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3089,7 +3246,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>j + kw + 1</code> is the evidence for the true date <code>y + j</code>, for <code>j</code> from <code>-kw</code> to <code>kw</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00360">360</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00462">462</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3144,7 +3301,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>j + kw + 1</code> is the evidence for a true date <code>j</code> days from the record, for <code>j</code> from <code>-kw</code> to <code>kw</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00400">400</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00502">502</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3206,7 +3363,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 if <a class="el" href="#gaeb471a967f6fc65a4152220a8399d28a">epidisttree_kernel_ev()</a> is <a class="el" href="#ga731ff4f229450be156748d367ad185dd">epidisttree_kernel_k0()</a> times the probability of a recorded wrong date. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00430">430</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00532">532</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3288,7 +3445,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The coefficient. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02178">2178</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02280">2280</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3383,7 +3540,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entry <code>u + 1</code> for <code>u</code> from 0 to <code>2 D - 3</code>. From <code>D - 1</code> days for a leaf, and from <code>2 D - 2</code> days otherwise, the terms are constant: <code>B</code> of the child, times <code>B</code> of its leaf if it has one. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01604">1604</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01706">1706</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3457,7 +3614,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The table, padded with zeros. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01984">1984</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02086">2086</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3578,7 +3735,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The prior-weighted likelihood of the roots on the last 1 to <code>reach</code> days before <code>T</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00775">775</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00877">877</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3664,7 +3821,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>As <a class="el" href="#ga5e4a7835fd784ec134961025bdfca3e3">epidisttree_late_tail()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01830">1830</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01932">1932</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -3782,7 +3939,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01343">1343</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01445">1445</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -3897,7 +4054,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><code>msg</code> with days <code>from</code> to <code>to</code> filled in. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00497">497</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00599">599</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4040,7 +4197,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Log message for each parent grid day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00537">537</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00639">639</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4235,7 +4392,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01262">1262</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01364">1364</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4401,7 +4558,7 @@ Here is the call graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message, 0 if <code>e</code> has no leaf below it or no recorded date. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01459">1459</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01561">1561</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4523,7 +4680,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The probability, averaged over the root prior. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00830">830</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00932">932</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4593,7 +4750,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Two vectors over 0 to L - 1 days: the pmf of the sum and its cumulative sum. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02766">2766</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02868">2868</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4735,7 +4892,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The message. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01404">1404</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01506">1506</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -4758,6 +4915,69 @@ Here is the caller graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="455,21,423,21,423,16,455,16"/>
 <area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
 <area shape="poly" title=" " alt="" coords="267,21,235,21,235,16,267,16"/>
+<area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
+<area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
+</map>
+</div>
+
+</div>
+</div>
+<a id="ga6fca6fc5f91445285eff3dad172390a6" name="ga6fca6fc5f91445285eff3dad172390a6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ga6fca6fc5f91445285eff3dad172390a6">&#9670;&#160;</a></span>epidisttree_path_mix()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">real epidisttree_path_mix </td>
+          <td>(</td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>lpp</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>path</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">array[]int</td>          <td class="paramname"><span class="paramname"><em>possible</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>lpc</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">vector</td>          <td class="paramname"><span class="paramname"><em>lnc</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Log-likelihood of an individual over its possible pathways</p>
+<p>The likelihood of each possible pathway weighted by its probability, over the probability of being in the line list averaged over every pathway, so the pathway is a categorical outcome of the model.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">lpp</td><td>Log probability of each pathway. </td></tr>
+    <tr><td class="paramname">path</td><td>Pathway of each of the individual's components. </td></tr>
+    <tr><td class="paramname">possible</td><td>Whether each component's pathway is possible for the individual. </td></tr>
+    <tr><td class="paramname">lpc</td><td>Log-likelihood of each component, not read where it is not possible. </td></tr>
+    <tr><td class="paramname">lnc</td><td>Log normalising constant of each component's pathway. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The log-likelihood. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00414">414</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><img src="group__epidisttree_ga6fca6fc5f91445285eff3dad172390a6_icgraph.png" border="0" usemap="#agroup__epidisttree_ga6fca6fc5f91445285eff3dad172390a6_icgraph" alt=""/></div>
+<map name="agroup__epidisttree_ga6fca6fc5f91445285eff3dad172390a6_icgraph" id="agroup__epidisttree_ga6fca6fc5f91445285eff3dad172390a6_icgraph">
+<area shape="rect" title=" " alt="" coords="283,5,423,31"/>
+<area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,5,235,31"/>
+<area shape="poly" title=" " alt="" coords="268,21,235,21,235,16,268,16"/>
 <area shape="rect" href="group__epidisttree.html#gaa64587e993b3d3854aa0357cad141765" title=" " alt="" coords="5,5,81,31"/>
 <area shape="poly" title=" " alt="" coords="113,21,81,21,81,16,113,16"/>
 </map>
@@ -4804,7 +5024,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for each delay into an event of a used pathway, 0 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02609">2609</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02711">2711</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -4924,7 +5144,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The <code>n</code> values. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01550">1550</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01652">1652</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -5336,7 +5556,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The product of the messages. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01500">1500</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01602">1602</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -5495,7 +5715,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The product of the messages on each day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01641">1641</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01743">1743</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -5651,7 +5871,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The product of the messages on each day. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01799">1799</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01901">1901</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -5748,7 +5968,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The sum of the prior weights from <code>a</code> to <code>b</code>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01865">1865</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01967">1967</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -5811,7 +6031,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>0 if every entry is below 0, 1 if every entry is from <code>len</code> on, and -1 otherwise. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01577">1577</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l01679">1679</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -5862,7 +6082,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Entries for <code>x</code> from 0 to <code>num_elements(f) - 1 + 2 kw</code>, the same length however many trailing zeros <code>f</code> has. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00618">618</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l00720">720</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6048,7 +6268,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The lag tables, then the tail tables, each padded to 4 D - 3 days, then a vector whose first entries are the growth-weighted mass of each pmf basis function (0 for CDFs). </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02701">2701</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02803">2803</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6138,7 +6358,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>1 for each table to build again, lag tables first. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02662">2662</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02764">2764</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6212,7 +6432,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The table, padded with zeros. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02030">2030</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02132">2132</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
@@ -6338,7 +6558,7 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The prior-weighted sum. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02078">2078</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="epidisttree__functions_8stan_source.html#l02180">2180</a> of file <a class="el" href="epidisttree__functions_8stan_source.html">epidisttree_functions.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
@@ -6554,59 +6774,65 @@ Here is the caller graph for this function:</div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The log-likelihood of the slice. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="tree__lpmf_8stan_source.html#l00607">607</a> of file <a class="el" href="tree__lpmf_8stan_source.html">tree_lpmf.stan</a>.</p>
+<p class="definition">Definition at line <a class="el" href="tree__lpmf_8stan_source.html#l00599">599</a> of file <a class="el" href="tree__lpmf_8stan_source.html">tree_lpmf.stan</a>.</p>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__epidisttree_gaa64587e993b3d3854aa0357cad141765_cgraph.png" border="0" usemap="#agroup__epidisttree_gaa64587e993b3d3854aa0357cad141765_cgraph" alt=""/></div>
 <map name="agroup__epidisttree_gaa64587e993b3d3854aa0357cad141765_cgraph" id="agroup__epidisttree_gaa64587e993b3d3854aa0357cad141765_cgraph">
-<area shape="rect" title=" " alt="" coords="5,1128,81,1153"/>
-<area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,1128,235,1153"/>
-<area shape="poly" title=" " alt="" coords="81,1138,113,1138,113,1143,81,1143"/>
-<area shape="rect" href="group__epidisttree.html#ga8850c5206b5f6a564d8b604020ea2bbe" title=" " alt="" coords="296,324,434,349"/>
-<area shape="poly" title=" " alt="" coords="180,1127,182,987,194,760,206,639,224,526,248,432,263,395,281,367,293,356,296,359,285,370,268,398,253,434,229,527,211,639,199,760,188,987,186,1127"/>
+<area shape="rect" title=" " alt="" coords="5,1201,81,1227"/>
+<area shape="rect" href="group__epidisttree.html#ga774ec7ae16dd283fe53acd9d0ee75a93" title=" " alt="" coords="129,1201,235,1227"/>
+<area shape="poly" title=" " alt="" coords="81,1211,113,1211,113,1216,81,1216"/>
+<area shape="rect" href="group__epidisttree.html#ga8850c5206b5f6a564d8b604020ea2bbe" title=" " alt="" coords="296,326,434,352"/>
+<area shape="poly" title=" " alt="" coords="180,1200,180,1049,190,801,202,668,220,544,246,441,262,401,281,369,292,359,296,362,285,373,267,403,251,443,225,545,207,669,196,801,186,1049,186,1200"/>
 <area shape="rect" href="group__epidisttree.html#ga82c69fabf3f1085ada9c45a6f8fb7f34" title=" " alt="" coords="512,266,652,292"/>
-<area shape="poly" title=" " alt="" coords="181,1127,183,995,195,783,208,670,225,565,249,478,264,444,281,417,300,399,319,387,357,378,399,374,421,369,446,359,501,329,548,299,551,303,504,334,448,364,423,374,400,379,358,383,321,392,303,403,285,421,269,446,254,480,231,566,213,671,201,783,188,996,186,1127"/>
+<area shape="poly" title=" " alt="" coords="180,1201,181,1057,192,823,204,699,222,583,247,487,263,449,281,420,300,401,318,390,357,381,399,377,422,372,446,362,502,331,549,299,552,304,504,335,448,367,423,377,400,382,358,386,320,395,303,406,285,423,267,452,252,489,227,584,209,699,197,824,187,1057,186,1201"/>
 <area shape="rect" href="group__epidisttree.html#ga610c4fb96126393f04c205b952a95733" title=" " alt="" coords="736,425,868,451"/>
-<area shape="poly" title=" " alt="" coords="180,1127,182,1005,194,810,206,708,224,614,248,538,264,508,281,486,313,467,358,452,414,442,476,435,606,430,721,431,721,437,606,435,476,441,415,447,360,458,315,472,285,490,268,511,253,540,229,616,212,709,199,811,188,1005,186,1127"/>
-<area shape="rect" href="group__epidisttree.html#ga47d7f6d07b19b9827f9511a7be934366" title=" " alt="" coords="288,576,443,601"/>
-<area shape="poly" title=" " alt="" coords="183,1127,214,971,243,859,281,745,313,673,345,614,350,616,318,675,285,747,248,860,220,972,188,1128"/>
+<area shape="poly" title=" " alt="" coords="180,1200,182,1070,193,861,205,751,223,649,248,565,263,532,281,508,328,469,382,441,440,422,501,411,562,407,621,408,722,419,722,424,621,414,562,413,502,417,442,427,384,445,331,473,285,512,268,535,253,567,228,650,211,751,199,861,187,1070,186,1200"/>
+<area shape="rect" href="group__epidisttree.html#ga47d7f6d07b19b9827f9511a7be934366" title=" " alt="" coords="288,577,443,603"/>
+<area shape="poly" title=" " alt="" coords="182,1200,189,1126,206,1006,236,864,256,791,281,721,310,662,342,614,347,617,315,665,285,723,261,793,241,865,211,1007,194,1127,187,1201"/>
 <area shape="rect" href="group__epidisttree.html#gadf677445aee49b18e0b3ae4e83cb2d24" title=" " alt="" coords="944,1252,1094,1277"/>
-<area shape="poly" title=" " alt="" coords="209,1125,258,1105,321,1089,355,1086,388,1088,420,1096,449,1113,468,1135,476,1159,477,1184,474,1209,471,1234,471,1257,479,1279,497,1300,518,1313,538,1319,556,1320,575,1317,617,1306,669,1299,778,1303,826,1304,887,1298,964,1280,966,1285,887,1303,826,1309,778,1309,669,1304,618,1311,576,1322,557,1325,537,1324,516,1318,494,1304,474,1282,466,1258,466,1233,469,1208,472,1183,471,1159,464,1137,446,1117,418,1101,387,1093,355,1091,322,1094,260,1110,211,1130"/>
-<area shape="rect" href="group__epidisttree.html#ga269787ca1e400dc656489845fb023663" title=" " alt="" coords="284,1128,446,1153"/>
-<area shape="poly" title=" " alt="" coords="235,1138,269,1138,269,1143,235,1143"/>
+<area shape="poly" title=" " alt="" coords="189,1199,225,1153,251,1128,282,1110,328,1092,369,1082,388,1082,408,1087,428,1096,449,1110,470,1134,478,1160,478,1187,474,1214,470,1241,470,1267,478,1291,497,1313,512,1322,530,1328,579,1335,638,1334,703,1328,838,1305,952,1279,953,1284,839,1310,704,1333,638,1339,578,1340,529,1333,509,1327,494,1317,473,1294,465,1268,465,1241,469,1213,473,1186,473,1161,465,1137,446,1114,425,1101,406,1092,388,1088,369,1088,330,1097,284,1115,254,1133,228,1156,193,1202"/>
+<area shape="rect" href="group__epidisttree.html#ga269787ca1e400dc656489845fb023663" title=" " alt="" coords="284,1125,446,1151"/>
+<area shape="poly" title=" " alt="" coords="212,1198,282,1167,314,1154,316,1159,284,1172,214,1203"/>
 <area shape="rect" href="group__epidisttree.html#gaee7db569447a342e5a355cedd3af6ca4" title=" " alt="" coords="525,1378,639,1404"/>
-<area shape="poly" title=" " alt="" coords="235,1151,367,1187,449,1214,464,1232,471,1251,475,1287,478,1322,484,1340,497,1357,513,1369,510,1374,493,1361,480,1342,472,1324,469,1287,466,1252,459,1235,446,1219,365,1192,234,1156"/>
-<area shape="rect" href="group__epidisttree.html#gad00fca3fdff3f5a06d6c299bfa74352d" title=" " alt="" coords="300,1278,431,1304"/>
-<area shape="poly" title=" " alt="" coords="192,1152,227,1207,253,1238,285,1265,291,1269,288,1273,281,1269,250,1242,223,1210,188,1155"/>
-<area shape="rect" href="group__epidisttree.html#ga7da34e67deabc350484eb7d2f90b0e46" title=" " alt="" coords="289,1229,441,1255"/>
-<area shape="poly" title=" " alt="" coords="201,1152,238,1179,284,1207,312,1220,310,1225,282,1212,235,1183,198,1156"/>
-<area shape="rect" href="group__epidisttree.html#gadc9d760f6e6fbda1d0e8cfa65eda8a29" title=" " alt="" coords="304,1025,426,1051"/>
-<area shape="poly" title=" " alt="" coords="199,1125,236,1098,282,1069,311,1055,313,1059,284,1073,239,1102,202,1129"/>
+<area shape="poly" title=" " alt="" coords="223,1198,273,1186,332,1181,363,1182,393,1187,422,1196,449,1212,465,1228,474,1246,477,1283,478,1321,484,1339,497,1357,513,1370,510,1374,493,1361,480,1342,473,1322,472,1283,469,1247,461,1231,446,1216,420,1201,392,1192,362,1187,332,1186,274,1192,224,1203"/>
+<area shape="rect" href="group__epidisttree.html#gaea705584ceaf13dfae962cff4739df72" title=" " alt="" coords="296,1276,435,1301"/>
+<area shape="poly" title=" " alt="" coords="208,1225,284,1262,300,1268,298,1273,282,1267,205,1229"/>
+<area shape="rect" href="group__epidisttree.html#gade5e8e8cc93a9a36e7c155be9c2ddb62" title=" " alt="" coords="294,1325,436,1351"/>
+<area shape="poly" title=" " alt="" coords="195,1225,231,1268,256,1291,284,1311,293,1316,291,1321,282,1316,253,1296,228,1272,191,1229"/>
+<area shape="rect" href="group__epidisttree.html#ga4592c075205c22680a68ff9bb32eb746" title=" " alt="" coords="298,1374,433,1400"/>
+<area shape="poly" title=" " alt="" coords="191,1226,224,1291,251,1329,285,1361,290,1365,287,1369,281,1365,247,1332,219,1294,186,1228"/>
+<area shape="rect" href="group__epidisttree.html#ga7da34e67deabc350484eb7d2f90b0e46" title=" " alt="" coords="289,1226,441,1252"/>
+<area shape="poly" title=" " alt="" coords="236,1218,274,1224,273,1229,235,1224"/>
+<area shape="rect" href="group__epidisttree.html#gadc9d760f6e6fbda1d0e8cfa65eda8a29" title=" " alt="" coords="304,1024,426,1049"/>
+<area shape="poly" title=" " alt="" coords="187,1199,221,1137,248,1099,281,1066,301,1054,304,1058,285,1071,252,1103,225,1140,191,1202"/>
 <area shape="rect" href="group__epidisttree.html#gaf9dcb00da55b844b132893619eff5838" title=" " alt="" coords="508,872,656,897"/>
-<area shape="poly" title=" " alt="" coords="188,1126,224,1071,250,1039,281,1010,339,973,401,942,461,917,514,900,516,905,463,922,403,947,341,977,285,1015,254,1043,228,1074,193,1128"/>
-<area shape="rect" href="group__epidisttree.html#gafeb63db559060df90d7fd97d2f69e783" title=" " alt="" coords="294,1328,436,1353"/>
-<area shape="poly" title=" " alt="" coords="189,1153,201,1186,220,1229,248,1275,285,1314,289,1318,286,1322,281,1318,244,1278,215,1232,196,1188,184,1155"/>
-<area shape="rect" href="group__epidisttree.html#ga731ff4f229450be156748d367ad185dd" title=" " alt="" coords="293,1377,437,1403"/>
-<area shape="poly" title=" " alt="" coords="188,1153,196,1194,214,1251,242,1312,262,1340,285,1364,288,1366,285,1371,281,1368,258,1343,238,1314,209,1253,191,1196,183,1154"/>
-<area shape="rect" href="group__epidisttree.html#gad7a3ac5f1f5a43a47f903334679a4fd9" title=" " alt="" coords="298,1426,432,1452"/>
-<area shape="poly" title=" " alt="" coords="187,1153,192,1202,207,1272,220,1310,237,1348,258,1383,285,1413,287,1415,284,1419,281,1417,254,1386,232,1350,215,1312,202,1273,187,1203,181,1154"/>
-<area shape="rect" href="group__epidisttree.html#ga0066e90720536854241647377131e547" title=" " alt="" coords="515,625,649,666"/>
-<area shape="poly" title=" " alt="" coords="186,1126,221,1050,286,931,328,865,377,799,433,737,494,682,510,672,513,676,497,687,436,741,382,802,333,868,290,934,226,1052,191,1128"/>
-<area shape="rect" href="group__epidisttree.html#ga5d0cb0253aac66f1a8021850b6fce96b" title=" " alt="" coords="296,501,434,527"/>
-<area shape="poly" title=" " alt="" coords="181,1127,190,1020,208,852,221,763,238,681,258,611,281,562,296,545,314,532,317,536,299,549,285,565,263,613,243,682,227,764,213,853,195,1021,187,1127"/>
-<area shape="rect" href="group__epidisttree.html#gae73369c840faa8bfd62a173ea944f549" title=" " alt="" coords="283,1476,447,1501"/>
-<area shape="poly" title=" " alt="" coords="186,1154,189,1210,202,1293,214,1339,231,1384,255,1426,285,1463,287,1464,283,1468,281,1466,250,1429,227,1386,209,1340,196,1294,183,1211,180,1154"/>
-<area shape="rect" href="group__epidisttree.html#ga34fca186d6d16f2689aaaece784e2d6d" title=" " alt="" coords="304,1526,427,1552"/>
-<area shape="poly" title=" " alt="" coords="185,1154,186,1217,196,1313,208,1366,226,1419,251,1468,285,1512,292,1518,288,1522,281,1516,247,1471,221,1421,203,1368,191,1314,180,1218,180,1154"/>
-<area shape="rect" href="group__epidisttree.html#ga0d115b699afbea0ac93794c5d769b4ed" title=" " alt="" coords="288,1625,443,1651"/>
-<area shape="poly" title=" " alt="" coords="186,1153,191,1220,205,1325,217,1385,234,1446,257,1507,285,1563,307,1591,333,1613,329,1617,303,1594,281,1566,252,1509,229,1448,212,1386,199,1326,185,1221,181,1154"/>
+<area shape="poly" title=" " alt="" coords="184,1200,194,1163,213,1112,242,1058,260,1032,281,1009,332,970,390,939,448,916,501,899,502,904,449,921,392,944,335,974,285,1013,264,1035,247,1061,218,1114,199,1165,189,1201"/>
+<area shape="rect" href="group__epidisttree.html#gafeb63db559060df90d7fd97d2f69e783" title=" " alt="" coords="294,1424,436,1449"/>
+<area shape="poly" title=" " alt="" coords="189,1226,199,1263,217,1313,245,1365,264,1389,285,1410,289,1413,285,1418,281,1414,260,1393,241,1368,212,1315,193,1265,183,1228"/>
+<area shape="rect" href="group__epidisttree.html#ga731ff4f229450be156748d367ad185dd" title=" " alt="" coords="293,1473,437,1499"/>
+<area shape="poly" title=" " alt="" coords="187,1226,194,1271,211,1334,240,1401,260,1433,285,1460,288,1462,284,1466,281,1464,256,1436,235,1404,206,1336,189,1272,182,1227"/>
+<area shape="rect" href="group__epidisttree.html#gad7a3ac5f1f5a43a47f903334679a4fd9" title=" " alt="" coords="298,1522,432,1548"/>
+<area shape="poly" title=" " alt="" coords="186,1226,191,1279,205,1355,217,1396,234,1437,257,1476,285,1509,287,1511,284,1515,281,1513,252,1479,229,1440,212,1398,199,1356,185,1279,181,1227"/>
+<area shape="rect" href="group__epidisttree.html#ga0066e90720536854241647377131e547" title=" " alt="" coords="515,627,649,667"/>
+<area shape="poly" title=" " alt="" coords="184,1200,217,1092,245,1018,281,946,329,863,371,800,421,745,494,684,510,673,513,677,497,688,424,749,375,804,333,866,285,948,250,1020,222,1093,189,1201"/>
+<area shape="rect" href="group__epidisttree.html#ga5d0cb0253aac66f1a8021850b6fce96b" title=" " alt="" coords="513,478,651,504"/>
+<area shape="poly" title=" " alt="" coords="181,1200,184,1079,197,887,210,786,227,692,251,615,265,585,281,563,303,542,328,526,384,503,442,490,497,485,498,491,443,495,386,508,331,530,307,546,285,566,269,588,256,617,232,694,215,787,203,888,189,1079,186,1200"/>
+<area shape="rect" href="group__epidisttree.html#ga6fca6fc5f91445285eff3dad172390a6" title=" " alt="" coords="295,1572,435,1597"/>
+<area shape="poly" title=" " alt="" coords="185,1227,187,1287,199,1376,211,1425,229,1473,253,1519,285,1559,287,1560,283,1564,281,1562,249,1522,224,1475,206,1426,194,1377,182,1287,180,1227"/>
+<area shape="rect" href="group__epidisttree.html#gae73369c840faa8bfd62a173ea944f549" title=" " alt="" coords="283,1621,447,1647"/>
+<area shape="poly" title=" " alt="" coords="187,1227,198,1305,219,1420,248,1534,266,1578,285,1608,287,1610,283,1614,281,1611,261,1581,243,1535,213,1421,193,1306,182,1228"/>
+<area shape="rect" href="group__epidisttree.html#ga34fca186d6d16f2689aaaece784e2d6d" title=" " alt="" coords="304,1670,427,1696"/>
+<area shape="poly" title=" " alt="" coords="187,1227,196,1313,216,1443,229,1511,245,1572,264,1623,285,1657,292,1664,289,1668,281,1661,259,1626,240,1574,224,1512,210,1444,191,1314,182,1227"/>
+<area shape="rect" href="group__epidisttree.html#ga0d115b699afbea0ac93794c5d769b4ed" title=" " alt="" coords="288,1720,443,1745"/>
+<area shape="poly" title=" " alt="" coords="187,1227,195,1322,213,1466,226,1542,242,1611,262,1668,285,1707,286,1708,283,1712,281,1710,257,1671,237,1613,221,1543,207,1467,189,1322,181,1227"/>
 <area shape="rect" href="group__epidisttree.html#ga12b9be3c01a5b6b4a8b065fb11b51c4f" title=" " alt="" coords="963,728,1075,753"/>
 <area shape="poly" title=" " alt="" coords="601,290,651,328,718,366,743,375,766,378,808,379,848,384,868,394,889,411,908,435,919,459,924,483,924,507,924,557,928,584,937,614,967,669,999,714,995,717,963,671,933,616,922,585,918,557,919,507,918,483,914,461,904,438,885,414,865,398,847,389,808,384,765,384,742,380,716,371,648,332,598,294"/>
 <area shape="rect" href="group__epidisttree.html#ga58f3893930f30f94ceaa1bdee9651824" title=" " alt="" coords="729,209,874,235"/>
 <area shape="poly" title=" " alt="" coords="634,263,734,237,735,242,635,268"/>
 <area shape="rect" href="group__epidisttree.html#gaeb471a967f6fc65a4152220a8399d28a" title=" " alt="" coords="730,678,874,704"/>
-<area shape="poly" title=" " alt="" coords="591,292,656,464,694,560,719,614,744,643,771,667,768,671,740,646,714,617,689,562,651,466,586,294"/>
+<area shape="poly" title=" " alt="" coords="592,291,628,364,671,465,684,508,691,542,699,575,719,614,743,643,770,667,767,671,739,646,714,617,694,577,685,543,679,509,666,467,623,367,588,294"/>
 <area shape="rect" href="group__epidisttree.html#gab8efc6f09b119bef3107a5045c38a42f" title=" " alt="" coords="740,259,864,299"/>
 <area shape="poly" title=" " alt="" coords="652,276,724,276,724,282,652,282"/>
 <area shape="rect" href="group__epidisttree.html#gaf4e4f792745dd9b9a1eb65f1356a5351" title=" " alt="" coords="1151,58,1279,84"/>
@@ -6625,69 +6851,62 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="860,55,946,35,947,40,861,60"/>
 <area shape="rect" href="group__epidisttree.html#gab3450c1a83c6849b48ac95c1956f0f89" title=" " alt="" coords="935,476,1103,501"/>
 <area shape="poly" title=" " alt="" coords="861,449,947,469,946,474,860,454"/>
-<area shape="rect" href="group__epidisttree.html#gaea3bc13947bdf226cd95af1784562edf" title=" " alt="" coords="504,526,660,552"/>
-<area shape="poly" title=" " alt="" coords="424,572,507,553,508,559,426,578"/>
-<area shape="rect" href="group__epidisttree.html#ga8f5de154f285346c9e104207ff74cd60" title=" " alt="" coords="495,576,669,601"/>
-<area shape="poly" title=" " alt="" coords="443,586,479,586,479,591,443,591"/>
-<area shape="poly" title=" " alt="" coords="660,529,887,504,919,500,920,505,887,510,660,534"/>
+<area shape="rect" href="group__epidisttree.html#gaea3bc13947bdf226cd95af1784562edf" title=" " alt="" coords="504,528,660,553"/>
+<area shape="poly" title=" " alt="" coords="424,574,507,555,508,560,426,579"/>
+<area shape="rect" href="group__epidisttree.html#ga8f5de154f285346c9e104207ff74cd60" title=" " alt="" coords="495,577,669,603"/>
+<area shape="poly" title=" " alt="" coords="443,587,479,587,479,592,443,592"/>
+<area shape="poly" title=" " alt="" coords="660,529,919,498,920,503,660,534"/>
 <area shape="rect" href="group__epidisttree.html#ga86df8921b7126594c800952fc92ec205" title=" " alt="" coords="719,577,884,603"/>
-<area shape="poly" title=" " alt="" coords="642,550,729,570,728,575,640,555"/>
+<area shape="poly" title=" " alt="" coords="643,551,727,570,726,576,642,557"/>
 <area shape="poly" title=" " alt="" coords="885,587,939,587,939,592,885,592"/>
 <area shape="poly" title=" " alt="" coords="826,601,859,627,889,664,906,699,917,730,926,786,928,843,938,915,1013,1236,1008,1237,932,916,923,844,920,786,912,731,902,701,885,667,855,631,823,605"/>
 <area shape="poly" title=" " alt="" coords="986,1253,980,1243,984,1233,997,1227,1019,1225,1043,1228,1056,1235,1053,1239,1042,1233,1019,1230,999,1232,988,1237,985,1242,991,1250"/>
-<area shape="poly" title=" " alt="" coords="669,586,704,586,704,592,669,592"/>
-<area shape="poly" title=" " alt="" coords="432,1253,449,1264,467,1287,474,1311,481,1334,497,1357,515,1369,512,1374,493,1361,476,1337,469,1313,463,1290,446,1268,429,1257"/>
-<area shape="poly" title=" " alt="" coords="372,1023,418,948,453,901,493,857,549,807,596,773,648,744,716,713,729,707,731,712,718,718,650,749,599,777,552,811,497,861,457,905,422,951,376,1026"/>
-<area shape="poly" title=" " alt="" coords="379,1023,412,986,445,938,455,915,460,894,464,856,470,819,479,800,493,779,519,751,544,730,568,715,593,703,716,663,831,627,938,602,940,607,833,632,717,668,595,708,570,719,547,734,523,755,497,782,484,802,475,821,469,857,465,895,460,917,450,940,416,989,382,1026"/>
-<area shape="poly" title=" " alt="" coords="421,1049,436,1058,449,1069,466,1095,472,1122,470,1173,467,1197,469,1220,478,1242,497,1262,528,1278,573,1288,627,1293,687,1293,815,1287,929,1274,929,1280,815,1292,687,1299,626,1298,572,1293,526,1283,494,1267,473,1245,464,1221,462,1197,464,1172,467,1122,461,1097,445,1073,433,1062,418,1054"/>
+<area shape="poly" title=" " alt="" coords="669,587,704,587,704,592,669,592"/>
+<area shape="rect" href="group__epidisttree.html#gad00fca3fdff3f5a06d6c299bfa74352d" title=" " alt="" coords="516,1428,648,1453"/>
+<area shape="poly" title=" " alt="" coords="427,1349,449,1360,465,1374,474,1388,482,1401,497,1414,504,1419,502,1423,494,1419,478,1405,469,1391,460,1377,446,1364,425,1354"/>
+<area shape="poly" title=" " alt="" coords="432,1250,449,1261,468,1285,474,1310,480,1334,497,1357,514,1369,511,1373,493,1361,476,1336,469,1311,463,1288,446,1265,429,1255"/>
+<area shape="poly" title=" " alt="" coords="372,1022,418,948,453,901,493,857,549,807,596,773,648,744,716,713,729,707,731,712,718,718,650,749,599,777,552,811,497,861,457,904,423,951,376,1025"/>
+<area shape="poly" title=" " alt="" coords="382,1021,414,991,445,951,456,927,462,905,465,863,470,823,478,801,493,779,519,751,543,730,567,714,592,703,647,686,716,663,831,627,938,602,940,607,833,632,717,668,649,691,594,708,570,719,546,734,523,754,497,782,483,804,475,824,470,864,467,906,461,929,450,954,418,995,385,1025"/>
+<area shape="poly" title=" " alt="" coords="421,1048,449,1067,463,1085,469,1104,472,1140,475,1174,483,1190,497,1205,519,1214,558,1223,672,1238,929,1257,929,1262,672,1243,557,1228,517,1219,494,1209,478,1193,470,1176,466,1140,464,1105,458,1087,445,1070,418,1052"/>
 <area shape="rect" href="group__epidisttree.html#ga4eb7c15344f110bfaa1b5a120241ce50" title=" " alt="" coords="948,877,1090,903"/>
-<area shape="poly" title=" " alt="" coords="409,1049,449,1069,464,1082,473,1095,482,1107,497,1118,602,1173,649,1193,694,1205,739,1210,784,1205,833,1189,886,1161,915,1137,940,1108,961,1075,977,1041,1000,973,1011,918,1017,919,1005,974,982,1043,966,1078,945,1111,919,1141,888,1165,835,1194,786,1210,739,1215,693,1211,647,1198,600,1178,494,1123,478,1111,469,1098,460,1086,446,1073,407,1054"/>
-<area shape="rect" href="group__epidisttree.html#gaac09763f192109e4cd8d4e3d16801839" title=" " alt="" coords="733,928,871,953"/>
-<area shape="poly" title=" " alt="" coords="397,1022,495,989,610,964,717,947,718,953,611,969,496,994,399,1027"/>
-<area shape="rect" href="group__epidisttree.html#ga5292b93251469af226a917c940403173" title=" " alt="" coords="732,977,872,1003"/>
-<area shape="poly" title=" " alt="" coords="426,1026,495,1016,716,994,717,999,496,1022,427,1031"/>
-<area shape="rect" href="group__epidisttree.html#gaf09780f7d6eb2e907d70924e69ad1912" title=" " alt="" coords="747,1026,856,1052"/>
-<area shape="poly" title=" " alt="" coords="427,1035,732,1036,732,1042,427,1041"/>
-<area shape="poly" title=" " alt="" coords="377,1022,436,964,494,914,520,901,522,906,497,919,440,968,381,1026"/>
-<area shape="rect" href="group__epidisttree.html#gada635ce5d8598031f7b4beefefb38791" title=" " alt="" coords="722,1076,882,1101"/>
-<area shape="poly" title=" " alt="" coords="427,1042,707,1075,706,1080,427,1047"/>
-<area shape="rect" href="group__epidisttree.html#gad836fb420aaa944487f2254c29fc28f6" title=" " alt="" coords="733,1125,871,1151"/>
-<area shape="poly" title=" " alt="" coords="406,1049,496,1075,612,1101,718,1121,717,1127,611,1106,495,1080,405,1054"/>
-<area shape="rect" href="group__epidisttree.html#ga5c0f873ec8f84d54fb99e0169bf64d3e" title=" " alt="" coords="506,1226,658,1252"/>
-<area shape="poly" title=" " alt="" coords="419,1049,449,1069,463,1087,470,1105,474,1139,478,1172,485,1189,497,1205,512,1217,509,1221,493,1209,480,1191,473,1174,468,1140,465,1106,458,1090,445,1073,416,1053"/>
+<area shape="poly" title=" " alt="" coords="412,1048,449,1066,464,1080,473,1093,482,1105,497,1117,602,1172,648,1192,694,1205,738,1210,784,1205,833,1189,886,1161,915,1137,940,1108,961,1075,977,1041,1000,973,1011,918,1017,919,1005,974,982,1043,966,1078,945,1111,919,1141,888,1165,835,1194,785,1210,738,1215,693,1210,647,1197,599,1177,494,1121,478,1109,469,1096,460,1083,446,1071,409,1052"/>
+<area shape="rect" href="group__epidisttree.html#gaac09763f192109e4cd8d4e3d16801839" title=" " alt="" coords="733,1125,871,1151"/>
+<area shape="poly" title=" " alt="" coords="407,1047,496,1074,612,1100,718,1121,717,1126,611,1105,495,1079,405,1052"/>
+<area shape="rect" href="group__epidisttree.html#ga5292b93251469af226a917c940403173" title=" " alt="" coords="732,928,872,953"/>
+<area shape="poly" title=" " alt="" coords="400,1020,495,990,610,965,716,948,717,954,611,971,496,995,402,1025"/>
+<area shape="rect" href="group__epidisttree.html#gaf09780f7d6eb2e907d70924e69ad1912" title=" " alt="" coords="747,977,856,1003"/>
+<area shape="poly" title=" " alt="" coords="426,1025,495,1016,732,993,732,998,496,1022,427,1030"/>
+<area shape="poly" title=" " alt="" coords="378,1021,436,963,494,914,520,901,522,906,497,919,440,967,381,1025"/>
+<area shape="rect" href="group__epidisttree.html#gada635ce5d8598031f7b4beefefb38791" title=" " alt="" coords="722,1026,882,1052"/>
+<area shape="poly" title=" " alt="" coords="427,1034,707,1036,707,1041,427,1039"/>
+<area shape="rect" href="group__epidisttree.html#gad836fb420aaa944487f2254c29fc28f6" title=" " alt="" coords="733,1076,871,1101"/>
+<area shape="poly" title=" " alt="" coords="427,1041,718,1076,717,1081,427,1046"/>
+<area shape="rect" href="group__epidisttree.html#ga5c0f873ec8f84d54fb99e0169bf64d3e" title=" " alt="" coords="506,1277,658,1303"/>
+<area shape="poly" title=" " alt="" coords="423,1048,449,1067,466,1091,474,1116,474,1163,474,1210,481,1233,497,1256,510,1267,507,1271,493,1260,477,1235,469,1210,468,1163,468,1117,461,1094,445,1070,420,1052"/>
 <area shape="poly" title=" " alt="" coords="602,869,634,844,667,811,681,785,687,760,695,737,715,713,719,710,722,714,719,717,700,739,692,762,686,787,671,814,638,848,605,873"/>
 <area shape="poly" title=" " alt="" coords="586,870,714,563,747,508,779,462,784,465,752,511,719,566,591,872"/>
 <area shape="poly" title=" " alt="" coords="657,883,933,886,933,891,657,888"/>
+<area shape="poly" title=" " alt="" coords="590,897,604,939,630,997,668,1059,692,1087,718,1112,723,1115,720,1119,715,1116,688,1091,664,1062,625,999,599,941,585,899"/>
 <area shape="poly" title=" " alt="" coords="636,895,734,921,733,926,635,900"/>
-<area shape="poly" title=" " alt="" coords="603,895,653,929,718,963,732,969,730,974,716,968,651,933,600,900"/>
-<area shape="poly" title=" " alt="" coords="595,896,644,953,679,985,718,1013,734,1020,731,1025,715,1017,675,989,640,956,591,899"/>
-<area shape="poly" title=" " alt="" coords="592,896,609,930,637,975,673,1022,718,1062,725,1066,722,1071,715,1067,669,1026,632,978,604,933,587,899"/>
+<area shape="poly" title=" " alt="" coords="603,895,653,929,718,963,733,969,731,974,716,968,651,933,600,900"/>
+<area shape="poly" title=" " alt="" coords="595,896,644,953,679,985,718,1013,727,1017,725,1022,715,1017,675,989,640,956,591,899"/>
 <area shape="rect" href="group__epidisttree.html#ga45cbadf5b16978736770d662e4380029" title=" " alt="" coords="728,728,876,753"/>
 <area shape="poly" title=" " alt="" coords="598,869,667,811,689,785,700,774,715,762,724,757,727,762,718,767,703,778,693,788,671,814,602,873"/>
 <area shape="rect" href="group__epidisttree.html#ga6cdd992b2c6847ea454882ee0e2cd569" title=" " alt="" coords="731,826,872,852"/>
 <area shape="poly" title=" " alt="" coords="647,868,721,853,722,858,648,874"/>
-<area shape="poly" title=" " alt="" coords="590,897,604,939,630,997,668,1059,692,1087,718,1112,723,1115,720,1119,715,1116,688,1091,664,1062,625,999,599,941,585,899"/>
+<area shape="poly" title=" " alt="" coords="592,896,609,930,637,975,673,1022,718,1062,725,1066,722,1071,715,1067,669,1026,632,978,604,933,587,899"/>
 <area shape="rect" href="group__epidisttree.html#ga4e32719d4a296a7b97efcb660fa168ef" title=" " alt="" coords="733,777,871,803"/>
 <area shape="poly" title=" " alt="" coords="604,869,654,840,716,811,732,805,734,810,718,816,657,845,607,873"/>
 <area shape="poly" title=" " alt="" coords="876,738,947,738,947,743,876,743"/>
 <area shape="poly" title=" " alt="" coords="857,823,886,813,938,787,984,760,986,764,941,792,888,818,858,828"/>
 <area shape="poly" title=" " alt="" coords="861,850,947,870,946,875,860,855"/>
-<area shape="poly" title=" " alt="" coords="659,1241,929,1257,929,1262,658,1246"/>
-<area shape="poly" title=" " alt="" coords="648,626,733,604,735,610,650,631"/>
-<area shape="poly" title=" " alt="" coords="435,508,919,490,920,495,435,514"/>
-<area shape="rect" href="group__epidisttree.html#gabe1f4442599ec82939b48408897e70e3" title=" " alt="" coords="522,1428,642,1453"/>
-<area shape="poly" title=" " alt="" coords="421,1523,446,1512,460,1500,469,1487,478,1475,494,1462,507,1456,509,1460,497,1467,482,1478,473,1491,464,1503,449,1516,423,1528"/>
-<area shape="rect" href="group__epidisttree.html#gacba8f15d1194b8938e4163c877f92af3" title=" " alt="" coords="510,1477,654,1503"/>
-<area shape="poly" title=" " alt="" coords="424,1523,507,1504,508,1509,426,1528"/>
-<area shape="rect" href="group__epidisttree.html#ga0328bb9f99373441cb393d01aaac413e" title=" " alt="" coords="497,1526,667,1552"/>
-<area shape="poly" title=" " alt="" coords="427,1536,482,1536,482,1542,427,1542"/>
-<area shape="rect" href="group__epidisttree.html#ga3ead7484573ed01d040f927e006ca545" title=" " alt="" coords="505,1674,659,1700"/>
-<area shape="poly" title=" " alt="" coords="384,1550,449,1611,472,1638,482,1650,497,1661,505,1666,503,1670,494,1665,478,1653,468,1642,445,1614,380,1554"/>
-<area shape="rect" href="group__epidisttree.html#ga2c2af4e862673c714bbf9543c00df9d3" title=" " alt="" coords="518,1576,646,1601"/>
-<area shape="poly" title=" " alt="" coords="426,1550,508,1569,507,1574,424,1555"/>
-<area shape="rect" href="group__epidisttree.html#gac6b6d560933481fb7dc179cee4c9cc03" title=" " alt="" coords="512,1625,652,1651"/>
-<area shape="poly" title=" " alt="" coords="387,1550,436,1580,496,1611,512,1617,510,1622,494,1616,433,1585,384,1555"/>
-<area shape="poly" title=" " alt="" coords="426,1649,508,1668,507,1673,424,1654"/>
+<area shape="poly" title=" " alt="" coords="658,1283,929,1267,929,1272,659,1288"/>
+<area shape="poly" title=" " alt="" coords="648,627,734,605,736,610,650,632"/>
+<area shape="poly" title=" " alt="" coords="652,488,920,486,920,492,652,493"/>
+<area shape="rect" href="group__epidisttree.html#gabe1f4442599ec82939b48408897e70e3" title=" " alt="" coords="522,1645,642,1671"/>
+<area shape="poly" title=" " alt="" coords="427,1673,507,1664,507,1669,428,1679"/>
+<area shape="rect" href="group__epidisttree.html#gacba8f15d1194b8938e4163c877f92af3" title=" " alt="" coords="510,1694,654,1720"/>
+<area shape="poly" title=" " alt="" coords="428,1687,495,1695,495,1700,427,1693"/>
 </map>
 </div>
 
@@ -7011,51 +7230,57 @@ Here is the call graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><img src="group__epidisttree_ga774ec7ae16dd283fe53acd9d0ee75a93_cgraph.png" border="0" usemap="#agroup__epidisttree_ga774ec7ae16dd283fe53acd9d0ee75a93_cgraph" alt=""/></div>
 <map name="agroup__epidisttree_ga774ec7ae16dd283fe53acd9d0ee75a93_cgraph" id="agroup__epidisttree_ga774ec7ae16dd283fe53acd9d0ee75a93_cgraph">
-<area shape="rect" title=" " alt="" coords="5,1128,112,1153"/>
-<area shape="rect" href="group__epidisttree.html#ga8850c5206b5f6a564d8b604020ea2bbe" title=" " alt="" coords="173,324,310,349"/>
-<area shape="poly" title=" " alt="" coords="57,1127,59,987,71,760,83,639,100,526,125,432,140,395,158,367,169,356,173,359,162,370,145,398,130,434,106,527,88,639,76,760,64,987,62,1127"/>
+<area shape="rect" title=" " alt="" coords="5,1201,112,1227"/>
+<area shape="rect" href="group__epidisttree.html#ga8850c5206b5f6a564d8b604020ea2bbe" title=" " alt="" coords="173,326,310,352"/>
+<area shape="poly" title=" " alt="" coords="57,1200,57,1049,67,801,79,668,97,544,122,441,139,401,158,369,169,359,172,362,162,373,144,403,128,443,102,545,84,669,72,801,62,1049,62,1200"/>
 <area shape="rect" href="group__epidisttree.html#ga82c69fabf3f1085ada9c45a6f8fb7f34" title=" " alt="" coords="389,266,528,292"/>
-<area shape="poly" title=" " alt="" coords="57,1127,60,995,72,783,84,670,102,565,126,478,141,444,158,417,176,399,195,387,234,378,275,374,298,369,323,359,378,329,425,299,428,303,380,334,325,364,300,374,276,379,234,383,197,392,180,403,162,421,145,446,131,480,107,566,90,671,77,783,65,996,63,1127"/>
+<area shape="poly" title=" " alt="" coords="57,1201,58,1057,68,823,80,699,98,583,123,487,139,449,158,420,176,401,195,390,234,381,275,377,298,372,323,362,378,331,426,299,429,304,381,335,325,367,300,377,276,382,234,386,197,395,180,406,162,423,144,452,129,489,103,584,86,699,74,824,63,1057,62,1201"/>
 <area shape="rect" href="group__epidisttree.html#ga610c4fb96126393f04c205b952a95733" title=" " alt="" coords="613,425,744,451"/>
-<area shape="poly" title=" " alt="" coords="57,1127,59,1005,71,810,83,708,101,614,125,538,140,508,158,486,190,467,235,452,291,442,353,435,483,430,597,431,597,437,483,435,353,441,291,447,236,458,192,472,161,490,145,511,130,540,106,616,88,709,76,811,64,1005,62,1127"/>
-<area shape="rect" href="group__epidisttree.html#ga47d7f6d07b19b9827f9511a7be934366" title=" " alt="" coords="164,576,320,601"/>
-<area shape="poly" title=" " alt="" coords="59,1127,91,971,120,859,157,745,190,673,222,614,227,616,195,675,162,747,125,860,96,972,65,1128"/>
+<area shape="poly" title=" " alt="" coords="57,1200,59,1070,70,861,82,751,100,649,125,565,140,532,158,508,205,469,258,441,317,422,378,411,439,407,498,408,599,419,598,424,497,414,439,413,379,417,318,427,261,445,208,473,162,512,145,535,130,567,105,650,87,751,75,861,64,1070,62,1200"/>
+<area shape="rect" href="group__epidisttree.html#ga47d7f6d07b19b9827f9511a7be934366" title=" " alt="" coords="164,577,320,603"/>
+<area shape="poly" title=" " alt="" coords="58,1200,66,1126,83,1006,112,864,133,791,157,721,187,662,219,614,223,617,192,665,162,723,138,793,117,865,88,1007,71,1127,63,1201"/>
 <area shape="rect" href="group__epidisttree.html#gadf677445aee49b18e0b3ae4e83cb2d24" title=" " alt="" coords="821,1252,970,1277"/>
-<area shape="poly" title=" " alt="" coords="85,1125,135,1105,198,1089,231,1086,265,1088,297,1096,326,1113,345,1135,353,1159,354,1184,351,1209,348,1234,348,1257,356,1279,374,1300,395,1313,414,1319,433,1320,452,1317,494,1306,545,1299,655,1303,703,1304,763,1298,841,1280,842,1285,764,1303,703,1309,655,1309,545,1304,495,1311,453,1322,433,1325,413,1324,393,1318,370,1304,351,1282,343,1258,342,1233,345,1208,348,1183,348,1159,340,1137,322,1117,295,1101,264,1093,231,1091,199,1094,136,1110,87,1130"/>
-<area shape="rect" href="group__epidisttree.html#ga269787ca1e400dc656489845fb023663" title=" " alt="" coords="161,1128,322,1153"/>
-<area shape="poly" title=" " alt="" coords="112,1138,146,1138,146,1143,112,1143"/>
+<area shape="poly" title=" " alt="" coords="66,1199,101,1153,128,1128,158,1110,205,1092,245,1082,265,1082,284,1087,305,1096,326,1110,346,1134,355,1160,355,1187,351,1214,347,1241,347,1267,354,1291,374,1313,388,1322,407,1328,455,1335,514,1334,580,1328,715,1305,829,1279,830,1284,716,1310,581,1333,515,1339,455,1340,406,1333,386,1327,370,1317,350,1294,341,1268,341,1241,345,1213,349,1186,349,1161,342,1137,322,1114,302,1101,283,1092,264,1088,246,1088,207,1097,161,1115,131,1133,105,1156,70,1202"/>
+<area shape="rect" href="group__epidisttree.html#ga269787ca1e400dc656489845fb023663" title=" " alt="" coords="161,1125,322,1151"/>
+<area shape="poly" title=" " alt="" coords="88,1198,159,1167,191,1154,193,1159,161,1172,90,1203"/>
 <area shape="rect" href="group__epidisttree.html#gaee7db569447a342e5a355cedd3af6ca4" title=" " alt="" coords="402,1378,515,1404"/>
-<area shape="poly" title=" " alt="" coords="112,1151,243,1187,326,1214,340,1232,348,1251,351,1287,354,1322,361,1340,374,1357,390,1369,387,1374,370,1361,356,1342,349,1324,346,1287,343,1252,336,1235,322,1219,242,1192,111,1156"/>
-<area shape="rect" href="group__epidisttree.html#gad00fca3fdff3f5a06d6c299bfa74352d" title=" " alt="" coords="176,1278,308,1304"/>
-<area shape="poly" title=" " alt="" coords="69,1152,104,1207,130,1238,161,1265,168,1269,165,1273,158,1269,126,1242,99,1210,64,1155"/>
-<area shape="rect" href="group__epidisttree.html#ga7da34e67deabc350484eb7d2f90b0e46" title=" " alt="" coords="166,1229,318,1255"/>
-<area shape="poly" title=" " alt="" coords="78,1152,115,1179,161,1207,189,1220,187,1225,158,1212,112,1183,75,1156"/>
-<area shape="rect" href="group__epidisttree.html#gadc9d760f6e6fbda1d0e8cfa65eda8a29" title=" " alt="" coords="181,1025,303,1051"/>
-<area shape="poly" title=" " alt="" coords="75,1125,112,1098,158,1069,188,1055,190,1059,161,1073,115,1102,78,1129"/>
+<area shape="poly" title=" " alt="" coords="100,1198,149,1186,208,1181,239,1182,270,1187,299,1196,326,1212,342,1228,351,1246,354,1283,355,1321,361,1339,374,1357,390,1370,386,1374,370,1361,356,1342,350,1322,348,1283,346,1247,338,1231,322,1216,297,1201,268,1192,239,1187,209,1186,150,1192,101,1203"/>
+<area shape="rect" href="group__epidisttree.html#gaea705584ceaf13dfae962cff4739df72" title=" " alt="" coords="172,1276,312,1301"/>
+<area shape="poly" title=" " alt="" coords="84,1225,161,1262,177,1268,175,1273,159,1267,82,1229"/>
+<area shape="rect" href="group__epidisttree.html#gade5e8e8cc93a9a36e7c155be9c2ddb62" title=" " alt="" coords="171,1325,313,1351"/>
+<area shape="poly" title=" " alt="" coords="72,1225,108,1268,133,1291,161,1311,170,1316,167,1321,158,1316,130,1296,104,1272,68,1229"/>
+<area shape="rect" href="group__epidisttree.html#ga4592c075205c22680a68ff9bb32eb746" title=" " alt="" coords="174,1374,310,1400"/>
+<area shape="poly" title=" " alt="" coords="67,1226,100,1291,128,1329,161,1361,167,1365,164,1369,158,1365,123,1332,96,1294,63,1228"/>
+<area shape="rect" href="group__epidisttree.html#ga7da34e67deabc350484eb7d2f90b0e46" title=" " alt="" coords="166,1226,318,1252"/>
+<area shape="poly" title=" " alt="" coords="112,1218,150,1224,150,1229,112,1224"/>
+<area shape="rect" href="group__epidisttree.html#gadc9d760f6e6fbda1d0e8cfa65eda8a29" title=" " alt="" coords="181,1024,303,1049"/>
+<area shape="poly" title=" " alt="" coords="63,1199,97,1137,125,1099,158,1066,178,1054,181,1058,161,1071,129,1103,102,1140,68,1202"/>
 <area shape="rect" href="group__epidisttree.html#gaf9dcb00da55b844b132893619eff5838" title=" " alt="" coords="384,872,533,897"/>
-<area shape="poly" title=" " alt="" coords="65,1126,101,1071,127,1039,158,1010,215,973,277,942,338,917,391,900,393,905,339,922,279,947,218,977,161,1015,131,1043,105,1074,69,1128"/>
-<area shape="rect" href="group__epidisttree.html#gafeb63db559060df90d7fd97d2f69e783" title=" " alt="" coords="171,1328,312,1353"/>
-<area shape="poly" title=" " alt="" coords="66,1153,77,1186,97,1229,125,1275,161,1314,166,1318,163,1322,158,1318,120,1278,92,1232,72,1188,61,1155"/>
-<area shape="rect" href="group__epidisttree.html#ga731ff4f229450be156748d367ad185dd" title=" " alt="" coords="170,1377,314,1403"/>
-<area shape="poly" title=" " alt="" coords="64,1153,73,1194,90,1251,119,1312,138,1340,161,1364,165,1366,161,1371,158,1368,134,1343,115,1314,85,1253,68,1196,59,1154"/>
-<area shape="rect" href="group__epidisttree.html#gad7a3ac5f1f5a43a47f903334679a4fd9" title=" " alt="" coords="175,1426,309,1452"/>
-<area shape="poly" title=" " alt="" coords="63,1153,69,1202,84,1272,97,1310,113,1348,135,1383,162,1413,164,1415,160,1419,158,1417,131,1386,109,1350,92,1312,79,1273,64,1203,58,1154"/>
-<area shape="rect" href="group__epidisttree.html#ga0066e90720536854241647377131e547" title=" " alt="" coords="392,625,525,666"/>
-<area shape="poly" title=" " alt="" coords="63,1126,98,1050,162,931,205,865,254,799,309,737,370,682,386,672,389,676,374,687,313,741,258,802,209,868,167,934,102,1052,68,1128"/>
-<area shape="rect" href="group__epidisttree.html#ga5d0cb0253aac66f1a8021850b6fce96b" title=" " alt="" coords="173,501,311,527"/>
-<area shape="poly" title=" " alt="" coords="58,1127,66,1020,85,852,98,763,114,681,134,611,157,562,172,545,190,532,194,536,176,549,162,565,139,613,120,682,103,764,90,853,72,1021,63,1127"/>
-<area shape="rect" href="group__epidisttree.html#gae73369c840faa8bfd62a173ea944f549" title=" " alt="" coords="160,1476,324,1501"/>
-<area shape="poly" title=" " alt="" coords="62,1154,65,1210,78,1293,91,1339,108,1384,131,1426,162,1463,164,1464,160,1468,158,1466,127,1429,103,1386,86,1340,73,1294,60,1211,57,1154"/>
-<area shape="rect" href="group__epidisttree.html#ga34fca186d6d16f2689aaaece784e2d6d" title=" " alt="" coords="180,1550,304,1576"/>
-<area shape="poly" title=" " alt="" coords="63,1154,66,1215,80,1309,92,1361,110,1414,132,1465,162,1512,177,1528,195,1540,192,1545,173,1532,158,1515,128,1468,105,1416,87,1362,75,1310,61,1216,57,1154"/>
-<area shape="rect" href="group__epidisttree.html#ga0d115b699afbea0ac93794c5d769b4ed" title=" " alt="" coords="164,1673,320,1699"/>
-<area shape="poly" title=" " alt="" coords="63,1153,69,1222,85,1332,114,1461,136,1525,162,1587,188,1628,218,1661,214,1664,184,1631,157,1590,131,1527,109,1462,80,1333,64,1223,58,1154"/>
+<area shape="poly" title=" " alt="" coords="60,1200,71,1163,90,1112,119,1058,137,1032,158,1009,209,970,266,939,324,916,378,899,379,904,326,921,269,944,212,974,161,1013,141,1035,123,1061,95,1114,76,1165,65,1201"/>
+<area shape="rect" href="group__epidisttree.html#gafeb63db559060df90d7fd97d2f69e783" title=" " alt="" coords="171,1424,312,1449"/>
+<area shape="poly" title=" " alt="" coords="65,1226,75,1263,94,1313,122,1365,140,1389,161,1410,165,1413,162,1418,158,1414,136,1393,118,1368,89,1315,70,1265,60,1228"/>
+<area shape="rect" href="group__epidisttree.html#ga731ff4f229450be156748d367ad185dd" title=" " alt="" coords="170,1473,314,1499"/>
+<area shape="poly" title=" " alt="" coords="64,1226,71,1271,87,1334,116,1401,137,1433,162,1460,165,1462,161,1466,158,1464,133,1436,112,1404,82,1336,66,1272,59,1227"/>
+<area shape="rect" href="group__epidisttree.html#gad7a3ac5f1f5a43a47f903334679a4fd9" title=" " alt="" coords="175,1522,309,1548"/>
+<area shape="poly" title=" " alt="" coords="63,1226,67,1279,81,1355,94,1396,111,1437,133,1476,162,1509,164,1511,160,1515,158,1513,129,1479,106,1440,89,1398,76,1356,62,1279,58,1227"/>
+<area shape="rect" href="group__epidisttree.html#ga0066e90720536854241647377131e547" title=" " alt="" coords="392,627,525,667"/>
+<area shape="poly" title=" " alt="" coords="61,1200,93,1092,122,1018,157,946,205,863,247,800,297,745,370,684,387,673,390,677,374,688,301,749,251,804,210,866,162,948,127,1020,98,1093,66,1201"/>
+<area shape="rect" href="group__epidisttree.html#ga5d0cb0253aac66f1a8021850b6fce96b" title=" " alt="" coords="390,478,528,504"/>
+<area shape="poly" title=" " alt="" coords="57,1200,61,1079,74,887,86,786,104,692,127,615,142,585,158,563,180,542,205,526,261,503,319,490,374,485,374,491,320,495,262,508,208,530,183,546,162,566,146,588,132,617,109,694,92,787,79,888,66,1079,63,1200"/>
+<area shape="rect" href="group__epidisttree.html#ga6fca6fc5f91445285eff3dad172390a6" title=" " alt="" coords="172,1572,312,1597"/>
+<area shape="poly" title=" " alt="" coords="62,1227,64,1287,76,1376,88,1425,105,1473,130,1519,162,1559,164,1560,160,1564,158,1562,125,1522,101,1475,83,1426,70,1377,59,1287,57,1227"/>
+<area shape="rect" href="group__epidisttree.html#gae73369c840faa8bfd62a173ea944f549" title=" " alt="" coords="160,1621,324,1647"/>
+<area shape="poly" title=" " alt="" coords="64,1227,75,1305,95,1420,125,1534,142,1578,162,1608,163,1610,160,1614,158,1611,138,1581,120,1535,90,1421,70,1306,59,1228"/>
+<area shape="rect" href="group__epidisttree.html#ga34fca186d6d16f2689aaaece784e2d6d" title=" " alt="" coords="180,1670,304,1696"/>
+<area shape="poly" title=" " alt="" coords="64,1227,73,1313,92,1443,106,1511,122,1572,140,1623,162,1657,169,1664,165,1668,158,1661,136,1626,117,1574,101,1512,87,1444,68,1314,58,1227"/>
+<area shape="rect" href="group__epidisttree.html#ga0d115b699afbea0ac93794c5d769b4ed" title=" " alt="" coords="164,1720,320,1745"/>
+<area shape="poly" title=" " alt="" coords="63,1227,71,1322,89,1466,103,1542,119,1611,139,1668,162,1707,163,1708,159,1712,158,1710,134,1671,114,1613,97,1543,84,1467,66,1322,58,1227"/>
 <area shape="rect" href="group__epidisttree.html#ga12b9be3c01a5b6b4a8b065fb11b51c4f" title=" " alt="" coords="840,728,952,753"/>
 <area shape="poly" title=" " alt="" coords="477,290,528,328,594,366,620,375,643,378,685,379,725,384,745,394,766,411,785,435,796,459,800,483,801,507,800,557,804,584,814,614,844,669,876,714,872,717,840,671,809,616,799,585,795,557,796,507,795,483,791,461,781,438,762,414,742,398,723,389,685,384,642,384,618,380,592,371,525,332,474,294"/>
 <area shape="rect" href="group__epidisttree.html#ga58f3893930f30f94ceaa1bdee9651824" title=" " alt="" coords="606,209,751,235"/>
 <area shape="poly" title=" " alt="" coords="510,263,611,237,612,242,512,268"/>
 <area shape="rect" href="group__epidisttree.html#gaeb471a967f6fc65a4152220a8399d28a" title=" " alt="" coords="606,678,751,704"/>
-<area shape="poly" title=" " alt="" coords="467,292,532,464,570,560,596,614,620,643,648,667,644,671,617,646,591,617,565,562,527,466,462,294"/>
+<area shape="poly" title=" " alt="" coords="469,291,505,364,548,465,561,508,567,542,576,575,596,614,620,643,647,667,643,671,616,646,591,617,571,577,562,543,556,509,543,467,500,367,464,294"/>
 <area shape="rect" href="group__epidisttree.html#gab8efc6f09b119bef3107a5045c38a42f" title=" " alt="" coords="617,259,740,299"/>
 <area shape="poly" title=" " alt="" coords="529,276,601,276,601,282,529,282"/>
 <area shape="rect" href="group__epidisttree.html#gaf4e4f792745dd9b9a1eb65f1356a5351" title=" " alt="" coords="1028,58,1155,84"/>
@@ -7074,36 +7299,38 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="736,55,822,35,824,40,737,60"/>
 <area shape="rect" href="group__epidisttree.html#gab3450c1a83c6849b48ac95c1956f0f89" title=" " alt="" coords="812,476,980,501"/>
 <area shape="poly" title=" " alt="" coords="737,449,824,469,822,474,736,454"/>
-<area shape="rect" href="group__epidisttree.html#gaea3bc13947bdf226cd95af1784562edf" title=" " alt="" coords="381,526,536,552"/>
-<area shape="poly" title=" " alt="" coords="301,572,384,553,385,559,302,578"/>
-<area shape="rect" href="group__epidisttree.html#ga8f5de154f285346c9e104207ff74cd60" title=" " alt="" coords="372,576,545,601"/>
-<area shape="poly" title=" " alt="" coords="320,586,356,586,356,591,320,591"/>
-<area shape="poly" title=" " alt="" coords="537,529,763,504,796,500,797,505,764,510,537,534"/>
+<area shape="rect" href="group__epidisttree.html#gaea3bc13947bdf226cd95af1784562edf" title=" " alt="" coords="381,528,536,553"/>
+<area shape="poly" title=" " alt="" coords="301,574,384,555,385,560,302,579"/>
+<area shape="rect" href="group__epidisttree.html#ga8f5de154f285346c9e104207ff74cd60" title=" " alt="" coords="372,577,545,603"/>
+<area shape="poly" title=" " alt="" coords="320,587,356,587,356,592,320,592"/>
+<area shape="poly" title=" " alt="" coords="536,529,796,498,797,503,537,534"/>
 <area shape="rect" href="group__epidisttree.html#ga86df8921b7126594c800952fc92ec205" title=" " alt="" coords="596,577,761,603"/>
-<area shape="poly" title=" " alt="" coords="518,550,605,570,604,575,517,555"/>
+<area shape="poly" title=" " alt="" coords="520,551,604,570,603,576,519,557"/>
 <area shape="poly" title=" " alt="" coords="762,587,815,587,815,592,762,592"/>
 <area shape="poly" title=" " alt="" coords="703,601,736,627,766,664,783,699,794,730,802,786,805,843,814,915,890,1236,885,1237,809,916,799,844,797,786,789,731,778,701,761,667,732,631,699,605"/>
 <area shape="poly" title=" " alt="" coords="863,1253,857,1243,860,1233,874,1227,896,1225,920,1228,932,1235,930,1239,918,1233,896,1230,875,1232,864,1237,862,1242,867,1250"/>
-<area shape="poly" title=" " alt="" coords="546,586,580,586,580,592,546,592"/>
-<area shape="poly" title=" " alt="" coords="308,1253,326,1264,344,1287,351,1311,357,1334,374,1357,391,1369,388,1374,370,1361,352,1337,346,1313,339,1290,322,1268,306,1257"/>
-<area shape="poly" title=" " alt="" coords="248,1023,295,948,330,901,370,857,426,807,473,773,524,744,592,713,606,707,608,712,594,718,527,749,476,777,429,811,374,861,334,905,299,951,253,1026"/>
-<area shape="poly" title=" " alt="" coords="255,1023,288,986,322,938,332,915,337,894,341,856,347,819,356,800,370,779,396,751,420,730,445,715,469,703,593,663,708,627,815,602,816,607,710,632,594,668,471,708,447,719,423,734,399,755,374,782,360,802,352,821,346,857,342,895,337,917,326,940,293,989,259,1026"/>
-<area shape="poly" title=" " alt="" coords="297,1049,313,1058,326,1069,342,1095,349,1122,346,1173,344,1197,346,1220,355,1242,374,1262,405,1278,449,1288,503,1293,564,1293,691,1287,805,1274,806,1280,692,1292,564,1299,503,1298,448,1293,403,1283,370,1267,350,1245,341,1221,339,1197,341,1172,343,1122,337,1097,322,1073,310,1062,295,1054"/>
+<area shape="poly" title=" " alt="" coords="546,587,580,587,580,592,546,592"/>
+<area shape="rect" href="group__epidisttree.html#gad00fca3fdff3f5a06d6c299bfa74352d" title=" " alt="" coords="393,1428,524,1453"/>
+<area shape="poly" title=" " alt="" coords="304,1349,325,1360,341,1374,350,1388,359,1401,374,1414,381,1419,378,1423,370,1419,355,1405,346,1391,337,1377,323,1364,302,1354"/>
+<area shape="poly" title=" " alt="" coords="309,1250,326,1261,344,1285,351,1310,357,1334,374,1357,391,1369,388,1373,370,1361,352,1336,346,1311,340,1288,322,1265,306,1255"/>
+<area shape="poly" title=" " alt="" coords="248,1022,295,948,330,901,370,857,426,807,473,773,524,744,592,713,606,707,608,712,594,718,527,749,476,777,429,811,374,861,334,904,299,951,253,1025"/>
+<area shape="poly" title=" " alt="" coords="258,1021,291,991,322,951,333,927,338,905,341,863,346,823,355,801,370,779,395,751,420,730,444,714,469,703,524,686,593,663,708,627,815,602,816,607,710,632,594,668,526,691,471,708,447,719,423,734,399,754,374,782,360,804,352,824,347,864,344,906,338,929,326,954,295,995,262,1025"/>
+<area shape="poly" title=" " alt="" coords="298,1048,326,1067,339,1085,346,1104,348,1140,352,1174,359,1190,374,1205,395,1214,434,1223,549,1238,806,1257,805,1262,548,1243,434,1228,394,1219,370,1209,355,1193,347,1176,343,1140,341,1105,335,1087,322,1070,295,1052"/>
 <area shape="rect" href="group__epidisttree.html#ga4eb7c15344f110bfaa1b5a120241ce50" title=" " alt="" coords="825,877,966,903"/>
-<area shape="poly" title=" " alt="" coords="286,1049,326,1069,340,1082,350,1095,359,1107,373,1118,479,1173,525,1193,571,1205,615,1210,661,1205,710,1189,762,1161,792,1137,817,1108,838,1075,854,1041,877,973,888,918,893,919,882,974,859,1043,842,1078,821,1111,796,1141,765,1165,712,1194,662,1210,615,1215,570,1211,524,1198,476,1178,371,1123,355,1111,345,1098,336,1086,322,1073,283,1054"/>
+<area shape="poly" title=" " alt="" coords="288,1048,326,1066,341,1080,350,1093,359,1105,373,1117,478,1172,525,1192,570,1205,615,1210,661,1205,710,1189,762,1161,792,1137,817,1108,838,1075,854,1041,877,973,888,918,893,919,882,974,859,1043,842,1078,821,1111,796,1141,765,1165,712,1194,662,1210,615,1215,569,1210,523,1197,476,1177,371,1121,355,1109,345,1096,337,1083,322,1071,286,1052"/>
 <area shape="rect" href="group__epidisttree.html#gaac09763f192109e4cd8d4e3d16801839" title=" " alt="" coords="609,1125,748,1151"/>
-<area shape="poly" title=" " alt="" coords="283,1049,373,1075,488,1101,595,1121,594,1127,487,1106,371,1080,282,1054"/>
+<area shape="poly" title=" " alt="" coords="284,1047,373,1074,488,1100,595,1121,594,1126,487,1105,371,1079,282,1052"/>
 <area shape="rect" href="group__epidisttree.html#ga5292b93251469af226a917c940403173" title=" " alt="" coords="608,928,749,953"/>
-<area shape="poly" title=" " alt="" coords="274,1022,371,989,486,964,592,948,593,953,487,969,373,994,276,1027"/>
+<area shape="poly" title=" " alt="" coords="277,1020,371,990,486,965,592,948,593,954,487,971,373,995,279,1025"/>
 <area shape="rect" href="group__epidisttree.html#gaf09780f7d6eb2e907d70924e69ad1912" title=" " alt="" coords="624,977,733,1003"/>
-<area shape="poly" title=" " alt="" coords="303,1026,372,1016,608,993,609,998,372,1022,304,1031"/>
-<area shape="poly" title=" " alt="" coords="254,1022,313,964,371,914,396,901,399,906,373,919,316,968,258,1026"/>
+<area shape="poly" title=" " alt="" coords="303,1025,372,1016,608,993,609,998,372,1022,304,1030"/>
+<area shape="poly" title=" " alt="" coords="254,1021,313,963,371,914,396,901,399,906,373,919,316,967,258,1025"/>
 <area shape="rect" href="group__epidisttree.html#gada635ce5d8598031f7b4beefefb38791" title=" " alt="" coords="599,1026,758,1052"/>
-<area shape="poly" title=" " alt="" coords="304,1035,583,1036,583,1041,304,1041"/>
+<area shape="poly" title=" " alt="" coords="304,1034,583,1036,583,1041,303,1039"/>
 <area shape="rect" href="group__epidisttree.html#gad836fb420aaa944487f2254c29fc28f6" title=" " alt="" coords="609,1076,748,1101"/>
-<area shape="poly" title=" " alt="" coords="304,1042,594,1076,594,1081,303,1047"/>
-<area shape="rect" href="group__epidisttree.html#ga5c0f873ec8f84d54fb99e0169bf64d3e" title=" " alt="" coords="382,1226,535,1252"/>
-<area shape="poly" title=" " alt="" coords="296,1049,326,1069,339,1087,346,1105,350,1139,354,1172,361,1189,374,1205,389,1217,385,1221,370,1209,357,1191,349,1174,345,1140,341,1106,335,1090,322,1073,293,1053"/>
+<area shape="poly" title=" " alt="" coords="304,1041,594,1076,594,1081,303,1046"/>
+<area shape="rect" href="group__epidisttree.html#ga5c0f873ec8f84d54fb99e0169bf64d3e" title=" " alt="" coords="382,1277,535,1303"/>
+<area shape="poly" title=" " alt="" coords="299,1048,326,1067,343,1091,350,1116,350,1163,351,1210,358,1233,374,1256,387,1267,383,1271,370,1260,353,1235,345,1210,345,1163,345,1117,338,1094,322,1070,296,1052"/>
 <area shape="poly" title=" " alt="" coords="479,869,511,844,543,811,558,785,564,760,572,737,591,713,596,710,599,714,595,717,577,739,569,762,563,787,547,814,515,848,482,873"/>
 <area shape="poly" title=" " alt="" coords="463,870,591,563,624,508,656,462,660,465,629,511,596,566,468,872"/>
 <area shape="poly" title=" " alt="" coords="533,883,810,886,810,891,533,888"/>
@@ -7121,24 +7348,15 @@ Here is the call graph for this function:</div>
 <area shape="poly" title=" " alt="" coords="753,738,824,738,824,743,753,743"/>
 <area shape="poly" title=" " alt="" coords="733,823,763,813,815,787,860,760,863,764,817,792,765,818,735,828"/>
 <area shape="poly" title=" " alt="" coords="737,850,824,870,822,875,736,855"/>
-<area shape="poly" title=" " alt="" coords="535,1241,806,1257,806,1262,535,1246"/>
-<area shape="poly" title=" " alt="" coords="525,626,610,604,611,610,526,631"/>
-<area shape="poly" title=" " alt="" coords="312,508,796,490,796,495,312,514"/>
-<area shape="rect" href="group__epidisttree.html#gabe1f4442599ec82939b48408897e70e3" title=" " alt="" coords="399,1526,518,1552"/>
-<area shape="poly" title=" " alt="" coords="304,1554,383,1545,384,1550,304,1559"/>
-<area shape="rect" href="group__epidisttree.html#gacba8f15d1194b8938e4163c877f92af3" title=" " alt="" coords="387,1576,530,1601"/>
-<area shape="poly" title=" " alt="" coords="304,1568,372,1576,372,1581,304,1573"/>
-<area shape="rect" href="group__epidisttree.html#ga0328bb9f99373441cb393d01aaac413e" title=" " alt="" coords="374,1625,543,1651"/>
-<area shape="poly" title=" " alt="" coords="276,1574,373,1611,393,1618,391,1623,371,1616,274,1579"/>
-<area shape="rect" href="group__epidisttree.html#ga3ead7484573ed01d040f927e006ca545" title=" " alt="" coords="382,1724,536,1749"/>
-<area shape="poly" title=" " alt="" coords="256,1575,374,1710,381,1715,378,1719,370,1714,252,1578"/>
-<area shape="rect" href="group__epidisttree.html#ga2c2af4e862673c714bbf9543c00df9d3" title=" " alt="" coords="395,1674,522,1700"/>
-<area shape="poly" title=" " alt="" coords="258,1574,307,1617,339,1640,373,1661,385,1666,383,1671,371,1665,336,1645,303,1621,255,1578"/>
-<area shape="rect" href="group__epidisttree.html#gac6b6d560933481fb7dc179cee4c9cc03" title=" " alt="" coords="388,1428,529,1453"/>
-<area shape="poly" title=" " alt="" coords="267,1547,322,1512,345,1486,355,1474,371,1462,380,1457,382,1462,373,1467,359,1478,349,1490,326,1516,270,1552"/>
-<area shape="rect" href="group__epidisttree.html#ga9503944a35d90689724be404851e7c5b" title=" " alt="" coords="388,1477,529,1503"/>
-<area shape="poly" title=" " alt="" coords="275,1547,371,1511,391,1505,393,1510,373,1516,277,1552"/>
-<area shape="poly" title=" " alt="" coords="301,1697,387,1717,385,1722,299,1702"/>
+<area shape="poly" title=" " alt="" coords="535,1283,806,1267,806,1272,535,1288"/>
+<area shape="poly" title=" " alt="" coords="525,627,611,605,612,610,526,632"/>
+<area shape="poly" title=" " alt="" coords="528,488,796,486,796,492,528,493"/>
+<area shape="rect" href="group__epidisttree.html#gabe1f4442599ec82939b48408897e70e3" title=" " alt="" coords="399,1720,518,1745"/>
+<area shape="poly" title=" " alt="" coords="302,1694,385,1713,384,1718,301,1699"/>
+<area shape="rect" href="group__epidisttree.html#gacba8f15d1194b8938e4163c877f92af3" title=" " alt="" coords="387,1621,530,1647"/>
+<area shape="poly" title=" " alt="" coords="301,1667,384,1648,385,1653,302,1672"/>
+<area shape="rect" href="group__epidisttree.html#ga0328bb9f99373441cb393d01aaac413e" title=" " alt="" coords="374,1670,543,1696"/>
+<area shape="poly" title=" " alt="" coords="304,1680,359,1680,359,1686,304,1686"/>
 </map>
 </div>
 <div class="dynheader">
