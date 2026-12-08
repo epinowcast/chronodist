@@ -311,7 +311,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   fd <- as.data.frame(object$data)
   out <- character(0)
   attr(out, "values") <- list()
-  unit <- fd$cd_unit
+  unit <- fd[["cd_unit"]]
   if (is.null(unit) || !anyDuplicated(unit[unit > 0])) {
     return(out)
   }
@@ -411,7 +411,7 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
   newdata <- .cd_pathway_data(object, newdata, copies = FALSE)
   in_window <- newdata$n == 0
   if (!is.null(newdata[["cd_unit"]])) {
-    in_window <- in_window & newdata$cd_unit == 0
+    in_window <- in_window & newdata[["cd_unit"]] == 0
   }
   if (identical(info$primary, "curve") && is.null(info$root_lq) &&
     !any(in_window)) {

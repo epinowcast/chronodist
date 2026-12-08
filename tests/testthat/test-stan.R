@@ -157,7 +157,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   )
   lpmf_args$win <- c(10L, 10L)
   lpmf_args$ewin <- c(10L, 10L)
-  lpmf_args$entry <- entry
+  lpmf_args$entry_reach[1] <- entry
   lp <- do.call(fns$chronodist_lpmf, lpmf_args)
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })

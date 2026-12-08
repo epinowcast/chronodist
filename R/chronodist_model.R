@@ -962,7 +962,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "vreal1[start:end]",
       "cd_tree", "cd_depth",
       "cd_reach", "cd_strata", "cd_D", "cd_Dk",
-      "cd_NF", "cd_entry",
+      "cd_NF", "cd_entry_reach",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
       "cd_cix", "cd_basis", "cd_crow", "cd_kb", "cd_cmp", "start",
@@ -1206,9 +1206,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' Where each kernel falls below 1% of its peak: `s log(100)` for a Laplace
 #' kernel of scale `s` and `sd sqrt(2 log(100))` for a normal kernel,
 #' rounded up, with the scale at a high quantile of its prior (see
-#' [.cd_scale_bound()]). A mixture takes the largest. The reach sizes Stan
-#' arrays, so it is set when the Stan code is built, from the prior the fit
-#' uses. Without one it uses the default priors. A reach that reaches past
+#' [.cd_scale_bound()]). A mixture takes the largest. The reach is Stan
+#' data, set from the prior the fit uses, so the Stan code does not depend
+#' on it. Without one it uses the default priors. A reach that reaches past
 #' the longest range of wrong dates is cut to it, with a warning.
 #' @param error The error family, as in [chronodist_family()].
 #' @param prior A `brmsprior` of the fit, or `NULL` for the default priors.
@@ -1247,12 +1247,18 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
 #' its coefficient times its largest centred value in `data`, as `brms`
 #' centres the predictors of the intercept. A coefficient with a flat prior,
 #' or a term that is not a fixed effect, cannot be bounded this way, so it
-#' is left out with a warning.
+#' is left out with a warning. A scale the formula fixes, such as
+#' `errorscale = 10`, is that value.
 #' @param dpar `errorscale` or `errorsd`.
 #' @inheritParams .cd_error_reach
 #' @return The bound on the log scale.
 #' @keywords internal
 .cd_scale_bound <- function(dpar, prior = NULL, data = NULL, formula = NULL) {
+  # A scale the formula fixes is known.
+  fixed_at <- if (!is.null(formula)) formula$pfix[[dpar]]
+  if (!is.null(fixed_at)) {
+    return(log(fixed_at))
+  }
   p_hi <- .cd_reach_quantile()
   default <- .cd_prior_quantile(.cd_priors()[[dpar]], p_hi)
   if (is.null(prior)) {
@@ -1322,6 +1328,9 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   expr <- str2lang(prior)
   pars <- lapply(as.list(expr)[-1], eval, envir = baseenv())
   shape <- as.character(expr[[1]])
+  if (shape == "constant") {
+    return(rep(pars[[1]], length(p)))
+  }
   if (shape == "normal") {
     return(stats::qnorm(p, pars[[1]], pars[[2]]))
   }
@@ -1329,10 +1338,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
     return(pars[[2]] + pars[[3]] * stats::qt(p, pars[[1]]))
   }
   return(cli::cli_abort(c(
-    "The error kernel's reach is set from a normal or Student t prior on its
-    scale, not {.code {prior}}.",
-    i = "Use {.code normal()} or {.code student_t()} for the scale's
-    intercept and coefficients."
+    "The error kernel's reach is set from a normal, Student t or constant
+    prior on its scale, not {.code {prior}}.",
+    i = "Use {.code normal()}, {.code student_t()} or {.code constant()} for
+    the scale's intercept and coefficients."
   )))
 }
 
@@ -2098,7 +2107,6 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_S = length(.cd_srow(data)), cd_K = ncol(strata$pmf),
     cd_D = max(attr(data, "max_delay")),
     cd_entry = .cd_entry_index(attr(data, "entry"), st),
-    # Read in R after the fit. The Stan code has the reach as a literal.
     cd_error_reach = .cd_error_reach_of(data),
     cd_P = nrow(seq_pairs$pairs), cd_NL = nrow(tabs$lags),
     cd_NR = nrow(tabs$tails), cd_NB = nrow(tabs$lagid),
@@ -2113,6 +2121,10 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_depth = list(as.array(st$depth), "cd_G"),
     cd_reach = list(as.array(.cd_reach(st, attr(data, "max_delay"))), "cd_G"),
     cd_Dk = list(as.array(unname(attr(data, "max_delay"))), "cd_K"),
+    # Data rather than a literal, so the Stan code does not depend on it.
+    cd_entry_reach = list(
+      c(scalars$cd_entry, scalars$cd_error_reach), "2"
+    ),
     # Packed with cd_crow and cd_kb to keep the lpmf under R's 65-argument
     # limit.
     cd_strata = list(
@@ -2323,7 +2335,9 @@ epidist_stancode.epidist_chronodist_model <- function(
   }
   # The window rows hold no individuals and belong to none.
   in_window <- data$n == 0
-  if (!is.null(data[["cd_unit"]])) in_window <- in_window & data$cd_unit == 0
+  if (!is.null(data[["cd_unit"]])) {
+    in_window <- in_window & data[["cd_unit"]] == 0
+  }
   rows <- which(in_window)
   rows <- rows[order(data$cd_curve[rows], data$root_day[rows])]
   n_c <- length(unique(data$cd_curve[rows]))
@@ -2652,10 +2666,9 @@ epidist_stancode.epidist_chronodist_model <- function(
 #'   each row mixes over its possible pathways, and 0 otherwise;
 #' - `cd_ppath_dp`, the index of each `ppath` parameter, an empty array
 #'   with one pathway;
-#' - `cd_error_kind`, `cd_error_size_dp`, `cd_error_theta_dp` and
-#'   `cd_error_reach`: each error family (1 uniform, 2 Laplace, 3 normal),
-#'   the index of its kernel parameter and mixing weight (0 for none), and
-#'   the reach of the kernels.
+#' - `cd_error_kind`, `cd_error_size_dp` and `cd_error_theta_dp`: each
+#'   error family (1 uniform, 2 Laplace, 3 normal), and the index of its
+#'   kernel parameter and mixing weight (0 for none).
 #'
 #' A parameter the formula fixes is passed by `brms` as one value, so it is
 #' declared `real` and read without a row index.
@@ -2701,7 +2714,6 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_error_kind = toString(match(.cd_error(data), .cd_error_kinds())),
     cd_error_size_dp = toString(.cd_or_zero(dp_index(spec$error$size))),
     cd_error_theta_dp = toString(.cd_or_zero(dp_index(spec$error$theta))),
-    cd_error_reach = as.character(.cd_error_reach_of(data)),
     cd_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),

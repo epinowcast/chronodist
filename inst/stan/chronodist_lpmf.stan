@@ -601,6 +601,8 @@ real chronodist_lpmf_impl(cd_dpars_decl, array[,] int dates,
   *   chronodist_lpmf_impl() side by side.
   * @param crow Each row's `far` and `late` keys.
   * @param kb Each pathway's `kids`, then its `below`.
+  * @param entry_reach The `entry` and `error_reach` of
+  *   chronodist_lpmf_impl().
   * @return The log-likelihood of the slice.
   * @ingroup chronodist
   */
@@ -612,7 +614,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
                      array[] int depth, array[] int reach,
                      data array[,] int strata,
                      data int D, data array[] int Dk, data int NF,
-                     data int entry,
+                     data array[] int entry_reach,
                      data array[,] int pairs, data array[,] int pair,
                      data array[] int closed, data array[,] int lags,
                      data array[,] int tails, data array[,] int lagid,
@@ -628,7 +630,7 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
     strata[:, 4:(3 + size(depth))],
     strata[:, (4 + size(depth)):(3 + size(depth) + size(Dk))], D,
     Dk, NF,
-    entry, pairs, pair, closed, lags, tails, lagid, tailid,
+    entry_reach[1], pairs, pair, closed, lags, tails, lagid, tailid,
     cix[:, 6:(5 + dims(tree)[3])], cix[:, 4:5], basis[:, 1:2],
     basis[:, 3:4], crow, cix[:, 1:3], kb[:, 1], kb[:, 2], cmp,
     crow[:, 6],
@@ -637,6 +639,6 @@ real chronodist_lpmf(array[] int y, cd_dpars_decl,
     primary_params,
     cd_lq_pass, cd_root_prior_id, cd_perror_dp, cd_pmiss_dp,
     {cd_perror_off}, {cd_pmiss_off}, cd_pgrowth_dp, {cd_error_kind},
-    {cd_error_size_dp}, {cd_error_theta_dp}, cd_error_reach
+    {cd_error_size_dp}, {cd_error_theta_dp}, entry_reach[2]
   );
 }

@@ -193,7 +193,9 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
     list(
       D = max(attr(data, "max_delay")),
       Dk = as.array(unname(attr(data, "max_delay"))), NF = nf(st),
-      entry = .cd_entry_index(attr(data, "entry"), st),
+      entry_reach = c(
+        .cd_entry_index(attr(data, "entry"), st), .cd_error_reach_of(data)
+      ),
       pairs = rows(pp$pairs), pair = rows(pp$index), closed = pp$closed,
       lags = rows(tabs$lags), tails = rows(tabs$tails),
       lagid = rows(tabs$lagid), tailid = rows(tabs$tailid)
@@ -203,6 +205,12 @@ cd_lpmf_args <- function(data, dpars, dates = data_dates(data),
   )
   over <- list(...)
   out[names(over)] <- over
+  # The entry event goes in with the kernel's reach, as the Stan data hold
+  # them.
+  if (!is.null(out$entry)) {
+    out$entry_reach[1] <- out$entry
+    out$entry <- NULL
+  }
   # Without components each row with individuals is one, under its own
   # pathway.
   if (is.null(out$cmp)) {
