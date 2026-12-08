@@ -507,13 +507,13 @@ NULL
 .cd_delay_pmf <- function(prep, k, i, cache) {
   info <- .cd_family_info(prep)
   spec <- info$spec
-  family <- info$delays$dist[k]
+  delay_dist <- info$delays$dist[k]
   max_delay <- info$max_delay
   with_pg <- "pgrowth" %in% spec$dpars
   if (is.null(cache)) {
     dp <- lapply(spec$delay[[k]], function(x) .cd_get_dpar(prep, x, i))
     pg <- if (with_pg) .cd_get_dpar(prep, "pgrowth", i)
-    return(.cd_pmf(family, dp, max_delay[k], max(max_delay), pg))
+    return(.cd_pmf(delay_dist, dp, max_delay[k], max(max_delay), pg))
   }
   .cd_cache_sync(cache, prep)
   strata <- cache$strata[k][[1]]
