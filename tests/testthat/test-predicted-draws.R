@@ -1,5 +1,5 @@
 ppc_data <- function(obs_date = as.Date("2025-01-10"), primary = "uniform") {
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = obs_date,
     primary = primary
@@ -10,10 +10,10 @@ ppc_draws <- function(data, dpars, strata = NULL) {
   n <- length(dpars[[1]])
   prep <- mock_prep(data, dpars)
   idx <- toy_index(n)
-  return(.cd_predicted_draws(prep, data, idx, strata = strata))
+  return(.edt_predicted_draws(prep, data, idx, strata = strata))
 }
 
-test_that(".cd_predicted_draws() gives a row per individual, event, draw", {
+test_that(".edt_predicted_draws() gives a row per individual, event, draw", {
   data <- ppc_data()
   data$n <- c(1, 3, 2)
   withr::local_seed(11)
@@ -38,7 +38,7 @@ test_that(".cd_predicted_draws() gives a row per individual, event, draw", {
   expect_true(all(is.na(out$error) == is.na(out$.prediction)))
 })
 
-test_that(".cd_predicted_draws() puts the strata columns first", {
+test_that(".edt_predicted_draws() puts the strata columns first", {
   data <- ppc_data()
   strata <- data.frame(site = c("a", "b", "a"), stringsAsFactors = FALSE)
   withr::local_seed(12)
@@ -100,7 +100,7 @@ test_that("censoring leaves later events unrecorded", {
   withr::local_seed(16)
   # The third individual's report is on 4 January, so with the observation
   # time that day their death has often not happened.
-  data$cd_tobs[3] <- data$cd_tobs[3] - 6L
+  data$edt_tobs[3] <- data$edt_tobs[3] - 6L
   out <- ppc_draws(data, dp)
   death <- out[out$.row == 3 & out$event == "death", ]
   expect_gt(mean(is.na(death$.prediction)), 0.2)
@@ -113,16 +113,16 @@ test_that("censoring leaves later events unrecorded", {
 test_that("the anchor of aggregated rows is recovered from the window", {
   for (primary in c("uniform", "expgrowth", "curve")) {
     data <- suppressMessages(ppc_data(primary = primary))
-    expect_identical(.cd_row_anchor(data), data$.anchor)
+    expect_identical(.edt_row_anchor(data), data$.anchor)
     data$.anchor <- NULL
     expect_identical(
-      .cd_row_anchor(data),
+      .edt_row_anchor(data),
       as.Date(c("2025-01-01", "2025-01-02", "2025-01-03"))
     )
   }
 })
 
-test_that("chronodist_predicted_draws() expands the fitted rows", {
+test_that("epidisttree_predicted_draws() expands the fitted rows", {
   data <- ppc_data()
   delays <- toy_structure()$delays
   fam <- epidist::epidist_family(data, delays_family(delays))
@@ -133,16 +133,16 @@ test_that("chronodist_predicted_draws() expands the fitted rows", {
   object <- list(data = agg, formula = form, family = fam)
   ndraws <- 5L
   local_mocked_bindings(
-    .cd_prepare = function(object, newdata, ndraws) {
+    .edt_prepare = function(object, newdata, ndraws) {
       idx <- toy_index(ndraws)
       return(list(
         prep = mock_prep(newdata, toy_dpars(n = ndraws)), index = idx
       ))
     }
   )
-  expect_identical(names(formals(chronodist_predicted_draws))[1], "object")
+  expect_identical(names(formals(epidisttree_predicted_draws))[1], "object")
   withr::local_seed(17)
-  out <- chronodist_predicted_draws(object, ndraws = ndraws)
+  out <- epidisttree_predicted_draws(object, ndraws = ndraws)
   expect_s3_class(out, "tbl_df")
   # Six individuals in three patterns of two.
   expect_length(unique(out$id), 6L)

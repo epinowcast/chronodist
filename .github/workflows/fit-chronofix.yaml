@@ -1,6 +1,6 @@
 # Fits the chronofix models that the articles compare with.
 #
-# chronofix fits do not depend on chronodist, so they are fitted here rather
+# chronofix fits do not depend on epidisttree, so they are fitted here rather
 # than in the article knits. Each article that needs them declares its fits
 # in the chunks it marks `chronofix = TRUE`. This workflow runs those chunks,
 # works out the key of every declared fit, as `vignettes/fits/_stored-fits.R`

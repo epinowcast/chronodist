@@ -5,7 +5,7 @@ skip_if(
   "CmdStan not installed"
 )
 
-# No error kernel: the shift weights of the kernels of `chronodist_ll()`.
+# No error kernel: the shift weights of the kernels of `epidisttree_ll()`.
 no_kernel <- function() {
   return(matrix(0, 0, 0))
 }
@@ -15,15 +15,15 @@ no_kernel <- function() {
 # shifts up to `pars$error_reach` days, one column per kernel, and the
 # kernels' mixing weights.
 stan_errors <- function(fns, pars, s = 1L) {
-  kinds <- .cd_error_parts(pars)
-  theta <- .cd_error_theta(pars, length(pars$perror))[s, ]
+  kinds <- .edt_error_parts(pars)
+  theta <- .edt_error_theta(pars, length(pars$perror))[s, ]
   kern <- which(kinds != "uniform")
   reach <- pars$error_reach
   if (is.null(reach)) reach <- 0L
   kwt <- vapply(kern, function(c) {
     size <- if (kinds[c] == "laplace") pars$errorscale[s] else pars$errorsd[s]
-    return(fns$chronodist_error_w(
-      match(kinds[c], .cd_error_kinds()), size, reach
+    return(fns$epidisttree_error_w(
+      match(kinds[c], .edt_error_kinds()), size, reach
     ))
   }, numeric(reach))
   return(list(
@@ -40,18 +40,18 @@ stan_kernel_tables <- function(fns, err, pmf, conv, use = TRUE) {
   if (!use || err$pu >= 1 || nrow(err$kwt) == 0L) {
     return(list(k0 = numeric(0), sk = list(), sk2 = list()))
   }
-  k0 <- fns$chronodist_kernel_k0(err$kwt, err$kth)
+  k0 <- fns$epidisttree_kernel_k0(err$kwt, err$kth)
   return(list(
     k0 = k0,
-    sk = lapply(pmf, function(f) fns$chronodist_smooth(k0, f)),
-    sk2 = lapply(conv, function(f) fns$chronodist_smooth(k0, f))
+    sk = lapply(pmf, function(f) fns$epidisttree_smooth(k0, f)),
+    sk2 = lapply(conv, function(f) fns$epidisttree_smooth(k0, f))
   ))
 }
 
 # The grid likelihood, with the CDFs built from the pmfs as the lpmf does.
 stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
                     ewin = win) {
-  return(fns$chronodist_ll(
+  return(fns$epidisttree_ll(
     dates, g, tobs, tref, win, ewin, pmf, lapply(pmf, cumsum),
     rep_len(perror, length(dates)), ...
   ))
@@ -62,7 +62,7 @@ stan_ll <- function(fns, dates, g, tobs, tref, win, pmf, perror, ...,
 # their observation time, which looking up the late roots assumes, so they
 # sum every root.
 idx_args <- function(dates, g, tobs, st, D, n_k) {
-  ix <- .cd_row_index(dates, g, tobs, st, D, n_k, split = FALSE)
+  ix <- .edt_row_index(dates, g, tobs, st, D, n_k, split = FALSE)
   return(c(stan_index(ix), stan_kids(st)))
 }
 
@@ -81,7 +81,7 @@ test_that("the Stan likelihood matches the R likelihood", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
@@ -92,12 +92,12 @@ test_that("the Stan likelihood matches the R likelihood", {
     for (case in names(toy_cases())) {
       x <- toy_cases()[[case]]
       dates <- x$dates[match(toy$st$events, ev)]
-      tobs <- if (rt) x$tobs else .cd_inf_time
-      up <- .cd_upward(
+      tobs <- if (rt) x$tobs else .edt_inf_time
+      up <- .edt_upward(
         dates, 1L, tobs, 0L, 1L, pars, toy$st, D
       )
       sd <- dates
-      sd[is.na(sd)] <- .cd_missing_date
+      sd[is.na(sd)] <- .edt_missing_date
       ll_stan <- stan_ll(
         fns,
         sd, 1L, tobs, 0L, 1L,
@@ -123,7 +123,7 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
@@ -131,13 +131,13 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
   pars <- toy_pars(D, n = 1)
   x <- toy_cases()$all_observed
   dates <- x$dates[match(toy$st$events, c("onset", "report", "hosp", "death"))]
-  up <- .cd_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
+  up <- .edt_upward(dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D)
   two <- rbind(dates, dates)
   dp <- list(
     mu = 0.8, sigma = 0.5, muoh = 2, shapeoh = 2, muhd = 2.5,
     shapehd = 1.5, perror = pars$perror, pmiss = pars$pmiss
   )
-  lpmf_args <- cd_lpmf_args(
+  lpmf_args <- edt_lpmf_args(
     data, dp,
     dates = two, strata = one_stratum(2L, nrow(toy$st$active), 3L),
     index = idx_args(two, c(1L, 1L), rep(x$tobs, 2), toy$st, D, 3L),
@@ -145,20 +145,20 @@ test_that("the generated lpmf builds the same delay pmfs as R", {
     win = c(1L, 1L), ewin = c(1L, 1L), stratum = c(1L, 1L), w = c(1, 2),
     entry = 0L
   )
-  lp <- do.call(fns$chronodist_lpmf, lpmf_args)
+  lp <- do.call(fns$tree_lpmf, lpmf_args)
   # two rows with weights 1 and 2 give three times one individual
   up$loglik <- 3 * up$loglik
   expect_equal(lp, up$loglik, tolerance = 1e-6)
   # with hospital admission as the entry event
   entry <- match("hosp", toy$st$events)
-  up <- .cd_upward(
+  up <- .edt_upward(
     dates, 1L, x$tobs, 0L, 10L, pars, toy$st, D,
     entry = entry
   )
   lpmf_args$win <- c(10L, 10L)
   lpmf_args$ewin <- c(10L, 10L)
   lpmf_args$entry <- entry
-  lp <- do.call(fns$chronodist_lpmf, lpmf_args)
+  lp <- do.call(fns$tree_lpmf, lpmf_args)
   expect_equal(lp, 3 * up$loglik, tolerance = 1e-6)
 })
 
@@ -166,7 +166,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
   toy <- toy_structure()
   D <- 6L
   for (entry in list(NULL, "hosp")) {
-    data <- as_epidist_chronodist_model(
+    data <- as_epidist_tree_model(
       toy_linelist(), toy$delays,
       max_delay = D, entry = entry,
       obs_date = as.Date("2025-01-10"), primary = "uniform"
@@ -179,7 +179,7 @@ test_that("log_lik sums to the Stan lpmf of the data", {
       seq_len(nrow(data)), prep$family$log_lik, numeric(1),
       prep = prep
     )
-    lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(data, dp))
+    lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(entry))
   }
 })
@@ -188,17 +188,17 @@ test_that("log_lik sums to the Stan lpmf with error kernels", {
   toy <- toy_structure()
   D <- 6L
   for (error in list("laplace", c("uniform", "normal"))) {
-    data <- as_epidist_chronodist_model(
+    data <- as_epidist_tree_model(
       toy_linelist(), toy$delays,
       max_delay = D, obs_date = as.Date("2025-01-10"), primary = "uniform"
     )
     attr(data, "error") <- error
-    attr(data, "error_reach") <- .cd_error_reach(error)
+    attr(data, "error_reach") <- .edt_error_reach(error)
     data$n <- c(1, 3, 2)
     fns <- compile_cd_functions(data)
     dp <- toy_dpars(n = 1)
     dp$perror <- 0.3
-    spec <- .cd_dpar_spec(data)
+    spec <- .edt_dpar_spec(data)
     extra <- list(errorscale = 2, errorsd = 1.5, errorthetanormal = 0.4)
     dp <- c(dp, extra[intersect(names(extra), spec$dpars)])
     prep <- mock_prep(data, dp)
@@ -206,7 +206,7 @@ test_that("log_lik sums to the Stan lpmf with error kernels", {
       seq_len(nrow(data)), prep$family$log_lik, numeric(1),
       prep = prep
     )
-    lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(data, dp))
+    lp <- do.call(fns$tree_lpmf, edt_lpmf_args(data, dp))
     expect_equal(sum(ll), lp, tolerance = 1e-6, label = toString(error))
   }
 })
@@ -218,7 +218,7 @@ test_that("strata keep per-row observation times apart", {
   D <- 6L
   ll <- toy_linelist()
   ll$obs <- as.Date(c("2025-01-08", "2025-01-10", "2025-01-12"))
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, toy$delays,
     max_delay = D, obs_date = "obs", primary = "uniform"
   )
@@ -234,7 +234,7 @@ test_that("strata keep per-row observation times apart", {
     seq_len(nrow(agg)), prep$family$log_lik, numeric(1),
     prep = prep
   )
-  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(agg, dp))
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(agg, dp))
   expect_equal(lp, sum(ll_r), tolerance = 1e-6)
 })
 
@@ -242,28 +242,28 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
   # A chain of inner nodes and dates far apart, so most of each grid is
   # away from any recorded date and only the message baselines apply there.
   delays <- with_families(
-    chronodist_delays(
+    epidisttree_delays(
       from = c("onset", "onset", "hosp", "icu"),
       to = c("report", "hosp", "icu", "death"),
       name = c("a", "oh", "hi", "id")
     ),
-    chronodist_family("lognormal", oh = "gamma", hi = "weibull")
+    epidisttree_family("lognormal", oh = "gamma", hi = "weibull")
   )
-  st <- .cd_delay_structure(delays)
+  st <- .edt_delay_structure(delays)
   D <- 12L
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), icu = as.Date(NA), death = as.Date(NA)
   )
-  fns <- compile_cd_functions(as_epidist_chronodist_model(
+  fns <- compile_cd_functions(as_epidist_tree_model(
     ll, delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   ))
   pmf <- list(
-    .cd_pmf("lognormal", list(0.8, 0.5), D),
-    .cd_pmf("gamma", list(2, 1), D),
-    .cd_pmf("weibull", list(1.5, 4), D),
-    .cd_pmf("lognormal", list(1.2, 0.6), D)
+    .edt_pmf("lognormal", list(0.8, 0.5), D),
+    .edt_pmf("gamma", list(2, 1), D),
+    .edt_pmf("weibull", list(1.5, 4), D),
+    .edt_pmf("lognormal", list(1.2, 0.6), D)
   )
   ev <- c("onset", "report", "hosp", "icu", "death")
   cases <- list(
@@ -290,10 +290,10 @@ test_that("the Stan likelihood matches R on deep trees and wide grids", {
           start <- -3L * D
           win <- tobs - start + 1L
           tref <- start
-          t_ev <- if (rt) tobs else .cd_inf_time
-          up <- .cd_upward(dates, 1L, t_ev, tref, win, pars, st, D)
+          t_ev <- if (rt) tobs else .edt_inf_time
+          up <- .edt_upward(dates, 1L, t_ev, tref, win, pars, st, D)
           sd <- dates
-          sd[is.na(sd)] <- .cd_missing_date
+          sd[is.na(sd)] <- .edt_missing_date
           ll_stan <- stan_ll(
             fns,
             sd, 1L, t_ev, tref, win, lapply(pmf, function(m) m[1, ]),
@@ -322,7 +322,7 @@ test_that("the Stan likelihood matches R with per-event missingness", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
@@ -333,11 +333,11 @@ test_that("the Stan likelihood matches R with per-event missingness", {
   for (case in names(toy_cases())) {
     x <- toy_cases()[[case]]
     dates <- x$dates[match(toy$st$events, ev)]
-    up <- .cd_upward(
+    up <- .edt_upward(
       dates, 1L, x$tobs, 0L, 1L, pars, toy$st, D
     )
     sd <- dates
-    sd[is.na(sd)] <- .cd_missing_date
+    sd[is.na(sd)] <- .edt_missing_date
     ll_stan <- stan_ll(
       fns,
       sd, 1L, x$tobs, 0L, 1L,
@@ -361,7 +361,7 @@ test_that("the Stan likelihood matches R with an entry event", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
@@ -372,7 +372,7 @@ test_that("the Stan likelihood matches R with an entry event", {
     pars <- toy_pars(D, n = 1, growth = growth)
     pg <- if (growth) pars$pgrowth else 0
     for (entry in match(c("hosp", "report", "death"), toy$st$events)) {
-      lnorm <- fns$chronodist_cond_lnorm(
+      lnorm <- fns$epidisttree_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
         toy$st$pdelay[1, ], toy$st$order[1, ], entry,
         toy$st$depth[1] * (D - 1L), win,
@@ -381,12 +381,12 @@ test_that("the Stan likelihood matches R with an entry event", {
       for (case in names(toy_cases())) {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
-        up <- .cd_upward(
+        up <- .edt_upward(
           dates, 1L, x$tobs, x$tobs, win, pars, toy$st, D,
           entry = entry
         )
         sd <- dates
-        sd[is.na(sd)] <- .cd_missing_date
+        sd[is.na(sd)] <- .edt_missing_date
         ll_stan <- stan_ll(
           fns,
           sd, 1L, x$tobs, x$tobs, win,
@@ -410,7 +410,7 @@ test_that("the Stan likelihood matches R with an entry event", {
 # The Ebola structure: four gamma delays shared across four pathways.
 ebola_delays <- function() {
   hosp <- c("hospitalised-alive", "hospitalised-dead")
-  delays <- chronodist_delays(
+  delays <- epidisttree_delays(
     from = c("onset", "onset", "hospitalisation", "onset"),
     to = c(
       "case_report", "hospitalisation", "outcome_report", "outcome_report"
@@ -439,7 +439,7 @@ ebola_one <- function() {
     case_report = as.Date("2025-01-03"), hospitalisation = as.Date(NA),
     outcome_report = as.Date(NA)
   )
-  return(as_epidist_chronodist_model(
+  return(as_epidist_tree_model(
     ll, ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2025-01-03"), max_delay = 60,
     primary = "uniform"
@@ -455,11 +455,11 @@ test_that("Stan delay pmfs are finite and match R in the upper tail", {
   D <- 60L
   id <- primarycensored::pcd_stan_dist_id("gamma")
   for (p in tail_pars) {
-    pmf <- fns$chronodist_delay_pmf(
+    pmf <- fns$epidisttree_delay_pmf(
       D, id, c(p[2], p[2] / p[1]), 1L, numeric(0)
     )
     expect_true(all(is.finite(pmf)), label = toString(p))
-    expect_equal(pmf, .cd_pmf("gamma", list(p[1], p[2]), D)[1, ],
+    expect_equal(pmf, .edt_pmf("gamma", list(p[1], p[2]), D)[1, ],
       tolerance = 1e-8, label = toString(p)
     )
   }
@@ -480,7 +480,7 @@ test_that("Stan delay pmfs match primarycensored far into the tail", {
     )
   )
   for (x in cases) {
-    pmf <- fns$chronodist_delay_pmf(
+    pmf <- fns$epidisttree_delay_pmf(
       D, primarycensored::pcd_stan_dist_id(x$dist), x$params, 1L, numeric(0)
     )
     expect_true(all(is.finite(pmf)), label = x$dist)
@@ -494,11 +494,11 @@ test_that("Stan delay pmfs match primarycensored far into the tail", {
 
 test_that("the model defines the primarycensored functions it uses", {
   # primarycensored can declare some functions for a C++ header instead.
-  delays <- chronodist_delays("onset", "report")
+  delays <- epidisttree_delays("onset", "report")
   ll <- data.frame(
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-03")
   )
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, delays,
     primary = "uniform"
   )
@@ -521,7 +521,7 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
   # gave a NaN log density for the Ebola model.
   fns <- ebola_fns()
   delays <- ebola_delays()
-  st <- .cd_delay_structure(delays)
+  st <- .edt_delay_structure(delays)
   D <- 60L
   dates <- c(
     case_report = 3L, hospitalisation = NA, onset = 0L,
@@ -533,17 +533,17 @@ test_that("the Stan lpmf is finite with a pmf tail that rounds badly", {
   shape <- c(5.92, 0.308, 2.94, 7.15)
   pars <- list(
     pmf = lapply(1:4, function(k) {
-      return(.cd_pmf("gamma", list(mu[k], shape[k]), D))
+      return(.edt_pmf("gamma", list(mu[k], shape[k]), D))
     }),
     perror = 0.382, pmiss = 0.752
   )
-  up <- .cd_upward(dates, g, tobs, 0L, 1L, pars, st, D)
+  up <- .edt_upward(dates, g, tobs, 0L, 1L, pars, st, D)
   sd <- dates
-  sd[is.na(sd)] <- .cd_missing_date
+  sd[is.na(sd)] <- .edt_missing_date
   one <- ebola_one()
   dp <- c(as.list(rbind(mu, shape)), pars$perror, pars$pmiss)
-  names(dp) <- .cd_dpar_spec(one)$dpars[seq_along(dp)]
-  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(
+  names(dp) <- .edt_dpar_spec(one)$dpars[seq_along(dp)]
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(
     one, dp,
     dates = matrix(sd, 1), strata = one_stratum(1L, nrow(st$active), 4L),
     index = idx_args(matrix(sd, 1), g, tobs, st, D, 4L),
@@ -582,24 +582,24 @@ test_that("every row of an Ebola-like line list has a finite likelihood", {
   D <- 60L
   id <- primarycensored::pcd_stan_dist_id("gamma")
   for (rt in c(TRUE, FALSE)) {
-    cd_data <- as_epidist_chronodist_model(
+    edt_data <- as_epidist_tree_model(
       ll, delays,
       pathway = "pathway", obs_date = if (rt) d(75) else Inf, max_delay = D,
       primary = "uniform"
     )
-    st <- attr(cd_data, "structure")
-    dcols <- paste0("cd_d", seq_along(st$events))
+    st <- attr(edt_data, "structure")
+    dcols <- paste0("edt_d", seq_along(st$events))
     for (p in tail_pars) {
       pmf <- lapply(1:4, function(k) {
-        return(fns$chronodist_delay_pmf(
+        return(fns$epidisttree_delay_pmf(
           D, id, c(p[2], p[2] / p[1]), 1L, numeric(0)
         ))
       })
-      ll_stan <- vapply(seq_len(nrow(cd_data)), function(i) {
+      ll_stan <- vapply(seq_len(nrow(edt_data)), function(i) {
         return(stan_ll(
           fns,
-          as.integer(unlist(cd_data[i, dcols])), cd_data$cd_pathway[i],
-          cd_data$cd_tobs[i], 0L, 1L, pmf, 0.1, 1, no_kernel(), numeric(0),
+          as.integer(unlist(edt_data[i, dcols])), edt_data$edt_pathway[i],
+          edt_data$edt_tobs[i], 0L, 1L, pmf, 0.1, 1, no_kernel(), numeric(0),
           rep(0.2, length(st$events)), 0, 0L, numeric(1),
           rows(st$active), rows(st$parent), rows(st$pdelay),
           rows(st$order), st$depth,
@@ -632,14 +632,14 @@ strata_linelist <- function() {
 
 # The Ebola lpmf compiled with an exponential growth primary.
 ebola_growth_fns <- function() {
-  return(compile_cd_functions(as_epidist_chronodist_model(
+  return(compile_cd_functions(as_epidist_tree_model(
     strata_linelist()[2, ], ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-08-20"), max_delay = 60,
     primary = "expgrowth"
   )))
 }
 
-# The Stan lpmf of `cd_data` in the strata `stratum`, and the weighted sum
+# The Stan lpmf of `edt_data` in the strata `stratum`, and the weighted sum
 # of the R likelihood of each row. Parameters are by stratum (rows) and
 # delay (columns). With `poison`, the Stan call gets an invalid shape and an
 # extreme mean for every delay a stratum's pathways do not use. With
@@ -647,19 +647,19 @@ ebola_growth_fns <- function() {
 # gives the pmf of each delay (columns) in each stratum (rows). Strata with
 # the same pmf share it, so the R likelihood takes each delay's parameters
 # from the first stratum with its pmf while Stan is given each stratum's.
-strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
+strata_lpmf <- function(fns, edt_data, stratum, w, mu, shape, perror, pmiss,
                         pgrowth = NULL, entry = 0L, poison = FALSE,
                         stan_pmf = FALSE, slices = NULL, spmf = NULL,
                         near_only = FALSE) {
-  st <- attr(cd_data, "structure")
-  max_d <- attr(cd_data, "max_delay")
-  dcols <- paste0("cd_d", seq_along(st$events))
+  st <- attr(edt_data, "structure")
+  max_d <- attr(edt_data, "max_delay")
+  dcols <- paste0("edt_d", seq_along(st$events))
   # The stratum whose parameters build each stratum's pmf of each delay.
   owner <- matrix(seq_len(nrow(mu)), nrow(mu), 4)
   if (!is.null(spmf)) {
     owner <- apply(spmf, 2, function(id) match(id, id))
   }
-  expected <- sum(vapply(seq_len(nrow(cd_data)), function(i) {
+  expected <- sum(vapply(seq_len(nrow(edt_data)), function(i) {
     s <- stratum[i]
     pars <- list(
       pmf = lapply(1:4, function(k) {
@@ -671,7 +671,7 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
           )
           return(matrix(c(pmf, rep(0, max(max_d) - max_d[k])), 1))
         }
-        return(.cd_pmf(
+        return(.edt_pmf(
           "gamma", list(mu[s, k], shape[s, k]), max_d[k], max(max_d),
           pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
         ))
@@ -679,18 +679,19 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
       perror = perror[s], pmiss = pmiss[s],
       pgrowth = if (is.null(pgrowth)) NULL else pgrowth[s]
     )
-    dates <- as.integer(unlist(cd_data[i, dcols]))
-    dates[dates == .cd_missing_date] <- NA
-    up <- .cd_upward(
-      dates, cd_data$cd_pathway[i], cd_data$cd_tobs[i], cd_data$cd_tref[i],
-      cd_data$cd_win[i], pars, st, max_d,
-      entry = entry, ewin = cd_data$cd_ewin[i]
+    dates <- as.integer(unlist(edt_data[i, dcols]))
+    dates[dates == .edt_missing_date] <- NA
+    up <- .edt_upward(
+      dates, edt_data$edt_pathway[i], edt_data$edt_tobs[i],
+      edt_data$edt_tref[i],
+      edt_data$edt_win[i], pars, st, max_d,
+      entry = entry, ewin = edt_data$edt_ewin[i]
     )
     return(w[i] * up$loglik)
   }, numeric(1)))
   if (poison) {
     for (s in unique(stratum)) {
-      g <- unique(cd_data$cd_pathway[stratum == s])
+      g <- unique(edt_data$edt_pathway[stratum == s])
       used <- unique(st$pdelay[g, ][st$pdelay[g, ] > 0])
       unused <- setdiff(1:4, used)
       mu[s, unused] <- 1e6
@@ -708,20 +709,20 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
     if (!is.null(pgrowth)) list(by_row(pgrowth))
   )
   # Named from the parameters given, as `fns` need not be compiled for the
-  # primary of `cd_data`.
+  # primary of `edt_data`.
   names(dp) <- c(
-    unlist(.cd_delay_dpars(attr(cd_data, "delays"))), "perror", "pmiss",
+    unlist(.edt_delay_dpars(attr(edt_data, "delays"))), "perror", "pmiss",
     if (!is.null(pgrowth)) "pgrowth"
   )
-  sdata <- cd_data
-  sdata$cd_stratum <- stratum
+  sdata <- edt_data
+  sdata$edt_stratum <- stratum
   srow <- match(sort(unique(stratum)), stratum)
   if (is.null(spmf)) spmf <- matrix(seq_along(srow), length(srow), 4)
-  attr(sdata, "cd_srow") <- srow
-  attr(sdata, "cd_spmf") <- spmf
-  lpmf_args <- cd_lpmf_args(
+  attr(sdata, "edt_srow") <- srow
+  attr(sdata, "edt_spmf") <- spmf
+  lpmf_args <- edt_lpmf_args(
     sdata, dp,
-    index = data_idx_args(cd_data, near_only), w = w, entry = entry
+    index = data_idx_args(edt_data, near_only), w = w, entry = entry
   )
   # Arguments by row. The rest the lpmf takes whole, as brms passes it with
   # and without threading.
@@ -734,9 +735,9 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
     sl <- lpmf_args
     sl[by_rows] <- lapply(lpmf_args[by_rows], `[`, i)
     sl$start <- min(i)
-    return(do.call(fns$chronodist_lpmf, sl))
+    return(do.call(fns$tree_lpmf, sl))
   }
-  if (is.null(slices)) slices <- list(seq_len(nrow(cd_data)))
+  if (is.null(slices)) slices <- list(seq_len(nrow(edt_data)))
   lp <- sum(vapply(slices, slice_lpmf, numeric(1)))
   return(c(lp = lp, expected = expected))
 }
@@ -745,7 +746,7 @@ strata_lpmf <- function(fns, cd_data, stratum, w, mu, shape, perror, pmiss,
 # one growing at rate `pgrowth`.
 stan_gamma_pmf <- function(fns, mu, shape, D, pgrowth = NULL) {
   growth <- !is.null(pgrowth)
-  return(fns$chronodist_delay_pmf(
+  return(fns$epidisttree_delay_pmf(
     D, primarycensored::pcd_stan_dist_id("gamma"), c(shape, shape / mu),
     if (growth) 2L else 1L, if (growth) pgrowth else numeric(0)
   ))
@@ -761,20 +762,20 @@ strata_pars <- function() {
 }
 
 test_that("the lpmf matches R with strata of different pathways", {
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     primary = "uniform"
   )
   p <- strata_pars()
   out <- strata_lpmf(
-    ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
+    ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
   )
   expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
   # Delays no row of a stratum uses are not built, so even parameters that
   # are invalid for them leave the lpmf unchanged.
   poisoned <- strata_lpmf(
-    ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
+    ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
     poison = TRUE
   )
   expect_identical(poisoned[["lp"]], out[["lp"]])
@@ -791,7 +792,7 @@ test_that("the lpmf matches R with a limit per delay", {
   s <- p$stratum
   limits <- c(report = 15L, hosp = 20L, outcome = 60L, death = 40L)
   for (primary in c("uniform", "expgrowth")) {
-    cd_data <- as_epidist_chronodist_model(
+    edt_data <- as_epidist_tree_model(
       ll, ebola_delays(),
       pathway = "pathway", obs_date = "obs", max_delay = limits,
       primary = primary
@@ -799,7 +800,7 @@ test_that("the lpmf matches R with a limit per delay", {
     growth <- primary == "expgrowth"
     fns <- if (growth) ebola_growth_fns() else ebola_fns()
     args <- list(
-      fns, cd_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
+      fns, edt_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
       p$perror[s], p$pmiss[s],
       pgrowth = if (growth) c(0.05, -0.1, 0.02)[s], stan_pmf = growth
     )
@@ -811,40 +812,40 @@ test_that("the lpmf matches R with a limit per delay", {
 })
 
 test_that("one max_delay for every delay gives the lpmf of one number", {
-  cd_one <- as_epidist_chronodist_model(
+  edt_one <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     primary = "uniform"
   )
-  cd_each <- as_epidist_chronodist_model(
+  edt_each <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"),
     max_delay = c(report = 60, hosp = 60, outcome = 60, death = 60),
     primary = "uniform"
   )
   p <- strata_pars()
-  lp <- function(cd_data) {
+  lp <- function(edt_data) {
     return(strata_lpmf(
-      ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
+      ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
     )[["lp"]])
   }
-  expect_identical(lp(cd_each), lp(cd_one))
+  expect_identical(lp(edt_each), lp(edt_one))
 })
 
 test_that("threaded slices of the lpmf sum to the whole", {
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60
   )
   p <- strata_pars()
   whole <- strata_lpmf(
-    ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
+    ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss
   )
   # Slices that cut across strata, so each looks up its rows' indices from
   # its own start.
   for (slices in list(list(1:2, 3:5), list(1, 2:3, 4, 5))) {
     sliced <- strata_lpmf(
-      ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror,
+      ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror,
       p$pmiss,
       slices = slices
     )
@@ -853,7 +854,7 @@ test_that("threaded slices of the lpmf sum to the whole", {
 })
 
 test_that("strata build each delay pmf only when it changes", {
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     primary = "uniform"
@@ -866,7 +867,7 @@ test_that("strata build each delay pmf only when it changes", {
   stratum <- c(1L, 2L, 3L, 3L, 3L)
   spmf <- rbind(c(1L, 1L, 1L, 1L), c(2L, 1L, 1L, 1L), c(2L, 1L, 1L, 2L))
   out <- strata_lpmf(
-    ebola_fns(), cd_data, stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
+    ebola_fns(), edt_data, stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
     spmf = spmf
   )
   expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
@@ -880,7 +881,7 @@ test_that("strata build each delay pmf only when it changes", {
   }
   for (slices in list(list(1:2, 3:5), list(1, 2:3, 4:5))) {
     sliced <- strata_lpmf(
-      ebola_fns(), cd_data, stratum, p$w, mu, shape, p$perror, p$pmiss,
+      ebola_fns(), edt_data, stratum, p$w, mu, shape, p$perror, p$pmiss,
       slices = slices, spmf = spmf
     )
     expect_equal(sliced[["lp"]], out[["lp"]], tolerance = 1e-12)
@@ -888,24 +889,26 @@ test_that("strata build each delay pmf only when it changes", {
 })
 
 test_that("the lpmf matches R with strata and an entry event", {
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     entry = "case_report", primary = "uniform"
   )
   p <- strata_pars()
   out <- strata_lpmf(
-    ebola_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
-    entry = .cd_entry_index(attr(cd_data, "entry"), attr(cd_data, "structure"))
+    ebola_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror, p$pmiss,
+    entry = .edt_entry_index(
+      attr(edt_data, "entry"), attr(edt_data, "structure")
+    )
   )
   expect_gt(
-    .cd_entry_index(attr(cd_data, "entry"), attr(cd_data, "structure")), 0L
+    .edt_entry_index(attr(edt_data, "entry"), attr(edt_data, "structure")), 0L
   )
   expect_equal(out[["lp"]], out[["expected"]], tolerance = 1e-10)
 })
 
 test_that("the lpmf matches R with strata and exponential growth", {
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     primary = "expgrowth"
@@ -917,7 +920,7 @@ test_that("the lpmf matches R with strata and exponential growth", {
   # about 1e-5 relative. That alone moves the lpmf by about 2e-9, so the
   # likelihood is compared given the same pmfs.
   out <- strata_lpmf(
-    ebola_growth_fns(), cd_data, p$stratum, p$w, p$mu, p$shape, p$perror,
+    ebola_growth_fns(), edt_data, p$stratum, p$w, p$mu, p$shape, p$perror,
     p$pmiss,
     pgrowth = pgrowth, stan_pmf = TRUE
   )
@@ -928,7 +931,7 @@ test_that("the lpmf matches R with strata and exponential growth", {
         stan_gamma_pmf(
           ebola_growth_fns(), p$mu[s, k], p$shape[s, k], 60L, pgrowth[s]
         ),
-        as.vector(.cd_pmf(
+        as.vector(.edt_pmf(
           "gamma", list(p$mu[s, k], p$shape[s, k]), 60L,
           pgrowth = pgrowth[s]
         )),
@@ -940,7 +943,7 @@ test_that("the lpmf matches R with strata and exponential growth", {
   # same lpmf.
   s <- p$stratum
   alone <- strata_lpmf(
-    ebola_growth_fns(), cd_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
+    ebola_growth_fns(), edt_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
     p$perror[s], p$pmiss[s],
     pgrowth = pgrowth[s]
   )
@@ -959,21 +962,21 @@ test_that("far rows take a fast path with the same lpmf", {
   s <- p$stratum
   first <- d(0)
   for (primary in c("uniform", "expgrowth", "late start")) {
-    cd_data <- as_epidist_chronodist_model(
+    edt_data <- as_epidist_tree_model(
       ll, ebola_delays(),
       pathway = "pathway", obs_date = "obs", max_delay = 60,
       primary = if (primary == "late start") "uniform" else primary,
       date_min = if (primary == "late start") as.Date(first)
     )
-    ix <- .cd_data_index(cd_data)
+    ix <- .edt_data_index(edt_data)
     expect_identical(ix$far > 0L, c(TRUE, FALSE, TRUE, TRUE, FALSE))
-    expect_identical(ix$late > 0L, !.cd_is_inf(cd_data$cd_tobs))
+    expect_identical(ix$late > 0L, !.edt_is_inf(edt_data$edt_tobs))
     growth <- primary == "expgrowth"
     fns <- if (growth) ebola_growth_fns() else ebola_fns()
     pgrowth <- if (growth) c(0.05, -0.1, 0.02)[s]
     # One stratum per row, as each row has its own root window.
     args <- list(
-      fns, cd_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
+      fns, edt_data, seq_along(s), p$w, p$mu[s, ], p$shape[s, ],
       p$perror[s], p$pmiss[s],
       pgrowth = pgrowth, stan_pmf = growth
     )
@@ -990,11 +993,11 @@ fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp,
                          Dk = rep(D, length(pmf))) {
   n_t <- nrow(tb$lags) + nrow(tb$tails)
   n_out <- max(4 * D - 3, 2 * length(pmf) + 2 * length(conv))
-  todo <- fns$chronodist_tables_todo(
+  todo <- fns$epidisttree_tables_todo(
     rows(tb$lags), rows(tb$tails), used, rows(pp$pairs),
     rep(1L, length(pmf)), rep(0L, n_t)
   )
-  return(fns$chronodist_tables(
+  return(fns$epidisttree_tables(
     rep(list(rep(0, n_out)), n_t + 1), todo, pmf, lapply(pmf, cumsum), conv,
     lapply(conv, cumsum), rows(tb$lags), rows(tb$tails), rho, D, Dk, used,
     rows(pp$pairs)
@@ -1003,20 +1006,20 @@ fresh_tables <- function(fns, pmf, conv, tb, rho, D, used, pp,
 
 test_that("tables over each delay's own maximum match those over the largest", {
   fns <- ebola_fns()
-  st <- .cd_delay_structure(ebola_delays())
+  st <- .edt_delay_structure(ebola_delays())
   D <- 60L
   Dk <- c(12L, 21L, 35L, 60L)
-  pp <- .cd_pairs(st)
-  tb <- .cd_tables(st, 4L, TRUE, pp)
+  pp <- .edt_pairs(st)
+  tb <- .edt_tables(st, 4L, TRUE, pp)
   # Each pmf is zero past its own maximum, as the lpmf builds it.
   pmf <- lapply(1:4, function(k) {
     return(c(
-      .cd_pmf("gamma", list(1 + k / 4, 1 + k), Dk[k])[1, ],
+      .edt_pmf("gamma", list(1 + k / 4, 1 + k), Dk[k])[1, ],
       rep(0, D - Dk[k])
     ))
   })
   conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
-    return(as.vector(.cd_conv_pmf(
+    return(as.vector(.edt_conv_pmf(
       matrix(pmf[[pp$pairs[p, 1]]], nrow = 1),
       matrix(pmf[[pp$pairs[p, 2]]], nrow = 1)
     )))
@@ -1035,17 +1038,17 @@ test_that("tables over each delay's own maximum match those over the largest", {
 
 test_that("tables of unused delays are zero and the rest are unchanged", {
   fns <- ebola_fns()
-  st <- .cd_delay_structure(ebola_delays())
+  st <- .edt_delay_structure(ebola_delays())
   D <- 60L
-  pp <- .cd_pairs(st)
-  tb <- .cd_tables(st, 4L, TRUE, pp)
+  pp <- .edt_pairs(st)
+  tb <- .edt_tables(st, 4L, TRUE, pp)
   K <- 4L
   P <- nrow(pp$pairs)
   pmf <- lapply(1:4, function(k) {
-    return(.cd_pmf("gamma", list(1 + k / 4, 1 + k), D)[1, ])
+    return(.edt_pmf("gamma", list(1 + k / 4, 1 + k), D)[1, ])
   })
   conv <- lapply(seq_len(P), function(p) {
-    return(as.vector(.cd_conv_pmf(
+    return(as.vector(.edt_conv_pmf(
       matrix(pmf[[pp$pairs[p, 1]]], nrow = 1),
       matrix(pmf[[pp$pairs[p, 2]]], nrow = 1)
     )))
@@ -1086,20 +1089,21 @@ test_that("tables of unused delays are zero and the rest are unchanged", {
 
 test_that("the lpmf has profile blocks only when asked and still parses", {
   toy <- toy_structure()
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     toy_linelist(), toy$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"), primary = "uniform"
   )
-  expect_false(grepl("profile(", .cd_stan_lpmf(data), fixed = TRUE))
-  code <- .cd_stan_lpmf(data, profile = TRUE)
-  for (stage in c("cd_pmf", "cd_pairs", "cd_tables", "cd_lnorm", "cd_rows")) {
+  expect_false(grepl("profile(", .edt_stan_lpmf(data), fixed = TRUE))
+  code <- .edt_stan_lpmf(data, profile = TRUE)
+  stages <- c("edt_pmf", "edt_pairs", "edt_tables", "edt_lnorm", "edt_rows")
+  for (stage in stages) {
     expect_true(
       grepl(sprintf("profile(\"%s\")", stage), code, fixed = TRUE),
       label = stage
     )
   }
   mod <- cmdstanr::cmdstan_model(
-    cmdstanr::write_stan_file(cd_functions_code(data, profile = TRUE)),
+    cmdstanr::write_stan_file(edt_functions_code(data, profile = TRUE)),
     compile = FALSE
   )
   expect_true(mod$check_syntax(quiet = TRUE))
@@ -1113,14 +1117,14 @@ test_that("the lpmf has profile blocks only when asked and still parses", {
 stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
                         entry = 0L, s = 1L, fast = FALSE,
                         tables = fast, ewin = win) {
-  inf <- .cd_is_inf(tobs)
-  if (inf) tobs <- .cd_inf_time
+  inf <- .edt_is_inf(tobs)
+  if (inf) tobs <- .edt_inf_time
   growth <- !is.null(pars$pgrowth)
-  pp <- .cd_pairs(st)
-  tb <- .cd_tables(st, length(pars$pmf), TRUE, pp)
+  pp <- .edt_pairs(st)
+  tb <- .edt_tables(st, length(pars$pmf), TRUE, pp)
   pmf <- lapply(pars$pmf, function(m) m[s, ])
   conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
-    return(as.vector(.cd_conv_pmf(
+    return(as.vector(.edt_conv_pmf(
       pars$pmf[[pp$pairs[p, 1]]][s, , drop = FALSE],
       pars$pmf[[pp$pairs[p, 2]]][s, , drop = FALSE]
     )))
@@ -1133,21 +1137,21 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
     rep(pars$pmiss[s], length(dates))
   }
   stan_dates <- dates
-  stan_dates[is.na(stan_dates)] <- .cd_missing_date
+  stan_dates[is.na(stan_dates)] <- .edt_missing_date
   err <- stan_errors(fns, pars, s)
   shift <- if (err$pu < 1) pars$error_reach else 0L
-  far <- .cd_row_far(matrix(stan_dates, 1), g, tobs, st, D, shift)
+  far <- .edt_row_far(matrix(stan_dates, 1), g, tobs, st, D, shift)
   if (!fast && !inf) far <- 0L
-  rix <- .cd_row_index(
+  rix <- .edt_row_index(
     matrix(stan_dates, 1), g, tobs, st, D, length(pmf), pp,
     far = far, split = fast, kw = shift
   )
   ix <- stan_index(rix)
-  kids <- .cd_kids(st)
-  pe <- .cd_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
+  kids <- .edt_kids(st)
+  pe <- .edt_event_matrix(pars$perror, NROW(pars$perror), length(dates))[s, ]
   err <- stan_errors(fns, pars, s)
-  cf <- fns$chronodist_cf_kinds(pe, err$pu, pm, ewin, entry)
-  lnorm <- if (growth) fns$chronodist_root_lnorm(rho, win) else log(win)
+  cf <- fns$epidisttree_cf_kinds(pe, err$pu, pm, ewin, entry)
+  lnorm <- if (growth) fns$epidisttree_root_lnorm(rho, win) else log(win)
   # A root curve: its weights and their running sums, as the lpmf builds
   # them once per log density.
   on_curve <- !is.null(pars$lroot)
@@ -1161,7 +1165,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   tcut <- tobs
   late_tail <- 0
   if (far > 0L) {
-    t_ev <- .cd_inf_time
+    t_ev <- .edt_inf_time
     tcut <- tobs - st$depth[g] * (D - 1L)
   } else if (rix$late > 0L) {
     tcut <- min(rix$root[1, 2] + shift, tobs)
@@ -1172,20 +1176,20 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   if (rix$late > 0L) {
     ks <- kids$kids[g, kids$kids[g, ] > 0L]
     kfree <- lapply(ks, function(e) {
-      return(fns$chronodist_kid_free(
+      return(fns$epidisttree_kid_free(
         e, kids$below[g, e], g, rows(pp$index), rows(st$pdelay), ix[[1]], 1L,
         cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
       ))
     })
   }
   if (rix$late > 0L && tobs > tcut) {
-    tails <- fns$chronodist_late_tail(
+    tails <- fns$epidisttree_late_tail(
       pmf, st$parent[g, ], st$pdelay[g, ], st$order[g, ], st$active[g, ],
       ix[[1]], 1L, cf, entry, st$depth[g] * (D - 1L), win, rho, prior, lq, D
     )
     # The lpmf builds the same tail from the unpinned terms.
     r <- st$order[g, 1]
-    closed <- fns$chronodist_late_tail_closed(
+    closed <- fns$epidisttree_late_tail_closed(
       kfree, cf[2, ix[[1]][[1]][r]], st$depth[g] * (D - 1L), win, rho, prior,
       lq, D
     )
@@ -1196,7 +1200,7 @@ stan_closed <- function(fns, dates, g, tobs, tref, win, pars, st, D,
   # By default the fast path also takes the kernel of records it does not
   # cut from the stratum's tables.
   kt <- stan_kernel_tables(fns, err, pmf, conv, tables)
-  return(fns$chronodist_closed_ll(
+  return(fns$epidisttree_closed_ll(
     stan_dates, g, t_ev, tcut, tref, win, ewin, ix[[1]], ix[[2]], ix[[3]],
     ix[[4]], 1L, cf, pmf,
     lapply(pmf, cumsum), conv, lapply(conv, cumsum), tab, rho,
@@ -1215,7 +1219,7 @@ toy_fns <- function(D = 6L) {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  return(compile_cd_functions(as_epidist_chronodist_model(
+  return(compile_cd_functions(as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )))
@@ -1240,8 +1244,8 @@ test_that("the fast path of far and near rows matches the full path", {
     tref <- tobs - win + 1L
     if (prior == "curve") pars$lroot <- toy_lroot(win)
     entry <- sample(c(0L, seq_along(st$events)), 1)
-    sd <- ifelse(is.na(x$dates), .cd_missing_date, x$dates)
-    far <- .cd_row_far(matrix(sd, 1), 1L, tobs, st, D) > 0L
+    sd <- ifelse(is.na(x$dates), .edt_missing_date, x$dates)
+    far <- .edt_row_far(matrix(sd, 1), 1L, tobs, st, D) > 0L
     n_far <- n_far + far
     # A near row with a record before its observation time has late roots.
     n_near <- n_near + (!far && max(x$dates, na.rm = TRUE) < tobs)
@@ -1270,7 +1274,7 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
     entry <- if (rt) sample(c(0L, seq_along(st$events)), 1) else 0L
     tref <- x$tobs - sample(0:3, 1)
     tobs <- if (rt) x$tobs else Inf
-    up <- .cd_upward(
+    up <- .edt_upward(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -1294,8 +1298,8 @@ test_that("messages looked up from a row's runs match those day by day", {
   # weight.
   st <- toy_structure()$st
   fns <- toy_fns()
-  kids <- .cd_kids(st)
-  pp <- .cd_pairs(st)
+  kids <- .edt_kids(st)
+  pp <- .edt_pairs(st)
   withr::local_seed(346)
   for (i in 1:40) {
     D <- sample(c(4L, 7L), 1)
@@ -1304,24 +1308,24 @@ test_that("messages looked up from a row's runs match those day by day", {
     x <- random_case(st, D)
     pmf <- lapply(pars$pmf, function(m) m[1, ])
     conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
-      return(as.vector(.cd_conv_pmf(
+      return(as.vector(.edt_conv_pmf(
         pars$pmf[[pp$pairs[p, 1]]][1, , drop = FALSE],
         pars$pmf[[pp$pairs[p, 2]]][1, , drop = FALSE]
       )))
     })
     dates <- x$dates
-    dates[is.na(dates)] <- .cd_missing_date
-    tlim <- if (rt) x$tobs else .cd_inf_time
-    ix <- stan_index(.cd_row_index(
+    dates[is.na(dates)] <- .edt_missing_date
+    tlim <- if (rt) x$tobs else .edt_inf_time
+    ix <- stan_index(.edt_row_index(
       matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
       far = as.integer(!rt)
     ))
-    cf <- fns$chronodist_cf_kinds(
+    cf <- fns$epidisttree_cf_kinds(
       rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     reach <- st$depth[1] * (D - 1L)
-    span <- fns$chronodist_kid_span(dates, ix[[1]], 1L, st$order[1, 1])
-    iv <- fns$chronodist_msg_runs(span[1], span[2], tlim, reach, rt, tlim)
+    span <- fns$epidisttree_kid_span(dates, ix[[1]], 1L, st$order[1, 1])
+    iv <- fns$epidisttree_msg_runs(span[1], span[2], tlim, reach, rt, tlim)
     args <- list(
       1L, rows(kids$kids), rows(kids$below), rows(pp$index),
       rows(st$pdelay), dates, ix[[1]], 1L, cf, pmf, lapply(pmf, cumsum),
@@ -1331,19 +1335,19 @@ test_that("messages looked up from a row's runs match those day by day", {
     lo <- min(unlist(iv)) - 4L
     hi <- if (rt) x$tobs else max(unlist(iv)) + 4L
     by_day <- vapply(lo:hi, function(u) {
-      return(do.call(fns$chronodist_root_msg, c(list(u), args, no_ks)))
+      return(do.call(fns$epidisttree_root_msg, c(list(u), args, no_ks)))
     }, numeric(1))
     for (prior in 0:2) {
       rho <- if (prior == 1L) stats::runif(1, -0.2, 0.2) else 0
       msgs <- do.call(
-        fns$chronodist_closed_msgs,
+        fns$epidisttree_closed_msgs,
         c(list(iv), args, list(list(), rho, prior), no_ks)
       )
       # Padded on both sides, as the lpmf's store holds other patterns.
       off <- 3L
       padded <- c(rep(NA_real_, off), msgs, NA_real_)
       looked <- vapply(
-        lo:hi, fns$chronodist_msg_at, numeric(1),
+        lo:hi, fns$epidisttree_msg_at, numeric(1),
         iv = iv, msgs = padded, off = off, rho = rho, root_prior = prior
       )
       expect_equal(pmax(looked, 0), by_day,
@@ -1358,8 +1362,8 @@ test_that("root messages on a run of days match those day by day", {
   # time, so CDF and pmf terms are constant on some and vary on others.
   st <- toy_structure()$st
   fns <- toy_fns()
-  kids <- .cd_kids(st)
-  pp <- .cd_pairs(st)
+  kids <- .edt_kids(st)
+  pp <- .edt_pairs(st)
   withr::local_seed(3)
   for (i in 1:40) {
     D <- sample(c(4L, 7L), 1)
@@ -1368,19 +1372,19 @@ test_that("root messages on a run of days match those day by day", {
     x <- random_case(st, D)
     pmf <- lapply(pars$pmf, function(m) m[1, ])
     conv <- lapply(seq_len(nrow(pp$pairs)), function(p) {
-      return(as.vector(.cd_conv_pmf(
+      return(as.vector(.edt_conv_pmf(
         pars$pmf[[pp$pairs[p, 1]]][1, , drop = FALSE],
         pars$pmf[[pp$pairs[p, 2]]][1, , drop = FALSE]
       )))
     })
     dates <- x$dates
-    dates[is.na(dates)] <- .cd_missing_date
-    tlim <- if (rt) x$tobs else .cd_inf_time
-    ix <- stan_index(.cd_row_index(
+    dates[is.na(dates)] <- .edt_missing_date
+    tlim <- if (rt) x$tobs else .edt_inf_time
+    ix <- stan_index(.edt_row_index(
       matrix(dates, 1), 1L, tlim, st, D, length(pmf), pp,
       far = as.integer(!rt)
     ))
-    cf <- fns$chronodist_cf_kinds(
+    cf <- fns$epidisttree_cf_kinds(
       rep(pars$perror[1], 4), 1, rep(pars$pmiss[1], 4), 20L, 0L
     )
     args <- list(
@@ -1392,22 +1396,22 @@ test_that("root messages on a run of days match those day by day", {
     no_ks <- list(rep(list(numeric(0)), 4), rep(list(numeric(0)), 4), 0L)
     n <- sample.int(2 * D, 1)
     vec <- do.call(
-      fns$chronodist_root_msg_vec, c(list(a, n), args, no_ks)
+      fns$epidisttree_root_msg_vec, c(list(a, n), args, no_ks)
     )
     by_day <- vapply(a + seq_len(n) - 1L, function(s) {
-      return(do.call(fns$chronodist_root_msg, c(list(s), args, no_ks)))
+      return(do.call(fns$epidisttree_root_msg, c(list(s), args, no_ks)))
     }, numeric(1))
     expect_equal(pmax(vec, 0), by_day, tolerance = 1e-12, label = i)
     # The terms that pin no recorded date, looked up by days before the
     # observation time, give the same product.
     kfree <- lapply(kids$kids[1, kids$kids[1, ] > 0L], function(e) {
-      return(fns$chronodist_kid_free(
+      return(fns$epidisttree_kid_free(
         e, kids$below[1, e], 1L, rows(pp$index), rows(st$pdelay), ix[[1]],
         1L, cf, lapply(pmf, cumsum), lapply(conv, cumsum), D
       ))
     })
     cached <- do.call(
-      fns$chronodist_root_msg_cached,
+      fns$epidisttree_root_msg_cached,
       c(list(a, n), args, list(kfree), no_ks)
     )
     expect_equal(cached, vec, tolerance = 1e-12, label = i)
@@ -1430,7 +1434,7 @@ test_that("the closed-form Stan likelihood matches brute force with a curve", {
     win <- x$tobs - tref + 1L
     pars$lroot <- toy_lroot(win + sample(0:3, 1))
     tobs <- if (rt) x$tobs else Inf
-    up <- .cd_upward(
+    up <- .edt_upward(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -1463,11 +1467,11 @@ test_that("the R row indices match the Stan grid and recorded dates", {
     rt <- stats::runif(1) < 0.6
     x <- random_case(st, D)
     dates <- x$dates
-    dates[is.na(dates)] <- .cd_missing_date
-    tobs <- if (rt) x$tobs else .cd_inf_time
-    ix <- .cd_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
-    obs <- fns$chronodist_recorded(dates, st$active[1, ])
-    grid <- fns$chronodist_grid(
+    dates[is.na(dates)] <- .edt_missing_date
+    tobs <- if (rt) x$tobs else .edt_inf_time
+    ix <- .edt_row_index(matrix(dates, 1), 1L, tobs, st, D, 3L)
+    obs <- fns$epidisttree_recorded(dates, st$active[1, ])
+    grid <- fns$epidisttree_grid(
       dates, obs, st$depth[1] * D, tobs, -1000000L, 1000000L, 0L
     )
     lab <- paste("case", i)
@@ -1486,14 +1490,14 @@ test_that("the R row indices match the Stan grid and recorded dates", {
 test_that("closed-form indices hold across pathways and numbers of children", {
   # Pathway a has one child of the root, b two (one with a leaf below it)
   # and c three, which the tables skip.
-  st <- .cd_delay_structure(chronodist_delays(
+  st <- .edt_delay_structure(epidisttree_delays(
     from = c("onset", "onset", "hosp", "onset"),
     to = c("report", "hosp", "death", "test"),
     pathway = list(c("a", "b", "c"), c("b", "c"), c("b", "c"), "c")
   ))
   fns <- toy_fns()
   D <- 3L
-  kids <- .cd_kids(st)
+  kids <- .edt_kids(st)
   expect_identical(rowSums(kids$kids > 0), c(1, 2, 3))
   withr::local_seed(41)
   for (i in 1:30) {
@@ -1501,7 +1505,7 @@ test_that("closed-form indices hold across pathways and numbers of children", {
     rt <- stats::runif(1) < 0.5
     pars <- list(
       pmf = lapply(1:4, function(k) {
-        return(.cd_pmf("lognormal", list(0.2 * k, 0.6), D))
+        return(.edt_pmf("lognormal", list(0.2 * k, 0.6), D))
       }),
       perror = 0.1, pmiss = 0.2
     )
@@ -1511,9 +1515,9 @@ test_that("closed-form indices hold across pathways and numbers of children", {
     dates <- as.integer(dates - min(dates, na.rm = TRUE))
     tobs <- if (rt) max(dates, na.rm = TRUE) + sample(0:3, 1) else Inf
     sd <- dates
-    sd[is.na(sd)] <- .cd_missing_date
-    ix <- .cd_row_index(
-      matrix(sd, 1), g, min(tobs, .cd_inf_time), st, D, 4L
+    sd[is.na(sd)] <- .edt_missing_date
+    ix <- .edt_row_index(
+      matrix(sd, 1), g, min(tobs, .edt_inf_time), st, D, 4L
     )
     lab <- paste("case", i, "pathway", g)
     if (g == 3L) {
@@ -1551,15 +1555,15 @@ test_that("the closed-form Stan likelihood covers one and three children", {
   D <- 5L
   withr::local_seed(12)
   pmf <- function(m, s) {
-    return(.cd_pmf("lognormal", list(c(m, m + 0.2), c(s, s)), D))
+    return(.edt_pmf("lognormal", list(c(m, m + 0.2), c(s, s)), D))
   }
   # one child of the root, with a leaf below it
-  one <- .cd_delay_structure(chronodist_delays(
+  one <- .edt_delay_structure(epidisttree_delays(
     from = c("onset", "hosp"), to = c("hosp", "death")
   ))
   # three children of the root, summed day by day; events are in the
   # order onset, hosp, report, death, test
-  three <- .cd_delay_structure(chronodist_delays(
+  three <- .edt_delay_structure(epidisttree_delays(
     from = c("onset", "onset", "hosp", "onset"),
     to = c("report", "hosp", "death", "test")
   ))
@@ -1590,7 +1594,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
             # A window of 9 days up to `end`: `tref` is its first day.
             tref <- end - 8L
             tobs <- if (rt) end else Inf
-            up <- .cd_upward(dates, 1L, tobs, tref, 9L, pars, st, D)
+            up <- .edt_upward(dates, 1L, tobs, tref, 9L, pars, st, D)
             ll_stan <- stan_closed(
               fns, dates, 1L, tobs, tref, 9L, pars, st, D
             )
@@ -1614,7 +1618,7 @@ test_that("the closed-form Stan likelihood covers one and three children", {
 test_that("the Stan normaliser matches R", {
   fns <- toy_fns()
   withr::local_seed(20)
-  deep <- .cd_delay_structure(chronodist_delays(
+  deep <- .edt_delay_structure(epidisttree_delays(
     from = c("onset", "onset", "hosp", "icu"),
     to = c("report", "hosp", "icu", "death")
   ))
@@ -1632,14 +1636,14 @@ test_that("the Stan normaliser matches R", {
       } else {
         rep(pars$pmiss[1], n_e)
       }
-      lnorm <- fns$chronodist_cond_lnorm(
+      lnorm <- fns$epidisttree_cond_lnorm(
         lapply(pars$pmf, function(m) m[1, ]), st$parent[1, ],
         st$pdelay[1, ], st$order[1, ], entry, st$depth[1] * (D - 1L), win,
         if (growth) pars$pgrowth[1] else 0, as.integer(growth), numeric(1),
         pm, D
       )
       expect_equal(
-        lnorm, .cd_cond_lnorm(pars, 1L, entry, st, D, win, win - 1L)[1],
+        lnorm, .edt_cond_lnorm(pars, 1L, entry, st, D, win, win - 1L)[1],
         tolerance = 1e-10, label = paste(n_e, i)
       )
     }
@@ -1675,14 +1679,14 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   cf <- cbind(rbind(c(0, 0), c(0, 0), c(1, 1)), matrix(0, 3, 4))
   cfcol <- list(c(1L, 2L))
   cdf <- c(0.5, up, up)
-  msg <- fns$chronodist_leaf_at(
-    0L, 1L, rep(.cd_missing_date, 2), cfcol, 1L, cf, c(0.5, 0.5, 0),
+  msg <- fns$epidisttree_leaf_at(
+    0L, 1L, rep(.edt_missing_date, 2), cfcol, 1L, cf, c(0.5, 0.5, 0),
     cdf, 3L, 1L, numeric(0), 0L
   )
   expect_gte(msg, 0)
   cf[2, 1] <- 0.2
-  msg <- fns$chronodist_path_at(
-    0L, 1L, 2L, rep(.cd_missing_date, 2), cfcol, 1L, cf,
+  msg <- fns$epidisttree_path_at(
+    0L, 1L, 2L, rep(.edt_missing_date, 2), cfcol, 1L, cf,
     c(0.5, 0.5, 0),
     c(0.5, 1, 1), c(0.25, 0.5, 0.25, 0, 0), c(0.25, 0.75, up, up, up), 0,
     3L, 2L, numeric(0), numeric(0), 0L
@@ -1720,10 +1724,10 @@ test_that("the growth root prior does not overflow on long runs", {
   for (r in c(-0.5, -0.1, -1e-9, 1e-9, 0.05, 0.5)) {
     for (win in c(2L, 80L, 2000L)) {
       expect_equal(
-        fns$chronodist_root_lnorm(r, win), lse(r, win),
+        fns$epidisttree_root_lnorm(r, win), lse(r, win),
         tolerance = 1e-12, label = paste(r, win)
       )
-      expect_equal(.cd_root_lnorm(r, win), lse(r, win),
+      expect_equal(.edt_root_lnorm(r, win), lse(r, win),
         tolerance = 1e-12, label = paste("R", r, win)
       )
     }
@@ -1732,10 +1736,10 @@ test_that("the growth root prior does not overflow on long runs", {
   for (r in c(-0.1, 0.05)) {
     for (win in c(2L, 80L)) {
       naive <- log(sum(exp(-r * (0:(win - 1)))))
-      expect_equal(fns$chronodist_root_lnorm(r, win), naive,
+      expect_equal(fns$epidisttree_root_lnorm(r, win), naive,
         tolerance = 1e-12, label = paste("naive", r, win)
       )
-      expect_equal(.cd_root_lnorm(r, win), naive,
+      expect_equal(.edt_root_lnorm(r, win), naive,
         tolerance = 1e-12, label = paste("naive R", r, win)
       )
     }
@@ -1749,7 +1753,7 @@ test_that("the growth root prior does not overflow on long runs", {
     pars <- toy_pars(D, growth = TRUE, n = 1)
     pars$pgrowth <- -0.5
     tobs <- if (rt) 1500L else Inf
-    up <- .cd_upward(dates, 1L, tobs, 1500L, 2000L, pars, st, D)
+    up <- .edt_upward(dates, 1L, tobs, 1500L, 2000L, pars, st, D)
     expected <- up$loglik + up$lnorm
     expect_true(is.finite(expected))
     ll <- stan_closed(fns, dates, 1L, tobs, 1500L, 2000L, pars, st, D)
@@ -1764,7 +1768,7 @@ test_that("the Stan likelihood matches R with a root curve", {
     onset = as.Date("2025-01-01"), report = as.Date("2025-01-02"),
     hosp = as.Date(NA), death = as.Date(NA)
   )
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     ll, toy$delays,
     obs_date = as.Date("2025-01-02"), max_delay = D, primary = "uniform"
   )
@@ -1783,23 +1787,23 @@ test_that("the Stan likelihood matches R with a root curve", {
         x <- toy_cases()[[case]]
         dates <- x$dates[match(toy$st$events, ev)]
         win <- x$tobs - tref + 1L
-        tobs <- if (rt) x$tobs else .cd_inf_time
-        up <- .cd_upward(
+        tobs <- if (rt) x$tobs else .edt_inf_time
+        up <- .edt_upward(
           dates, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
         lnorm <- if (rt) {
-          fns$chronodist_cond_lnorm(
+          fns$epidisttree_cond_lnorm(
             lapply(pars$pmf, function(m) m[1, ]), toy$st$parent[1, ],
             toy$st$pdelay[1, ], toy$st$order[1, ], entry,
             toy$st$depth[1] * (D - 1L),
             win, 0, 2L, as.vector(lq), pm, D
           )
         } else {
-          fns$chronodist_inf_lnorm(pm, toy$st$active[1, ])
+          fns$epidisttree_inf_lnorm(pm, toy$st$active[1, ])
         }
         sd <- dates
-        sd[is.na(sd)] <- .cd_missing_date
+        sd[is.na(sd)] <- .edt_missing_date
         ll_stan <- stan_ll(
           fns,
           sd, 1L, tobs, tref, win,
@@ -1836,7 +1840,7 @@ test_that("the Stan likelihoods give no weight before date_min", {
       bf <- brute_loglik(dates, 1L, tobs, tref, win, pars, st, D) +
         brute_cond_lnorm(1L, 0L, pars, st, D, win)
       sd <- dates
-      sd[is.na(sd)] <- .cd_missing_date
+      sd[is.na(sd)] <- .edt_missing_date
       ll_stan <- stan_ll(
         fns,
         sd, 1L, tobs, tref, win, lapply(pars$pmf, function(m) m[1, ]),
@@ -1857,23 +1861,23 @@ test_that("the Stan likelihoods give no weight before date_min", {
 test_that("the lpmf with a root curve matches log_lik", {
   toy <- toy_structure()
   D <- 5L
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     toy_linelist(), toy$delays,
     obs_date = as.Date("2025-01-10"), max_delay = D, primary = "curve"
   ))
   data$n <- c(1, 3, 2)
   fns <- compile_cd_functions(data)
-  W <- attr(data, "cd_W")
+  W <- attr(data, "edt_W")
   withr::local_seed(5)
   lq <- toy_lroot(W, n = 1)
   dp <- toy_dpars(n = 1)
   # log_lik with the curve fixed at `lq`, which the lpmf takes as data.
   attr(data, "root_lq") <- as.vector(lq)
   prep <- mock_prep(data, dp)
-  ll <- vapply(seq_len(nrow(data)), .cd_log_lik, numeric(1), prep = prep)
-  lpmf_args <- cd_lpmf_args(data, c(dp, lroot = 0))
+  ll <- vapply(seq_len(nrow(data)), .edt_log_lik, numeric(1), prep = prep)
+  lpmf_args <- edt_lpmf_args(data, c(dp, lroot = 0))
   lpmf_args$lq <- matrix(lq, ncol = 1L)
-  lp <- do.call(fns$chronodist_lpmf, lpmf_args)
+  lp <- do.call(fns$tree_lpmf, lpmf_args)
   expect_equal(sum(ll), lp, tolerance = 1e-8)
 })
 
@@ -1881,30 +1885,30 @@ test_that("the lpmf with a root curve matches log_lik", {
 # names the offsets the model frees, and `offsets` gives their values, one
 # per row. The rest are fixed at zero.
 offset_lpmf <- function(free, offsets = list(), fixed_values = list()) {
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     primary = "uniform"
   )
-  fixed <- .cd_fixed(cd_data)
+  fixed <- .edt_fixed(edt_data)
   fixed <- fixed[setdiff(names(fixed), free)]
   fixed[names(fixed_values)] <- fixed_values
-  attr(cd_data, "cd_fixed") <- fixed
-  cd_data$cd_stratum <- 1L
-  attr(cd_data, "cd_srow") <- 1L
-  attr(cd_data, "cd_spmf") <- matrix(1L, 1, nrow(attr(cd_data, "delays")))
-  fns <- compile_cd_functions(cd_data)
+  attr(edt_data, "edt_fixed") <- fixed
+  edt_data$edt_stratum <- 1L
+  attr(edt_data, "edt_srow") <- 1L
+  attr(edt_data, "edt_spmf") <- matrix(1L, 1, nrow(attr(edt_data, "delays")))
+  fns <- compile_cd_functions(edt_data)
   p <- strata_pars()
   dp <- c(
     stats::setNames(
       as.list(c(p$mu[1, ], p$shape[1, ])[as.vector(rbind(1:4, 5:8))]),
-      unlist(.cd_delay_dpars(attr(cd_data, "delays")))
+      unlist(.edt_delay_dpars(attr(edt_data, "delays")))
     ),
     list(perror = 0.1, pmiss = 0.2),
     offsets
   )
   dp <- dp[setdiff(names(dp), names(fixed_values))]
-  return(do.call(fns$chronodist_lpmf, cd_lpmf_args(cd_data, dp)))
+  return(do.call(fns$tree_lpmf, edt_lpmf_args(edt_data, dp)))
 }
 
 test_that("a parameter fixed at a value gives the lpmf of that value", {
@@ -1923,17 +1927,17 @@ test_that("a parameter fixed at a value gives the lpmf of that value", {
 test_that("offsets fixed at zero or freed at zero give the shared lpmf", {
   skip_on_cran()
   skip_if_not_installed("cmdstanr")
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     primary = "uniform"
   )
-  offsets <- .cd_offset_dpars(attr(cd_data, "structure")$events)
+  offsets <- .edt_offset_dpars(attr(edt_data, "structure")$events)
   shared <- offset_lpmf(character(0))
   # The shared model is the R likelihood with one perror and pmiss.
   p <- strata_pars()
   ref <- strata_lpmf(
-    ebola_fns(), cd_data, rep(1L, nrow(cd_data)), cd_data$n,
+    ebola_fns(), edt_data, rep(1L, nrow(edt_data)), edt_data$n,
     p$mu[c(1, 1, 1), ], p$shape[c(1, 1, 1), ], rep(0.1, 3), rep(0.2, 3)
   )
   expect_equal(shared, ref[["expected"]], tolerance = 1e-10)
@@ -1948,7 +1952,7 @@ test_that("offsets fixed at zero or freed at zero give the shared lpmf", {
     as.list(rep(shift, length(offsets$perror))), offsets$perror
   )
   ref15 <- strata_lpmf(
-    ebola_fns(), cd_data, rep(1L, nrow(cd_data)), cd_data$n,
+    ebola_fns(), edt_data, rep(1L, nrow(edt_data)), edt_data$n,
     p$mu[c(1, 1, 1), ], p$shape[c(1, 1, 1), ], rep(0.15, 3), rep(0.2, 3)
   )
   expect_equal(
@@ -1960,13 +1964,13 @@ test_that("offsets fixed at zero or freed at zero give the shared lpmf", {
 test_that("the lpmf matches R with different per-event rates", {
   skip_on_cran()
   skip_if_not_installed("cmdstanr")
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     primary = "uniform"
   )
-  st <- attr(cd_data, "structure")
-  offsets <- .cd_offset_dpars(attr(cd_data, "structure")$events)
+  st <- attr(edt_data, "structure")
+  offsets <- .edt_offset_dpars(attr(edt_data, "structure")$events)
   n_e <- length(st$events)
   pe <- seq(0.02, 0.3, length.out = n_e)
   pm <- seq(0.4, 0.05, length.out = n_e)
@@ -1980,25 +1984,26 @@ test_that("the lpmf matches R with different per-event rates", {
   )
   lp <- offset_lpmf(unlist(offsets, use.names = FALSE), dp)
   p <- strata_pars()
-  max_d <- attr(cd_data, "max_delay")
+  max_d <- attr(edt_data, "max_delay")
   pars <- list(
     pmf = lapply(1:4, function(k) {
-      return(.cd_pmf(
+      return(.edt_pmf(
         "gamma", list(p$mu[1, k], p$shape[1, k]), max_d[k], max(max_d)
       ))
     }),
     perror = matrix(pe, 1), pmiss = matrix(pm, 1)
   )
-  dcols <- paste0("cd_d", seq_len(n_e))
-  expected <- sum(vapply(seq_len(nrow(cd_data)), function(i) {
-    dates <- as.integer(unlist(cd_data[i, dcols]))
-    dates[dates == .cd_missing_date] <- NA
-    up <- .cd_upward(
-      dates, cd_data$cd_pathway[i], cd_data$cd_tobs[i], cd_data$cd_tref[i],
-      cd_data$cd_win[i], pars, st, max_d,
-      ewin = cd_data$cd_ewin[i]
+  dcols <- paste0("edt_d", seq_len(n_e))
+  expected <- sum(vapply(seq_len(nrow(edt_data)), function(i) {
+    dates <- as.integer(unlist(edt_data[i, dcols]))
+    dates[dates == .edt_missing_date] <- NA
+    up <- .edt_upward(
+      dates, edt_data$edt_pathway[i], edt_data$edt_tobs[i],
+      edt_data$edt_tref[i],
+      edt_data$edt_win[i], pars, st, max_d,
+      ewin = edt_data$edt_ewin[i]
     )
-    return(cd_data$n[i] * up$loglik)
+    return(edt_data$n[i] * up$loglik)
   }, numeric(1)))
   expect_equal(lp, expected, tolerance = 1e-10)
 })
@@ -2009,7 +2014,7 @@ test_that("shared terms enter every event and an offset only its own", {
   ll <- strata_linelist()
   ll$site <- c("a", "b", "a", "b", "a")
   ll$age <- c(30, 50, 30, 70, 50)
-  raw <- as_epidist_chronodist_model(
+  raw <- as_epidist_tree_model(
     ll, ebola_delays(),
     pathway = "pathway", obs_date = as.Date("2014-09-10"), max_delay = 60,
     primary = "uniform"
@@ -2049,7 +2054,7 @@ test_that("shared terms enter every event and an offset only its own", {
     raw, fam, epidist::epidist_formula(raw, fam, f)
   ))
   st <- attr(agg, "structure")
-  offsets <- .cd_offset_dpars(st$events)
+  offsets <- .edt_offset_dpars(st$events)
   b <- as.numeric(agg$site == "b")
   logit_pe <- -2 + 0.8 * b
   logit_pm <- -1.5 - 0.6 * b
@@ -2059,7 +2064,7 @@ test_that("shared terms enter every event and an offset only its own", {
   dp <- c(
     stats::setNames(
       as.list(c(p$mu[1, ], p$shape[1, ])[as.vector(rbind(1:4, 5:8))]),
-      unlist(.cd_delay_dpars(attr(agg, "delays")))
+      unlist(.edt_delay_dpars(attr(agg, "delays")))
     ),
     list(
       perror = stats::plogis(logit_pe), pmiss = stats::plogis(logit_pm),
@@ -2067,15 +2072,15 @@ test_that("shared terms enter every event and an offset only its own", {
     )
   )
   fns <- compile_cd_functions(agg)
-  lp <- do.call(fns$chronodist_lpmf, cd_lpmf_args(agg, dp))
+  lp <- do.call(fns$tree_lpmf, edt_lpmf_args(agg, dp))
   max_d <- attr(agg, "max_delay")
   pmf <- lapply(1:4, function(k) {
-    return(.cd_pmf(
+    return(.edt_pmf(
       "gamma", list(p$mu[1, k], p$shape[1, k]), max_d[k], max(max_d)
     ))
   })
   n_e <- length(st$events)
-  dcols <- paste0("cd_d", seq_len(n_e))
+  dcols <- paste0("edt_d", seq_len(n_e))
   expected <- sum(vapply(seq_len(nrow(agg)), function(i) {
     if (agg$n[i] == 0) {
       return(0)
@@ -2090,11 +2095,11 @@ test_that("shared terms enter every event and an offset only its own", {
       pmiss = matrix(stats::plogis(logit_pm[i] + move_m), 1)
     )
     dates <- as.integer(unlist(agg[i, dcols]))
-    dates[dates == .cd_missing_date] <- NA
-    up <- .cd_upward(
-      dates, agg$cd_pathway[i], agg$cd_tobs[i], agg$cd_tref[i],
-      agg$cd_win[i], pars, st, max_d,
-      ewin = agg$cd_ewin[i]
+    dates[dates == .edt_missing_date] <- NA
+    up <- .edt_upward(
+      dates, agg$edt_pathway[i], agg$edt_tobs[i], agg$edt_tref[i],
+      agg$edt_win[i], pars, st, max_d,
+      ewin = agg$edt_ewin[i]
     )
     return(agg$n[i] * up$loglik)
   }, numeric(1)))
@@ -2110,7 +2115,7 @@ test_that("an uncut kernel is the stratum's kernel times its probability", {
   pars$errorsd <- 2
   pars$error_reach <- 3L
   err <- stan_errors(fns, pars)
-  k0 <- fns$chronodist_kernel_k0(err$kwt, err$kth)
+  k0 <- fns$epidisttree_kernel_k0(err$kwt, err$kth)
   kw <- 3L
   c <- 0.2
   # Each boundary of the cut condition, then one day across it.
@@ -2125,11 +2130,11 @@ test_that("an uncut kernel is the stratum's kernel times its probability", {
   for (case in cases) {
     label <- paste(unlist(case), collapse = " ")
     expect_identical(
-      fns$chronodist_kernel_uncut(case$y, kw, case$tref, case$tend, case$tobs),
+      fns$epidisttree_kernel_uncut(case$y, kw, case$tref, case$tend, case$tobs),
       as.integer(case$uncut),
       label = label
     )
-    ev <- fns$chronodist_kernel_ev(
+    ev <- fns$epidisttree_kernel_ev(
       case$y, c, err$kwt, err$kth, case$tref, case$tend, case$tobs
     )
     if (case$uncut) {
@@ -2159,7 +2164,7 @@ test_that("smoothing gives the full convolution with trailing zeros left out", {
   )
   for (nm in names(fs)) {
     expect_equal(
-      fns$chronodist_smooth(kap, fs[[nm]]), full(kap, fs[[nm]]),
+      fns$epidisttree_smooth(kap, fs[[nm]]), full(kap, fs[[nm]]),
       tolerance = 1e-15, label = nm
     )
   }
@@ -2181,7 +2186,7 @@ test_that("the closed form gives the same value with the kernel tables", {
     tref <- min(x$dates, na.rm = TRUE) - 2L * pars$error_reach - 1L
     win <- x$tobs - tref + 1L
     uncut <- vapply(
-      x$dates[!is.na(x$dates)], fns$chronodist_kernel_uncut, integer(1),
+      x$dates[!is.na(x$dates)], fns$epidisttree_kernel_uncut, integer(1),
       kw = pars$error_reach, tref = tref, tend = tref + win - 1L,
       tobs = x$tobs
     )
@@ -2237,7 +2242,7 @@ test_that("the Stan likelihoods match R with error kernels", {
     tref <- min(x$dates, na.rm = TRUE) - sample(c(0L, 3L, 30L), 1)
     win <- x$tobs - tref + 1L
     tobs <- if (rt) x$tobs else Inf
-    up <- .cd_upward(
+    up <- .edt_upward(
       x$dates, 1L, tobs, tref, win, pars, st, D,
       entry = entry
     )
@@ -2255,12 +2260,12 @@ test_that("the Stan likelihoods match R with error kernels", {
       tolerance = 1e-10, label = label
     )
     err <- stan_errors(fns, pars)
-    sd <- ifelse(is.na(x$dates), .cd_missing_date, x$dates)
+    sd <- ifelse(is.na(x$dates), .edt_missing_date, x$dates)
     pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
     grid <- stan_ll(
-      fns, sd, 1L, if (rt) x$tobs else .cd_inf_time, tref, win,
+      fns, sd, 1L, if (rt) x$tobs else .edt_inf_time, tref, win,
       lapply(pars$pmf, function(m) m[1, ]),
-      .cd_event_matrix(pars$perror, 2L, 4L)[1, ], err$pu,
+      .edt_event_matrix(pars$perror, 2L, 4L)[1, ], err$pu,
       err$kwt, err$kth, pm, if (growth) pars$pgrowth[1] else 0,
       as.integer(growth), numeric(1), rows(st$active), rows(st$parent),
       rows(st$pdelay), rows(st$order), st$depth, st$depth * (D - 1L), D,
@@ -2273,38 +2278,38 @@ test_that("the Stan likelihoods match R with error kernels", {
 test_that("without censoring a fixed pmiss moves the lpmf by a constant", {
   skip_on_cran()
   skip_if_not_installed("cmdstanr")
-  cd_data <- as_epidist_chronodist_model(
+  edt_data <- as_epidist_tree_model(
     strata_linelist(), ebola_delays(),
     pathway = "pathway", obs_date = Inf, max_delay = 60,
     primary = "uniform"
   )
-  expect_identical(.cd_fixed(cd_data)$pmiss, 0.5)
-  cd_data$cd_stratum <- 1L
-  attr(cd_data, "cd_srow") <- 1L
-  attr(cd_data, "cd_spmf") <- matrix(1L, 1, nrow(attr(cd_data, "delays")))
+  expect_identical(.edt_fixed(edt_data)$pmiss, 0.5)
+  edt_data$edt_stratum <- 1L
+  attr(edt_data, "edt_srow") <- 1L
+  attr(edt_data, "edt_spmf") <- matrix(1L, 1, nrow(attr(edt_data, "delays")))
   p <- strata_pars()
   delay_dpars <- function(shift) {
     return(stats::setNames(
       as.list(
         c(p$mu[1, ] + shift, p$shape[1, ])[as.vector(rbind(1:4, 5:8))]
       ),
-      unlist(.cd_delay_dpars(attr(cd_data, "delays")))
+      unlist(.edt_delay_dpars(attr(edt_data, "delays")))
     ))
   }
-  fixed_fns <- compile_cd_functions(cd_data)
-  free_data <- cd_data
-  attr(free_data, "cd_fixed") <- .cd_fixed(cd_data)[
-    setdiff(names(.cd_fixed(cd_data)), "pmiss")
+  fixed_fns <- compile_cd_functions(edt_data)
+  free_data <- edt_data
+  attr(free_data, "edt_fixed") <- .edt_fixed(edt_data)[
+    setdiff(names(.edt_fixed(edt_data)), "pmiss")
   ]
   free_fns <- compile_cd_functions(free_data)
   lp <- function(shift, pmiss) {
     dp <- c(delay_dpars(shift), list(perror = 0.1))
     if (is.null(pmiss)) {
-      return(do.call(fixed_fns$chronodist_lpmf, cd_lpmf_args(cd_data, dp)))
+      return(do.call(fixed_fns$tree_lpmf, edt_lpmf_args(edt_data, dp)))
     }
     return(do.call(
-      free_fns$chronodist_lpmf,
-      cd_lpmf_args(free_data, c(dp, list(pmiss = pmiss)))
+      free_fns$tree_lpmf,
+      edt_lpmf_args(free_data, c(dp, list(pmiss = pmiss)))
     ))
   }
   gap <- function(shift) {
@@ -2333,7 +2338,7 @@ test_that("the Stan likelihoods match R with a short root window", {
     # wrong dates can fall later.
     win <- first - tref + 1L + sample(0:3, 1)
     ewin <- max(x$dates, na.rm = TRUE) - tref + 1L + sample(0:10, 1)
-    up <- .cd_upward(x$dates, 1L, Inf, tref, win, pars, st, D, ewin = ewin)
+    up <- .edt_upward(x$dates, 1L, Inf, tref, win, pars, st, D, ewin = ewin)
     expected <- up$loglik[1] + up$lnorm[1]
     label <- paste(D, i)
     args <- list(fns, x$dates, 1L, Inf, tref, win, pars, st, D)
@@ -2341,12 +2346,12 @@ test_that("the Stan likelihoods match R with a short root window", {
       tolerance = 1e-10, label = label
     )
     err <- stan_errors(fns, pars)
-    sd <- ifelse(is.na(x$dates), .cd_missing_date, x$dates)
+    sd <- ifelse(is.na(x$dates), .edt_missing_date, x$dates)
     pm <- if (is.matrix(pars$pmiss)) pars$pmiss[1, ] else rep(pars$pmiss[1], 4)
     grid <- stan_ll(
-      fns, sd, 1L, .cd_inf_time, tref, win,
+      fns, sd, 1L, .edt_inf_time, tref, win,
       lapply(pars$pmf, function(m) m[1, ]),
-      .cd_event_matrix(pars$perror, 2L, 4L)[1, ], err$pu, err$kwt, err$kth,
+      .edt_event_matrix(pars$perror, 2L, 4L)[1, ], err$pu, err$kwt, err$kth,
       pm, if (growth) pars$pgrowth[1] else 0, as.integer(growth),
       numeric(1), rows(st$active), rows(st$parent), rows(st$pdelay),
       rows(st$order), st$depth, st$depth * (D - 1L), D, 0L,
@@ -2360,10 +2365,10 @@ test_that("the lpmf of a six-event chain takes at most 65 arguments", {
   # R's `.Call()` takes at most 65 arguments, which bounds the exposed lpmf.
   ev <- letters[1:6]
   delays <- with_families(
-    chronodist_delays(
+    epidisttree_delays(
       from = ev[-6], to = ev[-1], name = paste0(ev[-6], ev[-1])
     ),
-    chronodist_family()
+    epidisttree_family()
   )
   ll <- as.data.frame(stats::setNames(
     lapply(0:5, function(i) as.Date("2025-01-01") + i), ev
@@ -2371,11 +2376,11 @@ test_that("the lpmf of a six-event chain takes at most 65 arguments", {
   # A root curve adds its parameter and the curves themselves.
   for (primary in c("uniform", "curve")) {
     data <- suppressMessages(
-      as_epidist_chronodist_model(ll, delays, primary = primary)
+      as_epidist_tree_model(ll, delays, primary = primary)
     )
-    code <- .cd_stan_lpmf(data)
+    code <- .edt_stan_lpmf(data)
     sig <- regmatches(
-      code, regexpr("real chronodist_lpmf\\([^{]*\\{", code)
+      code, regexpr("real tree_lpmf\\([^{]*\\{", code)
     )
     sig <- gsub("\\[[^]]*\\]", "", sig)
     expect_lte(
@@ -2387,12 +2392,12 @@ test_that("the lpmf of a six-event chain takes at most 65 arguments", {
 
 test_that("the lpmf of six events with open pathways takes at most 65 arguments", { # nolint: line_length_linter.
   delays <- with_families(
-    chronodist_delays(
+    epidisttree_delays(
       from = c("a", "b", "c", "d", "d"), to = c("b", "c", "d", "e", "f"),
       pathway = list(c("x", "y"), c("x", "y"), c("x", "y"), "x", "y"),
       name = c("ab", "bc", "cd", "de", "df")
     ),
-    chronodist_family()
+    epidisttree_family()
   )
   ll <- data.frame(
     a = as.Date("2025-01-01"), b = as.Date("2025-01-02"),
@@ -2402,14 +2407,14 @@ test_that("the lpmf of six events with open pathways takes at most 65 arguments"
   # The second row could take either pathway.
   ll$pathway <- list("x", c("x", "y"))
   for (primary in c("uniform", "curve")) {
-    data <- suppressMessages(as_epidist_chronodist_model(
+    data <- suppressMessages(as_epidist_tree_model(
       ll, delays,
       pathway = "pathway", primary = primary
     ))
-    expect_true(attr(data, "cd_open"))
-    code <- .cd_stan_lpmf(data)
+    expect_true(attr(data, "edt_open"))
+    code <- .edt_stan_lpmf(data)
     sig <- regmatches(
-      code, regexpr("real chronodist_lpmf\\([^{]*\\{", code)
+      code, regexpr("real tree_lpmf\\([^{]*\\{", code)
     )
     sig <- gsub("\\[[^]]*\\]", "", sig)
     expect_lte(

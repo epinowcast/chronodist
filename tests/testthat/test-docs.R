@@ -6,7 +6,7 @@ test_that("every method of an epidist generic has a reference page", {
   skip_if_not(has_source)
   ns <- readLines(file.path(pkg_root, "NAMESPACE"))
   methods <- regmatches(
-    ns, regexpr("(?<=S3method\\()[^,]+,epidist_chronodist_model", ns,
+    ns, regexpr("(?<=S3method\\()[^,]+,epidist_tree_model", ns,
       perl = TRUE
     )
   )
