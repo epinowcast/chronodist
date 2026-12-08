@@ -274,3 +274,55 @@ test_that(".cd_set_attrs() keeps existing attributes only when asked", {
   kept <- .cd_set_attrs(x, list(a = 2, b = 3), overwrite = FALSE)
   expect_identical(attributes(kept)[c("a", "b")], list(a = 1, b = 3))
 })
+
+test_that("the brms row methods keep no state in the namespace", {
+  expect_false(exists(".cd_cache_env", asNamespace("chronodist")))
+  expect_false(exists(".cd_brms_cache", asNamespace("chronodist")))
+})
+
+test_that("row methods give the same values with a shared or fresh cache", {
+  data <- toy_data()
+  data$n <- c(1, 3, 2)
+  dp <- toy_dpars(n = 5)
+  prep <- mock_prep(data, dp)
+  rows <- seq_len(nrow(data))
+  shared_ll <- lapply(rows, function(i) prep$family$log_lik(i, prep))
+  shared_pp <- lapply(rows, function(i) {
+    set.seed(i)
+    return(prep$family$posterior_predict(i, prep))
+  })
+  fresh_ll <- lapply(rows, function(i) {
+    p <- mock_prep(data, dp)
+    return(p$family$log_lik(i, p))
+  })
+  fresh_pp <- lapply(rows, function(i) {
+    p <- mock_prep(data, dp)
+    set.seed(i)
+    return(p$family$posterior_predict(i, p))
+  })
+  expect_identical(shared_ll, fresh_ll)
+  expect_identical(shared_pp, fresh_pp)
+})
+
+test_that("repeated calls neither leak state nor reuse another prep", {
+  data <- toy_data()
+  data$n <- c(1, 3, 2)
+  rows <- seq_len(nrow(data))
+  prep_a <- mock_prep(data, toy_dpars(n = 3))
+  dp_b <- toy_dpars(n = 3)
+  dp_b$mu <- dp_b$mu + 0.3
+  prep_b <- mock_prep(data, dp_b)
+  run <- function(p) {
+    return(lapply(rows, function(i) p$family$log_lik(i, p)))
+  }
+  first <- run(prep_a)
+  other <- run(prep_b)
+  expect_identical(run(prep_a), first)
+  expect_false(identical(other, first))
+  expect_identical(run(prep_b), other)
+  # Nothing is kept once the last row has been done.
+  cache <- .cd_brms_cache_of(prep_a)
+  expect_length(ls(cache, all.names = TRUE), 0L)
+  prep_a$family$posterior_epred(prep_a)
+  expect_length(ls(cache, all.names = TRUE), 0L)
+})
