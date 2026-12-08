@@ -41,6 +41,11 @@ Preparing a line list for the model, and the model’s methods for the
 
   Create the model-specific component of the `chronodist` custom family
 
+- [`epidist_fit_args(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/epidist_fit_args.epidist_chronodist_model.md)
+  :
+
+  Default initial values for a `chronodist` fit
+
 - [`epidist_formula_model(`*`<epidist_chronodist_model>`*`)`](https://chronodist.epinowcast.org/reference/epidist_formula_model.epidist_chronodist_model.md)
   :
 
