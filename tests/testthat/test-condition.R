@@ -43,7 +43,7 @@ test_that("the conditioned likelihood sums to one over line list records", {
         ]
       }
       for (entry in c(0L, match(c("hosp", "death"), ev))) {
-        lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win, win - 1L)
+        lnorm <- .edt_cond_lnorm(pars, 1L, entry, toy$st, D, win, win - 1L)
         for (s in 1:2) {
           total <- sum(exp(apply(
             recs, 1, brute_record_loglik,
@@ -70,7 +70,7 @@ test_that("the normaliser matches brute-force enumeration", {
       for (per_event in c(FALSE, TRUE)) {
         pars <- random_pars(D, growth, per_event, length(ev))
         for (entry in c(0L, match(c("report", "hosp", "death"), ev))) {
-          lnorm <- .cd_cond_lnorm(pars, 1L, entry, toy$st, D, win, win - 1L)
+          lnorm <- .edt_cond_lnorm(pars, 1L, entry, toy$st, D, win, win - 1L)
           for (s in 1:2) {
             expect_equal(
               lnorm[s],
@@ -91,7 +91,7 @@ test_that("obs_date = Inf still conditions on a recorded date", {
   pars <- toy_pars(D)
   on <- sum(toy$st$active[1, ])
   expect_equal(
-    .cd_cond_lnorm(pars, 1L, 0L, toy$st, D, 10L, Inf),
+    .edt_cond_lnorm(pars, 1L, 0L, toy$st, D, 10L, Inf),
     log1p(-pars$pmiss^on),
     tolerance = 1e-12
   )
@@ -121,8 +121,8 @@ test_that("the R likelihood is the conditioned record probability", {
           y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
-        up <- do.call(.cd_upward, args)
-        cf <- do.call(.cd_closed, args)
+        up <- do.call(.edt_upward, args)
+        cf <- do.call(.edt_closed, args)
         for (s in 1:2) {
           expected <- brute_record_loglik(
             y, 1L, pars, toy$st, D, win,
@@ -139,15 +139,15 @@ test_that("the R likelihood is the conditioned record probability", {
 
 test_that("conditioning removes the downward bias in pmiss", {
   withr::local_seed(20)
-  delays <- chronodist_delays("onset", "report")
+  delays <- epidisttree_delays("onset", "report")
   start <- as.Date("2025-01-01")
   end <- as.Date("2025-02-15")
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     3000, delays,
     mean = 3, sd = 1.5, start = start, end = end,
     pmiss = 0.3, perror = 0, obs_date = end, max_delay = 10
   )
-  d <- as_epidist_chronodist_model(
+  d <- as_epidist_tree_model(
     sim$observed, delays,
     obs_date = end, date_min = start, max_delay = 10, primary = "uniform"
   )
@@ -155,22 +155,22 @@ test_that("conditioning removes the downward bias in pmiss", {
   D <- 10L
   grid <- seq(0.15, 0.4, by = 0.01)
   n_s <- length(grid)
-  pmf <- .cd_pmf(
+  pmf <- .edt_pmf(
     "lognormal", list(log(3) - log(1.25) / 2, sqrt(log(1.25))), D
   )
   pars <- list(
     pmf = list(pmf[rep(1, n_s), ]), perror = rep(1e-6, n_s), pmiss = grid
   )
   d <- as.data.frame(d)
-  keys <- unique(d[c("cd_d1", "cd_d2", "cd_tobs", "cd_win", "cd_ewin")])
+  keys <- unique(d[c("edt_d1", "edt_d2", "edt_tobs", "edt_win", "edt_ewin")])
   n <- table(do.call(paste, d[names(keys)]))[do.call(paste, keys)]
   cond <- uncond <- 0
   for (i in seq_len(nrow(keys))) {
-    dates <- c(keys$cd_d1[i], keys$cd_d2[i])
-    dates[dates == .cd_missing_date] <- NA
-    up <- .cd_upward(
-      dates, 1L, keys$cd_tobs[i], 0L, keys$cd_win[i], pars, st, D,
-      ewin = keys$cd_ewin[i]
+    dates <- c(keys$edt_d1[i], keys$edt_d2[i])
+    dates[dates == .edt_missing_date] <- NA
+    up <- .edt_upward(
+      dates, 1L, keys$edt_tobs[i], 0L, keys$edt_win[i], pars, st, D,
+      ewin = keys$edt_ewin[i]
     )
     cond <- cond + n[[i]] * up$loglik
     uncond <- uncond + n[[i]] * (up$loglik + up$lnorm)
@@ -203,8 +203,8 @@ test_that("the root prior gives no weight before date_min", {
           y - anchor, 1L, tobs, tref, win, pars, toy$st, D,
           entry = entry
         )
-        up <- do.call(.cd_upward, args)
-        cf <- do.call(.cd_closed, args)
+        up <- do.call(.edt_upward, args)
+        cf <- do.call(.edt_closed, args)
         for (s in 1:2) {
           expected <- brute_record_loglik(
             y, 1L, pars, toy$st, D, win,
@@ -237,7 +237,7 @@ test_that("the R likelihoods sum to one over line list records", {
           entry = entry
         )
         return(exp(c(
-          do.call(.cd_upward, row_args)$loglik, do.call(.cd_closed, row_args)
+          do.call(.edt_upward, row_args)$loglik, do.call(.edt_closed, row_args)
         )))
       }, numeric(4))
       expect_equal(rowSums(lik), rep(1, 4),
@@ -265,8 +265,8 @@ test_that("with error kernels the R likelihoods sum to one over records", {
             entry = entry
           )
           return(exp(c(
-            do.call(.cd_upward, row_args)$loglik,
-            do.call(.cd_closed, row_args)
+            do.call(.edt_upward, row_args)$loglik,
+            do.call(.edt_closed, row_args)
           )))
         }, numeric(4))
         expect_equal(rowSums(lik), rep(1, 4),

@@ -12,7 +12,7 @@
 #' are simulated forward from the delays. An event is recorded if it has
 #' happened by the observation time and is not missing, which has
 #' probability `1 - pmiss`. When no row is censored and the model fixes
-#' `pmiss` (see [as_epidist_chronodist_model()]), each replicate instead
+#' `pmiss` (see [as_epidist_tree_model()]), each replicate instead
 #' records the events the individual has recorded. A recorded date is
 #' wrong with probability
 #' `perror`, in which case it is uniform over the root window, from
@@ -21,15 +21,15 @@
 #' to unique patterns of recorded dates, so each row is expanded to one
 #' individual per count in `n`.
 #'
-#' @inheritParams chronodist_prob_draws
+#' @inheritParams epidisttree_prob_draws
 #' @param newdata Rows to replicate, either the fitted data or an
-#'   `epidist_chronodist_model` from [as_epidist_chronodist_model()].
+#'   `epidist_tree_model` from [as_epidist_tree_model()].
 #'   Defaults to the fitted data, so every individual in the line list.
 #' @return A `tibble` in the long format of `tidybayes`, with one row per
 #'   individual, event in their pathway and draw. Columns are the strata
 #'   columns of `newdata` (the variables in the model's formulas), `.row`
 #'   (the row of `newdata`), `.chain`, `.iteration`, `.draw`, `id` (the
-#'   `id` column given to [as_epidist_chronodist_model()], or an individual
+#'   `id` column given to [as_epidist_tree_model()], or an individual
 #'   numbered across rows after expanding each by `n`; a row with an `id`
 #'   and a count above one gives each of its individuals that `id`),
 #'   `pathway`, `event`,
@@ -39,72 +39,72 @@
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' head(chronodist_predicted_draws(fit, ndraws = 20))
+#' head(epidisttree_predicted_draws(fit, ndraws = 20))
 #' }
 #' @export
-chronodist_predicted_draws <- function(object, newdata = NULL,
+epidisttree_predicted_draws <- function(object, newdata = NULL,
                                        ndraws = NULL, ...) {
-  fit_data <- .cd_fit_data(object)
+  fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) {
     newdata <- fit_data
   }
   assert_data_frame(newdata, min.rows = 1)
   assert_names(
     names(newdata),
-    must.include = c(.cd_vint_cols(attr(fit_data, "structure")), "n")
+    must.include = c(.edt_vint_cols(attr(fit_data, "structure")), "n")
   )
   # The fit's attributes describe the model, so they fill in any that
   # `newdata` lacks.
-  newdata <- .cd_set_attrs(newdata, .cd_info(object), overwrite = FALSE)
-  newdata <- .cd_pathway_data(object, .cd_drop_window_rows(newdata))
-  pp <- .cd_prepare(object, newdata, ndraws, ...)
-  return(tibble::as_tibble(.cd_predicted_draws(
+  newdata <- .edt_set_attrs(newdata, .edt_info(object), overwrite = FALSE)
+  newdata <- .edt_pathway_data(object, .edt_drop_window_rows(newdata))
+  pp <- .edt_prepare(object, newdata, ndraws, ...)
+  return(tibble::as_tibble(.edt_predicted_draws(
     pp$prep, newdata, pp$index,
-    strata = .cd_strata_cols(object, newdata)
+    strata = .edt_strata_cols(object, newdata)
   )))
 }
 
 #' Long posterior predictive draws of the recorded dates from a `brmsprep`
-#' @inheritParams .cd_delay_draws
+#' @inheritParams .edt_delay_draws
 #' @param data The rows of `prep`, with a count `n` for each.
-#' @return A data frame as returned by [chronodist_predicted_draws()].
+#' @return A data frame as returned by [epidisttree_predicted_draws()].
 #' @keywords internal
-.cd_predicted_draws <- function(prep, data, index, strata = NULL) {
-  anchor <- as.numeric(.cd_row_anchor(data))
-  counts <- .cd_row_counts(data)
+.edt_predicted_draws <- function(prep, data, index, strata = NULL) {
+  anchor <- as.numeric(.edt_row_anchor(data))
+  counts <- .edt_row_counts(data)
   first_id <- cumsum(c(0L, counts))
   n_s <- nrow(index)
-  unit <- data[["cd_unit"]]
+  unit <- data[["edt_unit"]]
   out <- lapply(which(counts > 0), function(i) {
-    rw <- .cd_prep_row(i, prep)
+    rw <- .edt_prep_row(i, prep)
     st <- rw$info$structure
-    lpp <- .cd_row_lpp(prep, i)
-    set <- if (is.null(lpp)) rw$g else .cd_paths_set(data, i)
+    lpp <- .edt_row_lpp(prep, i)
+    set <- if (is.null(lpp)) rw$g else .edt_paths_set(data, i)
     # Each pathway's parameters, from the individual's row for it.
     pars <- lapply(set, function(k) {
       at <- i
       if (!is.null(unit)) {
-        at <- which(unit == unit[i] & data$cd_pathway == k)[1]
+        at <- which(unit == unit[i] & data$edt_pathway == k)[1]
       }
       if (is.na(at) || at == i) {
         return(rw$pars)
       }
-      return(.cd_row_pars(prep, at))
+      return(.edt_row_pars(prep, at))
     })
     reps <- Map(function(k, p) {
-      return(.cd_replicate(
+      return(.edt_replicate(
         rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
         entry = rw$entry, copies = counts[i], ewin = rw$ewin
       ))
@@ -115,13 +115,13 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
     pick <- rep(1L, nrow(rep_dates))
     if (length(set) > 1L) {
       ups <- Map(function(k, p) {
-        return(.cd_upward(
+        return(.edt_upward(
           rw$dates, k, rw$tobs, rw$tref, rw$win, p, st, rw$info$max_delay,
           entry = rw$entry, ewin = rw$ewin
         ))
       }, set, pars)
       pick <- unlist(lapply(seq_len(counts[i]), function(cp) {
-        return(.cd_pick_pathway(set, ups, lpp))
+        return(.edt_pick_pathway(set, ups, lpp))
       }))
       for (j in seq_along(set)[-1]) {
         at <- pick == j
@@ -163,10 +163,10 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
 #'
 #' The fitted data are aggregated to unique patterns, with the number of
 #' individuals of each in `n`.
-#' @param data An `epidist_chronodist_model`, or the data of a fit.
+#' @param data An `epidist_tree_model`, or the data of a fit.
 #' @return An integer vector.
 #' @keywords internal
-.cd_row_counts <- function(data) {
+.edt_row_counts <- function(data) {
   return(as.integer(round(data$n)))
 }
 
@@ -176,13 +176,13 @@ chronodist_predicted_draws <- function(object, newdata = NULL,
 #' recorded date. The fitted data are aggregated without the anchor, so it
 #' is recovered from the first day of the row's root window, which is
 #' `date_min`.
-#' @param data An `epidist_chronodist_model`, or the data of a fit with its
+#' @param data An `epidist_tree_model`, or the data of a fit with its
 #'   attributes.
 #' @return A `Date` vector.
 #' @keywords internal
-.cd_row_anchor <- function(data) {
+.edt_row_anchor <- function(data) {
   if (".anchor" %in% names(data)) {
     return(data$.anchor)
   }
-  return(as.Date(as.numeric(attr(data, "date_min")) - data$cd_tref))
+  return(as.Date(as.numeric(attr(data, "date_min")) - data$edt_tref))
 }

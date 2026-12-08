@@ -1,0 +1,17 @@
+<!-- TODO: add the r-universe install once epidisttree is on an r-universe. -->
+
+Install the development version from GitHub with the [`pak` package](https://pak.r-lib.org/).
+
+```{r, eval = FALSE}
+pak::pak("epinowcast/epidisttree") # nolint: nonportable_path_linter.
+```
+
+This also installs `epidist`, `brms` and `primarycensored`.
+
+You can install a specific commit or tag in the same way, for example to try an unreleased feature.
+
+```{r, eval = FALSE}
+pak::pak("epinowcast/epidisttree@main") # nolint: nonportable_path_linter.
+```
+
+Replace `main` with the commit or tag you need.

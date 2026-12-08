@@ -1,6 +1,6 @@
 ---
-title: "The chronodist model"
-description: "The delay tree, the observation model and the likelihood behind chronodist"
+title: "The epidisttree model"
+description: "The delay tree, the observation model and the likelihood behind epidisttree"
 output:
   bookdown::html_vignette2:
     fig_caption: yes
@@ -10,7 +10,7 @@ pkgdown:
   as_is: true
 link-citations: true
 vignette: >
-  %\VignetteIndexEntry{The chronodist model}
+  %\VignetteIndexEntry{The epidisttree model}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 bibliography: references.bib
@@ -28,11 +28,11 @@ library(brms)
 
 # Introduction
 
-This page is for users who want to know what `chronodist` assumes and how it computes the likelihood.
+This page is for users who want to know what `epidisttree` assumes and how it computes the likelihood.
 
 ## What are we going to do
 
-We set out the model `chronodist` fits, one piece at a time.
+We set out the model `epidisttree` fits, one piece at a time.
 
 1. The delays between events, arranged as a tree.
 2. How true dates become recorded dates: errors, missing dates and the observation time.
@@ -50,8 +50,8 @@ We set out the model `chronodist` fits, one piece at a time.
 
 The page assumes you know what a delay distribution is and why censoring and truncation matter.
 The `epidist` [model vignette](https://epidist.epinowcast.org/articles/model.html) covers both for a single delay.
-To fit a model first, read the [getting started article](https://chronodist.epinowcast.org/articles/chronodist.html).
-For how this model differs from `chronofix` [@chronofix], read [chronodist and chronofix](https://chronodist.epinowcast.org/articles/chronofix.html).
+To fit a model first, read the [getting started article](https://epidisttree.epinowcast.org/articles/epidisttree.html).
+For how this model differs from `chronofix` [@chronofix], read [epidisttree and chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html).
 
 ## Packages
 
@@ -106,7 +106,7 @@ For example, `muhospdeath ~ pathway` lets the mean log hospital admission to dea
 Each delay $k$ has a continuous distribution with density $f_k$.
 Its family can be any that both `epidist` and `primarycensored` [@primarycensored] support.
 These are the lognormal, gamma, Weibull, exponential and generalised gamma.
-The `family` of `epidist()` is shared by every delay, and `chronodist_family()` gives some delays a different family.
+The `family` of `epidist()` is shared by every delay, and `epidisttree_family()` gives some delays a different family.
 Each of its parameters takes a `brms` formula.
 
 Dates are recorded to the day, so the model uses a daily version of each delay.
@@ -162,7 +162,7 @@ $$
 \Pr(y \mid t) = (1 - \epsilon)\, \mathbb{1}(y = t) + \epsilon\, f(y \mid t), (\#eq:error)
 $$
 where $f$ is the error family.
-`chronodist_family(error = ...)` chooses it, as a family chooses a delay's distribution.
+`epidisttree_family(error = ...)` chooses it, as a family chooses a delay's distribution.
 There are three error families.
 
 - `"uniform"`: $f(y \mid t) = 1 / N$ over the $N$ days from `date_min` to the observation time $T$, so $N$ is set row by row.
@@ -196,7 +196,7 @@ knitr::include_graphics(file.path("figures", "model-errors.svg"))
 ```
 
 Figure \@ref(fig:errors) shows the uniform family: the true date takes weight $1 - \epsilon$ plus $\epsilon / N$, and every other day $\epsilon / N$.
-The [missing and wrong dates article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html) compares the error families and per-event error probabilities on simulated line lists.
+The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) compares the error families and per-event error probabilities on simulated line lists.
 
 ## Missing dates and the observation time {#missing}
 
@@ -223,7 +223,7 @@ For example, `brms::bf(mu ~ 1, pmiss ~ site, pmisshosp ~ age)` gives the missing
 Events are often missing at different rates.
 One shared $\mu$ would read the extra unrecorded dates of the most often missing event as not yet happened, and so lengthen the delays into it.
 Free that event's offset when this is likely.
-The [missing and wrong dates article](https://chronodist.epinowcast.org/articles/missing-and-wrong-dates.html) shows this bias on a simulated line list.
+The [missing and wrong dates article](https://epidisttree.epinowcast.org/articles/missing-and-wrong-dates.html) shows this bias on a simulated line list.
 There the shift in the delays was small against their posterior width, and per-event offsets recovered each event's missing rate.
 
 Each event $e$ has an *evidence* function $\ell_e(t)$, the probability of what was recorded for it given its true date $t$.
@@ -265,7 +265,7 @@ knitr::include_graphics(file.path("figures", "model-root-curve.svg"))
 ```
 
 The root event's date has a prior $q(t_r)$ (Figure \@ref(fig:root-curve)).
-The `primary` argument of `as_epidist_chronodist_model()` sets it.
+The `primary` argument of `as_epidist_tree_model()` sets it.
 
 - `"curve"`, the default, is a smooth curve over calendar time, estimated with the delays.
 - `"uniform"` is flat.
@@ -324,7 +324,7 @@ Many line lists are defined by one event instead.
 For example, a hospital line list holds people once they have been admitted.
 Such a line list is truncated on its entry event as well.
 
-The `entry` argument of `as_epidist_chronodist_model()` names that event.
+The `entry` argument of `as_epidist_tree_model()` names that event.
 Each individual's likelihood is then divided by the probability that their entry event happened by $T$, which corrects this right truncation:
 $$
 \Pr(t_{\text{entry}} \le T) = \sum_{u = 0}^{W - 1} q(T - u)\, F_{\text{path}}(u), (\#eq:entry)
@@ -375,15 +375,15 @@ This term is the same for every individual in a pathway with the same parameters
 With unknown pathways (Section \@ref(pathways)) the normalising term is averaged over every pathway, $\sum_g \pi_g P_g$, as any pathway could have led to the individual being in the line list.
 With `obs_date = Inf` it is one less the probability that every event is missing.
 
-`chronodist` follows the marginal model of `epidist` and uses the daily pmfs of `primarycensored`.
+`epidisttree` follows the marginal model of `epidist` and uses the daily pmfs of `primarycensored`.
 The `epidist` marginal model keeps only completed delays, so it needs a right truncation adjustment only.
-`chronodist` keeps people whose pathways have not finished, so it needs both right censoring and right truncation.
-[chronodist and the epinowcast ecosystem](https://chronodist.epinowcast.org/articles/ecosystem.html) sets out how, and what `chronodist` uses from each package.
+`epidisttree` keeps people whose pathways have not finished, so it needs both right censoring and right truncation.
+[epidisttree and the epinowcast ecosystem](https://epidisttree.epinowcast.org/articles/ecosystem.html) sets out how, and what `epidisttree` uses from each package.
 
 # Computation {#computation}
 
 Equation \@ref(eq:lik) is a sum over every combination of true dates.
-`chronodist` computes it exactly by passing messages up the tree (Figure \@ref(fig:messages)).
+`epidisttree` computes it exactly by passing messages up the tree (Figure \@ref(fig:messages)).
 Each event sends its parent a message that summarises everything recorded at or below it.
 The events play three roles.
 
@@ -507,7 +507,7 @@ Any of these can be changed through the `prior` argument of `epidist::epidist()`
 # Reconstructing the true dates {#postprocess}
 
 The fit gives posterior draws of the parameters but not of the true dates.
-`chronodist_dates()` recovers them for each draw by forward filtering, backward sampling.
+`epidisttree_dates()` recovers them for each draw by forward filtering, backward sampling.
 
 1. Run the upward pass of Equation \@ref(eq:msg) and keep each event's belief $b_e(t) = \ell_e(t) \prod_{c} m_c(t)$.
 2. Draw the root date from $q(s)\, b_r(s)$.
@@ -516,9 +516,9 @@ The fit gives posterior draws of the parameters but not of the true dates.
    If they match it is still an error with probability $(\epsilon / N) / \{(1 - \epsilon) + \epsilon / N\}$.
    Under a mixture $\epsilon$ is replaced by $\epsilon$ times the uniform family's weight, as a kernel never records the true date.
 
-`chronodist_date_draws()` returns these draws.
-`chronodist_linelist()` returns each draw as an imputed line list.
-`chronodist_dates()` summarises them as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened.
+`epidisttree_date_draws()` returns these draws.
+`epidisttree_linelist()` returns each draw as an imputed line list.
+`epidisttree_dates()` summarises them as the probability each recorded date is wrong, the posterior median and 95% interval of every true date and the probability that an unrecorded event has happened.
 Dates are flagged as possible, likely and highly likely errors at error probabilities of 0.05, 0.5 and 0.95, as in `chronofix`.
 
 # Assumptions and limitations {#limitations}
@@ -535,7 +535,7 @@ Dates are flagged as possible, likely and highly likely errors at error probabil
   Errors such as swapped day and month fall neither near the true date nor uniformly.
 - Individuals with no recorded date are dropped, and the likelihood is conditioned on at least one recorded date.
   The probability of that uses the root prior over `date_min` to $T$, as entry conditioning does.
-- The Stan likelihood exposed by `brms::expose_functions()` cannot be called from R for a model with seven or more events, as it then takes more than the 65 arguments R allows a compiled function ([#402](https://github.com/epinowcast/chronodist/issues/402)).
+- The Stan likelihood exposed by `brms::expose_functions()` cannot be called from R for a model with seven or more events, as it then takes more than the 65 arguments R allows a compiled function ([#402](https://github.com/epinowcast/epidisttree/issues/402)).
   Fitting and all post-processing, including `loo::loo()` and `brms::pp_check()`, are unaffected.
 
 ## The root prior {#root-limitations}
@@ -566,8 +566,8 @@ The curve's job is to impute root dates and correct the delays.
 For incidence itself, renewal models such as [`EpiNow2`](https://epiforecasts.io/EpiNow2/) and nowcasting models such as [`epinowcast`](https://package.epinowcast.org) use case counts and a model of transmission, and are the better tool.
 `EpiNow2` fits a time series of case counts, often by report date, and takes the delays as fixed or as priors.
 Missing onset dates then do not enter it.
-`chronodist` estimates the curve and the delays together from the line list, so missing root dates weaken both.
+`epidisttree` estimates the curve and the delays together from the line list, so missing root dates weaken both.
 
-The [growth-rate article](https://chronodist.epinowcast.org/articles/growth-rates.html) shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.
+The [growth-rate article](https://epidisttree.epinowcast.org/articles/growth-rates.html) shows how each root prior performs on simulated line lists that grow, stay flat, decline, or rise and fall.
 
 # References {-}
