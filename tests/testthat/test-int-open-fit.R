@@ -1,0 +1,70 @@
+# Post-processing of short real fits with open rows, with and without a
+# covariate derived from the pathway.
+
+for (derived in c(TRUE, FALSE)) {
+  label <- if (derived) "with pathway covariates" else "without"
+
+  test_that(paste("date draws and the line list of an open fit,", label), {
+    of <- open_fit(derived)
+    draws <- epidisttree_date_draws(of$fit, ndraws = 5)
+    expect_s3_class(draws, "tbl_df")
+    expect_setequal(unique(draws$.row), seq_len(nrow(of$data)))
+    ll <- epidisttree_linelist(of$fit, m = 2)
+    expect_identical(nrow(ll), 2L * nrow(of$data))
+  })
+
+  test_that(paste("delay and probability draws of an open fit,", label), {
+    of <- open_fit(derived)
+    pars <- epidisttree_delay_parameter_draws(of$fit)
+    expect_true(all(is.finite(pars$mu)))
+    sums <- epidisttree_delay_summary_draws(of$fit)
+    expect_true(all(is.finite(sums$mean)))
+    probs <- epidisttree_prob_draws(of$fit, ndraws = 5)
+    expect_true(all(probs$perror > 0 & probs$perror < 1))
+  })
+
+  test_that(paste("loo and pp_check of an open fit,", label), {
+    of <- open_fit(derived)
+    expect_s3_class(suppressWarnings(loo::loo(of$fit)), "loo")
+    expect_s3_class(
+      suppressMessages(brms::pp_check(of$fit, ndraws = 5)), "ggplot"
+    )
+  })
+
+  test_that(paste("predictions and pathways of an open fit,", label), {
+    of <- open_fit(derived)
+    # One column per row of the fit with individuals.
+    n_ind <- sum(of$fit$data$n > 0)
+    yrep <- brms::posterior_predict(of$fit, ndraws = 5)
+    expect_identical(dim(yrep), c(5L, n_ind))
+    pred <- epidisttree_predicted_draws(of$fit, ndraws = 5)
+    expect_setequal(unique(pred$.row), seq_len(n_ind))
+    expect_false(anyDuplicated(names(pred)) > 0)
+    expect_true(all(pred$pathway %in% attr(of$data, "structure")$pathways))
+    pred_new <- epidisttree_predicted_draws(
+      of$fit,
+      newdata = of$data[1:3, ], ndraws = 5
+    )
+    expect_setequal(unique(pred_new$.row), 1:3)
+    paths <- epidisttree_pathway_draws(of$fit, ndraws = 5)
+    expect_true(all(paths$p >= 0 & paths$p <= 1))
+    paths_new <- epidisttree_pathway_draws(
+      of$fit,
+      newdata = of$data[1:3, ], ndraws = 5
+    )
+    expect_true(nrow(paths_new) > 0)
+  })
+}
+
+test_that("update() of a fit with rows per pathway drops threads", {
+  of <- open_fit(TRUE)
+  expect_message(
+    refit <- suppressWarnings(stats::update(
+      of$fit,
+      threads = brms::threading(2), chains = 1, iter = 40, warmup = 20,
+      refresh = 0, seed = 1
+    )),
+    "without threading"
+  )
+  expect_s3_class(refit, "brmsfit")
+})
