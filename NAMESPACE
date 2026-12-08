@@ -12,6 +12,7 @@ S3method(dplyr::group_by,chronodist_delay_draws)
 S3method(dplyr::ungroup,chronodist_delay_draws)
 S3method(epidist::epidist_delay_family,chronodist_family)
 S3method(epidist_family_model,epidist_chronodist_model)
+S3method(epidist_fit_args,epidist_chronodist_model)
 S3method(epidist_formula_model,epidist_chronodist_model)
 S3method(epidist_model_prior,epidist_chronodist_model)
 S3method(epidist_newdata,epidist_chronodist_model)
@@ -61,6 +62,7 @@ importFrom(cli,
 importFrom(epidist,
   assert_epidist,
   epidist_family_model,
+  epidist_fit_args,
   epidist_formula_model,
   epidist_model_prior,
   epidist_newdata,

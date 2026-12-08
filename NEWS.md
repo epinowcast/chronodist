@@ -31,5 +31,6 @@ Compared with `chronofix` it:
 - has `epidist_newdata()` and `as_epidist_chronodist_model()` methods and an exported `new_epidist_chronodist_model()`, and `plot_chronodist_events()` plots the recorded dates of each individual, as `epidist::plot_events()` does ([#325](https://github.com/epinowcast/chronodist/pull/325), [#340](https://github.com/epinowcast/chronodist/pull/340)).
 - sets the default `max_delay` of each delay from its recorded delays, leaving out as many of its longest delays as there are negative ones before taking the 95th percentile, as wrong dates give both ([#332](https://github.com/epinowcast/chronodist/pull/332)).
 - matches named `pathway_probs` in `simulate_chronodist()` to the pathways by name ([#366](https://github.com/epinowcast/chronodist/pull/366)).
+- starts the intercepts of `perror`, `pmiss` and their per-event offsets near their prior means, each chain at a different value, so a chain does not get stuck where every recorded date is wrong. An `init` given to `epidist::epidist()` is kept ([#387](https://github.com/epinowcast/chronodist/pull/387)).
 
 See [chronodist and chronofix](https://chronodist.epinowcast.org/articles/chronofix.html) for how the two compare, including where `chronofix` does better.

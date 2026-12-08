@@ -1537,6 +1537,72 @@ epidist_transform_data_model.epidist_chronodist_model <- function(data,
   ))
 }
 
+#' Default initial values for a `chronodist` fit
+#'
+#' A chain that starts with a high probability of wrong dates or of missing
+#' events can stay where every recorded date is wrong, or every event is
+#' missing, as `brms` starts each parameter uniformly between `-2` and `2`
+#' on the unconstrained scale. So the intercepts of `perror` and `pmiss`
+#' and of their per-event offsets start within `0.5` of their prior means,
+#' each chain at a different value. Every other parameter starts as `brms`
+#' sets it. An `init` given to [epidist::epidist()] is kept.
+#'
+#' @inheritParams epidist::epidist_fit_args
+#' @param family The model's family, from [epidist::epidist_family()].
+#' @param formula The model's formula, from [epidist::epidist_formula()].
+#' @param ... Not used.
+#' @returns `args`, with `init` set to a list with the initial values of
+#'   each chain when the user gave none.
+#' @family chronodist_model
+#' @method epidist_fit_args epidist_chronodist_model
+#' @importFrom epidist epidist_fit_args
+#' @export
+epidist_fit_args.epidist_chronodist_model <- function(data, args, family,
+                                                      formula, ...) {
+  if (!is.null(args$init)) {
+    return(args)
+  }
+  means <- .cd_init_means(data, family, formula)
+  if (length(means) == 0) {
+    return(args)
+  }
+  chains <- args$chains %||% 4L
+  # Spread evenly over the half-unit around each mean.
+  spread <- if (chains > 1) seq(-0.5, 0.5, length.out = chains) else 0
+  args$init <- lapply(spread, function(x) {
+    return(as.list(means + x))
+  })
+  return(args)
+}
+
+#' Prior means of the intercepts that start a `chronodist` fit
+#'
+#' The intercepts of `perror` and `pmiss` and of their per-event offsets,
+#' named as in the Stan code, for those the model estimates.
+#' @inheritParams epidist_fit_args.epidist_chronodist_model
+#' @return A named numeric vector.
+#' @keywords internal
+.cd_init_means <- function(data, family, formula) {
+  # From the family, as `update()` passes the fit's data without attributes.
+  offsets <- .cd_offset_dpars(.cd_family_info(family)$structure$events)
+  mean_of <- c(
+    perror = .cd_prior_median("perror"), pmiss = .cd_prior_median("pmiss"),
+    stats::setNames(
+      rep(.cd_prior_median("offset"), length(unlist(offsets))),
+      unlist(offsets)
+    )
+  )
+  prior <- brms::default_prior(
+    formula, data = as.data.frame(data), family = family
+  )
+  free <- prior$dpar[
+    prior$class == "Intercept" & !nzchar(prior$coef) &
+      prior$dpar %in% names(mean_of)
+  ]
+  free <- unique(free)
+  return(stats::setNames(mean_of[free], paste0("Intercept_", free)))
+}
+
 #' Default priors for the `chronodist` model
 #'
 #' The priors of every delay's parameters, the error and missingness
