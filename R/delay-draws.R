@@ -55,7 +55,7 @@ dplyr_col_modify.epidisttree_delay_draws <- function(data, cols) {
 #' @rdname epidisttree_delay_draws
 #' @exportS3Method dplyr::group_by
 group_by.epidisttree_delay_draws <- function(.data, ..., .add = FALSE,
-                                            .drop = TRUE) {
+                                             .drop = TRUE) {
   out <- NextMethod()
   return(.edt_restore_delay_draws(out))
 }

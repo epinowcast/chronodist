@@ -671,7 +671,7 @@ new_epidist_tree_model <- function(data) {
 #' @return A named integer vector with one maximum delay per delay.
 #' @keywords internal
 .edt_default_max_delay <- function(date_mat, g, st, obs_time_threshold,
-                                  names) {
+                                   names) {
   longest <- rep(NA_real_, length(names))
   discounted <- 0L
   for (e in seq_along(st$events)) {
@@ -1418,7 +1418,7 @@ epidist_family_model.epidist_tree_model <- function(data, family, ...) {
 #' @importFrom epidist epidist_formula_model
 #' @export
 epidist_formula_model.epidist_tree_model <- function(data, formula,
-                                                           ...) {
+                                                     ...) {
   vint <- toString(.edt_vint_cols(attr(data, "structure")))
   lhs <- stats::as.formula(
     paste0("y | vreal(n) + vint(", vint, ") ~ .")
@@ -1470,9 +1470,9 @@ epidist_formula_model.epidist_tree_model <- function(data, formula,
 #' @importFrom epidist epidist_transform_data_model
 #' @export
 epidist_transform_data_model.epidist_tree_model <- function(data,
-                                                                  family,
-                                                                  formula,
-                                                                  ...) {
+                                                            family,
+                                                            formula,
+                                                            ...) {
   # The delay families were resolved with the family, and the prior and
   # Stan code read them from the data.
   data <- .edt_set_attrs(data, .edt_info(data, family))
@@ -1810,7 +1810,7 @@ epidist_transform_data_model.epidist_tree_model <- function(data,
 #' @importFrom epidist epidist_fit_args
 #' @export
 epidist_fit_args.epidist_tree_model <- function(data, args, family,
-                                                      formula, ...) {
+                                                formula, ...) {
   if (!is.null(args$threads) && .edt_has_pathway_rows(data)) {
     cli_inform(c(
       "Fitting without threading.",
@@ -2589,7 +2589,7 @@ epidist_stancode.epidist_tree_model <- function(
 #' @return Stan code as a string.
 #' @keywords internal
 .edt_stan_lpmf <- function(data,
-                          profile = getOption("epidisttree.profile", FALSE)) {
+                           profile = getOption("epidisttree.profile", FALSE)) {
   spec <- .edt_dpar_spec(data)
   n_e <- length(attr(data, "structure")$events)
   root_prior <- .edt_root_prior_id(attr(data, "primary"))

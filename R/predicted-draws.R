@@ -55,7 +55,7 @@
 #' }
 #' @export
 epidisttree_predicted_draws <- function(object, newdata = NULL,
-                                       ndraws = NULL, ...) {
+                                        ndraws = NULL, ...) {
   fit_data <- .edt_fit_data(object)
   if (is.null(newdata)) {
     newdata <- fit_data

@@ -91,7 +91,7 @@
 #'   beliefs.
 #' @keywords internal
 .edt_upward <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
-                       ewin = win) {
+                        ewin = win) {
   n_s <- NROW(pars$perror)
   obs <- st$active[g, ] == 1L & !is.na(dates)
   D <- .edt_limits(D, st)
@@ -498,7 +498,7 @@
 #' @return The log-likelihood per draw.
 #' @keywords internal
 .edt_mix_loglik <- function(dates, set, lpp, tobs, tref, win, pars, st, D,
-                           entry = 0L, ewin = win) {
+                            entry = 0L, ewin = win) {
   n_g <- length(st$pathways)
   lpp <- matrix(lpp, ncol = n_g)
   lse <- function(x) {
