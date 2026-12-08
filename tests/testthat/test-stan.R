@@ -253,11 +253,12 @@ test_that("a wider prior on the kernel's scale changes the lpmf", {
   )
   attr(data, "error") <- "laplace"
   data$n <- c(1, 3, 2)
-  fns <- compile_cd_functions(data)
   dp <- c(toy_dpars(n = 1), list(errorscale = 4))
   dp$perror <- 0.3
+  # The reach is a literal in the Stan code, so each is compiled.
   lpmf <- function(prior) {
     attr(data, "error_reach") <- .cd_error_reach("laplace", prior, data)
+    fns <- compile_cd_functions(data)
     return(list(
       reach = attr(data, "error_reach"),
       lp = do.call(fns$chronodist_lpmf, cd_lpmf_args(data, dp))

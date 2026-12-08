@@ -962,7 +962,7 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
       "vreal1[start:end]",
       "cd_tree", "cd_depth",
       "cd_reach", "cd_strata", "cd_D", "cd_Dk",
-      "cd_NF", "cd_entry", "cd_error_reach",
+      "cd_NF", "cd_entry",
       "cd_pairs", "cd_pair",
       "cd_closed", "cd_lags", "cd_tails", "cd_lagid", "cd_tailid",
       "cd_cix", "cd_basis", "cd_crow", "cd_kb", "cd_cmp", "start",
@@ -1937,11 +1937,13 @@ epidist_fit_args.epidist_chronodist_model <- function(data, args, family,
 .cd_init_means <- function(data, family, formula) {
   # From the family, as `update()` passes the fit's data without attributes.
   offsets <- .cd_offset_dpars(.cd_family_info(family)$structure$events)
+  median_of <- function(dpar) {
+    return(.cd_prior_quantile(.cd_priors()[[dpar]], 0.5))
+  }
   mean_of <- c(
-    perror = .cd_prior_median("perror"), pmiss = .cd_prior_median("pmiss"),
+    perror = median_of("perror"), pmiss = median_of("pmiss"),
     stats::setNames(
-      rep(.cd_prior_median("offset"), length(unlist(offsets))),
-      unlist(offsets)
+      rep(median_of("offset"), length(unlist(offsets))), unlist(offsets)
     )
   )
   prior <- brms::default_prior(
@@ -2094,6 +2096,7 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_S = length(.cd_srow(data)), cd_K = ncol(strata$pmf),
     cd_D = max(attr(data, "max_delay")),
     cd_entry = .cd_entry_index(attr(data, "entry"), st),
+    # Read in R after the fit. The Stan code has the reach as a literal.
     cd_error_reach = .cd_error_reach_of(data),
     cd_P = nrow(seq_pairs$pairs), cd_NL = nrow(tabs$lags),
     cd_NR = nrow(tabs$tails), cd_NB = nrow(tabs$lagid),
@@ -2696,6 +2699,7 @@ epidist_stancode.epidist_chronodist_model <- function(
     cd_error_kind = toString(match(.cd_error(data), .cd_error_kinds())),
     cd_error_size_dp = toString(.cd_or_zero(dp_index(spec$error$size))),
     cd_error_theta_dp = toString(.cd_or_zero(dp_index(spec$error$theta))),
+    cd_error_reach = as.character(.cd_error_reach_of(data)),
     cd_pgrowth_dp = as.character(
       if (root_prior == 1L) dp_index("pgrowth") else 0L
     ),
