@@ -201,6 +201,21 @@ Compared with `chronofix`, it:
   outcome, can enter any term of any parameter. Each individual then has
   a row for each pathway, and the model fits without threading
   ([\#375](https://github.com/epinowcast/epidisttree/pull/375)).
+- takes each pathway’s own covariates when post-processing a fit whose
+  parameters use a covariate derived from the pathway, in
+  [`epidisttree_dates()`](https://epidisttree.epinowcast.org/reference/epidisttree_dates.md),
+  [`epidisttree_date_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_date_draws.md),
+  [`epidisttree_predicted_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_predicted_draws.md)
+  and
+  [`epidisttree_linelist()`](https://epidisttree.epinowcast.org/reference/epidisttree_linelist.md).
+  Predicted draws give each draw’s sampled `pathway` in place of such
+  covariates
+  ([\#457](https://github.com/epinowcast/epidisttree/pull/457),
+  [\#460](https://github.com/epinowcast/epidisttree/pull/460)).
+- refits a fit with a row for each pathway without threading through
+  [`update()`](https://rdrr.io/r/stats/update.html), as
+  [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
+  fits it ([\#460](https://github.com/epinowcast/epidisttree/pull/460)).
 
 See [epidisttree and
 chronofix](https://epidisttree.epinowcast.org/articles/chronofix.html)
