@@ -1076,13 +1076,13 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
 #'
 #' `brms` evaluates a parameter with a Gaussian process on all rows at
 #' once, so it is evaluated once and kept in the cache of the `brms` row
-#' methods (see [.cd_brms_cache()]) for the rows that follow.
+#' methods (see [.cd_brms_cache_of()]) for the rows that follow.
 #' @param prep A `brmsprep` object.
 #' @param dpar Parameter name.
 #' @return A draws by rows matrix.
 #' @keywords internal
 .cd_whole_dpar <- function(prep, dpar) {
-  cache <- .cd_brms_cache()
+  cache <- .cd_brms_cache_of(prep)
   p <- prep$dpars[[dpar]]
   for (entry in cache$whole) {
     if (identical(entry$p, p)) {

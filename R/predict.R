@@ -38,19 +38,22 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_log_lik <- function(i, prep, ...) {
+  cache <- .cd_brms_cache_of(prep)
+  # The last row of a call is the end of the cache's use.
+  if (i == prep$nobs) on.exit(.cd_brms_cache_clear(cache))
   # Rows of the root window, and rows of an individual under another
   # pathway, carry no individuals.
   if (prep$data$vreal1[i] == 0) {
     return(rep(0, prep$ndraws))
   }
-  rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+  rw <- .cd_prep_row(i, prep, cache)
   lpp <- .cd_row_lpp(prep, i)
   if (!is.null(lpp)) {
     st <- rw$info$structure
     comps <- .cd_unit_comps(prep, i, rw$g)
     return(rw$n * .cd_mix_loglik(
       rw$dates, comps$pathway[comps$possible], lpp, rw$tobs, rw$tref,
-      rw$win, .cd_pathway_pars(prep, comps, rw, .cd_brms_cache()), st,
+      rw$win, .cd_pathway_pars(prep, comps, rw, cache), st,
       rw$info$max_delay,
       entry = rw$entry, ewin = rw$ewin
     ))
@@ -128,10 +131,13 @@ NULL
 
 #' @rdname chronodist-predict
 .cd_posterior_predict <- function(i, prep, ...) {
+  cache <- .cd_brms_cache_of(prep)
+  # The last row of a call is the end of the cache's use.
+  if (i == prep$nobs) on.exit(.cd_brms_cache_clear(cache))
   if (prep$data$vreal1[i] == 0) {
     return(rep(prep$data$Y[i], prep$ndraws))
   }
-  rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+  rw <- .cd_prep_row(i, prep, cache)
   info <- rw$info
   lpp <- .cd_row_lpp(prep, i)
   pars <- rep(list(rw$pars), length(info$structure$pathways))
@@ -139,7 +145,7 @@ NULL
   if (!is.null(lpp)) {
     comps <- .cd_unit_comps(prep, i, rw$g)
     set <- comps$pathway[comps$possible]
-    pars <- .cd_pathway_pars(prep, comps, rw, .cd_brms_cache())
+    pars <- .cd_pathway_pars(prep, comps, rw, cache)
   }
   # Each draw replicates the pathway it takes from its posterior.
   counts <- vapply(set, function(k) {
@@ -179,11 +185,13 @@ NULL
 #' @return A matrix with one row per draw and one column per row of `prep`.
 #' @keywords internal
 .cd_posterior_epred <- function(prep, copies = 100L) {
+  cache <- .cd_brms_cache_of(prep)
+  on.exit(.cd_brms_cache_clear(cache))
   out <- vapply(seq_len(prep$nobs), function(i) {
     if (prep$data$vreal1[i] == 0) {
       return(rep(as.numeric(prep$data$Y[i]), prep$ndraws))
     }
-    rw <- .cd_prep_row(i, prep, .cd_brms_cache())
+    rw <- .cd_prep_row(i, prep, cache)
     if (rw$entry == 0L) {
       return(.cd_epred_row(rw))
     }
@@ -427,24 +435,36 @@ NULL
   ))
 }
 
-#' The delay pmf cache of the `brms` row methods
+#' The cache shared by the rows of a `brms` call
 #'
 #' `brms` calls the family's `log_lik` and `posterior_predict` methods once
-#' per row, with nothing to carry a cache between rows, so they share this
-#' one. It lives in the namespace rather than the family, so it is not
-#' saved with a fit, and it is emptied once it holds 100 pmfs. The other
-#' callers of [.cd_row_pars()] pass their own cache.
+#' per row with the same `prep`, and nothing in `prep` can carry a cache
+#' between those calls. The cache is an environment held by the family, so
+#' it lives with the fit rather than in the package. It is emptied after
+#' the last row of `prep`, so it holds the delay pmfs of one call at most
+#' and none between calls. Its pmfs are found by their parameter draws, so
+#' no entry can be used for other parameters. A family without a cache
+#' gets a new one for each row. The other callers of [.cd_row_pars()] pass
+#' their own cache.
+#' @inheritParams chronodist-predict
 #' @return An environment.
 #' @keywords internal
-.cd_brms_cache <- function() {
-  if (length(.cd_cache_env$keys) > 100) {
-    .cd_cache_env$keys <- NULL
-    .cd_cache_env$pmfs <- NULL
+.cd_brms_cache_of <- function(prep) {
+  cache <- prep$family$cd_cache
+  if (is.null(cache)) {
+    return(new.env())
   }
-  return(.cd_cache_env)
+  return(cache)
 }
 
-.cd_cache_env <- new.env(parent = emptyenv())
+#' Empty a cache of the `brms` row methods
+#' @param cache An environment from [.cd_brms_cache_of()].
+#' @return `NULL`, invisibly.
+#' @keywords internal
+.cd_brms_cache_clear <- function(cache) {
+  rm(list = ls(cache, all.names = TRUE), envir = cache)
+  return(invisible(NULL))
+}
 
 #' The `chronodist` parameters of one row
 #'

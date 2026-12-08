@@ -286,22 +286,19 @@ test_that("row methods give the same values with a shared or fresh cache", {
   dp <- toy_dpars(n = 5)
   prep <- mock_prep(data, dp)
   rows <- seq_len(nrow(data))
-  shared_ll <- lapply(rows, function(i) prep$family$log_lik(i, prep))
-  shared_pp <- lapply(rows, function(i) {
-    set.seed(i)
-    return(prep$family$posterior_predict(i, prep))
-  })
+  predict_rows <- function(p) {
+    withr::local_seed(11)
+    return(lapply(rows, p$family$posterior_predict, prep = p))
+  }
+  shared_ll <- lapply(rows, prep$family$log_lik, prep = prep)
   fresh_ll <- lapply(rows, function(i) {
     p <- mock_prep(data, dp)
     return(p$family$log_lik(i, p))
   })
-  fresh_pp <- lapply(rows, function(i) {
-    p <- mock_prep(data, dp)
-    set.seed(i)
-    return(p$family$posterior_predict(i, p))
-  })
   expect_identical(shared_ll, fresh_ll)
-  expect_identical(shared_pp, fresh_pp)
+  # The cache is empty between calls, so a call does not depend on the last.
+  expect_identical(predict_rows(prep), predict_rows(prep))
+  expect_identical(predict_rows(prep), predict_rows(mock_prep(data, dp)))
 })
 
 test_that("repeated calls neither leak state nor reuse another prep", {
@@ -313,7 +310,7 @@ test_that("repeated calls neither leak state nor reuse another prep", {
   dp_b$mu <- dp_b$mu + 0.3
   prep_b <- mock_prep(data, dp_b)
   run <- function(p) {
-    return(lapply(rows, function(i) p$family$log_lik(i, p)))
+    return(lapply(rows, p$family$log_lik, prep = p))
   }
   first <- run(prep_a)
   other <- run(prep_b)
