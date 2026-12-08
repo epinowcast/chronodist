@@ -1,24 +1,24 @@
-# A minimal `brmsprep` for a `chronodist` data set, so the family's
+# A minimal `brmsprep` for a `epidisttree` data set, so the family's
 # `log_lik` and `posterior_predict` can be called without a fit. `dpars` is a
 # named list of parameter values, each a vector over draws shared by every
-# row. Parameters the model fixes (see .cd_fixed()) that are not given keep
+# row. Parameters the model fixes (see .edt_fixed()) that are not given keep
 # their fixed value, as `brms` keeps them.
 mock_prep <- function(data, dpars) {
-  cd_family <- delays_family(attr(data, "delays"))
-  cd_family$error <- .cd_error(data)
-  fam <- epidist_family_model.epidist_chronodist_model(data, cd_family)
+  edt_family <- delays_family(attr(data, "delays"))
+  edt_family$error <- .edt_error(data)
+  fam <- epidist_family_model.epidist_tree_model(data, edt_family)
   ndraws <- length(dpars[[1]])
   n_row <- nrow(data)
-  cols <- .cd_vint_cols(attr(data, "structure"))
+  cols <- .edt_vint_cols(attr(data, "structure"))
   pdata <- list(Y = data$y, vreal1 = data$n)
   for (j in seq_along(cols)) {
     pdata[[paste0("vint", j)]] <- data[[cols[j]]]
   }
   # Each row's possible pathways, as the Stan data hold them.
-  comp <- .cd_components(data)
-  pdata$cd_cmp <- comp$cmp
-  pdata$cd_crow <- cbind(comp$crow, 0L, 0L, comp$unit)
-  fixed <- .cd_fixed(data)
+  comp <- .edt_components(data)
+  pdata$edt_cmp <- comp$cmp
+  pdata$edt_crow <- cbind(comp$crow, 0L, 0L, comp$unit)
+  fixed <- .edt_fixed(data)
   fixed <- fixed[setdiff(names(fixed), names(dpars))]
   return(structure(
     list(
@@ -52,7 +52,7 @@ toy_dpars <- function(n = 2) {
 # Give each delay its family, as `epidist()` does from its `family`
 # argument, so internal helpers can be called without a fit.
 with_families <- function(delays, family = brms::lognormal()) {
-  return(.cd_set_families(delays, .cd_delay_families(family, delays)))
+  return(.edt_set_families(delays, .edt_delay_families(family, delays)))
 }
 
 # The `epidist()` family that gives every delay its family in `delays`.
@@ -61,7 +61,7 @@ delays_family <- function(delays) {
     return(brms::lognormal())
   }
   overrides <- stats::setNames(as.list(delays$dist[-1]), delays$name[-1])
-  return(do.call(chronodist_family, c(list(delays$dist[1]), overrides)))
+  return(do.call(epidisttree_family, c(list(delays$dist[1]), overrides)))
 }
 
 # The draw index of `n` draws from `nchains` chains of equal length, as
@@ -81,13 +81,13 @@ toy_index <- function(n, nchains = 1) {
 # as model data.
 open_sim <- function(n, seed, primary = "uniform") {
   withr::local_seed(seed)
-  delays <- chronodist_delays(
+  delays <- epidisttree_delays(
     from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
     pathway = list(c("alive", "dead"), "dead", "alive"),
     name = c("hosp", "death", "discharge")
   )
   last <- as.Date("2025-03-01")
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     n, delays,
     mean = c(4, 6, 10), sd = c(2, 3, 4),
     pathway_probs = c(alive = 0.6, dead = 0.4),
@@ -100,7 +100,7 @@ open_sim <- function(n, seed, primary = "uniform") {
   obs$outcome <- unname(c(dead = "died", alive = "lived")[obs$pathway])
   obs$grp <- rep_len(c("a", "b"), nrow(obs))
   obs$age <- round(stats::runif(nrow(obs), 20, 80))
-  out <- suppressMessages(as_epidist_chronodist_model(
+  out <- suppressMessages(as_epidist_tree_model(
     obs, delays,
     pathway = "pathway", obs_date = last, max_delay = 15,
     primary = primary

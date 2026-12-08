@@ -74,8 +74,8 @@ expect_same_density <- function(data, form) {
 
 test_that("a threaded fit matches the unthreaded log density", {
   withr::local_seed(1)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
     40, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-03-01"),
@@ -89,7 +89,7 @@ test_that("a threaded fit matches the unthreaded log density", {
   obs$obs <- pmax(last, as.Date("2025-02-10"))
   # Duplicate rows, so some aggregated rows have weights above one.
   obs <- rbind(obs, obs[1:10, ])
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     obs, delays,
     obs_date = "obs", max_delay = 15, primary = "uniform"
   ))
@@ -101,14 +101,14 @@ test_that("a threaded fit matches the unthreaded log density", {
 
 test_that("a threaded fit with a root curve matches the unthreaded one", {
   withr::local_seed(2)
-  delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-  sim <- simulate_chronodist(
+  delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+  sim <- simulate_epidisttree(
     30, delays,
     mean = c(3, 5), sd = c(2, 3),
     start = as.Date("2025-01-01"), end = as.Date("2025-02-10"),
     obs_date = as.Date("2025-02-10")
   )
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     sim$observed, delays,
     obs_date = as.Date("2025-02-10"), max_delay = 15, primary = "curve",
     date_min = as.Date("2025-01-01")
@@ -121,13 +121,13 @@ test_that("a threaded fit with a root curve matches the unthreaded one", {
 
 test_that("a threaded fit with open pathways matches the unthreaded one", {
   withr::local_seed(3)
-  delays <- chronodist_delays(
+  delays <- epidisttree_delays(
     from = c("onset", "hosp", "hosp"), to = c("hosp", "death", "discharge"),
     pathway = list(c("alive", "dead"), "dead", "alive"),
     name = c("hosp", "death", "discharge")
   )
   end <- as.Date("2025-03-01")
-  sim <- simulate_chronodist(
+  sim <- simulate_epidisttree(
     40, delays,
     mean = c(4, 6, 10), sd = c(2, 3, 4),
     pathway_probs = c(alive = 0.6, dead = 0.4),
@@ -139,11 +139,11 @@ test_that("a threaded fit with open pathways matches the unthreaded one", {
   obs$pathway[!is.na(obs$death)] <- "dead"
   obs$pathway[!is.na(obs$discharge)] <- "alive"
   obs$grp <- rep_len(c("a", "b"), nrow(obs))
-  data <- suppressMessages(as_epidist_chronodist_model(
+  data <- suppressMessages(as_epidist_tree_model(
     obs, delays,
     pathway = "pathway", obs_date = end, max_delay = 15,
     primary = "uniform"
   ))
-  expect_true(attr(data, "cd_open"))
+  expect_true(attr(data, "edt_open"))
   expect_same_density(data, brms::bf(mu ~ grp, ppathdead ~ grp))
 })

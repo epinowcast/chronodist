@@ -15,7 +15,7 @@
 #'
 #' The delays' distribution families are set when fitting, as in `epidist`.
 #' The `family` of [epidist::epidist()] is shared by every delay, and
-#' [chronodist_family()] gives some delays a different family.
+#' [epidisttree_family()] gives some delays a different family.
 #'
 #' Each delay gets its own distributional parameters, named after the delay.
 #' The first delay uses the plain names (`mu`, `sigma` for a lognormal), so
@@ -27,23 +27,23 @@
 #'   of the line list.
 #' @param pathway Optional list (or vector) giving, for each delay, the
 #'   pathways it applies to. `NULL` means a single pathway with every delay.
-#' @param name Optional names of the delays, used by [chronodist_family()]
+#' @param name Optional names of the delays, used by [epidisttree_family()]
 #'   and to suffix the distributional parameters of every delay but the
 #'   first. Lower case letters only. Defaults to the letters of
 #'   `paste0(from, to)`.
-#' @return A data frame of class `chronodist_delays`.
+#' @return A data frame of class `epidisttree_delays`.
 #' @family delays
 #' @export
 #' @examples
-#' chronodist_delays(
+#' epidisttree_delays(
 #'   from = c("onset", "onset", "hosp"),
 #'   to = c("report", "hosp", "death")
 #' )
-chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
+epidisttree_delays <- function(from, to, pathway = NULL, name = NULL) {
   assert_character(from, any.missing = FALSE, min.len = 1)
   assert_character(to, any.missing = FALSE, len = length(from))
   if (is.null(name)) {
-    name <- .cd_name_key(paste0(from, to))
+    name <- .edt_name_key(paste0(from, to))
   }
   assert_character(name, len = length(from), any.missing = FALSE)
   if (!all(grepl("^[a-z]+$", name[-1]))) {
@@ -63,16 +63,16 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
     from = from, to = to, name = name, stringsAsFactors = FALSE
   )
   delays$pathway <- lapply(pathway, as.character)
-  class(delays) <- c("chronodist_delays", "data.frame")
-  .cd_delay_structure(delays)
+  class(delays) <- c("epidisttree_delays", "data.frame")
+  .edt_delay_structure(delays)
   return(delays)
 }
 
 #' Choose the families of the delays and of wrong dates
 #'
 #' The `family` of [epidist::epidist()] is shared by every delay.
-#' `chronodist_family()` gives some delays a different family, by the delay
-#' names of [chronodist_delays()], and sets the error family: where a wrong
+#' `epidisttree_family()` gives some delays a different family, by the delay
+#' names of [epidisttree_delays()], and sets the error family: where a wrong
 #' date falls. It returns `family` as a normal `brms` family that
 #' [epidist::epidist()] accepts. The families of the named delays are kept
 #' in its `delay_families` element and the error family in `error`.
@@ -106,15 +106,15 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
 #' @family family
 #' @export
 #' @examples
-#' delays <- chronodist_delays(
+#' delays <- epidisttree_delays(
 #'   from = c("onset", "onset", "hosp"),
 #'   to = c("report", "hosp", "death")
 #' )
 #' # Gamma delays, except a Weibull delay from hospitalisation to death.
-#' chronodist_family(Gamma(link = "log"), hospdeath = brms::weibull())
+#' epidisttree_family(Gamma(link = "log"), hospdeath = brms::weibull())
 #'
 #' # Wrong dates near the true date or uniform over the window.
-#' chronodist_family(error = c("uniform", "laplace"))
+#' epidisttree_family(error = c("uniform", "laplace"))
 #'
 #' # The distributions of a chronofix delay map, one per delay.
 #' delay_map <- data.frame(
@@ -122,15 +122,15 @@ chronodist_delays <- function(from, to, pathway = NULL, name = NULL) {
 #'   to = c("report", "hosp", "death"),
 #'   distribution = c("gamma", "log-normal", "gamma")
 #' )
-#' delays <- as_chronodist_delays(delay_map)
+#' delays <- as_epidisttree_delays(delay_map)
 #' dist <- sub("log-normal", "lognormal", delay_map$distribution)
 #' do.call(
-#'   chronodist_family,
+#'   epidisttree_family,
 #'   c(list(dist[1]), stats::setNames(as.list(dist[-1]), delays$name[-1]))
 #' )
-chronodist_family <- function(family = brms::lognormal(), ...,
+epidisttree_family <- function(family = brms::lognormal(), ...,
                               error = "uniform") {
-  .cd_check_error(error)
+  .edt_check_error(error)
   overrides <- list(...)
   if (length(overrides) > 0) {
     nms <- names(overrides)
@@ -141,11 +141,11 @@ chronodist_family <- function(family = brms::lognormal(), ...,
       cli_abort("Delay names in {.arg ...} must be unique.")
     }
   }
-  family <- .cd_brmsfamily(family)
-  .cd_family(family)
+  family <- .edt_brmsfamily(family)
+  .edt_family(family)
   overrides <- lapply(overrides, function(f) {
-    f <- .cd_brmsfamily(f)
-    .cd_family(f)
+    f <- .edt_brmsfamily(f)
+    .edt_family(f)
     return(f)
   })
   family$delay_families <- overrides
@@ -156,25 +156,25 @@ chronodist_family <- function(family = brms::lognormal(), ...,
 #' The error families
 #' @return The names of the error families.
 #' @keywords internal
-.cd_error_kinds <- function() {
+.edt_error_kinds <- function() {
   return(c("uniform", "laplace", "normal"))
 }
 
 #' Check an error family
-#' @param error The `error` argument of [chronodist_family()].
+#' @param error The `error` argument of [epidisttree_family()].
 #' @return `error`, invisibly. It errors when `error` is not one or more
 #'   distinct error families.
 #' @keywords internal
-.cd_check_error <- function(error) {
+.edt_check_error <- function(error) {
   assert_character(error, min.len = 1, any.missing = FALSE)
-  assert_subset(error, .cd_error_kinds(), .var.name = "error")
+  assert_subset(error, .edt_error_kinds(), .var.name = "error")
   if (anyDuplicated(error)) {
     cli_abort("Each family in {.arg error} can appear once.")
   }
   return(invisible(error))
 }
 
-#' Convert a `chronofix` delay map to `chronodist` delays
+#' Convert a `chronofix` delay map to `epidisttree` delays
 #'
 #' `chronofix` gives each group its own copy of a delay. Here a delay that
 #' runs between the same events is shared across the pathways it applies
@@ -183,11 +183,11 @@ chronodist_family <- function(family = brms::lognormal(), ...,
 #'
 #' The delay map's `distribution` column is not used, as the families are
 #' set when fitting. Pass them to [epidist::epidist()] with
-#' [chronodist_family()], as in its examples.
+#' [epidisttree_family()], as in its examples.
 #'
 #' @param delay_map A `chronofix` delay map with columns `from` and `to`,
 #'   and optionally `group` and `distribution`.
-#' @return A [chronodist_delays()] object.
+#' @return A [epidisttree_delays()] object.
 #' @family delays
 #' @export
 #' @examples
@@ -197,8 +197,8 @@ chronodist_family <- function(family = brms::lognormal(), ...,
 #'   group = c("community", "hospital", "hospital", "hospital"),
 #'   distribution = "gamma"
 #' )
-#' as_chronodist_delays(delay_map)
-as_chronodist_delays <- function(delay_map) {
+#' as_epidisttree_delays(delay_map)
+as_epidisttree_delays <- function(delay_map) {
   assert_data_frame(delay_map)
   assert_names(names(delay_map), must.include = c("from", "to"))
   group <- if ("group" %in% names(delay_map)) {
@@ -209,7 +209,7 @@ as_chronodist_delays <- function(delay_map) {
   key <- paste(delay_map$from, delay_map$to)
   keys <- unique(key)
   idx <- match(keys, key)
-  return(chronodist_delays(
+  return(epidisttree_delays(
     from = delay_map$from[idx], to = delay_map$to[idx],
     pathway = lapply(keys, function(k) {
       return(unique(unlist(group[key == k])))
@@ -219,7 +219,7 @@ as_chronodist_delays <- function(delay_map) {
 
 #' A family as a `brms` family
 #'
-#' Used by [chronodist_family()], which must attach `delay_families` and
+#' Used by [epidisttree_family()], which must attach `delay_families` and
 #' `error` to the family. A name or a function cannot hold them, so this
 #' calls a family function, and builds a family name or a `stats` family
 #' with [brms::brmsfamily()]. The name `"gengamma"` gives
@@ -227,7 +227,7 @@ as_chronodist_delays <- function(delay_map) {
 #' @param family A family object, family function or name.
 #' @return A `brmsfamily`, or `family` unchanged when it is a custom family.
 #' @keywords internal
-.cd_brmsfamily <- function(family) {
+.edt_brmsfamily <- function(family) {
   if (is.function(family)) {
     family <- family()
   }
@@ -250,7 +250,7 @@ as_chronodist_delays <- function(delay_map) {
 #' @param family A family object, family function or name.
 #' @return An `epidist` family.
 #' @keywords internal
-.cd_family <- function(family) {
+.edt_family <- function(family) {
   if (is.list(family) && !is.null(family$param)) {
     return(family)
   }
@@ -258,7 +258,7 @@ as_chronodist_delays <- function(delay_map) {
     family$delay_families <- NULL
   }
   fam <- epidist::epidist_family(NULL, family)
-  name <- .cd_family_name(fam)
+  name <- .edt_family_name(fam)
   id <- tryCatch(
     primarycensored::pcd_stan_dist_id(name),
     error = function(e) {
@@ -281,53 +281,53 @@ as_chronodist_delays <- function(delay_map) {
 #' @param x Character vector.
 #' @return `x` in lower case with everything but letters removed.
 #' @keywords internal
-.cd_name_key <- function(x) {
+.edt_name_key <- function(x) {
   return(gsub("[^a-z]", "", tolower(x)))
 }
 
 #' The family of each delay
 #'
 #' `family` is the family of every delay, except those named in its
-#' `delay_families` element (see [chronodist_family()]).
-#' @param family A family, or the output of [chronodist_family()].
-#' @param delays A `chronodist_delays` object.
+#' `delay_families` element (see [epidisttree_family()]).
+#' @param family A family, or the output of [epidisttree_family()].
+#' @param delays A `epidisttree_delays` object.
 #' @return A list with the resolved family of each delay.
 #' @keywords internal
-.cd_delay_families <- function(family, delays) {
+.edt_delay_families <- function(family, delays) {
   overrides <- if (is.list(family)) family$delay_families
-  out <- rep(list(.cd_family(family)), nrow(delays))
+  out <- rep(list(.edt_family(family)), nrow(delays))
   if (length(overrides) == 0) {
     return(out)
   }
   nms <- names(overrides)
   if (delays$name[1] %in% nms) {
     cli_abort(c(
-      "{.fn chronodist_family} cannot name the first delay,
+      "{.fn epidisttree_family} cannot name the first delay,
        {.val {delays$name[1]}}.",
-      i = "Its family is the first argument of {.fn chronodist_family}."
+      i = "Its family is the first argument of {.fn epidisttree_family}."
     ))
   }
   unknown <- setdiff(nms, delays$name)
   if (length(unknown) > 0) {
     cli_abort(c(
-      "{.fn chronodist_family} names delays that are not in the model:
+      "{.fn epidisttree_family} names delays that are not in the model:
        {.val {unknown}}.",
       i = "The delays are {.val {delays$name}}."
     ))
   }
-  out[match(nms, delays$name)] <- lapply(overrides, .cd_family)
+  out[match(nms, delays$name)] <- lapply(overrides, .edt_family)
   return(out)
 }
 
 #' Give each delay its family
-#' @param delays A `chronodist_delays` object.
+#' @param delays A `epidisttree_delays` object.
 #' @param families A list with the resolved family of each delay, from
-#'   [.cd_delay_families()].
+#'   [.edt_delay_families()].
 #' @return `delays` with the family name in `dist` and the family in
 #'   `family`.
 #' @keywords internal
-.cd_set_families <- function(delays, families) {
-  delays$dist <- vapply(families, .cd_family_name, character(1))
+.edt_set_families <- function(delays, families) {
+  delays$dist <- vapply(families, .edt_family_name, character(1))
   delays$family <- families
   return(delays)
 }
@@ -336,7 +336,7 @@ as_chronodist_delays <- function(delay_map) {
 #' @param family A family object.
 #' @return The family name, or the custom family's name.
 #' @keywords internal
-.cd_family_name <- function(family) {
+.edt_family_name <- function(family) {
   if (identical(family$family, "custom")) {
     return(family$name)
   }
@@ -344,10 +344,10 @@ as_chronodist_delays <- function(delay_map) {
 }
 
 #' Distributional parameter names of each delay
-#' @param delays A `chronodist_delays` object.
+#' @param delays A `epidisttree_delays` object.
 #' @return A list with, per delay, its parameter names in family order.
 #' @keywords internal
-.cd_delay_dpars <- function(delays) {
+.edt_delay_dpars <- function(delays) {
   if (is.null(delays$family)) {
     cli_abort(c(
       "The delays have no families yet.",
@@ -364,14 +364,14 @@ as_chronodist_delays <- function(delay_map) {
 #'
 #' Takes [epidist::epidist_family_prior()] for each delay's family and
 #' renames its parameters to the delay's. Parameters it gives no prior take
-#' the defaults in [.cd_priors()].
-#' @param delays A `chronodist_delays` object.
+#' the defaults in [.edt_priors()].
+#' @param delays A `epidisttree_delays` object.
 #' @return A `brmsprior`.
 #' @keywords internal
-.cd_delay_priors <- function(delays) {
+.edt_delay_priors <- function(delays) {
   out <- list()
-  dpars <- .cd_delay_dpars(delays)
-  defaults <- .cd_priors()
+  dpars <- .edt_delay_dpars(delays)
+  defaults <- .edt_priors()
   for (k in seq_len(nrow(delays))) {
     fam <- delays$family[[k]]
     p <- epidist::epidist_family_prior(fam, brms::bf(mu ~ 1))
@@ -402,14 +402,14 @@ as_chronodist_delays <- function(delay_map) {
 #' @return A named list of the family's parameters, or `NULL` for a family
 #'   whose parameters the mean and standard deviation do not fix.
 #' @keywords internal
-.cd_from_moments <- function(family, mean, sd) {
+.edt_from_moments <- function(family, mean, sd) {
   return(switch(family,
     lognormal = {
       log_sd <- sqrt(log(1 + (sd / mean)^2))
       list(mu = log(mean) - log_sd^2 / 2, sigma = log_sd)
     },
     gamma = list(mu = mean, shape = (mean / sd)^2),
-    weibull = list(mu = mean, shape = .cd_weibull_shape(sd / mean)),
+    weibull = list(mu = mean, shape = .edt_weibull_shape(sd / mean)),
     exponential = list(mu = mean),
     NULL
   ))
@@ -424,7 +424,7 @@ as_chronodist_delays <- function(delay_map) {
 #' @param cv Coefficient of variation, above zero.
 #' @return The Weibull shape.
 #' @keywords internal
-.cd_weibull_shape <- function(cv) {
+.edt_weibull_shape <- function(cv) {
   if (!is.finite(cv) || cv <= 0) {
     cli_abort(c(
       "A Weibull delay needs a positive mean and standard deviation.",
@@ -457,11 +457,11 @@ as_chronodist_delays <- function(delay_map) {
 #' Checks every pathway's delays form a tree with one root and returns, per
 #' pathway, the parent event and the delay into each event, the events in
 #' topological order (root first) and the depth of the tree.
-#' @param delays A `chronodist_delays` object.
+#' @param delays A `epidisttree_delays` object.
 #' @return A list with `events`, `pathways` and integer matrices `active`,
 #'   `parent`, `pdelay` and `order` (pathways by events), and `depth`.
 #' @keywords internal
-.cd_delay_structure <- function(delays) {
+.edt_delay_structure <- function(delays) {
   events <- unique(c(delays$from, delays$to))
   pathways <- sort(unique(unlist(delays$pathway)))
   n_e <- length(events)
@@ -516,21 +516,21 @@ as_chronodist_delays <- function(delay_map) {
 #' Maximum delay of each delay
 #'
 #' @param D One maximum delay for every delay, or one per delay.
-#' @param st The tree structure from [.cd_delay_structure()].
+#' @param st The tree structure from [.edt_delay_structure()].
 #' @return An integer vector with one maximum delay per delay.
 #' @keywords internal
-.cd_limits <- function(D, st) {
+.edt_limits <- function(D, st) {
   return(rep_len(as.integer(D), max(st$pdelay)))
 }
 
 #' Longest sum of per-delay values along a path of each pathway
 #'
-#' @param st The tree structure from [.cd_delay_structure()].
+#' @param st The tree structure from [.edt_delay_structure()].
 #' @param x One value for every delay, or one per delay.
 #' @return An integer vector with one value per pathway.
 #' @keywords internal
-.cd_path_limit <- function(st, x) {
-  x <- .cd_limits(x, st)
+.edt_path_limit <- function(st, x) {
+  x <- .edt_limits(x, st)
   return(vapply(seq_len(nrow(st$order)), function(g) {
     ord <- st$order[g, st$order[g, ] > 0]
     # A root-only pathway spans one delay, as `depth` counts it as one, so
@@ -551,9 +551,9 @@ as_chronodist_delays <- function(delay_map) {
 #' The latest an event can fall after the root: the longest sum along a
 #' path of the maximum delays less one day.
 #'
-#' @inheritParams .cd_limits
+#' @inheritParams .edt_limits
 #' @return An integer vector with one reach per pathway.
 #' @keywords internal
-.cd_reach <- function(st, D) {
-  return(.cd_path_limit(st, .cd_limits(D, st) - 1L))
+.edt_reach <- function(st, D) {
+  return(.edt_path_limit(st, .edt_limits(D, st) - 1L))
 }

@@ -13,7 +13,7 @@ mock_delay_draws <- function(n = 20) {
     shape = c(rep(NA, n), stats::rnorm(n, 4, 0.2)),
     stringsAsFactors = FALSE
   )
-  return(.cd_new_delay_draws(out))
+  return(.edt_new_delay_draws(out))
 }
 
 mock_prob_draws <- function(n = 50) {
@@ -70,7 +70,7 @@ test_that("autoplot() overlays the true density per panel", {
 test_that("autoplot() errors without delay parameters", {
   expect_error(
     ggplot2::autoplot(
-      .cd_new_delay_draws(data.frame(
+      .edt_new_delay_draws(data.frame(
         delay = "a", family = "lognormal", .draw = 1,
         stringsAsFactors = FALSE
       )),
@@ -81,7 +81,7 @@ test_that("autoplot() errors without delay parameters", {
 })
 
 test_that("plots take real draws from several rows of newdata", {
-  data <- as_epidist_chronodist_model(
+  data <- as_epidist_tree_model(
     toy_linelist(), toy_structure()$delays,
     max_delay = 6L, obs_date = as.Date("2025-01-10"),
     primary = "uniform"
@@ -89,7 +89,7 @@ test_that("plots take real draws from several rows of newdata", {
   dp <- toy_dpars(n = 4)
   prep <- mock_prep(data, dp)
   idx <- toy_index(4)
-  draws <- .cd_delay_draws(prep, data, idx, rows = 1:2)
+  draws <- .edt_delay_draws(prep, data, idx, rows = 1:2)
   true_values <- data.frame(
     delay = "onset to report", mean = 3, sd = 2, stringsAsFactors = FALSE
   )
@@ -99,19 +99,19 @@ test_that("plots take real draws from several rows of newdata", {
   expect_length(unique(built$data[[1]]$fill), 2L)
   expect_length(unique(built$data[[3]]$PANEL), 1L)
   skip_if_not_installed("ggdist")
-  probs <- .cd_prob_draws(prep, data, idx, rows = 1:2)
-  pp <- plot_chronodist_probs(probs, true_values = c(perror = 0.1))
+  probs <- .edt_prob_draws(prep, data, idx, rows = 1:2)
+  pp <- plot_epidisttree_probs(probs, true_values = c(perror = 0.1))
   expect_length(unique(ggplot2::ggplot_build(pp)$data[[1]]$colour), 2L)
 })
 
-test_that("plot_chronodist_probs() shows intervals with optional truth", {
+test_that("plot_epidisttree_probs() shows intervals with optional truth", {
   skip_if_not_installed("ggdist")
   draws <- mock_prob_draws()
-  p <- plot_chronodist_probs(draws)
+  p <- plot_epidisttree_probs(draws)
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)
   expect_length(built$data, 1)
-  p_truth <- plot_chronodist_probs(
+  p_truth <- plot_epidisttree_probs(
     draws,
     true_values = c(perror = 0.05, pmiss = 0.2)
   )
@@ -119,16 +119,16 @@ test_that("plot_chronodist_probs() shows intervals with optional truth", {
   expect_length(built$data, 2)
   expect_identical(nrow(built$data[[2]]), 2L)
   expect_identical(unique(built$data[[2]]$shape), 21)
-  expect_error(plot_chronodist_probs(draws[1:4]), "probabilit")
+  expect_error(plot_epidisttree_probs(draws[1:4]), "probabilit")
 })
 
-test_that("plot_chronodist_probs() shows error-family parameters", {
+test_that("plot_epidisttree_probs() shows error-family parameters", {
   skip_if_not_installed("ggdist")
   draws <- mock_prob_draws()
   draws$errorscale <- stats::runif(nrow(draws), 1, 3)
   draws$errorthetauniform <- stats::runif(nrow(draws), 0.2, 0.4)
   draws$errorthetalaplace <- 1 - draws$errorthetauniform
-  p <- plot_chronodist_probs(draws, true_values = c(errorscale = 2))
+  p <- plot_epidisttree_probs(draws, true_values = c(errorscale = 2))
   built <- ggplot2::ggplot_build(p)
   # Probabilities and the kernel scale, in days, get their own panels.
   expect_length(unique(built$data[[1]]$PANEL), 2L)
@@ -142,9 +142,9 @@ test_that("plot_chronodist_probs() shows error-family parameters", {
   expect_identical(nrow(built$data[[2]]), 1L)
 })
 
-test_that("plot_chronodist_dates() marks errors and imputed dates", {
+test_that("plot_epidisttree_dates() marks errors and imputed dates", {
   dates <- mock_dates()
-  p <- plot_chronodist_dates(
+  p <- plot_epidisttree_dates(
     dates,
     ids = 1:3, obs_date = as.Date("2025-01-11")
   )
@@ -158,19 +158,19 @@ test_that("plot_chronodist_dates() marks errors and imputed dates", {
   expect_identical(nrow(built$data[[4]]), 6L)
 })
 
-test_that("plot_chronodist_dates() shows likely errors by default", {
-  p <- plot_chronodist_dates(mock_dates())
+test_that("plot_epidisttree_dates() shows likely errors by default", {
+  p <- plot_epidisttree_dates(mock_dates())
   expect_identical(unique(as.character(p$data$id)), "2")
-  expect_message(plot_chronodist_dates(mock_dates()[-4, ]), "No likely errors")
-  p_none <- suppressMessages(plot_chronodist_dates(mock_dates()[-4, ]))
+  expect_message(plot_epidisttree_dates(mock_dates()[-4, ]), "No likely errors")
+  p_none <- suppressMessages(plot_epidisttree_dates(mock_dates()[-4, ]))
   expect_length(unique(p_none$data$id), 3L)
-  p_cap <- plot_chronodist_dates(mock_dates(), ids = 1:3, n = 2)
+  p_cap <- plot_epidisttree_dates(mock_dates(), ids = 1:3, n = 2)
   expect_length(unique(p_cap$data$id), 2L)
 })
 
-test_that(".cd_plot_status() collapses statuses", {
+test_that(".edt_plot_status() collapses statuses", {
   expect_identical(
-    .cd_plot_status(c(
+    .edt_plot_status(c(
       "Correct", "Possible error", "Likely error", "Highly likely error",
       "Imputed missing", "Not yet happened"
     )),
@@ -182,15 +182,15 @@ test_that(".cd_plot_status() collapses statuses", {
 })
 
 test_that("subsetting delay draws keeps their class", {
-  draws <- .cd_new_delay_draws(mock_delay_draws())
+  draws <- .edt_new_delay_draws(mock_delay_draws())
   expect_s3_class(
     draws[draws$delay == "onset to hosp", ],
-    "chronodist_delay_draws"
+    "epidisttree_delay_draws"
   )
 })
 
 test_that("autoplot() draws each delay in its own panel", {
-  draws <- .cd_new_delay_draws(mock_delay_draws())
+  draws <- .edt_new_delay_draws(mock_delay_draws())
   p <- ggplot2::autoplot(draws, type = "delay")
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)
@@ -205,7 +205,7 @@ test_that("autoplot() draws each delay in its own panel", {
 })
 
 test_that("autoplot() plots parameters by delay with true values", {
-  draws <- .cd_new_delay_draws(mock_delay_draws())
+  draws <- .edt_new_delay_draws(mock_delay_draws())
   true_values <- data.frame(
     delay = c("onset to report", "onset to hosp"), mean = c(3, 4),
     sd = c(2, 2), stringsAsFactors = FALSE
@@ -226,7 +226,7 @@ test_that("autoplot() plots parameters by delay with true values", {
 })
 
 test_that("autoplot() keeps only the delays with true values", {
-  draws <- .cd_new_delay_draws(mock_delay_draws())
+  draws <- .edt_new_delay_draws(mock_delay_draws())
   true_values <- data.frame(
     delay = "onset to hosp", mean = 4, sd = 2, stringsAsFactors = FALSE
   )
@@ -240,7 +240,7 @@ test_that("autoplot() keeps only the delays with true values", {
 })
 
 test_that("delay plots use epidist's style and draw the true density", {
-  draws <- .cd_new_delay_draws(mock_delay_draws())
+  draws <- .edt_new_delay_draws(mock_delay_draws())
   true_values <- data.frame(
     delay = "onset to hosp", mean = 4, sd = 2, stringsAsFactors = FALSE
   )
@@ -283,7 +283,7 @@ test_that("delay plots draw one line per draw and colour strata", {
   draws <- mock_delay_draws()
   two <- draws
   two$.row <- 2L
-  draws <- .cd_new_delay_draws(rbind(draws, two))
+  draws <- .edt_new_delay_draws(rbind(draws, two))
   p <- ggplot2::autoplot(draws, type = "delay", ndraws = 5)
   expect_identical(p$labels$colour, ".row")
   # 5 draws per row and delay, each on the grid
@@ -294,7 +294,7 @@ test_that("delay plots draw one line per draw and colour strata", {
 })
 
 test_that("an exponential delay plots only its mean parameter", {
-  draws <- .cd_new_delay_draws(data.frame(
+  draws <- .edt_new_delay_draws(data.frame(
     .row = 1L, .draw = 1:20, delay = "a to b", family = "exponential",
     mu = stats::rnorm(20, 3, 0.1), mean = 3, sd = 3,
     stringsAsFactors = FALSE
@@ -314,7 +314,7 @@ test_that("autoplot() ignores unused arguments, as epidist does", {
 
 test_that("autoplot() warns when it cannot draw a true delay", {
   skip_if_not_installed("flexsurv")
-  draws <- .cd_new_delay_draws(data.frame(
+  draws <- .edt_new_delay_draws(data.frame(
     .row = 1L, .draw = 1:20, delay = "a to b", family = "gengamma",
     mu = stats::rnorm(20, 1, 0.05), sigma = 0.5, Q = 0.5,
     stringsAsFactors = FALSE
@@ -329,9 +329,9 @@ test_that("autoplot() warns when it cannot draw a true delay", {
 })
 
 test_that("the plot style is epidist's, with no local copies", {
-  ns <- asNamespace("chronodist")
+  ns <- asNamespace("epidisttree")
   for (f in c(
-    ".cd_epidist_style", ".cd_plot_theme", ".cd_palette", ".cd_colour_scale"
+    ".edt_epidist_style", ".edt_plot_theme", ".edt_palette", ".edt_colour_scale"
   )) {
     expect_false(exists(f, envir = ns, inherits = FALSE), label = f)
   }

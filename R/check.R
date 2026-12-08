@@ -12,14 +12,14 @@
 #' fit, with the model's formulas.
 #' It averages the probability over the rows and then over the draws of
 #' each chain.
-#' It warns, with class `chronodist_wrong_mode`, when any chain averages
+#' It warns, with class `epidisttree_wrong_mode`, when any chain averages
 #' above 0.9 for any event, whether or not the other chains agree.
-#' The same warning comes from [chronodist_prob_draws()] and the other
+#' The same warning comes from [epidisttree_prob_draws()] and the other
 #' functions that return draws for a fit.
 #' Muffle it with [suppressWarnings()] using that class.
 #'
 #' @param object A fit from [epidist::epidist()] with an
-#'   `epidist_chronodist_model`.
+#'   `epidist_tree_model`.
 #' @return A `tibble` with one row per chain and event, with columns
 #'   `.chain`, `event` (`"perror"` when every event shares one value, and
 #'   otherwise the event's key as in its `perror<event>` offset), `perror`
@@ -28,30 +28,30 @@
 #' @family postprocess
 #' @examples
 #' \dontrun{
-#' delays <- chronodist_delays(c("onset", "onset"), c("report", "hosp"))
-#' sim <- simulate_chronodist(
+#' delays <- epidisttree_delays(c("onset", "onset"), c("report", "hosp"))
+#' sim <- simulate_epidisttree(
 #'   100, delays,
 #'   mean = c(3, 5), sd = c(2, 3),
 #'   start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
 #' )
-#' data <- as_epidist_chronodist_model(sim$observed, delays)
+#' data <- as_epidist_tree_model(sim$observed, delays)
 #' fit <- epidist::epidist(
 #'   data,
 #'   formula = mu ~ 1, family = brms::lognormal(),
 #'   chains = 2, cores = 2, refresh = 0
 #' )
-#' chronodist_check_fit(fit)
+#' epidisttree_check_fit(fit)
 #' }
 #' @export
-chronodist_check_fit <- function(object) {
-  pp <- .cd_prepare_draws(object, .cd_default_newdata(object))
-  means <- .cd_wrong_mode(pp$prep, pp$index)
-  .cd_warn_wrong_mode(means)
+epidisttree_check_fit <- function(object) {
+  pp <- .edt_prepare_draws(object, .edt_default_newdata(object))
+  means <- .edt_wrong_mode(pp$prep, pp$index)
+  .edt_warn_wrong_mode(means)
   return(invisible(means))
 }
 
 # Mean error probability above which a chain treats every date as wrong.
-.cd_wrong_bar <- 0.9
+.edt_wrong_bar <- 0.9
 
 #' Mean error probability of each chain and event
 #'
@@ -60,17 +60,17 @@ chronodist_check_fit <- function(object) {
 #' likelihood. Rows are averaged first, using at most `max_rows` of them
 #' spread over `newdata`, and draws second.
 #' @param prep A `brmsprep` object.
-#' @param index Draw index from [.cd_prepare_draws()].
+#' @param index Draw index from [.edt_prepare_draws()].
 #' @param max_rows Most rows of `prep` to evaluate.
 #' @return A `tibble` with `.chain`, `event`, `perror` and `flagged`.
 #' @keywords internal
-.cd_wrong_mode <- function(prep, index, max_rows = 100L) {
-  offsets <- .cd_family_info(prep)$spec$offsets$perror
+.edt_wrong_mode <- function(prep, index, max_rows = 100L) {
+  offsets <- .edt_family_info(prep)$spec$offsets$perror
   n <- prep$nobs
   rows <- unique(round(seq(1, n, length.out = min(n, max_rows))))
   total <- 0
   for (i in rows) {
-    p <- .cd_event_prob(prep, "perror", offsets, i)
+    p <- .edt_event_prob(prep, "perror", offsets, i)
     total <- total + matrix(p, nrow = prep$ndraws)
   }
   total <- total / length(rows)
@@ -85,20 +85,20 @@ chronodist_check_fit <- function(object) {
     ))
   })
   out <- do.call(rbind, out)
-  out$flagged <- out$perror > .cd_wrong_bar
+  out$flagged <- out$perror > .edt_wrong_bar
   return(out)
 }
 
 #' Warn about chains that treat every date as wrong
-#' @param means Output of [.cd_wrong_mode()].
+#' @param means Output of [.edt_wrong_mode()].
 #' @return `NULL`, invisibly.
 #' @keywords internal
-.cd_warn_wrong_mode <- function(means) {
+.edt_warn_wrong_mode <- function(means) {
   bad <- means[means$flagged, ]
   if (nrow(bad) == 0) {
     return(invisible(NULL))
   }
-  bar <- .cd_wrong_bar
+  bar <- .edt_wrong_bar
   events <- unique(bad$event)
   chains <- unique(bad$.chain)
   where <- if (anyNA(chains)) {
@@ -114,7 +114,7 @@ chronodist_check_fit <- function(object) {
       i = "Every recorded date is treated as wrong in this mode.
       Refit with a different {.arg seed} or {.arg init}."
     ),
-    class = "chronodist_wrong_mode"
+    class = "epidisttree_wrong_mode"
   )
   return(invisible(NULL))
 }
