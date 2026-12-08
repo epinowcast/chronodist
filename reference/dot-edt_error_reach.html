@@ -5,15 +5,19 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Largest shift of an error kernel — .edt_error_reach"><meta name="description" content="Where each kernel falls below 1% of its peak at the median of the default
-intercept prior of its parameter: s log(100) for a Laplace kernel of
-scale s and sd sqrt(2 log(100)) for a normal kernel, rounded up. A
-mixture takes the largest. The reach is data in Stan, so it is set when
-the family is built, from the default prior."><meta property="og:description" content="Where each kernel falls below 1% of its peak at the median of the default
-intercept prior of its parameter: s log(100) for a Laplace kernel of
-scale s and sd sqrt(2 log(100)) for a normal kernel, rounded up. A
-mixture takes the largest. The reach is data in Stan, so it is set when
-the family is built, from the default prior."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Largest shift of an error kernel — .edt_error_reach"><meta name="description" content="Where each kernel falls below 1% of its peak: s log(100) for a Laplace
+kernel of scale s and sd sqrt(2 log(100)) for a normal kernel,
+rounded up, with the scale at a high quantile of its prior (see
+.edt_scale_bound()). A mixture takes the largest. The reach is Stan
+data, set from the prior the fit uses, so the Stan code does not depend
+on it. Without one it uses the default priors. A reach that reaches past
+the longest range of wrong dates is cut to it, with a warning."><meta property="og:description" content="Where each kernel falls below 1% of its peak: s log(100) for a Laplace
+kernel of scale s and sd sqrt(2 log(100)) for a normal kernel,
+rounded up, with the scale at a high quantile of its prior (see
+.edt_scale_bound()). A mixture takes the largest. The reach is Stan
+data, set from the prior the fit uses, so the Stan code does not depend
+on it. Without one it uses the default priors. A reach that reaches past
+the longest range of wrong dates is cut to it, with a warning."><meta property="og:image" content="https://epidisttree.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -75,16 +79,18 @@ the family is built, from the default prior."><meta property="og:image" content=
     </div>
 
     <div class="ref-description section level2">
-    <p>Where each kernel falls below 1% of its peak at the median of the default
-intercept prior of its parameter: <code>s log(100)</code> for a Laplace kernel of
-scale <code>s</code> and <code>sd sqrt(2 log(100))</code> for a normal kernel, rounded up. A
-mixture takes the largest. The reach is data in Stan, so it is set when
-the family is built, from the default prior.</p>
+    <p>Where each kernel falls below 1% of its peak: <code>s log(100)</code> for a Laplace
+kernel of scale <code>s</code> and <code>sd sqrt(2 log(100))</code> for a normal kernel,
+rounded up, with the scale at a high quantile of its prior (see
+<code><a href="dot-edt_scale_bound.html">.edt_scale_bound()</a></code>). A mixture takes the largest. The reach is Stan
+data, set from the prior the fit uses, so the Stan code does not depend
+on it. Without one it uses the default priors. A reach that reaches past
+the longest range of wrong dates is cut to it, with a warning.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_error_reach</span><span class="op">(</span><span class="va">error</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">.edt_error_reach</span><span class="op">(</span><span class="va">error</span>, prior <span class="op">=</span> <span class="cn">NULL</span>, data <span class="op">=</span> <span class="cn">NULL</span>, formula <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -93,6 +99,15 @@ the family is built, from the default prior.</p>
 
 <dl><dt id="arg-error">error<a class="anchor" aria-label="anchor" href="#arg-error"></a></dt>
 <dd><p>The error family, as in <code><a href="epidisttree_family.html">epidisttree_family()</a></code>.</p></dd>
+
+
+<dt id="arg-prior">prior<a class="anchor" aria-label="anchor" href="#arg-prior"></a></dt>
+<dd><p>A <code>brmsprior</code> of the fit, or <code>NULL</code> for the default priors.</p></dd>
+
+
+<dt id="arg-data-formula">data, formula<a class="anchor" aria-label="anchor" href="#arg-data-formula"></a></dt>
+<dd><p>The transformed data and the formula, used to bound a
+scale that has predictors. <code>NULL</code> without a prior.</p></dd>
 
 </dl></div>
     <div class="section level2">

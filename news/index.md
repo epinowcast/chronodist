@@ -52,6 +52,10 @@ Compared with `chronofix`, it:
   the true date, or a mixture of these as in
   [`brms::mixture()`](https://paulbuerkner.com/brms/reference/mixture.html)
   ([\#288](https://github.com/epinowcast/epidisttree/pull/288)).
+- sets the reach of an error kernel from the prior on its scale that the
+  fit uses, which is 27 days for `"laplace"` and 18 for `"normal"` under
+  the default priors, and warns when the posterior needs a longer reach
+  ([\#383](https://github.com/epinowcast/epidisttree/pull/383)).
 - returns the error and missingness probabilities, kernel scales and
   mixing weights from
   [`epidisttree_prob_draws()`](https://epidisttree.epinowcast.org/reference/epidisttree_prob_draws.md)

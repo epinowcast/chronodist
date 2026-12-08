@@ -75,10 +75,9 @@ The placeholders are:
 - `edt_ppath_dp`, the index of each `ppath` parameter, an empty array
   with one pathway;
 
-- `edt_error_kind`, `edt_error_size_dp`, `edt_error_theta_dp` and
-  `edt_error_reach`: each error family (1 uniform, 2 Laplace, 3 normal),
-  the index of its kernel parameter and mixing weight (0 for none), and
-  the reach of the kernels.
+- `edt_error_kind`, `edt_error_size_dp` and `edt_error_theta_dp`: each
+  error family (1 uniform, 2 Laplace, 3 normal), and the index of its
+  kernel parameter and mixing weight (0 for none).
 
 A parameter the formula fixes is passed by `brms` as one value, so it is
 declared `real` and read without a row index.

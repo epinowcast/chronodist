@@ -1,15 +1,18 @@
 # Largest shift of an error kernel
 
-Where each kernel falls below 1% of its peak at the median of the
-default intercept prior of its parameter: `s log(100)` for a Laplace
+Where each kernel falls below 1% of its peak: `s log(100)` for a Laplace
 kernel of scale `s` and `sd sqrt(2 log(100))` for a normal kernel,
-rounded up. A mixture takes the largest. The reach is data in Stan, so
-it is set when the family is built, from the default prior.
+rounded up, with the scale at a high quantile of its prior (see
+[`.edt_scale_bound()`](https://epidisttree.epinowcast.org/reference/dot-edt_scale_bound.md)).
+A mixture takes the largest. The reach is Stan data, set from the prior
+the fit uses, so the Stan code does not depend on it. Without one it
+uses the default priors. A reach that reaches past the longest range of
+wrong dates is cut to it, with a warning.
 
 ## Usage
 
 ``` r
-.edt_error_reach(error)
+.edt_error_reach(error, prior = NULL, data = NULL, formula = NULL)
 ```
 
 ## Arguments
@@ -18,6 +21,15 @@ it is set when the family is built, from the default prior.
 
   The error family, as in
   [`epidisttree_family()`](https://epidisttree.epinowcast.org/reference/epidisttree_family.md).
+
+- prior:
+
+  A `brmsprior` of the fit, or `NULL` for the default priors.
+
+- data, formula:
+
+  The transformed data and the formula, used to bound a scale that has
+  predictors. `NULL` without a prior.
 
 ## Value
 

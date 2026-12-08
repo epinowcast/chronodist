@@ -154,10 +154,9 @@ never read, so the default model costs what a shared one does;</p></li>
 each row mixes over its possible pathways, and 0 otherwise;</p></li>
 <li><p><code>edt_ppath_dp</code>, the index of each <code>ppath</code> parameter, an empty array
 with one pathway;</p></li>
-<li><p><code>edt_error_kind</code>, <code>edt_error_size_dp</code>, <code>edt_error_theta_dp</code> and
-<code>edt_error_reach</code>: each error family (1 uniform, 2 Laplace, 3 normal),
-the index of its kernel parameter and mixing weight (0 for none), and
-the reach of the kernels.</p></li>
+<li><p><code>edt_error_kind</code>, <code>edt_error_size_dp</code> and <code>edt_error_theta_dp</code>: each
+error family (1 uniform, 2 Laplace, 3 normal), and the index of its
+kernel parameter and mixing weight (0 for none).</p></li>
 </ul><p>A parameter the formula fixes is passed by <code>brms</code> as one value, so it is
 declared <code>real</code> and read without a row index.</p>
 <p>With <code>options(epidisttree.profile = TRUE)</code> each stage keeps its Stan
