@@ -245,3 +245,27 @@ test_that("one pathway and one delay give Stan arrays, not scalars", {
     expect_length(dim(sdata[[name]]), 1L)
   }
 })
+
+test_that("the default max_delay in real time is not capped by truncation", {
+  withr::local_seed(1)
+  delays <- epidisttree_delays("onset", "report")
+  sim <- simulate_epidisttree(
+    400, delays,
+    mean = 20, sd = 10, start = as.Date("2025-01-01"),
+    end = as.Date("2025-04-01"), perror = 0, pmiss = 0, max_delay = 80
+  )
+  full <- sim$observed
+  # The same line list as it stood a month before its end, when many
+  # reports had not yet happened.
+  cut <- as.Date("2025-03-01")
+  early <- full[full$onset <= cut, ]
+  early$report[early$report > cut] <- NA
+  default_of <- function(ll, obs_date) {
+    model <- suppressMessages(as_epidist_tree_model(
+      ll, delays,
+      obs_date = obs_date, primary = "uniform"
+    ))
+    return(attr(model, "max_delay"))
+  }
+  expect_gte(default_of(early, cut), 0.9 * default_of(full, Inf))
+})
