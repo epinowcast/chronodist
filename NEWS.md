@@ -15,6 +15,7 @@ Compared with `chronofix` it:
 - leaves the missingness probability out of the model when no row is censored, unless the formula names it or one of its offsets ([#336](https://github.com/epinowcast/chronodist/pull/336)).
 - chooses where a wrong date falls with an error family, which is uniform over the window by default, a Laplace or normal kernel near the true date, or a mixture of these as in `brms::mixture()` ([#288](https://github.com/epinowcast/chronodist/pull/288)).
 - returns the error and missingness probabilities, kernel scales and mixing weights from `chronodist_prob_draws()` as a tibble with one row per draw and event, and plots them with `plot_chronodist_probs()` ([#335](https://github.com/epinowcast/chronodist/pull/335), [#362](https://github.com/epinowcast/chronodist/pull/362)).
+- `chronodist_family("gengamma")` returns the gengamma family. Before, it gave a plain list that `epidist` rejected.
 - supports any delay family that `epidist` and [`primarycensored`](https://primarycensored.epinowcast.org/) support, such as lognormal, gamma and Weibull, with a different family for each delay if needed.
 - works with the `brms` ecosystem, so priors, posterior predictive checks, model comparison with `loo` and the other inference algorithms of `cmdstanr` are all available.
 - returns draws and plots in the style of `epidist` and `tidybayes`, including posterior predictive draws of the recorded dates.
