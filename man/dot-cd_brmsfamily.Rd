@@ -10,12 +10,13 @@
 \item{family}{A family object, family function or name.}
 }
 \value{
-A \code{brmsfamily}, or \code{family} unchanged when it is a custom family
-or the name \code{"gengamma"}.
+A \code{brmsfamily}, or \code{family} unchanged when it is a custom family.
 }
 \description{
-Calls a family function, and builds a family name or a \code{stats} family
-with \code{\link[brms:brmsfamily]{brms::brmsfamily()}}. A \code{brms} or custom family is returned
-unchanged.
+Used by \code{\link[=chronodist_family]{chronodist_family()}}, which must attach \code{delay_families} and
+\code{error} to the family. A name or a function cannot hold them, so this
+calls a family function, and builds a family name or a \code{stats} family
+with \code{\link[brms:brmsfamily]{brms::brmsfamily()}}. The name \code{"gengamma"} gives
+\code{\link[epidist:gengamma]{epidist::gengamma()}}. A \code{brms} or custom family is returned unchanged.
 }
 \keyword{internal}

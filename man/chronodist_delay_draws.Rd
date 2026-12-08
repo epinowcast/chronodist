@@ -41,6 +41,7 @@ Base subsetting, renaming and the \code{dplyr} verbs keep the
 }
 \seealso{
 Other postprocess:
+\code{\link[=chronodist_check_fit]{chronodist_check_fit()}},
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link[=chronodist_delay_parameter_draws]{chronodist_delay_parameter_draws()}},

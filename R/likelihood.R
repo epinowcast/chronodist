@@ -42,11 +42,13 @@
   primary <- .cd_primary(pgrowth)
   n <- length(dpars[[1]])
   delay_dist <- epidist::epidist_family_dist(family)
+  # The input checks draw random numbers, which would make the draws of a
+  # call depend on how many pmfs it had already built.
   pmf <- do.call(primarycensored::dpcens, c(
     list(
       x = rep(0:(D - 1), n), pdist = delay_dist$p, pwindow = 1,
       swindow = 1, L = 0, D = D, dprimary = primary$ddist,
-      primary_args = lapply(primary$values, each)
+      primary_args = lapply(primary$values, each), check = FALSE
     ),
     lapply(delay_dist$args(stats::setNames(dpars, delay_dist$dpars)), each)
   ))

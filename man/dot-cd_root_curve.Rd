@@ -4,7 +4,7 @@
 \alias{.cd_root_curve}
 \title{The log root curve of a row of a \code{brmsprep}}
 \usage{
-.cd_root_curve(prep, cache = new.env(), i = 1L)
+.cd_root_curve(prep, cache = .cd_cache_of(prep), i = 1L)
 }
 \arguments{
 \item{prep}{A \code{brmsprep} object.}
