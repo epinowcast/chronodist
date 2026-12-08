@@ -137,10 +137,12 @@ test_that("the error family weights match R", {
 
 test_that("chronodist_path_mix() matches the R pathway mixture", {
   fns <- compile_cd_functions(parts_data())
-  # Three pathways: reported only, reported and dead, and hospitalised.
+  # Three pathways from onset: reported only, reported and dead, and
+  # reported and hospitalised.
   delays <- with_families(chronodist_delays(
     from = c("onset", "onset", "onset"), to = c("report", "death", "hosp"),
-    pathway = list(c("a", "b", "c"), "b", "c"), name = c("r", "d", "h")
+    pathway = list(c("reported", "died", "admitted"), "died", "admitted"),
+    name = c("r", "d", "h")
   ))
   st <- .cd_delay_structure(delays)
   D <- 6L
