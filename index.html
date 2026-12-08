@@ -122,24 +122,25 @@
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(chronodist)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(epidist)</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>delays <span class="ot">&lt;-</span> <span class="fu">chronodist_delays</span>(</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  <span class="at">from =</span> <span class="fu">c</span>(<span class="st">"onset"</span>, <span class="st">"onset"</span>), <span class="at">to =</span> <span class="fu">c</span>(<span class="st">"report"</span>, <span class="st">"hosp"</span>)</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>)</span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="fu">simulate_chronodist</span>(</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  <span class="dv">200</span>, delays,</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">mean =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">6</span>), <span class="at">sd =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>),</span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">start =</span> <span class="fu">as.Date</span>(<span class="st">"2025-01-01"</span>), <span class="at">end =</span> <span class="fu">as.Date</span>(<span class="st">"2025-02-28"</span>),</span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">pmiss =</span> <span class="fl">0.2</span>, <span class="at">perror =</span> <span class="fl">0.05</span>, <span class="at">obs_date =</span> <span class="fu">as.Date</span>(<span class="st">"2025-03-15"</span>)</span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>)</span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="fu">head</span>(sim<span class="sc">$</span>observed)</span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  id pathway      onset     report       hosp</span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="dv">1</span>  <span class="dv">1</span>     all <span class="dv">2025-01-17</span> <span class="dv">2025-01-23</span> <span class="dv">2025-01-26</span></span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="dv">2</span>  <span class="dv">2</span>     all <span class="dv">2025-01-23</span>       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="dv">3</span>  <span class="dv">3</span>     all <span class="dv">2025-02-04</span> <span class="dv">2025-02-09</span> <span class="dv">2025-02-10</span></span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="dv">4</span>  <span class="dv">4</span>     all <span class="dv">2025-02-24</span>       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span> <span class="dv">2025-03-02</span></span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="dv">5</span>  <span class="dv">5</span>     all <span class="dv">2025-01-13</span> <span class="dv">2025-01-17</span> <span class="dv">2025-01-17</span></span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="dv">6</span>  <span class="dv">6</span>     all       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span> <span class="dv">2025-03-01</span></span></code></pre></div>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>delays <span class="ot">&lt;-</span> <span class="fu">chronodist_delays</span>(</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  <span class="at">from =</span> <span class="fu">c</span>(<span class="st">"onset"</span>, <span class="st">"onset"</span>), <span class="at">to =</span> <span class="fu">c</span>(<span class="st">"report"</span>, <span class="st">"hosp"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>)</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="fu">simulate_chronodist</span>(</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="dv">200</span>, delays,</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">mean =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">6</span>), <span class="at">sd =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">3</span>),</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">start =</span> <span class="fu">as.Date</span>(<span class="st">"2025-01-01"</span>), <span class="at">end =</span> <span class="fu">as.Date</span>(<span class="st">"2025-02-28"</span>),</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">pmiss =</span> <span class="fl">0.2</span>, <span class="at">perror =</span> <span class="fl">0.05</span>, <span class="at">obs_date =</span> <span class="fu">as.Date</span>(<span class="st">"2025-03-15"</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>)</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="fu">head</span>(sim<span class="sc">$</span>observed)</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  id pathway      onset     report       hosp</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="dv">1</span>  <span class="dv">1</span>     all <span class="dv">2025-01-17</span> <span class="dv">2025-01-23</span> <span class="dv">2025-01-26</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="dv">2</span>  <span class="dv">2</span>     all <span class="dv">2025-01-23</span>       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="dv">3</span>  <span class="dv">3</span>     all <span class="dv">2025-02-04</span> <span class="dv">2025-02-09</span> <span class="dv">2025-02-10</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="dv">4</span>  <span class="dv">4</span>     all <span class="dv">2025-02-24</span>       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span> <span class="dv">2025-03-02</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="dv">5</span>  <span class="dv">5</span>     all <span class="dv">2025-01-13</span> <span class="dv">2025-01-17</span> <span class="dv">2025-01-17</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="dv">6</span>  <span class="dv">6</span>     all       <span class="sc">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span>       <span class="er">&lt;</span><span class="cn">NA</span><span class="sc">&gt;</span> <span class="dv">2025-03-01</span></span></code></pre></div>
 <p><code>chronodist</code> fits both delays at once and then corrects every date.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/as_epidist_chronodist_model.html">as_epidist_chronodist_model</a></span><span class="op">(</span></span>
@@ -153,22 +154,107 @@
 <span><span class="op">)</span></span>
 <span><span class="va">dates</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/chronodist_dates.html">chronodist_dates</a></span><span class="op">(</span><span class="va">fit</span>, ndraws <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
 <p>Each missing date gets an estimate, and each recorded date a probability of being wrong.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>dates <span class="sc">|&gt;</span></span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">is.na</span>(recorded) <span class="sc">|</span> p_error <span class="sc">&gt;</span> <span class="fl">0.5</span>) <span class="sc">|&gt;</span></span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(p_error)) <span class="sc">|&gt;</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="fu">select</span>(id, event, recorded, p_error, estimate, lower, upper) <span class="sc">|&gt;</span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="fu">head</span>(<span class="dv">8</span>)</span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co"># A tibble: 8 × 7</span></span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>     id event  recorded   p_error estimate   lower      upper     </span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="sc">&lt;</span>int<span class="sc">&gt;</span> <span class="er">&lt;</span>chr<span class="sc">&gt;</span>  <span class="er">&lt;</span>date<span class="sc">&gt;</span>       <span class="er">&lt;</span>dbl<span class="sc">&gt;</span> <span class="er">&lt;</span>date<span class="sc">&gt;</span>     <span class="er">&lt;</span>date<span class="sc">&gt;</span>     <span class="er">&lt;</span>date<span class="sc">&gt;</span>    </span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="dv">1</span>    <span class="dv">51</span> hosp   <span class="dv">2025-01-29</span>    <span class="dv">1</span>    <span class="dv">2025-02-23</span> <span class="dv">2025-02-19</span> <span class="dv">2025-03-06</span></span>
-<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="dv">2</span>    <span class="dv">56</span> onset  <span class="dv">2025-03-12</span>    <span class="dv">1</span>    <span class="dv">2025-02-16</span> <span class="dv">2025-02-13</span> <span class="dv">2025-02-18</span></span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="dv">3</span>   <span class="dv">188</span> report <span class="dv">2025-03-12</span>    <span class="dv">1</span>    <span class="dv">2025-02-09</span> <span class="dv">2025-02-07</span> <span class="dv">2025-02-15</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="dv">4</span>   <span class="dv">195</span> report <span class="dv">2025-01-18</span>    <span class="dv">1</span>    <span class="dv">2025-02-21</span> <span class="dv">2025-02-20</span> <span class="dv">2025-02-27</span></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="dv">5</span>   <span class="dv">196</span> hosp   <span class="dv">2025-03-15</span>    <span class="dv">1</span>    <span class="dv">2025-01-30</span> <span class="dv">2025-01-26</span> <span class="dv">2025-02-08</span></span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="dv">6</span>   <span class="dv">197</span> report <span class="dv">2025-01-04</span>    <span class="dv">1</span>    <span class="dv">2025-02-25</span> <span class="dv">2025-02-24</span> <span class="dv">2025-03-04</span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="dv">7</span>   <span class="dv">151</span> onset  <span class="dv">2025-01-23</span>    <span class="fl">0.99</span> <span class="dv">2025-01-14</span> <span class="dv">2025-01-11</span> <span class="dv">2025-01-16</span></span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="dv">8</span>    <span class="dv">52</span> report <span class="dv">2025-03-13</span>    <span class="fl">0.95</span> <span class="dv">2025-02-10</span> <span class="dv">2025-01-29</span> <span class="dv">2025-03-13</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dates</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">recorded</span><span class="op">)</span> <span class="op">|</span> <span class="va">p_error</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">arrange</span><span class="op">(</span><span class="fu">desc</span><span class="op">(</span><span class="va">p_error</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">select</span><span class="op">(</span><span class="va">id</span>, <span class="va">event</span>, <span class="va">recorded</span>, <span class="va">p_error</span>, <span class="va">estimate</span>, <span class="va">lower</span>, <span class="va">upper</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">kable</span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="7%">
+<col width="11%">
+<col width="17%">
+<col width="12%">
+<col width="17%">
+<col width="17%">
+<col width="17%">
+</colgroup>
+<thead><tr>
+<th align="right">id</th>
+<th align="left">event</th>
+<th align="left">recorded</th>
+<th align="right">p_error</th>
+<th align="left">estimate</th>
+<th align="left">lower</th>
+<th align="left">upper</th>
+</tr></thead>
+<tbody>
+<tr>
+<td align="right">51</td>
+<td align="left">hosp</td>
+<td align="left">2025-01-29</td>
+<td align="right">1.00</td>
+<td align="left">2025-02-23</td>
+<td align="left">2025-02-19</td>
+<td align="left">2025-03-06</td>
+</tr>
+<tr>
+<td align="right">56</td>
+<td align="left">onset</td>
+<td align="left">2025-03-12</td>
+<td align="right">1.00</td>
+<td align="left">2025-02-16</td>
+<td align="left">2025-02-13</td>
+<td align="left">2025-02-18</td>
+</tr>
+<tr>
+<td align="right">188</td>
+<td align="left">report</td>
+<td align="left">2025-03-12</td>
+<td align="right">1.00</td>
+<td align="left">2025-02-09</td>
+<td align="left">2025-02-07</td>
+<td align="left">2025-02-15</td>
+</tr>
+<tr>
+<td align="right">195</td>
+<td align="left">report</td>
+<td align="left">2025-01-18</td>
+<td align="right">1.00</td>
+<td align="left">2025-02-21</td>
+<td align="left">2025-02-20</td>
+<td align="left">2025-02-27</td>
+</tr>
+<tr>
+<td align="right">196</td>
+<td align="left">hosp</td>
+<td align="left">2025-03-15</td>
+<td align="right">1.00</td>
+<td align="left">2025-01-30</td>
+<td align="left">2025-01-26</td>
+<td align="left">2025-02-08</td>
+</tr>
+<tr>
+<td align="right">197</td>
+<td align="left">report</td>
+<td align="left">2025-01-04</td>
+<td align="right">1.00</td>
+<td align="left">2025-02-25</td>
+<td align="left">2025-02-24</td>
+<td align="left">2025-03-04</td>
+</tr>
+<tr>
+<td align="right">151</td>
+<td align="left">onset</td>
+<td align="left">2025-01-23</td>
+<td align="right">0.99</td>
+<td align="left">2025-01-14</td>
+<td align="left">2025-01-11</td>
+<td align="left">2025-01-16</td>
+</tr>
+<tr>
+<td align="right">52</td>
+<td align="left">report</td>
+<td align="left">2025-03-13</td>
+<td align="right">0.95</td>
+<td align="left">2025-02-10</td>
+<td align="left">2025-01-29</td>
+<td align="left">2025-03-13</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="quickstart">Quickstart<a class="anchor" aria-label="anchor" href="#quickstart"></a>

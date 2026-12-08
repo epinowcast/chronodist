@@ -61,6 +61,7 @@ for each person, with missing and wrong dates.
 library(chronodist)
 library(epidist)
 library(dplyr)
+library(knitr)
 set.seed(1)
 delays <- chronodist_delays(
   from = c("onset", "onset"), to = c("report", "hosp")
@@ -101,23 +102,25 @@ Each missing date gets an estimate, and each recorded date a probability
 of being wrong.
 
 ``` r
+
 dates |>
   filter(is.na(recorded) | p_error > 0.5) |>
   arrange(desc(p_error)) |>
   select(id, event, recorded, p_error, estimate, lower, upper) |>
-  head(8)
-# A tibble: 8 × 7
-     id event  recorded   p_error estimate   lower      upper     
-  <int> <chr>  <date>       <dbl> <date>     <date>     <date>    
-1    51 hosp   2025-01-29    1    2025-02-23 2025-02-19 2025-03-06
-2    56 onset  2025-03-12    1    2025-02-16 2025-02-13 2025-02-18
-3   188 report 2025-03-12    1    2025-02-09 2025-02-07 2025-02-15
-4   195 report 2025-01-18    1    2025-02-21 2025-02-20 2025-02-27
-5   196 hosp   2025-03-15    1    2025-01-30 2025-01-26 2025-02-08
-6   197 report 2025-01-04    1    2025-02-25 2025-02-24 2025-03-04
-7   151 onset  2025-01-23    0.99 2025-01-14 2025-01-11 2025-01-16
-8    52 report 2025-03-13    0.95 2025-02-10 2025-01-29 2025-03-13
+  head(8) |>
+  kable(digits = 2)
 ```
+
+|  id | event  | recorded   | p_error | estimate   | lower      | upper      |
+|----:|:-------|:-----------|--------:|:-----------|:-----------|:-----------|
+|  51 | hosp   | 2025-01-29 |    1.00 | 2025-02-23 | 2025-02-19 | 2025-03-06 |
+|  56 | onset  | 2025-03-12 |    1.00 | 2025-02-16 | 2025-02-13 | 2025-02-18 |
+| 188 | report | 2025-03-12 |    1.00 | 2025-02-09 | 2025-02-07 | 2025-02-15 |
+| 195 | report | 2025-01-18 |    1.00 | 2025-02-21 | 2025-02-20 | 2025-02-27 |
+| 196 | hosp   | 2025-03-15 |    1.00 | 2025-01-30 | 2025-01-26 | 2025-02-08 |
+| 197 | report | 2025-01-04 |    1.00 | 2025-02-25 | 2025-02-24 | 2025-03-04 |
+| 151 | onset  | 2025-01-23 |    0.99 | 2025-01-14 | 2025-01-11 | 2025-01-16 |
+|  52 | report | 2025-03-13 |    0.95 | 2025-02-10 | 2025-01-29 | 2025-03-13 |
 
 ## Quickstart
 
