@@ -12,6 +12,7 @@ Compared with `chronofix` it:
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted with `brms`, so every delay, the error probability and the missingness probability take a formula, including smooths and random effects.
 - lets each event have its own error and missingness probability through an offset such as `pmissdeath ~ 1`, which is fixed at 0 unless the formula names it ([#272](https://github.com/epinowcast/chronodist/pull/272)).
 - corrects for events that have not happened by the observation date, so it can be used during an outbreak.
+- gives a row that no parameter value can explain a log-likelihood of `-Inf` in Stan as in R, rather than about -690 ([#424](https://github.com/epinowcast/chronodist/issues/424)).
 - leaves the missingness probability out of the model when no row is censored, unless the formula names it or one of its offsets ([#336](https://github.com/epinowcast/chronodist/pull/336)).
 - chooses where a wrong date falls with an error family, which is uniform over the window by default, a Laplace or normal kernel near the true date, or a mixture of these as in `brms::mixture()` ([#288](https://github.com/epinowcast/chronodist/pull/288)).
 - returns the error and missingness probabilities, kernel scales and mixing weights from `chronodist_prob_draws()` as a tibble with one row per draw and event, and plots them with `plot_chronodist_probs()` ([#335](https://github.com/epinowcast/chronodist/pull/335), [#362](https://github.com/epinowcast/chronodist/pull/362)).

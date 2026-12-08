@@ -1313,9 +1313,9 @@ test_that("the closed-form Stan likelihood matches R on random cases", {
       fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry
     )
     # A window that starts after every day the root can take leaves no
-    # mass. Stan floors that, as it does any zero likelihood.
+    # mass, so the row is impossible.
     if (expected == -Inf) {
-      expect_lt(ll_stan, -600, label = paste(D, i))
+      expect_identical(ll_stan, -Inf, label = paste(D, i))
       next
     }
     expect_equal(ll_stan, expected, tolerance = 1e-10, label = paste(D, i))
@@ -1481,7 +1481,7 @@ test_that("the closed-form Stan likelihood matches brute force with a curve", {
       fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry
     )
     if (expected == -Inf) {
-      expect_lt(ll_stan, -600, label = paste(D, i))
+      expect_identical(ll_stan, -Inf, label = paste(D, i))
       next
     }
     expect_equal(ll_stan, expected, tolerance = 1e-10, label = paste(D, i))
@@ -1628,10 +1628,10 @@ test_that("the closed-form Stan likelihood covers one and three children", {
             ll_stan <- stan_closed(
               fns, dates, 1L, tobs, tref, 9L, pars, st, D
             )
-            # A window after every day the root can take: Stan floors it.
+            # A window after every day the root can take is impossible.
             if (up$loglik[1] == -Inf) {
               expect_identical(end, 30L)
-              expect_lt(ll_stan, -600)
+              expect_identical(ll_stan, -Inf)
               next
             }
             expect_equal(ll_stan, up$loglik[1] + up$lnorm[1],
@@ -1685,17 +1685,50 @@ toy_dates <- function(st, x) {
   return(x[match(st$events, c("onset", "report", "hosp", "death"))])
 }
 
-test_that("the closed-form Stan likelihood is floored like the grid", {
-  # A report before onset with no chance of error has zero likelihood. The
-  # grid floors its messages at 1e-300, so the closed form is floored too.
+test_that("the closed-form Stan likelihood of an impossible row is -Inf", {
+  # A report before onset with no chance of error has zero likelihood.
   st <- toy_structure()$st
   D <- 6L
   pars <- toy_pars(D, n = 1)
   pars$perror <- 0
   dates <- toy_dates(st, c(5L, 0L, NA, NA))
   ll <- stan_closed(toy_fns(), dates, 1L, 12L, 0L, 1L, pars, st, D)
-  expect_true(is.finite(ll))
-  expect_lt(ll, -600)
+  expect_identical(ll, -Inf)
+})
+
+test_that("impossible rows are -Inf in R, the grid and the closed form", {
+  # A report before onset with no chance of error, and a report that falls
+  # after the observation time.
+  toy <- toy_structure()
+  st <- toy$st
+  D <- 6L
+  fns <- toy_fns()
+  pars <- toy_pars(D, n = 1)
+  pars$perror <- 0
+  cases <- list(
+    before = list(dates = c(5L, 0L, NA, NA), tobs = 12L),
+    leaf_after_tobs = list(dates = c(0L, 9L, NA, NA), tobs = 5L),
+    inner_before = list(dates = c(5L, NA, 1L, NA), tobs = 12L)
+  )
+  for (case in names(cases)) {
+    dates <- toy_dates(st, cases[[case]]$dates)
+    tobs <- cases[[case]]$tobs
+    up <- .cd_upward(dates, 1L, tobs, 0L, 1L, pars, st, D)
+    expect_identical(up$loglik[1], -Inf, label = case)
+    sd <- dates
+    sd[is.na(sd)] <- .cd_missing_date
+    grid <- stan_ll(
+      fns, sd, 1L, tobs, 0L, 1L, lapply(pars$pmf, function(m) m[1, ]),
+      pars$perror, 1, no_kernel(), numeric(0), rep(pars$pmiss, 4), 0, 0L,
+      numeric(1), rows(st$active), rows(st$parent), rows(st$pdelay),
+      rows(st$order), st$depth, st$depth * (D - 1L), D, 0L
+    )
+    expect_identical(grid, -Inf, label = paste(case, "grid"))
+    expect_identical(
+      stan_closed(fns, dates, 1L, tobs, 0L, 1L, pars, st, D), -Inf,
+      label = paste(case, "closed")
+    )
+  }
 })
 
 test_that("closed-form messages are not negative when a CDF rounds above 1", {
@@ -1737,8 +1770,8 @@ test_that("closed-form messages are not negative when a CDF rounds above 1", {
   dates <- toy_dates(st, c(0L, NA, NA, NA))
   ll <- stan_closed(fns, dates, 1L, 3L, 0L, 1L, pars, st, D)
   expect_false(is.nan(ll))
-  expect_lt(ll, -600)
-  # The clamps and the floor must not hide a broken pmf.
+  expect_identical(ll, -Inf)
+  # The clamps must not hide a broken pmf.
   pars$pmf[[1]][1, 2] <- NaN
   ll <- stan_closed(fns, dates, 1L, 3L, 0L, 1L, pars, st, D)
   expect_true(is.nan(ll))
@@ -2279,7 +2312,7 @@ test_that("the Stan likelihoods match R with error kernels", {
     label <- paste(toString(kind), is.matrix(pars$perror), D, i)
     args <- list(fns, x$dates, 1L, tobs, tref, win, pars, st, D, entry)
     if (expected == -Inf) {
-      expect_lt(do.call(stan_closed, args), -600, label = label)
+      expect_identical(do.call(stan_closed, args), -Inf, label = label)
       next
     }
     expect_equal(do.call(stan_closed, args), expected,

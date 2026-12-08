@@ -216,8 +216,8 @@
 #' is the reference the tests check it and the brute-force sums against.
 #'
 #' @inheritParams .cd_upward
-#' @return The log-likelihood for each draw. An impossible row gives `-Inf`
-#'   here, but about -690 in Stan, which floors the likelihood at 1e-300.
+#' @return The log-likelihood for each draw. An impossible row gives `-Inf`,
+#'   as in Stan.
 #' @keywords internal
 .cd_closed <- function(dates, g, tobs, tref, win, pars, st, D, entry = 0L,
                        ewin = win) {

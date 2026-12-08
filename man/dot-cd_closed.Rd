@@ -38,8 +38,8 @@ that at least one date is recorded (see \code{\link[=.cd_cond_lnorm]{.cd_cond_ln
 the last possible root.}
 }
 \value{
-The log-likelihood for each draw. An impossible row gives \code{-Inf}
-here, but about -690 in Stan, which floors the likelihood at 1e-300.
+The log-likelihood for each draw. An impossible row gives \code{-Inf},
+as in Stan.
 }
 \description{
 The same likelihood as \code{\link[=.cd_upward]{.cd_upward()}}, summed in closed form rather than
