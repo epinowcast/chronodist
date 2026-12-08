@@ -51,6 +51,14 @@ compile_cd_functions <- function(data) {
   key <- basename(path)
   if (is.null(stan_cache[[key]])) {
     fn_names <- expose_in_session(path, key)
+    lpmf <- grep("_lpmf$", fn_names, value = TRUE)
+    if (length(lpmf) == 0) {
+      stop(
+        "Compiling ", path, " exposed no _lpmf function. Exposed: ",
+        if (length(fn_names) == 0) "none" else toString(fn_names), ".",
+        call. = FALSE
+      )
+    }
     stan_cache[[key]] <- lapply(
       stats::setNames(fn_names, fn_names),
       function(name) {
