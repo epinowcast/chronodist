@@ -27,7 +27,8 @@
 #'   Defaults to the fitted data, so every individual in the line list.
 #' @return A `tibble` in the long format of `tidybayes`, with one row per
 #'   individual, event in their pathway and draw. Columns are the strata
-#'   columns of `newdata` (the variables in the model's formulas), `.row`
+#'   columns of `newdata` (the variables in the model's formulas, less any
+#'   derived from the pathway, which follow the sampled `pathway`), `.row`
 #'   (the row of `newdata`), `.chain`, `.iteration`, `.draw`, `id` (the
 #'   `id` column given to [as_epidist_tree_model()], or an individual
 #'   numbered across rows after expanding each by `n`; a row with an `id`
@@ -70,9 +71,14 @@ epidisttree_predicted_draws <- function(object, newdata = NULL,
   newdata <- .edt_set_attrs(newdata, .edt_info(object), overwrite = FALSE)
   newdata <- .edt_pathway_data(object, .edt_drop_window_rows(newdata))
   pp <- .edt_prepare(object, newdata, ndraws, ...)
+  # A covariate derived from the pathway follows the pathway each draw
+  # samples, given in its own column.
+  strata <- .edt_strata_cols(object, newdata)
+  strata <- strata[setdiff(names(strata), .edt_fit_pathway_covariates(object))]
+  if (length(strata) == 0) strata <- NULL
   return(tibble::as_tibble(.edt_predicted_draws(
     pp$prep, newdata, pp$index,
-    strata = .edt_strata_cols(object, newdata)
+    strata = strata
   )))
 }
 
