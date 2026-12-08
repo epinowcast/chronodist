@@ -194,7 +194,9 @@ missing. The \code{pmiss} terms then do not depend on the true dates, so
 \code{pmiss} cannot move the delays, \code{perror} or the imputed dates. It is then
 fixed and leaves the model, unless the formula names it or one of its
 offsets, for example \code{brms::bf(mu ~ 1, pmiss ~ 1)} or
-\code{brms::bf(mu ~ 1, pmisshosp ~ 1)}.
+\code{brms::bf(mu ~ 1, pmisshosp ~ 1)}. The pathway probabilities still need
+it, as each pathway leaves its own number of events unrecorded, so it is
+estimated whenever they are in the model.
 
 The root event falls in the \emph{root window}, from \code{date_min} to the latest
 finite observation time, or to the latest recorded date if that is later.
