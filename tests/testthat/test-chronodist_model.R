@@ -843,6 +843,64 @@ test_that("a scale with predictors bounds the reach over the data", {
   expect_warning(fit_reach(formula = f, ll = ll), "flat")
 })
 
+test_that("a fixed or constant kernel scale gives its own reach", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  want <- as.integer(ceiling(2 * log(100)))
+  expect_identical(
+    fit_reach(formula = brms::bf(mu ~ 1, errorscale = 2)), want
+  )
+  expect_identical(
+    fit_reach(prior = brms::set_prior(
+      "constant(log(2))",
+      class = "Intercept", dpar = "errorscale"
+    )),
+    want
+  )
+})
+
+test_that("a Student t prior on the scale sets the reach", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  # Its arguments are the degrees of freedom, location and scale.
+  s <- exp(log(3) + 0.5 * stats::qt(.cd_reach_quantile(), 3))
+  expect_identical(
+    fit_reach(prior = brms::set_prior(
+      "student_t(3, log(3), 0.5)",
+      class = "Intercept", dpar = "errorscale"
+    )),
+    as.integer(ceiling(s * log(100)))
+  )
+})
+
+test_that("the Stan code does not depend on the data through the reach", {
+  skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
+  onset <- as.Date("2025-01-01") + 0:59
+  build <- function(x, fn) {
+    ll <- data.frame(onset = onset, report = onset + 2, hosp = onset + 4)
+    ll$x <- x
+    cd_data <- suppressMessages(as_epidist_chronodist_model(
+      ll, chronodist_delays(c("onset", "onset"), c("report", "hosp")),
+      primary = "uniform"
+    ))
+    return(suppressMessages(epidist::epidist(
+      cd_data,
+      formula = brms::bf(mu ~ 1, errorscale ~ x),
+      family = chronodist_family(error = "laplace"),
+      prior = brms::prior(normal(0, 1), class = "b", dpar = "errorscale"),
+      fn = fn
+    )))
+  }
+  narrow <- rep(c(0, 0.1), 30)
+  wide <- rep(c(0, 1), 30)
+  # The wider predictor gives a longer reach, through the data only.
+  expect_gt(
+    build(wide, brms::make_standata)$cd_entry_reach[2],
+    build(narrow, brms::make_standata)$cd_entry_reach[2]
+  )
+  expect_identical(
+    build(wide, brms::make_stancode), build(narrow, brms::make_stancode)
+  )
+})
+
 test_that("a reach longer than the window is capped with a warning", {
   skip_if_not(has_prior_hook(), "epidist does not pass the prior on")
   huge <- brms::prior(

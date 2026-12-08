@@ -630,3 +630,16 @@ test_that("post-processing warns when the posterior outgrows the reach", {
   dp$errorscale <- c(3, 20, 20)
   expect_warning(.cd_check_reach(mock_prep(data, dp)), "reach")
 })
+
+test_that("post-processing warns when a normal kernel outgrows the reach", {
+  data <- pp_data()
+  attr(data, "error") <- c("uniform", "normal")
+  dp <- toy_dpars(n = 3)
+  dp$errorthetanormal <- c(0, 0, 0)
+  # The default prior gives a reach of 18 days, which covers a standard
+  # deviation of 3 days but not one of 20.
+  dp$errorsd <- c(2, 3, 3)
+  expect_no_warning(.cd_check_reach(mock_prep(data, dp)))
+  dp$errorsd <- c(3, 20, 20)
+  expect_warning(.cd_check_reach(mock_prep(data, dp)), "errorsd")
+})
