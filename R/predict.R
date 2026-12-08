@@ -280,8 +280,8 @@ NULL
 #'   matrix of the same shape, `TRUE` where the replicated date is wrong.
 #' @keywords internal
 .edt_replicate <- function(dates, g, tobs, tref, win, pars, st, D,
-                          err_end = tref + ewin - 1L, entry = 0L,
-                          max_tries = 100L, copies = 1L, ewin = win) {
+                           err_end = tref + ewin - 1L, entry = 0L,
+                           max_tries = 100L, copies = 1L, ewin = win) {
   up <- .edt_upward(dates, g, tobs, tref, win, pars, st, D, entry, ewin)
   draws <- rep(seq_len(NROW(pars$perror)), copies)
   n_s <- length(draws)
@@ -373,7 +373,7 @@ NULL
 #' @return Wrong dates, one per true date.
 #' @keywords internal
 .edt_draw_wrong <- function(wrong, true, first, last, kinds, theta,
-                           errorscale, errorsd, W) {
+                            errorscale, errorsd, W) {
   # No random numbers are drawn with uniform errors alone.
   if (identical(kinds, "uniform")) {
     return(wrong)
