@@ -348,7 +348,7 @@ test_that("each stratum takes its own root curve in Stan and R", {
     3
   prep$dpars$lroot <- matrix(lroot, 1)
   ll <- vapply(seq_len(nrow(tdata)), .edt_log_lik, numeric(1), prep = prep)
-  fns <- compile_cd_functions(tdata)
+  fns <- compile_edt_functions(tdata)
   lpmf <- function(lq) {
     return(do.call(
       fns$tree_lpmf,
