@@ -337,6 +337,12 @@ test_that("a pathway covariate gives each individual a row per pathway", {
   expect_identical(sum(tdata$n), 4)
   expect_identical(sum(tdata$n > 0), 4L)
   expect_identical(nrow(tdata), 8L)
+  # Its other rows hold no one, so log_lik, loo and pp_check leave them out.
+  fam <- epidist::epidist_family(covariate_data(), family = brms::lognormal())
+  expect_identical(
+    epidist::epidist_excluded_rows(fam, tdata), which(tdata$n == 0)
+  )
+  expect_length(epidist::epidist_excluded_rows(fam, tdata), 4L)
   # Each individual has one row for each pathway, with the pathway's
   # covariates.
   by_unit <- split(seq_len(nrow(tdata)), tdata$cd_unit)

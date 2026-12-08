@@ -1215,17 +1215,22 @@ chronodist_root_draws <- function(object, ndraws = NULL, ...) {
   return(.cd_set_attrs(out, .cd_extra_attrs(data)))
 }
 
-#' Rows of the root window left out of `log_lik`, `posterior_predict` and
+#' Rows with no individuals left out of `log_lik`, `posterior_predict` and
 #' `pp_check`
 #'
-#' The rows that hold the days of the root window (see [.cd_window_rows()])
-#' are not observations. `epidist` leaves the rows this method returns out of
-#' [brms::log_lik()], [brms::posterior_predict()] and [brms::pp_check()] on
-#' a fit, so [loo::loo()] counts only the data rows.
+#' Rows whose weight `n` is zero hold no individuals. They are the rows of
+#' the root window (see [.cd_window_rows()]) and, when a parameter uses a
+#' covariate derived from the pathway, each individual's rows for its other
+#' pathways (see [.cd_pathway_rows()]). Each individual's likelihood sits on
+#' its row with `n > 0`. `epidist` leaves the rows this method returns out
+#' of [brms::log_lik()], [brms::posterior_predict()] and [brms::pp_check()]
+#' on a fit, so [loo::loo()] counts one row per pattern of recorded dates
+#' and covariates.
 #' @param family The family of the fit.
 #' @param data The data of the fit, or new data.
 #' @param ... Unused.
-#' @return The rows of `data` whose weight `n` is zero.
+#' @return The rows of `data` whose weight `n` is zero: the root window rows
+#'   and each individual's other pathway rows. None when `data` has no `n`.
 #' @keywords internal
 #' @exportS3Method epidist::epidist_excluded_rows
 epidist_excluded_rows.chronodist_family <- function(family, data, ...) {

@@ -2,7 +2,7 @@
 % Please edit documentation in R/postprocess.R
 \name{epidist_excluded_rows.chronodist_family}
 \alias{epidist_excluded_rows.chronodist_family}
-\title{Rows of the root window left out of \code{log_lik}, \code{posterior_predict} and
+\title{Rows with no individuals left out of \code{log_lik}, \code{posterior_predict} and
 \code{pp_check}}
 \usage{
 \method{epidist_excluded_rows}{chronodist_family}(family, data, ...)
@@ -15,12 +15,17 @@
 \item{...}{Unused.}
 }
 \value{
-The rows of \code{data} whose weight \code{n} is zero.
+The rows of \code{data} whose weight \code{n} is zero: the root window rows
+and each individual's other pathway rows. None when \code{data} has no \code{n}.
 }
 \description{
-The rows that hold the days of the root window (see \code{\link[=.cd_window_rows]{.cd_window_rows()}})
-are not observations. \code{epidist} leaves the rows this method returns out of
-\code{\link[brms:log_lik]{brms::log_lik()}}, \code{\link[brms:posterior_predict]{brms::posterior_predict()}} and \code{\link[brms:pp_check]{brms::pp_check()}} on
-a fit, so \code{\link[loo:loo]{loo::loo()}} counts only the data rows.
+Rows whose weight \code{n} is zero hold no individuals. They are the rows of
+the root window (see \code{\link[=.cd_window_rows]{.cd_window_rows()}}) and, when a parameter uses a
+covariate derived from the pathway, each individual's rows for its other
+pathways (see \code{\link[=.cd_pathway_rows]{.cd_pathway_rows()}}). Each individual's likelihood sits on
+its row with \code{n > 0}. \code{epidist} leaves the rows this method returns out
+of \code{\link[brms:log_lik]{brms::log_lik()}}, \code{\link[brms:posterior_predict]{brms::posterior_predict()}} and \code{\link[brms:pp_check]{brms::pp_check()}}
+on a fit, so \code{\link[loo:loo]{loo::loo()}} counts one row per pattern of recorded dates
+and covariates.
 }
 \keyword{internal}
