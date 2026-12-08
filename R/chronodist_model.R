@@ -104,9 +104,10 @@
 #' `pmiss` cannot move the delays, `perror` or the imputed dates. It is then
 #' fixed and leaves the model, unless the formula names it or one of its
 #' offsets, for example `brms::bf(mu ~ 1, pmiss ~ 1)` or
-#' `brms::bf(mu ~ 1, pmisshosp ~ 1)`. The pathway probabilities still need
-#' it, as each pathway leaves its own number of events unrecorded, so it is
-#' estimated whenever they are in the model.
+#' `brms::bf(mu ~ 1, pmisshosp ~ 1)`. When pathways differ in length, the
+#' pathway probabilities still need it, as each pathway leaves its own
+#' number of events unrecorded, so it is estimated whenever they are in the
+#' model.
 #'
 #' The root event falls in the *root window*, from `date_min` to the latest
 #' finite observation time, or to the latest recorded date if that is later.
@@ -1321,9 +1322,10 @@ epidist_family_model.epidist_chronodist_model <- function(data, family, ...) {
   }
   # With nothing censored pmiss does not depend on the true dates, so it is
   # fixed unless something needs it. Naming an offset frees it, so the
-  # offset has a rate to shift. The pathway probabilities need it too, as
-  # each pathway leaves its own number of events unrecorded, so it is free
-  # whenever they are.
+  # offset has a rate to shift. The pathway probabilities need it too when
+  # pathways differ in length: an open row's pathways leave different
+  # numbers of events unrecorded, and every row is normalised by each
+  # pathway's chance of a recorded date. So it is free whenever they are.
   if (.cd_uncensored(data) && !isTRUE(attr(data, "cd_open"))) {
     pmiss_offsets <- .cd_offset_dpars(attr(data, "structure")$events)$pmiss
     out$pmiss <- list(
