@@ -5,7 +5,7 @@ The inputs of one row of a `brmsprep` for the `chronodist` likelihood
 ## Usage
 
 ``` r
-.cd_prep_row(i, prep, cache = new.env())
+.cd_prep_row(i, prep, cache = .cd_cache_of(prep))
 ```
 
 ## Arguments

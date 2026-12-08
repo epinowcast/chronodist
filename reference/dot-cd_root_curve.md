@@ -8,7 +8,7 @@ It is normalised over the window for each draw.
 ## Usage
 
 ``` r
-.cd_root_curve(prep, cache = new.env(), i = 1L)
+.cd_root_curve(prep, cache = .cd_cache_of(prep), i = 1L)
 ```
 
 ## Arguments

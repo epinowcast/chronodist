@@ -56,6 +56,7 @@ the fixed value, which the likelihood does not use.
 ## See also
 
 Other postprocess:
+[`chronodist_check_fit()`](https://chronodist.epinowcast.org/reference/chronodist_check_fit.md),
 [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
 [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md),
 [`chronodist_delay_draws`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md),

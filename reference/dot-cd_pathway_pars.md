@@ -5,7 +5,7 @@ The parameters of an individual under each pathway
 ## Usage
 
 ``` r
-.cd_pathway_pars(prep, comps, rw, cache = new.env())
+.cd_pathway_pars(prep, comps, rw, cache = .cd_cache_of(prep))
 ```
 
 ## Arguments

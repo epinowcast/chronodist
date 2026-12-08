@@ -46,6 +46,8 @@ with `chronofix` it:
   [`plot_chronodist_probs()`](https://chronodist.epinowcast.org/reference/plot_chronodist_probs.md)
   ([\#335](https://github.com/epinowcast/chronodist/pull/335),
   [\#362](https://github.com/epinowcast/chronodist/pull/362)).
+- `chronodist_family("gengamma")` returns the gengamma family. Before,
+  it gave a plain list that `epidist` rejected.
 - supports any delay family that `epidist` and
   [`primarycensored`](https://primarycensored.epinowcast.org/) support,
   such as lognormal, gamma and Weibull, with a different family for each
@@ -76,6 +78,15 @@ with `chronofix` it:
   [\#367](https://github.com/epinowcast/chronodist/pull/367)).
 - returns tibbles from its post-processing functions, as `epidist` does
   ([\#340](https://github.com/epinowcast/chronodist/pull/340)).
+- builds the delay pmfs of
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
+  [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html)
+  and
+  [`posterior_epred()`](https://mc-stan.org/rstantools/reference/posterior_epred.html)
+  once for each set of rows with the same parameters, so they are faster
+  when parameters vary by row, and seeded draws no longer depend on
+  earlier calls
+  ([\#432](https://github.com/epinowcast/chronodist/pull/432)).
 - takes `object`, `newdata`, `ndraws` and `...` in
   [`chronodist_prob_draws()`](https://chronodist.epinowcast.org/reference/chronodist_prob_draws.md),
   [`chronodist_predicted_draws()`](https://chronodist.epinowcast.org/reference/chronodist_predicted_draws.md),
@@ -112,6 +123,12 @@ with `chronofix` it:
   as
   [`epidist::add_delay_parameter_draws()`](https://epidist.epinowcast.org/reference/delay_parameter_draws.html)
   does ([\#388](https://github.com/epinowcast/chronodist/pull/388)).
+- takes the parameters of a delay in `dpars` in
+  [`simulate_chronodist()`](https://chronodist.epinowcast.org/reference/simulate_chronodist.md),
+  so any delay family that `epidist` supports can be simulated, such as
+  [`epidist::gengamma()`](https://epidist.epinowcast.org/reference/gengamma.html),
+  whose parameters the mean and standard deviation do not fix
+  ([\#431](https://github.com/epinowcast/chronodist/pull/431)).
 - takes a fixed root curve through the `root_curve` argument of
   [`as_epidist_chronodist_model()`](https://chronodist.epinowcast.org/reference/as_epidist_chronodist_model.md),
   and `primary` takes `"curve"`, `"uniform"` or `"expgrowth"`
@@ -142,6 +159,12 @@ with `chronofix` it:
   to
   [`epidist::epidist()`](https://epidist.epinowcast.org/reference/epidist.html)
   is kept ([\#387](https://github.com/epinowcast/chronodist/pull/387)).
+- warns when any chain has a mean error probability above 0.9, the mode
+  where every recorded date is wrong, from
+  [`chronodist_check_fit()`](https://chronodist.epinowcast.org/reference/chronodist_check_fit.md)
+  and every function that returns draws. The warning has class
+  `chronodist_wrong_mode`
+  ([\#434](https://github.com/epinowcast/chronodist/pull/434)).
 - lets a row have several possible pathways, given as a list-column or
   `NA` in `pathway` and narrowed by its recorded events. Such a row
   mixes over its possible pathways, weighted by pathway probabilities

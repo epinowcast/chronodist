@@ -1,4 +1,4 @@
-# Draw daily delays from a mean and standard deviation
+# Draw daily delays from a mean and standard deviation, or parameters
 
 Draws double censored, truncated delays with
 [`primarycensored::rpcens()`](https://primarycensored.epinowcast.org/reference/rprimarycensored.html),
@@ -13,7 +13,15 @@ when `pgrowth` is not zero.
 ## Usage
 
 ``` r
-.cd_rdelay(n, family, mean, sd, max_delay = Inf, pgrowth = 0)
+.cd_rdelay(
+  n,
+  family,
+  mean = NA,
+  sd = NA,
+  max_delay = Inf,
+  pgrowth = 0,
+  dpars = NULL
+)
 ```
 
 ## Arguments
@@ -28,7 +36,7 @@ when `pgrowth` is not zero.
 
 - mean, sd:
 
-  Mean and standard deviation.
+  Mean and standard deviation, used when `dpars` is `NULL`.
 
 - max_delay:
 
@@ -37,6 +45,12 @@ when `pgrowth` is not zero.
 - pgrowth:
 
   Exponential growth rate of the primary event within its day.
+
+- dpars:
+
+  `NULL`, or a named list of the family's parameters in the names of
+  [`epidist::epidist_family_dist()`](https://epidist.epinowcast.org/reference/epidist_family_dist.html),
+  which replaces `mean` and `sd`.
 
 ## Value
 

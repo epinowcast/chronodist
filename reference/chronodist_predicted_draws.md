@@ -73,6 +73,7 @@ dates, so each row is expanded to one individual per count in `n`.
 ## See also
 
 Other postprocess:
+[`chronodist_check_fit()`](https://chronodist.epinowcast.org/reference/chronodist_check_fit.md),
 [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
 [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md),
 [`chronodist_delay_draws`](https://chronodist.epinowcast.org/reference/chronodist_delay_draws.md),

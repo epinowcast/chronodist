@@ -25,8 +25,9 @@ list.
 simulate_chronodist(
   n,
   delays,
-  mean,
-  sd,
+  mean = NULL,
+  sd = NULL,
+  dpars = NULL,
   family = brms::lognormal(),
   start,
   end,
@@ -59,7 +60,21 @@ simulate_chronodist(
 
 - mean, sd:
 
-  Mean and standard deviation of each delay.
+  Mean and standard deviation of each delay, for the families they fix:
+  lognormal, gamma, Weibull and exponential. A delay given in `dpars`
+  can have `NA`.
+
+- dpars:
+
+  Optional parameters of the delays, as a list named by delay with one
+  named list of parameters per delay. The names are the family's
+  distributional parameters in `epidist`, such as `mu`, `sigma` and `Q`
+  for
+  [`epidist::gengamma()`](https://epidist.epinowcast.org/reference/gengamma.html).
+  The values are before any link, each one finite number. A parameter
+  with an identity link can be any number and one with another link,
+  such as log, is above zero. A delay named here ignores `mean` and
+  `sd`, so this simulates any family `epidist` supports.
 
 - family:
 
@@ -155,4 +170,13 @@ head(sim$observed)
 #> 4  4     all 2025-01-12 2025-02-09 2025-01-19
 #> 5  5     all 2025-02-07 2025-02-10 2025-02-10
 #> 6  6     all       <NA> 2025-01-13 2025-01-16
+
+# A delay given by its parameters, here a generalised gamma
+sim <- simulate_chronodist(
+  50, delays,
+  mean = c(3, NA), sd = c(2, NA),
+  dpars = list(onsethosp = list(mu = 1.5, sigma = 0.5, Q = 1.2)),
+  family = chronodist_family(onsethosp = epidist::gengamma()),
+  start = as.Date("2025-01-01"), end = as.Date("2025-03-01")
+)
 ```

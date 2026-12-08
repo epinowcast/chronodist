@@ -1,9 +1,8 @@
 # A distributional parameter on every row
 
 `brms` evaluates a parameter with a Gaussian process on all rows at
-once, so it is evaluated once and kept in the cache of the `brms` row
-methods (see
-[`.cd_brms_cache()`](https://chronodist.epinowcast.org/reference/dot-cd_brms_cache.md))
+once, so it is evaluated once and kept in the cache of the call (see
+[`.cd_cache_of()`](https://chronodist.epinowcast.org/reference/dot-cd_cache_of.md))
 for the rows that follow.
 
 ## Usage

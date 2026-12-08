@@ -47,6 +47,7 @@ The modified object with the `chronodist_delay_draws` class.
 ## See also
 
 Other postprocess:
+[`chronodist_check_fit()`](https://chronodist.epinowcast.org/reference/chronodist_check_fit.md),
 [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md),
 [`chronodist_dates()`](https://chronodist.epinowcast.org/reference/chronodist_dates.md),
 [`chronodist_delay_parameter_draws()`](https://chronodist.epinowcast.org/reference/chronodist_delay_parameter_draws.md),

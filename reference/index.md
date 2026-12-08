@@ -88,6 +88,9 @@ Preparing a line list for the model, and the model’s methods for the
 Posterior draws in `tidybayes` format, corrected dates and the corrected
 line list
 
+- [`chronodist_check_fit()`](https://chronodist.epinowcast.org/reference/chronodist_check_fit.md)
+  : Check a fit for a chain that treats every date as wrong
+
 - [`chronodist_date_draws()`](https://chronodist.epinowcast.org/reference/chronodist_date_draws.md)
   : Posterior draws of the true dates of each individual
 

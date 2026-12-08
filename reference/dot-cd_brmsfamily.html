@@ -5,11 +5,15 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="A family as a brms family — .cd_brmsfamily"><meta name="description" content="Calls a family function, and builds a family name or a stats family
-with brms::brmsfamily(). A brms or custom family is returned
-unchanged."><meta property="og:description" content="Calls a family function, and builds a family name or a stats family
-with brms::brmsfamily(). A brms or custom family is returned
-unchanged."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="A family as a brms family — .cd_brmsfamily"><meta name="description" content="Used by chronodist_family(), which must attach delay_families and
+error to the family. A name or a function cannot hold them, so this
+calls a family function, and builds a family name or a stats family
+with brms::brmsfamily(). The name &quot;gengamma&quot; gives
+epidist::gengamma(). A brms or custom family is returned unchanged."><meta property="og:description" content="Used by chronodist_family(), which must attach delay_families and
+error to the family. A name or a function cannot hold them, so this
+calls a family function, and builds a family name or a stats family
+with brms::brmsfamily(). The name &quot;gengamma&quot; gives
+epidist::gengamma(). A brms or custom family is returned unchanged."><meta property="og:image" content="https://chronodist.epinowcast.org/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -70,9 +74,11 @@ unchanged."><meta property="og:image" content="https://chronodist.epinowcast.org
     </div>
 
     <div class="ref-description section level2">
-    <p>Calls a family function, and builds a family name or a <code>stats</code> family
-with <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">brms::brmsfamily()</a></code>. A <code>brms</code> or custom family is returned
-unchanged.</p>
+    <p>Used by <code><a href="chronodist_family.html">chronodist_family()</a></code>, which must attach <code>delay_families</code> and
+<code>error</code> to the family. A name or a function cannot hold them, so this
+calls a family function, and builds a family name or a <code>stats</code> family
+with <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">brms::brmsfamily()</a></code>. The name <code>"gengamma"</code> gives
+<code><a href="https://epidist.epinowcast.org/reference/gengamma.html" class="external-link">epidist::gengamma()</a></code>. A <code>brms</code> or custom family is returned unchanged.</p>
     </div>
 
     <div class="section level2">
@@ -90,8 +96,7 @@ unchanged.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>brmsfamily</code>, or <code>family</code> unchanged when it is a custom family
-or the name <code>"gengamma"</code>.</p>
+    <p>A <code>brmsfamily</code>, or <code>family</code> unchanged when it is a custom family.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

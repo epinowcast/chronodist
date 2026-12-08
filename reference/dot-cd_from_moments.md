@@ -20,5 +20,5 @@
 
 ## Value
 
-A named list of the family's parameters, or `NULL` for a family with no
-inverse.
+A named list of the family's parameters, or `NULL` for a family whose
+parameters the mean and standard deviation do not fix.

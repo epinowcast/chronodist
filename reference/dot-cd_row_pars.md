@@ -5,7 +5,7 @@ The `chronodist` parameters of one row
 ## Usage
 
 ``` r
-.cd_row_pars(prep, i, cache = new.env())
+.cd_row_pars(prep, i, cache = .cd_cache_of(prep))
 ```
 
 ## Arguments
@@ -20,8 +20,8 @@ The `chronodist` parameters of one row
 
 - cache:
 
-  An environment of delay pmfs, keyed by their parameters. Pass one per
-  call, so rows with the same parameters share their pmfs.
+  An environment of delay pmfs, from
+  [`.cd_cache_of()`](https://chronodist.epinowcast.org/reference/dot-cd_cache_of.md).
 
 ## Value
 

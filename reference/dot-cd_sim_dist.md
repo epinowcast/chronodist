@@ -1,11 +1,15 @@
-# A delay's random generator and native parameters from its mean and sd
+# A delay's random generator and native parameters
 
-A delay's random generator and native parameters from its mean and sd
+The parameters are `dpars` when given, and otherwise follow from `mean`
+and `sd`. Only the families whose parameters the mean and standard
+deviation fix, see
+[`.cd_from_moments()`](https://chronodist.epinowcast.org/reference/dot-cd_from_moments.md),
+can be given by moments.
 
 ## Usage
 
 ``` r
-.cd_sim_dist(family, mean, sd)
+.cd_sim_dist(family, mean, sd, dpars = NULL)
 ```
 
 ## Arguments
@@ -17,6 +21,11 @@ A delay's random generator and native parameters from its mean and sd
 - mean, sd:
 
   Mean and standard deviation.
+
+- dpars:
+
+  `NULL`, or a named list of the family's parameters, with the names in
+  `epidist::epidist_family_dist(family)$dpars`.
 
 ## Value
 

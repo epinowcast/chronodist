@@ -113,8 +113,9 @@ whose entry event is on or before <code>obs_date</code> are in the line list.</p
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">simulate_chronodist</span><span class="op">(</span></span>
 <span>  <span class="va">n</span>,</span>
 <span>  <span class="va">delays</span>,</span>
-<span>  <span class="va">mean</span>,</span>
-<span>  <span class="va">sd</span>,</span>
+<span>  mean <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sd <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  dpars <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  family <span class="op">=</span> <span class="fu">brms</span><span class="fu">::</span><span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">lognormal</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  <span class="va">start</span>,</span>
 <span>  <span class="va">end</span>,</span>
@@ -146,7 +147,20 @@ whose entry event is on or before <code>obs_date</code> are in the line list.</p
 
 
 <dt id="arg-mean-sd">mean, sd<a class="anchor" aria-label="anchor" href="#arg-mean-sd"></a></dt>
-<dd><p>Mean and standard deviation of each delay.</p></dd>
+<dd><p>Mean and standard deviation of each delay, for the
+families they fix: lognormal, gamma, Weibull and exponential. A delay
+given in <code>dpars</code> can have <code>NA</code>.</p></dd>
+
+
+<dt id="arg-dpars">dpars<a class="anchor" aria-label="anchor" href="#arg-dpars"></a></dt>
+<dd><p>Optional parameters of the delays, as a list named by delay
+with one named list of parameters per delay. The names are the
+family's distributional parameters in <code>epidist</code>, such as <code>mu</code>, <code>sigma</code>
+and <code>Q</code> for <code><a href="https://epidist.epinowcast.org/reference/gengamma.html" class="external-link">epidist::gengamma()</a></code>. The values are before any link,
+each one finite number. A parameter with an identity link can be any
+number and one with another link, such as log, is above zero. A delay
+named here ignores <code>mean</code> and <code>sd</code>, so this simulates any family
+<code>epidist</code> supports.</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
@@ -241,6 +255,15 @@ event.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4  4     all 2025-01-12 2025-02-09 2025-01-19</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5  5     all 2025-02-07 2025-02-10 2025-02-10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6  6     all       &lt;NA&gt; 2025-01-13 2025-01-16</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A delay given by its parameters, here a generalised gamma</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu">simulate_chronodist</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fl">50</span>, <span class="va">delays</span>,</span></span>
+<span class="r-in"><span>  mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="cn">NA</span><span class="op">)</span>, sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="cn">NA</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  dpars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>onsethosp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mu <span class="op">=</span> <span class="fl">1.5</span>, sigma <span class="op">=</span> <span class="fl">0.5</span>, Q <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="chronodist_family.html">chronodist_family</a></span><span class="op">(</span>onsethosp <span class="op">=</span> <span class="fu">epidist</span><span class="fu">::</span><span class="fu"><a href="https://epidist.epinowcast.org/reference/gengamma.html" class="external-link">gengamma</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>, end <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-03-01"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
