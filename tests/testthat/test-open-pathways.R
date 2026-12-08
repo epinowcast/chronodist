@@ -159,7 +159,8 @@ test_that("the R mixture likelihood matches brute-force enumeration", {
     }, numeric(1))
     lden <- vapply(1:2, function(k) {
       return(lpp[k] + brute_cond_lnorm(
-        k, 0L, pars[[k]], toy$st, D, win, tobs = tobs
+        k, 0L, pars[[k]], toy$st, D, win,
+        tobs = tobs
       ))
     }, numeric(1))
     lse <- function(x) max(x) + log(sum(exp(x - max(x))))
@@ -336,6 +337,12 @@ test_that("a pathway covariate gives each individual a row per pathway", {
   expect_identical(sum(tdata$n), 4)
   expect_identical(sum(tdata$n > 0), 4L)
   expect_identical(nrow(tdata), 8L)
+  # Its other rows hold no one, so log_lik, loo and pp_check leave them out.
+  fam <- epidist::epidist_family(covariate_data(), family = brms::lognormal())
+  expect_identical(
+    epidist::epidist_excluded_rows(fam, tdata), which(tdata$n == 0)
+  )
+  expect_length(epidist::epidist_excluded_rows(fam, tdata), 4L)
   # Each individual has one row for each pathway, with the pathway's
   # covariates.
   by_unit <- split(seq_len(nrow(tdata)), tdata$cd_unit)
@@ -493,18 +500,18 @@ loglik_and_lpmf <- function(data, formula) {
   dp <- lapply(stats::setNames(free, free), function(x) {
     return(.cd_get_dpar(prep, x, seq_len(nrow(tdata))))
   })
-  args <- cd_lpmf_args(tdata, dp)
+  lpmf_args <- cd_lpmf_args(tdata, dp)
   if (identical(attr(tdata, "primary"), "curve")) {
     # Each root curve at this draw, from a row that uses it.
     curves <- sort(unique(tdata$cd_curve))
-    args$lq <- vapply(curves, function(cv) {
+    lpmf_args$lq <- vapply(curves, function(cv) {
       i <- which(tdata$cd_curve == cv & tdata$n > 0)[1]
       return(as.vector(.cd_root_curve(prep, new.env(), i)))
     }, numeric(attr(tdata, "cd_W")))
-    args$lq <- matrix(args$lq, ncol = length(curves))
+    lpmf_args$lq <- matrix(lpmf_args$lq, ncol = length(curves))
   }
   fns <- compile_cd_functions(tdata)
-  lp <- do.call(fns$chronodist_lpmf, args)
+  lp <- do.call(fns$chronodist_lpmf, lpmf_args)
   return(list(ll = sum(ll), lp = lp, tdata = tdata))
 }
 
@@ -607,9 +614,98 @@ test_that("open pathways combine with a root curve per group", {
   )
   res <- loglik_and_lpmf(data, formula)
   # Two curves, and each individual has a row for each pathway.
-  expect_identical(length(unique(res$tdata$cd_curve)), 2L)
+  expect_length(unique(res$tdata$cd_curve), 2L)
   expect_identical(
     sum(res$tdata$n == 0 & res$tdata$cd_unit > 0), sum(res$tdata$n > 0)
   )
   expect_equal(res$ll, res$lp, tolerance = 1e-8)
+})
+
+# Pathways of different lengths: survivors have onset and hospitalisation,
+# deaths also a death date. With nothing censored, the line list has
+# survivors, deaths, an open row and a row with only an onset, which is
+# also open.
+uncensored_data <- function(pathway) {
+  delays <- chronodist_delays(
+    from = c("onset", "hosp"), to = c("hosp", "death"),
+    pathway = list(c("alive", "dead"), "dead"), name = c("hosp", "death")
+  )
+  ll <- data.frame(
+    onset = as.Date(c("2025-01-01", "2025-01-02", "2025-01-03", NA)),
+    hosp = as.Date(c("2025-01-04", "2025-01-05", "2025-01-06", "2025-01-04")),
+    death = as.Date(c("2025-01-10", NA, NA, NA))
+  )
+  ll$pathway <- pathway
+  return(as_epidist_chronodist_model(
+    ll, delays,
+    pathway = "pathway", obs_date = Inf, max_delay = 12, primary = "uniform"
+  ))
+}
+
+# Row `i`'s log-likelihood under each pathway before normalising, and each
+# pathway's log probability of being in the line list, at `pmiss = pm`.
+uncensored_pieces <- function(tdata, i, pm) {
+  st <- attr(tdata, "structure")
+  max_d <- attr(tdata, "max_delay")
+  pars <- list(
+    pmf = lapply(seq_along(max_d), function(k) {
+      return(.cd_pmf("lognormal", list(1.2, 0.5), max_d[k], max(max_d)))
+    }),
+    perror = 0.05, pmiss = pm
+  )
+  dates <- data_dates(tdata)
+  dates[dates == .cd_missing_date] <- NA
+  ups <- lapply(seq_along(st$pathways), function(k) {
+    return(.cd_upward(
+      dates[i, ], k, tdata$cd_tobs[i], tdata$cd_tref[i], tdata$cd_win[i],
+      pars, st, max_d,
+      ewin = tdata$cd_ewin[i]
+    ))
+  })
+  lnorm <- vapply(ups, function(u) u$lnorm, numeric(1))
+  return(list(
+    loglik = vapply(ups, function(u) u$loglik, numeric(1)) + lnorm,
+    lnorm = lnorm
+  ))
+}
+
+test_that("pmiss is estimated with open rows when nothing is censored", {
+  data <- uncensored_data(
+    list("dead", "alive", c("alive", "dead"), c("alive", "dead"))
+  )
+  tdata <- transform_with(data, brms::bf(mu ~ 1))
+  expect_false("pmiss" %in% names(.cd_fixed(tdata)))
+  # The open row leaves death unrecorded only if it died, so pmiss moves
+  # the weight of each of its pathways.
+  i <- which(
+    bitwAnd(tdata$cd_paths, tdata$cd_paths - 1L) > 0 &
+      tdata$cd_d1 != .cd_missing_date
+  )[1]
+  weights <- function(pm) {
+    lw <- log(c(0.5, 0.5)) + uncensored_pieces(tdata, i, pm)$loglik
+    return(exp(lw - max(lw)) / sum(exp(lw - max(lw))))
+  }
+  expect_gt(max(abs(weights(0.2) - weights(0.6))), 0.05)
+})
+
+test_that("naming a pathway probability estimates pmiss when nothing is censored", { # nolint: line_length_linter.
+  data <- uncensored_data(list("dead", "alive", "alive", "dead"))
+  expect_false(attr(data, "cd_open"))
+  named <- transform_with(data, brms::bf(mu ~ 1, ppathdead ~ 1))
+  expect_false("pmiss" %in% names(.cd_fixed(named)))
+  # A known row is still normalised over every pathway, and the pathways
+  # differ in length, so pmiss moves how the data weigh P(dead).
+  i <- which(named$cd_pathway == 1L & named$n > 0)[1]
+  ratio <- function(pm) {
+    pieces <- uncensored_pieces(named, i, pm)
+    ll <- function(p) {
+      lpp <- log(c(1 - p, p))
+      return(lpp[1] + pieces$loglik[1] - log(sum(exp(lpp + pieces$lnorm))))
+    }
+    return(ll(0.3) - ll(0.6))
+  }
+  expect_gt(abs(ratio(0.2) - ratio(0.6)), 0.01)
+  # Without the pathway probabilities pmiss stays fixed.
+  plain <- transform_with(data, brms::bf(mu ~ 1))
+  expect_identical(.cd_fixed(plain)$pmiss, 0.5)
 })

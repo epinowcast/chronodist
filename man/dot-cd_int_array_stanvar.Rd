@@ -4,21 +4,27 @@
 \alias{.cd_int_array_stanvar}
 \title{An integer array \code{stanvar} that \code{reduce_sum} threading can pass on}
 \usage{
-.cd_int_array_stanvar(x, name, dims)
+.cd_int_array_stanvar(x, name, dims, sizes = list())
 }
 \arguments{
-\item{x}{The data.}
+\item{x}{The data, as integers.}
 
 \item{name}{The Stan name.}
 
 \item{dims}{The Stan dimensions, for example \code{"cd_G, cd_E"}.}
+
+\item{sizes}{A list of the values the names in \code{dims} take.
+Each dimension of \code{x} must equal its size.}
 }
 \value{
 A \code{stanvars} object.
 }
 \description{
-brms guesses the type of a stanvar passed to \code{partial_log_lik_lpmf} from
-its data, so gives multi-dimensional arrays and arrays of length one the
-wrong type. The type is given here.
+\code{brms} infers a stanvar's Stan type from its R storage mode and length, so
+it declares a multi-dimensional integer array as a flat one and passes it
+to \code{partial_log_lik_lpmf} as the wrong type. The declaration is written
+with the dimensions' names, so Stan checks the data against the scalars and
+the code does not depend on the data's size. The \code{pll_args} type comes from
+the number of dimensions.
 }
 \keyword{internal}

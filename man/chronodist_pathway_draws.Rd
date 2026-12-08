@@ -67,6 +67,7 @@ head(chronodist_pathway_draws(fit))
 }
 \seealso{
 Other postprocess:
+\code{\link[=chronodist_check_fit]{chronodist_check_fit()}},
 \code{\link[=chronodist_date_draws]{chronodist_date_draws()}},
 \code{\link[=chronodist_dates]{chronodist_dates()}},
 \code{\link{chronodist_delay_draws}},

@@ -391,9 +391,22 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
 #' @keywords internal
 .cd_prepare <- function(object, newdata, ndraws = NULL, draw_ids = NULL,
                         ...) {
+  pp <- .cd_prepare_draws(object, newdata, ndraws, draw_ids, ...)
+  .cd_warn_wrong_mode(.cd_wrong_mode(pp$prep, pp$index))
+  return(pp)
+}
+
+#' Prepare draws for `newdata` without checking them
+#' @inheritParams .cd_prepare
+#' @return As [.cd_prepare()].
+#' @keywords internal
+.cd_prepare_draws <- function(object, newdata, ndraws = NULL,
+                              draw_ids = NULL, ...) {
   if (!is.null(ndraws) && ndraws >= brms::ndraws(object)) {
     ndraws <- NULL
   }
+  # Nothing from an earlier call, such as an interrupted one, is kept.
+  .cd_cache_clear(object$family$cd_cache)
   info <- object$family$chronodist
   newdata <- .cd_pathway_data(object, newdata, copies = FALSE)
   in_window <- newdata$n == 0
@@ -423,6 +436,8 @@ epidist_delay_family.chronodist_family <- function(family, ...) {
     index$.chain <- NA_integer_
     index$.iteration <- NA_integer_
   }
+  # Rows of one call share their delay pmfs through this cache.
+  prep$cd_cache <- new.env(parent = emptyenv())
   return(list(prep = prep, index = index))
 }
 
@@ -687,7 +702,6 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
   date_mat <- .cd_model_dates(data)
   date_mat[date_mat == .cd_missing_date] <- NA
   entry <- .cd_entry_index(attr(data, "entry"), attr(data, "structure"))
-  cache <- new.env()
   unit <- data$cd_unit
   # Rows of an individual under another pathway are read with its own row.
   own <- if (is.null(unit)) seq_len(nrow(data)) else which(data$n > 0)
@@ -703,7 +717,7 @@ chronodist_date_draws <- function(object, newdata = NULL, ndraws = NULL,
       if (!is.null(unit)) {
         at <- which(unit == unit[i] & data$cd_pathway == k)[1]
       }
-      return(.cd_row_pars(prep, if (is.na(at)) i else at, cache))
+      return(.cd_row_pars(prep, if (is.na(at)) i else at))
     })
     ups <- lapply(set, function(k) {
       return(.cd_upward(
@@ -1075,25 +1089,21 @@ chronodist_linelist <- function(object, newdata = NULL, m = 10,
 #' A distributional parameter on every row
 #'
 #' `brms` evaluates a parameter with a Gaussian process on all rows at
-#' once, so it is evaluated once and kept in the cache of the `brms` row
-#' methods (see [.cd_brms_cache()]) for the rows that follow.
+#' once, so it is evaluated once and kept in the cache of the call (see
+#' [.cd_cache_of()]) for the rows that follow.
 #' @param prep A `brmsprep` object.
 #' @param dpar Parameter name.
 #' @return A draws by rows matrix.
 #' @keywords internal
 .cd_whole_dpar <- function(prep, dpar) {
-  cache <- .cd_brms_cache()
-  p <- prep$dpars[[dpar]]
-  for (entry in cache$whole) {
-    if (identical(entry$p, p)) {
-      return(entry$value)
-    }
+  cache <- .cd_cache_sync(.cd_cache_of(prep), prep)
+  if (is.null(cache)) {
+    return(brms::get_dpar(prep, dpar))
   }
-  value <- brms::get_dpar(prep, dpar)
-  cache$whole <- c(list(list(p = p, value = value)), cache$whole)[
-    seq_len(min(length(cache$whole) + 1L, 10L))
-  ]
-  return(value)
+  if (is.null(cache$whole[[dpar]])) {
+    cache$whole[[dpar]] <- brms::get_dpar(prep, dpar)
+  }
+  return(cache$whole[[dpar]])
 }
 
 #' The `epidist_chronodist_model` behind a fit
@@ -1203,4 +1213,29 @@ chronodist_root_draws <- function(object, ndraws = NULL, ...) {
   out <- data[keep, , drop = FALSE]
   rownames(out) <- NULL
   return(.cd_set_attrs(out, .cd_extra_attrs(data)))
+}
+
+#' Rows with no individuals left out of `log_lik`, `posterior_predict` and
+#' `pp_check`
+#'
+#' Rows whose weight `n` is zero hold no individuals. They are the rows of
+#' the root window (see [.cd_window_rows()]) and, when a parameter uses a
+#' covariate derived from the pathway, each individual's rows for its other
+#' pathways (see [.cd_pathway_rows()]). Each individual's likelihood sits on
+#' its row with `n > 0`. `epidist` leaves the rows this method returns out
+#' of [brms::log_lik()], [brms::posterior_predict()] and [brms::pp_check()]
+#' on a fit, so [loo::loo()] counts one row per pattern of recorded dates
+#' and covariates.
+#' @param family The family of the fit.
+#' @param data The data of the fit, or new data.
+#' @param ... Unused.
+#' @return The rows of `data` whose weight `n` is zero: the root window rows
+#'   and each individual's other pathway rows. None when `data` has no `n`.
+#' @keywords internal
+#' @exportS3Method epidist::epidist_excluded_rows
+epidist_excluded_rows.chronodist_family <- function(family, data, ...) {
+  if (is.null(data$n)) {
+    return(integer(0))
+  }
+  return(which(data$n == 0))
 }

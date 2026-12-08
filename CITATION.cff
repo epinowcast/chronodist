@@ -44,6 +44,7 @@ preferred-citation:
     orcid: https://orcid.org/0000-0001-8057-8037
   year: '2026'
   url: https://github.com/epinowcast/chronodist
+repository: https://epinowcast.r-universe.dev/src/contrib/chronodist_0.1.0.tar.gz?sha256=d8d0f6653526456e92851f7a74748ea92256fceaae1cfc09ac6e65bf7b5f605c&file=
 repository-code: https://github.com/epinowcast/chronodist
 url: https://chronodist.epinowcast.org/
 contact:
