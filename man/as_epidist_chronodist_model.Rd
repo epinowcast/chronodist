@@ -190,14 +190,17 @@ fast. For an outbreak that changes faster,
 raise \code{k} through the \code{formula} of \code{\link[epidist:epidist]{epidist::epidist()}}, for example
 \code{brms::bf(mu ~ 1, lroot ~ s(root_day, k = 10))}, or loosen the prior with
 \code{brms::prior(normal(0, 2), class = "sds", dpar = "lroot")}. The \code{lroot}
-formula takes any \code{brms} smooth in \code{root_day} alone. A window of one or
-two days is too short for a curve, so the prior is then flat, as with
-\code{primary = "uniform"}. The curve is normalised over the window, so only
-its shape is estimated. A fixed curve,
+formula takes any term \code{brms} allows for a distributional parameter, such
+as \code{t2()}, \code{gp(root_day, k = 10)}, \code{poly(root_day, 2)} or a linear trend.
+It can also read covariates, for example \code{s(root_day, by = site)} or
+\code{(1 | site)}, which give one curve per value of \code{site}. A window of
+one or two days is too short for a curve, so the prior is then flat, as
+with \code{primary = "uniform"}. Each curve is normalised over the window, so
+only its shape is estimated. A fixed curve,
 for example from \code{epinowcast} or \code{EpiNow2}, can be given instead with
-\code{root_curve}. A smooth curve adds one row per day of the window, with no
-individuals, to the data \code{brms} sees. They add nothing to the likelihood
-but are counted by \code{loo()} and shown by \code{pp_check()}.
+\code{root_curve}. A curve adds one row per day of the window for each of its
+values, with no individuals, to the data \code{brms} sees. They add nothing to
+the likelihood but are counted by \code{loo()} and shown by \code{pp_check()}.
 
 The default priors are on the link scale of each parameter.
 \itemize{

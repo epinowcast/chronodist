@@ -410,39 +410,62 @@ NULL
     pmiss_fixed = .cd_pmiss_fixed(prep, spec$offsets$pmiss),
     pgrowth = pg,
     lroot = if ("lroot" %in% spec$dpars) {
-      .cd_root_curve(prep, cache)
+      .cd_root_curve(prep, cache, i)
     } else if (!is.null(info$root_lq)) {
       matrix(info$root_lq, n_s, length(info$root_lq), byrow = TRUE)
     }
   ))
 }
 
-#' The log root curve of a `brmsprep`
+#' The log root curve of a row of a `brmsprep`
 #'
 #' The curve is the `lroot` distributional parameter on the rows that hold
-#' the days of the root window, which have a weight of zero (see
+#' the days of the row's root curve, which have a weight of zero (see
 #' [.cd_window_rows()]). It is normalised over the window for each draw.
 #' @param prep A `brmsprep` object.
-#' @param cache An environment that keeps the curve of the last `prep`, as
-#'   it is the same for every row.
+#' @param cache An environment that keeps each curve of the last `prep`, as
+#'   rows of one curve share it.
+#' @param i The row.
 #' @return A draw by day matrix of the log root prior over the root window.
 #' @keywords internal
-.cd_root_curve <- function(prep, cache = new.env()) {
-  if (identical(cache$lroot_prep, prep$dpars$lroot) &&
-    identical(cache$lroot_ndraws, prep$ndraws)) {
-    return(cache$lroot)
+.cd_root_curve <- function(prep, cache = new.env(), i = 1L) {
+  if (!identical(cache$lroot_prep, prep$dpars$lroot) ||
+    !identical(cache$lroot_ndraws, prep$ndraws)) {
+    cache$lroot <- list()
+    cache$lroot_all <- NULL
+    cache$lroot_prep <- prep$dpars$lroot
+    cache$lroot_ndraws <- prep$ndraws
   }
-  days <- which(prep$data$vreal1 == 0)
+  curves <- prep$data[[paste0("vint", .cd_curve_vint(prep))]]
+  key <- as.character(curves[i])
+  if (!is.null(cache$lroot[[key]])) {
+    return(cache$lroot[[key]])
+  }
+  days <- which(prep$data$vreal1 == 0 & curves == curves[i])
   if (length(days) == 0) {
     cli_abort("The data have no rows for the days of the root window.")
   }
-  lr <- brms::get_dpar(prep, "lroot", i = days)
-  lr <- matrix(lr, nrow = prep$ndraws)
+  # brms evaluates some terms, such as Gaussian processes, on every row at
+  # once, so the predictor is taken for every row and kept for all curves.
+  if (is.null(cache$lroot_all)) {
+    cache$lroot_all <- matrix(
+      brms::get_dpar(prep, "lroot"),
+      nrow = prep$ndraws
+    )
+  }
+  lr <- cache$lroot_all[, days, drop = FALSE]
   mx <- apply(lr, 1, max)
-  cache$lroot <- lr - (mx + log(rowSums(exp(lr - mx))))
-  cache$lroot_prep <- prep$dpars$lroot
-  cache$lroot_ndraws <- prep$ndraws
-  return(cache$lroot)
+  cache$lroot[[key]] <- lr - (mx + log(rowSums(exp(lr - mx))))
+  return(cache$lroot[[key]])
+}
+
+#' Position of the root curve among the integer row data
+#' @param prep A `brmsprep` object.
+#' @return The index of `cd_curve` among the `vint` columns.
+#' @keywords internal
+.cd_curve_vint <- function(prep) {
+  info <- .cd_family_info(prep)
+  return(match("cd_curve", .cd_vint_cols(info$structure)))
 }
 
 #' A probability of each event on one row of a `brmsprep`
