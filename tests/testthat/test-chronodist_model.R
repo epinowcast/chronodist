@@ -774,3 +774,18 @@ test_that("new_epidist_chronodist_model() keeps epidist_data and tbl_df", {
   expect_s3_class(kept, "epidist_chronodist_model")
   expect_identical(attr(kept, "delays"), attr(data, "delays"))
 })
+
+test_that(".cd_int_array_stanvar declares arrays from their dimensions", {
+  sv <- function(x) {
+    return(unclass(chronodist:::.cd_int_array_stanvar(x, "a"))$a)
+  }
+  expect_identical(sv(matrix(1:6, 2))$scode, "array[2, 3] int a;")
+  expect_identical(sv(matrix(1:6, 2))$pll_args, "data array[,] int a")
+  expect_identical(sv(array(1:24, c(2, 3, 4)))$pll_args, "data array[,,] int a")
+  expect_identical(sv(1:3)$scode, "array[3] int a;")
+  expect_identical(sv(1:3)$pll_args, "data array[] int a")
+  one <- sv(5L)
+  expect_identical(one$scode, "array[1] int a;")
+  expect_identical(dim(one$sdata), 1L)
+  expect_type(sv(matrix(c(1, 2), 1))$sdata, "integer")
+})

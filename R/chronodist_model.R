@@ -1992,37 +1992,35 @@ epidist_stancode.epidist_chronodist_model <- function(
   arrays <- list(
     # Each pathway's active events, parents, parent delays and order,
     # packed into one array to keep the lpmf under R's 65-argument limit.
-    cd_tree = list(.cd_pack_tree(st), "cd_G, 4, cd_E"),
-    cd_depth = list(as.array(st$depth), "cd_G"),
-    cd_reach = list(as.array(.cd_reach(st, attr(data, "max_delay"))), "cd_G"),
-    cd_Dk = list(as.array(unname(attr(data, "max_delay"))), "cd_K"),
+    cd_tree = .cd_pack_tree(st),
+    cd_depth = st$depth,
+    cd_reach = .cd_reach(st, attr(data, "max_delay")),
+    cd_Dk = unname(attr(data, "max_delay")),
     # Packed with cd_crow and cd_kb to keep the lpmf under R's 65-argument
     # limit.
-    cd_strata = list(
-      cbind(strata$range, strata$paths, strata$pmf), "cd_S, 3 + cd_G + cd_K"
-    ),
-    cd_pairs = list(seq_pairs$pairs, "cd_P, 2"),
-    cd_pair = list(seq_pairs$index, "cd_G, cd_E"),
-    cd_closed = list(as.array(seq_pairs$closed), "cd_G"),
-    cd_lags = list(tabs$lags, "cd_NL, 2"),
-    cd_tails = list(tabs$tails, "cd_NR, 2"),
-    cd_lagid = list(tabs$lagid, "cd_NB, cd_NB"),
-    cd_tailid = list(tabs$tailid, "cd_NB, cd_NB + 1"),
+    cd_strata = cbind(strata$range, strata$paths, strata$pmf),
+    cd_pairs = seq_pairs$pairs,
+    cd_pair = seq_pairs$index,
+    cd_closed = seq_pairs$closed,
+    cd_lags = tabs$lags,
+    cd_tails = tabs$tails,
+    cd_lagid = tabs$lagid,
+    cd_tailid = tabs$tailid,
     # Each component's pattern, root range and closed form columns, packed
     # into one array to keep the lpmf under R's 65-argument limit.
-    cd_cix = list(cbind(ix$mpat, ix$root, ix$cfcol), "cd_NC, 5 + cd_E"),
+    cd_cix = cbind(ix$mpat, ix$root, ix$cfcol),
     # The closed form's basis, then its offsets, packed into one array to
     # keep the lpmf under R's 65-argument limit.
-    cd_basis = list(.cd_pack_basis(ix$basis, ix$offset), "cd_NC, 4, 5"),
+    cd_basis = .cd_pack_basis(ix$basis, ix$offset),
     # Each component's pathway, whether it is possible, its closed form
     # index or 0, and the keys of its far and late messages, then the
     # components of each individual in turn.
-    cd_crow = list(cbind(comp$crow, .cd_scatter(
+    cd_crow = cbind(comp$crow, .cd_scatter(
       cbind(ix$far, ix$late), comp$crow[, 3]
-    ), comp$unit), "cd_NU, 6"),
+    ), comp$unit),
     # Each pathway's children of each event, then the events below them.
-    cd_kb = list(.cd_pack_kids(kids), "cd_G, 2, cd_E"),
-    cd_cmp = list(comp$cmp, "N, 4")
+    cd_kb = .cd_pack_kids(kids),
+    cd_cmp = comp$cmp
   )
   sv <- Reduce(`+`, c(
     list(
@@ -2037,7 +2035,7 @@ epidist_stancode.epidist_chronodist_model <- function(
       ))
     }),
     unname(Map(function(name, a) {
-      return(.cd_int_array_stanvar(a[[1]], name, a[[2]]))
+      return(.cd_int_array_stanvar(a, name))
     }, names(arrays), arrays)),
     list(
       brms::stanvar(
@@ -2227,7 +2225,7 @@ epidist_stancode.epidist_chronodist_model <- function(
   )
   return(sv +
     brms::stanvar(x = n_c, name = "cd_C", scode = "int cd_C;") +
-    .cd_int_array_stanvar(grid_rows, "cd_grid", "cd_C, cd_W") +
+    .cd_int_array_stanvar(grid_rows, "cd_grid") +
     brms::stanvar(
       block = "tparameters", position = "end", scode = code,
       pll_args = "matrix cd_lq"
@@ -2349,26 +2347,30 @@ epidist_stancode.epidist_chronodist_model <- function(
   return(invisible(NULL))
 }
 
-#' An integer array `stanvar` that `reduce_sum` threading can pass on
+#' An integer array `stanvar` declared from its R dimensions
 #'
-#' brms guesses the type of a stanvar passed to `partial_log_lik_lpmf` from
-#' its data, so gives multi-dimensional arrays and arrays of length one the
-#' wrong type. The type is given here.
-#' @param x The data.
+#' `brms` infers a stanvar's Stan type from its R storage mode and length, so
+#' it declares a multi-dimensional integer array as a flat one and passes it
+#' to `partial_log_lik_lpmf` as the wrong type. The declaration and the
+#' `pll_args` type are both built here from `dim(x)`.
+#' @param x An integer array, matrix or vector.
 #' @param name The Stan name.
-#' @param dims The Stan dimensions, for example `"cd_G, cd_E"`.
 #' @return A `stanvars` object.
 #' @keywords internal
-.cd_int_array_stanvar <- function(x, name, dims) {
-  commas <- strrep(",", nchar(gsub("[^,]", "", dims)))
+.cd_int_array_stanvar <- function(x, name) {
   # rstan reads a vector of length one as a scalar unless it has a dim.
   if (is.null(dim(x))) {
     x <- as.array(x)
   }
+  storage.mode(x) <- "integer"
   return(brms::stanvar(
     x = x, name = name,
-    scode = sprintf("array[%s] int %s;", dims, name),
-    pll_args = sprintf("data array[%s] int %s", commas, name)
+    scode = sprintf(
+      "array[%s] int %s;", paste(dim(x), collapse = ", "), name
+    ),
+    pll_args = sprintf(
+      "data array[%s] int %s", strrep(",", length(dim(x)) - 1L), name
+    )
   ))
 }
 
