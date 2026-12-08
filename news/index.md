@@ -20,6 +20,14 @@ with `chronofix` it:
   [`poly()`](https://rdrr.io/r/stats/poly.html) or random effects.
   Covariates such as `s(root_day, by = site)` give one curve per value
   ([\#391](https://github.com/epinowcast/chronodist/pull/391)).
+- leaves rows with no individuals, the root curve’s window rows and each
+  individual’s other pathway rows, out of
+  [`log_lik()`](https://mc-stan.org/rstantools/reference/log_lik.html),
+  [`posterior_predict()`](https://mc-stan.org/rstantools/reference/posterior_predict.html),
+  [`loo()`](https://mc-stan.org/loo/reference/loo.html) and
+  [`pp_check()`](https://mc-stan.org/bayesplot/reference/pp_check.html),
+  so they see only the data
+  ([\#438](https://github.com/epinowcast/chronodist/pull/438)).
 - sums out the true dates rather than sampling them, so fits are faster
   and the gap grows with the size of the line list.
 - is an [`epidist`](https://epidist.epinowcast.org/) model type fitted
