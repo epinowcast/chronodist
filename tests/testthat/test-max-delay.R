@@ -269,3 +269,20 @@ test_that("the default max_delay in real time is not capped by truncation", {
   }
   expect_gte(default_of(early, cut), 0.9 * default_of(full, Inf))
 })
+
+test_that("too few uncut delays keep the default and warn", {
+  onset <- as.Date("2025-01-01") + 0:29
+  ll <- data.frame(onset = onset, report = onset + 3)
+  # Most reports have not happened by the observation date.
+  ll$report[11:30] <- NA
+  build <- function() {
+    return(suppressMessages(as_epidist_tree_model(
+      ll, epidisttree_delays("onset", "report"),
+      obs_date = as.Date("2025-01-30"), primary = "uniform"
+    )))
+  }
+  expect_warning(build(), "onsetreport")
+  model <- suppressWarnings(build())
+  # Twice the 3 days of every recorded delay, and one more.
+  expect_identical(unname(attr(model, "max_delay")), 7L)
+})

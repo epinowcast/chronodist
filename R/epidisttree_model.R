@@ -40,10 +40,18 @@
 #' negative delays keeps all of its long delays, as these are then more
 #' likely to be true. A delay with no recorded pair of dates takes
 #' the largest
-#' maximum of the others. This default is a heuristic from the recorded
-#' delays. In real time the recorded delays are right censored, so the default
-#' is shorter than the true delays need. Delays longer than their maximum less
-#' one day are read as wrong dates. So set `max_delay` for any delay you
+#' maximum of the others.
+#'
+#' With a finite `obs_date`, delays still to be recorded are cut short. So
+#' the 95th percentile is a Kaplan-Meier estimate, in which each row still
+#' waiting for the later date of a delay is censored at the days it has
+#' been followed. A row waiting longer than the delay's maximum is taken to
+#' have a missing date, and the maximum depends on the percentile, so the
+#' two are iterated until they settle. If fewer than 20 delays are
+#' recorded, or the estimate does not reach the 95th percentile, the
+#' percentile comes from the recorded delays alone, with a warning naming
+#' the delay. This default is a heuristic. Delays longer than their maximum
+#' less one day are read as wrong dates. So set `max_delay` for any delay you
 #' expect to be longer than the line list shows. A value for each delay lets
 #' you raise one delay without slowing the others. Lower a value to fit
 #' faster.
@@ -179,8 +187,10 @@
 #' @param max_delay Maximum length of each delay in days. A delay is
 #'   truncated to `0` to `max_delay - 1` days. One number for every delay,
 #'   or a vector named by the delay names of `delays` with one for each.
-#'   `NULL` (the default) sets each from its recorded delays. It also sets
-#'   when a row is treated as not censored (see Details).
+#'   `NULL` (the default) sets each from its recorded delays, allowing for
+#'   delays the observation date cuts short (see Details). Give it to set
+#'   each maximum yourself. It also sets when a row is treated as not
+#'   censored (see Details).
 #' @param obs_time_threshold Ratio of the default `max_delay` of each delay
 #'   to the 95th percentile of its recorded delays, where the argument of
 #'   the same name in [epidist::as_epidist_marginal_model()] scales the
@@ -291,7 +301,10 @@ as_epidist_tree_model.data.frame <- function(
   g <- g[keep]
   paths <- paths[keep]
   max_delay <- if (is.null(max_delay)) {
-    .edt_default_max_delay(date_mat, g, st, obs_time_threshold, delays$name)
+    .edt_default_max_delay(
+      date_mat, g, st, obs_time_threshold, delays$name,
+      row_obs = .edt_obs_time(obs_date, data, date_mat)
+    )
   } else {
     .edt_check_max_delay(max_delay, delays$name)
   }
@@ -668,24 +681,56 @@ new_epidist_tree_model <- function(data) {
 #' @param obs_time_threshold Ratio of the maximum delay to the 95th
 #'   percentile of the recorded values of each delay.
 #' @param names The delay names.
+#' @param row_obs Observation time of each row, `Inf` where rows are not
+#'   censored. `NULL` takes every row as not censored.
+#' @param min_rows Fewest recorded delays to allow for censoring.
 #' @return A named integer vector with one maximum delay per delay.
 #' @keywords internal
 .edt_default_max_delay <- function(date_mat, g, st, obs_time_threshold,
-                                   names) {
+                                   names, row_obs = NULL, min_rows = 20L) {
+  if (is.null(row_obs)) row_obs <- rep(Inf, nrow(date_mat))
+  limit_of <- function(q95) {
+    return(as.integer(ceiling(obs_time_threshold * q95) + 1))
+  }
   longest <- rep(NA_real_, length(names))
   discounted <- 0L
+  few <- character(0)
   for (e in seq_along(st$events)) {
     rows <- which(st$parent[cbind(g, e)] > 0L)
     p <- st$parent[cbind(g[rows], e)]
-    delay <- date_mat[cbind(rows, e)] - date_mat[cbind(rows, p)]
-    # Two delays can end in the same event, so each delay is kept apart.
+    first <- date_mat[cbind(rows, p)]
+    delay <- date_mat[cbind(rows, e)] - first
+    # Days each row was followed from the start of the delay.
+    followed <- row_obs[rows] - first
     k <- st$pdelay[cbind(g[rows], e)]
     for (kk in unique(k)) {
-      x <- .edt_discount_wrong(delay[k == kk])
+      of_k <- k == kk & !is.na(first)
+      x <- .edt_discount_wrong(delay[of_k])
+      if (length(x) == 0) next
       discounted <- discounted + attr(x, "discounted")
-      if (length(x) > 0) {
-        longest[kk] <- stats::quantile(x, 0.95, names = FALSE)
+      q95 <- stats::quantile(x, 0.95, names = FALSE)
+      # Rows still waiting for the later date are cut short by the
+      # observation date, so they count as followed up to it.
+      pending <- of_k & is.na(delay) & is.finite(followed)
+      if (any(pending)) {
+        seen <- q95
+        repeat {
+          waiting <- followed[pending & followed < limit_of(q95)]
+          uncut <- .edt_km_quantile(x, waiting, 0.95)
+          if (is.null(uncut) || length(x) < min_rows) {
+            few <- c(few, names[kk])
+            q95 <- seen[1]
+            break
+          }
+          if (uncut %in% seen) {
+            q95 <- max(seen[seq(match(uncut, seen), length(seen))])
+            break
+          }
+          seen <- c(seen, uncut)
+          q95 <- uncut
+        }
       }
+      longest[kk] <- q95
     }
   }
   if (all(is.na(longest))) {
@@ -697,9 +742,7 @@ new_epidist_tree_model <- function(data) {
   }
   filled <- names[is.na(longest)]
   longest[is.na(longest)] <- max(longest, na.rm = TRUE)
-  max_delay <- stats::setNames(
-    as.integer(ceiling(obs_time_threshold * longest) + 1), names
-  )
+  max_delay <- stats::setNames(limit_of(longest), names)
   each <- paste0(names, " = ", max_delay, collapse = ", ")
   msg <- "Using {.arg max_delay} of {each} days, set from the recorded
     delays. Give {.arg max_delay} to change them, and lower them to fit
@@ -714,7 +757,39 @@ new_epidist_tree_model <- function(data) {
       {?it takes/they take} the largest of the others.")
   }
   cli_inform(msg)
+  if (length(few) > 0) {
+    cli_warn(c(
+      "Too few rows were followed long enough to set the default
+      {.arg max_delay} of {.val {unique(few)}} from delays the observation
+      date cannot cut short, so it is set from every recorded delay.",
+      i = "Delays still to be recorded may be longer. Give {.arg max_delay}
+      to set it yourself."
+    ))
+  }
   return(max_delay)
+}
+
+#' Quantile of a delay from recorded and pending rows
+#'
+#' The Kaplan-Meier estimate of the distribution of a delay, with each
+#' recorded delay an event and each row still waiting for its later date
+#' censored at the days it has been followed.
+#' @param x Recorded delays in days.
+#' @param waiting Days followed by each row still waiting.
+#' @param p The probability.
+#' @return The smallest recorded delay at which the estimated distribution
+#'   reaches `p`, or `NULL` if it does not.
+#' @keywords internal
+.edt_km_quantile <- function(x, waiting, p) {
+  surv <- 1
+  for (t in sort(unique(x))) {
+    at_risk <- sum(x >= t) + sum(waiting >= t)
+    surv <- surv * (1 - sum(x == t) / at_risk)
+    if (1 - surv >= p) {
+      return(t)
+    }
+  }
+  return(NULL)
 }
 
 #' A fixed root curve from an incidence curve

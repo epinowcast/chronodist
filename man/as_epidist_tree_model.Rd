@@ -55,8 +55,10 @@ date when that is \code{Inf}.}
 \item{max_delay}{Maximum length of each delay in days. A delay is
 truncated to \code{0} to \code{max_delay - 1} days. One number for every delay,
 or a vector named by the delay names of \code{delays} with one for each.
-\code{NULL} (the default) sets each from its recorded delays. It also sets
-when a row is treated as not censored (see Details).}
+\code{NULL} (the default) sets each from its recorded delays, allowing for
+delays the observation date cuts short (see Details). Give it to set
+each maximum yourself. It also sets when a row is treated as not
+censored (see Details).}
 
 \item{obs_time_threshold}{Ratio of the default \code{max_delay} of each delay
 to the 95th percentile of its recorded delays, where the argument of
@@ -131,10 +133,18 @@ negative delays are at least as many as the others. A line list with no
 negative delays keeps all of its long delays, as these are then more
 likely to be true. A delay with no recorded pair of dates takes
 the largest
-maximum of the others. This default is a heuristic from the recorded
-delays. In real time the recorded delays are right censored, so the default
-is shorter than the true delays need. Delays longer than their maximum less
-one day are read as wrong dates. So set \code{max_delay} for any delay you
+maximum of the others.
+
+With a finite \code{obs_date}, delays still to be recorded are cut short. So
+the 95th percentile is a Kaplan-Meier estimate, in which each row still
+waiting for the later date of a delay is censored at the days it has
+been followed. A row waiting longer than the delay's maximum is taken to
+have a missing date, and the maximum depends on the percentile, so the
+two are iterated until they settle. If fewer than 20 delays are
+recorded, or the estimate does not reach the 95th percentile, the
+percentile comes from the recorded delays alone, with a warning naming
+the delay. This default is a heuristic. Delays longer than their maximum
+less one day are read as wrong dates. So set \code{max_delay} for any delay you
 expect to be longer than the line list shows. A value for each delay lets
 you raise one delay without slowing the others. Lower a value to fit
 faster.
