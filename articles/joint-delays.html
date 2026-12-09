@@ -189,8 +189,8 @@ Fit the chain of two delays, onset to admission and admission to death, from the
 <td align="left">epidisttree</td>
 <td align="left">5.1 (4.9 to 5.3)</td>
 <td align="left">3.1 (2.9 to 3.4)</td>
-<td align="left">10.3 (10.0 to 10.6)</td>
-<td align="left">5.0 (4.6 to 5.4)</td>
+<td align="left">10.3 (9.9 to 10.6)</td>
+<td align="left">5.0 (4.6 to 5.3)</td>
 </tr>
 <tr class="even">
 <td align="left">Chain, missing and wrong dates</td>
@@ -212,9 +212,9 @@ Fit the chain of two delays, onset to admission and admission to death, from the
 <td align="left">Chain, missing and wrong dates</td>
 <td align="left">epidisttree</td>
 <td align="left">5.1 (4.8 to 5.4)</td>
-<td align="left">3.0 (2.7 to 3.4)</td>
+<td align="left">3.0 (2.6 to 3.4)</td>
 <td align="left">10.0 (9.6 to 10.6)</td>
-<td align="left">4.8 (4.4 to 5.5)</td>
+<td align="left">4.9 (4.4 to 5.5)</td>
 </tr>
 </tbody>
 </table>
@@ -226,7 +226,7 @@ Fit the chain of two delays, onset to admission and admission to death, from the
 <ul>
 <li>With one delay and true dates, the mean of onset to hospitalisation is 5.1 (90% interval 4.9 to 5.3) days with <code>epidist</code> and 5.1 (90% interval 4.9 to 5.3) with <code>epidisttree</code>.</li>
 <li>With the chain and true dates, the medians of the three fits differ by at most 0.1 days for any mean or standard deviation.</li>
-<li>With missing and wrong dates, <code>epidist</code> per delay puts the mean of onset to hospitalisation at 6.3 (90% interval 5.8 to 6.9) days and its standard deviation at 5.2 (90% interval 4.4 to 6.1), against a true 5 and 3. <code>epidisttree</code> gives 5.1 (90% interval 4.8 to 5.4) and 3.0 (90% interval 2.7 to 3.4).</li>
+<li>With missing and wrong dates, <code>epidist</code> per delay puts the mean of onset to hospitalisation at 6.3 (90% interval 5.8 to 6.9) days and its standard deviation at 5.2 (90% interval 4.4 to 6.1), against a true 5 and 3. <code>epidisttree</code> gives 5.1 (90% interval 4.8 to 5.4) and 3.0 (90% interval 2.6 to 3.4).</li>
 <li>Fitting the <code>epidist</code> delays jointly gives 6.4 (90% interval 5.9 to 6.9) and 5.3 (90% interval 4.6 to 6.0), so it does not remove this bias.</li>
 <li>Both packages fit several delays in one model. In <code>epidist</code> one formula covers every delay, and in <code>epidisttree</code> each delay’s parameters take their own formula.</li>
 </ul>
@@ -451,12 +451,12 @@ Figure 4.1: Posterior median and 66% and 90% credible intervals of the mean and 
 Their standard deviations are 3.1 (90% interval 2.9 to 3.4) and 3.1 (90% interval 2.9 to 3.4) days.
 With one delay and both dates recorded, each person’s term in <code>epidisttree</code> is that of the <code>epidist</code> marginal model, as the <a href="ecosystem.html#epidist-models">ecosystem article</a> sets out.</p>
 <p>With the chain and true dates, the three fits agree too.
-Hospitalisation to death has a mean of 10.2 (90% interval 9.9 to 10.6) days with <code>epidist</code> per delay, 10.3 (90% interval 10.0 to 10.6) with <code>epidist</code> jointly and 10.3 (90% interval 10.0 to 10.6) with <code>epidisttree</code>.
+Hospitalisation to death has a mean of 10.2 (90% interval 9.9 to 10.6) days with <code>epidist</code> per delay, 10.3 (90% interval 10.0 to 10.6) with <code>epidist</code> jointly and 10.3 (90% interval 9.9 to 10.6) with <code>epidisttree</code>.
 Across both delays the medians differ by at most 0.1 days.</p>
 <p>With missing and wrong dates, <code>epidist</code> uses 279 pairs for onset to hospitalisation and 280 for hospitalisation to death, out of 585 people.
 <code>epidisttree</code> uses every recorded date.
 Onset to hospitalisation has a mean of 6.3 (90% interval 5.8 to 6.9) days with <code>epidist</code> per delay, 6.4 (90% interval 5.9 to 6.9) with <code>epidist</code> jointly and 5.1 (90% interval 4.8 to 5.4) with <code>epidisttree</code>, against a true 5.
-Its standard deviation is 5.2 (90% interval 4.4 to 6.1), 5.3 (90% interval 4.6 to 6.0) and 3.0 (90% interval 2.7 to 3.4) days, against a true 3.
+Its standard deviation is 5.2 (90% interval 4.4 to 6.1), 5.3 (90% interval 4.6 to 6.0) and 3.0 (90% interval 2.6 to 3.4) days, against a true 3.
 Hospitalisation to death has a mean of 11.1 (90% interval 10.6 to 11.6), 11.2 (90% interval 10.6 to 11.8) and 10.0 (90% interval 9.6 to 10.6) days, against a true 10.
 Of these pairs, 18 and 17 hold a wrong date.
 <code>epidist</code> fits them as delays.

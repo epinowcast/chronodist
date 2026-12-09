@@ -216,7 +216,7 @@ Code
 ``` r
 
 fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
-                           error = "uniform", obs = end) {
+                           error = "uniform", obs = end, prior = NULL) {
   model_data <- as_epidist_tree_model(
     sim, delays,
     obs_date = obs, id = "id"
@@ -224,8 +224,8 @@ fit_epidisttree <- function(sim, formula = bf(mu ~ 1),
   fit <- epidist(
     model_data,
     formula = formula, family = epidisttree_family(error = error),
-    backend = "cmdstanr", chains = 2, cores = 2, seed = 1, refresh = 0,
-    silent = 2
+    prior = prior, backend = "cmdstanr", chains = 2, cores = 2, seed = 1,
+    refresh = 0, silent = 2
   )
   delay_draws <- epidisttree_delay_summary_draws(fit) |>
     filter(delay %in% delay_names) |>
@@ -285,13 +285,24 @@ fit_perror_event <- fit_epidisttree(
 )
 fit_laplace <- fit_epidisttree(
   pluck(sims, "near and far errors"),
-  error = "laplace"
+  error = "laplace",
+  prior = prior(
+    normal(log(10), 0.5),
+    class = "Intercept", dpar = "errorscale"
+  )
 )
 fit_mixture <- fit_epidisttree(
   pluck(sims, "near and far errors"),
   error = c("uniform", "laplace")
 )
 ```
+
+A Laplace kernel can only explain a wrong date within its reach, which
+is set from the prior on its scale. With the default prior that reach is
+shorter than the far wrong dates in this line list, so the kernel alone
+could not explain them. The Laplace-only fit therefore uses a prior
+centred on a 10-day scale, whose reach covers every date in the line
+list.
 
 Code
 
@@ -308,7 +319,7 @@ turns off right censoring and right truncation. Onset takes the shared
 `pmiss` in the per-event fit, and the other events each have an offset.
 
 The default `max_delay` in the shared line list is 17 days for onset to
-report, 23 for onset to hospitalisation and 45 for hospitalisation to
+report, 45 for onset to hospitalisation and 45 for hospitalisation to
 death.
 
 Click to expand for code to combine the fits
@@ -457,7 +468,7 @@ probability that each event’s date is missing, by line list and fit.
 Crosses are the true values.
 
 Figure [4.1](#fig:pmiss-plot) shows the probability that each event is
-missing. In the shared line list the default estimates 0.21 (0.19 to
+missing. In the shared line list the default estimates 0.2 (0.19 to
 0.22) against a truth of 0.2. Where events are missing at different
 rates, the default puts every event at 0.22 (0.21 to 0.24). The
 per-event fit recovers each rate: 0.39 (0.35 to 0.42) for onset (truth
@@ -510,7 +521,7 @@ missingness line lists. The dashed lines are the true values.
 
 Figure [4.2](#fig:miss-delays-plot) shows the delays. In the shared line
 list the default estimates a mean delay from hospitalisation to death of
-10.5 (9.9 to 11.2) days, against a truth of 10. Where events are missing
+10.5 (9.9 to 11.3) days, against a truth of 10. Where events are missing
 at different rates, the default estimates 10.8 (10.1 to 11.6) days and
 the per-event fit 10.5 (9.9 to 11.3). The shift is small against the
 width of either interval, in this one line list. For onset to
@@ -577,13 +588,13 @@ event at 0.08 (0.07 to 0.09). `perroronset ~ 1` gives onset 0.2 (0.17 to
 0.24) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02). In
 the line list with dates near and far from the truth, the uniform
 default estimates 0.04 (0.03 to 0.05) against a truth of 0.15. The
-mixture estimates 0.13 (0.09 to 0.18), and the Laplace kernel alone 0.1
-(0.08 to 0.13).
+mixture estimates 0.12 (0.08 to 0.16), and the Laplace kernel alone 0.06
+(0.05 to 0.07).
 
-The mixture puts 0.78 (0.68 to 0.85) of wrong dates near the true date,
-against a truth of 0.7, with a kernel scale of 2.43 (1.72 to 3.62) days
-against 2. The Laplace kernel alone has a scale of 11.63 (7.75 to 19.52)
-days, as it must also explain the dates that are far off.
+The mixture puts 0.77 (0.65 to 0.84) of wrong dates near the true date,
+against a truth of 0.7, with a kernel scale of 2.8 (1.96 to 4.16) days
+against 2. The Laplace kernel alone has a scale of 26.16 (20.34 to
+35.57) days, as it must also explain the dates that are far off.
 
 Code
 
@@ -605,11 +616,11 @@ Figure [5.2](#fig:err-delays-plot) shows the delays. Where onset is
 wrong more often, the default estimates a mean delay from onset to
 report of 4 (3.8 to 4.3) days and the per-event fit 4.1 (3.9 to 4.3),
 against a truth of 4. With dates near the truth, the uniform default
-estimates a standard deviation from onset to report of 2.6 (2.2 to 3)
-days, against a truth of 2. The mixture estimates 1.9 (1.6 to 2.2) days
-and the Laplace kernel alone 2 (1.7 to 2.4). For hospitalisation to
-death the uniform default estimates 5.3 (4.7 to 6) days, the mixture 5.1
-(4.4 to 5.8) and the Laplace kernel 6.2 (5.4 to 7.3), against a truth of
+estimates a standard deviation from onset to report of 2.4 (2.1 to 2.8)
+days, against a truth of 2. The mixture estimates 1.9 (1.7 to 2.2) days
+and the Laplace kernel alone 2.2 (1.9 to 2.5). For hospitalisation to
+death the uniform default estimates 5.4 (4.8 to 6.2) days, the mixture
+5.2 (4.5 to 6) and the Laplace kernel 5.2 (4.6 to 6), against a truth of
 5.
 
 ## 6 Cost
@@ -618,26 +629,26 @@ This section shows that the error kernels are the costly choice.
 
 | Line list           | Fit               | Seconds | Max Rhat | Min bulk ESS |
 |:--------------------|:------------------|--------:|---------:|-------------:|
-| shared              | default           |     198 |    1.002 |         3337 |
-| per-event missing   | default           |     172 |    1.003 |         2244 |
-| per-event missing   | pmiss by event    |     174 |    1.003 |         1811 |
-| two sites           | default           |     159 |    1.005 |         2476 |
-| two sites           | pmiss by site     |     182 |    1.005 |         2236 |
-| per-event errors    | default           |     201 |    1.006 |         3184 |
-| per-event errors    | perror by event   |     208 |    1.007 |         1602 |
-| near and far errors | default           |     172 |    1.001 |         3343 |
-| near and far errors | laplace           |     911 |    1.007 |         2147 |
-| near and far errors | uniform + laplace |     980 |    1.004 |         1378 |
+| shared              | default           |     333 |    1.002 |         2042 |
+| per-event missing   | default           |     177 |    1.003 |         2244 |
+| per-event missing   | pmiss by event    |     187 |    1.003 |         1811 |
+| two sites           | default           |     164 |    1.005 |         2476 |
+| two sites           | pmiss by site     |     191 |    1.005 |         2236 |
+| per-event errors    | default           |     208 |    1.006 |         3184 |
+| per-event errors    | perror by event   |     228 |    1.007 |         1602 |
+| near and far errors | default           |     168 |    1.003 |         2281 |
+| near and far errors | laplace           |    7437 |    1.003 |         2441 |
+| near and far errors | uniform + laplace |    2121 |    1.004 |         1804 |
 
 Table 6.1: Sampling time with two chains in parallel, and convergence,
 by line list and fit. {.table}
 
 Table [6.1](#tab:cost) shows the time each fit took. Each is a single
-run, and the default alone took from 159 to 201 seconds on different
+run, and the default alone took from 164 to 333 seconds on different
 line lists, so only large differences say something. On the same line
-list the error kernels took 5.3 and 5.7 times as long as the uniform
-default: 911 seconds for the Laplace kernel and 980 for the mixture,
-against 172.
+list the error kernels took 44.3 and 12.6 times as long as the uniform
+default: 7437 seconds for the Laplace kernel and 2121 for the mixture,
+against 168.
 
 ## 7 Summary
 

@@ -41,36 +41,36 @@ real time, and then to missing and wrong dates.
 
 | Scenario | Day | Naive CFR | cfrnow CFR | epidisttree CFR | cfrnow death (days) | epidisttree death (days) |
 |:---|:---|:---|:---|:---|:---|:---|
-| Retrospective | final | 0.30 | 0.30 (0.28 to 0.32) | 0.30 (0.28 to 0.33) | 10.3 (9.9 to 10.8) | 10.3 (9.9 to 10.8) |
-| Real time | day 40 | 0.17 | 0.32 (0.26 to 0.38) | 0.32 (0.26 to 0.38) | 11.1 (9.6 to 13.0) | 11.1 (9.6 to 13.4) |
-| Real time | day 60 | 0.18 | 0.30 (0.27 to 0.33) | 0.30 (0.27 to 0.33) | 10.3 (9.6 to 11.1) | 10.3 (9.6 to 11.1) |
-| Missing and wrong dates | day 40 | 0.16 | 0.50 (0.37 to 0.59) | 0.34 (0.27 to 0.42) | 41.9 (26.2 to 69.6) | 12.7 (9.9 to 19.1) |
-| Missing and wrong dates | day 60 | 0.17 | 0.46 (0.41 to 0.50) | 0.30 (0.27 to 0.34) | 42.5 (33.3 to 56.4) | 11.1 (10.0 to 12.4) |
-| Missing and wrong dates | final | 0.25 | 0.25 (0.22 to 0.28) | 0.30 (0.28 to 0.32) | 10.7 (10.0 to 11.5) | 10.4 (9.8 to 11.2) |
+| Retrospective | final | 0.30 | 0.30 (0.28 to 0.32) | 0.30 (0.28 to 0.32) | 10.3 (9.9 to 10.8) | 10.3 (9.9 to 10.8) |
+| Real time | day 40 | 0.17 | 0.32 (0.26 to 0.38) | 0.32 (0.25 to 0.38) | 11.1 (9.6 to 13.0) | 11.1 (9.5 to 13.5) |
+| Real time | day 60 | 0.18 | 0.30 (0.27 to 0.33) | 0.30 (0.27 to 0.33) | 10.3 (9.6 to 11.1) | 10.3 (9.6 to 11.2) |
+| Missing and wrong dates | day 40 | 0.16 | 0.50 (0.37 to 0.59) | 0.34 (0.27 to 0.42) | 41.9 (26.2 to 69.6) | 12.6 (9.9 to 19.0) |
+| Missing and wrong dates | day 60 | 0.17 | 0.46 (0.41 to 0.50) | 0.30 (0.27 to 0.34) | 42.5 (33.3 to 56.4) | 11.0 (9.9 to 12.4) |
+| Missing and wrong dates | final | 0.25 | 0.25 (0.22 to 0.28) | 0.30 (0.27 to 0.33) | 10.7 (10.0 to 11.5) | 10.5 (9.7 to 11.2) |
 
 Table 1.1: Posterior median and 90% interval of the CFR and of the mean
 delay from onset to death, in days, by scenario and day. The naive CFR
 is deaths over cases. Figure [4.1](#fig:estimates-plot) also shows the
-delay to recovery. {.table}
+delay to recovery. {.table style="width:100%;"}
 
 ### 1.2 What you will learn
 
 - Retrospectively, with true dates, `cfrnow` and `epidisttree` give CFRs
   of 0.30 (90% interval 0.28 to 0.32) and 0.30 (90% interval 0.28 to
-  0.33), against a true 0.3, and onset to death means of 10.3 (90%
+  0.32), against a true 0.3, and onset to death means of 10.3 (90%
   interval 9.9 to 10.8) and 10.3 (90% interval 9.9 to 10.8) days.
 - On day 40 the naive CFR is 0.17, while `cfrnow` gives 0.32 (90%
-  interval 0.26 to 0.38) and `epidisttree` 0.32 (90% interval 0.26 to
+  interval 0.26 to 0.38) and `epidisttree` 0.32 (90% interval 0.25 to
   0.38).
 - With missing and wrong dates on day 40, `cfrnow` gives a CFR of 0.50
   (90% interval 0.37 to 0.59) and an onset to death mean of 41.9 (90%
   interval 26.2 to 69.6) days, against a true 0.3 and 10.
 - With the same dates `epidisttree` gives 0.34 (90% interval 0.27 to
-  0.42) and 12.7 (90% interval 9.9 to 19.1) days.
+  0.42) and 12.6 (90% interval 9.9 to 19.0) days.
 - With missing and wrong dates retrospectively, `cfrnow` gives a CFR of
   0.25 (90% interval 0.22 to 0.28), because deaths with a missing date
-  count as recoveries. `epidisttree` gives 0.30 (90% interval 0.28 to
-  0.32).
+  count as recoveries. `epidisttree` gives 0.30 (90% interval 0.27 to
+  0.33).
 
 ### 1.3 What might I need to know before starting
 
@@ -367,7 +367,7 @@ fits put the mean onset to recovery slightly below its true 15 days.
 Retrospectively, with true dates, `cfrnow` gives a CFR of 0.30 (90%
 interval 0.28 to 0.32), against a naive 0.30 and a true 0.3 (Figure
 [4.1](#fig:estimates-plot)). `epidisttree` gives 0.30 (90% interval 0.28
-to 0.33). Onset to death has a mean of 10.3 (90% interval 9.9 to 10.8)
+to 0.32). Onset to death has a mean of 10.3 (90% interval 9.9 to 10.8)
 days with `cfrnow` and 10.3 (90% interval 9.9 to 10.8) with
 `epidisttree`, against a true 10. Onset to recovery has a mean of 14.6
 (90% interval 14.2 to 14.9) and 14.6 (90% interval 14.2 to 14.9) days,
@@ -377,10 +377,10 @@ against a true 15.
 
 On day 40 the naive CFR is 0.17, because many cases have no outcome yet.
 `cfrnow` gives 0.32 (90% interval 0.26 to 0.38) and `epidisttree` 0.32
-(90% interval 0.26 to 0.38). On day 60 the naive CFR is 0.18, `cfrnow`
+(90% interval 0.25 to 0.38). On day 60 the naive CFR is 0.18, `cfrnow`
 gives 0.30 (90% interval 0.27 to 0.33) and `epidisttree` 0.30 (90%
 interval 0.27 to 0.33). Onset to death has a mean of 11.1 (90% interval
-9.6 to 13.0) days with `cfrnow` and 11.1 (90% interval 9.6 to 13.4) with
+9.6 to 13.0) days with `cfrnow` and 11.1 (90% interval 9.5 to 13.5) with
 `epidisttree` on day 40. Both models sum over the two outcomes for a
 case with no outcome yet, so with true dates they agree.
 
@@ -391,10 +391,10 @@ With missing and wrong dates, a death whose date is missing looks to
 recovery. `cfrnow` gives a retrospective CFR of 0.25 (90% interval 0.22
 to 0.28), against a true 0.3. `epidisttree` keeps such a case open, and
 the missing onset dates tell it how often a date is missing, so it gives
-0.30 (90% interval 0.28 to 0.32). Onset to death has a mean of 10.7 (90%
-interval 10.0 to 11.5) days with `cfrnow` and 10.4 (90% interval 9.8 to
+0.30 (90% interval 0.27 to 0.33). Onset to death has a mean of 10.7 (90%
+interval 10.0 to 11.5) days with `cfrnow` and 10.5 (90% interval 9.7 to
 11.2) with `epidisttree`. Onset to recovery has a mean of 15.6 (90%
-interval 15.0 to 16.2) and 15.0 (90% interval 14.5 to 15.5) days. In
+interval 15.0 to 16.2) and 15.0 (90% interval 14.5 to 15.6) days. In
 real time a recovery whose date is missing stays without an outcome.
 `cfrnow` reads a case that stays without an outcome for long as more
 likely to die, as its [getting started
@@ -405,8 +405,8 @@ onset lengthen onset to death to 41.9 (90% interval 26.2 to 69.6) days
 on day 40. `epidisttree` reads an open case as possibly missing its
 outcome date, and gives each recorded date a probability of being wrong.
 It gives a CFR of 0.34 (90% interval 0.27 to 0.42) on day 40 and 0.30
-(90% interval 0.27 to 0.34) on day 60, with onset to death means of 12.7
-(90% interval 9.9 to 19.1) and 11.1 (90% interval 10.0 to 12.4) days.
+(90% interval 0.27 to 0.34) on day 60, with onset to death means of 12.6
+(90% interval 9.9 to 19.0) and 11.0 (90% interval 9.9 to 12.4) days.
 
 ## 5 Limits
 

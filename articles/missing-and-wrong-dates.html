@@ -271,7 +271,7 @@ Each fit runs two chains in parallel and uses the default <code>max_delay</code>
 Click to expand for code to fit and summarise a model
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_epidisttree</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">sim</span>, <span class="va">formula</span> <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/brmsformula.html" class="external-link">bf</a></span><span class="op">(</span><span class="va">mu</span> <span class="op">~</span> <span class="fl">1</span><span class="op">)</span>,</span>
-<span>                           <span class="va">error</span> <span class="op">=</span> <span class="st">"uniform"</span>, <span class="va">obs</span> <span class="op">=</span> <span class="va">end</span><span class="op">)</span> <span class="op">{</span></span>
+<span>                           <span class="va">error</span> <span class="op">=</span> <span class="st">"uniform"</span>, <span class="va">obs</span> <span class="op">=</span> <span class="va">end</span>, <span class="va">prior</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">model_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_epidist_tree_model.html">as_epidist_tree_model</a></span><span class="op">(</span></span>
 <span>    <span class="va">sim</span>, <span class="va">delays</span>,</span>
 <span>    obs_date <span class="op">=</span> <span class="va">obs</span>, id <span class="op">=</span> <span class="st">"id"</span></span>
@@ -279,8 +279,8 @@ Click to expand for code to fit and summarise a model
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://epidist.epinowcast.org/reference/epidist.html" class="external-link">epidist</a></span><span class="op">(</span></span>
 <span>    <span class="va">model_data</span>,</span>
 <span>    formula <span class="op">=</span> <span class="va">formula</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/epidisttree_family.html">epidisttree_family</a></span><span class="op">(</span>error <span class="op">=</span> <span class="va">error</span><span class="op">)</span>,</span>
-<span>    backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>, refresh <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>    silent <span class="op">=</span> <span class="fl">2</span></span>
+<span>    prior <span class="op">=</span> <span class="va">prior</span>, backend <span class="op">=</span> <span class="st">"cmdstanr"</span>, chains <span class="op">=</span> <span class="fl">2</span>, cores <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>    refresh <span class="op">=</span> <span class="fl">0</span>, silent <span class="op">=</span> <span class="fl">2</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">delay_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/epidisttree_delay_summary_draws.html">epidisttree_delay_summary_draws</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">delay</span> <span class="op"><a href="https://mc-stan.org/posterior/reference/match.html" class="external-link">%in%</a></span> <span class="va">delay_names</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -328,20 +328,27 @@ Click to expand for code to fit and summarise a model
 <span><span class="op">)</span></span>
 <span><span class="va">fit_laplace</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"near and far errors"</span><span class="op">)</span>,</span>
-<span>  error <span class="op">=</span> <span class="st">"laplace"</span></span>
+<span>  error <span class="op">=</span> <span class="st">"laplace"</span>,</span>
+<span>  prior <span class="op">=</span> <span class="fu"><a href="https://paulbuerkner.com/brms/reference/set_prior.html" class="external-link">prior</a></span><span class="op">(</span></span>
+<span>    <span class="fu">normal</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span>, <span class="fl">0.5</span><span class="op">)</span>,</span>
+<span>    class <span class="op">=</span> <span class="st">"Intercept"</span>, dpar <span class="op">=</span> <span class="st">"errorscale"</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">fit_mixture</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/pluck.html" class="external-link">pluck</a></span><span class="op">(</span><span class="va">sims</span>, <span class="st">"near and far errors"</span><span class="op">)</span>,</span>
 <span>  error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"uniform"</span>, <span class="st">"laplace"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</details><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+</details><p>A Laplace kernel can only explain a wrong date within its reach, which is set from the prior on its scale.
+With the default prior that reach is shorter than the far wrong dates in this line list, so the kernel alone could not explain them.
+The Laplace-only fit therefore uses a prior centred on a 10-day scale, whose reach covers every date in the line list.</p>
+<details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_retro_default</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">retro</span>, obs <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span>
 <span><span class="va">fit_retro_event</span> <span class="op">&lt;-</span> <span class="fu">fit_epidisttree</span><span class="op">(</span><span class="va">retro</span>, <span class="va">by_event</span>, obs <span class="op">=</span> <span class="cn">Inf</span><span class="op">)</span></span></code></pre></div>
 </details><p>Each richer model is fitted to the line list it is built for.
 The line list extracted after every event has happened is fitted with the default and with the per-event offsets.
 Both fits use <code>obs_date = Inf</code>, which turns off right censoring and right truncation.
 Onset takes the shared <code>pmiss</code> in the per-event fit, and the other events each have an offset.</p>
-<p>The default <code>max_delay</code> in the shared line list is 17 days for onset to report, 23 for onset to hospitalisation and 45 for hospitalisation to death.</p>
+<p>The default <code>max_delay</code> in the shared line list is 17 days for onset to report, 45 for onset to hospitalisation and 45 for hospitalisation to death.</p>
 <details><summary>
 Click to expand for code to combine the fits
 </summary><details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
@@ -458,7 +465,7 @@ Figure 4.1: Posterior median and 66% and 95% credible intervals of the probabili
 </p>
 </div>
 <p>Figure <a href="#fig:pmiss-plot">4.1</a> shows the probability that each event is missing.
-In the shared line list the default estimates 0.21 (0.19 to 0.22) against a truth of 0.2.
+In the shared line list the default estimates 0.2 (0.19 to 0.22) against a truth of 0.2.
 Where events are missing at different rates, the default puts every event at 0.22 (0.21 to 0.24).
 The per-event fit recovers each rate: 0.39 (0.35 to 0.42) for onset (truth 0.4), 0.05 (0.03 to 0.07) for report (0.05), 0.15 (0.12 to 0.18) for hospitalisation (0.15) and 0.29 (0.25 to 0.33) for death (0.3).
 With two sites the default gives 0.23 (0.22 to 0.25), between the two.
@@ -492,7 +499,7 @@ Figure 4.2: Posterior median and 66% and 95% credible intervals of the mean and 
 </p>
 </div>
 <p>Figure <a href="#fig:miss-delays-plot">4.2</a> shows the delays.
-In the shared line list the default estimates a mean delay from hospitalisation to death of 10.5 (9.9 to 11.2) days, against a truth of 10.
+In the shared line list the default estimates a mean delay from hospitalisation to death of 10.5 (9.9 to 11.3) days, against a truth of 10.
 Where events are missing at different rates, the default estimates 10.8 (10.1 to 11.6) days and the per-event fit 10.5 (9.9 to 11.3).
 The shift is small against the width of either interval, in this one line list.
 For onset to hospitalisation they estimate 5.9 (5.7 to 6.2) and 6 (5.7 to 6.3) days, against a truth of 6.
@@ -539,9 +546,9 @@ Figure 5.1: Posterior median and 66% and 95% credible intervals of the probabili
 Where onset is wrong more often, the default puts every event at 0.08 (0.07 to 0.09).
 <code>perroronset ~ 1</code> gives onset 0.2 (0.17 to 0.24) (truth 0.2) and the other events 0.02 (0.02 to 0.03) (0.02).
 In the line list with dates near and far from the truth, the uniform default estimates 0.04 (0.03 to 0.05) against a truth of 0.15.
-The mixture estimates 0.13 (0.09 to 0.18), and the Laplace kernel alone 0.1 (0.08 to 0.13).</p>
-<p>The mixture puts 0.78 (0.68 to 0.85) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.43 (1.72 to 3.62) days against 2.
-The Laplace kernel alone has a scale of 11.63 (7.75 to 19.52) days, as it must also explain the dates that are far off.</p>
+The mixture estimates 0.12 (0.08 to 0.16), and the Laplace kernel alone 0.06 (0.05 to 0.07).</p>
+<p>The mixture puts 0.77 (0.65 to 0.84) of wrong dates near the true date, against a truth of 0.7, with a kernel scale of 2.8 (1.96 to 4.16) days against 2.
+The Laplace kernel alone has a scale of 26.16 (20.34 to 35.57) days, as it must also explain the dates that are far off.</p>
 <details class="chunk-details" open><summary class="chunk-summary"><span class="chunk-summary-text">Code</span></summary><div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p_err_delays</span></span></code></pre></div>
 </details><div class="figure">
@@ -552,9 +559,9 @@ Figure 5.2: Posterior median and 66% and 95% credible intervals of the mean and 
 </div>
 <p>Figure <a href="#fig:err-delays-plot">5.2</a> shows the delays.
 Where onset is wrong more often, the default estimates a mean delay from onset to report of 4 (3.8 to 4.3) days and the per-event fit 4.1 (3.9 to 4.3), against a truth of 4.
-With dates near the truth, the uniform default estimates a standard deviation from onset to report of 2.6 (2.2 to 3) days, against a truth of 2.
-The mixture estimates 1.9 (1.6 to 2.2) days and the Laplace kernel alone 2 (1.7 to 2.4).
-For hospitalisation to death the uniform default estimates 5.3 (4.7 to 6) days, the mixture 5.1 (4.4 to 5.8) and the Laplace kernel 6.2 (5.4 to 7.3), against a truth of 5.</p>
+With dates near the truth, the uniform default estimates a standard deviation from onset to report of 2.4 (2.1 to 2.8) days, against a truth of 2.
+The mixture estimates 1.9 (1.7 to 2.2) days and the Laplace kernel alone 2.2 (1.9 to 2.5).
+For hospitalisation to death the uniform default estimates 5.4 (4.8 to 6.2) days, the mixture 5.2 (4.5 to 6) and the Laplace kernel 5.2 (4.6 to 6), against a truth of 5.</p>
 </div>
 <div class="section level2" number="6">
 <h2 id="cost">
@@ -582,78 +589,78 @@ For hospitalisation to death the uniform default estimates 5.3 (4.7 to 6) days, 
 <tr class="odd">
 <td align="left">shared</td>
 <td align="left">default</td>
-<td align="right">198</td>
+<td align="right">333</td>
 <td align="right">1.002</td>
-<td align="right">3337</td>
+<td align="right">2042</td>
 </tr>
 <tr class="even">
 <td align="left">per-event missing</td>
 <td align="left">default</td>
-<td align="right">172</td>
+<td align="right">177</td>
 <td align="right">1.003</td>
 <td align="right">2244</td>
 </tr>
 <tr class="odd">
 <td align="left">per-event missing</td>
 <td align="left">pmiss by event</td>
-<td align="right">174</td>
+<td align="right">187</td>
 <td align="right">1.003</td>
 <td align="right">1811</td>
 </tr>
 <tr class="even">
 <td align="left">two sites</td>
 <td align="left">default</td>
-<td align="right">159</td>
+<td align="right">164</td>
 <td align="right">1.005</td>
 <td align="right">2476</td>
 </tr>
 <tr class="odd">
 <td align="left">two sites</td>
 <td align="left">pmiss by site</td>
-<td align="right">182</td>
+<td align="right">191</td>
 <td align="right">1.005</td>
 <td align="right">2236</td>
 </tr>
 <tr class="even">
 <td align="left">per-event errors</td>
 <td align="left">default</td>
-<td align="right">201</td>
+<td align="right">208</td>
 <td align="right">1.006</td>
 <td align="right">3184</td>
 </tr>
 <tr class="odd">
 <td align="left">per-event errors</td>
 <td align="left">perror by event</td>
-<td align="right">208</td>
+<td align="right">228</td>
 <td align="right">1.007</td>
 <td align="right">1602</td>
 </tr>
 <tr class="even">
 <td align="left">near and far errors</td>
 <td align="left">default</td>
-<td align="right">172</td>
-<td align="right">1.001</td>
-<td align="right">3343</td>
+<td align="right">168</td>
+<td align="right">1.003</td>
+<td align="right">2281</td>
 </tr>
 <tr class="odd">
 <td align="left">near and far errors</td>
 <td align="left">laplace</td>
-<td align="right">911</td>
-<td align="right">1.007</td>
-<td align="right">2147</td>
+<td align="right">7437</td>
+<td align="right">1.003</td>
+<td align="right">2441</td>
 </tr>
 <tr class="even">
 <td align="left">near and far errors</td>
 <td align="left">uniform + laplace</td>
-<td align="right">980</td>
+<td align="right">2121</td>
 <td align="right">1.004</td>
-<td align="right">1378</td>
+<td align="right">1804</td>
 </tr>
 </tbody>
 </table>
 <p>Table <a href="#tab:cost">6.1</a> shows the time each fit took.
-Each is a single run, and the default alone took from 159 to 201 seconds on different line lists, so only large differences say something.
-On the same line list the error kernels took 5.3 and 5.7 times as long as the uniform default: 911 seconds for the Laplace kernel and 980 for the mixture, against 172.</p>
+Each is a single run, and the default alone took from 164 to 333 seconds on different line lists, so only large differences say something.
+On the same line list the error kernels took 44.3 and 12.6 times as long as the uniform default: 7437 seconds for the Laplace kernel and 2121 for the mixture, against 168.</p>
 </div>
 <div class="section level2" number="7">
 <h2 id="summary">
